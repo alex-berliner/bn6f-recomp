@@ -10222,6 +10222,11 @@ typedef struct {
     u32 remaining;
 } StatusSlotRelease;
 
+/* What the renderer hands back: the number of glyphs drawn, and what it leaves in r4 to r7. */
+typedef struct {
+    u32 glyph_count;
+    u32 left_r4, left_r5, left_r6, left_r7;
+} RenderedText;
 /* aiAttack_startAndTickTimer_80FE240 */
 typedef struct {
     u32 value;          /* the carried value, the ready mask, or the AI flags after clearing */
@@ -10436,5 +10441,418 @@ typedef struct {
     u32 table_slot;
     u32 slots_remaining;
 } DestroyObjectResult;
+
+/* GetAllianceDependentPanelParamArgs2 */
+typedef struct {
+    u32 first;
+    u32 second;
+} PanelParamArgs;
+
+/* ShuffleByteList_PrimaryRNG */
+typedef struct {
+    u32 modulus;      /* list length used for the draws, unchanged */
+    u32 count;        /* swaps left: 0 after the final pass */
+    u32 last_index;   /* first index of the final swap */
+} ShuffleState;
+
+/* SpawnOverworldMapObject */
+typedef struct {
+    u32 resultIndex;  /* 0 on success, else the index argument unchanged */
+    Rec_eOverworldMapObjects *object;       /* spawned map object, or 0 if every slot is taken */
+    u32 flagAddendA;
+    u32 flagAddendB;
+} MapObjectSpawn;
+
+/* TestBattleFlag_0x40 */
+typedef struct {
+    u32 masked;   /* r0: flags & mask */
+    u32 mask;     /* r1: the mask that was tested */
+} FlagTestResult;
+
+/* ai_calcPixelOffsetToPanel */
+typedef struct {
+    u32 offset_x;
+    u32 offset_y;
+    u32 scaled_step;
+} PanelPixelOffset;
+
+/* ai_getDifficultySpeed */
+typedef struct {
+    u32 product;   /* front direction * table speed */
+    u32 quotient;  /* travel duration: TRAVEL_DURATION_NUMERATOR / table speed */
+} DifficultySpeedResult;
+
+/* battleCoordCalc_8114F6A */
+typedef struct {
+    s32 dx, dy, dz;
+    s32 scale;
+} BattleCoordStep;
+
+/* battleObject_findClosestEnemyBattleObject_80103F8 */
+typedef struct {
+    BattleObject *object;  /* closest matching battle object, or 0 if there is none */
+    u32 r1;      /* value the search leaves in r1 */
+} ClosestEnemy;
+
+/* battleObject_segmentHitTestOffset_8030E14 */
+typedef struct {
+    u32 Ref0X;
+    u32 Ref0Y;
+    u8 pad_08[4];
+    u32 Ref1X;
+    u32 Ref1Y;
+} SegmentRefPoints;
+
+/* battleObject_updateBeastSpSlotMask_8118604 */
+typedef struct {
+    u32 r1, r5, r8, r9, r10, r11, r12;   /* left in registers by the dispatch wrapper */
+    u32 r2;                                /* mask bit after shifting → always 0 */
+    u32 r5_preserved;                      /* original r5, clobbered by dispatch wrapper */
+} BeastSlotMaskResult;
+
+/* battle_calcConstDivSpeedTimer */
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} SpeedSignCompare;
+
+/* battle_calcPanelSlideStep */
+struct PanelSlideStep {
+    u32 step;       /* returned in r0 */
+    u32 quotient;   /* returned in r1 */
+};
+
+/* battle_findNearestColumnInFront */
+typedef struct {
+    u32 column;             /* 1..6, or 0 if no column was found */
+    u32 flagLhs, flagRhs;
+} ColumnSearch;
+
+/* battle_findNearestPanelInColumns_80D3374 */
+typedef struct {
+    u32 panelX;   /* 0 if no column had a matching panel */
+    u32 panelY;
+} NearestPanelResult;
+
+/* battle_scanPanelsInFront_800D58C */
+typedef struct {
+    u32 column;
+    u32 leftover_row;
+} PanelScan;
+
+/* battle_scrollHitTestLineVsWedge_8030F7C */
+typedef struct {
+    u32 Edge0X;
+    u32 Edge0Y;
+    u8 pad_08[4];
+    u32 Edge1X;
+    u32 Edge1Y;
+} ScrollWedge;
+
+/* battle_scrollHitTestLineVsWedge_8030F7C */
+typedef struct {
+    u32 offsetX;                 /* 0 on a miss_battle_scrollHitTestLineVsWedge_8030F7C */
+    u32 offsetY;                 /* 0 on a miss_battle_scrollHitTestLineVsWedge_8030F7C */
+    u32 lastProductOrOffsetX;
+    u32 lineDyOrRemainder;
+    u32 lineDxOrQuotient;
+    u32 testModeOrOffsetY;
+    u32 offsetXOrPrevious;
+} LineWedgeHit;
+
+/* battle_setPlayerNaviStatsField0E_8015BEC */
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} CmpOperands_battle_setPlayerNaviStatsField0E_8015BEC;
+
+/* battle_setPlayerNaviStatsField0E_8015BEC */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+    CmpOperands_battle_setPlayerNaviStatsField0E_8015BEC flags;
+} NaviFieldResult;
+
+/* battle_slideXStart */
+typedef struct {
+    u32 frames;    /* duration of the slide, also stored in the object's timer */
+    u32 distance;  /* length of the slide in 16.16 pixels */
+} SlideXInfo;
+
+/* calcAngle_800117C */
+typedef struct {
+    u32 angle;   /* r0: 8-bit angle */
+    u32 first_hi; /* r2: sign-extended high halfword of the first argument */
+} AngleResult;
+
+/* camera_computeScrollDelta_8030E8C */
+typedef struct { u32 xCoeff; u32 yCoeff; } CameraBoundaryEdge;
+
+/* camera_computeScrollDelta_8030E8C */
+typedef struct { CameraBoundaryEdge first; u8 pad_08[4]; CameraBoundaryEdge second; } CameraBounds;
+
+/* checkSubEntryHiddenFlag_8002E04 */
+typedef struct {
+    u32 hidden;
+    u32 entry_offset;
+} SubEntryAttr;
+
+/* chipTraderGetRewardFromRedraw_804BF94 */
+typedef struct {
+    u32 chip_id;
+    u32 code;
+} TraderReward;
+
+/* chipTraderWeightedRandomMaybe_804BD7C */
+typedef struct {
+    u32 index;   /* chosen entry of the weight table */
+    u32 weight;  /* that entry's weight */
+} WeightedPick;
+
+/* chipTrader_pickRandomGroupEntry_804BE88 */
+typedef struct {
+    u32 value;
+    u32 param;
+} PickedEntry;
+
+/* clearMysteryDataEventFlags_809FB04 */
+typedef struct {
+    u8 Kind;
+    u8 pad_01[1];
+    u16 EventFlag;
+    u32 Placements;
+    u32 Contents;
+} MysteryDataFlagEntry;
+
+/* clearMysteryDataEventFlags_809FB04 */
+typedef struct {
+    u32 MapGroup;
+    MysteryDataFlagEntry **MapNumberEntries;
+} MysteryDataFlagGroup;
+
+/* comm_checkCrossNetBattleReady_801E754 */
+typedef struct {
+    u32 status;
+    /* operands of the comparison that leaves the caller-visible C and V flags */
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+} CrossNetCheck;
+
+/* convertXYToPanelXY_800E258 */
+typedef struct {
+    u32 column;
+    u32 row;
+} PanelPosition_convertXYToPanelXY_800E258;
+
+/* dispatch_801DACC */
+typedef struct {
+    u32 r0;             /* r0 left by the last handler, or the input mask if none ran */
+    u32 overflow_seed;  /* SET_FLAGS_ADD operand that reproduces the final V flag */
+} DispatchResult_dispatch_801DACC;
+
+/* drawCurrentMapName_811F08C */
+typedef struct {
+    u32 first, second, third, fourth;
+} MapNameSavedRegs;
+
+/* e_compareLinkStates */
+typedef struct {
+    u32 r0;   /* selected code, or LINK_NO_RESULT */
+    u32 r1;   /* last state read, or the callee's r1 after the call */
+    u32 r3;   /* number of busy entries */
+    u32 r7;   /* the caller's r7, restored as the original's pop does */
+} LinkCompareResult;
+
+/* e_queuePacketEntry */
+typedef struct {
+    u32 lhs, rhs;
+} FlagOperands_e_queuePacketEntry;
+
+/* e_queuePacketEntry */
+typedef struct {
+    u32 r1, r2, r3;
+    FlagOperands_e_queuePacketEntry flags;
+} QueuePacketResult;
+
+/* getRandomChipBonusOfKindFromTable */
+typedef struct {
+    u32 chipId;     /* r0 on return: the chip found, or CHIP_ID_LIMIT if none */
+    u32 bonus;      /* r1 on return: chip data byte at the picked slot */
+    u32 slot;       /* the slot index picked from the row; only used to set V */
+} ChipBonus;
+
+/* link_resetHardwareAndClearLinkBuffers_81440D8 */
+typedef struct { u32 r1, r2, r3; } call_SWI_CpuSet_result;
+
+/* map_dispatchInternetGroupHook */
+struct internet_hook_regs {
+    u32 r1;
+    u32 r2;
+};
+
+/* math_getThrowSpeeds */
+typedef struct {
+    u32 x, y, z;
+} ThrowSpeeds;
+
+/* memory_bcd_8000D84 */
+struct PackedBcd {
+    u32 packed;
+    u32 r2_out;   /* value the original leaves in r2 (minutes << 16) */
+    u32 r3_out;   /* value the original leaves in r3 (seconds << 8)  */
+};
+
+/* mysteryData_rollPlacementAndContents_809FA68 */
+typedef struct {
+    u32 first;
+    u32 second;
+} WeightedPickPair;
+
+/* npc_eventShowDialogState24 */
+typedef struct {
+    bool carry;
+    bool overflow;
+} DialogFlags;
+
+/* object_getLerpedCoordinates */
+typedef struct {
+    u32 x;
+    u32 y;
+} LerpedPoint;
+
+/* object_updateOccupiedPanel */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 cv_cmp_a, cv_cmp_b;   /* CMP a, b reproduces the final C and V */
+    u32 nz_value;             /* final N/Z come from this value */
+} OccupiedPanelResult;
+
+/* object_updateSpritePaused */
+typedef struct {
+    SpriteUpdateResult sprite;     /* what the last step of the update left behind */
+    u32 nz_mask;                   /* N and Z come from the palette row value under this mask */
+} PausedSpriteResult;
+
+/* ow_testCameraInMapRegions_80A5690 */
+struct sub_80A5690_result {
+    u32 r0;   /* 1 = found inside a region, 0 = not found */
+    u32 r2;   /* last scaled X threshold (internal, visible to caller) */
+};
+
+/* pickWeightedIndex_8000E3A */
+typedef struct {
+    u32 index;        /* chosen entry -> r0 and r2 */
+    u32 last_weight;  /* last table byte the walk loaded -> r3 */
+} weighted_pick;
+
+/* reqBBS_81409D0 */
+typedef struct {
+    u32 remainder;
+    u32 abs_quotient;
+} DivideResult_reqBBS_81409D0;
+
+/* req_enqueueTask */
+typedef struct {
+    u32 param;      /* the upper halfword of the fourth argument, as stored */
+    u32 carry;      /* the last bit shifted out of that argument */
+    u32 pending;    /* the value written to the request's pending flag */
+} EnqueuedTask;
+
+/* rfu_STC_REQ_callback */
+typedef struct {
+    u32 r1;          /* status byte if not dispatched, else what the handler left */
+    u32 flagsNZ;     /* value whose N/Z match the exit flags */
+    bool carry;
+    bool overflow;
+} RfuReqCallbackResult;
+
+/* rfu_clearSlot */
+typedef struct {
+    u32 status;
+    u32 r2;         /* previous IME value, or the entry r2 if nothing was done */
+    bool carry;
+    bool overflow;
+} RfuClearSlotResult;
+
+/* rfu_fireConnCallbackAndClearState */
+typedef struct {
+    u32 r1, r2;           /* left by the callback, or the masked result and 0 if there is none */
+    bool carry, overflow;
+} ConnCallbackResult;
+
+/* rfu_initREQ */
+typedef struct {
+    u32 status;
+    /* Operands of a compare that reproduces the final C and V flags. */
+    u32 flag_lhs;
+    u32 flag_rhs;
+} RfuInitResult_rfu_initREQ;
+
+/* snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE */
+typedef struct {
+    u32 output_value;
+    u32 flag_lhs;
+    u32 flag_rhs;
+} SnakeArmActionResult;
+
+/* spawn_t1_0x5_tempAttackObject_80B8E30 */
+typedef struct {
+    BattleObject *object;    /* spawned pointer (0 on failure) */
+    u32 r1;        /* final r1: 0x14 on success, caller's original r0 on failure */
+    u32 r2;        /* final r2: header flags on success, callee leftover on failure */
+    u32 nz_value;  /* value for the last flag-setting instruction */
+    u32 c_flag;    /* C flag: 0 on both paths (original uses ADDS/MOVS that clears C) */
+} SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30;
+
+/* sprite_CopyObjTilesToVramSlot_80281D4 */
+typedef struct { u32 r3, r4; S20364C0 *r5; u32 r6, r7; } call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4;
+
+/* sprite_setFlip */
+typedef struct {
+    u32 frame;       /* new CurFrame value */
+    u32 flip;        /* flip bits now set on the sprite */
+    u32 sprite;      /* address of the object's sprite data */
+    bool carry;      /* last bit shifted out when placing the flip mode */
+    bool overflow;   /* signed overflow from locating the sprite data */
+} SpriteFlipResult;
+
+/* sub_803DD60 */
+typedef struct {
+    u32 is_set;
+    u32 decided_by;
+} ModeCheckResult;
+
+/* text_encodeStringToTileIndexPairs_81202B4 */
+struct EncodeResult {
+    u32 count;    /* entries written from the string */
+    u32 entries;  /* entries written in total, padding included */
+};
+
+/* unpackVerActorTyAndAIIdx_800F29C */
+typedef struct {
+    u32 actor_type;
+    u32 ai_index;
+    u32 version;
+    bool overflow;   /* V flag as left by the record lookup */
+} VerActorTyAndAIIdx;
+
+/* sub_8007C50 */
+typedef struct {
+    u32 a, b;
+} cmp_pair;
+
+/* sub_8007C50 */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    cmp_pair cmp;
+    u32 zn_source;
+} phase_check_result;
+
+/* object_pickRandomTargetPanels */
+typedef struct {
+    u32 r1, r2, r3;
+} PickTargetsResult;
 
 #endif

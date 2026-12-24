@@ -143,7 +143,10 @@ def callees(game: Path = GAME) -> dict[str, Callee]:
     texts: dict[str, str] = {}
     out: dict[str, Callee] = {}
     for f in fns:
-        if f.kind != "adapter" or f.static or f.exception:
+        if f.kind not in ("adapter", "next") or f.static:
+            continue
+        if f.kind == "next" or f.exception:      # longer glue, or registers it puts back: adapters.read() tells (2026-12-24)
+            general_callee(f, count, typed, by_name, texts, game, out)
             continue
         m = re.fullmatch(r"\{(.*?)\s*RETURN_TO_CALLER\(\);\s*\}", f.text.strip(), re.S)
         stmts = [" ".join(s.split()) for s in re.findall(r"[^;]+;", m[1])] if m else []
@@ -171,7 +174,7 @@ def callees(game: Path = GAME) -> dict[str, Callee]:
             continue
         sig = f"{m[2]}{t.name}({', '.join(params) or 'void'})"
         general = out.get(f.name)
-        out[f.name] = Callee(f.name, t.name, stmts, t.file, bool(m[1]), sig, uses_guest(t, by_name),
+        out[f.name] = Callee(f.name, t.name, stmts, t.file, bool(m[1]), sig, uses_guest(t, by_name) and not self_contained(f.name, t, by_name),
                              touches_guest(t, by_name), None, general.symbolic if general else None)     # over general_callee()'s: the plain form is enough
     return out
 
@@ -265,10 +268,10 @@ def header_names() -> set[str]:
     return _HEADER_NAMES
 
 
-def visible(a, text: str) -> str:
+def visible(a, text: str, moved: set[str] = frozenset()) -> str:
     """'' when every name the symbolic adapter A uses means the same in another part (a constant its own file defines as
     a plain number is replaced by the number); else the first name that does not."""
-    known = header_names() | {o.rstrip(";").split()[-1].lstrip("*") for o in a.outs}
+    known = header_names() | set(ENTRY_FLAGS) | moved | {out_name(o) for o in a.outs}
     values: dict[str, str] = {}
     def look(x: str) -> str:
         if re.search(r"&\s*(?:R\d+|SP|LR)\b", x):
@@ -278,15 +281,26 @@ def visible(a, text: str) -> str:
                 continue
             d = re.search(rf"^\s*#\s*define\s+{re.escape(n)}\s+(\(?-?(?:0[xX][0-9A-Fa-f]+|\d+)[uU]?\)?)\s*(?:/[/*].*)?$", text, re.M) or \
                 re.search(rf"[{{,\n]\s*{re.escape(n)}\s*=\s*(-?(?:0[xX][0-9A-Fa-f]+|\d+)[uU]?)\s*[,}}/\n]", text)
+            if not d and (e := re.search(rf"[{{,\n]\s*{re.escape(n)}\s*=\s*([\w\s*+()<|]+?)\s*[,}}/]", text)):
+                e = re.sub(r"\bsizeof\((?:u|s)(8|16|32)\)", lambda x: str(int(x[1]) // 8), e[1])
+                for k in set(re.findall(r"\b[A-Za-z_]\w*\b", e)):
+                    if v := re.search(rf"[{{,\n]\s*{k}\s*=\s*(\d+)u?\s*[,}}/\n]", text):
+                        e = re.sub(rf"\b{k}\b", v[1], e)
+                e = re.sub(r"\b(0[xX][0-9A-Fa-f]+|\d+)[uU]\b", r"\1", e)
+                if re.fullmatch(r"(?:0[xX][0-9A-Fa-f]+|[\d\s*+()|]|<<)+", e):
+                    values[n] = str(eval(e))         # numbers, + * | and << only
+                    continue
             if not d:
                 return n
             values[n] = d[1]
         return ""
-    for x in [*a.args, *a.out.values(), *(y for f in (a.nz, a.cv, a.c) if f for y in f[1:])]:
+    first = [o.split("=", 1)[1].rstrip("; ") for o in a.outs if "=" in o]
+    for x in [*a.args, *first, *a.out.values(), *(y for f in (a.nz, a.cv, a.c) if f for y in f[1:])]:
         if bad := look(x):
             return bad
     if values:
         import adapters
+        a.outs = [adapters.substitute(o, values) for o in a.outs]
         put = lambda x: adapters.substitute(x, values)
         a.args = [put(x) for x in a.args]
         a.out = {r: put(x) for r, x in a.out.items()}
@@ -296,7 +310,41 @@ def visible(a, text: str) -> str:
     return ""
 
 
+ENTRY_FLAGS = {"ENTRY_ZERO": "nz", "ENTRY_NEGATIVE": "nz", "ENTRY_CARRY": "c", "ENTRY_OVERFLOW": "v"}      # adapters.read()
 _NEW_NAMES: dict[tuple[str, str], str] = {}      # (file, function or type) -> its name once exported
+class CannotMove(Exception):
+    """Why a type of one part cannot go to typed_calls.h."""
+
+
+def move_type(name: str, what: str, f, text: str, known: set[str], count: dict, game: Path, out: list) -> None:
+    """Put (name, its name in typed_calls.h, its definition) of the struct type NAME, a parameter's or result's of a function
+    in F's file, into OUT, the types of its fields before it. Raises CannotMove."""
+    body = result_type(name, text)
+    if body is None:
+        raise CannotMove(f"{what} type {name} is not a struct its file defines")
+    inner = re.sub(r"/\*.*?\*/|//[^\n]*", " ", body[body.index("{") + 1:body.rindex("}")], flags=re.S)
+    renamed = {}
+    for d in inner.split(";"):
+        if not d.strip():
+            continue
+        if ":" in d or "[" in d and (what == "result" or not re.search(r"\[\s*(?:0x[0-9a-fA-F]+|\d+)\s*\]\s*$", d)):
+            raise CannotMove(f"{what} type {name} has an array or a bit field")
+        t = re.sub(r"\b(?:const|volatile)\b", "", re.match(r"\s*((?:const |volatile |struct )*\w+)", d)[1]).strip()
+        if t not in known:
+            if t == name or t == f"struct {name}":
+                raise CannotMove(f"{what} type {name} refers to itself")
+            if all(t != x[0] for x in out):
+                move_type(t, what, f, text, known, count, game, out)
+            renamed[t] = next(x[1] for x in out if x[0] == t)
+    for old, shared in renamed.items():
+        if old != shared:
+            body = re.sub(rf"(?<![\w.>]){re.escape(old)}\b", shared, body)
+    shared = name
+    if len(type_definitions(game).get(name.removeprefix("struct "), [])) != 1 or name.startswith("struct ") and name[7:] in count:
+        shared = _NEW_NAMES.setdefault((f.file, name), f"{name}_{f.name}")
+    out.append((name, shared, body))
+
+
 WHY_NOT: dict[str, str] = {}      # register entry -> why general_callee() leaves it out
 
 
@@ -324,41 +372,41 @@ def general_callee(f, count: dict, typed: dict, by_name: dict, texts: dict, game
     params = [" ".join(p.split()) for p in m[4].split(",")] if m[4].strip() not in ("void", "") else []
     params = [re.sub(r"\s*(\*+)\s*", r" \1", p) for p in params]
     known = {"u8", "u16", "u32", "s8", "s16", "s32", "bool", "void", "uintptr_t", "s64", "u64"} | shared_types()
-    for p in params:
-        base = re.sub(r"\b(?:const|volatile)\b", "", re.sub(r"[ *]*\b\w+$", "", p)).replace("*", "").strip()
-        if base not in known:
-            WHY_NOT[f.name] = f"parameter type {base}"
-            return
+    types: list[tuple[str, str, str]] = []
+    try:
+        for p in params:
+            base = re.sub(r"\b(?:const|volatile)\b", "", re.sub(r"[ *]*\b\w+$", "", p)).replace("*", "").strip()
+            if base not in known:
+                move_type(base, "parameter", f, text, known, count, game, types)
+        base = ret.replace("*", "").replace("const ", "").strip()
+        if base not in known and all(base != x[0] for x in types):
+            move_type(base, "result", f, text, known, count, game, types)
+    except CannotMove as e:
+        WHY_NOT[f.name] = str(e)
+        return
     if len(params) != len(a.args):
         WHY_NOT[f.name] = "the call and the definition disagree"
         return
-    if bad := visible(a, text):
+    if bad := visible(a, text, {x[0] for x in types}):
         WHY_NOT[f.name] = f"uses {bad}, which only its own part knows"
         return
-    types, new = (), ""
+    new = ""
     if m[1] and count.get(a.typed, 0) != 1:      # (one that is not static already has a name of its own)
         new = _NEW_NAMES.setdefault((f.file, a.typed), f"{a.typed}_{f.name}")     # entries may share it
-    if ret.replace("*", "").replace("const ", "").strip() not in known:
-        body = result_type(ret, text)
-        if body is None:
-            WHY_NOT[f.name] = f"result type {ret} is not a struct its file defines"
-            return
-        inner = re.sub(r"/\*.*?\*/|//[^\n]*", " ", body[body.index("{") + 1:body.rindex("}")], flags=re.S)
-        for d in inner.split(";"):
-            if d.strip() and re.sub(r"\bconst\b", "", re.match(r"\s*((?:const |struct )*\w+)", d)[1]).strip() not in known:
-                WHY_NOT[f.name] = f"result type {ret} has a field of a local type"
-                return
-            if "[" in d or ":" in d:
-                WHY_NOT[f.name] = f"result type {ret} has an array or a bit field"
-                return
-        shared = ret
-        if len(type_definitions(game).get(ret.removeprefix("struct "), [])) != 1 or ret.startswith("struct ") and ret[7:] in count:
-            shared = _NEW_NAMES.setdefault((f.file, ret), f"{ret}_{f.name}")
-        types = ((ret, shared, body),)
-        ret = shared
+    for old, shared, _ in types:
+        if old != shared:
+            put = lambda x: re.sub(rf"(?<![\w.>]){re.escape(old)}\b", shared, x)
+            ret, params = put(ret), [put(p) for p in params]
+            a.args, a.out, a.outs = [put(x) for x in a.args], {r: put(x) for r, x in a.out.items()}, [put(x) for x in a.outs]
     sig = f"{ret}{'' if ret.endswith('*') else ' '}{new or a.typed}({', '.join(params) or 'void'})"
-    out[f.name] = Callee(f.name, a.typed, [], f.file, bool(m[1]), sig, uses_guest(t, by_name), touches_guest(t, by_name),
-                         a, a, types, new)
+    guest, writes = uses_guest(t, by_name), touches_guest(t, by_name)
+    late = {x for x in a.late if not leaves(f.name, ENTRY_FLAGS.get(x, x))}
+    if late and writes and (guest or f.kind == "next" or f.exception or any(x in late for x in ENTRY_FLAGS)):
+        WHY_NOT[f.name] = f"reads {', '.join(sorted(late))} after its typed function, which may change it"
+        return
+    guest = guest and not self_contained(f.name, t, by_name)
+    out[f.name] = Callee(f.name, a.typed, [], f.file, bool(m[1]), sig, guest, writes,
+                         a, a, tuple(types), new)
 
 
 def resolve(by_name: dict, f, c: str):
@@ -458,6 +506,115 @@ def contract_inputs() -> dict[str, set[str]]:
 
 
 REG = r"(?:R(?:[0-9]|1[0-2])|SP|LR)"
+GUEST_CALLS = re.compile(r"\bGUEST_CALL\((\w+)\)|\bGUEST_CALL_ADDR\(((?:[^()]|\([^()]*\))*)\)|\bswi_call\((\w+)\)")
+BIOS_INPUTS = {"6": "R0 R1", "7": "R0 R1", "8": "R0", "9": "R0", "10": "R0 R1", "0xA": "R0 R1", "11": "R0 R1 R2", "0xB": "R0 R1 R2",
+               "12": "R0 R1 R2", "0xC": "R0 R1 R2"}
+FLAG_NAMES = {"ZERO": "nz", "NEGATIVE": "nz", "CARRY": "c", "OVERFLOW": "v"}
+LEFT_OUT = {"R10", "SP", "LR"}      # the toolkit, the guest stack (valid at any call) and the return address
+_LEFT_READS: dict[int, frozenset[str]] = {}
+# Entry -> inputs of its lifted contract that the original only pushes and pops. The lifter counts them when another entry
+# jumps in behind the push (loc_801171E) or when a high register is moved to a low one to be pushed. Read from bn6f/asm.
+ONLY_SAVED = {
+    "object_exitAttackState": "R6 R7",              # asm00_2.s object_exitAttackState_801171C: push {r6,r7,lr}
+    "object_removeCollisionData": "R4 R7",          # asm00_2.s object_removeCollisionData: push {r4-r7,lr} ... pop {r4-r7,pc}
+    "object_presentCollisionData": "R8",            # asm38.s object_updateCollisionPanels_300777C: mov r3,r8, and r3 is lost
+    "object_setPanelType": "R7",                    # asm38.s _object_updatePanelParameters: push {r4-r7,lr}
+    "chatbox_runScript_803FD9C": "R4 R5",           # chatbox.s: push {r4,r5,lr}, popped by the runner it jumps into
+}
+# Entry -> outputs of its lifted contract that the original gives back as they were.
+GIVEN_BACK = {
+    "object_removeCollisionData": "R4 R5 R6 R7",             # the same push and pop
+    "sprite_queueOamEntryThunk_802FE28": "R4 R5 R6 R7",      # asm38.s sprite_queueOamEntry: push {r4-r7,lr} ... pop {r4-r7,pc}
+}
+
+
+def left_reads(text: str) -> frozenset[str]:
+    """The registers and flags (`R4`, `c`) the function TEXT takes from guest state as its caller left it: read before
+    they are set, or an input of a guest call it makes that it does not set first. A call through an address that is not
+    a known function may read every register. A register saved only to be put back counts too: self_contained() asks
+    whether the original has it as an input at all."""
+    import contract_outputs
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
+    body = code[code.find("{") + 1:]
+    ins = contract_inputs()
+    have: set[str] = set()
+    out: set[str] = set()
+    every = {f"R{n}" for n in range(13)} | {"nz", "c", "v"}
+    pat = re.compile(rf"(?<![\w.>])(?P<set>{REG})\s*=(?!=)|(?<![\w.>])(?P<get>{REG})\b|\b(?P<flag>ZERO|NEGATIVE|CARRY|OVERFLOW)_FLAG\("
+                     rf"|\b(?P<setf>SET_FLAGS_\w+)|\bcpu\s*\.\s*(?P<cpu>\w+)|{GUEST_CALLS.pattern}")
+    for m in re.finditer(rf"\b(\w+)\s*=\s*({REG})\s*(?=[;,])", body):       # saved only to be put back: no use of it
+        if not re.fullmatch(REG, m[1]) and len(re.findall(rf"\b{m[1]}\b", body)) == 1 + (
+                back := len(re.findall(rf"\b{m[2]}\s*=\s*{m[1]}\s*[;,]", body))) and back:
+            body = body[:m.start(2)] + " " * len(m[2]) + body[m.end(2):]
+    pending: list[tuple[int, str]] = []         # `R5 = f(R5)` reads before it sets: a set counts from the end of its statement
+    for m in pat.finditer(body):
+        have |= {r for at, r in pending if at <= m.start()}
+        pending = [x for x in pending if x[0] > m.start()]
+        end = body.find(";", m.end())
+        if m["set"]:
+            pending.append((end, m["set"]))
+        elif m["get"]:
+            out |= {m["get"]} - have
+        elif m["flag"]:
+            out |= {FLAG_NAMES[m["flag"]]} - have
+        elif m["setf"]:
+            pending += [(end, f) for f in (("nz",) if m["setf"] == "SET_FLAGS_NZ" else ("nz", "c", "v"))]
+        elif m["cpu"]:
+            if re.match(r"\s*=(?!=)", body[m.end():]):
+                pending.append((end, m["cpu"]))
+            else:
+                out |= {m["cpu"]} - have
+        else:
+            name, addr, bios = m[m.re.groups - 2], m[m.re.groups - 1], m[m.re.groups]
+            if addr and (fixed := re.fullmatch(r"\(?A_(\w+)\s*[+|]\s*1u?\)?", addr.strip())):
+                name = fixed[1]
+            if bios:
+                need, new = set(BIOS_INPUTS.get(bios, "R0 R1 R2 R3").split()), {"R0", "R1", "R3"}
+            elif name in ins:
+                need = {r.upper() if r[0] == "r" and r[1:].isdigit() else r for r in ins[name]} & every
+                ch = contract_outputs.may_change(name)
+                new = every if ch is None else {r.upper() if r[0] == "r" and r[1:].isdigit() else r for r in ch}
+            else:
+                need = new = every
+            out |= need - have
+            have |= new
+    return frozenset(out - LEFT_OUT)
+
+
+def inputs_of(entry: str) -> set[str]:
+    """The registers and flags (`R5`, `c`) the original ENTRY takes from its caller, as its lifted contract has them."""
+    ins = {r.upper() if r[0] == "r" and r[1:].isdigit() else r for r in contract_inputs().get(entry, set())}
+    return ins - LEFT_OUT - set(ONLY_SAVED.get(entry, "").split())
+
+
+def self_contained(entry: str, t, by_name: dict) -> bool:
+    """Whether a direct call of ENTRY's typed function T needs no register its caller left, though T still makes guest
+    calls or writes registers inside (a jump table, a BIOS call, a frame on the guest stack). What T and the functions
+    under it take from guest state (left_reads()) must not be an input of the original: then no result depends on it, it
+    is only saved and put back, or a handler no table holds could read it. What T leaves changed is not judged here:
+    Callee.writes says that it may, and preserves.py and direct_calls.py's not_given_back() check it (2026-12-24)."""
+    if entry not in contract_inputs():
+        return not reads_below(t, by_name)
+    return not (inputs_of(entry) & reads_below(t, by_name))
+
+
+def reads_below(t, by_name: dict) -> set[str]:
+    """left_reads() of T and of every function under it that is reached without an adapter."""
+    out: set[str] = set()
+    seen, todo = set(), [t]
+    while todo:
+        f = todo.pop()
+        if key(f) in seen:
+            continue
+        seen.add(key(f))
+        if (r := _LEFT_READS.get(id(f))) is None:
+            r = _LEFT_READS[id(f)] = left_reads(f.text)
+        out |= r
+        for c in calls_of(f):
+            g = resolve(by_name, f, c)
+            if g is not None and key(g) not in seen and g.kind not in ("adapter", "next"):
+                todo.append(g)
+    return out
 
 
 def leaks_guest(text: str) -> bool:
@@ -945,6 +1102,29 @@ def still_needed(m: re.Match, callee: Callee | None, text: str) -> None:
         raise Limit(f"{', '.join(f'R{r}' for r in hit)}: {back[hit[0]]} hands back what this wrapper leaves there")
 
 
+def out_name(declaration: str) -> str:
+    """`left_r1` of `u32 left_r1 = R1;`, a local of an adapter that its typed function fills."""
+    return declaration.split("=")[0].rstrip("; ").split()[-1].lstrip("*")
+
+
+def leaves(entry: str, reg: str) -> bool:
+    """Whether the original ENTRY gives REG (`R7`) back as it was, on every path: the wrapper's own value is still there."""
+    import contract_outputs
+    ch = contract_outputs.may_change(entry)
+    return reg in GIVEN_BACK.get(entry, "").split() or ch is not None and reg.lower() not in ch
+
+
+def passed_on(callee: Callee, reg: str, read_back: set[str], text: str) -> bool:
+    """Whether the entry value of REG (`r2`, `c`), which CALLEE's adapter hands its typed function, is only given back
+    where the function leaves it alone, and nobody reads it there: REG is no input of the original, the caller does not
+    read it after the call, nor does the caller of the part. Any value will do then."""
+    if (ins := contract_inputs().get(callee.name)) is None or reg in ins or reg in read_back:
+        return False
+    if reg.startswith("r"):
+        return not unobserved({int(reg[1:])}, False, text, callee)
+    return not unobserved(set(), True, text, callee)
+
+
 def reads_around(callee: Callee, a, env: dict) -> None:
     """Refuse a callee that may read a register past its typed function: its contract has the input and the wrapper sets
     it, its adapter does not pass it on, and there are guest calls below (spawn_collision_region_impl: the damage in
@@ -1009,7 +1189,7 @@ def general(m: re.Match, callee: Callee, body: list[str], pnames: set[str], text
         am = re.fullmatch(r"(?:\((?:u8|u16|s8|s16)\)\s*)?R(\d+)|G\(\w+, R(\d+)\)", arg)
         if am and (src := env.get(int(am[1] or am[2]))):
             want.setdefault(src, []).append(pt.split()[-1].lstrip("*"))
-    outs = {o.rstrip(";").split()[-1].lstrip("*") for o in a.outs}
+    outs = {out_name(o) for o in a.outs}
     taken = set(wnames) | outs | {"result"}
     rename: dict[str, str] = {}
     for src, names in want.items():
@@ -1029,10 +1209,18 @@ def general(m: re.Match, callee: Callee, body: list[str], pnames: set[str], text
                 values[r] = name(env[n])
             elif n == 10:
                 values[r] = TOOLKIT
+            elif re.fullmatch(rf"(?:\(\w+\)\s*)?{r}|u32 \w+ = {r};?", expr) and passed_on(callee, r.lower(), read_back, text):
+                values[r] = "0"
             else:
                 raise Limit(f"{where} reads {r}, which the wrapper does not set")
+        for f in ENTRY_FLAGS.keys() & set(re.findall(r"\w+", expr)):
+            if not passed_on(callee, ENTRY_FLAGS[f], read_back, text):
+                raise Limit(f"{where} reads a flag the wrapper does not set")
+            values[f] = "false"
         return adapters.substitute(expr, values).replace(f"G(Toolkit, {TOOLKIT})", "&eToolkit")
 
+    source = result_sources(m) if uses is not None else {}
+    read_back = {FLAG_KIND.get(x, x.lower()) for x in (source[f] for f in uses.fields)} if uses is not None else {"r0"} if tail else set()
     args = [over(x, callee.typed) for x in a.args]
     typed = callee.new_name or callee.typed
 
@@ -1043,6 +1231,8 @@ def general(m: re.Match, callee: Callee, body: list[str], pnames: set[str], text
         if r in a.kept or not callee.writes:
             if n in env:
                 return name(env[n])
+        if n in env and leaves(callee.name, r):
+            return name(env[n])
         raise Limit(f"a caller reads the result's fields: guest {r}, which neither the wrapper nor the adapter sets")
 
     fields: list[tuple[str, str, str, str]] = []           # (old field, new field, type, value)
@@ -1076,7 +1266,7 @@ def general(m: re.Match, callee: Callee, body: list[str], pnames: set[str], text
             fields[i] = (f, n, t, e)
     rettype = re.match(rf"(.*?)\b{re.escape(typed)}\(", callee.prototype)[1].strip()
     call = f"{typed}({', '.join(args)})"
-    decls = "".join(f"    {o}\n" for o in a.outs)
+    decls = "".join(f"    {over(o, callee.typed)}\n" for o in a.outs)
     if "result" in {name(n) for n in wnames}:
         raise Limit("a parameter is named result")
     whole = " ".join(e for *_, e in fields)
@@ -1132,6 +1322,7 @@ HELPER = re.compile(
     r"\{(?P<body>[^\n]*\}|.*?\n\})\n", re.S)
 FIXED_ADDRESS = re.compile(r"\bGUEST_CALL_ADDR\(\s*\(?A_(\w+)\s*[+|]\s*1u?\)?\s*\)")
 FLAG_CALL = re.compile(r"\b(ZERO|NEGATIVE|CARRY|OVERFLOW)_FLAG\(\)")
+FLAG_KIND = {f"{x}_FLAG()": y for x, y in FLAG_NAMES.items()}
 
 
 def helper_body(m: re.Match) -> str | None:
@@ -1209,8 +1400,14 @@ def helper(m: re.Match, cs: dict[str, Callee], text: str, others: str) -> tuple[
                 values[r] = env[n]
             elif n == 10:
                 values[r] = TOOLKIT
+            elif re.fullmatch(rf"(?:\(\w+\)\s*)?{r}|u32 \w+ = {r};?", expr) and passed_on(callee, r.lower(), read_back, text):
+                values[r] = "0"
             else:
                 raise Limit(f"{where} reads {r}, which the wrapper does not set")
+        for f in ENTRY_FLAGS.keys() & set(re.findall(r"\w+", expr)):
+            if not passed_on(callee, ENTRY_FLAGS[f], read_back, text):
+                raise Limit(f"{where} reads a flag the wrapper does not set")
+            values[f] = "false"
         return adapters.substitute(expr, values).replace(f"G(Toolkit, {TOOLKIT})", "&eToolkit")
 
     used = set(re.findall(r"\b[A-Za-z_]\w*\b", " ".join([*before, *after, *env.values(), *a.outs]))) | names
@@ -1220,7 +1417,7 @@ def helper(m: re.Match, cs: dict[str, Callee], text: str, others: str) -> tuple[
     def register(r: str) -> str:
         if r in a.out:
             return name_result(over(a.out[r], f"{r} after {callee.name}"))
-        if (r in a.kept or not callee.writes) and r[1:].isdigit() and int(r[1:]) in env:
+        if (r in a.kept or not callee.writes or leaves(callee.name, r)) and r[1:].isdigit() and int(r[1:]) in env:
             return env[int(r[1:])]
         raise Limit(f"a caller reads the result's fields: guest {r}, which neither the helper nor the adapter sets")
 
@@ -1232,6 +1429,8 @@ def helper(m: re.Match, cs: dict[str, Callee], text: str, others: str) -> tuple[
             raise Limit(f"a caller reads the result's fields: a flag: {x}")
         return f"({name_result(over(e, 'a flag'))})"
 
+    left = " ".join(st for st in after if not re.fullmatch(r"(R\d+|LR)\s*=\s*(\w+)", st))
+    read_back = {r.lower() for r in adapters.REG.findall(left)} | {FLAG_KIND[x[0]] for x in FLAG_CALL.finditer(left)}
     post = []
     for st in after:
         r = re.fullmatch(r"(R(?:[0-9]|1[0-2])|LR)\s*=\s*(\w+)", st)
@@ -1256,7 +1455,7 @@ def helper(m: re.Match, cs: dict[str, Callee], text: str, others: str) -> tuple[
     uses = len(re.findall(rf"(?<![\w.>]){result}\b", " ; ".join(post)))
     if uses and rettype == "void":
         raise Limit("reads the result of a void function")
-    lines = [*before, *(o.rstrip(";") for o in a.outs)]
+    lines = [*before, *(over(o.rstrip(";"), callee.typed) for o in a.outs)]
     if uses == 1 and len(post) == 1 and not a.outs and (rm := re.fullmatch(rf"return {result}((?:\.\w+)?)", post[0])):
         lines.append(f"return {call}{rm[1]}")
     else:

@@ -63,12 +63,10 @@ Next sub_80950C8(void) {
 
 /* ── copyOamEntryToHeader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_copyOamEntry_80AA004_result;
-/* register form: generated wrapper: copyOamEntry_80AA004 has no typed C interface yet */
-static inline call_copyOamEntry_80AA004_result call_copyOamEntry_80AA004(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(copyOamEntry_80AA004);
-    return (call_copyOamEntry_80AA004_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void copy_oam_template(u32 index);
+/* generated wrapper: copyOamEntry_80AA004 calls its typed function copy_oam_template directly (C values, no guest registers) */
+static inline void call_copyOamEntry_80AA004(u32 index) {
+    copy_oam_template(index);
 }
 
 /* Copy OAM entry 0 into the header. The original ends with `mov r0, #0`, and
@@ -88,12 +86,10 @@ Next copyOamEntryToHeader(void) {
 
 /* ── copy_setHeaderTemplateRow1 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_copyOamEntry_80AA004_result_copy_setHeaderTemplateRow1;
-/* register form: generated wrapper: copyOamEntry_80AA004 has no typed C interface yet */
-static inline call_copyOamEntry_80AA004_result_copy_setHeaderTemplateRow1 call_copyOamEntry_80AA004_copy_setHeaderTemplateRow1(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(copyOamEntry_80AA004);
-    return (call_copyOamEntry_80AA004_result_copy_setHeaderTemplateRow1){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void copy_oam_template(u32 index);
+/* generated wrapper: copyOamEntry_80AA004 calls its typed function copy_oam_template directly (C values, no guest registers) */
+static inline void call_copyOamEntry_80AA004_copy_setHeaderTemplateRow1(u32 index) {
+    copy_oam_template(index);
 }
 
 /* Copy header template row 1 (through copyOamEntry_80AA004).

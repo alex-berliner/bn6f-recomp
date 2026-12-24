@@ -1488,7 +1488,8 @@ static void continue_at_loc_809D7E2(void) {
  * function's listing). Otherwise copies the player's facing into its animation
  * select and, unless the NPC is interaction-locked, flags the NPC's chat as
  * triggered and moves the player to action sub-state 4. */
-static void trigger_npc_chat(OWPlayerObject *player) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void trigger_npc_chat_inner(OWPlayerObject *player) {
     if (call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat().r0 != 0) {
         continue_at_loc_809D7E2();
         return;
@@ -1502,6 +1503,15 @@ static void trigger_npc_chat(OWPlayerObject *player) {
 
     npc->ChatTriggered = TRUE;
     player->ActionSubState = 4;
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void trigger_npc_chat(OWPlayerObject *player) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)player;
+    trigger_npc_chat_inner(player);
+    R5 = kept_r5;
 }
 
 /* owPlayer_triggerNpcChat: r5 = player object; no outputs. */
@@ -2106,8 +2116,12 @@ static PlayerInteractionResult read_player_interaction(OWPlayerObject *player, R
     return (PlayerInteractionResult){direction | mode, 2};
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static PlayerInteractionResult handle_player_interaction(OWPlayerObject *player,
                                                          u32 previousMask) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)player;
     /* register form: The trigger needs a guest-addressable coordinate
      * buffer below the saved link. Its address is also an output in R8
      * on paths that skip the trigger. */
@@ -2125,7 +2139,9 @@ static PlayerInteractionResult handle_player_interaction(OWPlayerObject *player,
         ST8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection, direction - 1);
 
     SP += 16;
-    return result;
+    PlayerInteractionResult closed_result = result;
+    R5 = kept_r5;
+    return closed_result;
 }
 
 Next owMapObject_handlePlayerInteract_809D9E0(void) {

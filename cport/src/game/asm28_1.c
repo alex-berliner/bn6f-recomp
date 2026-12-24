@@ -33,10 +33,10 @@ Next zeroFill_e2004348(void) {
 }
 
 /* ── mysteryData_processMapGroups_809F9DC ── */
-/* register form: calls mysteryData_rollGoldMysteryData_809FD70 outside this file, which has no typed C interface yet */
-static void call_sub_809FD70(u32 r12_val) {
-    R4 = r12_val;
-    GUEST_CALL(mysteryData_rollGoldMysteryData_809FD70);
+void pick_gold_mystery_data(void);
+/* generated wrapper: mysteryData_rollGoldMysteryData_809FD70 calls its typed function pick_gold_mystery_data directly (C values, no guest registers) */
+static inline void call_sub_809FD70(u32 r12_val) {
+    pick_gold_mystery_data();
 }
 
 void fill_bytes_down(u8 *buffer, u32 count, u8 value);
@@ -51,15 +51,12 @@ static inline u32 call_resolve_map_group(u32 entry_type, Rec_extract_gold_output
     return resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(entry_type, (u32)(uintptr_t)param);
 }
 
-/* register form: calls mysteryData_rollPlacementAndContents_809FA68 outside this file, which has no typed C interface yet */
-static void call_sub_809FA68(u32 entry_off4, u32 resolved, u32 buf_addr,
-                             u32 *out_r0, u32 *out_r1) {
-    R0 = entry_off4;
-    R1 = resolved;
-    R2 = buf_addr;
-    GUEST_CALL(mysteryData_rollPlacementAndContents_809FA68);
-    *out_r0 = R0;
-    *out_r1 = R1;
+WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 excludeList);
+/* generated wrapper: mysteryData_rollPlacementAndContents_809FA68 calls its typed function pick_two_weighted directly (C values, no guest registers) */
+static inline void call_sub_809FA68(u32 entry_off4, u32 resolved, u32 buf_addr, u32 *out_r0, u32 *out_r1) {
+    WeightedPickPair result = pick_two_weighted(entry_off4, resolved, buf_addr);
+    *out_r0 = result.first;
+    *out_r1 = result.second;
 }
 
 void set_record_byte_pair(u32 key, u32 first, u32 second);
@@ -195,20 +192,13 @@ Next mysteryData_processMapGroups_809F9DC(void) {
 
 /* ── mysteryData_rollPlacementAndContents_809FA68 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_pickWeightedIndex_8000E3A_result;
-/* register form: generated wrapper: pickWeightedIndex_8000E3A has no typed C interface yet */
-static inline call_pickWeightedIndex_8000E3A_result call_pickWeightedIndex_8000E3A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(pickWeightedIndex_8000E3A);
-    return (call_pickWeightedIndex_8000E3A_result){ R0, R2, R3, R5, R6, R7 };
+weighted_pick pick_weighted_index(u8 *table, s32 count);
+/* generated wrapper: pickWeightedIndex_8000E3A calls its typed function pick_weighted_index directly (C values, no guest registers) */
+static inline u32 call_pickWeightedIndex_8000E3A(u32 table, u32 r1) {
+    return pick_weighted_index(G(u8, table), (s32)r1).index;
 }
 
 /* Result pair: first and second weighted picks. */
-typedef struct {
-    u32 first;
-    u32 second;
-} WeightedPickPair;
 
 /* Pick one entry from each of two 8-byte-stride tables (byte 0 = id, 0 ends the
  * list; byte 1 = weight).
@@ -217,7 +207,7 @@ typedef struct {
  *  - The second table's weight for entry n is 0 if n appears in the 0xFF-terminated
  *    exclusion list, otherwise its own weight.
  * The weights are built in a 0x20-byte scratch buffer on the stack. */
-static WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 excludeList) {
+WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 excludeList) {
     WeightedPickPair result;
     u8 *buf;
     u32 count;
@@ -234,7 +224,7 @@ static WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 e
             ST8((u32)(uintptr_t)buf + count, LD8(entry + 1));
             count++;
         }
-        first = call_pickWeightedIndex_8000E3A((u32)(uintptr_t)buf, count).r0;
+        first = call_pickWeightedIndex_8000E3A((u32)(uintptr_t)buf, count);
     }
 
     count = 0;
@@ -258,7 +248,7 @@ static WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 e
     }
 
     result.first = first;
-    result.second = call_pickWeightedIndex_8000E3A((u32)(uintptr_t)buf, count).r0;
+    result.second = call_pickWeightedIndex_8000E3A((u32)(uintptr_t)buf, count);
 
     SP += 0x20;
     return result;
@@ -317,10 +307,10 @@ Next mysteryData_getFlagEntryAddr_809FADE(void) {
 
 /* ── mysteryData_InitMapGroupTables_809FAF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: clearMysteryDataEventFlags_809FB04 has no typed C interface yet */
+void clear_mystery_data_event_flags(const MysteryDataFlagGroup *group);
+/* generated wrapper: clearMysteryDataEventFlags_809FB04 calls its typed function clear_mystery_data_event_flags directly (C values, no guest registers) */
 static inline void call_clearMysteryDataEventFlags_809FB04(Rec_RealWorldMysteryDataMapGroupEntries *r4) {
-    R4 = (u32)(uintptr_t)r4;
-    GUEST_CALL(clearMysteryDataEventFlags_809FB04);
+    clear_mystery_data_event_flags(G(MysteryDataFlagGroup, ((u32)(uintptr_t)r4)));
 }
 
 /* mysteryData_InitMapGroupTables_809FAF4: clears the event flags of both
@@ -371,23 +361,12 @@ enum {
 };
 
 /* One mystery data on a map; layout as this function uses it. */
-typedef struct {
-    u8 Kind;
-    u8 pad_01[1];
-    u16 EventFlag;
-    u32 Placements;
-    u32 Contents;
-} MysteryDataFlagEntry;
 
 /* One map group; MapNumberEntries is a null-terminated array with one entry list per map.
  * Layout as this function uses it. */
-typedef struct {
-    u32 MapGroup;
-    MysteryDataFlagEntry **MapNumberEntries;
-} MysteryDataFlagGroup;
 
 /* Walk every map's mystery data and clear the event flag of each one that is not GREEN. */
-static void clear_mystery_data_event_flags(const MysteryDataFlagGroup *group) {
+void clear_mystery_data_event_flags(const MysteryDataFlagGroup *group) {
     for (;; group++) {
         u32 mapGroup = group->MapGroup;
         if (mapGroup == MAP_GROUP_LIST_END)
@@ -762,13 +741,10 @@ Next mysteryData_lookupForNavi_809FC96(void) {
 
 /* ── mysteryData_rollGoldMysteryData_809FD70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r5, r6, r7; } call_pickWeightedIndex_8000E3A_result_sub_809FD70;
-/* register form: generated wrapper: pickWeightedIndex_8000E3A has no typed C interface yet */
-static inline call_pickWeightedIndex_8000E3A_result_sub_809FD70 call_pickWeightedIndex_8000E3A_sub_809FD70(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(pickWeightedIndex_8000E3A);
-    return (call_pickWeightedIndex_8000E3A_result_sub_809FD70){ R0, R3, R5, R6, R7 };
+weighted_pick pick_weighted_index(u8 *table, s32 count);
+/* generated wrapper: pickWeightedIndex_8000E3A calls its typed function pick_weighted_index directly (C values, no guest registers) */
+static inline u32 call_pickWeightedIndex_8000E3A_sub_809FD70(u32 table, u32 r1) {
+    return pick_weighted_index(G(u8, table), (s32)r1).index;
 }
 
 void fill_bytes_down(u8 *buffer, u32 count, u8 value);
@@ -777,14 +753,10 @@ static inline void call_ByteFill(u8 *buffer, u32 count, u32 value) {
     fill_bytes_down(buffer, count, (u8)value);
 }
 
-typedef struct { u32 r1, r6; } call_sub_809FA68_result;
-/* register form: generated wrapper: mysteryData_rollPlacementAndContents_809FA68 has no typed C interface yet */
-static inline call_sub_809FA68_result call_sub_809FA68_sub_809FD70(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(mysteryData_rollPlacementAndContents_809FA68);
-    return (call_sub_809FA68_result){ R1, R6 };
+WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 excludeList);
+/* generated wrapper: mysteryData_rollPlacementAndContents_809FA68 calls its typed function pick_two_weighted directly (C values, no guest registers) */
+static inline u32 call_sub_809FA68_sub_809FD70(u32 firstTable, u32 secondTable, u32 excludeList) {
+    return pick_two_weighted(firstTable, secondTable, excludeList).second;
 }
 
 #define MYSTERY_STATE_BASE      byte_2000210
@@ -795,7 +767,7 @@ static inline call_sub_809FA68_result call_sub_809FA68_sub_809FD70(u32 r0, u32 r
 /* Pick a random Gold Mystery Data entry (weighted) and resolve it.
  * Stores the chosen index at +3, the entry's ID at +4 and the resolved value at +2.
  * register form: both stack buffers' guest addresses are passed to callees (SP -= N; ... SP += N;) */
-static void pick_gold_mystery_data(void) {
+void pick_gold_mystery_data(void) {
     S2000210 *state = &MYSTERY_STATE_BASE;
     u32 entry = A_GoldMysteryDataEntries;
     u32 count = 0;
@@ -819,7 +791,7 @@ static void pick_gold_mystery_data(void) {
         count++;
     }
 
-    index = call_pickWeightedIndex_8000E3A_sub_809FD70((u32)(uintptr_t)weights, count).r0;
+    index = call_pickWeightedIndex_8000E3A_sub_809FD70((u32)(uintptr_t)weights, count);
 
     SP -= MYSTERY_OUT_BUF_SIZE;
     outBuf = G(u8, SP);
@@ -830,7 +802,7 @@ static void pick_gold_mystery_data(void) {
     param = LD32(chosen + 4);
 
     call_ByteFill(outBuf, MYSTERY_OUT_BUF_SIZE, 0xFF);
-    result = call_sub_809FA68_sub_809FD70(0, param, (u32)(uintptr_t)outBuf).r1;
+    result = call_sub_809FA68_sub_809FD70(0, param, (u32)(uintptr_t)outBuf);
     ST8((u32)(uintptr_t)state + 2, result);
 
     SP += MYSTERY_OUT_BUF_SIZE;

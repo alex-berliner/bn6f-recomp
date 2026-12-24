@@ -2480,13 +2480,10 @@ static inline call_GetSoulWeaponCursorCameraCoords_result_selectSoulWeaponCursor
     return (call_GetSoulWeaponCursorCameraCoords_result_selectSoulWeaponCursorDir){ result.x, result.y };
 }
 
-typedef struct { u32 r0, r2, r3; } call_calc_hypotFixed12_result;
-/* register form: generated wrapper: calc_hypotFixed12 has no typed C interface yet */
-static inline call_calc_hypotFixed12_result call_calc_hypotFixed12(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calc_hypotFixed12);
-    return (call_calc_hypotFixed12_result){ R0, R2, R3 };
+u32 hypot_fixed12(s32 x, s32 y);
+/* generated wrapper: calc_hypotFixed12 calls its typed function hypot_fixed12 directly (C values, no guest registers) */
+static inline u32 call_calc_hypotFixed12(u32 r0, u32 r1) {
+    return hypot_fixed12((s32)r0, (s32)r1);
 }
 
 /* Distance from the player's object position to the soul weapon cursor's
@@ -2494,7 +2491,7 @@ static inline call_calc_hypotFixed12_result call_calc_hypotFixed12(u32 r0, u32 r
 static u32 cursor_distance_to_player(u32 tile_packed, u32 player_x, u32 player_y) {
     call_GetSoulWeaponCursorCameraCoords_result_selectSoulWeaponCursorDir cam =
         call_GetSoulWeaponCursorCameraCoords_selectSoulWeaponCursorDir(tile_packed);
-    return call_calc_hypotFixed12(cam.x - player_x, cam.y - player_y).r0;
+    return call_calc_hypotFixed12(cam.x - player_x, cam.y - player_y);
 }
 
 /* Returns the packed tile the soul weapon cursor should move to.
@@ -3113,8 +3110,13 @@ static void run_loc_8142BFE(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_
 
 /* Entry into the shared routine at loc_8142BFE with its r7 value set to 0x14.
  * The shared routine leaves the output registers and flags for the caller. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void enter_loc_8142BFE_with_20(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7,
                                       u32 saved_lr) {
+    /* the guest calls below take these registers from here */
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
     run_loc_8142BFE(saved_r4, saved_r5, saved_r6, saved_r7, saved_lr, SUB_8142BF4_R7);
 }
 
@@ -4338,13 +4340,10 @@ Next ow_cybercrowRearmRandomCountdown_8143220(void) {
 
 /* ── ow_crowLessonCheckCrowCollisions ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; } call_calc_hypotFixed12_result_ow_crowLessonCheckCrowCollisions;
-/* register form: generated wrapper: calc_hypotFixed12 has no typed C interface yet */
-static inline call_calc_hypotFixed12_result_ow_crowLessonCheckCrowCollisions call_calc_hypotFixed12_ow_crowLessonCheckCrowCollisions(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calc_hypotFixed12);
-    return (call_calc_hypotFixed12_result_ow_crowLessonCheckCrowCollisions){ R0, R2, R3 };
+u32 hypot_fixed12(s32 x, s32 y);
+/* generated wrapper: calc_hypotFixed12 calls its typed function hypot_fixed12 directly (C values, no guest registers) */
+static inline u32 call_calc_hypotFixed12_ow_crowLessonCheckCrowCollisions(u32 r0, u32 r1) {
+    return hypot_fixed12((s32)r0, (s32)r1);
 }
 
 void set_crow_record_state(u32 crowId, u8 newState);
@@ -4382,7 +4381,7 @@ void crow_lesson_check_crow_collisions(void) {
             if (LD8(otherBase) != 0) {
                 u32 dx = LD32(otherBase + CROW_POS_X) - LD32(base + CROW_POS_X);
                 u32 dy = LD32(otherBase + CROW_POS_Y) - LD32(base + CROW_POS_Y);
-                u32 dist = call_calc_hypotFixed12_ow_crowLessonCheckCrowCollisions(dx, dy).r0;
+                u32 dist = call_calc_hypotFixed12_ow_crowLessonCheckCrowCollisions(dx, dy);
 
                 if ((s32)dist < CROW_HIT_DISTANCE) {
                     call_ow_cybercrowSetCrowRecordState(crow, CROW_RECORD_STATE_ARG);
@@ -4404,13 +4403,10 @@ Next ow_crowLessonCheckCrowCollisions(void) {
 
 /* ── t3_tickCrows ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_calc_hypotFixed12_result_t3_tickCrows;
-/* register form: generated wrapper: calc_hypotFixed12 has no typed C interface yet */
-static inline call_calc_hypotFixed12_result_t3_tickCrows call_calc_hypotFixed12_t3_tickCrows(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calc_hypotFixed12);
-    return (call_calc_hypotFixed12_result_t3_tickCrows){ R0, R3 };
+u32 hypot_fixed12(s32 x, s32 y);
+/* generated wrapper: calc_hypotFixed12 calls its typed function hypot_fixed12 directly (C values, no guest registers) */
+static inline u32 call_calc_hypotFixed12_t3_tickCrows(u32 r0, u32 r1) {
+    return hypot_fixed12((s32)r0, (s32)r1);
 }
 
 void set_crow_record_state(u32 crowId, u8 newState);
@@ -4441,7 +4437,7 @@ void tick_crows(void) {
         OWPlayerObject *player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
         u32 dx = LD32(crow + 0xC) - player->Y;
         u32 dy = LD32(crow + 8) - player->X;
-        u32 distance = call_calc_hypotFixed12_t3_tickCrows(dx, dy).r0;
+        u32 distance = call_calc_hypotFixed12_t3_tickCrows(dx, dy);
 
         if ((s32)distance < (s32)CROW_ALERT_RANGE)
             ST8(crow + 1, CROW_STATE_ALERTED);
@@ -4904,11 +4900,10 @@ static inline void call_battleObject_initAIChipQueueSlot_80468C6_sub_8143482(u32
     init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(owner, index, data);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_callAIDispatch_8046818_result_sub_8143482;
-/* register form: generated wrapper: battle_callAIDispatch_8046818 has no typed C interface yet */
-static inline call_battle_callAIDispatch_8046818_result_sub_8143482 call_battle_callAIDispatch_8046818_sub_8143482(void) {
-    GUEST_CALL(battle_callAIDispatch_8046818);
-    return (call_battle_callAIDispatch_8046818_result_sub_8143482){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_ai_dispatch(void);
+/* generated wrapper: battle_callAIDispatch_8046818 calls its typed function run_ai_dispatch directly (C values, no guest registers) */
+static inline void call_battle_callAIDispatch_8046818_sub_8143482(void) {
+    run_ai_dispatch();
 }
 
 typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_battleObject_updateSpriteGfxForAll_8046854_result_sub_8143482;
@@ -6678,11 +6673,10 @@ static inline void call_battleObject_initAIChipQueueSlot_80468C6_battle_initMult
     init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(owner, index, data);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_callAIDispatch_8046818_result_battle_initMultiEnemyAIAndTick;
-/* register form: generated wrapper: battle_callAIDispatch_8046818 has no typed C interface yet */
-static inline call_battle_callAIDispatch_8046818_result_battle_initMultiEnemyAIAndTick call_battle_callAIDispatch_8046818_battle_initMultiEnemyAIAndTick(void) {
-    GUEST_CALL(battle_callAIDispatch_8046818);
-    return (call_battle_callAIDispatch_8046818_result_battle_initMultiEnemyAIAndTick){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_ai_dispatch(void);
+/* generated wrapper: battle_callAIDispatch_8046818 calls its typed function run_ai_dispatch directly (C values, no guest registers) */
+static inline void call_battle_callAIDispatch_8046818_battle_initMultiEnemyAIAndTick(void) {
+    run_ai_dispatch();
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_updateSpriteGfxForAll_8046854_result_battle_initMultiEnemyAIAndTick;

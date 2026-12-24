@@ -4,7 +4,7 @@
 # overrides	13659	golden/overrides.txt
 # sha1	lines	path
 c1f46d0be835050915ddef4102fa9f8b60f2bee4	43402	include/bn6f_equates.h
-56a29d83b64dee0b4f4fa79dee635131726bba58	7523	include/bn6f_syms.h
+e5793c96643af77fbd5ac96e300e8213b0f1ed9f	7524	include/bn6f_syms.h
 b16dd1638f0a7d8ebd364e18251a0a0fa8e2b885	13663	include/difftest_pairs.h
 2b877dee0af062565712cead7b6be87c28d20ab5	13906	include/lifted.h
 01931ddf8b73f102b305c3047c04e410c160086f	13665	include/lifted_originals.h
@@ -49,10 +49,10 @@ cf115a213bd8ad7eec43a77f1390bd285b18bb98	32	src/lifted/asm33_00.c
 eb90a7c5900dcf7352f1f82c3d70cff790a3f69d	672	src/lifted/asm37_0.c
 cb37cbb2dea76d7f33796d14be1483f9a18819ce	128	src/lifted/asm38.c
 2e7ee2da9a06837be3ef51cb49b9ca49fb154866	627	src/lifted/chatbox.c
-b21ca95b6500afebffe75338b21997a9353cf891	345	src/lifted/dat35.c
+f4a39851d66c32aca927211ddb4854c09e908a0b	345	src/lifted/dat35.c
 26950046f2f2f12fab81e893f164d94171ed6550	117737	src/lifted/difftest_lifted_00.c
 bb41336d2b6e2677f76947aa0f4e5d2583d797a8	138853	src/lifted/difftest_lifted_01.c
-381a4af6c70d19127b5d751b41d4e001f198dd4f	707049	src/lifted/difftest_lifted_02.c
+04db7e18b1e62b95d1afc51ab32ab6a93ef68022	707049	src/lifted/difftest_lifted_02.c
 6fa6f95601d46be29b26d3acb162da9af812d33b	13897	src/lifted/dispatch_table.c
 f24c0e24e519e4749dbb5c3d6e5be240d407e38c	815	src/lifted/libs_00.c
 0afca13973f021106bffff35602ffefc796e6d50	3268	src/lifted/libs_01.c

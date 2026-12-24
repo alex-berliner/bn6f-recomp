@@ -305,7 +305,11 @@ static u32 step_script_and_action(u32 npc, u32 script_r2) {
 /* Per-frame update of a standard overworld NPC: run its script and action (or
  * the chat reaction if the player started a conversation), update the sprite,
  * rebuild the interaction areas and pick the drawing layer. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void update_standard_npc(u32 npc, u32 script_r2) {
+    /* the guest calls below take these registers from here */
+    R2 = script_r2;
+    R5 = npc;
     if (LD8(npc + oOverworldNPCObject_ChatTriggered))
         call_npc_beginChatboxState_809F5FC(npc);
     else
@@ -437,13 +441,10 @@ Next npc_doNonCutsceneMovement_809E6DC(void) {
 
 /* ── npc_nonCutsceneMovementInit_809E704 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_SWI_Div_result;
-/* register form: generated wrapper: SWI_Div has no typed C interface yet */
-static inline call_SWI_Div_result call_SWI_Div(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_Div);
-    return (call_SWI_Div_result){ R0, R2 };
+u32 bios_div_SWI_Div(u32 number, u32 denom);
+/* generated wrapper: SWI_Div calls its typed function bios_div_SWI_Div directly (C values, no guest registers) */
+static inline u32 call_SWI_Div(u32 number, u32 denom) {
+    return bios_div_SWI_Div(number, denom);
 }
 
 typedef struct { u32 r2, r5; } call_npc_rebuildInteractionArea_809F5B0_result;
@@ -468,7 +469,7 @@ void start_npc_walk_step(u32 npc) {
          LD32(npc + oOverworldNPCObject_Y) + (LDS16(step + 2) << 16));
 
     /* frames = ceil((0x80000 / speed) / 0x1000) */
-    u32 quotient = call_SWI_Div(0x80000, LD8(npc + oOverworldNPCObject_MovementSpeed)).r0;
+    u32 quotient = call_SWI_Div(0x80000, LD8(npc + oOverworldNPCObject_MovementSpeed));
     ST16(npc + oOverworldNPCObject_Timer, (quotient + 0xFFF) >> 12);
 
     /* Per-frame delta: {s8 x, s8 y} unit vector scaled by speed */
@@ -770,7 +771,11 @@ typedef struct {
  * If new Z is below ground (signed <), the hop lands: Z snaps to ground,
  * interaction is unlocked, and the completion script fires.
  * Otherwise Z is simply stored for the next frame. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static HopResult hop_advance(OverworldNPCObject *npc_ptr) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)npc_ptr;
     /* Ground-level Z scaled into the NPC's fixed-point coordinate space */
     u32 ground_scaled = get_ground_z((uintptr_t)npc_ptr + oOverworldNPCObject_Coords) << 16;
 
@@ -799,8 +804,9 @@ static HopResult hop_advance(OverworldNPCObject *npc_ptr) {
         ST32((uintptr_t)npc_ptr + oOverworldNPCObject_Z, new_z);
         res.r0 = new_z;
     }
-
-    return res;
+    HopResult closed_result = res;
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* npc_updateHopMovement_809e916(r5 = NPC object pointer) -> r0 r1 r2 nzcv */
@@ -3039,12 +3045,11 @@ Next NPCCommand_set_animation_force_update(void) {
 
 /* ── NPCCommand_set_transform ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 leftover, object; } call_sprite_makeUnscalable_result;
-/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
-static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeUnscalable);
-    return (call_sprite_makeUnscalable_result){ R2, R5 };
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
+/* generated wrapper: sprite_makeUnscalable calls its typed function sprite_makeUnscalable_body directly (C values, no guest registers) */
+static inline u32 call_sprite_makeUnscalable(u32 object) {
+    sprite_makeUnscalable_body(G(ObjectHeader, object), 0);
+    return object;
 }
 
 typedef struct { u32 object, leftover; } call_sprite_makeScalable_result;
@@ -3073,8 +3078,8 @@ static inline call_sprite_setScaleParameters_result call_sprite_setScaleParamete
  * transform_out receives the value left by applying the scale. */
 static u32 npc_command_set_transform(u32 object, u8 *command,
                                      u32 *object_out, u32 *transform_out) {
-    call_sprite_makeUnscalable_result unscalable = call_sprite_makeUnscalable(object);
-    call_sprite_makeScalable_result scalable = call_sprite_makeScalable(unscalable.object);
+    u32 unscalable = call_sprite_makeUnscalable(object);
+    call_sprite_makeScalable_result scalable = call_sprite_makeScalable(unscalable);
 
     /* Script bytes: [0] is the opcode, [1..3] are the scale arguments.
      * They are read after the two transform calls, as in the original. */

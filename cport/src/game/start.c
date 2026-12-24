@@ -105,7 +105,7 @@ static u32 call_set_interrupt_callback_routine(u32 interrupt_idx, u32 callback) 
 }
 
 /* Register the callback for one interrupt index. */
-static void set_interrupt_callback(u32 interrupt_idx, u32 callback) {
+void set_interrupt_callback(u32 interrupt_idx, u32 callback) {
     call_set_interrupt_callback_routine(interrupt_idx, callback);
 }
 
@@ -160,7 +160,7 @@ Next start_dead_8000268(void) {
  * (low bit set, as the original's bx needs), then returns to the caller.
  * The original saves LR on the stack and pops it back for the return,
  * so no stack handling is needed here. */
-static void call_boot_routine(void) { /* register form: calls through a guest code address (noted by the tool) */
+void call_boot_routine(void) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(A_sub_3005E18 + 1);
 }
 

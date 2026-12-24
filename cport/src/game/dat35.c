@@ -1017,12 +1017,12 @@ static inline call_sub_81323B0_result call_sub_81323B0(u32 r0, u32 r5) {
     return (call_sub_81323B0_result){ R0, R2, R3, R6, R7 };
 }
 
-typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_e_compareLinkStates_result_sub_812F390;
-/* register form: generated wrapper: e_compareLinkStates has no typed C interface yet */
-static inline call_e_compareLinkStates_result_sub_812F390 call_e_compareLinkStates_sub_812F390(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(e_compareLinkStates);
-    return (call_e_compareLinkStates_result_sub_812F390){ R0, R3, R4, R5, R6, R7 };
+LinkCompareResult compare_link_states(u32 list, u32 entry_r7);
+typedef struct { u32 value; u32 value2; } call_e_compareLinkStates_result_sub_812F390;
+/* generated wrapper: e_compareLinkStates calls its typed function compare_link_states directly (C values, no guest registers) */
+static inline call_e_compareLinkStates_result_sub_812F390 call_e_compareLinkStates_sub_812F390(u32 list) {
+    LinkCompareResult result = compare_link_states(list, 0);
+    return (call_e_compareLinkStates_result_sub_812F390){ result.r0, result.r3 };
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result;
@@ -1196,11 +1196,11 @@ LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32
 
     call_e_compareLinkStates_result_sub_812F390 comparison =
         call_e_compareLinkStates_sub_812F390(records);
-    u32 outcome = comparison.r0;
+    u32 outcome = comparison.value;
 
     if ((s32)outcome > 2) {
         if (outcome == 0xFF)
-            return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, comparison.r3,
+            return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, comparison.value2,
                                      outcome, 0xFF);
 
         call_sub_812FFA0_result next = call_sub_812FFA0(records, (uintptr_t)state);
@@ -1586,11 +1586,10 @@ static inline void call_scene_renderFolderNameGfx_8130208(void) {
     render_folder_name_gfx();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_object_queueChoiceOam_result_sub_812F530;
-/* register form: generated wrapper: object_queueChoiceOam has no typed C interface yet */
-static inline call_object_queueChoiceOam_result_sub_812F530 call_object_queueChoiceOam_sub_812F530(void) {
-    GUEST_CALL(object_queueChoiceOam);
-    return (call_object_queueChoiceOam_result_sub_812F530){ R4, R5, R6, R7 };
+choice_oam_regs queue_choice_oam(u32 r4, u32 r5, u32 r6, u32 r7);
+/* generated wrapper: object_queueChoiceOam calls its typed function queue_choice_oam directly (C values, no guest registers) */
+static inline void call_object_queueChoiceOam_sub_812F530(void) {
+    queue_choice_oam(0, 0, 0, 0);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool v; } call_t4_drawPlayerBox_result_sub_812F530;
@@ -2686,11 +2685,10 @@ static inline call_sub_81323B0_result_sub_812F920 call_sub_81323B0_sub_812F920(u
     return (call_sub_81323B0_result_sub_812F920){ R0, R2, R3, R6 };
 }
 
-typedef struct { u32 r0, r7; } call_sub_803DD60_result;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
-static inline call_sub_803DD60_result call_sub_803DD60(void) {
-    GUEST_CALL(sub_803DD60);
-    return (call_sub_803DD60_result){ R0, R7 };
+ModeCheckResult check_mode_or_link_state(void);
+/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+static inline u32 call_sub_803DD60(void) {
+    return check_mode_or_link_state().is_set;
 }
 
 u32 screen_fade_active_flag(void);
@@ -2701,13 +2699,10 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     return (call_IsScreenFadeActive_result){ result, 1, 0, (u32)result == (u32)1, (s32)((u32)result - (u32)1) < 0, (u32)result >= (u32)1, ((((u32)result ^ (u32)1) & ((u32)result ^ ((u32)result - (u32)1))) >> 31) != 0 };
 }
 
-typedef struct { u32 r2, r3, r5; } call_SetScreenFade_result_sub_812F920;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_812F920 call_SetScreenFade_sub_812F920(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_812F920){ R2, R3, R5 };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_sub_812F920(u32 fadeIndex, u32 timer) {
+    set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
 void reset_entity_records(void);
@@ -2900,7 +2895,7 @@ static LinkSceneResult update_link_folder_scene(u32 modeArg, u32 context,
         };
     }
 
-    u32 player = call_sub_803DD60().r0;
+    u32 player = call_sub_803DD60();
     u32 selected = player ? second : records;
     u32 marker = LD16(selected + 0xA);
     if (marker != FOLDER_MARKER)
@@ -2943,11 +2938,10 @@ Next sub_812F920(void) {
 
 /* ── sub_812FA0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_object_queueChoiceOam_result;
-/* register form: generated wrapper: object_queueChoiceOam has no typed C interface yet */
-static inline call_object_queueChoiceOam_result call_object_queueChoiceOam(void) {
-    GUEST_CALL(object_queueChoiceOam);
-    return (call_object_queueChoiceOam_result){ R4, R5, R6, R7 };
+choice_oam_regs queue_choice_oam(u32 r4, u32 r5, u32 r6, u32 r7);
+/* generated wrapper: object_queueChoiceOam calls its typed function queue_choice_oam directly (C values, no guest registers) */
+static inline void call_object_queueChoiceOam(void) {
+    queue_choice_oam(0, 0, 0, 0);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_t4_drawPlayerBox_result;
@@ -2999,11 +2993,10 @@ static inline call_sub_81323B0_result_sub_812FA0C call_sub_81323B0_sub_812FA0C(u
     return (call_sub_81323B0_result_sub_812FA0C){ R0, R2, R3, R6 };
 }
 
-typedef struct { u32 r0, r7; } call_sub_803DD60_result_sub_812FA0C;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
-static inline call_sub_803DD60_result_sub_812FA0C call_sub_803DD60_sub_812FA0C(void) {
-    GUEST_CALL(sub_803DD60);
-    return (call_sub_803DD60_result_sub_812FA0C){ R0, R7 };
+ModeCheckResult check_mode_or_link_state(void);
+/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+static inline u32 call_sub_803DD60_sub_812FA0C(void) {
+    return check_mode_or_link_state().is_set;
 }
 
 typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_812FA0C;
@@ -3130,7 +3123,7 @@ static LinkChoiceResult update_link_choice(u32 context, SubMenu *menu, u32 linkA
         return result;
     }
 
-    result.r0 = call_sub_803DD60_sub_812FA0C().r0;
+    result.r0 = call_sub_803DD60_sub_812FA0C();
     u32 selected = result.r0 ? second : first;
     result.r1 = LD16(selected + 0xA);
     result.r2 = LINK_CHOICE_CANCEL;
@@ -4267,11 +4260,10 @@ Next sub_812FEF0(void) {
 
 /* ── sub_812FFA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r7; } call_sub_803DD60_result_sub_812FFA0;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
-static inline call_sub_803DD60_result_sub_812FFA0 call_sub_803DD60_sub_812FFA0(void) {
-    GUEST_CALL(sub_803DD60);
-    return (call_sub_803DD60_result_sub_812FFA0){ R0, R1, R7 };
+ModeCheckResult check_mode_or_link_state(void);
+/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+static inline u32 call_sub_803DD60_sub_812FFA0(void) {
+    return check_mode_or_link_state().is_set;
 }
 
 u32 copy_link_state_to_end(void);
@@ -4314,7 +4306,7 @@ SpriteSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry, SubMe
     u32 fieldB = entry->unk_1A;
 
     /* Swap the order of the two fields depending on the sub-routine's result. */
-    if (call_sub_803DD60_sub_812FFA0().r0 != 0) {
+    if (call_sub_803DD60_sub_812FFA0() != 0) {
         sprite->ListRow = fieldB;
         sprite->PieceY = fieldA;
     } else {

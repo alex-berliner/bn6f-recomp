@@ -10,7 +10,6 @@
 
 /* ── link_resetHardwareAndClearLinkBuffers_81440D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_SWI_CpuSet_result;
 /* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
 static inline call_SWI_CpuSet_result call_SWI_CpuSet(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -29,7 +28,7 @@ static inline call_SWI_CpuSet_result call_SWI_CpuSet(u32 r0, u32 r1, u32 r2) {
  * stack whose address must be handed to the BIOS, so SP is read and adjusted
  * here (SP -= 8 ... SP += 8); a plain C buffer would not live at the guest
  * stack address the call needs. */
-static call_SWI_CpuSet_result reset_comm_hardware(void) {
+call_SWI_CpuSet_result reset_comm_hardware(void) {
     u32 ime = LD16(A_InterruptMasterEnableRegister);
     u32 ie;
     call_SWI_CpuSet_result last;
@@ -167,11 +166,10 @@ static inline void call_link_initAndClear_8144158(void) {
     init_sio_and_clear_link_state();
 }
 
-typedef struct { u32 r2, r3, r4, r5; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result;
-/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
-    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result){ R2, R3, R4, R5 };
+call_SWI_CpuSet_result reset_comm_hardware(void);
+/* generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 calls its typed function reset_comm_hardware directly (C values, no guest registers) */
+static inline void call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
+    reset_comm_hardware();
 }
 
 /* link_initAndReset_8144240: clear the link state, then reset the link hardware and buffers.
@@ -197,11 +195,10 @@ static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_sta
     return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250){ R4 };
 }
 
-typedef struct { u32 r4; } call_link_initAndClear_8144158_result;
-/* register form: generated wrapper: link_initAndClear_8144158 has no typed C interface yet */
-static inline call_link_initAndClear_8144158_result call_link_initAndClear_8144158_link_stateMachineRunStep_8144250(void) {
-    GUEST_CALL(link_initAndClear_8144158);
-    return (call_link_initAndClear_8144158_result){ R4 };
+void init_sio_and_clear_link_state(void);
+/* generated wrapper: link_initAndClear_8144158 calls its typed function init_sio_and_clear_link_state directly (C values, no guest registers) */
+static inline void call_link_initAndClear_8144158_link_stateMachineRunStep_8144250(void) {
+    init_sio_and_clear_link_state();
 }
 
 void update_timer_enable(void);
@@ -1438,14 +1435,10 @@ Next rfu_sendLinkState(void) {
 
 /* ── rfu_initREQ ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SWI_CpuSet_result_rfu_initREQ;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_initREQ call_SWI_CpuSet_rfu_initREQ(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_initREQ){ R3 };
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_initREQ(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 void set_msc_callback(u32 callback);
@@ -1473,12 +1466,6 @@ enum {
     RFU_INIT_NO_ARGUMENT = 4
 };
 
-typedef struct {
-    u32 status;
-    /* Operands of a compare that reproduces the final C and V flags. */
-    u32 flag_lhs;
-    u32 flag_rhs;
-} RfuInitResult_rfu_initREQ;
 
 /* Picks compare operands (lhs - rhs) that give the requested carry and overflow. */
 static void rfu_flag_operands(bool carry, bool overflow, RfuInitResult_rfu_initREQ *result) {
@@ -1494,7 +1481,7 @@ static void rfu_flag_operands(bool carry, bool overflow, RfuInitResult_rfu_initR
 /* Reset the wireless adapter state block and install its MSC and connection-event
  * callbacks. Does nothing but report an error if the first value is zero. */
 /* register form: the zero fill value for CpuSet lives on the guest stack, so SP is adjusted. */
-static RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44) {
+RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44) {
     RfuInitResult_rfu_initREQ result;
 
     if (value40 == 0) {
@@ -1680,13 +1667,10 @@ Next eStruct200FE00_setUnk04To15h(void) {
 
 /* ── sub_8144EF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r9, r10, r11, r12; } call_rfu_fireConnCallbackAndClearState_result_sub_8144EF8;
-/* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline call_rfu_fireConnCallbackAndClearState_result_sub_8144EF8 call_rfu_fireConnCallbackAndClearState_sub_8144EF8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_fireConnCallbackAndClearState);
-    return (call_rfu_fireConnCallbackAndClearState_result_sub_8144EF8){ R2, R9, R10, R11, R12 };
+ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
+/* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
+static inline u32 call_rfu_fireConnCallbackAndClearState_sub_8144EF8(u32 command, u32 r1) {
+    return fire_conn_callback_and_clear_state((u8)command, (u8)r1).r2;
 }
 
 u32 get_master_slave_status(void);
@@ -1717,7 +1701,7 @@ static ConnStepResult_sub_8144EF8 report_status(u32 status) {
     ConnStepResult_sub_8144EF8 out;
     ST16(A_word_200FE14, status);
     out.status = status;
-    out.r2 = call_rfu_fireConnCallbackAndClearState_sub_8144EF8(0xF3, 1).r2;
+    out.r2 = call_rfu_fireConnCallbackAndClearState_sub_8144EF8(0xF3, 1);
     return out;
 }
 
@@ -1788,13 +1772,10 @@ Next sub_8144EF8(void) {
 
 /* ── rfu_childConnRequest ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r9, r10, r11, r12; } call_rfu_fireConnCallbackAndClearState_result_rfu_childConnRequest;
-/* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline call_rfu_fireConnCallbackAndClearState_result_rfu_childConnRequest call_rfu_fireConnCallbackAndClearState_rfu_childConnRequest(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_fireConnCallbackAndClearState);
-    return (call_rfu_fireConnCallbackAndClearState_result_rfu_childConnRequest){ R9, R10, R11, R12 };
+ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
+/* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
+static inline void call_rfu_fireConnCallbackAndClearState_rfu_childConnRequest(u32 command, u32 r1) {
+    fire_conn_callback_and_clear_state((u8)command, (u8)r1);
 }
 
 u32 get_master_slave_status(void);
@@ -1919,11 +1900,10 @@ static inline void call_rfu_forceDisconnect_rfu_endSlotConnections(u32 reason, u
     force_disconnect(reason, r7, r8, r9, r11, r12);
 }
 
-/* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline void call_rfu_fireConnCallbackAndClearState_rfu_endSlotConnections(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_fireConnCallbackAndClearState);
+ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
+/* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
+static inline void call_rfu_fireConnCallbackAndClearState_rfu_endSlotConnections(u32 command, u32 r1) {
+    fire_conn_callback_and_clear_state((u8)command, (u8)r1);
 }
 
 /* End the RFU link connections in slotMask (one bit per child slot): drop them from the
@@ -2442,13 +2422,10 @@ static inline u32 call_rfu_sync_vblank_body_rfu_handleVBlank_81453D4(void) {
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 
-typedef struct { u32 leftover_2, leftover_3, leftover_4, leftover_5, leftover_6, leftover_7, leftover_8, leftover_9, leftover_10, leftover_11, leftover_12; } call_rfu_fireConnCallbackAndClearState_result;
-/* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline call_rfu_fireConnCallbackAndClearState_result call_rfu_fireConnCallbackAndClearState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_fireConnCallbackAndClearState);
-    return (call_rfu_fireConnCallbackAndClearState_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
+/* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
+static inline void call_rfu_fireConnCallbackAndClearState(u32 command, u32 r1) {
+    fire_conn_callback_and_clear_state((u8)command, (u8)r1);
 }
 
 typedef struct { u32 leftover_1, leftover_2, leftover_3, leftover_4, leftover_5, leftover_6, leftover_7, leftover_8, leftover_9, leftover_10, leftover_11, leftover_12; bool zero, negative, carry, overflow; } call_rfu_reqEndConnection_result;
@@ -3950,13 +3927,10 @@ static inline call_rfu_fireConnCallbackAndClearState_result_rfu_processConnectio
     return (call_rfu_fireConnCallbackAndClearState_result_rfu_processConnectionState){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r7, r8, r9, r10; } call_rfu_clearSlot_result_rfu_processConnectionState;
-/* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
-static inline call_rfu_clearSlot_result_rfu_processConnectionState call_rfu_clearSlot_rfu_processConnectionState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_rfu_processConnectionState){ R4, R5, R7, R8, R9, R10 };
+RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2);
+/* generated wrapper: rfu_clearSlot calls its typed function clear_rfu_slot directly (C values, no guest registers) */
+static inline void call_rfu_clearSlot_rfu_processConnectionState(u32 clearMask, u32 slot) {
+    clear_rfu_slot(clearMask, slot, 0);
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_forceDisconnect_result_rfu_processConnectionState;
@@ -4197,13 +4171,10 @@ static inline call_rfu_forceDisconnect_result_rfu_handleConnTimeout call_rfu_for
     return (call_rfu_forceDisconnect_result_rfu_handleConnTimeout){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r7, r8, r9, r10, r11, r12; } call_rfu_fireConnCallbackAndClearState_result_rfu_handleConnTimeout;
-/* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline call_rfu_fireConnCallbackAndClearState_result_rfu_handleConnTimeout call_rfu_fireConnCallbackAndClearState_rfu_handleConnTimeout(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_fireConnCallbackAndClearState);
-    return (call_rfu_fireConnCallbackAndClearState_result_rfu_handleConnTimeout){ R2, R7, R8, R9, R10, R11, R12 };
+ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
+/* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
+static inline u32 call_rfu_fireConnCallbackAndClearState_rfu_handleConnTimeout(u32 command, u32 r1) {
+    return fire_conn_callback_and_clear_state((u8)command, (u8)r1).r2;
 }
 
 /* States of the connection byte at eStruct200FE00+4 */
@@ -4228,7 +4199,12 @@ enum {
  * Returns the value left in r2. */
 /* register form: the callees (including the connection callback) must run with the original's
  * stack depth and r4-r6 values, and the return address is taken back from the stack frame. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static u32 rfu_handle_conn_timeout(u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    /* the guest calls below take these registers from here */
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
     SP -= RFU_FRAME_SIZE;
     ST32(SP, R4);
     ST32(SP + 4, R5);
@@ -4298,7 +4274,7 @@ static u32 rfu_handle_conn_timeout(u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 
             call_rfu_forceDisconnect_rfu_handleConnTimeout(slot_bits, r7, r8, r9, r11, r12);
 
             ST16(RFU_DISCONNECT_TIMER, 0);
-            r2 = call_rfu_fireConnCallbackAndClearState_rfu_handleConnTimeout(0x25, 1).r2;
+            r2 = call_rfu_fireConnCallbackAndClearState_rfu_handleConnTimeout(0x25, 1);
         }
     }
 
@@ -4318,22 +4294,18 @@ Next rfu_handleConnTimeout(void) {
 
 /* ── rfu_handleDisconnectPacket ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_rfu_handleDisconnectPacket;
-/* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
-static inline call_rfu_clearSlot_result_rfu_handleDisconnectPacket call_rfu_clearSlot_rfu_handleDisconnectPacket(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_rfu_handleDisconnectPacket){ R3, R4, R5, R6, R7, R8, R9, R10 };
+RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2);
+/* generated wrapper: rfu_clearSlot calls its typed function clear_rfu_slot directly (C values, no guest registers) */
+static inline void call_rfu_clearSlot_rfu_handleDisconnectPacket(u32 clearMask, u32 slot) {
+    clear_rfu_slot(clearMask, slot, 0);
 }
 
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket;
-/* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket call_rfu_fireConnCallbackAndClearState_rfu_handleDisconnectPacket(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_fireConnCallbackAndClearState);
-    return (call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
+typedef struct { u32 value; u32 value2; } call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket;
+/* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
+static inline call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket call_rfu_fireConnCallbackAndClearState_rfu_handleDisconnectPacket(u32 command, u32 r1) {
+    ConnCallbackResult result = fire_conn_callback_and_clear_state((u8)command, (u8)r1);
+    return (call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket){ result.r1, result.r2 };
 }
 
 /* Register results of the disconnect handler: the adapter writes these to r1 and r2. */
@@ -4384,8 +4356,8 @@ DisconnectRegs handle_disconnect_packet(u32 r1_in, u32 r2_in) {
     /* Fire the connection callback with code 0x24 and argument 0. Its results
      * become the handler's r1 and r2. */
     call_rfu_fireConnCallbackAndClearState_result_rfu_handleDisconnectPacket cb = call_rfu_fireConnCallbackAndClearState_rfu_handleDisconnectPacket(0x24, 0);
-    regs.r1 = cb.r1;
-    regs.r2 = cb.r2;
+    regs.r1 = cb.value;
+    regs.r2 = cb.value2;
     return regs;
 }
 
@@ -4494,17 +4466,13 @@ static inline call_rfu_callFuncByPtr_814DA68_result_rfu_fireConnCallbackAndClear
     return (call_rfu_callFuncByPtr_814DA68_result_rfu_fireConnCallbackAndClearState){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct {
-    u32 r1, r2;           /* left by the callback, or the masked result and 0 if there is none */
-    bool carry, overflow;
-} ConnCallbackResult;
 
 /* Report a finished wireless adapter connection request to the registered callback (if any),
  * then clear the two connection state halfwords. */
 /* register form: the callback takes the command in r0 and runs with r4 = the state struct, and
  * the halfwords are cleared through r4 as the callback returns it (not necessarily the struct),
  * so r4 is saved in the original's stack frame around the call. */
-static ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result) {
+ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result) {
     /* Without a callback: the flags are those of comparing the null pointer with 0. */
     ConnCallbackResult out = { result, 0, true, false };
     u32 state = A_eStruct200FE00;
@@ -4595,12 +4563,10 @@ static inline call_rfu_changeSendTarget_result call_rfu_changeSendTarget(u32 r0,
     return (call_rfu_changeSendTarget_result){ R4, R5, R6, R7, R8, R9, R10, R12 };
 }
 
-typedef struct { u32 r4, r5, r6; } call_rfu_NI_stopReceivingData_result;
-/* register form: generated wrapper: rfu_NI_stopReceivingData has no typed C interface yet */
-static inline call_rfu_NI_stopReceivingData_result call_rfu_NI_stopReceivingData(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_NI_stopReceivingData);
-    return (call_rfu_NI_stopReceivingData_result){ R4, R5, R6 };
+StopReceivingResult stop_receiving_data(u32 slot_arg, u32 entry_r2, u32 entry_r6);
+/* generated wrapper: rfu_NI_stopReceivingData calls its typed function stop_receiving_data directly (C values, no guest registers) */
+static inline void call_rfu_NI_stopReceivingData(u32 slot_arg) {
+    stop_receiving_data(slot_arg, 0, 0);
 }
 
 /* Control block at *A_dword_2010CC0. */
@@ -4917,11 +4883,10 @@ Next sub_81463F4(void) {
 
 /* ── rfu_setConnState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline void call_rfu_fireConnCallbackAndClearState_rfu_setConnState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_fireConnCallbackAndClearState);
+ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
+/* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
+static inline void call_rfu_fireConnCallbackAndClearState_rfu_setConnState(u32 command, u32 r1) {
+    fire_conn_callback_and_clear_state((u8)command, (u8)r1);
 }
 
 /* Record a new wireless adapter connection state.
@@ -4952,11 +4917,10 @@ Next rfu_setConnState(void) {
 
 /* ── sub_8146474 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline void call_rfu_fireConnCallbackAndClearState_sub_8146474(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_fireConnCallbackAndClearState);
+ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
+/* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
+static inline void call_rfu_fireConnCallbackAndClearState_sub_8146474(u32 command, u32 r1) {
+    fire_conn_callback_and_clear_state((u8)command, (u8)r1);
 }
 
 /* Connection-state handler. If the state byte at eStruct200FE00+4, minus 9,
@@ -6210,14 +6174,10 @@ Next sub_8146A48(void) {
 
 /* ── rfu_clearSlotBuffer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SWI_CpuSet_result_rfu_clearSlotBuffer;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_clearSlotBuffer call_SWI_CpuSet_rfu_clearSlotBuffer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_clearSlotBuffer){ R3 };
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_clearSlotBuffer(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 /* CpuSet control word: 32-bit fill (bits 26 and 24) of 0x55 words. */
@@ -6225,7 +6185,7 @@ static inline call_SWI_CpuSet_result_rfu_clearSlotBuffer call_SWI_CpuSet_rfu_cle
 
 /* Zero an RFU (wireless adapter) slot buffer, then set its first byte to 1. */
 /* register form: the fill source is a zero word on the guest stack, whose address is passed to CpuSet */
-static void clear_slot_buffer(u8 *slot_buffer) {
+void clear_slot_buffer(u8 *slot_buffer) {
     /* 12 bytes: the original's two saved registers plus the fill word */
     SP -= 12;
     ST32(SP, 0);
@@ -6882,31 +6842,22 @@ Next sub_8146E78(void) {
 
 /* ── rfu_resetRecvSlots ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SWI_CpuSet_result_rfu_resetRecvSlots;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_resetRecvSlots call_SWI_CpuSet_rfu_resetRecvSlots(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_resetRecvSlots){ R3 };
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_resetRecvSlots(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
-typedef struct { u32 r4; } call_rfu_clearSlotBuffer_result_rfu_resetRecvSlots;
-/* register form: generated wrapper: rfu_clearSlotBuffer has no typed C interface yet */
-static inline call_rfu_clearSlotBuffer_result_rfu_resetRecvSlots call_rfu_clearSlotBuffer_rfu_resetRecvSlots(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_clearSlotBuffer);
-    return (call_rfu_clearSlotBuffer_result_rfu_resetRecvSlots){ R4 };
+void clear_slot_buffer(u8 *slot_buffer);
+/* generated wrapper: rfu_clearSlotBuffer calls its typed function clear_slot_buffer directly (C values, no guest registers) */
+static inline void call_rfu_clearSlotBuffer_rfu_resetRecvSlots(u32 slot_buffer) {
+    clear_slot_buffer((u8 *)(uintptr_t)slot_buffer);
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_rfu_resetRecvSlots;
-/* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
-static inline call_rfu_clearSlot_result_rfu_resetRecvSlots call_rfu_clearSlot_rfu_resetRecvSlots(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_clearSlot);
-    return (call_rfu_clearSlot_result_rfu_resetRecvSlots){ R4, R5, R6, R7, R8, R9, R10 };
+RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2);
+/* generated wrapper: rfu_clearSlot calls its typed function clear_rfu_slot directly (C values, no guest registers) */
+static inline void call_rfu_clearSlot_rfu_resetRecvSlots(u32 clearMask, u32 slot) {
+    clear_rfu_slot(clearMask, slot, 0);
 }
 
 RfuRecvResult set_recv_buffer(u32 mode_word, u32 slot_word, u32 lo, u32 hi);
@@ -7803,14 +7754,10 @@ static inline void call_zeroFill_813D960(void) {
     zero_fill_keep_byte();
 }
 
-typedef struct { u32 r3; } call_SWI_CpuSet_result_rfu_initWirelessLinkState_8147350;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_initWirelessLinkState_8147350 call_SWI_CpuSet_rfu_initWirelessLinkState_8147350(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_initWirelessLinkState_8147350){ R3 };
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_initWirelessLinkState_8147350(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 typedef struct { u32 r4; } call_sub_81465FC_result;
@@ -7821,13 +7768,10 @@ static inline call_sub_81465FC_result call_sub_81465FC(u32 r0) {
     return (call_sub_81465FC_result){ R4 };
 }
 
-typedef struct { u32 r4, r5, r6; bool c, v; } call_rfu_initREQ_result;
-/* register form: generated wrapper: rfu_initREQ has no typed C interface yet */
-static inline call_rfu_initREQ_result call_rfu_initREQ(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_initREQ);
-    return (call_rfu_initREQ_result){ R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44);
+/* generated wrapper: rfu_initREQ calls its typed function rfu_init_request directly (C values, no guest registers) */
+static inline void call_rfu_initREQ(u32 value40, u32 value44) {
+    rfu_init_request(value40, value44);
 }
 
 /* register form: generated wrapper: mem_fillZeroSharedStateBlock_8146CFC has no typed C interface yet */
@@ -9572,13 +9516,10 @@ static inline void call_zeroFill_813D960_sub_8147F98(void) {
     zero_fill_keep_byte();
 }
 
-typedef struct { u32 r4, r5, r6; bool c, v; } call_rfu_initREQ_result_sub_8147F98;
-/* register form: generated wrapper: rfu_initREQ has no typed C interface yet */
-static inline call_rfu_initREQ_result_sub_8147F98 call_rfu_initREQ_sub_8147F98(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_initREQ);
-    return (call_rfu_initREQ_result_sub_8147F98){ R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44);
+/* generated wrapper: rfu_initREQ calls its typed function rfu_init_request directly (C values, no guest registers) */
+static inline void call_rfu_initREQ_sub_8147F98(u32 value40, u32 value44) {
+    rfu_init_request(value40, value44);
 }
 
 typedef struct { u32 r3; } call_SWI_CpuSet_result_sub_8147F98;
@@ -9606,7 +9547,7 @@ static inline call_mem_fillZeroSharedStateBlock_8146CFC_result call_mem_fillZero
  * address, so the CpuSet source buffer matches. */
 /* register form: the SWI_CpuSet source is a halfword in the stack scratch, so
  * its guest address (SP) is passed to the BIOS call. */
-static void init_link_hardware(void) {
+void init_link_hardware(void) {
     SP -= 20;
 
     call_eLinkState_ResetForNewUse_803DE88_sub_8147F98(4);
@@ -10009,22 +9950,16 @@ Next rfu_tickConnectionState_8148224(void) {
 
 /* ── rfu_startLinkTransfer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SWI_CpuSet_result_rfu_startLinkTransfer;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_startLinkTransfer call_SWI_CpuSet_rfu_startLinkTransfer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_startLinkTransfer){ R3 };
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_startLinkTransfer(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
-typedef struct { u32 r4; } call_rfu_clearSlotBuffer_result_rfu_startLinkTransfer;
-/* register form: generated wrapper: rfu_clearSlotBuffer has no typed C interface yet */
-static inline call_rfu_clearSlotBuffer_result_rfu_startLinkTransfer call_rfu_clearSlotBuffer_rfu_startLinkTransfer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_clearSlotBuffer);
-    return (call_rfu_clearSlotBuffer_result_rfu_startLinkTransfer){ R4 };
+void clear_slot_buffer(u8 *slot_buffer);
+/* generated wrapper: rfu_clearSlotBuffer calls its typed function clear_slot_buffer directly (C values, no guest registers) */
+static inline void call_rfu_clearSlotBuffer_rfu_startLinkTransfer(u32 slot_buffer) {
+    clear_slot_buffer((u8 *)(uintptr_t)slot_buffer);
 }
 
 call_copyIntoRingSlot_result queue_marked_block_to_ring(void);
@@ -10436,14 +10371,10 @@ static inline void call_rfu_prepareLinkState_sub_8148A80(u8 *arg0, u32 arg1) {
     prepare_link_state(arg0, arg1);
 }
 
-typedef struct { u32 r2, r3; } call_SWI_CpuSet_result_sub_8148A80;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_sub_8148A80 call_SWI_CpuSet_sub_8148A80(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_sub_8148A80){ R2, R3 };
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_sub_8148A80(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
@@ -10712,12 +10643,10 @@ static inline call_SWI_CpuSet_result_rfu_initWirelessSession call_SWI_CpuSet_rfu
     return (call_SWI_CpuSet_result_rfu_initWirelessSession){ R3 };
 }
 
-typedef struct { u32 r4; } call_rfu_clearSlotBuffer_result_rfu_initWirelessSession;
-/* register form: generated wrapper: rfu_clearSlotBuffer has no typed C interface yet */
-static inline call_rfu_clearSlotBuffer_result_rfu_initWirelessSession call_rfu_clearSlotBuffer_rfu_initWirelessSession(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_clearSlotBuffer);
-    return (call_rfu_clearSlotBuffer_result_rfu_initWirelessSession){ R4 };
+void clear_slot_buffer(u8 *slot_buffer);
+/* generated wrapper: rfu_clearSlotBuffer calls its typed function clear_slot_buffer directly (C values, no guest registers) */
+static inline void call_rfu_clearSlotBuffer_rfu_initWirelessSession(u32 slot_buffer) {
+    clear_slot_buffer((u8 *)(uintptr_t)slot_buffer);
 }
 
 void store_rfu_callback_arg(u32 callbackArg);
@@ -10828,7 +10757,8 @@ static void clear_slot_state(void) {
  * register form: the CpuSet fill source is a halfword on the guest stack, whose address
  * is passed to the BIOS call; the callee wrappers also write r4-r7, which the original
  * pushes and pops, so they are saved and restored here. */
-static u32 init_wireless_session(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 init_wireless_session_inner(u32 entry_r8, u32 entry_r9) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
@@ -10885,10 +10815,22 @@ static u32 init_wireless_session(void) {
     return 0;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 init_wireless_session(u32 entry_r8, u32 entry_r9) {
+    u32 kept_r8 = R8, kept_r9 = R9;
+    /* the guest calls below take these registers from here */
+    R8 = entry_r8;
+    R9 = entry_r9;
+    u32 closed_result = init_wireless_session_inner(entry_r8, entry_r9);
+    R8 = kept_r8;
+    R9 = kept_r9;
+    return closed_result;
+}
+
 /* rfu_initWirelessSession() -> r0; r1 = return address */
 Next rfu_initWirelessSession(void) {
     u32 return_address = LR;
-    R0 = init_wireless_session();
+    R0 = init_wireless_session(R8, R9);
     R1 = return_address;
     SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
@@ -11481,11 +11423,10 @@ static inline void call_STWI_init_all(u32 owner, u32 *link_slot, u32 mode) {
     stwi_init(owner, link_slot, mode);
 }
 
-typedef struct { u32 r4, r8; } call_rfu_STC_clearAPIVariables_result;
-/* register form: generated wrapper: rfu_STC_clearAPIVariables has no typed C interface yet */
-static inline call_rfu_STC_clearAPIVariables_result call_rfu_STC_clearAPIVariables(void) {
-    GUEST_CALL(rfu_STC_clearAPIVariables);
-    return (call_rfu_STC_clearAPIVariables_result){ R4, R8 };
+void clear_rfu_api_variables(void);
+/* generated wrapper: rfu_STC_clearAPIVariables calls its typed function clear_rfu_api_variables directly (C values, no guest registers) */
+static inline void call_rfu_STC_clearAPIVariables(void) {
+    clear_rfu_api_variables();
 }
 
 /* librfu (GBA Wireless Adapter) work-area setup. */
@@ -11605,7 +11546,7 @@ static void cpu_set_fill16(u16 value, u32 dest, u32 halfword_count) {
  * and the 180-byte API work block behind dword_2010CC0, re-seeds their header
  * fields, releases every slot, then clears the link-state block's four
  * status halfwords at +0x12..+0x18. */
-static void clear_rfu_api_variables(void) {
+void clear_rfu_api_variables(void) {
     u16 saved_ime = REG_IME;
     REG_IME = 0;
 
@@ -11837,12 +11778,6 @@ static inline call_rfu_callFuncByPtr_814DA68_result_rfu_STC_REQ_callback call_rf
     return (call_rfu_callFuncByPtr_814DA68_result_rfu_STC_REQ_callback){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct {
-    u32 r1;          /* status byte if not dispatched, else what the handler left */
-    u32 flagsNZ;     /* value whose N/Z match the exit flags */
-    bool carry;
-    bool overflow;
-} RfuReqCallbackResult;
 
 /* register form: the handler reached through rfu_callFuncByPtr_814DA68 receives the request id in r0
  * (and the flags of `mov r1, r4`), which the generated wrapper has no parameters for. */
@@ -11854,7 +11789,7 @@ static void set_req_handler_entry_state(u32 reqId, u32 reqResult) {
 /* RFU library callback for a finished request: reinstall the default callback, record the
  * request result and, if bit 3 of the work area's status byte is set, forward both to the
  * registered handler. */
-static RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult) {
+RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult) {
     RfuReqCallbackResult result;
 
     call_STWI_set_Callback_M_rfu_STC_REQ_callback(A_rfu_CB_defaultCallback + 1);
@@ -12099,12 +12034,10 @@ Next rfu_getRFUStatus(void) {
 
 /* ── rfu_MBOOT_CHILD_inheritanceLinkStatus ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_rfu_MBOOT_CHILD_inheritanceLinkStatus(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_MBOOT_CHILD_inheritanceLinkStatus(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 /* rfu_MBOOT_CHILD_inheritanceLinkStatus (0x081495CC): check the link-status
@@ -12166,13 +12099,10 @@ Next rfu_MBOOT_CHILD_inheritanceLinkStatus(void) {
 
 /* ── rfu_REQ_stopMode ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_REQ_stopMode;
-/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_REQ_stopMode call_rfu_STC_REQ_callback_rfu_REQ_stopMode(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_REQ_stopMode){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
+/* generated wrapper: rfu_STC_REQ_callback calls its typed function handle_rfu_request_done directly (C values, no guest registers) */
+static inline void call_rfu_STC_REQ_callback_rfu_REQ_stopMode(u32 reqId, u32 reqResult) {
+    handle_rfu_request_done((u8)reqId, (u16)reqResult);
 }
 
 void rfu_soft_reset(void);
@@ -12329,13 +12259,12 @@ static inline call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_chec
     return (call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID){ R4, R5, R6, R7, R8 };
 }
 
-typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r12; } call_AgbRFU_checkID_result;
-/* register form: generated wrapper: AgbRFU_checkID has no typed C interface yet */
-static inline call_AgbRFU_checkID_result call_AgbRFU_checkID(u32 r0, u32 r6) {
-    R0 = r0;
-    R6 = r6;
-    GUEST_CALL(AgbRFU_checkID);
-    return (call_AgbRFU_checkID_result){ R0, R3, R4, R5, R6, R7, R8, R12 };
+u32 check_wireless_adapter_id(u8 max_msec, u32 id);
+typedef struct { u32 result; u32 value; } call_AgbRFU_checkID_result;
+/* generated wrapper: AgbRFU_checkID calls its typed function check_wireless_adapter_id directly (C values, no guest registers) */
+static inline call_AgbRFU_checkID_result call_AgbRFU_checkID(u32 max_msec, u32 id) {
+    u32 result = check_wireless_adapter_id((u8)max_msec, id);
+    return (call_AgbRFU_checkID_result){ result, 0 };
 }
 
 /* Note on the failed check: the only captured call was "out of domain", so nothing
@@ -12365,11 +12294,11 @@ RfuResetResult soft_reset_and_check_id(u32 r2, u32 r3) {
     call_rfu_STC_clearAPIVariables_result_rfu_REQBN_softReset_and_checkID cleared = call_rfu_STC_clearAPIVariables_rfu_REQBN_softReset_and_checkID();
     call_AgbRFU_checkID_result check = call_AgbRFU_checkID(RFU_ID_CHECK_TIMEOUT, cleared.r6);
 
-    result.status = check.r0;
-    result.r2 = check.r0;
-    result.r3 = check.r3;
+    result.status = check.result;
+    result.r2 = check.result;
+    result.r3 = check.value;
 
-    if (check.r0 == 0) {
+    if (check.result == 0) {
         REG_SIOCNT = SIO_MULTIPLAYER_MODE;
         result.r3 = SIO_MULTIPLAYER_MODE;   /* the original leaves the value in r3 */
     }
@@ -12469,13 +12398,10 @@ static inline call_STWI_send_SystemConfigREQ_result call_STWI_send_SystemConfigR
     return (call_STWI_send_SystemConfigREQ_result){ R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0; } call_SWI_Div_result;
-/* register form: generated wrapper: SWI_Div has no typed C interface yet */
-static inline call_SWI_Div_result call_SWI_Div(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_Div);
-    return (call_SWI_Div_result){ R0 };
+u32 bios_div_SWI_Div(u32 number, u32 denom);
+/* generated wrapper: SWI_Div calls its typed function bios_div_SWI_Div directly (C values, no guest registers) */
+static inline u32 call_SWI_Div(u32 number, u32 denom) {
+    return bios_div_SWI_Div(number, denom);
 }
 
 /* Frames per second times 10: divided by the MC timer to get the watch interval. */
@@ -12501,7 +12427,7 @@ void rfu_req_config_system(u32 availSlotFlag, u32 maxMFrame, u32 mcTimer,
         /* Keep interrupts off around the BIOS division. */
         u16 savedIme = REG_IME;
         REG_IME = 0;
-        u32 interval = call_SWI_Div(RFU_MC_TIMER_DIVIDEND, timer).r0;
+        u32 interval = call_SWI_Div(RFU_MC_TIMER_DIVIDEND, timer);
         ST16(dword_2010CC4 + RFU_FIXED_WATCH_INTERVAL, interval);
         REG_IME = savedIme;
     }
@@ -12711,19 +12637,16 @@ Next rfu_CB_startSearchChild(void) {
 
 /* ── rfu_STC_clearLinkStatus ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r6, r7, r8; } call_rfu_clearAllSlot_result;
-/* register form: generated wrapper: rfu_clearAllSlot has no typed C interface yet */
-static inline call_rfu_clearAllSlot_result call_rfu_clearAllSlot(void) {
-    GUEST_CALL(rfu_clearAllSlot);
-    return (call_rfu_clearAllSlot_result){ R3, R4, R6, R7, R8 };
+u32 rfu_clear_all_slots_rfu_clearAllSlot(void);
+/* generated wrapper: rfu_clearAllSlot calls its typed function rfu_clear_all_slots_rfu_clearAllSlot directly (C values, no guest registers) */
+static inline void call_rfu_clearAllSlot(void) {
+    rfu_clear_all_slots_rfu_clearAllSlot();
 }
 
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_rfu_STC_clearLinkStatus(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_STC_clearLinkStatus(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 /* CpuSet control word: fill, 16-bit units, 0x40 halfwords (0x80 bytes). */
@@ -13227,12 +13150,10 @@ Next rfu_REQ_endSearchParent(void) {
 
 /* ── rfu_STC_readParentCandidateList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_rfu_STC_readParentCandidateList(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_STC_readParentCandidateList(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 /* Constants of the RFU parent-candidate scan (bn6f). */
@@ -13355,13 +13276,10 @@ static inline call_STWI_send_CP_StartREQ_result call_STWI_send_CP_StartREQ(u32 r
     return (call_STWI_send_CP_StartREQ_result){ R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_rfu_STC_REQ_callback_result_rfu_REQ_startConnectParent;
-/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_REQ_startConnectParent call_rfu_STC_REQ_callback_rfu_REQ_startConnectParent(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_REQ_startConnectParent){ R6, R7, R8, R9, R10, R11, R12 };
+RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
+/* generated wrapper: rfu_STC_REQ_callback calls its typed function handle_rfu_request_done directly (C values, no guest registers) */
+static inline void call_rfu_STC_REQ_callback_rfu_REQ_startConnectParent(u32 reqId, u32 reqResult) {
+    handle_rfu_request_done((u8)reqId, (u16)reqResult);
 }
 
 /* Connection slot table: each entry is 0x20 bytes, with the target ID at +0x14. */
@@ -14114,12 +14032,10 @@ Next rfu_REQBN_watchLink(void) {
 
 /* ── rfu_STC_removeLinkData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_rfu_STC_removeLinkData(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_STC_removeLinkData(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 /* RFU link table: its address is stored at A_dword_2010CC0. */
@@ -14255,13 +14171,10 @@ static inline u32 call_STWI_poll_CommandEnd_rfu_REQ_disconnect(void) {
     return poll_command_end().result;
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_STC_REQ_callback_result_rfu_REQ_disconnect;
-/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_REQ_disconnect call_rfu_STC_REQ_callback_rfu_REQ_disconnect(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_REQ_disconnect){ R5, R6, R7, R8, R9, R10, R11, R12 };
+RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
+/* generated wrapper: rfu_STC_REQ_callback calls its typed function handle_rfu_request_done directly (C values, no guest registers) */
+static inline void call_rfu_STC_REQ_callback_rfu_REQ_disconnect(u32 reqId, u32 reqResult) {
+    handle_rfu_request_done((u8)reqId, (u16)reqResult);
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_DisconnectREQ_result;
@@ -14790,21 +14703,17 @@ Next rfu_getMasterSlave(void) {
 
 /* ── rfu_clearAllSlot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SWI_CpuSet_result_rfu_clearAllSlot;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_clearAllSlot call_SWI_CpuSet_rfu_clearAllSlot(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_clearAllSlot){ R3 };
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_clearAllSlot(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 /* rfu_clearAllSlot: zero all four RFU wireless slot buffers, mark each slot
  * closed, reset the link-state control bytes, and restore the saved
  * interrupt master enable.  Always loops exactly 4 times (slots 0–3).
  * Returns the RFU base pointer, used as the r2 output. */
-static u32 rfu_clear_all_slots_rfu_clearAllSlot(void) {
+u32 rfu_clear_all_slots_rfu_clearAllSlot(void) {
     /* Save and disable interrupts for the duration of the clear */
     u32 saved_ime = LD16(A_InterruptMasterEnableRegister);
     ST16(A_InterruptMasterEnableRegister, 0);
@@ -14903,14 +14812,10 @@ static inline void call_rfu_STC_releaseFrame_rfu_clearSlot(u32 slot_arg, u32 sup
     release_frame(slot_arg, suppress_arg, frame);
 }
 
-typedef struct { u32 r3; } call_SWI_CpuSet_result_rfu_clearSlot;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_clearSlot call_SWI_CpuSet_rfu_clearSlot(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_clearSlot){ R3 };
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_clearSlot(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 /* Bits of the clear mask */
@@ -14927,16 +14832,10 @@ enum {
     RFU_ERR_CLEAR_MASK = 0x600,
 };
 
-typedef struct {
-    u32 status;
-    u32 r2;         /* previous IME value, or the entry r2 if nothing was done */
-    bool carry;
-    bool overflow;
-} RfuClearSlotResult;
 
 /* Clear the communication state (NI and/or UNI, send and/or receive) of one wireless adapter slot,
  * with interrupts disabled. */
-static RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2) {
+RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2) {
     RfuClearSlotResult result = { RFU_OK, entryR2, false, false };
     u32 savedIme; u16 *zeroAddr; u32 i, bit;
 
@@ -16010,7 +15909,12 @@ static SendDataResult send_data(u8 clockChange, u32 r3, u32 r7, u32 r8, u32 r9, 
 
 /* register form: callees leave SP-derived values in r12, so they must run below the
  * original's 12-byte saved-register frame; r4 and r5 are restored as its pop does. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static SendDataResult send_data_in_frame(u8 clockChange, u32 r3, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    /* the guest calls below take these registers from here */
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
     u32 savedR4 = R4;
     u32 savedR5 = R5;
     SendDataResult result;
@@ -17205,7 +17109,11 @@ static u32 copy_ni_payload(u32 src, u32 destPtr, u32 size, u32 callback,
 
 /* Handle one incoming NI (guaranteed-delivery) data packet for a connection slot.
  * Returns the value the original leaves in r2; it starts out as the source pointer. */
-static u32 ni_receive_packet(u32 slot, Rec_ni_receive_packet_packet *packet, u32 src) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 ni_receive_packet(u32 slot, Rec_ni_receive_packet_packet *packet, u32 src, u32 entry_r11, u32 entry_r12) {
+    /* the guest calls below take these registers from here */
+    R11 = entry_r11;
+    R12 = entry_r12;
     u32 r2 = src;
     u32 conn = rfuConnectionSlots[slot];
     u32 recv = conn + CONN_RECV;
@@ -17299,7 +17207,7 @@ static u32 ni_receive_packet(u32 slot, Rec_ni_receive_packet_packet *packet, u32
 
 /* rfu_STC_NI_receive_Receiver(r0 = slot, r1 = packet header, r2 = payload source) */
 Next rfu_STC_NI_receive_Receiver(void) {
-    R2 = ni_receive_packet((u8)R0, G(Rec_ni_receive_packet_packet, R1), R2);
+    R2 = ni_receive_packet((u8)R0, G(Rec_ni_receive_packet_packet, R1), R2, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -20553,8 +20461,15 @@ Next SWI_CpuFastSet(void) {
  * the destination in r1 and the length/mode word in r2. The BIOS does all the work,
  * so there is no result to compute and no flags to set. */
 /* register form: a BIOS SWI reads its arguments from r0-r2 and has no C equivalent */
-Next SWI_CpuSet(void) {
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control) {
+    R0 = source;
+    R1 = destination;
+    R2 = control;
     swi_call(0xB);
+}
+
+Next SWI_CpuSet(void) {
+    bios_cpu_set_copy(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -20566,7 +20481,7 @@ Next SWI_CpuSet(void) {
  * identical to the original. */
 
 /* register form: the BIOS reads its operands from r0/r1 and leaves its results in r0-r3 */
-static u32 bios_div(u32 number, u32 denom) {
+u32 bios_div_SWI_Div(u32 number, u32 denom) {
     R0 = number;
     R1 = denom;
     swi_call(6);
@@ -20575,7 +20490,7 @@ static u32 bios_div(u32 number, u32 denom) {
 
 /* SWI_Div(r0 = number, r1 = denom) -> r0 = quotient; r1, r2, r3 as the BIOS leaves them */
 Next SWI_Div(void) {
-    R0 = bios_div(R0, R1);
+    R0 = bios_div_SWI_Div(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -20583,7 +20498,11 @@ Next SWI_Div(void) {
 /* SWI 0x12 (LZ77UnCompReadNormalWrite16bit): decompress LZ77 data from src into dst.
  * The BIOS takes its arguments directly in r0 (source) and r1 (destination),
  * so this one call must stay in register form. */
-static void lz77_uncomp_read_normal_write16(u32 src, u32 dst) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void lz77_uncomp_read_normal_write16(u32 src, u32 dst) {
+    /* the guest calls below take these registers from here */
+    R0 = src;
+    R1 = dst;
     /* register form: BIOS call reads src/dst from r0/r1 */
     swi_call(0x12);
 }
@@ -20618,7 +20537,7 @@ Next SWI_LZ77UnCompReadNormalWrite8bit(void) {
 /* ── SWI_Sqrt ── */
 /* Integer square root through the GBA BIOS (Sqrt, svc 8).
  * Takes an unsigned 32-bit number and returns its 16-bit root. */
-static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
+u32 bios_sqrt_SWI_Sqrt(u32 value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
     R0 = value;
     swi_call(8);
     return R0;
@@ -20626,7 +20545,7 @@ static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc 8) (noted b
 
 /* SWI_Sqrt(r0 = value) -> r0 = square root of value */
 Next SWI_Sqrt(void) {
-    R0 = bios_sqrt(R0);
+    R0 = bios_sqrt_SWI_Sqrt(R0);
     RETURN_TO_CALLER();
 }
 
@@ -22984,18 +22903,16 @@ static inline call_soundInit_result call_soundInit(u32 r0, u32 r6, u32 r7, u32 r
     return (call_soundInit_result){ R4, R5, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cgbSoundInit_814EB84 has no typed C interface yet */
-static inline void call_cgbSoundInit_814EB84(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(cgbSoundInit_814EB84);
+void init_cgb_sound(Rec_init_cgb_sound_sound_buf *sound_buf);
+/* generated wrapper: cgbSoundInit_814EB84 calls its typed function init_cgb_sound directly (C values, no guest registers) */
+static inline void call_cgbSoundInit_814EB84(u32 sound_buf) {
+    init_cgb_sound(G(Rec_init_cgb_sound_sound_buf, sound_buf));
 }
 
-typedef struct { u32 r2, r12; } call_sound_setM4AControl_814EE2C_result_m4aSoundInit;
-/* register form: generated wrapper: sound_setM4AControl_814EE2C has no typed C interface yet */
-static inline call_sound_setM4AControl_814EE2C_result_m4aSoundInit call_sound_setM4AControl_814EE2C_m4aSoundInit(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sound_setM4AControl_814EE2C);
-    return (call_sound_setM4AControl_814EE2C_result_m4aSoundInit){ R2, R12 };
+M4AControlResult sound_setM4AControl_core(u32 control, u32 r2_in);
+/* generated wrapper: sound_setM4AControl_814EE2C calls its typed function sound_setM4AControl_core directly (C values, no guest registers) */
+static inline void call_sound_setM4AControl_814EE2C_m4aSoundInit(u32 control) {
+    sound_setM4AControl_core(control, 0);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_mplay_initPlayer_result;
@@ -23657,7 +23574,7 @@ static void cpu_set_fill_zero(u32 dest, u32 mode) {
 /* Reset GBA sound hardware, verify the CGB-sound tag, patch the driver jump
  * table and state struct, zero-fill the 256-byte buffer, then stamp
  * channel-pattern bytes.  sound_buf is the caller-supplied buffer (r0). */
-static void init_cgb_sound(Rec_init_cgb_sound_sound_buf *sound_buf) {
+void init_cgb_sound(Rec_init_cgb_sound_sound_buf *sound_buf) {
     /* Enable all channels (NR52 = 0x8F) */
     REG_SOUNDCNT_X = 0x8F;
 
@@ -23799,12 +23716,10 @@ Next mplay_trackHandler_814ECB4(void) {
 
 /* ── soundInit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_soundInit(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_soundInit(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 typedef struct { u32 r4; Rec_sub_814E09C_result_r5 *r5; u32 r7, r8, r9, r10, r11, r12; } call_sub_814E09C_result;

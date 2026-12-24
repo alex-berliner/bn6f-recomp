@@ -120,7 +120,8 @@ static void render_chip_description(u32 script, u32 chip_num, u32 desc_ptr,
     GUEST_CALL(renderTextGfx_8045F8C);
 }
 
-static void render_chip_gfx_and_text(S2008450 *panel) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void render_chip_gfx_and_text_inner(S2008450 *panel) {
     u16 chip_id = panel->ChipIndex;
     u8  vis_set = panel->Param2;
 
@@ -218,6 +219,15 @@ static void render_chip_gfx_and_text(S2008450 *panel) {
                             text_bg, TEXT_LINE_LEN, TEXT_MODE, A_textFontGlyphTiles_86A5D60);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void render_chip_gfx_and_text(S2008450 *panel) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)panel;
+    render_chip_gfx_and_text_inner(panel);
+    R5 = kept_r5;
+}
+
 /* chipPanel_renderChipGfxAndText_8119438(r5 = chip_panel_ptr) -> outputs r1 r2 r3 + flags from callees;
  * r4-r7 are preserved (original restores them via push/pop). */
 Next chipPanel_renderChipGfxAndText_8119438(void) {
@@ -235,12 +245,10 @@ static inline void call_ZeroFillByEightWords_sub_8119594(u32 dest, u32 size) {
     zero_fill_by_eight_words(dest, size);
 }
 
-typedef struct { u32 r0, r2, r3, r7; } call_memory_bcdConvert_result;
-/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
-static inline call_memory_bcdConvert_result call_memory_bcdConvert(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcdConvert);
-    return (call_memory_bcdConvert_result){ R0, R2, R3, R7 };
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
+/* generated wrapper: memory_bcdConvert calls its typed function bcd_convert_memory_bcdConvert directly (C values, no guest registers) */
+static inline u32 call_memory_bcdConvert(u32 value) {
+    return bcd_convert_memory_bcdConvert(value, 0, 0).packed_digits;
 }
 
 u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
@@ -249,14 +257,10 @@ static inline u32 call_countHexDigits_8000C5C(u32 value) {
     return count_hex_digits_countHexDigits_8000C5C(value);
 }
 
-typedef struct { u32 r3; } call_CopyByEightWords_result;
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result){ R3 };
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+/* generated wrapper: CopyByEightWords calls its typed function copy_by_eight_words_CopyByEightWords directly (C values, no guest registers) */
+static inline void call_CopyByEightWords(u32 src, u32 dest, u32 size) {
+    copy_by_eight_words_CopyByEightWords(src, dest, size, 0);
 }
 
 /* Number buffer layout: a 0xC0-byte buffer at base + 0x8C0 holds three 0x40-byte glyphs.
@@ -283,7 +287,7 @@ u32 draw_number_digits(u32 value, u32 base, u32 r5) {
     } else {
         /* The original passes r7 = buf + 0xC0 into the BCD helper, and the helper leaves
          * it there, so the destination stays `dest`. */
-        packed = call_memory_bcdConvert(value).r0;
+        packed = call_memory_bcdConvert(value);
         digit_count = call_countHexDigits_8000C5C(packed);
     }
 
@@ -1106,19 +1110,10 @@ Next submenu_clearSpriteScaleState_81199DC(void) {
 
 /* ── renderTextPair ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_renderTextPair;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_renderTextPair call_renderTextGfx_8045F8C_renderTextPair(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_renderTextPair){ R0, R8, R9, R10, R11, R12 };
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+/* generated wrapper: renderTextGfx_8045F8C calls its typed function render_text_entry directly (C values, no guest registers) */
+static inline u32 call_renderTextGfx_8045F8C_renderTextPair(u32 text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
+    return render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset).glyph_count;
 }
 
 /* renderTextPair: 081199E4-08119A48 THUMB, bn6f asm32.s:24817
@@ -1151,11 +1146,11 @@ static TextPairRegs render_text_pair(TextPairRegs entry) {
 
     /* Second line always uses the halfword at +0x1C of the font data. */
     u32 secondWidth = fontData->SavedIndex;
-    call_renderTextGfx_8045F8C_result_renderTextPair second =
+    u32 second =
         call_renderTextGfx_8045F8C_renderTextPair(A_TextScript873EA50, secondWidth, A_byte_201B480,
                                    0x600BA80, 0xA, 1, A_textFontGlyphTiles_86A5D60, 0);
 
-    textBlock->FlagsPtr = second.r0;
+    textBlock->FlagsPtr = second;
     textBlock->TickCount = 0;
 
     return entry;
@@ -1221,7 +1216,8 @@ static inline call_copyBgTilesFromTable_result call_copyBgTilesFromTable(u32 r0,
  *
  * Outputs r2 = scroll offset used for drawing (shifted), r3 = last callee's r3. */
 
-static s32 beast_sp_advance_and_draw(S2008450 *obj) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static s32 beast_sp_advance_and_draw_inner(S2008450 *obj) {
     /* Advance the scroll position stored at obj+0x10 by 2 per call. */
     u32 new_advance = LD32((u32)(uintptr_t)obj + 0x10) + 2;
     ST32((u32)(uintptr_t)obj + 0x10, new_advance);
@@ -1271,6 +1267,16 @@ static s32 beast_sp_advance_and_draw(S2008450 *obj) {
     call_copyBgTilesFromTable(0x12, 0xF, shifted);
     /* Wrapper leaves R2 = copyBgTilesFromTable's r2, R3 = its r3. */
     return 1;
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static s32 beast_sp_advance_and_draw(S2008450 *obj) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)obj;
+    s32 closed_result = beast_sp_advance_and_draw_inner(obj);
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* battleObject_beastSpAdvanceAndDrawTiles_8119A48(r5 = object ptr, r10 = bg ptr) -> r2 r3 r5 r10 */
@@ -3748,7 +3754,10 @@ static void call_state_handler_sub_811A4DC(u32 handler, u32 table_offset) { /* r
 
 /* Run the object's handler for its current state (table off_811A4F4:
  * sub_811A4FC, object_dispatchUpdate_811A500), then update its sprite. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void update_object_by_state(u32 object) {
+    /* the guest calls below take these registers from here */
+    R5 = object;
     u32 table_offset = LD8(object + STATE_OBJECT_CUR_STATE) * 4;
     u32 handler = LD32(A_off_811A4F4 + table_offset);
 
@@ -3812,15 +3821,10 @@ static inline call_sprite_getCoordinates_result_sub_811A51C call_sprite_getCoord
     return (call_sprite_getCoordinates_result_sub_811A51C){ (u32)result.x, (u32)result.y };
 }
 
-typedef struct { u32 r0, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result){ R0, R5, R6, R7 };
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sprite_queueOamEntryThunk_802FE28(u32 attr01, u32 attr2, u32 layer, u32 order) {
+    queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
 /* Queue up to eight OAM entries for one sprite, spaced 8 pixels apart in x,
@@ -4085,7 +4089,8 @@ static void call_submenu_handler_submenu_dispatchInputAction_811A640(u32 handler
 
 /* Run the current submenu's input action. `caller` is the object in r5; its byte at +6
  * is the argument passed to the action. */
-static void dispatch_submenu_input_action(u32 caller) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void dispatch_submenu_input_action_inner(u32 caller) {
     if (LD8(A_sSubmenu + 1) == SUBMENU_JO_CHAPTER_BLURB) {   /* sSubmenu.jo_01 */
         call_submenu_showChapterBlurbEntry(LD8(caller + 6));
         return;
@@ -4095,6 +4100,15 @@ static void dispatch_submenu_input_action(u32 caller) {
     u32 handler = LD32(A_dword_811A66C + tableOffset);
     if (handler != 0)                                        /* entry 0: no action */
         call_submenu_handler_submenu_dispatchInputAction_811A640(handler, LD8(caller + 6));
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void dispatch_submenu_input_action(u32 caller) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = caller;
+    dispatch_submenu_input_action_inner(caller);
+    R5 = kept_r5;
 }
 
 Next submenu_dispatchInputAction_811A640(void) {
@@ -5508,15 +5522,10 @@ Next sub_811AA4C(void) {
 
 /* ── sub_811AAB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_sub_811AAB8;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_811AAB8 call_sprite_queueOamEntryThunk_802FE28_sub_811AAB8(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sub_811AAB8){ R4, R5, R6, R7 };
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sprite_queueOamEntryThunk_802FE28_sub_811AAB8(u32 attr01, u32 attr2, u32 layer, u32 order) {
+    queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
 enum {
@@ -5787,11 +5796,10 @@ Next object_stepSpriteResource8(void) {
 
 /* ── submenu_renderFolderName ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r7; } call_sub_803DD60_result;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
-static inline call_sub_803DD60_result call_sub_803DD60(void) {
-    GUEST_CALL(sub_803DD60);
-    return (call_sub_803DD60_result){ R0, R7 };
+ModeCheckResult check_mode_or_link_state(void);
+/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+static inline u32 call_sub_803DD60(void) {
+    return check_mode_or_link_state().is_set;
 }
 
 u32 battle_getPlayerCurState(u32 playerIndex);
@@ -5846,7 +5854,7 @@ static u32 render_folder_name(S2008450 *menu) {
 
     /* Normal name text, or the alternate text when the folder is flagged */
     script = A_unk_202714C;
-    if (call_sub_803DD60().r0 != 0)
+    if (call_sub_803DD60() != 0)
         script = A_unk_20270EC;
 
     count = menu->ItemCount & ITEM_COUNT_MASK;
@@ -5894,15 +5902,10 @@ static inline call_sprite_getCoordinates_result_sprite_queueHorizontalStrip call
     return (call_sprite_getCoordinates_result_sprite_queueHorizontalStrip){ (u32)result.x, (u32)result.y };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueHorizontalStrip;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueHorizontalStrip call_sprite_queueOamEntryThunk_802FE28_sprite_queueHorizontalStrip(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueHorizontalStrip){ R4, R5, R6, R7 };
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sprite_queueOamEntryThunk_802FE28_sprite_queueHorizontalStrip(u32 attr01, u32 attr2, u32 layer, u32 order) {
+    queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
 enum {
@@ -6031,12 +6034,12 @@ static inline void call_sprite_setScaleParameters_sprite_shrinkStep(u32 affine_a
     set_scale_parameters(affine_arg0, affine_arg1, affine_arg2, G(ObjectHeader, object));
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_sprite_makeUnscalable_result_sprite_shrinkStep;
-/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
-static inline call_sprite_makeUnscalable_result_sprite_shrinkStep call_sprite_makeUnscalable_sprite_shrinkStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeUnscalable);
-    return (call_sprite_makeUnscalable_result_sprite_shrinkStep){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
+typedef struct { bool c; bool v; } call_sprite_makeUnscalable_result_sprite_shrinkStep;
+/* generated wrapper: sprite_makeUnscalable calls its typed function sprite_makeUnscalable_body directly (C values, no guest registers) */
+static inline call_sprite_makeUnscalable_result_sprite_shrinkStep call_sprite_makeUnscalable_sprite_shrinkStep(u32 object) {
+    UnscalableResult result = sprite_makeUnscalable_body(G(ObjectHeader, object), 0);
+    return (call_sprite_makeUnscalable_result_sprite_shrinkStep){ (u32)result.flags_a + (u32)result.flags_b < (u32)result.flags_a, ((~((u32)result.flags_a ^ (u32)result.flags_b) & ((u32)result.flags_a ^ ((u32)result.flags_a + (u32)result.flags_b))) >> 31) != 0 };
 }
 
 /* sprite_shrinkStep: 0811AE04-0811AE2C. Shrinks a sprite's scale by 0x30 per step, stopping at 0x40.
@@ -6223,7 +6226,7 @@ u32 sprite_update_animation(S2008450 *sprite_ptr);
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 /* Animate the sprite, then run its per-frame update. */
-static SpriteUpdateResult sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(S2008450 *sprite) {
+static SpriteUpdateResult sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(S2008450 *sprite, u32 entry_r5) {
     sprite_update_animation(sprite);
     /* the sprite record starts with the object header that the frame update reads */
     return sprite_update_frame((ObjectHeader *)sprite);
@@ -6234,7 +6237,7 @@ static SpriteUpdateResult sprite_object_update_animation_sprite_objectUpdateAnim
  * its entry value, as the original leaves it. */
 Next sprite_objectUpdateAnimation_811B284(void) {
     u32 entrySprite = R5;
-    SpriteUpdateResult result = sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(G(S2008450, entrySprite));
+    SpriteUpdateResult result = sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(G(S2008450, entrySprite), R5);
     R2 = result.r2;
     R3 = result.r3;
     R5 = entrySprite;
@@ -10513,7 +10516,11 @@ static void sprite_update_anim_passthrough(void) {
  * r4/r6/r7 are preserved; r0-r3 and the flags end up exactly as
  * sprite_updateAnimPassthrough_811C22C leaves them.
  * ------------------------------------------------------------------ */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void setup_gui_sprite_object(S2008450 *work) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)work;
     work->Flags = 0x23;                       /* object type / handler id */
 
     init_gui_sprite_sub_811C1CC(0x69, A_unk_20222A0);  /* spawn the GUI sprite resource */
@@ -10530,6 +10537,7 @@ static void setup_gui_sprite_object(S2008450 *work) {
 
     sprite_set_position_by_id(0x78, 0x28, work->ListIndex);
     sprite_update_anim_passthrough();
+    R5 = kept_r5;
 }
 
 /* sprite_setupGuiResourceObject_811C1CC(r4, r5 = object work area, r6, r7) -> r0-r3, nz, c, v from

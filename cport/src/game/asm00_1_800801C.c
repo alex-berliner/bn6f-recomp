@@ -84,11 +84,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_runPerFrameSt
     return (call_battle_dispatchKindEffect_801E792_result_battle_runPerFrameStoryStep_8008064){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_runPerFrameStoryStep_8008064;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_runPerFrameStoryStep_8008064 call_comm_checkCrossNetBattleReady_801E754_battle_runPerFrameStoryStep_8008064(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_runPerFrameStoryStep_8008064){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_runPerFrameStoryStep_8008064(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 typedef struct { u32 r2, r5; } call_naviStatus_SetGfxAndStatus_801E724_result;
@@ -149,7 +148,7 @@ static void run_per_frame_story_step(u32 state) {
                                                joypad.r4, G(Rec_winner_countdown_obj, state), joypad.r6, joypad.r7);
     }
 
-    if (call_comm_checkCrossNetBattleReady_801E754_battle_runPerFrameStoryStep_8008064().r0 == 0) {
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_runPerFrameStoryStep_8008064() == 0) {
         call_naviStatus_SetGfxAndStatus_801E724(0xFF, 0);
         call_setStruct2035280Field26_801E0C8(0xFFFF);
         ST32(state + STEP_STATE, 8);
@@ -204,11 +203,10 @@ static inline call_battle_IsBattleEnding_800A97A_result_battle_updateMainFlow_80
     return (call_battle_IsBattleEnding_800A97A_result_battle_updateMainFlow_80080D2){ R0, R3 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_tickTimeLimitCountdown_800AB7C_result_battle_updateMainFlow_80080D2;
-/* register form: generated wrapper: battle_tickTimeLimitCountdown_800AB7C has no typed C interface yet */
-static inline call_battle_tickTimeLimitCountdown_800AB7C_result_battle_updateMainFlow_80080D2 call_battle_tickTimeLimitCountdown_800AB7C_battle_updateMainFlow_80080D2(void) {
-    GUEST_CALL(battle_tickTimeLimitCountdown_800AB7C);
-    return (call_battle_tickTimeLimitCountdown_800AB7C_result_battle_updateMainFlow_80080D2){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void tick_time_limit_countdown(void);
+/* generated wrapper: battle_tickTimeLimitCountdown_800AB7C calls its typed function tick_time_limit_countdown directly (C values, no guest registers) */
+static inline void call_battle_tickTimeLimitCountdown_800AB7C_battle_updateMainFlow_80080D2(void) {
+    tick_time_limit_countdown();
 }
 
 typedef struct { u32 r0, r1, r2; } call_battle_getPhaseMode_800A152_result_battle_updateMainFlow_80080D2;
@@ -377,12 +375,10 @@ Next battle_updateMainFlow_80080D2(void) {
 
 /* ── battle_runVictorySequence_80081A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result call_dispatch_801DACC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
 }
 
 typedef struct { u32 r2; } call_flags_clearBits_eStruct2035280_801BED6_result;
@@ -467,11 +463,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_runVictorySeq
     return (call_battle_dispatchKindEffect_801E792_result_battle_runVictorySequence_80081A4){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_runVictorySequence_80081A4;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_runVictorySequence_80081A4 call_comm_checkCrossNetBattleReady_801E754_battle_runVictorySequence_80081A4(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_runVictorySequence_80081A4){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_runVictorySequence_80081A4(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 u32 store_ow_player_object_end_unk02(u8 value);
@@ -558,7 +553,7 @@ static void run_victory_sequence(u32 obj) {
 
     ST16(obj + 8, LD16(obj + 8) - 1);
 
-    if (call_comm_checkCrossNetBattleReady_801E754_battle_runVictorySequence_80081A4().r0 != 0)
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_runVictorySequence_80081A4() != 0)
         return;
     if ((s32)LDS16(obj + 8) > 0)
         return;
@@ -1100,11 +1095,10 @@ typedef struct {
     bool zero, negative, carry, overflow;
 } call_dispatch_801DACC_result_sub_80083E4;
 
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_sub_80083E4 call_dispatch_801DACC_sub_80083E4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_sub_80083E4){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC_sub_80083E4(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
 }
 
 enum {
@@ -1222,11 +1216,11 @@ static inline u32 call_GetBattleMode_battle_stepIntroPhase(void) {
     return get_battle_mode();
 }
 
-typedef struct { u32 r1; bool z, n; } call_TestBattleFlag_0x40_result_battle_stepIntroPhase;
-/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
-static inline call_TestBattleFlag_0x40_result_battle_stepIntroPhase call_TestBattleFlag_0x40_battle_stepIntroPhase(void) {
-    GUEST_CALL(TestBattleFlag_0x40);
-    return (call_TestBattleFlag_0x40_result_battle_stepIntroPhase){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+FlagTestResult test_battle_flag_mask(u32 mask);
+/* generated wrapper: TestBattleFlag_0x40 calls its typed function test_battle_flag_mask directly (C values, no guest registers) */
+static inline bool call_TestBattleFlag_0x40_battle_stepIntroPhase(void) {
+    FlagTestResult result = test_battle_flag_mask(0x40u);
+    return result.masked == 0;
 }
 
 typedef struct { u32 r2, r4; Rec_battle_stepIntroPhase_body_obj *r5; u32 r6, r7; } call_battle_initPlayerTracker_802D6A0_result;
@@ -1282,7 +1276,7 @@ static Rec_battle_stepIntroPhase_body_obj *tick_player_ai_timer(u32 alliance) {
 static void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *obj) {
     /* Unless the mode is 5, end the intro right away if the battle flag is set.
      * The flag is only checked when the mode is not 5. */
-    if (call_GetBattleMode_battle_stepIntroPhase() != 5 && !call_TestBattleFlag_0x40_battle_stepIntroPhase().z) {
+    if (call_GetBattleMode_battle_stepIntroPhase() != 5 && !call_TestBattleFlag_0x40_battle_stepIntroPhase()) {
         obj->unk_00 = INTRO_STATE_DONE;
         return;
     }
@@ -1315,17 +1309,17 @@ static inline u32 call_GetBattleMode_battle_objAdvanceStateTimer_8008492(void) {
     return get_battle_mode();
 }
 
-typedef struct { u32 masked_flags; bool z, n; } call_TestBattleFlag_0x40_result;
-/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
-static inline call_TestBattleFlag_0x40_result call_TestBattleFlag_0x40(void) {
-    GUEST_CALL(TestBattleFlag_0x40);
-    return (call_TestBattleFlag_0x40_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+FlagTestResult test_battle_flag_mask(u32 mask);
+/* generated wrapper: TestBattleFlag_0x40 calls its typed function test_battle_flag_mask directly (C values, no guest registers) */
+static inline bool call_TestBattleFlag_0x40(void) {
+    FlagTestResult result = test_battle_flag_mask(0x40u);
+    return result.masked == 0;
 }
 
-/* register form: the controller step has no linkable typed function; only its result value is used */
+u32 run_controller_step(void);
+/* generated wrapper: battle_runControllerStep_801483C calls its typed function run_controller_step directly (C values, no guest registers) */
 static inline u32 call_runControllerStep(void) {
-    GUEST_CALL(battle_runControllerStep_801483C);
-    return R0;
+    return run_controller_step();
 }
 
 void timer_reset_and_start(void);
@@ -1342,7 +1336,7 @@ static inline void call_timer_resetAndStart_801482C_battle_objAdvanceStateTimer_
 static void battle_advanceStateTimer(BattleObject *obj) {
     /* Outside battle mode 5, a set battle flag sends the object straight to state 6. */
     if (call_GetBattleMode_battle_objAdvanceStateTimer_8008492() != BATTLE_MODE_CHECK) {
-        if (!call_TestBattleFlag_0x40().z) {
+        if (!call_TestBattleFlag_0x40()) {
             obj->Param1 = STATE_TIMING_DONE;
             return;
         }
@@ -1456,11 +1450,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_sub_8008528 call_bat
     return (call_battle_dispatchKindEffect_801E792_result_sub_8008528){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_sub_8008528;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_sub_8008528 call_comm_checkCrossNetBattleReady_801E754_sub_8008528(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_sub_8008528){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_sub_8008528(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* Note on the last check: it found no mismatch, but all 10 captured calls were
@@ -1488,7 +1481,7 @@ static void update_joypads_and_check_cross_net(Rec_update_joypads_and_check_cros
         call_battle_dispatchKindEffect_801E792_sub_8008528(0, 0, pad.r2, pad.r3, pad.r4, pad.r5, pad.r6, pad.r7);
     }
 
-    u32 result = call_comm_checkCrossNetBattleReady_801E754_sub_8008528().r0;
+    u32 result = call_comm_checkCrossNetBattleReady_801E754_sub_8008528();
     if (result == 0) {
         result = 4;
         state->unk_00 = result;
@@ -1551,11 +1544,10 @@ static inline call_battle_IsBattleEnding_800A97A_result_battle_dispatchNextPhase
     return (call_battle_IsBattleEnding_800A97A_result_battle_dispatchNextPhase){ R0, R3 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_tickTimeLimitCountdown_800AB7C_result_battle_dispatchNextPhase;
-/* register form: generated wrapper: battle_tickTimeLimitCountdown_800AB7C has no typed C interface yet */
-static inline call_battle_tickTimeLimitCountdown_800AB7C_result_battle_dispatchNextPhase call_battle_tickTimeLimitCountdown_800AB7C_battle_dispatchNextPhase(void) {
-    GUEST_CALL(battle_tickTimeLimitCountdown_800AB7C);
-    return (call_battle_tickTimeLimitCountdown_800AB7C_result_battle_dispatchNextPhase){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void tick_time_limit_countdown(void);
+/* generated wrapper: battle_tickTimeLimitCountdown_800AB7C calls its typed function tick_time_limit_countdown directly (C values, no guest registers) */
+static inline void call_battle_tickTimeLimitCountdown_800AB7C_battle_dispatchNextPhase(void) {
+    tick_time_limit_countdown();
 }
 
 typedef struct { u32 r0, r1, r2; } call_battle_getPhaseMode_800A152_result_battle_dispatchNextPhase;
@@ -1759,11 +1751,10 @@ Next battle_forEachAliveActor(void) {
 }
 
 /* ── object_syncField24ToMinOrReset ── */
-/* Runs the battle HUD update handlers for the bits in handler_bits.
- * register form: dispatch_801DACC has no typed interface yet; its results are not used here. */
-static void run_update_handlers(u32 handler_bits) {
-    R0 = handler_bits;
-    GUEST_CALL(dispatch_801DACC);
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_run_update_handlers(u32 handler_bits) {
+    run_update_handlers_dispatch_801DACC(handler_bits, false);
 }
 
 FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
@@ -1799,7 +1790,7 @@ void sync_field24_to_min_or_reset(BattleObject *first_object, BattleObject *seco
         return;
     }
 
-    run_update_handlers(SYNC_RESET_FLAGS);
+    call_run_update_handlers(SYNC_RESET_FLAGS);
     call_clear_flag_bits_object_syncField24ToMinOrReset(SYNC_RESET_FLAGS);
     store_synced_field(first_object, second_object, 0);
 }
@@ -1938,11 +1929,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_winnerAnnounc
     return (call_battle_dispatchKindEffect_801E792_result_battle_winnerAnnounceState){ R1, R2, R3, R4, G(Rec_winner_countdown_obj, R5), R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_winnerAnnounceState;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_winnerAnnounceState call_comm_checkCrossNetBattleReady_801E754_battle_winnerAnnounceState(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_winnerAnnounceState){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_winnerAnnounceState(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* battle_winnerAnnounceState: 08008688-080086F8 THUMB, bn6f asm00_1.s:12200
@@ -1957,7 +1947,7 @@ static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_winnerAnn
 static u32 winner_countdown(Rec_winner_countdown_obj *obj) {
     obj->unk_08 = (u16)((u32)obj->unk_08 - 1);
 
-    u32 crossNetStatus = call_comm_checkCrossNetBattleReady_801E754_battle_winnerAnnounceState().r0;
+    u32 crossNetStatus = call_comm_checkCrossNetBattleReady_801E754_battle_winnerAnnounceState();
     if (crossNetStatus != 0)
         return crossNetStatus;
 
@@ -2090,11 +2080,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_e_crossNetIntroWaitT
     return (call_battle_dispatchKindEffect_801E792_result_e_crossNetIntroWaitTick_8008716){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_e_crossNetIntroWaitTick_8008716;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_e_crossNetIntroWaitTick_8008716 call_comm_checkCrossNetBattleReady_801E754_e_crossNetIntroWaitTick_8008716(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_e_crossNetIntroWaitTick_8008716){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_e_crossNetIntroWaitTick_8008716(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* Intro-wait tick for the CrossNet battle link.
@@ -2112,7 +2101,7 @@ u32 cross_net_intro_wait_tick(u32 state, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6,
     }
 
     /* Wait until the CrossNet link reports ready; otherwise move on to the next state. */
-    ready = call_comm_checkCrossNetBattleReady_801E754_e_crossNetIntroWaitTick_8008716().r0;
+    ready = call_comm_checkCrossNetBattleReady_801E754_e_crossNetIntroWaitTick_8008716();
     if (ready == 0) {
         ST16(state + 2, 0xC);
         return 0xC;
@@ -2221,11 +2210,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_sub_8008764 call_bat
     return (call_battle_dispatchKindEffect_801E792_result_sub_8008764){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_sub_8008764;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_sub_8008764 call_comm_checkCrossNetBattleReady_801E754_sub_8008764(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_sub_8008764){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_sub_8008764(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 u32 store_ow_player_object_end_unk02(u8 value);
@@ -2272,7 +2260,7 @@ static void battle_end_loser_step(Rec_battle_end_loser_step_seq *seq) {
     seq->unk_08 = (u32)seq->unk_08 - 1;
 
     /* Wait for the cross-network side to be ready */
-    u32 waiting = call_comm_checkCrossNetBattleReady_801E754_sub_8008764().r0;
+    u32 waiting = call_comm_checkCrossNetBattleReady_801E754_sub_8008764();
     if (waiting != 0)
         return;
 
@@ -2514,11 +2502,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_crossNetIntro
     return (call_battle_dispatchKindEffect_801E792_result_battle_crossNetIntroStep){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_crossNetIntroStep;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_crossNetIntroStep call_comm_checkCrossNetBattleReady_801E754_battle_crossNetIntroStep(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_crossNetIntroStep){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_crossNetIntroStep(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* Cross-network battle intro step. On the first pass, dispatch the intro effect and clear its flags.
@@ -2547,7 +2534,7 @@ void cross_net_intro_step(Rec_cross_net_intro_step_state *state) {
 
     /* Every pass: check whether the cross-network link is ready. */
     {
-        u32 ready = call_comm_checkCrossNetBattleReady_801E754_battle_crossNetIntroStep().r0;
+        u32 ready = call_comm_checkCrossNetBattleReady_801E754_battle_crossNetIntroStep();
         if (ready == 0) {
             state->unk_02 = 4;
             return;
@@ -2612,11 +2599,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_introWaitCros
     return (call_battle_dispatchKindEffect_801E792_result_battle_introWaitCrossNetReady){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_introWaitCrossNetReady;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_introWaitCrossNetReady call_comm_checkCrossNetBattleReady_801E754_battle_introWaitCrossNetReady(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_introWaitCrossNetReady){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_introWaitCrossNetReady(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 #define BATTLE_OBJ_STEP_BYTE    3   /* byte: intro step, 0 until the intro wait has started */
@@ -2633,7 +2619,7 @@ void intro_wait_cross_net_ready(u32 r1, u32 r2, u32 r3, u32 r4,
         ST8(battle + BATTLE_OBJ_STEP_BYTE, 4);
     }
 
-    u32 peerResult = call_comm_checkCrossNetBattleReady_801E754_battle_introWaitCrossNetReady().r0;
+    u32 peerResult = call_comm_checkCrossNetBattleReady_801E754_battle_introWaitCrossNetReady();
     if (peerResult != 0)
         return;
 
@@ -2713,12 +2699,10 @@ static inline call_PlaySoundEffect_result_npc_checkRecordFlagFinish call_PlaySou
     return (call_PlaySoundEffect_result_npc_checkRecordFlagFinish){ R1, R2, R3, R4, R5, R6, R7, R10, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_npc_checkRecordFlagFinish;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_npc_checkRecordFlagFinish call_dispatch_801DACC_npc_checkRecordFlagFinish(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_npc_checkRecordFlagFinish){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC_npc_checkRecordFlagFinish(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
 }
 
 /* NPC object fields */
@@ -2795,7 +2779,12 @@ static void call_post_move_handler(u32 offset, u32 handler, u32 state) { /* regi
 
 /* Run the handler for the current post-move substate, then the battle objects'
  * AI script, and return the state block's result byte. */
-static u32 dispatch_post_move_substate(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 dispatch_post_move_substate(u32 entry_r3, u32 entry_r6, u32 entry_r7) {
+    /* the guest calls below take these registers from here */
+    R3 = entry_r3;
+    R6 = entry_r6;
+    R7 = entry_r7;
     u8 *state = dword_203CA70;
     u32 offset = *state;
     u32 handler = off_800896C[offset / sizeof(*off_800896C)];
@@ -2813,7 +2802,7 @@ Next battle_dispatchPostMoveSubstate_8008950(void) {
      * address (and r5) must be kept across them, as the original's push/pop does */
     u32 saved_r5 = R5;
     u32 return_address = LR;
-    R0 = dispatch_post_move_substate();
+    R0 = dispatch_post_move_substate(R3, R6, R7);
     R5 = saved_r5;
     LR = return_address;
     RETURN_TO_CALLER();
@@ -2857,11 +2846,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_startCrossNet
     return (call_battle_dispatchKindEffect_801E792_result_battle_startCrossNet_800898C){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_startCrossNet_800898C;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_startCrossNet_800898C call_comm_checkCrossNetBattleReady_801E754_battle_startCrossNet_800898C(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_startCrossNet_800898C){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_startCrossNet_800898C(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* Review note: the last run reported 0 failures, but all 40 captured calls were out of
@@ -2902,7 +2890,7 @@ static void start_crossnet_battle(u32 battle) {
                                                G(Rec_winner_countdown_obj, battle), gauge.r6, gauge.r7);
     }
 
-    if (call_comm_checkCrossNetBattleReady_801E754_battle_startCrossNet_800898C().r0 == 0)
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_startCrossNet_800898C() == 0)
         ST32(battle + CROSSNET_MAIN_STATE, CROSSNET_NEXT_STATE);
 }
 
@@ -2957,11 +2945,10 @@ static inline call_battle_IsBattleEnding_800A97A_result call_battle_IsBattleEndi
     return (call_battle_IsBattleEnding_800A97A_result){ R0, R3 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_tickTimeLimitCountdown_800AB7C_result;
-/* register form: generated wrapper: battle_tickTimeLimitCountdown_800AB7C has no typed C interface yet */
-static inline call_battle_tickTimeLimitCountdown_800AB7C_result call_battle_tickTimeLimitCountdown_800AB7C(void) {
-    GUEST_CALL(battle_tickTimeLimitCountdown_800AB7C);
-    return (call_battle_tickTimeLimitCountdown_800AB7C_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void tick_time_limit_countdown(void);
+/* generated wrapper: battle_tickTimeLimitCountdown_800AB7C calls its typed function tick_time_limit_countdown directly (C values, no guest registers) */
+static inline void call_battle_tickTimeLimitCountdown_800AB7C(void) {
+    tick_time_limit_countdown();
 }
 
 typedef struct { u32 r0, r1, r2; } call_battle_getPhaseMode_800A152_result_battle_advancePostMovePhase_80089CC;
@@ -3108,12 +3095,10 @@ static inline u32 call_battle_getPhase_battle_tickPreBattleInit_8008AA0(void) {
     return battle_getPhase_impl();
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_battle_tickPreBattleInit_8008AA0;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_battle_tickPreBattleInit_8008AA0 call_dispatch_801DACC_battle_tickPreBattleInit_8008AA0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_battle_tickPreBattleInit_8008AA0){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC_battle_tickPreBattleInit_8008AA0(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
 }
 
 typedef struct { u32 r2; } call_flags_clearBits_eStruct2035280_801BED6_result_battle_tickPreBattleInit_8008AA0;
@@ -3168,11 +3153,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_tickPreBattle
     return (call_battle_dispatchKindEffect_801E792_result_battle_tickPreBattleInit_8008AA0){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_tickPreBattleInit_8008AA0;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_tickPreBattleInit_8008AA0 call_comm_checkCrossNetBattleReady_801E754_battle_tickPreBattleInit_8008AA0(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_tickPreBattleInit_8008AA0){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_tickPreBattleInit_8008AA0(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 static void tick_pre_battle_init(u32 state) {
@@ -3214,7 +3198,7 @@ static void tick_pre_battle_init(u32 state) {
 
     /* Keep counting down while waiting for the network battle. */
     ST16(state + 8, LD16(state + 8) - 1);
-    if (call_comm_checkCrossNetBattleReady_801E754_battle_tickPreBattleInit_8008AA0().r0 == 0 &&
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_tickPreBattleInit_8008AA0() == 0 &&
         (s32)LDS16(state + 8) <= 0) {
         ST16(state + 2, 0xC);
     }
@@ -3286,11 +3270,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_waitCrossNetR
     return (call_battle_dispatchKindEffect_801E792_result_battle_waitCrossNetReadyStep){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_waitCrossNetReadyStep;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_waitCrossNetReadyStep call_comm_checkCrossNetBattleReady_801E754_battle_waitCrossNetReadyStep(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_waitCrossNetReadyStep){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_waitCrossNetReadyStep(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* battle_waitCrossNetReadyStep (0x08008B2E): battle-object step that waits for the cross-network
@@ -3307,7 +3290,7 @@ static u32 cross_net_ready_step(u32 battleObj, u32 r1, u32 r2, u32 r3, u32 r4, u
 
     /* Poll cross-network readiness. Not ready yet (0): advance the step to 0xC. */
     {
-        u32 readyResult = call_comm_checkCrossNetBattleReady_801E754_battle_waitCrossNetReadyStep().r0;
+        u32 readyResult = call_comm_checkCrossNetBattleReady_801E754_battle_waitCrossNetReadyStep();
         if (readyResult == 0) {
             ST16(battleObj + 2, 0xC);
             return 0xC;
@@ -3410,11 +3393,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_updateLoseSeq
     return (call_battle_dispatchKindEffect_801E792_result_battle_updateLoseSequence){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_updateLoseSequence;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_updateLoseSequence call_comm_checkCrossNetBattleReady_801E754_battle_updateLoseSequence(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_updateLoseSequence){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_updateLoseSequence(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 u32 store_ow_player_object_end_unk02(u8 value);
@@ -3470,7 +3452,7 @@ static void battle_runLoseSequence(u32 seq) {
 
     ST16(seq + LOSE_SEQ_TIMER, LD16(seq + LOSE_SEQ_TIMER) - 1);
 
-    u32 netStatus = call_comm_checkCrossNetBattleReady_801E754_battle_updateLoseSequence().r0;
+    u32 netStatus = call_comm_checkCrossNetBattleReady_801E754_battle_updateLoseSequence();
     if (netStatus != 0)
         return;
 
@@ -3712,11 +3694,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_stepCrossNetB
     return (call_battle_dispatchKindEffect_801E792_result_battle_stepCrossNetBattleStart){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_stepCrossNetBattleStart;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_stepCrossNetBattleStart call_comm_checkCrossNetBattleReady_801E754_battle_stepCrossNetBattleStart(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_stepCrossNetBattleStart){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_stepCrossNetBattleStart(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* Cross-link battle start step (bn6f battle_stepCrossNetBattleStart). state is the battle state block
@@ -3741,8 +3722,8 @@ void cross_net_battle_start_step(u32 state) {
         ST8(base + 3, 4);
     }
 
-    call_comm_checkCrossNetBattleReady_801E754_result_battle_stepCrossNetBattleStart ready = call_comm_checkCrossNetBattleReady_801E754_battle_stepCrossNetBattleStart();
-    u32 result = ready.r0;
+    u32 ready = call_comm_checkCrossNetBattleReady_801E754_battle_stepCrossNetBattleStart();
+    u32 result = ready;
     if (result == 0) {
         /* Cross-link battle not ready: move the step field to 4. */
         result = 4;
@@ -3808,11 +3789,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_effectWaitCro
     return (call_battle_dispatchKindEffect_801E792_result_battle_effectWaitCrossNetReady){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_effectWaitCrossNetReady;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_effectWaitCrossNetReady call_comm_checkCrossNetBattleReady_801E754_battle_effectWaitCrossNetReady(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_effectWaitCrossNetReady){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_effectWaitCrossNetReady(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* Waits for the cross-net battle link to report ready. On the first pass it plays the effect (kind
@@ -3826,7 +3806,7 @@ void wait_cross_net_ready_battle_effectWaitCrossNetReady(u32 a1, u32 a2, u32 a3,
         ST8(obj + 3, 4);    /* advance to the wait-for-link state */
     }
 
-    u32 linkStatus = call_comm_checkCrossNetBattleReady_801E754_battle_effectWaitCrossNetReady().r0;
+    u32 linkStatus = call_comm_checkCrossNetBattleReady_801E754_battle_effectWaitCrossNetReady();
     if (linkStatus != 0)
         return;  /* link is ready: report its status */
 
@@ -3902,12 +3882,12 @@ static inline call_PlaySoundEffect_result_sub_8008D18 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_8008D18){ R1, R2, R3, R4, G(u32, R5), R6, R7, R10, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_sub_8008D18;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_sub_8008D18 call_dispatch_801DACC_sub_8008D18(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_sub_8008D18){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+typedef struct { bool z; bool n; } call_dispatch_801DACC_result_sub_8008D18;
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline call_dispatch_801DACC_result_sub_8008D18 call_dispatch_801DACC_sub_8008D18(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
+    return (call_dispatch_801DACC_result_sub_8008D18){ true, false };
 }
 
 static u32 nz_source_from_flags_sub_8008D18(bool z, bool n) {
@@ -3977,7 +3957,12 @@ static void run_main_state_handler(u32 handler, u32 battle_state) {
 /* Advance the battle by one frame: dispatch on the main state (start intro,
  * running, lose sequence, end fade, ...), then run the battle AI script.
  * Returns the state block's byte at +4. */
-static u32 step_battle_main_state(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 step_battle_main_state(u32 entry_r3, u32 entry_r6, u32 entry_r7) {
+    /* the guest calls below take these registers from here */
+    R3 = entry_r3;
+    R6 = entry_r6;
+    R7 = entry_r7;
     /* The state byte is already a byte offset into the handler table. */
     u8 state = dword_203CA70[0];
     u32 handler = off_8008D7C[state / sizeof(*off_8008D7C)];
@@ -3994,7 +3979,7 @@ static u32 step_battle_main_state(void) {
 Next battle_stepMainState(void) {
     u32 caller_r5 = R5;
     u32 caller_lr = LR;
-    R0 = step_battle_main_state();
+    R0 = step_battle_main_state(R3, R6, R7);
     R5 = caller_r5;
     LR = caller_lr;
     RETURN_TO_CALLER();
@@ -4038,11 +4023,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_startIntro ca
     return (call_battle_dispatchKindEffect_801E792_result_battle_startIntro){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_startIntro;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_startIntro call_comm_checkCrossNetBattleReady_801E754_battle_startIntro(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_startIntro){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_startIntro(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* Note on the last check: it reported 0 failures, but all 10 captured calls were
@@ -4081,7 +4065,7 @@ static void run_battle_intro(Rec_run_battle_intro_state *state) {
                                                gauge.r5, gauge.r6, gauge.r7);
     }
 
-    if (call_comm_checkCrossNetBattleReady_801E754_battle_startIntro().r0 == 0)
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_startIntro() == 0)
         state->unk_00 = INTRO_NEXT_STATE;
 }
 
@@ -4136,11 +4120,10 @@ static inline call_battle_IsBattleEnding_800A97A_result_battle_stepMainStateRunn
     return (call_battle_IsBattleEnding_800A97A_result_battle_stepMainStateRunning_8008DDC){ R0, R3 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_tickTimeLimitCountdown_800AB7C_result_battle_stepMainStateRunning_8008DDC;
-/* register form: generated wrapper: battle_tickTimeLimitCountdown_800AB7C has no typed C interface yet */
-static inline call_battle_tickTimeLimitCountdown_800AB7C_result_battle_stepMainStateRunning_8008DDC call_battle_tickTimeLimitCountdown_800AB7C_battle_stepMainStateRunning_8008DDC(void) {
-    GUEST_CALL(battle_tickTimeLimitCountdown_800AB7C);
-    return (call_battle_tickTimeLimitCountdown_800AB7C_result_battle_stepMainStateRunning_8008DDC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void tick_time_limit_countdown(void);
+/* generated wrapper: battle_tickTimeLimitCountdown_800AB7C calls its typed function tick_time_limit_countdown directly (C values, no guest registers) */
+static inline void call_battle_tickTimeLimitCountdown_800AB7C_battle_stepMainStateRunning_8008DDC(void) {
+    tick_time_limit_countdown();
 }
 
 typedef struct { u32 r0, r1, r2; } call_battle_getPhaseMode_800A152_result_battle_stepMainStateRunning_8008DDC;
@@ -4314,12 +4297,10 @@ static inline u32 call_battle_getPhase(void) {
     return battle_getPhase_impl();
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_battle_stepDefeatSequence;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_battle_stepDefeatSequence call_dispatch_801DACC_battle_stepDefeatSequence(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_battle_stepDefeatSequence){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC_battle_stepDefeatSequence(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
 }
 
 typedef struct { u32 r2; } call_flags_clearBits_eStruct2035280_801BED6_result_battle_stepDefeatSequence;
@@ -4374,11 +4355,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_stepDefeatSeq
     return (call_battle_dispatchKindEffect_801E792_result_battle_stepDefeatSequence){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_stepDefeatSequence;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_stepDefeatSequence call_comm_checkCrossNetBattleReady_801E754_battle_stepDefeatSequence(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_stepDefeatSequence){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_stepDefeatSequence(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 void step_defeat_sequence(u32 sequence) {
@@ -4408,7 +4388,7 @@ void step_defeat_sequence(u32 sequence) {
 
     /* Keep counting down while waiting for the network battle. */
     ST16(sequence + 8, LD16(sequence + 8) - 1);
-    if (call_comm_checkCrossNetBattleReady_801E754_battle_stepDefeatSequence().r0 == 0 &&
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_stepDefeatSequence() == 0 &&
         (s32)LDS16(sequence + 8) <= 0) {
         ST16(sequence + 2, 0x0C);
     }
@@ -4485,11 +4465,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_linkBattleInt
     return (call_battle_dispatchKindEffect_801E792_result_battle_linkBattleIntroWaitUpdate){ R1, R2, R3, R4, G(Rec_winner_countdown_obj, R5), R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_linkBattleIntroWaitUpdate;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_linkBattleIntroWaitUpdate call_comm_checkCrossNetBattleReady_801E754_battle_linkBattleIntroWaitUpdate(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_linkBattleIntroWaitUpdate){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_linkBattleIntroWaitUpdate(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* Link-battle intro wait step. On the first call (state byte at +3 is 0), start the intro effect,
@@ -4503,7 +4482,7 @@ void battle_linkIntroWaitStep(u32 obj, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u
         ST8(obj + 3, 4);
     }
 
-    u32 ready = call_comm_checkCrossNetBattleReady_801E754_battle_linkBattleIntroWaitUpdate().r0;
+    u32 ready = call_comm_checkCrossNetBattleReady_801E754_battle_linkBattleIntroWaitUpdate();
     if (ready != 0)
         return;
 
@@ -4605,11 +4584,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_stepLoseSeque
     return (call_battle_dispatchKindEffect_801E792_result_battle_stepLoseSequence){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_stepLoseSequence;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_stepLoseSequence call_comm_checkCrossNetBattleReady_801E754_battle_stepLoseSequence(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_stepLoseSequence){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_stepLoseSequence(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 u32 store_ow_player_object_end_unk02(u8 value);
@@ -4665,7 +4643,7 @@ static void battle_lose_step(u32 state) {
     ST16(state + 8, timer);
 
     /* Wait while the cross-net battle is not ready, then wait for the timer to run out. */
-    u32 crossNetReady = call_comm_checkCrossNetBattleReady_801E754_battle_stepLoseSequence().r0;
+    u32 crossNetReady = call_comm_checkCrossNetBattleReady_801E754_battle_stepLoseSequence();
     if (crossNetReady != 0)
         return;
     if ((s16)timer > 0)
@@ -4913,11 +4891,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_sub_800907C call_bat
     return (call_battle_dispatchKindEffect_801E792_result_sub_800907C){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_sub_800907C;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_sub_800907C call_comm_checkCrossNetBattleReady_801E754_sub_800907C(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_sub_800907C){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_sub_800907C(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* Offsets in the battle sequence state passed in r5 (field names inferred from use). */
@@ -4948,7 +4925,7 @@ void setup_and_wait_cross_net(Rec_setup_and_wait_cross_net_state *state) {
         state->unk_03 = 4;
     }
 
-    u32 result = call_comm_checkCrossNetBattleReady_801E754_sub_800907C().r0;
+    u32 result = call_comm_checkCrossNetBattleReady_801E754_sub_800907C();
     if (result == 0) {
         result = 4;
         state->unk_02 = result;
@@ -5017,11 +4994,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_stepKindEffec
     return (call_battle_dispatchKindEffect_801E792_result_battle_stepKindEffectWaitCrossNetReady){ R1, R2, R3, R4, G(Rec_winner_countdown_obj, R5), R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_stepKindEffectWaitCrossNetReady;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_stepKindEffectWaitCrossNetReady call_comm_checkCrossNetBattleReady_801E754_battle_stepKindEffectWaitCrossNetReady(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_stepKindEffectWaitCrossNetReady){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_stepKindEffectWaitCrossNetReady(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* Battle object fields used by this step. Names are inferred from how the step uses them. */
@@ -5046,7 +5022,7 @@ void step_wait_cross_net_ready(u32 arg1, u32 arg2, u32 arg3, u32 arg4,
     }
 
     /* Poll the cross-network battle link. */
-    link_result = call_comm_checkCrossNetBattleReady_801E754_battle_stepKindEffectWaitCrossNetReady().r0;
+    link_result = call_comm_checkCrossNetBattleReady_801E754_battle_stepKindEffectWaitCrossNetReady();
     if (link_result != 0)
         return;
 
@@ -5149,12 +5125,10 @@ static inline call_PlaySoundEffect_result_battle_recordFlagTriggerSoundAndRedraw
     return (call_PlaySoundEffect_result_battle_recordFlagTriggerSoundAndRedraw_8009118){ R1, R2, R3, R4, R5, R6, R7, R10, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_battle_recordFlagTriggerSoundAndRedraw_8009118;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_battle_recordFlagTriggerSoundAndRedraw_8009118 call_dispatch_801DACC_battle_recordFlagTriggerSoundAndRedraw_8009118(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_battle_recordFlagTriggerSoundAndRedraw_8009118){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC_battle_recordFlagTriggerSoundAndRedraw_8009118(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
 }
 
 /* battle_recordFlagTriggerSoundAndRedraw_8009118: 08009118-08009140 THUMB. If the record flag at
@@ -5487,16 +5461,24 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, Ba
 }
 
 /* Passes the preserved registers through unchanged; the adapter restores them. */
-static IntroPreservedRegs battle_intro_spawn_step(u32 spawn_r2, u32 spawn_r3,
-                                                  IntroPreservedRegs keep, BattleState *battle) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static IntroPreservedRegs battle_intro_spawn_step(u32 spawn_r2, u32 spawn_r3, IntroPreservedRegs keep, BattleState *battle, u32 entry_r7) {
+    u32 kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R2 = spawn_r2;
+    R3 = spawn_r3;
+    R5 = (u32)(uintptr_t)battle;
+    R7 = entry_r7;
     battle_intro_spawn_body(spawn_r2, spawn_r3, keep.r4, battle);
-    return keep;
+    IntroPreservedRegs closed_result = keep;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* Entry point: r2 r3 r4 r5 are the arguments. r4, r6 and r7 are restored to their entry values. */
 Next battle_runBattleIntroSpawnStep_80091F0(void) {
     IntroPreservedRegs keep = { R4, R6, R7 };
-    keep = battle_intro_spawn_step(R2, R3, keep, G(BattleState, R5));
+    keep = battle_intro_spawn_step(R2, R3, keep, G(BattleState, R5), R7);
     R4 = keep.r4;
     R6 = keep.r6;
     R7 = keep.r7;
@@ -5654,11 +5636,10 @@ static inline call_battle_dispatchKindEffect_801E792_result call_battle_dispatch
     return (call_battle_dispatchKindEffect_801E792_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 readyState, readyAux1, readyAux2; bool c, v; } call_comm_checkCrossNetBattleReady_801E754_result;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result call_comm_checkCrossNetBattleReady_801E754(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* Phase the battle state moves to once the intro effect has finished waiting. */
@@ -5686,7 +5667,7 @@ void battle_stateIntroEffectWait_body(BattleState *state, BattleState *state_add
     }
 
     /* Later visits: wait for the cross-net battle to become ready. */
-    if (call_comm_checkCrossNetBattleReady_801E754().readyState != 0)
+    if (call_comm_checkCrossNetBattleReady_801E754() != 0)
         return;
 
     state->StatePhaseAndInitFlag = BATTLE_PHASE_AFTER_INTRO_EFFECT;
@@ -6667,12 +6648,10 @@ static inline u32 call_battle_getStateUnk5c_800139A_battle_startBattleIntro(void
     return read_alliance_permission_flags(A_eToolkit);
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result_battle_startBattleIntro;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_startBattleIntro call_dispatch_801DA48_battle_startBattleIntro(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_startBattleIntro){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+void run_selected_routines(u32 mask);
+/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
+static inline void call_dispatch_801DA48_battle_startBattleIntro(u32 mask) {
+    run_selected_routines(mask);
 }
 
 typedef struct { u32 r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_startBattleIntro;
@@ -7026,11 +7005,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_state4WaitLin
     return (call_battle_dispatchKindEffect_801E792_result_battle_state4WaitLinkReady){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 cross_net_status, extra_out1, extra_out2; bool c, v; } call_comm_checkCrossNetBattleReady_801E754_result_battle_state4WaitLinkReady;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_state4WaitLinkReady call_comm_checkCrossNetBattleReady_801E754_battle_state4WaitLinkReady(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_state4WaitLinkReady){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_state4WaitLinkReady(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 enum {
@@ -7050,7 +7028,7 @@ static void wait_link_ready(BattleState *battle_state, BattleState *battle_state
         return;
     }
 
-    u32 not_ready = call_comm_checkCrossNetBattleReady_801E754_battle_state4WaitLinkReady().cross_net_status;
+    u32 not_ready = call_comm_checkCrossNetBattleReady_801E754_battle_state4WaitLinkReady();
     if (not_ready != 0)
         return;
 
@@ -8007,11 +7985,10 @@ typedef struct {
     u32 dispatchIndex, dispatchTable, sceneData, sceneContext;
     u32 toolkit, setupData, setupContext;
 } call_dispatch_801DA48_result_battle_pauseIntroResumeStateStep;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_pauseIntroResumeStateStep call_dispatch_801DA48_battle_pauseIntroResumeStateStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_pauseIntroResumeStateStep){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_selected_routines(u32 mask);
+/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
+static inline void call_dispatch_801DA48_battle_pauseIntroResumeStateStep(u32 mask) {
+    run_selected_routines(mask);
 }
 
 void battle_setupSceneFrame(void);
@@ -8140,11 +8117,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_stateCrossNet
     return (call_battle_dispatchKindEffect_801E792_result_battle_stateCrossNetBattleIntroStep){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; bool c, v; } call_comm_checkCrossNetBattleReady_801E754_result_battle_stateCrossNetBattleIntroStep;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_stateCrossNetBattleIntroStep call_comm_checkCrossNetBattleReady_801E754_battle_stateCrossNetBattleIntroStep(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_stateCrossNetBattleIntroStep){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_stateCrossNetBattleIntroStep(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* battle_stateCrossNetBattleIntroStep (0x08009AD8): intro step of a cross-net battle. If the sub-phase
@@ -8162,7 +8138,7 @@ void cross_net_battle_intro_step(u32 r2, u32 r3, u32 r4, BattleState *battle_sta
     }
 
     /* Later passes: keep waiting while the cross-net link is not ready. */
-    u32 link_ready = call_comm_checkCrossNetBattleReady_801E754_battle_stateCrossNetBattleIntroStep().r0;
+    u32 link_ready = call_comm_checkCrossNetBattleReady_801E754_battle_stateCrossNetBattleIntroStep();
     if (link_ready != 0)
         return;
 
@@ -8302,8 +8278,7 @@ static inline u32 call_battle_comparePhaseToCustCharge_battle_runBattleStep_8009
 
 /* Set up the two structs for this result, then record the busting level category.
  * Returns the busting level call's results (its r2 can become the next state index). */
-static call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20
-record_busting_level_battle_runBattleStep_8009B20(BattleState *state, u32 result, u32 r4, u32 r6, u32 r7) {
+static call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20 record_busting_level_battle_runBattleStep_8009B20(BattleState *state, u32 result, u32 r4, u32 r6, u32 r7) {
     call_setTwoStructs_800A840_battle_runBattleStep_8009B20(result);
     call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20 busting =
         call_battle_bustingLevelCategoryForEffect_800AF84_battle_runBattleStep_8009B20(r4, r6, r7);
@@ -9001,11 +8976,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_sub_8009DC8 call_bat
     return (call_battle_dispatchKindEffect_801E792_result_sub_8009DC8){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; bool c, v; } call_comm_checkCrossNetBattleReady_801E754_result_sub_8009DC8;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_sub_8009DC8 call_comm_checkCrossNetBattleReady_801E754_sub_8009DC8(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_sub_8009DC8){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_sub_8009DC8(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 /* One step of the battle sub-phase state machine (battle state at `battleState`). First visit: run the
@@ -9022,7 +8996,7 @@ static void battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u32 r2, 
     }
 
     /* Wait until the cross-net battle reports ready. */
-    u32 ready = call_comm_checkCrossNetBattleReady_801E754_sub_8009DC8().r0;
+    u32 ready = call_comm_checkCrossNetBattleReady_801E754_sub_8009DC8();
     if (ready != 0)
         return;
 
@@ -9635,15 +9609,10 @@ Next battle_showNaviTextScriptThenAdvance_8009F8A(void) {
 
 /* ── battle_queueAllOamEntries_8009FCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_queueOamEntryThunk_802FE28_result;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result){ R4, R5 };
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sprite_queueOamEntryThunk_802FE28(u32 attr01, u32 attr2, u32 layer, u32 order) {
+    queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
 /* Queue every OAM request in the table at dword_3002180 (count in byte_3000EA8).
@@ -11045,7 +11014,7 @@ static inline void call_shuffleFolder_800A570(u16 *folder_ptr, u32 reg_flag, u32
 #define FOLDER_BYTES   0x3C
 #define NAVI_STAT_ARG  0x2D
 
-static void populate_battle_folder(void) {
+void populate_battle_folder(void) {
     /* The effect word and the source pointer survive every call below unchanged, so they
      * stay as locals. The callees' returned r4/r6 are not used. */
     u32 effects = call_GetBattleEffects_battle_populateBattleFolder_800A3E4();
@@ -13276,7 +13245,7 @@ static s32 bios_div_battle_tickTimeLimitCountdown_800AB7C(s32 numerator, s32 den
     return (s32)R0;
 }
 
-static void tick_time_limit_countdown(void) {
+void tick_time_limit_countdown(void) {
     /* The countdown holds while paused or while time is stopped. */
     bool frozen = call_battle_isPaused_battle_tickTimeLimitCountdown_800AB7C().r0 != 0 || call_battle_isTimeStop_battle_tickTimeLimitCountdown_800AB7C().r0 != 0;
 
@@ -13438,7 +13407,12 @@ static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS c
     return R0;
 }
 
-static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_r6) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_r6, u32 entry_r4) {
+    u32 kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R6 = entry_r6;
     BattleScoreResult res;
     u32 mask = (kind == 2) ? SCORE_MASK_KIND2 : SCORE_MASK_DEFAULT;
     s32 score = 0;
@@ -13569,12 +13543,14 @@ static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_
         res.flags_rhs = SCORE_MAX;
         res.score = (score > SCORE_MAX) ? SCORE_MAX : score;
     }
-    return res;
+    BattleScoreResult closed_result = res;
+    R6 = kept_r6;
+    return closed_result;
 }
 
 /* battle_computeBustingLevelScore_800AC20(r0 = battle kind, r1 = alliance, r10 = toolkit) -> r0 = score 1..11 */
 Next battle_computeBustingLevelScore_800AC20(void) {
-    BattleScoreResult res = compute_battle_score(R0, R1, R6);
+    BattleScoreResult res = compute_battle_score(R0, R1, R6, R4);
     R0 = res.score;
     R2 = res.r2;
     R6 = res.r6;
@@ -13989,11 +13965,10 @@ static inline u32 call_GetBattleEffects_battle_canUseChip_800AFBA(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct { u32 r0; } call_TestBattleFlag_0x40_result_battle_canUseChip_800AFBA;
-/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
-static inline call_TestBattleFlag_0x40_result_battle_canUseChip_800AFBA call_TestBattleFlag_0x40_battle_canUseChip_800AFBA(void) {
-    GUEST_CALL(TestBattleFlag_0x40);
-    return (call_TestBattleFlag_0x40_result_battle_canUseChip_800AFBA){ R0 };
+FlagTestResult test_battle_flag_mask(u32 mask);
+/* generated wrapper: TestBattleFlag_0x40 calls its typed function test_battle_flag_mask directly (C values, no guest registers) */
+static inline u32 call_TestBattleFlag_0x40_battle_canUseChip_800AFBA(void) {
+    return test_battle_flag_mask(0x40u).masked;
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -14033,7 +14008,7 @@ u32 can_use_chip(u32 chip) {
 
     if (call_GetBattleEffects_battle_canUseChip_800AFBA() & BATTLE_EFFECT_BIT_8_battle_canUseChip_800AFBA)
         effect_bits = 1;
-    effect_bits |= call_TestBattleFlag_0x40_battle_canUseChip_800AFBA().r0;
+    effect_bits |= call_TestBattleFlag_0x40_battle_canUseChip_800AFBA();
 
     u32 code = chip >> 9;
     u32 chip_id = chip & CHIP_ID_MASK_battle_canUseChip_800AFBA;
@@ -14082,11 +14057,10 @@ static inline u32 call_GetBattleEffects_tooManyGigasMegasAntiCheatHappensHere_80
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct { u32 r0; } call_TestBattleFlag_0x40_result_tooManyGigasMegasAntiCheatHappensHere_800B022;
-/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
-static inline call_TestBattleFlag_0x40_result_tooManyGigasMegasAntiCheatHappensHere_800B022 call_TestBattleFlag_0x40_tooManyGigasMegasAntiCheatHappensHere_800B022(void) {
-    GUEST_CALL(TestBattleFlag_0x40);
-    return (call_TestBattleFlag_0x40_result_tooManyGigasMegasAntiCheatHappensHere_800B022){ R0 };
+FlagTestResult test_battle_flag_mask(u32 mask);
+/* generated wrapper: TestBattleFlag_0x40 calls its typed function test_battle_flag_mask directly (C values, no guest registers) */
+static inline u32 call_TestBattleFlag_0x40_tooManyGigasMegasAntiCheatHappensHere_800B022(void) {
+    return test_battle_flag_mask(0x40u).masked;
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -14101,20 +14075,19 @@ static inline u32 call_GetBattleNaviStatsByte_tooManyGigasMegasAntiCheatHappensH
     return get_navi_stats_byte_GetBattleNaviStatsByte(alliance, offset);
 }
 
-typedef struct { bool z, n; } call_validateChipCode_8006EE8_result;
-/* register form: generated wrapper: validateChipCode_8006EE8 has no typed C interface yet */
-static inline call_validateChipCode_8006EE8_result call_validateChipCode_8006EE8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(validateChipCode_8006EE8);
-    return (call_validateChipCode_8006EE8_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 validate_chip_code(u32 chipIndex, u32 code);
+typedef struct { bool z; bool n; } call_validateChipCode_8006EE8_result;
+/* generated wrapper: validateChipCode_8006EE8 calls its typed function validate_chip_code directly (C values, no guest registers) */
+static inline call_validateChipCode_8006EE8_result call_validateChipCode_8006EE8(u32 chipIndex, u32 code) {
+    u32 result = validate_chip_code(chipIndex, code);
+    return (call_validateChipCode_8006EE8_result){ result == 0, (s32)result < 0 };
 }
 
 s32 check_battle_chip(u32 packedChip) {
     u32 chipId = packedChip & 0x1FF;
     u32 code = packedChip >> 9;
     u32 battleFlags = (call_GetBattleEffects_tooManyGigasMegasAntiCheatHappensHere_800B022() & 8) != 0;
-    battleFlags |= call_TestBattleFlag_0x40_tooManyGigasMegasAntiCheatHappensHere_800B022().r0;
+    battleFlags |= call_TestBattleFlag_0x40_tooManyGigasMegasAntiCheatHappensHere_800B022();
 
     /* Special codes bypass the Mega and Giga chip limits. */
     if (code != 0x1B && code != 0x1C) {
@@ -14172,12 +14145,11 @@ Next tooManyGigasMegasAntiCheatHappensHere_800B022(void) {
 
 /* The caller's r0-r2, which the original leaves untouched. */
 
-/* register form: calls TestBattleFlag_0x40 outside this file, which has no typed C interface yet */
-static bool test_battle_flag_0x40(u32 r8val, u32 r9val) {
-    R0 = r8val;                    /* the original moves r8/r9 into r0/r1 first */
-    R1 = r9val;
-    GUEST_CALL(TestBattleFlag_0x40);
-    return R0 != 0;                /* original: cmp r0, #0 / bne */
+FlagTestResult test_battle_flag_mask(u32 mask);
+/* generated wrapper: TestBattleFlag_0x40 calls its typed function test_battle_flag_mask directly (C values, no guest registers) */
+static inline bool call_test_battle_flag_0x40(u32 r8val, u32 r9val) {
+    FlagTestResult result = test_battle_flag_mask(0x40u);
+    return result.masked != 0;
 }
 
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
@@ -14186,12 +14158,11 @@ static inline u32 call_get_battle_hand_addr(u32 naviId) {
     return get_battle_hand_addr_getBattleHandAddr_8010018(naviId).entry_address;
 }
 
-/* register form: calls validateChipCode_8006EE8 outside this file, which has no typed C interface yet */
-static bool chip_code_rejected(u32 chipId, u32 codeArg) {
-    R0 = chipId;
-    R1 = codeArg;
-    GUEST_CALL(validateChipCode_8006EE8);
-    return !ZERO_FLAG();           /* original: bne -> blank the entry */
+u32 validate_chip_code(u32 chipIndex, u32 code);
+/* generated wrapper: validateChipCode_8006EE8 calls its typed function validate_chip_code directly (C values, no guest registers) */
+static inline bool call_chip_code_rejected(u32 chipId, u32 codeArg) {
+    u32 result = validate_chip_code(chipId, codeArg);
+    return !(result == 0);
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -14211,7 +14182,7 @@ static inline u32 call_get_battle_navi_stats_byte(u32 naviId, u32 offset) {
  * placeholder chip when it fails validation. */
 CallerRegs_someChipHandValidationHappensHere_800B090 validate_hand_chip(u32 r0In, u32 r1In, u32 r2In,
                                      u32 savedR8, u32 savedR9) {
-    if (test_battle_flag_0x40(savedR8, savedR9))
+    if (call_test_battle_flag_0x40(savedR8, savedR9))
         return (CallerRegs_someChipHandValidationHappensHere_800B090){ r0In, r1In, r2In };     /* flag 0x40: hand untouched */
 
     BattleState *battleState = eToolkit.BattleStatePtr;
@@ -14227,7 +14198,7 @@ CallerRegs_someChipHandValidationHappensHere_800B090 validate_hand_chip(u32 r0In
     if (chipId == 0xFFFF)                            /* empty slot: nothing to check */
         return (CallerRegs_someChipHandValidationHappensHere_800B090){ r0In, r1In, r2In };
 
-    if (chip_code_rejected(chipId, 0xFF)) {
+    if (call_chip_code_rejected(chipId, 0xFF)) {
         *entry = PLACEHOLDER_CHIP_ID;            /* bad code: blank the entry */
         return (CallerRegs_someChipHandValidationHappensHere_800B090){ r0In, r1In, r2In };
     }

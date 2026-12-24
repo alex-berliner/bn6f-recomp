@@ -1327,11 +1327,10 @@ static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A1B4 call
     return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A1B4){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1B4;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1B4 call_entity_runAllUpdateHandlers_80465BC_sub_809A1B4(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1B4){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_all_update_handlers(void);
+/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
+static inline void call_entity_runAllUpdateHandlers_80465BC_sub_809A1B4(void) {
+    run_all_update_handlers();
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_sub_809A1B4;
@@ -1403,11 +1402,10 @@ static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A1FC call
     return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A1FC){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1FC;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1FC call_entity_runAllUpdateHandlers_80465BC_sub_809A1FC(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1FC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_all_update_handlers(void);
+/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
+static inline void call_entity_runAllUpdateHandlers_80465BC_sub_809A1FC(void) {
+    run_all_update_handlers();
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_sub_809A1FC;
@@ -2573,11 +2571,10 @@ static inline call_sprite_setPositionForIdRange3_8119854_result_object_updateCha
     return (call_sprite_setPositionForIdRange3_8119854_result_object_updateChatboxProgressSprites){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_object_updateChatboxProgressSprites;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_object_updateChatboxProgressSprites call_entity_runAllUpdateHandlers_80465BC_object_updateChatboxProgressSprites(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_object_updateChatboxProgressSprites){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_all_update_handlers(void);
+/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
+static inline void call_entity_runAllUpdateHandlers_80465BC_object_updateChatboxProgressSprites(void) {
+    run_all_update_handlers();
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_object_updateChatboxProgressSprites;
@@ -2655,11 +2652,10 @@ static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A6EC call
     return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A6EC){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_sub_809A6EC;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_809A6EC call_entity_runAllUpdateHandlers_80465BC_sub_809A6EC(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_809A6EC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_all_update_handlers(void);
+/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
+static inline void call_entity_runAllUpdateHandlers_80465BC_sub_809A6EC(void) {
+    run_all_update_handlers();
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_sub_809A6EC;
@@ -3187,11 +3183,10 @@ static inline call_sprite_setPositionForIdRange3_8119854_result_battle_scriptSte
     return (call_sprite_setPositionForIdRange3_8119854_result_battle_scriptStepSlideSpriteTriple){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_scriptStepSlideSpriteTriple;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_scriptStepSlideSpriteTriple call_entity_runAllUpdateHandlers_80465BC_battle_scriptStepSlideSpriteTriple(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_scriptStepSlideSpriteTriple){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_all_update_handlers(void);
+/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
+static inline void call_entity_runAllUpdateHandlers_80465BC_battle_scriptStepSlideSpriteTriple(void) {
+    run_all_update_handlers();
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_scriptStepSlideSpriteTriple;
@@ -3260,11 +3255,10 @@ static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A9CC call
     return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A9CC){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_sub_809A9CC;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_809A9CC call_entity_runAllUpdateHandlers_80465BC_sub_809A9CC(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_809A9CC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_all_update_handlers(void);
+/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
+static inline void call_entity_runAllUpdateHandlers_80465BC_sub_809A9CC(void) {
+    run_all_update_handlers();
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_sub_809A9CC;
@@ -3898,11 +3892,10 @@ static inline call_sprite_setPositionForIdRange3_8119854_result call_sprite_setP
     return (call_sprite_setPositionForIdRange3_8119854_result){ R2, R3, R4, R5, R6, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_all_update_handlers(void);
+/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
+static inline void call_entity_runAllUpdateHandlers_80465BC(void) {
+    run_all_update_handlers();
 }
 
 typedef struct { u32 r1, r2, r3, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
@@ -3977,11 +3970,10 @@ static inline call_sprite_setPositionForIdRange3_8119854_result_sprite_updateSli
     return (call_sprite_setPositionForIdRange3_8119854_result_sprite_updateSlideInCutscene){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_sprite_updateSlideInCutscene;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_sprite_updateSlideInCutscene call_entity_runAllUpdateHandlers_80465BC_sprite_updateSlideInCutscene(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_sprite_updateSlideInCutscene){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_all_update_handlers(void);
+/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
+static inline void call_entity_runAllUpdateHandlers_80465BC_sprite_updateSlideInCutscene(void) {
+    run_all_update_handlers();
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_sprite_updateSlideInCutscene;
@@ -4438,16 +4430,12 @@ static inline void call_SetOWPlayerNaviPaletteIndex(u32 palette_index) {
     store_ow_player_navi_palette_index((u8)palette_index);
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_SpawnOverworldMapObject_result_ow_beastTransformStep;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_ow_beastTransformStep call_SpawnOverworldMapObject_ow_beastTransformStep(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_ow_beastTransformStep){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+typedef struct { u32 x; u32 y; u32 z; } call_SpawnOverworldMapObject_result_ow_beastTransformStep;
+/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
+static inline call_SpawnOverworldMapObject_result_ow_beastTransformStep call_SpawnOverworldMapObject_ow_beastTransformStep(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
+    spawn_overworld_map_object(index, x, y, z, objectId, false);
+    return (call_SpawnOverworldMapObject_result_ow_beastTransformStep){ x, y, z };
 }
 
 /* ow_beastTransformStep: 0809B054-0809B0D8 THUMB.
@@ -4495,7 +4483,7 @@ static BeastStepResult beast_transition(u32 sound_id, u32 z_bias, bool to_beast)
 
     call_SpawnOverworldMapObject_result_ow_beastTransformStep spawn =
         call_SpawnOverworldMapObject_ow_beastTransformStep(0xB, x << 16, y << 16, z << 16, 0x48020000);
-    BeastStepResult res = { .flags = 0, .r1 = spawn.r1, .r2 = spawn.r2, .r3 = spawn.r3 };
+    BeastStepResult res = { .flags = 0, .r1 = spawn.x, .r2 = spawn.y, .r3 = spawn.z };
     return res;
 }
 

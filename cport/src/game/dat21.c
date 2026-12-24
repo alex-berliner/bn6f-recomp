@@ -1011,12 +1011,10 @@ Next chatbox_startDispatchEntry(void) {
 
 /* ── load_gfx_anim_8083FC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_uses_svc_8084308_result;
-/* register form: generated wrapper: uses_svc_8084308 has no typed C interface yet */
-static inline call_uses_svc_8084308_result call_uses_svc_8084308(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(uses_svc_8084308);
-    return (call_uses_svc_8084308_result){ R2, R3 };
+void store_value_div5(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object);
+/* generated wrapper: uses_svc_8084308 calls its typed function store_value_div5 directly (C values, no guest registers) */
+static inline void call_uses_svc_8084308(u32 object) {
+    store_value_div5(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, object));
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
@@ -1281,12 +1279,10 @@ static inline u32 call_sub_80841B0(Rec_lookup_object_table_byte_object *object) 
     return lookup_object_table_byte(object);
 }
 
-typedef struct { u32 r0, r2, r6, r7; } call_reqBBS_81409D0_result;
-/* register form: generated wrapper: reqBBS_81409D0 has no typed C interface yet */
-static inline call_reqBBS_81409D0_result call_reqBBS_81409D0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(reqBBS_81409D0);
-    return (call_reqBBS_81409D0_result){ R0, R2, R6, R7 };
+DivideResult_reqBBS_81409D0 random_byte_divide(u32 divisor_raw);
+/* generated wrapper: reqBBS_81409D0 calls its typed function random_byte_divide directly (C values, no guest registers) */
+static inline u32 call_reqBBS_81409D0(u32 divisor_raw) {
+    return random_byte_divide(divisor_raw).remainder;
 }
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -1307,7 +1303,7 @@ static inline bool call_TestEventFlagFromImmediate_sub_8084180(u32 high, u32 low
  * Event flag 0x4DF forces choice 1. */
 void pick_bbs_choice(Rec_lookup_object_table_byte_object *state) {
     u32 previous = call_sub_80841B0(state);
-    u32 choice = call_reqBBS_81409D0(BBS_REQUEST_CHOICE).r0;
+    u32 choice = call_reqBBS_81409D0(BBS_REQUEST_CHOICE);
 
     if (choice == previous) {
         if (choice == BBS_LAST_CHOICE)
@@ -1575,7 +1571,7 @@ static u32 bios_div_uses_svc_8084308(s32 numerator, s32 denominator) { /* regist
 
 /* Divide the byte at +0x0B by 5 and store the quotient in both
  * the +0x10 and +0x0D bytes of the object. */
-static void store_value_div5(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
+void store_value_div5(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
     u32 quotient = bios_div_uses_svc_8084308(object->unk_0B, 5);
     object->unk_10 = quotient;
     object->unk_0D = quotient;
@@ -2358,14 +2354,10 @@ Next battle_beastSpUpdateStep_8086EA8(void) {
 enum { BATTLE_SPAWN_MAP_OBJECT_TYPE = 6 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline void call_SpawnOverworldMapObject_sub_8086ED8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
-    R0 = arg0;
-    R1 = arg1;
-    R2 = arg2;
-    R3 = arg3;
-    R4 = arg4;
-    GUEST_CALL(SpawnOverworldMapObject);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
+static inline void call_SpawnOverworldMapObject_sub_8086ED8(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
+    spawn_overworld_map_object(index, x, y, z, objectId, false);
 }
 
 /* Spawn an overworld map object of the battle spawn type with all-zero

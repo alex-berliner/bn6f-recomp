@@ -71,13 +71,18 @@ Next sprite_update(void) {
 /* Forwards to _sprite_update, entered through its Thumb address (+1). The original pushes
  * and pops r4/lr around the call; that saving is not reproduced here. */
 /* register form: call through a code address (mov lr, pc; bx r4) */
-static void call_sprite_update_thumb(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void call_sprite_update_thumb(u32 entry_r5) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
     GUEST_CALL_ADDR(A__sprite_update + 1);
+    R5 = kept_r5;
 }
 
 /* sprite_chatbox_80026D6: no inputs or outputs; returns to the caller after the forwarded call. */
 Next sprite_chatbox_80026D6(void) {
-    call_sprite_update_thumb();
+    call_sprite_update_thumb(R5);
     RETURN_TO_CALLER();
 }
 
@@ -944,9 +949,12 @@ static DecompressOutcome decompress_new_sprite(u32 key, u32 slot) {
     return outcome(1, free_ptr + 4, 4);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static SpriteDecompressResult sprite_decompress_temp(u32 entry_r0, u32 entry_r1,
                                                      BattleObject *entry_r5, u32 entry_r8,
                                                      u32 entry_r9, u32 entry_r12) {
+    /* the guest calls below take these registers from here */
+    R0 = entry_r0;
     SpriteDecompressResult res;
     DecompressOutcome done;
     call_sprite_clearSlot_8002BCC_result cleared;
@@ -1356,7 +1364,10 @@ static void tail_cont_scalable(ObjectSprite *scaled_ptr, u32 rounded_offset) {
 /* Round the sprite offset in an object header down to a 16-byte boundary
  * and add it to the object's address, yielding the scalable sprite data pointer.
  * Then tail-jump into the continuation routine at loc_8002D22. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)obj;
     u32 raw_off = obj->SpriteOffset;
     u32 rounded = (raw_off >> 4) << 4;
     u32 scaled  = obj_addr + rounded;
@@ -1759,12 +1770,8 @@ enum {
     SUB_ENTRY_HIDDEN = 1 << 3
 };
 
-typedef struct {
-    u32 hidden;
-    u32 entry_offset;
-} SubEntryAttr;
 
-static SubEntryAttr read_sub_entry_attr(ObjectHeader *obj) {
+SubEntryAttr read_sub_entry_attr(ObjectHeader *obj) {
     u32 offset = obj->SpriteOffset & SUB_ENTRY_OFFSET_MASK;
     ObjectSprite *entry = (ObjectSprite *)&((u8 *)obj)[offset];
 
@@ -2115,10 +2122,15 @@ static MosaicRegs apply_mosaic(u32 size, u32 sizeY, u32 spriteFlag, ObjectHeader
 }
 
 /* Set an object's mosaic from separate horizontal and vertical sizes. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static MosaicRegs set_mosaic_size(u32 sizeX, u32 sizeY, ObjectHeader *object) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)object;
     u32 shiftedY = sizeY << 4;
-
-    return apply_mosaic(sizeX | shiftedY, shiftedY, SPRITE_FLAG_MOSAIC, object);
+    MosaicRegs closed_result = apply_mosaic(sizeX | shiftedY, shiftedY, SPRITE_FLAG_MOSAIC, object);
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* sprite_setMosaicSize(r0 = x size, r1 = y size, r5 = object) -> r0-r3 */

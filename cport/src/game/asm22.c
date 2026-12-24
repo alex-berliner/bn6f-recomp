@@ -10,16 +10,10 @@
 
 /* ── ow_spawnMapGroupObjects_8086F18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6; } call_SpawnOverworldMapObject_result_sub_8086F18;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_sub_8086F18 call_SpawnOverworldMapObject_sub_8086F18(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_sub_8086F18){ R6 };
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
+static inline void call_SpawnOverworldMapObject_sub_8086F18(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
+    spawn_overworld_map_object(index, x, y, z, objectId, false);
 }
 
 /* Spawn the overworld map objects for the current map group.

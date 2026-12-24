@@ -72,17 +72,10 @@ Next obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(void) {
 /* Bits 4-5 of SpriteFlags3 and CurFrame hold the sprite's flip state. */
 #define SPRITE_FLIP_BITS 0x30
 
-typedef struct {
-    u32 frame;       /* new CurFrame value */
-    u32 flip;        /* flip bits now set on the sprite */
-    u32 sprite;      /* address of the object's sprite data */
-    bool carry;      /* last bit shifted out when placing the flip mode */
-    bool overflow;   /* signed overflow from locating the sprite data */
-} SpriteFlipResult;
 
 /* Set the flip state of an object's sprite.
  * flipMode is shifted into bits 4-5: bit 0 and bit 1 select the two flips. */
-static SpriteFlipResult set_sprite_flip(u32 flipMode, u32 object) {
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object) {
     SpriteFlipResult result;
 
     /* The high nibble of SpriteOffset gives where the sprite data sits within the object. */
@@ -108,7 +101,7 @@ static SpriteFlipResult set_sprite_flip(u32 flipMode, u32 object) {
 
 /* sprite_setFlip(r0 = flip mode, r5 = object) -> r0, r1, r2, r3, nz, c, v */
 Next sprite_setFlip(void) {
-    SpriteFlipResult r = set_sprite_flip(R0, R5);
+    SpriteFlipResult r = set_sprite_flip_sprite_setFlip(R0, R5);
     R0 = SPRITE_FLIP_BITS;
     R2 = r.flip;
     R3 = r.sprite;

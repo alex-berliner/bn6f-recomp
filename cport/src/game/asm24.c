@@ -1080,12 +1080,11 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
     return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r3, r4, r5, r6; bool z, n; } call_battle_checkPlayerActorStoryFlag_808CC10_result;
-/* register form: generated wrapper: battle_checkPlayerActorStoryFlag_808CC10 has no typed C interface yet */
-static inline call_battle_checkPlayerActorStoryFlag_808CC10_result call_battle_checkPlayerActorStoryFlag_808CC10(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_checkPlayerActorStoryFlag_808CC10);
-    return (call_battle_checkPlayerActorStoryFlag_808CC10_result){ R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
+story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5, u32 r6);
+/* generated wrapper: battle_checkPlayerActorStoryFlag_808CC10 calls its typed function check_player_actor_story_flag directly (C values, no guest registers) */
+static inline bool call_battle_checkPlayerActorStoryFlag_808CC10(u32 r5) {
+    story_flag_check result = check_player_actor_story_flag(0, G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, r5), 0);
+    return ((u32)result.flag_set) == 0;
 }
 
 u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource);
@@ -1120,7 +1119,7 @@ BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextF
 
     if (!call_TestEventFlagFromImmediate(9, 0xD4).z) {
         pick.init_ptr = A_byte_808C930;
-    } else if (!call_battle_checkPlayerActorStoryFlag_808CC10((uintptr_t)r5).z) {
+    } else if (!call_battle_checkPlayerActorStoryFlag_808CC10((uintptr_t)r5)) {
         pick.init_ptr = A_byte_808CA48;
     } else if (!call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(r5)) {
         pick.init_ptr = A_byte_808C428;

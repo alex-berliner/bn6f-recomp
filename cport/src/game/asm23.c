@@ -336,12 +336,12 @@ Next submenu_loadSelectedEntryGfx(void) {
 
 /* ── sprite_runFrameAlternatingLists ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_scriptListRun_8001158_result;
-/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
-static inline call_scriptListRun_8001158_result call_scriptListRun_8001158(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(scriptListRun_8001158);
-    return (call_scriptListRun_8001158_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 run_script_list(const u32 *list);
+typedef struct { bool c; bool v; } call_scriptListRun_8001158_result;
+/* generated wrapper: scriptListRun_8001158 calls its typed function run_script_list directly (C values, no guest registers) */
+static inline call_scriptListRun_8001158_result call_scriptListRun_8001158(u32 list) {
+    u32 result = run_script_list(G(u32, list));
+    return (call_scriptListRun_8001158_result){ (u32)(list + result * 8) + (u32)8 < (u32)(list + result * 8), ((~((u32)(list + result * 8) ^ (u32)8) & ((u32)(list + result * 8) ^ ((u32)(list + result * 8) + (u32)8))) >> 31) != 0 };
 }
 
 /* Operands for a CMP a, b that leave the given carry and overflow flags.
@@ -978,12 +978,10 @@ static inline call_battle_initBeastSpAIChipQueues_result_battleObject_beastOut_c
     return (call_battle_initBeastSpAIChipQueues_result_battleObject_beastOut_checkOrInit_80897A6){ R1, R2, R3, R5 };
 }
 
-typedef struct { u32 r5; } call_ow_freeMapObjectTrio_result_battleObject_beastOut_checkOrInit_80897A6;
-/* register form: generated wrapper: ow_freeMapObjectTrio has no typed C interface yet */
-static inline call_ow_freeMapObjectTrio_result_battleObject_beastOut_checkOrInit_80897A6 call_ow_freeMapObjectTrio_battleObject_beastOut_checkOrInit_80897A6(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(ow_freeMapObjectTrio);
-    return (call_ow_freeMapObjectTrio_result_battleObject_beastOut_checkOrInit_80897A6){ R5 };
+u32 free_map_object_trio(u32 caller_object, const u32 *objects);
+/* generated wrapper: ow_freeMapObjectTrio calls its typed function free_map_object_trio directly (C values, no guest registers) */
+static inline void call_ow_freeMapObjectTrio_battleObject_beastOut_checkOrInit_80897A6(u32 objects) {
+    free_map_object_trio(0, G(u32, objects));
 }
 
 u32 read_scenario_effect_state_byte(void);
@@ -3036,12 +3034,10 @@ static inline call_SetCutsceneCameraScript_result call_SetCutsceneCameraScript(u
     return (call_SetCutsceneCameraScript_result){ R1, R2 };
 }
 
-typedef struct { u32 r5; } call_ow_freeMapObjectTrio_result;
-/* register form: generated wrapper: ow_freeMapObjectTrio has no typed C interface yet */
-static inline call_ow_freeMapObjectTrio_result call_ow_freeMapObjectTrio(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(ow_freeMapObjectTrio);
-    return (call_ow_freeMapObjectTrio_result){ R5 };
+u32 free_map_object_trio(u32 caller_object, const u32 *objects);
+/* generated wrapper: ow_freeMapObjectTrio calls its typed function free_map_object_trio directly (C values, no guest registers) */
+static inline void call_ow_freeMapObjectTrio(u32 objects) {
+    free_map_object_trio(0, G(u32, objects));
 }
 
 typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_initAIChipQueueSlot3_result_camera_startCutsceneScript;

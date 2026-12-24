@@ -8341,25 +8341,22 @@ static inline call_ow_renderMapNameHudGfx_result call_ow_renderMapNameHudGfx(voi
     return (call_ow_renderMapNameHudGfx_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_updateMapNameDisplay_811F014_result;
-/* register form: generated wrapper: updateMapNameDisplay_811F014 has no typed C interface yet */
-static inline call_updateMapNameDisplay_811F014_result call_updateMapNameDisplay_811F014(void) {
-    GUEST_CALL(updateMapNameDisplay_811F014);
-    return (call_updateMapNameDisplay_811F014_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+MapNameDisplayRegs update_map_name_display(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+/* generated wrapper: updateMapNameDisplay_811F014 calls its typed function update_map_name_display directly (C values, no guest registers) */
+static inline void call_updateMapNameDisplay_811F014(void) {
+    update_map_name_display(0, 0, 0, 0);
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_drawMapNamesScreen_811F050_result;
-/* register form: generated wrapper: drawMapNamesScreen_811F050 has no typed C interface yet */
-static inline call_drawMapNamesScreen_811F050_result call_drawMapNamesScreen_811F050(void) {
-    GUEST_CALL(drawMapNamesScreen_811F050);
-    return (call_drawMapNamesScreen_811F050_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void draw_map_names_screen(void);
+/* generated wrapper: drawMapNamesScreen_811F050 calls its typed function draw_map_names_screen directly (C values, no guest registers) */
+static inline void call_drawMapNamesScreen_811F050(void) {
+    draw_map_names_screen();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_drawCurrentMapName_811F08C_result;
-/* register form: generated wrapper: drawCurrentMapName_811F08C has no typed C interface yet */
-static inline call_drawCurrentMapName_811F08C_result call_drawCurrentMapName_811F08C(void) {
-    GUEST_CALL(drawCurrentMapName_811F08C);
-    return (call_drawCurrentMapName_811F08C_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+MapNameSavedRegs draw_current_map_name(u32 savedFirst, u32 savedSecond, u32 savedThird, u32 savedFourth);
+/* generated wrapper: drawCurrentMapName_811F08C calls its typed function draw_current_map_name directly (C values, no guest registers) */
+static inline void call_drawCurrentMapName_811F08C(void) {
+    draw_current_map_name(0, 0, 0, 0);
 }
 
 /* Map-name screen per-frame update: queue the map-name GFX transfers, then run
@@ -9355,19 +9352,10 @@ static inline call_protectedZennyOrZero_803D06C_result call_protectedZennyOrZero
     return (call_protectedZennyOrZero_803D06C_result){ R0 };
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_updateMapNameDisplay_811F014;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_updateMapNameDisplay_811F014 call_renderTextGfx_8045F8C_updateMapNameDisplay_811F014(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_updateMapNameDisplay_811F014){ R5, R6, R7, R8, R9, R10, R11, R12 };
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+/* generated wrapper: renderTextGfx_8045F8C calls its typed function render_text_entry directly (C values, no guest registers) */
+static inline void call_renderTextGfx_8045F8C_updateMapNameDisplay_811F014(u32 text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
+    render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
@@ -9416,46 +9404,38 @@ Next updateMapNameDisplay_811F014(void) {
 
 /* ── drawMapNamesScreen_811F050 ── */
 BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1);
-u32 render_text_entry(u16 *text_base, u32 entry_index);
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
 
 /* VRAM destination and size of the map names tile upload */
 #define MAP_NAMES_TILES_VRAM_ADDR 0x6015400
 #define MAP_NAMES_TILE_ROWS 6
 
-/* Text renderer settings for the map names screen */
-#define MAP_NAMES_TEXT_FONT 6
-#define MAP_NAMES_TEXT_PALETTE 1
+/* Text size for the map names screen, in tiles and lines */
+#define MAP_NAMES_TEXT_WIDTH 6
+#define MAP_NAMES_TEXT_LINES 1
 #define MAP_NAMES_TEXT_SCRIPT_ENTRY 0xF2 /* text script entry: map names */
 
 /* drawMapNamesScreen_811F050 (0811F050-0811F08C THUMB).
  * Stores the protected bugfrag count for the map names screen, then draws the
- * map names text and queues its tilemap upload. The text renderer's remaining
- * settings (work buffer, font, palette, glyph tiles) are set up by the entry. */
-static void draw_map_names_screen(void) {
+ * map names text and queues its tilemap upload. */
+void draw_map_names_screen(void) {
     /* The getter's arguments only feed its state pointer, which is not used here. */
     u32 bugfrag_count = get_protected_bugfrags(0, 0).bugfrags;
     S200A220 *map_names_state = eToolkit.Unk200a220_Ptr;
     map_names_state->Unk_08 = bugfrag_count;
 
     /* Render the map names text into the work buffer. */
-    render_text_entry(TextScriptMapNames, MAP_NAMES_TEXT_SCRIPT_ENTRY);
+    render_text_entry(TextScriptMapNames, MAP_NAMES_TEXT_SCRIPT_ENTRY, A_mapNamesTextWorkBuffer, 0, MAP_NAMES_TEXT_WIDTH,
+                      MAP_NAMES_TEXT_LINES, A_textFontGlyphTiles_86A5D60, 0);
 
     /* Queue the work buffer as tiles for the map names screen tilemap. */
     transfer_tiles(A_mapNamesTextWorkBuffer, A_eMapNamesScreenTilemap,
                    MAP_NAMES_TILES_VRAM_ADDR, MAP_NAMES_TILE_ROWS);
 }
 
-/* Thin adapter. Sets up the text renderer's extra settings, and afterwards puts
- * back the saved values, as the original does. */
 Next drawMapNamesScreen_811F050(void) {
-    u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
-    R2 = A_mapNamesTextWorkBuffer, R3 = 0;
-    R4 = MAP_NAMES_TEXT_FONT, R5 = MAP_NAMES_TEXT_PALETTE;
-    R6 = A_textFontGlyphTiles_86A5D60, R7 = 0;
     draw_map_names_screen();
-    R4 = entryR4, R5 = entryR5;
-    R6 = entryR6, R7 = entryR7;
     RETURN_TO_CALLER();
 }
 
@@ -9467,7 +9447,7 @@ static inline u32 call_getCurrentMapBgm_811F290(void) {
     return R0;
 }
 
-u32 render_text_entry(u16 *text_base, u32 entry_index);
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
 /* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
@@ -9480,28 +9460,17 @@ enum {
     MAP_NAME_VRAM_DEST = 0x6015780     /* VRAM slot of the map name */
 };
 
-/* register form: the text renderer reads its extra inputs (destination buffer, tile count,
- * flags, glyph tile table) from the guest registers, which the call must set up first */
+/* Render the name of the map with the music MAP_BGM into the text graphics buffer. */
 static void render_map_name_text(u32 mapBgm) {
-    R0 = A_TextScriptMapNames;
-    R1 = mapBgm;
-    R2 = A_byte_200C620;
-    R3 = 0;
-    R4 = MAP_NAME_TILE_COUNT;
-    R5 = 1;
-    R6 = A_textFontGlyphTiles_86A5D60;
-    R7 = 0;
-    render_text_entry(G(u16, A_TextScriptMapNames), mapBgm);
+    render_text_entry(G(u16, A_TextScriptMapNames), mapBgm, A_byte_200C620, 0, MAP_NAME_TILE_COUNT, 1,
+                      A_textFontGlyphTiles_86A5D60, 0);
 }
 
 /* Values the original restores from the stack on return; the callees clobber them. */
-typedef struct {
-    u32 first, second, third, fourth;
-} MapNameSavedRegs;
 
 /* Draw the current map's name into the text graphics buffer, then queue its tiles.
  * Returns the caller's preserved values, which the original restores from the stack. */
-static MapNameSavedRegs draw_current_map_name(u32 savedFirst, u32 savedSecond, u32 savedThird, u32 savedFourth) {
+MapNameSavedRegs draw_current_map_name(u32 savedFirst, u32 savedSecond, u32 savedThird, u32 savedFourth) {
     u32 mapBgm = call_getCurrentMapBgm_811F290();
 
     /* Render the map name for the current BGM's text script. */
@@ -9678,15 +9647,10 @@ Next startScreen_queueFourCornerArrows_811F1B8(void) {
 
 /* ── naviSelect_queueFixedOamEntries_811F214 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_sub_811F214;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_811F214 call_sprite_queueOamEntryThunk_802FE28_sub_811F214(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sub_811F214){ R4, R5, R6, R7 };
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sprite_queueOamEntryThunk_802FE28_sub_811F214(u32 attr01, u32 attr2, u32 layer, u32 order) {
+    queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
 /* Queue the three fixed OAM entries from the table at dword_811F234.
@@ -9780,16 +9744,12 @@ Next getCurrentMapBgm_811F290(void) {
 
 /* ── battleObject_drawAndAdvanceAnimRow_811F508 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result;
-/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
-static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    return (call_battleObject_queueOamFromTableRow_811FAF4_result){ R0, R2, R3, R5, R6, R7 };
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+/* generated wrapper: battleObject_queueOamFromTableRow_811FAF4 calls its typed function queue_oam_from_table_row directly (C values, no guest registers) */
+static inline u32 call_battleObject_queueOamFromTableRow_811FAF4(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr) {
+    u32 left_r1 = packed;
+    u32 result = queue_oam_from_table_row(coords, packed, row, table, extra_attr, &left_r1);
+    return result;
 }
 
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
@@ -9811,7 +9771,7 @@ static void draw_and_animate_811F508(Rec_draw_and_animate_811F508_object *object
 
     u32 row = object->unk_0A;
     u32 next_row = call_battleObject_queueOamFromTableRow_811FAF4(
-        0x10 << 16, 0, row, A_byte_811EBD0, 0x40000000).r0;
+        0x10 << 16, 0, row, A_byte_811EBD0, 0x40000000);
 
     u32 frames_left = object->unk_0B - 1;
     object->unk_0B = frames_left;
@@ -10741,7 +10701,7 @@ static u32 bios_div(u32 numerator, u32 denominator) {
 
 /* Queue one OAM entry for an object past the origin line. The sprite's offset scales
  * with numerator / (layer - origin). Returns the thunk's r0 if queued, else attr01 unchanged. */
-static u32 compute_and_queue_oam_entry(u32 attr01, u32 packed, u32 layer, u32 scale,
+u32 compute_and_queue_oam_entry(u32 attr01, u32 packed, u32 layer, u32 scale,
                                        u32 origin, u32 attr2Base, u32 numerator) {
     u32 ratio, scaledOffset, lowHalf, newAttr01, attr2, byteHi, byteLo;
 
@@ -10782,14 +10742,13 @@ Next object_computeAndQueueOamEntry_811FA98(void) {
 /* ── battleObject_queueOamFromTableRow_811FAF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r7; } call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4;
-void forward_to_sprite_queueOamEntry(void);
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 runs its typed function forward_to_sprite_queueOamEntry directly (the adapter's statements, no GUEST_CALL) */
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
 static inline call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4 call_sprite_queueOamEntryThunk_802FE28_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
-    forward_to_sprite_queueOamEntry();
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
     return (call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4){ R7 };
 }
 
@@ -10817,7 +10776,7 @@ static u32 queue_oam_keeping_row(u32 attr01, u32 attr2, u32 layer, u32 position,
  * If nothing is drawn, the current row is returned and *leftover_r1 receives the value the
  * original leaves in r1. If the sprite is queued, *leftover_r1 is not written, so r1 stays
  * as the queueing routine left it. */
-static u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
                                     u32 extra_attr, u32 *leftover_r1) {
     u32 palette = packed >> 16;
     u32 layer = (packed & 0xFFFF) >> 8;
@@ -10974,7 +10933,13 @@ Next getKeyedTableEntry_811FB84(void) {
 /* ── battle_buildChipPackFromFolderEntriesAltEntry ── */
 /* register form: the arguments and saved registers form a guest stack frame that the shared
  * body at loc_811FCD0 (inside battle_buildChipPackFromFolderEntries) reads and then pops. */
-static void build_chip_pack_alt_entry(u32 *arg0, Rec_register_counter_hit_source *folderEntries, u32 arg2, u32 arg3) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void build_chip_pack_alt_entry(u32 *arg0, Rec_register_counter_hit_source *folderEntries, u32 arg2, u32 arg3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     u32 returnAddress = LR;
 
     /* 5 saved words above 0x18 bytes of locals */
@@ -11005,7 +10970,7 @@ static void build_chip_pack_alt_entry(u32 *arg0, Rec_register_counter_hit_source
 
 /* battle_buildChipPackFromFolderEntriesAltEntry(r0, r1 = folder entries, r2, r3) */
 Next battle_buildChipPackFromFolderEntriesAltEntry(void) {
-    build_chip_pack_alt_entry(G(u32, R0), G(Rec_register_counter_hit_source, R1), R2, R3);
+    build_chip_pack_alt_entry(G(u32, R0), G(Rec_register_counter_hit_source, R1), R2, R3, R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -11721,7 +11686,10 @@ static u32 call_dispatch_target(u32 target, u32 a0, u32 a1, u32 a2, u32 a3,
     return R4;
 }
 
-static FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8) {
+    /* the guest calls below take these registers from here */
+    R8 = entry_r8;
     FieldLockResult result;
     u32 off = index << 2;
     LockSweep before;
@@ -11752,7 +11720,7 @@ static FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 m
 }
 
 Next battle_fieldLockDispatch_8120018(void) {
-    FieldLockResult res = field_lock_dispatch(R0, R1, R2, R3);
+    FieldLockResult res = field_lock_dispatch(R0, R1, R2, R3, R8);
     R4 = res.r4;
     R6 = res.r6;
     R7 = res.r7;
@@ -11762,24 +11730,18 @@ Next battle_fieldLockDispatch_8120018(void) {
 
 /* ── battle_drawChipSelectFighterNames_81200EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r6; } call_sub_81202B4_result;
-/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
-static inline call_sub_81202B4_result call_sub_81202B4_battle_drawChipSelectFighterNames_81200EC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
-    return (call_sub_81202B4_result){ R2, R3, R6 };
+struct EncodeResult encode_string_table(const u8 *text, u16 *id_out, u16 *next_out, u32 base, s32 slot_count);
+typedef struct { u32 value; u32 value2; } call_sub_81202B4_result;
+/* generated wrapper: text_encodeStringToTileIndexPairs_81202B4 calls its typed function encode_string_table directly (C values, no guest registers) */
+static inline call_sub_81202B4_result call_sub_81202B4_battle_drawChipSelectFighterNames_81200EC(u32 text, u32 id_out, u32 next_out, u32 base, u32 r5) {
+    struct EncodeResult result = encode_string_table(G(u8, text), G(u16, id_out), G(u16, next_out), base, (s32)r5);
+    return (call_sub_81202B4_result){ id_out + (result.entries * sizeof(u16)), next_out + (result.entries * sizeof(u16)) };
 }
 
-/* register form: generated wrapper: WordFill has no typed C interface yet */
-static inline void call_WordFill(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(WordFill);
+void word_fill_WordFill(u32 dest, u32 size, u32 value);
+/* generated wrapper: WordFill calls its typed function word_fill_WordFill directly (C values, no guest registers) */
+static inline void call_WordFill(u32 dest, u32 size, u32 value) {
+    word_fill_WordFill(dest, size, value);
 }
 
 #define NAME_ENTRY_SIZE        0x20   /* bytes per entry in the list being drawn */
@@ -11810,7 +11772,7 @@ static u32 chip_name_string(u32 chip_id) {
 /* Draw the names for `count` consecutive entries (at least one is processed),
  * starting at entry `first_index` of the list. An entry with chip id 0 gets
  * its space cleared instead. */
-static void draw_chip_select_names(u32 first_index, u32 list, u32 dest, u32 palette, s32 count) {
+void draw_chip_select_names(u32 first_index, u32 list, u32 dest, u32 palette, s32 count) {
     u32 tile_attr = (palette << 12) | NAME_TILE_ATTR_BASE;
     u32 entry = list + first_index * NAME_ENTRY_SIZE;
     u32 upper_dest = dest;
@@ -11824,8 +11786,8 @@ static void draw_chip_select_names(u32 first_index, u32 list, u32 dest, u32 pale
             /* The text drawer hands back advanced destination cursors. */
             call_sub_81202B4_result next = call_sub_81202B4_battle_drawChipSelectFighterNames_81200EC(
                 chip_name_string(chip_id), upper_dest, lower_dest, tile_attr, NAME_LENGTH);
-            upper_dest = next.r2;
-            lower_dest = next.r3;
+            upper_dest = next.value;
+            lower_dest = next.value2;
         } else {
             call_WordFill(upper_dest, 0x20, 0);
             upper_dest += NAME_ROW_STRIDE;
@@ -11854,24 +11816,18 @@ Next battle_drawChipSelectFighterNames_81200EC(void) {
 
 /* ── sub_8120194 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: WordFill has no typed C interface yet */
-static inline void call_WordFill_sub_8120194(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(WordFill);
+void word_fill_WordFill(u32 dest, u32 size, u32 value);
+/* generated wrapper: WordFill calls its typed function word_fill_WordFill directly (C values, no guest registers) */
+static inline void call_WordFill_sub_8120194(u32 dest, u32 size, u32 value) {
+    word_fill_WordFill(dest, size, value);
 }
 
-typedef struct { u32 r2, r3, r6; } call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194;
-/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
-static inline call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194 call_text_encodeStringToTileIndexPairs_81202B4_sub_8120194(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
-    return (call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194){ R2, R3, R6 };
+struct EncodeResult encode_string_table(const u8 *text, u16 *id_out, u16 *next_out, u32 base, s32 slot_count);
+typedef struct { u32 value; u32 value2; } call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194;
+/* generated wrapper: text_encodeStringToTileIndexPairs_81202B4 calls its typed function encode_string_table directly (C values, no guest registers) */
+static inline call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194 call_text_encodeStringToTileIndexPairs_81202B4_sub_8120194(u32 text, u32 id_out, u32 next_out, u32 base, u32 r5) {
+    struct EncodeResult result = encode_string_table(G(u8, text), G(u16, id_out), G(u16, next_out), base, (s32)r5);
+    return (call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194){ id_out + (result.entries * sizeof(u16)), next_out + (result.entries * sizeof(u16)) };
 }
 
 /* Each list entry is 0x20 bytes; the halfword at 0x1C holds the chip ID in its top 9 bits. */
@@ -11921,8 +11877,8 @@ void draw_chip_list_names(u32 firstEntry, Rec_word_2023FA0 *chipList, u32 tileDe
             call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194 next =
                 call_text_encodeStringToTileIndexPairs_81202B4_sub_8120194(text, topDest, bottomDest,
                                                                tileAttr, CHIP_NAME_LENGTH);
-            topDest = next.r2;
-            bottomDest = next.r3;
+            topDest = next.value;
+            bottomDest = next.value2;
         }
 
         entry += CHIP_ENTRY_SIZE;
@@ -11946,16 +11902,10 @@ Next sub_8120194(void) {
 
 /* ── chatbox_expandStringById ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_text_encodeStringToTileIndexPairs_81202B4_result;
-/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
-static inline call_text_encodeStringToTileIndexPairs_81202B4_result call_text_encodeStringToTileIndexPairs_81202B4(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
-    return (call_text_encodeStringToTileIndexPairs_81202B4_result){ R0 };
+struct EncodeResult encode_string_table(const u8 *text, u16 *id_out, u16 *next_out, u32 base, s32 slot_count);
+/* generated wrapper: text_encodeStringToTileIndexPairs_81202B4 calls its typed function encode_string_table directly (C values, no guest registers) */
+static inline u32 call_text_encodeStringToTileIndexPairs_81202B4(u32 text, u32 id_out, u32 next_out, u32 base, u32 r5) {
+    return encode_string_table(G(u8, text), G(u16, id_out), G(u16, next_out), base, (s32)r5).count;
 }
 
 /* chatbox_expandStringById: 08120228-08120280 THUMB, bn6f asm32.s:39460
@@ -11992,7 +11942,7 @@ static u32 chatbox_string_address(u32 string_id) {
 u32 chatbox_encode_string(u32 string_id, u32 column, u32 palette) {
     u32 tile_flags = (palette << 12) | 0x200;
     u32 text = chatbox_string_address(string_id);
-    return call_text_encodeStringToTileIndexPairs_81202B4(text, column, column + 0x10, tile_flags, 8).r0;
+    return call_text_encodeStringToTileIndexPairs_81202B4(text, column, column + 0x10, tile_flags, 8);
 }
 
 /* chatbox_expandStringById(r2 = column, r3 = palette, r4 = string id) -> r0 */
@@ -12008,16 +11958,10 @@ Next chatbox_expandStringById(void) {
 
 /* ── t3_renderIndexedText ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_text_encodeStringToTileIndexPairs_81202B4_result_t3_renderIndexedText;
-/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
-static inline call_text_encodeStringToTileIndexPairs_81202B4_result_t3_renderIndexedText call_text_encodeStringToTileIndexPairs_81202B4_t3_renderIndexedText(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
-    return (call_text_encodeStringToTileIndexPairs_81202B4_result_t3_renderIndexedText){ R0 };
+struct EncodeResult encode_string_table(const u8 *text, u16 *id_out, u16 *next_out, u32 base, s32 slot_count);
+/* generated wrapper: text_encodeStringToTileIndexPairs_81202B4 calls its typed function encode_string_table directly (C values, no guest registers) */
+static inline u32 call_text_encodeStringToTileIndexPairs_81202B4_t3_renderIndexedText(u32 text, u32 id_out, u32 next_out, u32 base, u32 r5) {
+    return encode_string_table(G(u8, text), G(u16, id_out), G(u16, next_out), base, (s32)r5).count;
 }
 
 /* t3_renderIndexedText (0x08120280): look up a text string by index and
@@ -12038,10 +11982,10 @@ u32 render_indexed_text(u32 column, u32 row, u32 string_index) {
     u32 end_column = column + 0x10;
 
     /* The encoder takes a fixed value of 8 in r5. */
-    call_text_encodeStringToTileIndexPairs_81202B4_result_t3_renderIndexedText encoded =
+    u32 encoded =
         call_text_encodeStringToTileIndexPairs_81202B4_t3_renderIndexedText(string_ptr, column, end_column,
                                                        tile_flags, 8);
-    return encoded.r0;
+    return encoded;
 }
 
 /* t3_renderIndexedText(r2 = column, r3 = row, r4 = string index) -> r0; r4 and r5 preserved */
@@ -12060,16 +12004,12 @@ Next t3_renderIndexedText(void) {
 #define TEXT_SKIP_CODE  0xE5  /* ignored: produces no entry */
 #define TEXT_WIDE_LEAD  0xE4  /* two-byte code: lead byte + next byte */
 
-struct EncodeResult {
-    u32 count;    /* entries written from the string */
-    u32 entries;  /* entries written in total, padding included */
-};
 
 /* Writes one 16-bit tile index per code into the id table (index = base + 2 * code)
  * and index + 1 into the next table, then pads both tables with zeros up to
  * slot_count entries. Returns the number of codes written (before padding) and
  * the total number of entries each table advanced by. */
-static struct EncodeResult encode_string_table(const u8 *text, u16 *id_out, u16 *next_out,
+struct EncodeResult encode_string_table(const u8 *text, u16 *id_out, u16 *next_out,
                                                u32 base, s32 slot_count) {
     s32 written = 0;
     u32 entries = 0;
@@ -12120,14 +12060,10 @@ Next text_encodeStringToTileIndexPairs_81202B4(void) {
 
 /* ── chatbox_initFolderNameDisplayBuffer_81202FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
-static inline void call_sub_81202B4_chatbox_initFolderNameDisplayBuffer_81202FC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
+struct EncodeResult encode_string_table(const u8 *text, u16 *id_out, u16 *next_out, u32 base, s32 slot_count);
+/* generated wrapper: text_encodeStringToTileIndexPairs_81202B4 calls its typed function encode_string_table directly (C values, no guest registers) */
+static inline void call_sub_81202B4_chatbox_initFolderNameDisplayBuffer_81202FC(u32 text, u32 id_out, u32 next_out, u32 base, u32 r5) {
+    encode_string_table(G(u8, text), G(u16, id_out), G(u16, next_out), base, (s32)r5);
 }
 
 /* chatbox_initFolderNameDisplayBuffer_81202FC (081202FC-08120348, THUMB)
@@ -12186,22 +12122,16 @@ Next chatbox_initFolderNameDisplayBuffer_81202FC(void) {
 
 /* ── chatbox_fillBlankRowsAndExpandText_8120348 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6, r7; } call_chatbox_getTextScriptPointerByIndex_804A24C_result;
-/* register form: generated wrapper: chatbox_getTextScriptPointerByIndex_804A24C has no typed C interface yet */
-static inline call_chatbox_getTextScriptPointerByIndex_804A24C_result call_chatbox_getTextScriptPointerByIndex_804A24C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_getTextScriptPointerByIndex_804A24C);
-    return (call_chatbox_getTextScriptPointerByIndex_804A24C_result){ R0, R6, R7 };
+u32 lookup_table_entry(u32 index);
+/* generated wrapper: chatbox_getTextScriptPointerByIndex_804A24C calls its typed function lookup_table_entry directly (C values, no guest registers) */
+static inline u32 call_chatbox_getTextScriptPointerByIndex_804A24C(u32 index) {
+    return lookup_table_entry(index);
 }
 
-/* register form: generated wrapper: text_encodeStringToTileIndexPairs_81202B4 has no typed C interface yet */
-static inline void call_sub_81202B4(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(text_encodeStringToTileIndexPairs_81202B4);
+struct EncodeResult encode_string_table(const u8 *text, u16 *id_out, u16 *next_out, u32 base, s32 slot_count);
+/* generated wrapper: text_encodeStringToTileIndexPairs_81202B4 calls its typed function encode_string_table directly (C values, no guest registers) */
+static inline void call_sub_81202B4(u32 text, u32 id_out, u32 next_out, u32 base, u32 r5) {
+    encode_string_table(G(u8, text), G(u16, id_out), G(u16, next_out), base, (s32)r5);
 }
 
 /* chatbox_fillBlankRowsAndExpandText_8120348: writes one packed tilemap word into two parallel halfword runs,
@@ -12226,9 +12156,9 @@ static void fill_text_rows_and_notify(u32 chatbox_index, u16 *base, u32 tile,
     } while (remaining-- > 1);
 
     {
-        call_chatbox_getTextScriptPointerByIndex_804A24C_result text =
+        u32 text =
             call_chatbox_getTextScriptPointerByIndex_804A24C(chatbox_index);
-        call_sub_81202B4(text.r0, first_ptr, second_ptr, fill_value,
+        call_sub_81202B4(text, first_ptr, second_ptr, fill_value,
                          count - start);
     }
 }
@@ -12757,14 +12687,13 @@ Next sub_8120568(void) {
 /* ── sprite_queueTwoOamEntries_81205C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 entryAttr01, entryAttr2, entryLayer, entryPosition; } call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0;
-void forward_to_sprite_queueOamEntry(void);
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 runs its typed function forward_to_sprite_queueOamEntry directly (the adapter's statements, no GUEST_CALL) */
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
 static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0 call_sprite_queueOamEntryThunk_802FE28_sprite_queueTwoOamEntries_81205C0(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
-    forward_to_sprite_queueOamEntry();
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
     return (call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0){ R4, R5, R6, R7 };
 }
 
@@ -12798,7 +12727,11 @@ static DivResult bios_divide(s32 numerator, s32 denominator) {
  * Digit graphic n+1 shows the digit n; graphic 0 is used for a leading zero.
  * tileShift is log2 of the tiles per digit graphic.
  * Returns attr01 advanced past both digits. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 tileShift) {
+    /* the guest calls below take these registers from here */
+    R2 = attr01;
+    R3 = tileShift;
     DivResult split = bios_divide(number, DECIMAL_BASE);
     u32 digits[DIGIT_COUNT];
     digits[0] = split.quotient;
@@ -12924,15 +12857,10 @@ static inline call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C call_spr
     return (call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C){ R0, R1, R2, R3, R4, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 out_first, out_second, out_third, out_fourth; } call_sprite_queueOamEntryThunk_802FE28_result_sub_812068C;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_812068C call_sprite_queueOamEntryThunk_802FE28_sub_812068C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sub_812068C){ R4, R5, R6, R7 };
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sprite_queueOamEntryThunk_802FE28_sub_812068C(u32 attr01, u32 attr2, u32 layer, u32 order) {
+    queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
 enum {
@@ -13216,7 +13144,7 @@ static u32 get_chip_data_sub_81207F8(s32 which_chip) {
  * R1 and R2 are written at the same points as the original's ldrb/mov before TST
  * (register form: these are observable output registers with no typed C equivalent).
  * R3 is never written in the function body — callees leave their value in it. */
-static u32 count_event_chips(s32 chip_type) {
+u32 count_event_chips(s32 chip_type) {
     Rec_word_8120888 *table = (chip_type == 4) ? &word_8120890 : &word_8120888;
     u32 limit = LD16((u32)(uintptr_t)table + TABLE_COUNT);
     u32 count = 0;
@@ -13375,16 +13303,11 @@ Next getOwnedChipCountOfLibraryCategory(void) {
 }
 
 /* ── scoreboard_buildScoreBcdTilemap_8120900 ── */
-/* register form: memory_bcdConvert is an external callee; it reads r7
- * (tile-map pointer) and preserves r4-r6, so we pass r7 and restore
- * all preserved registers after the call */
-static u32 bcd_convert(u32 value, u32 tile_map) {
-    u32 sr4 = R4, sr5 = R5, sr6 = R6, sr7 = R7;
-    R0 = value;
-    R7 = tile_map;
-    GUEST_CALL(memory_bcdConvert);
-    u32 result = R0;
-    R4 = sr4; R5 = sr5; R6 = sr6; R7 = sr7;
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
+/* generated wrapper: memory_bcdConvert calls its typed function bcd_convert_memory_bcdConvert directly (C values, no guest registers) */
+static inline u32 call_bcd_convert(u32 value, u32 tile_map) {
+    BcdResult outcome = bcd_convert_memory_bcdConvert(value, 0, 0);
+    u32 result = outcome.packed_digits;
     return result;
 }
 
@@ -13413,8 +13336,8 @@ void build_bcd_tilemap(u32 tile_map, u32 val1, u32 val2,
                               u32 base_id, u32 bg_j, u32 bg_i) {
     u32 shadow_map = tile_map + 22;
 
-    u32 bcd1 = bcd_convert(val1, tile_map);
-    u32 bcd2 = bcd_convert(val2, tile_map);
+    u32 bcd1 = call_bcd_convert(val1, tile_map);
+    u32 bcd2 = call_bcd_convert(val2, tile_map);
 
     /* Column 0: unconditional alignment blank */
     ST16(tile_map, base_id);
@@ -14526,7 +14449,15 @@ static ReloadNaviResult reload_cur_navi_base_stats(Toolkit *toolkit, u32 buf, u3
 }
 
 /* Stack frame helper. */
-static ReloadNaviResult reload_with_frame(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static ReloadNaviResult reload_with_frame(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
+    R8 = entry_r8;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     /* register form: the 0x40-byte stats buffer lives on the guest stack and its address
      * is passed to init_8013B4E; r4-r7 are callee-saved in the original (push/pop) and
      * must be restored after the wrappers have run. */
@@ -14538,12 +14469,14 @@ static ReloadNaviResult reload_with_frame(void) {
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
-    return res;
+    ReloadNaviResult closed_result = res;
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* reloadCurNaviBaseStats_8120df0(r5, r8, r9, r10 = toolkit, r11, r12) */
 Next reloadCurNaviBaseStats_8120df0(void) {
-    ReloadNaviResult res = reload_with_frame();
+    ReloadNaviResult res = reload_with_frame(R5, R8, R9, R11, R12);
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;

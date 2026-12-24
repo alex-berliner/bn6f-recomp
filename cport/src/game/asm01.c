@@ -207,7 +207,8 @@ enum {
 /* One step of the bus/deck transition driver. Saves the previous step byte, force-sets the
  * state to E_STEP_DEFAULT, then either kicks off a transition or copies fresh defaults
  * depending on the current day-1 flag and the current battle-effects mask. */
-static void do_step(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void do_step_inner(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u8 prev_step = e_state_byte1();
     e_state_set_byte1(E_STEP_DEFAULT);
 
@@ -248,8 +249,21 @@ static void do_step(void) {
     e_state_set_byte1(E_STEP_BUSY);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void do_step(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
+    R8 = entry_r8;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
+    do_step_inner(entry_r5, entry_r8, entry_r9, entry_r11, entry_r12);
+    R5 = kept_r5;
+}
+
 Next battle_updateCustomGauge_801FE6C(void) {
-    do_step();
+    do_step(R5, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 

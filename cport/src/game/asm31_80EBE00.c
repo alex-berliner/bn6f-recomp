@@ -182,7 +182,8 @@ static void spawn_temp_attack_object(u32 template_id, u32 template_r4, u32 targe
  * shot on the panel in front plus the muzzle-flash temp object; each tick advances
  * the fire timer, and once it passes 4 the attack state resets to 8 (idle).
  * Returns the value the original leaves in r0. */
-static u32 ai_buster_attack_tick(AIAttackVars *atk, u32 r4_in, u32 r5) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 ai_buster_attack_tick_inner(AIAttackVars *atk, u32 r4_in, u32 r5, u32 entry_r2) {
     if (atk->AttackElement == 0) {
         /* charge-up tick: animation, per-object hook, then mark the shot as charging */
         set_object_animation(0xE);
@@ -213,12 +214,23 @@ static u32 ai_buster_attack_tick(AIAttackVars *atk, u32 r4_in, u32 r5) {
     return ticks;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 ai_buster_attack_tick(AIAttackVars *atk, u32 r4_in, u32 r5, u32 entry_r2) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R2 = entry_r2;
+    R5 = r5;
+    u32 closed_result = ai_buster_attack_tick_inner(atk, r4_in, r5, entry_r2);
+    R5 = kept_r5;
+    return closed_result;
+}
+
 /* battle_aiBusterAttackTick_80EBE54(r7 = AI attack vars, r4/r5 = caller context used by the spawn helper) -> r0
  * The final flags always come from "cmp <counter>, #4" (the mov r0,#8 on the reset path
  * only overwrites n/z, which cmp already leaves as 0/non-zero for counter > 4), so a
  * single CMP of the returned r0 reproduces n/c/v on every path. */
 Next battle_aiBusterAttackTick_80EBE54(void) {
-    R0 = ai_buster_attack_tick(G(AIAttackVars, R7), R4, R5);
+    R0 = ai_buster_attack_tick(G(AIAttackVars, R7), R4, R5, R2);
     SET_FLAGS_CMP(R0, 4);
     RETURN_TO_CALLER();
 }
@@ -2337,10 +2349,10 @@ static inline void call_object_setAnimation_sub_80EC5EC(u32 animation, BattleObj
     set_object_animation_object_setAnimation(object, animation);
 }
 
-/* register form: generated wrapper: battle_resetObjectPhaseCounter_80B8E58 has no typed C interface yet */
-static inline void call_sub_80B8E58(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_resetObjectPhaseCounter_80B8E58);
+PhaseResetResult reset_battle_object_phase(BattleObject *battle_object, u32 passthrough_value);
+/* generated wrapper: battle_resetObjectPhaseCounter_80B8E58 calls its typed function reset_battle_object_phase directly (C values, no guest registers) */
+static inline void call_sub_80B8E58(u32 battle_object) {
+    reset_battle_object_phase(G(BattleObject, battle_object), 0);
 }
 
 void clear_attack_var(BattleObject *actor);
@@ -2720,10 +2732,10 @@ Next ai_placeBeastStrikeEffects(void) {
 
 /* ── ai_clearTempAttack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_resetObjectPhaseCounter_80B8E58 has no typed C interface yet */
-static inline void call_battle_resetObjectPhaseCounter_80B8E58(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_resetObjectPhaseCounter_80B8E58);
+PhaseResetResult reset_battle_object_phase(BattleObject *battle_object, u32 passthrough_value);
+/* generated wrapper: battle_resetObjectPhaseCounter_80B8E58 calls its typed function reset_battle_object_phase directly (C values, no guest registers) */
+static inline void call_battle_resetObjectPhaseCounter_80B8E58(u32 battle_object) {
+    reset_battle_object_phase(G(BattleObject, battle_object), 0);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_ai_clearTempAttack;
@@ -4895,8 +4907,12 @@ static inline call_object_spawnLinkedType3_result_ai_spawnAttackHitboxAtPanel ca
  * register form: the hitbox parameters must be in R4 while the arm position is
  * looked up. That routine may leave r4 untouched or change it, its wrapper has no
  * r4 parameter, and the spawn takes whatever r4 holds afterwards. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void spawn_attack_hitbox_at_panel(u32 panelX, u32 panelY, u32 hitboxType,
                                          BattleObject *attacker, AIAttackVars *attackVars) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)attacker;
     R4 = (hitboxType << 8) + 2;
 
     call_object_getCoordinatesForPanels_result_ai_spawnAttackHitboxAtPanel panel =
@@ -4914,6 +4930,7 @@ static void spawn_attack_hitbox_at_panel(u32 panelX, u32 panelY, u32 hitboxType,
 
     u32 damage = LD32((u32)(uintptr_t)attackVars + oAIAttackVars_Damage);
     call_object_spawnLinkedType3_ai_spawnAttackHitboxAtPanel(x, y, z, arm.r4, arm.r5, damage, (u32)(uintptr_t)attackVars);
+    R5 = kept_r5;
 }
 
 /* ai_spawnAttackHitboxAtPanel(r0 = panel X, r1 = panel Y, r2 = hitbox type,
@@ -8758,18 +8775,10 @@ static inline call_object_setDefaultCounterTime_result_ai_chargedAttackSpawnFoll
     return (call_object_setDefaultCounterTime_result_ai_chargedAttackSpawnFollowup){ R0, R2, R3 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result_ai_chargedAttackSpawnFollowup;
-/* register form: generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 has no typed C interface yet */
-static inline call_spawn_t1_0x5_tempAttackObject_80B8E30_result_ai_chargedAttackSpawnFollowup call_spawn_t1_0x5_tempAttackObject_80B8E30_ai_chargedAttackSpawnFollowup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(spawn_t1_0x5_tempAttackObject_80B8E30);
-    return (call_spawn_t1_0x5_tempAttackObject_80B8E30_result_ai_chargedAttackSpawnFollowup){ R1, R2, R3, R4, R5, R6 };
+SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_temp_attack(u32 x, u32 y, u32 z, u32 params, BattleObject *related_obj, u32 *result_addr, u32 orig_r0);
+/* generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 calls its typed function spawn_temp_attack directly (C values, no guest registers) */
+static inline u32 call_spawn_t1_0x5_tempAttackObject_80B8E30_ai_chargedAttackSpawnFollowup(u32 orig_r0, u32 x, u32 y, u32 z, u32 params, u32 related_obj, u32 result_addr) {
+    return spawn_temp_attack(x, y, z, params, G(BattleObject, related_obj), G(u32, result_addr), orig_r0).r2;
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -8840,11 +8849,11 @@ ChargedFollowupResult charged_attack_followup(u32 entryR4, BattleObject *battleO
 
         u8 difficultyTier = attackVars->AttackVariant;
         AIData *aiData = battleObj->AIDataPtr;
-        call_spawn_t1_0x5_tempAttackObject_80B8E30_result_ai_chargedAttackSpawnFollowup spawn =
+        u32 spawn =
             call_spawn_t1_0x5_tempAttackObject_80B8E30_ai_chargedAttackSpawnFollowup(counter.r0, difficultyTier, counter.r2,
                                                        counter.r3, 7u + difficultyTier,
                                                        (uintptr_t)battleObj, (uintptr_t)aiData + 0x68);
-        call_PlaySoundEffect_result_ai_chargedAttackSpawnFollowup sound = call_PlaySoundEffect_ai_chargedAttackSpawnFollowup(0xF8, spawn.r2);
+        call_PlaySoundEffect_result_ai_chargedAttackSpawnFollowup sound = call_PlaySoundEffect_ai_chargedAttackSpawnFollowup(0xF8, spawn);
 
         attackVars->StepTimer = AI_ATTACK_STEP_TIMER_WINDUP_STEP;
         attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
@@ -17593,7 +17602,12 @@ static void sort_flagged_panels_first(u8 *panel_list, u32 count) {
 
 /* Builds a shuffled panel list for a battle object, copies its first 8 bytes to slot_base + 0x30,
  * and returns the upper word (the original leaves it in r2). */
-static u32 shuffle_panel_slots(BattleObject *battle_object, AIAttackVars *slot_base) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 shuffle_panel_slots(BattleObject *battle_object, AIAttackVars *slot_base, u32 entry_r7) {
+    u32 kept_r5 = R5, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battle_object;
+    R7 = entry_r7;
     /* register form: the 24-byte panel list lives on the guest stack, and its guest address is
      * handed to object_getPanelRegion and ShuffleByteList, so it cannot be a C local. */
     SP -= 0x28;
@@ -17620,7 +17634,10 @@ static u32 shuffle_panel_slots(BattleObject *battle_object, AIAttackVars *slot_b
     ST32((u32)(uintptr_t)slot_base + 0x34, upper_word);
 
     SP += 0x28;
-    return upper_word;
+    u32 closed_result = upper_word;
+    R5 = kept_r5;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* sub_80EF3F4(r5 = battle object, r7 = slot base) -> r2, r7 preserved.
@@ -17629,7 +17646,7 @@ static u32 shuffle_panel_slots(BattleObject *battle_object, AIAttackVars *slot_b
 Next sub_80EF3F4(void) {
     AIAttackVars *slot_base = G(AIAttackVars, R7);
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    R2 = shuffle_panel_slots(G(BattleObject, R5), slot_base);
+    R2 = shuffle_panel_slots(G(BattleObject, R5), slot_base, R7);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -18650,7 +18667,8 @@ static ChipSelectExit finish_chip(u32 chip, BattleObject *battle_obj, AIAttackVa
     return chip_exit(LD8(chip_data + 0xF), r1_out, 0x177, stat2c, 0x18);
 }
 
-static ChipSelectExit ai_select_chip(BattleObject *battle_obj, AIAttackVars *attack_vars, u32 entry_r2) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static ChipSelectExit ai_select_chip_inner(BattleObject *battle_obj, AIAttackVars *attack_vars, u32 entry_r2) {
     u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_selectNaviChip(0x2C, battle_obj).r0;
     u32 cycles, joypad, stat2c;
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_selectNaviChip stat29;
@@ -18692,6 +18710,18 @@ static ChipSelectExit ai_select_chip(BattleObject *battle_obj, AIAttackVars *att
         return chip_exit(joypad, stat2c, entry_r2, stat2c, 0xF);
 
     return finish_chip(0x47, battle_obj, attack_vars);
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static ChipSelectExit ai_select_chip(BattleObject *battle_obj, AIAttackVars *attack_vars, u32 entry_r2) {
+    u32 kept_r5 = R5, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battle_obj;
+    R7 = (u32)(uintptr_t)attack_vars;
+    ChipSelectExit closed_result = ai_select_chip_inner(battle_obj, attack_vars, entry_r2);
+    R5 = kept_r5;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* ai_selectNaviChip (080EF87C) entry point. */
@@ -20737,10 +20767,10 @@ static inline call_PlaySoundEffect_result_battle_chargeAttackStep call_PlaySound
     return (call_PlaySoundEffect_result_battle_chargeAttackStep){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: battle_resetObjectPhaseCounter_80B8E58 has no typed C interface yet */
-static inline void call_battle_resetObjectPhaseCounter_80B8E58_battle_chargeAttackStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_resetObjectPhaseCounter_80B8E58);
+PhaseResetResult reset_battle_object_phase(BattleObject *battle_object, u32 passthrough_value);
+/* generated wrapper: battle_resetObjectPhaseCounter_80B8E58 calls its typed function reset_battle_object_phase directly (C values, no guest registers) */
+static inline void call_battle_resetObjectPhaseCounter_80B8E58_battle_chargeAttackStep(u32 battle_object) {
+    reset_battle_object_phase(G(BattleObject, battle_object), 0);
 }
 
 /* register form: generated wrapper: object_setAnimation has no typed C interface yet */
@@ -33824,13 +33854,10 @@ static inline u32 call_ai_getAttackDurationFrames_80F2CE4(BattleObject *object) 
     return get_flag_adjusted_duration(object);
 }
 
-typedef struct { u32 r2; } call_object_setAttack0_result_ai_selectTurnPhaseAttack;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_ai_selectTurnPhaseAttack call_object_setAttack0_ai_selectTurnPhaseAttack(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_ai_selectTurnPhaseAttack){ R2 };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_ai_selectTurnPhaseAttack(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 typedef struct { u32 r0, r2, r3; AIAttackVars *r7; } call_GetPositiveSignedRNG_result_ai_selectTurnPhaseAttack;
@@ -39493,15 +39520,12 @@ static inline void call_object_reservePanel_ai_tryStepTowardTargetRow(u32 r0, u3
     GUEST_CALL(object_reservePanel);
 }
 
-typedef struct { u32 r0, r1, r2; } call_ai_calcPixelOffsetToPanel_result;
-/* register form: generated wrapper: ai_calcPixelOffsetToPanel has no typed C interface yet */
-static inline call_ai_calcPixelOffsetToPanel_result call_ai_calcPixelOffsetToPanel(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(ai_calcPixelOffsetToPanel);
-    return (call_ai_calcPixelOffsetToPanel_result){ R0, R1, R2 };
+PanelPixelOffset calc_pixel_offset_to_panel(u32 target_x, u32 target_y, u32 scale, BattleObject *obj);
+typedef struct { u32 offset_x; u32 offset_y; u32 scaled_step; } call_ai_calcPixelOffsetToPanel_result;
+/* generated wrapper: ai_calcPixelOffsetToPanel calls its typed function calc_pixel_offset_to_panel directly (C values, no guest registers) */
+static inline call_ai_calcPixelOffsetToPanel_result call_ai_calcPixelOffsetToPanel(u32 target_x, u32 target_y, u32 scale, u32 obj) {
+    PanelPixelOffset result = calc_pixel_offset_to_panel(target_x, target_y, scale, G(BattleObject, obj));
+    return (call_ai_calcPixelOffsetToPanel_result){ result.offset_x, result.offset_y, result.scaled_step };
 }
 
 typedef struct { u32 r3, r4, r5, r6; bool c, v; } call_aiAttack_slideTowardFuturePanelTick_80F3FB0_result;
@@ -39602,9 +39626,9 @@ static StepResult try_step_toward_target_row(BattleObject *obj, AIAttackVars *at
     u32 speedWord = byte_80F3FA0[speedIndex / sizeof(*byte_80F3FA0)];
     call_ai_calcPixelOffsetToPanel_result offset =
         call_ai_calcPixelOffsetToPanel(futureX, futureY, speedWord, (uintptr_t)obj);
-    obj->XVelocity = offset.r0;
-    obj->YVelocity = offset.r1;
-    attackVars->StepTimer = offset.r2;
+    obj->XVelocity = offset.offset_x;
+    obj->YVelocity = offset.offset_y;
+    attackVars->StepTimer = offset.scaled_step;
 
     /* Start the slide and mark the object as unable to slide again. */
     call_aiAttack_slideTowardFuturePanelTick_80F3FB0_result slide =
@@ -40785,15 +40809,12 @@ static inline void call_object_reservePanel_aiAttack_reserveAdjacentPanelAndStar
     reserve_panel(panel_x, panel_y, G(ObjectHeader, object));
 }
 
-typedef struct { u32 r0, r1, r2; } call_ai_calcPixelOffsetToPanel_result_aiAttack_reserveAdjacentPanelAndStartMove_80F42F6;
-/* register form: generated wrapper: ai_calcPixelOffsetToPanel has no typed C interface yet */
-static inline call_ai_calcPixelOffsetToPanel_result_aiAttack_reserveAdjacentPanelAndStartMove_80F42F6 call_ai_calcPixelOffsetToPanel_aiAttack_reserveAdjacentPanelAndStartMove_80F42F6(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(ai_calcPixelOffsetToPanel);
-    return (call_ai_calcPixelOffsetToPanel_result_aiAttack_reserveAdjacentPanelAndStartMove_80F42F6){ R0, R1, R2 };
+PanelPixelOffset calc_pixel_offset_to_panel(u32 target_x, u32 target_y, u32 scale, BattleObject *obj);
+typedef struct { u32 offset_x; u32 offset_y; u32 scaled_step; } call_ai_calcPixelOffsetToPanel_result_aiAttack_reserveAdjacentPanelAndStartMove_80F42F6;
+/* generated wrapper: ai_calcPixelOffsetToPanel calls its typed function calc_pixel_offset_to_panel directly (C values, no guest registers) */
+static inline call_ai_calcPixelOffsetToPanel_result_aiAttack_reserveAdjacentPanelAndStartMove_80F42F6 call_ai_calcPixelOffsetToPanel_aiAttack_reserveAdjacentPanelAndStartMove_80F42F6(u32 target_x, u32 target_y, u32 scale, u32 obj) {
+    PanelPixelOffset result = calc_pixel_offset_to_panel(target_x, target_y, scale, G(BattleObject, obj));
+    return (call_ai_calcPixelOffsetToPanel_result_aiAttack_reserveAdjacentPanelAndStartMove_80F42F6){ result.offset_x, result.offset_y, result.scaled_step };
 }
 
 typedef struct { u32 r3, r4, r5, r6; bool c, v; } call_aiAttack_advanceMoveAndCommitPanel_80F4384_result;
@@ -40886,9 +40907,9 @@ static StartMoveResult reserve_adjacent_panel_and_start_move(BattleObject *obj, 
             call_ai_calcPixelOffsetToPanel_result_aiAttack_reserveAdjacentPanelAndStartMove_80F42F6 move =
                 call_ai_calcPixelOffsetToPanel_aiAttack_reserveAdjacentPanelAndStartMove_80F42F6(futureX, futureY, speed, (uintptr_t)obj);
 
-            obj->XVelocity = move.r0;
-            obj->YVelocity = move.r1;
-            vars->StepTimer = move.r2;
+            obj->XVelocity = move.offset_x;
+            obj->YVelocity = move.offset_y;
+            vars->StepTimer = move.scaled_step;
 
             call_aiAttack_advanceMoveAndCommitPanel_80F4384_result step =
                 call_aiAttack_advanceMoveAndCommitPanel_80F4384((uintptr_t)obj, (uintptr_t)vars);
@@ -41866,11 +41887,6 @@ enum {
 
 /* Result of ai_calcPixelOffsetToPanel: the pixel offset on each axis (the axis
  * that did not move is 0) and the BIOS Div quotient of the scale. */
-typedef struct {
-    u32 offset_x;
-    u32 offset_y;
-    u32 scaled_step;
-} PanelPixelOffset;
 
 /* BIOS Div (SWI 6): signed numerator / denominator, returns the quotient in r0. */
 static u32 bios_div_ai_calcPixelOffsetToPanel(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
@@ -41882,7 +41898,7 @@ static u32 bios_div_ai_calcPixelOffsetToPanel(u32 numerator, u32 denominator) { 
 
 /* Pixel offset from the object's current panel to the target panel, scaled by
  * 'scale'. Moving along X uses PANEL_WIDTH_PX_ai_calcPixelOffsetToPanel pixels per panel, along Y PANEL_HEIGHT_PX_ai_calcPixelOffsetToPanel. */
-static PanelPixelOffset calc_pixel_offset_to_panel(u32 target_x, u32 target_y,
+PanelPixelOffset calc_pixel_offset_to_panel(u32 target_x, u32 target_y,
                                                    u32 scale, BattleObject *obj) {
     PanelPixelOffset out;
     u32 pixels_per_panel;
@@ -42575,14 +42591,10 @@ Next aiAttack_loadDifficultyTierByte_80F4A78(void) {
 
 /* ── aiAttack_pickThreeDistinctIndices_80F4A8C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_ShuffleByteList_PrimaryRNG_result;
-/* register form: generated wrapper: ShuffleByteList_PrimaryRNG has no typed C interface yet */
-static inline call_ShuffleByteList_PrimaryRNG_result call_ShuffleByteList_PrimaryRNG(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ShuffleByteList_PrimaryRNG);
-    return (call_ShuffleByteList_PrimaryRNG_result){ R4, R5, R6, R7 };
+ShuffleState shuffle_byte_list_ShuffleByteList_PrimaryRNG(u8 *list, u32 modulus, u32 count);
+/* generated wrapper: ShuffleByteList_PrimaryRNG calls its typed function shuffle_byte_list_ShuffleByteList_PrimaryRNG directly (C values, no guest registers) */
+static inline void call_ShuffleByteList_PrimaryRNG(u32 list, u32 modulus, u32 count) {
+    shuffle_byte_list_ShuffleByteList_PrimaryRNG(G(u8, list), modulus, count);
 }
 
 /* Shuffle a table of the indices 0..7 in place and return its first three entries.
@@ -42632,13 +42644,10 @@ static inline u32 call_ai_getBusterHoldDuration(BattleObject *battleObject) {
     return buster_hold_duration(battleObject);
 }
 
-typedef struct { u32 r1, r2; } call_object_setAttack4_result_ai_startRandomPanelAttack;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_ai_startRandomPanelAttack call_object_setAttack4_ai_startRandomPanelAttack(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_ai_startRandomPanelAttack){ R1, R2 };
+void start_attack4(u32 action, u32 object);
+/* generated wrapper: object_setAttack4 calls its typed function start_attack4 directly (C values, no guest registers) */
+static inline void call_object_setAttack4_ai_startRandomPanelAttack(u32 action, u32 object) {
+    start_attack4(action, object);
 }
 
 /* Start the random panel attack: pick target panels with the "random free panel,
@@ -42890,7 +42899,12 @@ static inline call_object_setAttack0_result_battle_initAiAttack call_object_setA
 
 /* register form: The index picker leaves a guest stack address in r3,
  * so the saved return address must occupy its original stack slot. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void init_ai_attack(BattleObject *attacker, AIAttackVars *attackVars, u32 returnAddress) {
+    u32 kept_r5 = R5, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)attacker;
+    R7 = (u32)(uintptr_t)attackVars;
     SP -= 4;
     ST32(SP, returnAddress);
 
@@ -42921,6 +42935,8 @@ static void init_ai_attack(BattleObject *attacker, AIAttackVars *attackVars, u32
 
     call_object_setAttack0_battle_initAiAttack(0xC, (u32)(uintptr_t)attacker);
     SP += 4;
+    R5 = kept_r5;
+    R7 = kept_r7;
 }
 
 Next battle_initAiAttack(void) {
@@ -44890,13 +44906,12 @@ static inline call_object_getCoordinatesForPanels_result_sub_80F5168 call_object
     return (call_object_getCoordinatesForPanels_result_sub_80F5168){ result.x, result.y };
 }
 
-typedef struct { u32 r0, r1, r5, r6; } call_convertXYToPanelXY_800E258_result_sub_80F5168;
-/* register form: generated wrapper: convertXYToPanelXY_800E258 has no typed C interface yet */
+PanelPosition_convertXYToPanelXY_800E258 position_to_panel(s32 x, s32 y);
+typedef struct { u32 column; u32 row; } call_convertXYToPanelXY_800E258_result_sub_80F5168;
+/* generated wrapper: convertXYToPanelXY_800E258 calls its typed function position_to_panel directly (C values, no guest registers) */
 static inline call_convertXYToPanelXY_800E258_result_sub_80F5168 call_convertXYToPanelXY_800E258_sub_80F5168(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(convertXYToPanelXY_800E258);
-    return (call_convertXYToPanelXY_800E258_result_sub_80F5168){ R0, R1, R5, R6 };
+    PanelPosition_convertXYToPanelXY_800E258 result = position_to_panel((s32)r0, (s32)r1);
+    return (call_convertXYToPanelXY_800E258_result_sub_80F5168){ result.column, result.row };
 }
 
 PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
@@ -45000,7 +45015,7 @@ static MoveStepResult_sub_80F5168 step_panel_movement(BattleObject *object, AIAt
     /* may the object be on the panel it is now over? */
     call_convertXYToPanelXY_800E258_result_sub_80F5168 panel = call_convertXYToPanelXY_800E258_sub_80F5168(newX, newY);
     call_object_checkPanelParameters_result_sub_80F5168 check = call_object_checkPanelParameters_sub_80F5168(
-        panel.r0, panel.r1, PANEL_CHECK_PARAMS, PANEL_CHECK_EXCLUDE);
+        panel.column, panel.row, PANEL_CHECK_PARAMS, PANEL_CHECK_EXCLUDE);
     if (check.result == 0) {
         out.r1 = oldX;
         out.r2 = newY;
@@ -50547,13 +50562,10 @@ static inline call_battle_loadAiAttackParams_result_battle_aiAttack2Init call_ba
     return (call_battle_loadAiAttackParams_result_battle_aiAttack2Init){ R3, R6 };
 }
 
-typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_battle_aiAttack2Init;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_battle_aiAttack2Init call_object_setAttack0_battle_aiAttack2Init(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_battle_aiAttack2Init){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_battle_aiAttack2Init(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 enum {
@@ -51978,14 +51990,12 @@ static inline void call_PlaySoundEffect_ai_dashAttackUpdate(u32 sound_id, u32 so
     play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct { u32 r0, r1; } call_battle_calcPanelSlideStep_result;
-/* register form: generated wrapper: battle_calcPanelSlideStep has no typed C interface yet */
-static inline call_battle_calcPanelSlideStep_result call_battle_calcPanelSlideStep(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_calcPanelSlideStep);
-    return (call_battle_calcPanelSlideStep_result){ R0, R1 };
+struct PanelSlideStep calc_panel_slide_step(u32 target_x, u32 speed, BattleObject *battle_obj);
+typedef struct { u32 step; u32 quotient; } call_battle_calcPanelSlideStep_result;
+/* generated wrapper: battle_calcPanelSlideStep calls its typed function calc_panel_slide_step directly (C values, no guest registers) */
+static inline call_battle_calcPanelSlideStep_result call_battle_calcPanelSlideStep(u32 target_x, u32 speed, u32 battle_obj) {
+    struct PanelSlideStep result = calc_panel_slide_step(target_x, speed, G(BattleObject, battle_obj));
+    return (call_battle_calcPanelSlideStep_result){ result.step, result.quotient };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5, r6; bool c, v; } call_sub_80F71A8_result;
@@ -52114,8 +52124,8 @@ static DashAttackResult_ai_dashAttackUpdate dash_attack_update(u32 r2, BattleObj
             u32 speedParam = byte_80F6B70[tier];
             call_battle_calcPanelSlideStep_result step =
                 call_battle_calcPanelSlideStep(speedKind, speedParam, (uintptr_t)obj);
-            obj->XVelocity = step.r0;
-            vars->StepTimer = step.r1;
+            obj->XVelocity = step.step;
+            vars->StepTimer = step.quotient;
         }
     }
 
@@ -53359,13 +53369,12 @@ static inline call_sub_80F7500_result_battle_aiRandomElementCycler call_sub_80F7
     return (call_sub_80F7500_result_battle_aiRandomElementCycler){ R0, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1; } call_ai_getDifficultySpeed_result;
-/* register form: generated wrapper: ai_getDifficultySpeed has no typed C interface yet */
-static inline call_ai_getDifficultySpeed_result call_ai_getDifficultySpeed(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(ai_getDifficultySpeed);
-    return (call_ai_getDifficultySpeed_result){ R0, R1 };
+DifficultySpeedResult difficulty_speed(u32 object, AIAttackVars *attack_vars);
+typedef struct { u32 product; u32 quotient; } call_ai_getDifficultySpeed_result;
+/* generated wrapper: ai_getDifficultySpeed calls its typed function difficulty_speed directly (C values, no guest registers) */
+static inline call_ai_getDifficultySpeed_result call_ai_getDifficultySpeed(u32 object, u32 attack_vars) {
+    DifficultySpeedResult result = difficulty_speed(object, G(AIAttackVars, attack_vars));
+    return (call_ai_getDifficultySpeed_result){ result.product, result.quotient };
 }
 
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
@@ -53492,8 +53501,8 @@ static CyclerExit cycler_step(u32 r2_in, BattleObject *object, AIAttackVars *var
         call_sub_80F7500_result_battle_aiRandomElementCycler scratch = call_sub_80F7500_battle_aiRandomElementCycler(0xC, pair.r1, pair.r2, (uintptr_t)object);
         vars->ScratchVarWord = scratch.r0;
         call_ai_getDifficultySpeed_result speed = call_ai_getDifficultySpeed((uintptr_t)object, (uintptr_t)vars);
-        object->XVelocity = speed.r0;
-        vars->StepTimer = speed.r1;
+        object->XVelocity = speed.product;
+        vars->StepTimer = speed.quotient;
     }
 
     /* Move by the velocity, then update the panels under the object. */
@@ -53970,10 +53979,6 @@ Next battle_aiAttackCalcFacingOffset_80F70A0(void) {
 
 #define PANEL_SLIDE_FIXED_ONE 0x280000u   /* 0x28 << 16 */
 
-struct PanelSlideStep {
-    u32 step;       /* returned in r0 */
-    u32 quotient;   /* returned in r1 */
-};
 
 /* BIOS Div (SWI 6): quotient of number / denom, both signed. */
 static u32 bios_div_battle_calcPanelSlideStep(u32 number, u32 denom) { /* register form: a BIOS call (svc 6) (noted by the tool) */
@@ -53983,7 +53988,7 @@ static u32 bios_div_battle_calcPanelSlideStep(u32 number, u32 denom) { /* regist
     return R0;
 }
 
-static struct PanelSlideStep calc_panel_slide_step(u32 target_x, u32 speed,
+struct PanelSlideStep calc_panel_slide_step(u32 target_x, u32 speed,
                                                    BattleObject *battle_obj) {
     struct PanelSlideStep out;
     u32 panel_x = battle_obj->PanelX;
@@ -54023,10 +54028,6 @@ Next battle_calcPanelSlideStep(void) {
 static const u32 TRAVEL_DURATION_NUMERATOR = 9u * (0x28u << 16);
 
 /* Speed table entries are selected by AI difficulty tier. */
-typedef struct {
-    u32 product;   /* front direction * table speed */
-    u32 quotient;  /* travel duration: TRAVEL_DURATION_NUMERATOR / table speed */
-} DifficultySpeedResult;
 
 typedef struct { u32 facing_direction; } call_object_getFrontDirection_result_ai_getDifficultySpeed;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
@@ -54047,7 +54048,7 @@ static u32 bios_div_ai_getDifficultySpeed(u32 numerator, s32 denominator) { /* r
 
 /* Scales the object's facing direction by the difficulty speed. The tier and table
  * are read after the facing-direction call, as the original does. */
-static DifficultySpeedResult difficulty_speed(u32 object, AIAttackVars *attack_vars) {
+DifficultySpeedResult difficulty_speed(u32 object, AIAttackVars *attack_vars) {
     DifficultySpeedResult result;
     u32 facing_direction = call_object_getFrontDirection_ai_getDifficultySpeed(object).facing_direction;
     u32 tier = attack_vars->AttackVariant;
@@ -54158,13 +54159,12 @@ Next battle_initGroundedCollider(void) {
 
 /* ── sub_80F716E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 panel_x, panel_y, kept_object, kept_value; } call_convertXYToPanelXY_800E258_result_sub_80F716E;
-/* register form: generated wrapper: convertXYToPanelXY_800E258 has no typed C interface yet */
+PanelPosition_convertXYToPanelXY_800E258 position_to_panel(s32 x, s32 y);
+typedef struct { u32 panel_x; u32 panel_y; } call_convertXYToPanelXY_800E258_result_sub_80F716E;
+/* generated wrapper: convertXYToPanelXY_800E258 calls its typed function position_to_panel directly (C values, no guest registers) */
 static inline call_convertXYToPanelXY_800E258_result_sub_80F716E call_convertXYToPanelXY_800E258_sub_80F716E(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(convertXYToPanelXY_800E258);
-    return (call_convertXYToPanelXY_800E258_result_sub_80F716E){ R0, R1, R5, R6 };
+    PanelPosition_convertXYToPanelXY_800E258 result = position_to_panel((s32)r0, (s32)r1);
+    return (call_convertXYToPanelXY_800E258_result_sub_80F716E){ result.column, result.row };
 }
 
 PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
@@ -54367,14 +54367,10 @@ static inline call_object_removePanelReserve_result_ai_pickRandomMatchingPanels 
     return (call_object_removePanelReserve_result_ai_pickRandomMatchingPanels){ R3 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_ShuffleByteList_PrimaryRNG_result_ai_pickRandomMatchingPanels;
-/* register form: generated wrapper: ShuffleByteList_PrimaryRNG has no typed C interface yet */
-static inline call_ShuffleByteList_PrimaryRNG_result_ai_pickRandomMatchingPanels call_ShuffleByteList_PrimaryRNG_ai_pickRandomMatchingPanels(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ShuffleByteList_PrimaryRNG);
-    return (call_ShuffleByteList_PrimaryRNG_result_ai_pickRandomMatchingPanels){ R3, R4, R5, R6, R7 };
+ShuffleState shuffle_byte_list_ShuffleByteList_PrimaryRNG(u8 *list, u32 modulus, u32 count);
+/* generated wrapper: ShuffleByteList_PrimaryRNG calls its typed function shuffle_byte_list_ShuffleByteList_PrimaryRNG directly (C values, no guest registers) */
+static inline u32 call_ShuffleByteList_PrimaryRNG_ai_pickRandomMatchingPanels(u32 list, u32 modulus, u32 count) {
+    return shuffle_byte_list_ShuffleByteList_PrimaryRNG(G(u8, list), modulus, count).last_index;
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; } call_ai_performPanelEffect_result;
@@ -54462,11 +54458,11 @@ static PanelPickResult_ai_pickRandomMatchingPanels pick_random_matching_panels(s
      * more than one entry. */
     if (neighbour_count > 1) {
         r3_carry = call_ShuffleByteList_PrimaryRNG_ai_pickRandomMatchingPanels((u32)(uintptr_t)list + self_count,
-                                                   neighbour_count, neighbour_count).r3;
+                                                   neighbour_count, neighbour_count);
     }
     if (filtered_count > 1) {
         r3_carry = call_ShuffleByteList_PrimaryRNG_ai_pickRandomMatchingPanels((u32)(uintptr_t)list + self_count + neighbour_count,
-                                                   filtered_count, filtered_count).r3;
+                                                   filtered_count, filtered_count);
     }
 
     /* Stage 7: perform the effect of each listed panel, up to max_effects of them. */
@@ -55365,12 +55361,10 @@ Next battle_checkAlliancePanelPair(void) {
 
 /* ── ai_spoutmanInitAttack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_battle_getAiDifficultyTier_800FE36_result_ai_spoutmanInitAttack;
-/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
-static inline call_battle_getAiDifficultyTier_800FE36_result_ai_spoutmanInitAttack call_battle_getAiDifficultyTier_800FE36_ai_spoutmanInitAttack(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiDifficultyTier_800FE36);
-    return (call_battle_getAiDifficultyTier_800FE36_result_ai_spoutmanInitAttack){ R0, R2 };
+AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
+/* generated wrapper: battle_getAiDifficultyTier_800FE36 calls its typed function get_ai_difficulty_tier directly (C values, no guest registers) */
+static inline u32 call_battle_getAiDifficultyTier_800FE36_ai_spoutmanInitAttack(u32 battleObject) {
+    return get_ai_difficulty_tier(G(BattleObject, battleObject), 0).tier;
 }
 
 u32 sub_80F7732_run(u32 tier_index);
@@ -55405,7 +55399,7 @@ static inline call_object_setAttack4_result_ai_spoutmanInitAttack call_object_se
 
 SpoutmanInitResult spoutman_init_attack(BattleObject *object, AIAttackVars *attackVars) {
     SpoutmanInitResult out;
-    call_battle_getAiDifficultyTier_800FE36_result_ai_spoutmanInitAttack tierResult;
+    u32 tierResult;
     call_battle_findPlayer_result_ai_spoutmanInitAttack player;
     call_object_setAttack4_result_ai_spoutmanInitAttack setAttack;
     u32 alliance;
@@ -55413,7 +55407,7 @@ SpoutmanInitResult spoutman_init_attack(BattleObject *object, AIAttackVars *atta
 
     /* Store the AI difficulty tier as a byte */
     tierResult = call_battle_getAiDifficultyTier_800FE36_ai_spoutmanInitAttack((uintptr_t)object);
-    tier = tierResult.r0;
+    tier = tierResult;
     attackVars->AttackVariant = tier;
 
     /* Panel-choice callback is object_pickRandomAdjacentPanel + 1 (Thumb bit) */
@@ -55446,12 +55440,10 @@ Next ai_spoutmanInitAttack(void) {
 
 /* ── sub_80F7856 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_getAiDifficultyTier_800FE36_result_sub_80F7856;
-/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
-static inline call_battle_getAiDifficultyTier_800FE36_result_sub_80F7856 call_battle_getAiDifficultyTier_800FE36_sub_80F7856(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiDifficultyTier_800FE36);
-    return (call_battle_getAiDifficultyTier_800FE36_result_sub_80F7856){ R0 };
+AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
+/* generated wrapper: battle_getAiDifficultyTier_800FE36 calls its typed function get_ai_difficulty_tier directly (C values, no guest registers) */
+static inline u32 call_battle_getAiDifficultyTier_800FE36_sub_80F7856(u32 battleObject) {
+    return get_ai_difficulty_tier(G(BattleObject, battleObject), 0).tier;
 }
 
 typedef struct { u32 r3, r6; } call_aiAttack_storeDamagePairFromTable_80F78FA_result_sub_80F7856;
@@ -55489,7 +55481,7 @@ static inline call_object_setAttack0_result_sub_80F7856 call_object_setAttack0_s
  * opposing side's player, installs the panel-choose callback, and sets up the
  * attack. Returns r1 from the final object_setAttack0 call. */
 u32 start_ai_attack_sub_80F7856(BattleObject *actor, AIAttackVars *aiVars) {
-    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_sub_80F7856((uintptr_t)actor).r0;
+    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_sub_80F7856((uintptr_t)actor);
     BattleObject *targetPlayer;
     u32 opposingAlliance;
 
@@ -55518,12 +55510,10 @@ Next sub_80F7856(void) {
 
 /* ── ai_initSpoutManAttack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_battle_getAiDifficultyTier_800FE36_result_ai_initSpoutManAttack;
-/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
-static inline call_battle_getAiDifficultyTier_800FE36_result_ai_initSpoutManAttack call_battle_getAiDifficultyTier_800FE36_ai_initSpoutManAttack(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiDifficultyTier_800FE36);
-    return (call_battle_getAiDifficultyTier_800FE36_result_ai_initSpoutManAttack){ R0, R2 };
+AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
+/* generated wrapper: battle_getAiDifficultyTier_800FE36 calls its typed function get_ai_difficulty_tier directly (C values, no guest registers) */
+static inline u32 call_battle_getAiDifficultyTier_800FE36_ai_initSpoutManAttack(u32 battleObject) {
+    return get_ai_difficulty_tier(G(BattleObject, battleObject), 0).tier;
 }
 
 u32 find_object_with_flag_variant(BattleObject *owner, u32 *flag_owner);
@@ -55574,7 +55564,7 @@ static inline call_object_setAttack0_result_ai_initSpoutManAttack call_object_se
  * attack parameters, targets a player on the opposing side, and starts the
  * attack. Returns the r1 left by object_setAttack0. */
 u32 init_spout_man_attack(BattleObject *battle_obj, AIAttackVars *attack_vars) {
-    call_battle_getAiDifficultyTier_800FE36_result_ai_initSpoutManAttack tier;
+    u32 tier;
     call_ai_getSpoutManAttackParams_result params;
     call_battle_findPlayer_result_ai_initSpoutManAttack target;
     call_object_setAttack0_result_ai_initSpoutManAttack attack;
@@ -55583,7 +55573,7 @@ u32 init_spout_man_attack(BattleObject *battle_obj, AIAttackVars *attack_vars) {
 
     /* Store the AI difficulty tier and mark the attack state as initialised (2). */
     tier = call_battle_getAiDifficultyTier_800FE36_ai_initSpoutManAttack((uintptr_t)battle_obj);
-    attack_vars->AttackVariant = tier.r0;
+    attack_vars->AttackVariant = tier;
     attack_vars->HitElementFlags = 2;
 
     /* Attack duration and the two per-attack parameters. */
@@ -55655,13 +55645,10 @@ static inline BattleObject *call_battle_findPlayer_sub_80F78C4(u32 alliance) {
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_sub_80F78C4;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_sub_80F78C4 call_object_setAttack0_sub_80F78C4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_sub_80F78C4){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_sub_80F78C4(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* sub_80F78C4: fills the AI attack variables for the battle object in r5.
@@ -56789,13 +56776,11 @@ Next ai_stepChargeAttack(void) {
 
 /* ── aiAttack_startOrTickStepPhase_80F7DBA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_object_setCounterTime_result_sub_80F7DBA;
-/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
-static inline call_object_setCounterTime_result_sub_80F7DBA call_object_setCounterTime_sub_80F7DBA(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCounterTime);
-    return (call_object_setCounterTime_result_sub_80F7DBA){ R1, R2, R3 };
+CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
+/* generated wrapper: object_setCounterTime calls its typed function set_counter_time directly (C values, no guest registers) */
+static inline u32 call_object_setCounterTime_sub_80F7DBA(u32 value, u32 obj) {
+    CounterResult result = set_counter_time(value, G(BattleObject, obj), 0);
+    return (uintptr_t)result.ai_data;
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -56837,8 +56822,8 @@ static attack_step_out start_attack_sub_80F7DBA(BattleObject *obj, AIAttackVars 
     ai->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
     obj->CurAnim = CUR_ANIM_COLUMN_ATTACK;
 
-    call_object_setCounterTime_result_sub_80F7DBA timing = call_object_setCounterTime_sub_80F7DBA(0x12, (u32)(uintptr_t)obj);
-    call_PlaySoundEffect_sub_80F7DBA(0x189, timing.r2);   /* 0x8A + 0xFF */
+    u32 timing = call_object_setCounterTime_sub_80F7DBA(0x12, (u32)(uintptr_t)obj);
+    call_PlaySoundEffect_sub_80F7DBA(0x189, timing);   /* 0x8A + 0xFF */
 
     u32 sub_step = (u32)ai->SubStepIndex + 1;
     ai->SubStepIndex = sub_step;
@@ -58001,13 +57986,10 @@ static inline call_battle_findPlayer_result_battle_aiEnemyAiActionHandler_80F844
     return (call_battle_findPlayer_result_battle_aiEnemyAiActionHandler_80F8448){ G(BattleObject, R0), R4, R5, R6 };
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_battle_aiEnemyAiActionHandler_80F8448;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_battle_aiEnemyAiActionHandler_80F8448 call_object_setAttack0_battle_aiEnemyAiActionHandler_80F8448(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_battle_aiEnemyAiActionHandler_80F8448){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_battle_aiEnemyAiActionHandler_80F8448(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 u32 get_random_attack_duration(u32 battle_object);
@@ -58030,13 +58012,10 @@ static inline u32 call_battle_aiGetAttackIndex(u32 object) {
     return result;
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack4_result_battle_aiEnemyAiActionHandler_80F8448;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_battle_aiEnemyAiActionHandler_80F8448 call_object_setAttack4_battle_aiEnemyAiActionHandler_80F8448(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_battle_aiEnemyAiActionHandler_80F8448){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void start_attack4(u32 action, u32 object);
+/* generated wrapper: object_setAttack4 calls its typed function start_attack4 directly (C values, no guest registers) */
+static inline void call_object_setAttack4_battle_aiEnemyAiActionHandler_80F8448(u32 action, u32 object) {
+    start_attack4(action, object);
 }
 
 /* battle_aiEnemyAiActionHandler_80F8448: 080F8448-080F8540 THUMB
@@ -61159,13 +61138,10 @@ static inline call_ai_tenguPickAnimationIndex_80F90BA_result call_ai_tenguPickAn
     return (call_ai_tenguPickAnimationIndex_80F90BA_result){ R0, R3, G(AIAttackVars, R7) };
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack4_result_ai_tenguStartPanelAttack;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_ai_tenguStartPanelAttack call_object_setAttack4_ai_tenguStartPanelAttack(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_ai_tenguStartPanelAttack){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void start_attack4(u32 action, u32 object);
+/* generated wrapper: object_setAttack4 calls its typed function start_attack4 directly (C values, no guest registers) */
+static inline void call_object_setAttack4_ai_tenguStartPanelAttack(u32 action, u32 object) {
+    start_attack4(action, object);
 }
 
 /* Tengu's panel attack setup: pick the routine that chooses the target panels,
@@ -61407,13 +61383,10 @@ static inline BattleObject *call_battle_findPlayer_ai_tenguSetupAttackAndTarget_
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_ai_tenguSetupAttackAndTarget_80F91F6;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_ai_tenguSetupAttackAndTarget_80F91F6 call_object_setAttack0_ai_tenguSetupAttackAndTarget_80F91F6(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_ai_tenguSetupAttackAndTarget_80F91F6){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_ai_tenguSetupAttackAndTarget_80F91F6(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Sets up the AI attack state for the Tengu attacker: stores the AI difficulty
@@ -61707,11 +61680,19 @@ static void call_attack_handler_ai_tenguDispatchAttack(u32 element, u32 handler)
 
 /* Looks up the attack handler for the attack's hit element in the jump table
  * and runs it. The handler's results are the caller's results, so nothing is returned. */
-static void dispatch_attack_by_element(AIAttackVars *attackVars) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void dispatch_attack_by_element(AIAttackVars *attackVars, u32 entry_r2, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+    u32 kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R2 = entry_r2;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     u32 element = attackVars->HitElement;
     /* The table is indexed by the raw element byte (unscaled). */
     u32 handler = off_80F93D4[element / sizeof(*off_80F93D4)]; /* Attack handler jump table */
     call_attack_handler_ai_tenguDispatchAttack(element, handler);
+    R7 = kept_r7;
 }
 
 /* ai_tenguDispatchAttack(attack vars) -> handler's registers.
@@ -61720,7 +61701,7 @@ static void dispatch_attack_by_element(AIAttackVars *attackVars) {
 Next ai_tenguDispatchAttack(void) {
     u32 attackVars = R7;
     u32 returnAddress = LR;
-    dispatch_attack_by_element(G(AIAttackVars, attackVars));
+    dispatch_attack_by_element(G(AIAttackVars, attackVars), R2, R5, R6, R7);
     R7 = attackVars;
     LR = returnAddress;
     RETURN_TO_CALLER();
@@ -64299,13 +64280,10 @@ static inline call_battle_findPlayer_result_ai_setupAttackWithPanelChoice call_b
     return (call_battle_findPlayer_result_ai_setupAttackWithPanelChoice){ G(BattleObject, R0), R4, R5, R6 };
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack4_result_ai_setupAttackWithPanelChoice;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_ai_setupAttackWithPanelChoice call_object_setAttack4_ai_setupAttackWithPanelChoice(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_ai_setupAttackWithPanelChoice){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void start_attack4(u32 action, u32 object);
+/* generated wrapper: object_setAttack4 calls its typed function start_attack4 directly (C values, no guest registers) */
+static inline void call_object_setAttack4_ai_setupAttackWithPanelChoice(u32 action, u32 object) {
+    start_attack4(action, object);
 }
 
 /* Set up an AI attack that picks its panel with ai_pickRandomAdjacentPanel:
@@ -64367,13 +64345,10 @@ static inline call_battle_findPlayer_result_sub_80F9F44 call_battle_findPlayer_s
     return (call_battle_findPlayer_result_sub_80F9F44){ G(BattleObject, R0), R4, G(BattleObject, R5), R6 };
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_sub_80F9F44;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_sub_80F9F44 call_object_setAttack0_sub_80F9F44(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_sub_80F9F44){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_sub_80F9F44(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* sub_80F9F44: fill in the AI attack variables for battle object r5, using AI vars at r7.
@@ -64437,13 +64412,10 @@ static inline u32 call_ai_getPanelAttackTurnBoost(u32 obj) {
     return get_panel_attack_turn_boost(obj);
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_ai_initPanelAttackTurn;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_ai_initPanelAttackTurn call_object_setAttack0_ai_initPanelAttackTurn(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_ai_initPanelAttackTurn){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_ai_initPanelAttackTurn(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* ai_initPanelAttackTurn: sets up the AI attack state for a panel attack turn.
@@ -67137,7 +67109,11 @@ static inline call_ShuffleByteList_PrimaryRNG_result_ai_spawnAttackOnShuffledPan
  * random from the matching region, for up to SubStepIndex attacks in total.
  * register form: the panel list is a stack buffer whose guest address is passed
  * to object_getPanelRegion and ShuffleByteList_PrimaryRNG. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void spawn_attack_on_shuffled_panels(BattleObject *self, AIAttackVars *vars) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)self;
     SP -= PANEL_LIST_FRAME;
     u8 *panels = G(u8, SP + 4);
 
@@ -67164,6 +67140,7 @@ static void spawn_attack_on_shuffled_panels(BattleObject *self, AIAttackVars *va
     }
 
     SP += PANEL_LIST_FRAME;
+    R5 = kept_r5;
 }
 
 /* ai_spawnAttackOnShuffledPanels_80FAC34(r5 = attacking object, r7 = AI attack vars)
@@ -67723,13 +67700,10 @@ static inline u32 call_battleGetPanelChooseDuration(BattleObject *object) {
     return get_panel_choose_duration(object).duration;
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack4_result_ai_beginPanelChooseAttack;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_ai_beginPanelChooseAttack call_object_setAttack4_ai_beginPanelChooseAttack(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_ai_beginPanelChooseAttack){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void start_attack4(u32 action, u32 object);
+/* generated wrapper: object_setAttack4 calls its typed function start_attack4 directly (C values, no guest registers) */
+static inline void call_object_setAttack4_ai_beginPanelChooseAttack(u32 action, u32 object) {
+    start_attack4(action, object);
 }
 
 /* Start a panel-choosing attack: pick a random panel (avoiding a column) as the
@@ -67788,13 +67762,10 @@ static inline BattleObject *call_battle_findPlayer_aiAttack_initEnemyPanelChoose
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_aiAttack_initEnemyPanelChooseAttack_80FAFB4;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_aiAttack_initEnemyPanelChooseAttack_80FAFB4 call_object_setAttack0_aiAttack_initEnemyPanelChooseAttack_80FAFB4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_aiAttack_initEnemyPanelChooseAttack_80FAFB4){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_aiAttack_initEnemyPanelChooseAttack_80FAFB4(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* aiAttack_initEnemyPanelChooseAttack_80FAFB4: initialize the enemy AI attack state
@@ -67877,13 +67848,10 @@ static inline call_battle_findPlayer_result_aiAttack_initEnemyPanelRowAttack_80F
     return (call_battle_findPlayer_result_aiAttack_initEnemyPanelRowAttack_80FAFF2){ G(BattleObject, R0), R4, R5, R6 };
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_aiAttack_initEnemyPanelRowAttack_80FAFF2;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_aiAttack_initEnemyPanelRowAttack_80FAFF2 call_object_setAttack0_aiAttack_initEnemyPanelRowAttack_80FAFF2(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_aiAttack_initEnemyPanelRowAttack_80FAFF2){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_aiAttack_initEnemyPanelRowAttack_80FAFF2(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* aiAttack_initEnemyPanelRowAttack_80FAFF2: initializes the AI attack state for an
@@ -67924,12 +67892,10 @@ Next aiAttack_initEnemyPanelRowAttack_80FAFF2(void) {
 
 /* ── battle_aiAttackInit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_getAiDifficultyTier_800FE36_result_battle_aiAttackInit;
-/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
-static inline call_battle_getAiDifficultyTier_800FE36_result_battle_aiAttackInit call_battle_getAiDifficultyTier_800FE36_battle_aiAttackInit(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiDifficultyTier_800FE36);
-    return (call_battle_getAiDifficultyTier_800FE36_result_battle_aiAttackInit){ R0 };
+AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
+/* generated wrapper: battle_getAiDifficultyTier_800FE36 calls its typed function get_ai_difficulty_tier directly (C values, no guest registers) */
+static inline u32 call_battle_getAiDifficultyTier_800FE36_battle_aiAttackInit(u32 battleObject) {
+    return get_ai_difficulty_tier(G(BattleObject, battleObject), 0).tier;
 }
 
 u32 store_attack_damage_sub_80FB062(u32 index, BattleObject *battleObject);
@@ -67979,7 +67945,7 @@ AiAttackInitResult ai_attack_init(BattleObject *object, AIAttackVars *ai_vars) {
     AiAttackInitResult out;
 
     /* Difficulty tier, then the init flag */
-    u32 tier = call_battle_getAiDifficultyTier_800FE36_battle_aiAttackInit((u32)(uintptr_t)object).r0;
+    u32 tier = call_battle_getAiDifficultyTier_800FE36_battle_aiAttackInit((u32)(uintptr_t)object);
     ai_vars->AttackVariant = tier;
     ai_vars->HitElementFlags = AI_ATTACK_INIT_GENERIC_SETUP;
 
@@ -69209,13 +69175,11 @@ Next ai_chargeTargetPanelAttack(void) {
 
 /* ── ai_attackInitWait ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_object_setCounterTime_result_ai_attackInitWait;
-/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
-static inline call_object_setCounterTime_result_ai_attackInitWait call_object_setCounterTime_ai_attackInitWait(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCounterTime);
-    return (call_object_setCounterTime_result_ai_attackInitWait){ R1, R2, R3 };
+CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
+/* generated wrapper: object_setCounterTime calls its typed function set_counter_time directly (C values, no guest registers) */
+static inline u32 call_object_setCounterTime_ai_attackInitWait(u32 value, u32 obj) {
+    CounterResult result = set_counter_time(value, G(BattleObject, obj), 0);
+    return (uintptr_t)result.ai_data;
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -69271,7 +69235,7 @@ static AttackInitWaitOut attack_init_wait(BattleObject *obj, AIAttackVars *vars,
         obj->CurAnim = INIT_WAIT_ANIM;
 
         /* the sound call takes whatever r2 the counter setup left behind */
-        u32 counter_r2 = call_object_setCounterTime_ai_attackInitWait(INIT_WAIT_COUNTER, (uintptr_t)obj).r2;
+        u32 counter_r2 = call_object_setCounterTime_ai_attackInitWait(INIT_WAIT_COUNTER, (uintptr_t)obj);
         call_PlaySoundEffect_ai_attackInitWait(INIT_WAIT_SOUND, counter_r2);
 
         u32 panel_x = obj->PanelX;
@@ -71218,13 +71182,10 @@ static inline u32 call_sub_80FBCF2(u32 object) {
     return run_800FE28_with_80FBD00_params(object);
 }
 
-typedef struct { u32 r2; } call_object_setAttack4_result_ai_startPanelChooseAttack;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_ai_startPanelChooseAttack call_object_setAttack4_ai_startPanelChooseAttack(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_ai_startPanelChooseAttack){ R2 };
+void start_attack4(u32 action, u32 object);
+/* generated wrapper: object_setAttack4 calls its typed function start_attack4 directly (C values, no guest registers) */
+static inline void call_object_setAttack4_ai_startPanelChooseAttack(u32 action, u32 object) {
+    start_attack4(action, object);
 }
 
 /* Start the "choose a panel" attack: install Judgeman's panel-choosing callback,
@@ -71282,13 +71243,10 @@ static inline BattleObject *call_battle_findPlayer_ai_initProtoManAttack0A(u32 a
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r2; } call_object_setAttack0_result_ai_initProtoManAttack0A;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_ai_initProtoManAttack0A call_object_setAttack0_ai_initProtoManAttack0A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_ai_initProtoManAttack0A){ R2 };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_ai_initProtoManAttack0A(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Initialize ProtoMan's attack-0A AI state in the attack-vars block at attack_vars,
@@ -71614,13 +71572,10 @@ static inline BattleObject *call_battle_findPlayer_aiAttack_initVarsAndTarget_80
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r2; } call_object_setAttack0_result_aiAttack_initVarsAndTarget_80FBF54;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_aiAttack_initVarsAndTarget_80FBF54 call_object_setAttack0_aiAttack_initVarsAndTarget_80FBF54(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_aiAttack_initVarsAndTarget_80FBF54){ R2 };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_aiAttack_initVarsAndTarget_80FBF54(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* aiAttack_initVarsAndTarget_80FBF54: 080FBF54-080FBF92 THUMB, bn6f asm31.s:155643 */
@@ -76612,13 +76567,10 @@ static inline call_battle_findPlayer_result_sub_80FD158 call_battle_findPlayer_s
     return (call_battle_findPlayer_result_sub_80FD158){ G(BattleObject, R0), R4, G(BattleObject, R5), R6 };
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_sub_80FD158;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_sub_80FD158 call_object_setAttack0_sub_80FD158(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_sub_80FD158){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_sub_80FD158(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 u32 compute_flagged_offset(BattleObject *object);
@@ -76655,13 +76607,10 @@ static inline u32 call_sub_80FD27A(u32 r5) {
     return result;
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack4_result_sub_80FD158;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_sub_80FD158 call_object_setAttack4_sub_80FD158(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_sub_80FD158){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void start_attack4(u32 action, u32 object);
+/* generated wrapper: object_setAttack4 calls its typed function start_attack4 directly (C values, no guest registers) */
+static inline void call_object_setAttack4_sub_80FD158(u32 action, u32 object) {
+    start_attack4(action, object);
 }
 
 /* Stores the difficulty tier and panel callback for a new attack.
@@ -79426,13 +79375,10 @@ static inline u32 call_sub_80FDF98(u32 arg_r5) {
     return call_800FE28_with_table_word(arg_r5);
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_sub_80FDE04;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_sub_80FDE04 call_object_setAttack0_sub_80FDE04(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_sub_80FDE04){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_sub_80FDE04(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 typedef struct { u32 r3; } call_battle_setAIAttackDamage_80FDFE4_result;
@@ -79484,13 +79430,10 @@ static inline u32 call_sub_80FDF4C(u32 arg) {
     return forward_to_sub_800FE28(arg);
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack4_result_sub_80FDE04;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_sub_80FDE04 call_object_setAttack4_sub_80FDE04(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_sub_80FDE04){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void start_attack4(u32 action, u32 object);
+/* generated wrapper: object_setAttack4 calls its typed function start_attack4 directly (C values, no guest registers) */
+static inline void call_object_setAttack4_sub_80FDE04(u32 action, u32 object) {
+    start_attack4(action, object);
 }
 
 /* Start the AI's next attack for this turn. The AI cycles through attack
@@ -79918,7 +79861,11 @@ static u32 get_ai_table_entry(u32 entry_addr, u32 table_start, u32 stride) {
  * index: row into the per-version damage tables.
  * battle_obj: pointer to the BattleObject (r5).
  * Returns the damage sub-block pointer, which the original leaves in r3. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static u32 store_ai_damage(u32 index, BattleObject *battle_obj) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battle_obj;
     u32 dmg_lo = get_ai_table_entry(index * AI_TABLE_STRIDE + A_byte_80FE020,
                                      A_byte_80FE020, AI_TABLE_STRIDE);
     u32 dmg_hi = get_ai_table_entry(index * AI_TABLE_STRIDE + A_byte_80FE044,
@@ -79927,7 +79874,9 @@ static u32 store_ai_damage(u32 index, BattleObject *battle_obj) {
 
     AIAttackVars *ai_base = G(AIAttackVars, (uintptr_t)battle_obj->AIDataPtr + AI_DAMAGE_BLOCK_OFFSET);
     ai_base->DamageAndExtraDamage = combined;
-    return (uintptr_t)ai_base;
+    u32 closed_result = (uintptr_t)ai_base;
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* battle_setAIAttackDamage_80FDFE4(r0 = table index, r5 = BattleObject ptr) -> r3 = damage sub-block ptr; r2 from callee; r4,r6 preserved */
@@ -80272,7 +80221,8 @@ typedef struct {
  *     agree for non-zero a);
  *   - fall-through: terminal flags are N=Z=C=V=0 (LSL sets C=0, nothing else
  *     touches flags before return) -> ADD(1, 0). */
-static MotionStepResult step_battle_object_motion(BattleObject *object, AIAttackVars *ai_vars) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static MotionStepResult step_battle_object_motion_inner(BattleObject *object, AIAttackVars *ai_vars) {
     u32 x = object->XCoord;
     u32 y = object->YCoord;
     u32 vx = object->XVelocity;
@@ -80314,6 +80264,16 @@ static MotionStepResult step_battle_object_motion(BattleObject *object, AIAttack
 
     /* Terminal flags on fall-through: N=Z=C=V=0. ADD(1,0) yields exactly that. */
     return (MotionStepResult){ next_state, 1u, 0u };
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static MotionStepResult step_battle_object_motion(BattleObject *object, AIAttackVars *ai_vars) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)object;
+    MotionStepResult closed_result = step_battle_object_motion_inner(object, ai_vars);
+    R5 = kept_r5;
+    return closed_result;
 }
 
 Next battle_aiAttack_stepGlide_80FE1B4(void) {
@@ -80660,7 +80620,8 @@ Next ai_stepAttackSpawnNext(void) {
  * Each subsequent tick decrements Unk_10; when it reaches zero, clear the attack
  * animation and exit the attack state.
  * r7 = AI attack vars pointer, r5 = battle object pointer. */
-static void ai_attack_countdown_tick(BattleObject *battle_object, AIAttackVars *ai_attack_vars) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void ai_attack_countdown_tick_inner(BattleObject *battle_object, AIAttackVars *ai_attack_vars, u32 entry_r6) {
     u8 phase = LD8((u32)(uintptr_t)ai_attack_vars + oAIAttackVars_AttackElement);
     if (phase == 0) {
         ST8((u32)(uintptr_t)ai_attack_vars + oAIAttackVars_AttackElement, 4);
@@ -80677,8 +80638,19 @@ static void ai_attack_countdown_tick(BattleObject *battle_object, AIAttackVars *
     GUEST_CALL(object_exitAttackState);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void ai_attack_countdown_tick(BattleObject *battle_object, AIAttackVars *ai_attack_vars, u32 entry_r6) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battle_object;
+    R6 = entry_r6;
+    R7 = (u32)(uintptr_t)ai_attack_vars;
+    ai_attack_countdown_tick_inner(battle_object, ai_attack_vars, entry_r6);
+    R5 = kept_r5;
+}
+
 Next battle_aiAttackCountdownTick_80FE30C(void) {
-    ai_attack_countdown_tick(G(BattleObject, R5), G(AIAttackVars, R7));
+    ai_attack_countdown_tick(G(BattleObject, R5), G(AIAttackVars, R7), R6);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -82179,18 +82151,16 @@ Next sub_80FEAA8(void) {
 
 /* ── ai_getAttackInterval ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 tier, calleeLeftover; } call_battle_getAiDifficultyTier_800FE36_result_ai_getAttackInterval;
-/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
-static inline call_battle_getAiDifficultyTier_800FE36_result_ai_getAttackInterval call_battle_getAiDifficultyTier_800FE36_ai_getAttackInterval(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiDifficultyTier_800FE36);
-    return (call_battle_getAiDifficultyTier_800FE36_result_ai_getAttackInterval){ R0, R2 };
+AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
+/* generated wrapper: battle_getAiDifficultyTier_800FE36 calls its typed function get_ai_difficulty_tier directly (C values, no guest registers) */
+static inline u32 call_battle_getAiDifficultyTier_800FE36_ai_getAttackInterval(u32 battleObject) {
+    return get_ai_difficulty_tier(G(BattleObject, battleObject), 0).tier;
 }
 
 /* Frames an AI waits between attacks: a halfword table indexed by the AI difficulty tier
  * (the table holds 180, 240, 300, 360). obj is the AI's battle object. */
 u32 get_attack_interval(u32 obj) {
-    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_getAttackInterval(obj).tier;
+    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_getAttackInterval(obj);
     return byte_80FEAD0[difficultyTier];
 }
 
@@ -85943,12 +85913,10 @@ static inline call_GetPositiveSignedRNG_result_sub_80FF904 call_GetPositiveSigne
     return (call_GetPositiveSignedRNG_result_sub_80FF904){ result.value, result.seed_sign };
 }
 
-typedef struct { u32 r0, r2; } call_battle_getAiDifficultyTier_800FE36_result_sub_80FF904;
-/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
-static inline call_battle_getAiDifficultyTier_800FE36_result_sub_80FF904 call_battle_getAiDifficultyTier_800FE36_sub_80FF904(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiDifficultyTier_800FE36);
-    return (call_battle_getAiDifficultyTier_800FE36_result_sub_80FF904){ R0, R2 };
+AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
+/* generated wrapper: battle_getAiDifficultyTier_800FE36 calls its typed function get_ai_difficulty_tier directly (C values, no guest registers) */
+static inline u32 call_battle_getAiDifficultyTier_800FE36_sub_80FF904(u32 battleObject) {
+    return get_ai_difficulty_tier(G(BattleObject, battleObject), 0).tier;
 }
 
 u32 ai_load_attack_damage_pair(u32 attackIndex, BattleObject *battleObject);
@@ -86035,7 +86003,7 @@ static void ai_store_target(BattleObject *battleObj, AIAttackVars *attackVars) {
 
 /* Refresh the difficulty tier used by the attack. */
 static void ai_store_difficulty(u32 battleObj, AIAttackVars *attackVars) {
-    attackVars->AttackVariant = call_battle_getAiDifficultyTier_800FE36_sub_80FF904(battleObj).r0;
+    attackVars->AttackVariant = call_battle_getAiDifficultyTier_800FE36_sub_80FF904(battleObj);
 }
 
 /* Fallback: advance the turn counter and queue attack 9 (setAttack4). */
@@ -87819,12 +87787,10 @@ static inline void call_object_reservePanel_sub_80FFFBC(u32 panel_x, u32 panel_y
     reserve_panel(panel_x, panel_y, G(ObjectHeader, object));
 }
 
-typedef struct { u32 r0, r3, r5, r6, r7; } call_battle_scanPanelsInFront_800D58C_result_sub_80FFFBC;
-/* register form: generated wrapper: battle_scanPanelsInFront_800D58C has no typed C interface yet */
-static inline call_battle_scanPanelsInFront_800D58C_result_sub_80FFFBC call_battle_scanPanelsInFront_800D58C_sub_80FFFBC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_scanPanelsInFront_800D58C);
-    return (call_battle_scanPanelsInFront_800D58C_result_sub_80FFFBC){ R0, R3, R5, R6, R7 };
+PanelScan scan_panels_in_front(BattleObject *object);
+/* generated wrapper: battle_scanPanelsInFront_800D58C calls its typed function scan_panels_in_front directly (C values, no guest registers) */
+static inline u32 call_battle_scanPanelsInFront_800D58C_sub_80FFFBC(u32 object) {
+    return scan_panels_in_front(G(BattleObject, object)).column;
 }
 
 typedef struct { u32 r0, r4, r5; } call_object_getPanelsInColumnIgnoreRowFiltered_result_sub_80FFFBC;
@@ -87905,7 +87871,7 @@ static PanelPick_sub_80FFFBC search_panel(Rec_search_panel_source *source, u32 a
     u32 step = call_object_getFrontDirection_sub_80FFFBC((u32)(uintptr_t)obj);
 
     call_object_reservePanel_sub_80FFFBC(obj->PanelX, obj->PanelY, (u32)(uintptr_t)obj);
-    u32 scanned = call_battle_scanPanelsInFront_800D58C_sub_80FFFBC((u32)(uintptr_t)obj).r0;
+    u32 scanned = call_battle_scanPanelsInFront_800D58C_sub_80FFFBC((u32)(uintptr_t)obj);
     u32 target = scanned - call_object_getFrontDirection_sub_80FFFBC((u32)(uintptr_t)obj);
 
     /* Walk the columns from the start column toward the target, stepping by `step`. */
@@ -88367,8 +88333,17 @@ static PanelResult run_in_panel_frame(BattleObject *battleObj, AIAttackVars *aiV
     return res;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static PanelResult find_panel_in_front(BattleObject *battleObj, AIAttackVars *aiVars, u32 entryR6) {
-    return run_in_panel_frame(battleObj, aiVars, entryR6);
+    u32 kept_r5 = R5, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battleObj;
+    R7 = (u32)(uintptr_t)aiVars;
+
+    PanelResult closed_result = run_in_panel_frame(battleObj, aiVars, entryR6);
+    R5 = kept_r5;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 Next sub_8100144(void) {
@@ -89104,13 +89079,10 @@ static inline u32 call_sub_81003EA(u32 object) {
     return get_flag_adjusted_value_sub_81003EA(G(BattleObject, object));
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack4_result_aiAttack_setupPanelPickerAttack_810055C;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_aiAttack_setupPanelPickerAttack_810055C call_object_setAttack4_aiAttack_setupPanelPickerAttack_810055C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_aiAttack_setupPanelPickerAttack_810055C){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void start_attack4(u32 action, u32 object);
+/* generated wrapper: object_setAttack4 calls its typed function start_attack4 directly (C values, no guest registers) */
+static inline void call_object_setAttack4_aiAttack_setupPanelPickerAttack_810055C(u32 action, u32 object) {
+    start_attack4(action, object);
 }
 
 /* Start an AI attack: install its panel-choosing callback, set how long it lasts,
@@ -89130,13 +89102,10 @@ Next aiAttack_setupPanelPickerAttack_810055C(void) {
 
 /* ── ai_attack10SetupPanelChoose ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_ai_attack10SetupPanelChoose;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_ai_attack10SetupPanelChoose call_object_setAttack0_ai_attack10SetupPanelChoose(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_ai_attack10SetupPanelChoose){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_ai_attack10SetupPanelChoose(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Offset within the battle object whose address is stored as the panel-choose callback value. */
@@ -89161,12 +89130,10 @@ Next ai_attack10SetupPanelChoose(void) {
 
 /* ── ai_bossInitAttackVarsSlot4_8100580 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_getAiDifficultyTier_800FE36_result_ai_bossInitAttackVarsSlot4_8100580;
-/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
-static inline call_battle_getAiDifficultyTier_800FE36_result_ai_bossInitAttackVarsSlot4_8100580 call_battle_getAiDifficultyTier_800FE36_ai_bossInitAttackVarsSlot4_8100580(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiDifficultyTier_800FE36);
-    return (call_battle_getAiDifficultyTier_800FE36_result_ai_bossInitAttackVarsSlot4_8100580){ R0 };
+AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
+/* generated wrapper: battle_getAiDifficultyTier_800FE36 calls its typed function get_ai_difficulty_tier directly (C values, no guest registers) */
+static inline u32 call_battle_getAiDifficultyTier_800FE36_ai_bossInitAttackVarsSlot4_8100580(u32 battleObject) {
+    return get_ai_difficulty_tier(G(BattleObject, battleObject), 0).tier;
 }
 
 typedef struct { u32 r2, r3, r4, r6; } call_battle_aiLoadVersionedAttackPair_result_ai_bossInitAttackVarsSlot4_8100580;
@@ -89207,7 +89174,7 @@ static inline call_object_setAttack0_result_ai_bossInitAttackVarsSlot4_8100580 c
 AiInitAttackResult ai_init_attack_vars_slot4(BattleObject *owner, AIAttackVars *attack_vars) {
     call_object_setAttack0_result_ai_bossInitAttackVarsSlot4_8100580 attack;
 
-    attack_vars->AttackVariant = call_battle_getAiDifficultyTier_800FE36_ai_bossInitAttackVarsSlot4_8100580((uintptr_t)owner).r0;
+    attack_vars->AttackVariant = call_battle_getAiDifficultyTier_800FE36_ai_bossInitAttackVarsSlot4_8100580((uintptr_t)owner);
     attack_vars->HitElementFlags = 0x20;
 
     call_battle_aiLoadVersionedAttackPair_ai_bossInitAttackVarsSlot4_8100580(4, (uintptr_t)owner);
@@ -89316,12 +89283,10 @@ Next ai_bossInitTargetedAttack_81005A6(void) {
 
 /* ── ai_bossInitAttack0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_getAiDifficultyTier_800FE36_result_ai_bossInitAttack0;
-/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
-static inline call_battle_getAiDifficultyTier_800FE36_result_ai_bossInitAttack0 call_battle_getAiDifficultyTier_800FE36_ai_bossInitAttack0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiDifficultyTier_800FE36);
-    return (call_battle_getAiDifficultyTier_800FE36_result_ai_bossInitAttack0){ R0 };
+AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
+/* generated wrapper: battle_getAiDifficultyTier_800FE36 calls its typed function get_ai_difficulty_tier directly (C values, no guest registers) */
+static inline u32 call_battle_getAiDifficultyTier_800FE36_ai_bossInitAttack0(u32 battleObject) {
+    return get_ai_difficulty_tier(G(BattleObject, battleObject), 0).tier;
 }
 
 typedef struct { u32 r2, r3, r4, r6; } call_battle_aiLoadVersionedAttackPair_result_ai_bossInitAttack0;
@@ -89378,7 +89343,7 @@ BossAttack0Regs boss_init_attack0(BattleObject *bossObj, AIAttackVars *attackVar
     call_object_setAttack0_result_ai_bossInitAttack0 attack;
 
     /* Store the AI difficulty tier and mark the attack vars as initialized (2). */
-    difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_bossInitAttack0((uintptr_t)bossObj).r0;
+    difficultyTier = call_battle_getAiDifficultyTier_800FE36_ai_bossInitAttack0((uintptr_t)bossObj);
     attackVars->AttackVariant = difficultyTier;
     attackVars->HitElementFlags = 2;
 
@@ -92328,9 +92293,12 @@ typedef struct { u32 r1, r3; } SpawnElementLeftovers;
  *
  * The original pushes r4, r6, r7 and lr, then keeps 8 bytes of scratch space, so the list
  * sits at frame + 4. Those saved values are written to guest memory as the original does. */
-static SpawnElementLeftovers spawn_element_on_random_panel(u32 caller_arg, BattleObject *object,
-                                                           u32 saved_r4, u32 saved_r6,
-                                                           AIAttackVars *saved_r7, u32 saved_lr) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static SpawnElementLeftovers spawn_element_on_random_panel(u32 caller_arg, BattleObject *object, u32 saved_r4, u32 saved_r6, AIAttackVars *saved_r7, u32 saved_lr, u32 entry_r5, u32 entry_r7) {
+    u32 kept_r5 = R5, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
+    R7 = entry_r7;
     SP -= 24;                                   /* register form: the callees run on the guest stack */
     Rec_spawn_element_on_random_panel_frame *frame = G(Rec_spawn_element_on_random_panel_frame, SP);                             /* register form: guest address of the frame */
     ST32((u32)(uintptr_t)frame + 8, saved_r4);                  /* the original's push {r4,r6,r7,lr} */
@@ -92374,14 +92342,17 @@ static SpawnElementLeftovers spawn_element_on_random_panel(u32 caller_arg, Battl
                                        LD8((u32)(uintptr_t)object + oBattleObject_PanelY), (u32)(uintptr_t)object);
 
     SP += 24;                                   /* register form: release the guest frame */
-    return (SpawnElementLeftovers){ released.r1, released.r3 };
+    SpawnElementLeftovers closed_result = (SpawnElementLeftovers){ released.r1, released.r3 };
+    R5 = kept_r5;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* sub_810112C(r0 = caller_arg, r5 = object, r7 = data pointer, lr = return) -> r1, r3.
  * The callees clobber r4, r6 and r7, so the adapter restores them, as the original's pop does. */
 Next sub_810112C(void) {
     u32 r4_in = R4, r6_in = R6, r7_in = R7, object = R5;
-    SpawnElementLeftovers left = spawn_element_on_random_panel(R0, G(BattleObject, object), r4_in, r6_in, G(AIAttackVars, r7_in), LR);
+    SpawnElementLeftovers left = spawn_element_on_random_panel(R0, G(BattleObject, object), r4_in, r6_in, G(AIAttackVars, r7_in), LR, R5, R7);
     R1 = left.r1;
     R3 = left.r3;
     R4 = r4_in;
@@ -93464,13 +93435,10 @@ static inline BattleObject *call_battle_findPlayer_ai_colonelInitPanelAttack(u32
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r2; } call_object_setAttack0_result_ai_colonelInitPanelAttack;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_ai_colonelInitPanelAttack call_object_setAttack0_ai_colonelInitPanelAttack(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_ai_colonelInitPanelAttack){ R2 };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_ai_colonelInitPanelAttack(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Set up the colonel's panel-attack state for a new attack cycle: store the
@@ -93506,12 +93474,10 @@ Next ai_colonelInitPanelAttack(void) {
 
 /* ── battle_aiInitAttackPanelSelect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_getAiDifficultyTier_800FE36_result_battle_aiInitAttackPanelSelect;
-/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
-static inline call_battle_getAiDifficultyTier_800FE36_result_battle_aiInitAttackPanelSelect call_battle_getAiDifficultyTier_800FE36_battle_aiInitAttackPanelSelect(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiDifficultyTier_800FE36);
-    return (call_battle_getAiDifficultyTier_800FE36_result_battle_aiInitAttackPanelSelect){ R0 };
+AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
+/* generated wrapper: battle_getAiDifficultyTier_800FE36 calls its typed function get_ai_difficulty_tier directly (C values, no guest registers) */
+static inline u32 call_battle_getAiDifficultyTier_800FE36_battle_aiInitAttackPanelSelect(u32 battleObject) {
+    return get_ai_difficulty_tier(G(BattleObject, battleObject), 0).tier;
 }
 
 typedef struct { u32 r3, r6; } call_ai_loadColonelAttackParams_result_battle_aiInitAttackPanelSelect;
@@ -93541,13 +93507,10 @@ static inline BattleObject *call_battle_findPlayer_battle_aiInitAttackPanelSelec
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r0, r2; bool c, v; } call_object_setAttack0_result_battle_aiInitAttackPanelSelect;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_battle_aiInitAttackPanelSelect call_object_setAttack0_battle_aiInitAttackPanelSelect(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_battle_aiInitAttackPanelSelect){ R0, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_battle_aiInitAttackPanelSelect(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Literal-pool word at 0x08101844: the callback address (ai_pickRandomPanelScanningColumns + 1).
@@ -93565,7 +93528,7 @@ void ai_initAttackPanelSelect(BattleObject *battleObject, AIAttackVars *attackVa
 
     attackVars->AttackBoost2 = 4;
 
-    difficultyTier = call_battle_getAiDifficultyTier_800FE36_battle_aiInitAttackPanelSelect((uintptr_t)battleObject).r0;
+    difficultyTier = call_battle_getAiDifficultyTier_800FE36_battle_aiInitAttackPanelSelect((uintptr_t)battleObject);
     attackVars->AttackVariant = difficultyTier;
 
     attackVars->HitElementFlags = 0;
@@ -95077,13 +95040,10 @@ static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_aiAttack_loadTabl
     return lookup_versioned_table_entry(table, battle_object).r0;
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_aiAttack_loadTableParamsTier1AndStart_8101FE4;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_aiAttack_loadTableParamsTier1AndStart_8101FE4 call_object_setAttack0_aiAttack_loadTableParamsTier1AndStart_8101FE4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_aiAttack_loadTableParamsTier1AndStart_8101FE4){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_aiAttack_loadTableParamsTier1AndStart_8101FE4(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* aiAttack_loadTableParamsTier1AndStart_8101FE4 (0x08101FE4):
@@ -95859,7 +95819,8 @@ static u32 bios_div_by_three(u32 numerator) {
     return R0;
 }
 
-static u32 attack_move_step_update(BattleObject *obj, AIAttackVars *vars) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 attack_move_step_update_inner(BattleObject *obj, AIAttackVars *vars) {
     /* Move the object by its velocity. */
     obj->XCoord = obj->XCoord + obj->XVelocity;
     obj->YCoord = obj->YCoord + obj->YVelocity;
@@ -95916,6 +95877,16 @@ static u32 attack_move_step_update(BattleObject *obj, AIAttackVars *vars) {
     return (u32)(uintptr_t)obj;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 attack_move_step_update(BattleObject *obj, AIAttackVars *vars) {
+    u32 kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R7 = (u32)(uintptr_t)vars;
+    u32 closed_result = attack_move_step_update_inner(obj, vars);
+    R7 = kept_r7;
+    return closed_result;
+}
+
 Next ai_attackMoveStepUpdate(void) {
     R5 = attack_move_step_update(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
@@ -95935,13 +95906,10 @@ static inline void call_object_clearCollisionRegion_ai_attackPhaseOut(u32 battle
     clear_collision_region_object_clearCollisionRegion(G(BattleObject, battle_object));
 }
 
-typedef struct { u32 r3; } call_aiAttack_setSlideVelocityToTarget_810990E_result;
-/* register form: generated wrapper: aiAttack_setSlideVelocityToTarget_810990E has no typed C interface yet */
-static inline call_aiAttack_setSlideVelocityToTarget_810990E_result call_aiAttack_setSlideVelocityToTarget_810990E(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(aiAttack_setSlideVelocityToTarget_810990E);
-    return (call_aiAttack_setSlideVelocityToTarget_810990E_result){ R3 };
+void set_slide_velocity_to_target(BattleObject *object, AIAttackVars *attack);
+/* generated wrapper: aiAttack_setSlideVelocityToTarget_810990E calls its typed function set_slide_velocity_to_target directly (C values, no guest registers) */
+static inline void call_aiAttack_setSlideVelocityToTarget_810990E(u32 object, u32 attack) {
+    set_slide_velocity_to_target(G(BattleObject, object), G(AIAttackVars, attack));
 }
 
 /* ai_attackPhaseOut: 08102366-081023A0 THUMB, bn6f asm31.s:171408
@@ -98522,14 +98490,10 @@ static inline call_object_checkPanelParameters_result_object_collectFilteredPane
     return (call_object_checkPanelParameters_result_object_collectFilteredPanels){ R0, R2, R3, R4, R5 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_ShuffleByteList_PrimaryRNG_result_object_collectFilteredPanels;
-/* register form: generated wrapper: ShuffleByteList_PrimaryRNG has no typed C interface yet */
-static inline call_ShuffleByteList_PrimaryRNG_result_object_collectFilteredPanels call_ShuffleByteList_PrimaryRNG_object_collectFilteredPanels(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ShuffleByteList_PrimaryRNG);
-    return (call_ShuffleByteList_PrimaryRNG_result_object_collectFilteredPanels){ R4, R5, R6, R7 };
+ShuffleState shuffle_byte_list_ShuffleByteList_PrimaryRNG(u8 *list, u32 modulus, u32 count);
+/* generated wrapper: ShuffleByteList_PrimaryRNG calls its typed function shuffle_byte_list_ShuffleByteList_PrimaryRNG directly (C values, no guest registers) */
+static inline void call_ShuffleByteList_PrimaryRNG_object_collectFilteredPanels(u32 list, u32 modulus, u32 count) {
+    shuffle_byte_list_ShuffleByteList_PrimaryRNG(G(u8, list), modulus, count);
 }
 
 u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
@@ -98547,9 +98511,13 @@ typedef struct {
 /* register form: The panel lists are guest stack buffers passed to game
  * functions and to the recursive collection pass. Preserve the guest stack
  * pointer and object register across both passes. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static FilteredPanelResult collect_filtered_panels_object_collectFilteredPanels(BattleObject *target, u8 *filter,
                                                    u8 *destination, u32 request,
                                                    BattleObject *object) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)object;
     u32 savedSP = SP;
     u32 savedR5 = R5;
     u32 limit = request & 0x7F;
@@ -98666,7 +98634,9 @@ static FilteredPanelResult collect_filtered_panels_object_collectFilteredPanels(
 
     R5 = savedR5;
     SP = savedSP;
-    return (FilteredPanelResult){count, resultDestination, lastValue};
+    FilteredPanelResult closed_result = (FilteredPanelResult){count, resultDestination, lastValue};
+    R5 = kept_r5;
+    return closed_result;
 }
 
 Next object_collectFilteredPanels(void) {
@@ -99684,11 +99654,10 @@ static inline call_PlaySoundEffect_result_ai_attackWindup call_PlaySoundEffect_a
     return (call_PlaySoundEffect_result_ai_attackWindup){ R3, R4, G(BattleObject, R5), R6, G(AIAttackVars, R7), R10 };
 }
 
-/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
-static inline void call_object_setCounterTime_ai_attackWindup(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCounterTime);
+CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
+/* generated wrapper: object_setCounterTime calls its typed function set_counter_time directly (C values, no guest registers) */
+static inline void call_object_setCounterTime_ai_attackWindup(u32 value, u32 obj) {
+    set_counter_time(value, G(BattleObject, obj), 0);
 }
 
 typedef struct { BattleObject *r5; AIAttackVars *r7; } call_ai_spawnSweepHitbox_result;
@@ -101870,7 +101839,12 @@ static u32 collect_panels_sub_8103A20(u8 *panels, u32 count, BattleObject *self,
 
 /* Shuffle each group separately so panels in the target's row come first.
  * Return the last attack limit read, or zero if no panels were usable. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static u32 attack_random_panels(u32 attack_arg, BattleObject *self, AIAttackVars *attack_vars) {
+    u32 kept_r5 = R5, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)self;
+    R7 = (u32)(uintptr_t)attack_vars;
     /* register form: the panel list is a stack buffer whose guest address is passed to
      * ShuffleByteList_PrimaryRNG. */
     SP -= FRAME_SIZE_sub_8103A20;
@@ -101920,7 +101894,10 @@ static u32 attack_random_panels(u32 attack_arg, BattleObject *self, AIAttackVars
     }
 
     SP += FRAME_SIZE_sub_8103A20;
-    return attack_limit;
+    u32 closed_result = attack_limit;
+    R5 = kept_r5;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* sub_8103A20(r3, r5 = battle object, r7 = AI attack vars) -> r1 */
@@ -111937,13 +111914,10 @@ static inline u32 call_sub_8105648(u32 object) {
     return lookup_object_value_sub_8105648(object);
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack4_result_sub_8105770;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_sub_8105770 call_object_setAttack4_sub_8105770(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_sub_8105770){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void start_attack4(u32 action, u32 object);
+/* generated wrapper: object_setAttack4 calls its typed function start_attack4 directly (C values, no guest registers) */
+static inline void call_object_setAttack4_sub_8105770(u32 action, u32 object) {
+    start_attack4(action, object);
 }
 
 /* Start this attack: install its panel-choose callback, set the attack's duration,
@@ -112151,13 +112125,10 @@ static inline call_battle_findPlayer_result_aiAttack_initVarsAndTargetPlayer_810
     return (call_battle_findPlayer_result_aiAttack_initVarsAndTargetPlayer_81057F4){ G(BattleObject, R0), R4, R5, R6 };
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_aiAttack_initVarsAndTargetPlayer_81057F4;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_aiAttack_initVarsAndTargetPlayer_81057F4 call_object_setAttack0_aiAttack_initVarsAndTargetPlayer_81057F4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_aiAttack_initVarsAndTargetPlayer_81057F4){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_aiAttack_initVarsAndTargetPlayer_81057F4(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Start an AI attack: record the AI's difficulty tier, mark the attack as
@@ -112227,13 +112198,10 @@ static inline BattleObject *call_battle_findPlayer_aiAttack_startTimingAttack_81
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_aiAttack_startTimingAttack_8105828;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_aiAttack_startTimingAttack_8105828 call_object_setAttack0_aiAttack_startTimingAttack_8105828(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_aiAttack_startTimingAttack_8105828){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_aiAttack_startTimingAttack_8105828(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Start the timing attack for an AI object: store its difficulty tier, the
@@ -115133,12 +115101,10 @@ static inline call_sprite_setFlip_result_ai_attackSlideUpdate call_sprite_setFli
     return (call_sprite_setFlip_result_ai_attackSlideUpdate){ R2, R3 };
 }
 
-/* register form: generated wrapper: aiAttack_slideSetVelocityAndTimer_8106774 has no typed C interface yet */
-static inline void call_aiAttack_slideSetVelocityAndTimer_8106774(u32 r0, u32 r5, u32 r7) {
-    R0 = r0;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(aiAttack_slideSetVelocityAndTimer_8106774);
+void set_attack_velocity_and_step_timer(u32 reverse, BattleObject *object, AIAttackVars *ai_vars);
+/* generated wrapper: aiAttack_slideSetVelocityAndTimer_8106774 calls its typed function set_attack_velocity_and_step_timer directly (C values, no guest registers) */
+static inline void call_aiAttack_slideSetVelocityAndTimer_8106774(u32 reverse, u32 object, u32 ai_vars) {
+    set_attack_velocity_and_step_timer(reverse, G(BattleObject, object), G(AIAttackVars, ai_vars));
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6, r7; } call_aiAttack_spawnSlideCollisionRegion_81067D0_result;
@@ -115775,7 +115741,8 @@ typedef struct {
     u32 r7;
 } PanelPickResult_sub_81064F4;
 
-static PanelPickResult_sub_81064F4 pick_attack_panel(BattleObject *battle_object, AIAttackVars *ai_vars) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static PanelPickResult_sub_81064F4 pick_attack_panel_inner(BattleObject *battle_object, AIAttackVars *ai_vars) {
     u32 target_x = LD8((u32)(uintptr_t)ai_vars + oAIAttackVars_TargetPanelX);
     u32 target_y = LD8((u32)(uintptr_t)ai_vars + oAIAttackVars_TargetPanelY);
     Rec_pick_attack_panel_target_obj *target_obj = G(Rec_pick_attack_panel_target_obj, LD32((u32)(uintptr_t)ai_vars + oAIAttackVars_TargetObjectPtr));
@@ -115826,6 +115793,16 @@ static PanelPickResult_sub_81064F4 pick_attack_panel(BattleObject *battle_object
 
     u32 abs_quotient = quotient < 0 ? 0u - (u32)quotient : (u32)quotient;
     return (PanelPickResult_sub_81064F4){ entry & 7, entry >> 4, abs_quotient, (u32)(uintptr_t)ai_vars };
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static PanelPickResult_sub_81064F4 pick_attack_panel(BattleObject *battle_object, AIAttackVars *ai_vars) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battle_object;
+    PanelPickResult_sub_81064F4 closed_result = pick_attack_panel_inner(battle_object, ai_vars);
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* aiAttack_pickRandomTargetPanel_81064F4(r5 = battle object, r7 = AI attack vars) -> r0 r1 r3 r7 */
@@ -115898,14 +115875,10 @@ static inline call_object_getPanelsInColumnFiltered_result_sub_81065A8 call_obje
     return (call_object_getPanelsInColumnFiltered_result_sub_81065A8){ R0, R3, R4, R5, R6 };
 }
 
-typedef struct { u32 r5, r6, r7; } call_ShuffleByteList_PrimaryRNG_result_sub_81065A8;
-/* register form: generated wrapper: ShuffleByteList_PrimaryRNG has no typed C interface yet */
-static inline call_ShuffleByteList_PrimaryRNG_result_sub_81065A8 call_ShuffleByteList_PrimaryRNG_sub_81065A8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ShuffleByteList_PrimaryRNG);
-    return (call_ShuffleByteList_PrimaryRNG_result_sub_81065A8){ R5, R6, R7 };
+ShuffleState shuffle_byte_list_ShuffleByteList_PrimaryRNG(u8 *list, u32 modulus, u32 count);
+/* generated wrapper: ShuffleByteList_PrimaryRNG calls its typed function shuffle_byte_list_ShuffleByteList_PrimaryRNG directly (C values, no guest registers) */
+static inline void call_ShuffleByteList_PrimaryRNG_sub_81065A8(u32 list, u32 modulus, u32 count) {
+    shuffle_byte_list_ShuffleByteList_PrimaryRNG(G(u8, list), modulus, count);
 }
 
 enum {
@@ -115992,19 +115965,27 @@ static PanelPick_sub_81065A8 pick_from_columns(BattleObject *object, AIAttackVar
 }
 
 /* register form: the panel list is a stack buffer whose guest address is passed to callees */
-static PanelPick_sub_81065A8 pick_target_panel_sub_81065A8(BattleObject *object, AIAttackVars *vars) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static PanelPick_sub_81065A8 pick_target_panel_sub_81065A8(BattleObject *object, AIAttackVars *vars, u32 entry_r7) {
+    u32 kept_r5 = R5, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)object;
+    R7 = entry_r7;
     PanelPick_sub_81065A8 pick;
 
     SP -= PANEL_FRAME_SIZE_sub_81065A8;
     pick = pick_from_columns(object, vars, G(u8, SP));
     SP += PANEL_FRAME_SIZE_sub_81065A8;
-    return pick;
+    PanelPick_sub_81065A8 closed_result = pick;
+    R5 = kept_r5;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* aiAttack_pickPanelInPreferredColumns_81065A8(r5 = battle object, r7 = AI attack vars) -> r0 = panel x (0 = none), r1 = panel y */
 Next aiAttack_pickPanelInPreferredColumns_81065A8(void) {
     u32 vars = R7;
-    PanelPick_sub_81065A8 pick = pick_target_panel_sub_81065A8(G(BattleObject, R5), G(AIAttackVars, vars));
+    PanelPick_sub_81065A8 pick = pick_target_panel_sub_81065A8(G(BattleObject, R5), G(AIAttackVars, vars), R7);
     R0 = pick.x;
     R1 = pick.y;
     R3 = pick.r3;
@@ -116284,7 +116265,7 @@ static u32 bios_div_sub_8106774(s32 numerator, s32 denominator) {
  * and the step timer from the distance to the target panel column.
  * reverse: nonzero flips the facing direction (r0 on entry).
  * object: battle object (r5). ai_vars: AI attack vars (r7). */
-static void set_attack_velocity_and_step_timer(u32 reverse, BattleObject *object, AIAttackVars *ai_vars) {
+void set_attack_velocity_and_step_timer(u32 reverse, BattleObject *object, AIAttackVars *ai_vars) {
     s32 facing = call_object_getFrontDirection_sub_8106774((uintptr_t)object).r0;
     if (reverse != 0)
         facing = -facing;
@@ -123684,13 +123665,10 @@ static inline BattleObject *call_battle_findPlayer_ai_attackRandomFreePanel(u32 
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r2; } call_object_setAttack4_result_ai_attackRandomFreePanel;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_ai_attackRandomFreePanel call_object_setAttack4_ai_attackRandomFreePanel(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_ai_attackRandomFreePanel){ R2 };
+void start_attack4(u32 action, u32 object);
+/* generated wrapper: object_setAttack4 calls its typed function start_attack4 directly (C values, no guest registers) */
+static inline void call_object_setAttack4_ai_attackRandomFreePanel(u32 action, u32 object) {
+    start_attack4(action, object);
 }
 
 /* Target the opposing player and choose a random free panel nearby. */
@@ -123751,13 +123729,10 @@ static inline BattleObject *call_battle_findPlayer_battle_aiInitAttack0(u32 alli
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r2; } call_object_setAttack0_result_battle_aiInitAttack0;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_battle_aiInitAttack0 call_object_setAttack0_battle_aiInitAttack0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_battle_aiInitAttack0){ R2 };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_battle_aiInitAttack0(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Initialize attack 0 and target the player on the opposing side. */
@@ -123817,13 +123792,10 @@ static inline u32 call_ai_getAttackBoostValue(u32 battleObject) {
     return get_attack_boost_value(battleObject);
 }
 
-typedef struct { u32 r2; } call_object_setAttack0_result_sub_8108046;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_sub_8108046 call_object_setAttack0_sub_8108046(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_sub_8108046){ R2 };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_sub_8108046(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Initialize attack 0xB using the AI's difficulty tier and attack parameters. */
@@ -123889,13 +123861,10 @@ static inline BattleObject *call_battle_findPlayer_ai_initAttackState(u32 allian
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r2; } call_object_setAttack0_result_ai_initAttackState;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_ai_initAttackState call_object_setAttack0_ai_initAttackState(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_ai_initAttackState){ R2 };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_ai_initAttackState(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 void init_attack_state_ai_initAttackState(BattleObject *attacker, AIAttackVars *attackVars) {
@@ -123974,13 +123943,10 @@ static inline BattleObject *call_battle_findPlayer_ai_initTargetedPanelAttack_81
     return find_player_actor(alliance).actor;
 }
 
-typedef struct { u32 r2; } call_object_setAttack0_result_ai_initTargetedPanelAttack_81080A6;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_ai_initTargetedPanelAttack_81080A6 call_object_setAttack0_ai_initTargetedPanelAttack_81080A6(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_ai_initTargetedPanelAttack_81080A6){ R2 };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_ai_initTargetedPanelAttack_81080A6(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 void init_targeted_panel_attack(BattleObject *attacker, AIAttackVars *attackVars) {
@@ -126886,7 +126852,12 @@ static u32 attack_panel_remainder(u32 value, u32 count) { /* register form: a BI
 
 /* register form: Both panel searches write their candidate list to a
  * guest stack buffer, and use r7 for its address instead of the AI vars. */
-static u32 pick_attack_panel_targets(BattleObject *attacker, u32 attackVars) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 pick_attack_panel_targets(BattleObject *attacker, u32 attackVars, u32 entry_r7) {
+    u32 kept_r5 = R5, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)attacker;
+    R7 = entry_r7;
     SP -= 0x20;
     u8 *candidates = G(u8, SP + 8);
     u32 reservedX = 0;
@@ -126937,12 +126908,15 @@ static u32 pick_attack_panel_targets(BattleObject *attacker, u32 attackVars) {
     }
 
     SP += 0x20;
-    return result;
+    u32 closed_result = result;
+    R5 = kept_r5;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 Next ai_pickAttackPanelTargets(void) {
     AIAttackVars *attackVars = G(AIAttackVars, R7);
-    R1 = pick_attack_panel_targets(G(BattleObject, R5), (u32)(uintptr_t)attackVars);
+    R1 = pick_attack_panel_targets(G(BattleObject, R5), (u32)(uintptr_t)attackVars, R7);
     R7 = (u32)(uintptr_t)attackVars;
     RETURN_TO_CALLER();
 }
@@ -128037,7 +128011,11 @@ typedef struct {
 /* Lists the panels of the row that pass the filter, then picks one of them at random.
  * Returns the picked field in r0 (low 3 bits of the stored byte) and the high nibble in r1.
  * If no panel passes, the row results are returned unchanged. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static RowPickRegs pick_random_row_object_field(u32 r0_in, u32 r5_in, AIAttackVars *saved_r7) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = r5_in;
     call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRowObjectFields_810971A alliance;
     call_object_getPanelsInRowFiltered_result_battle_pickRandomRowObjectFields_810971A row;
     call_GetPositiveSignedRNG_result_battle_pickRandomRowObjectFields_810971A rng;
@@ -128087,7 +128065,9 @@ static RowPickRegs pick_random_row_object_field(u32 r0_in, u32 r5_in, AIAttackVa
 
     /* register form: release the reserved stack. */
     SP += 16;
-    return out;
+    RowPickRegs closed_result = out;
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* battle_pickRandomRowObjectFields_810971A(r0 = row input, r5 = alliance input) */
@@ -128224,17 +128204,23 @@ static void exit_attack_state(bool use_801171C_variant) {
 }
 
 /* Count down the AI attack's step timer; once it runs out, leave the attack state. */
-static void exit_attack_state_after_delay(AIAttackVars *attack_vars, bool use_801171C_variant) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void exit_attack_state_after_delay(AIAttackVars *attack_vars, bool use_801171C_variant, u32 entry_r5) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
+    R7 = (u32)(uintptr_t)attack_vars;
     s32 time_left = attack_vars->StepTimer - 1;
 
     attack_vars->StepTimer = time_left;
     if (time_left < 0)
         exit_attack_state(use_801171C_variant);
+    R5 = kept_r5;
 }
 
 /* genericAI_exitAttackStateAffterDelay_81097B4(r5 = object, r7 = attack vars) */
 Next genericAI_exitAttackStateAffterDelay_81097B4(void) {
-    exit_attack_state_after_delay(G(AIAttackVars, R7), true);
+    exit_attack_state_after_delay(G(AIAttackVars, R7), true, R5);
     RETURN_TO_CALLER();
 }
 
@@ -128508,22 +128494,16 @@ static inline void call_object_setFlag1_sub_8109820(u32 flagBits, BattleObject *
     object_set_flag1(flagBits, object);
 }
 
-typedef struct { u32 r3; } call_sub_81098C4_result;
-/* register form: generated wrapper: aiAttack_slideToTargetPanel_81098C4 has no typed C interface yet */
-static inline call_sub_81098C4_result call_sub_81098C4(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(aiAttack_slideToTargetPanel_81098C4);
-    return (call_sub_81098C4_result){ R3 };
+void step_toward_target_aiAttack_slideToTargetPanel_81098C4(BattleObject *battleObject, AIAttackVars *attackVars);
+/* generated wrapper: aiAttack_slideToTargetPanel_81098C4 calls its typed function step_toward_target_aiAttack_slideToTargetPanel_81098C4 directly (C values, no guest registers) */
+static inline void call_sub_81098C4(u32 battleObject, u32 attackVars) {
+    step_toward_target_aiAttack_slideToTargetPanel_81098C4(G(BattleObject, battleObject), G(AIAttackVars, attackVars));
 }
 
-typedef struct { u32 r3; } call_sub_810990E_result;
-/* register form: generated wrapper: aiAttack_setSlideVelocityToTarget_810990E has no typed C interface yet */
-static inline call_sub_810990E_result call_sub_810990E(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(aiAttack_setSlideVelocityToTarget_810990E);
-    return (call_sub_810990E_result){ R3 };
+void set_slide_velocity_to_target(BattleObject *object, AIAttackVars *attack);
+/* generated wrapper: aiAttack_setSlideVelocityToTarget_810990E calls its typed function set_slide_velocity_to_target directly (C values, no guest registers) */
+static inline void call_sub_810990E(u32 object, u32 attack) {
+    set_slide_velocity_to_target(G(BattleObject, object), G(AIAttackVars, attack));
 }
 
 typedef struct { u32 r1, r3, r5; } call_battleObject_advanceAIStepMove_810986E_result;
@@ -128736,7 +128716,7 @@ static u32 bios_div(s32 numerator, s32 denominator) { /* register form: a BIOS c
 /* One step of the attack's approach: aim the battle object toward the target panel
  * at the given speed, then set the step timer and charge cycles from the travel time.
  * Vertical movement is preferred; horizontal is used when already on the target row. */
-static void step_toward_target(BattleObject *battleObject, AIAttackVars *attackVars) {
+void step_toward_target_aiAttack_slideToTargetPanel_81098C4(BattleObject *battleObject, AIAttackVars *attackVars) {
     u32 speed = attackVars->ScratchVarWord;
     u32 rowDelta = attackVars->TargetPanelY
                  - battleObject->PanelY;
@@ -128775,7 +128755,7 @@ static void step_toward_target(BattleObject *battleObject, AIAttackVars *attackV
 
 /* aiAttack_slideToTargetPanel_81098C4(r5 = battle object, r7 = AI attack vars) */
 Next aiAttack_slideToTargetPanel_81098C4(void) {
-    step_toward_target(G(BattleObject, R5), G(AIAttackVars, R7));
+    step_toward_target_aiAttack_slideToTargetPanel_81098C4(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -128788,7 +128768,7 @@ static u32 slide_divide_aiAttack_setSlideVelocityToTarget_810990E(u32 distance, 
     return R0;
 }
 
-static void set_slide_velocity_to_target(BattleObject *object, AIAttackVars *attack) {
+void set_slide_velocity_to_target(BattleObject *object, AIAttackVars *attack) {
     object->XVelocity = 0;
     object->YVelocity = 0;
 
@@ -128845,7 +128825,12 @@ static u32 call_attack_state_handler(u32 handler, u32 state) {
     return R0;
 }
 
-static u32 genericAI_movementRelated(AIAttackVars *ai_vars_addr) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 genericAI_movementRelated(AIAttackVars *ai_vars_addr, u32 entry_r5, u32 entry_r6) {
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = (u32)(uintptr_t)ai_vars_addr;
     u32 state   = ai_vars_addr->HitElement;
     u32 handler = off_8109964[state / sizeof(*off_8109964)];
     return call_attack_state_handler(handler, state);
@@ -128855,7 +128840,7 @@ static u32 genericAI_movementRelated(AIAttackVars *ai_vars_addr) {
  * lr = caller's return address; r5, r6, r10 are ambient context. */
 Next genericAI_movementRelated_8109952(void) {
     u32 saved_lr = LR;                /* preserve caller's return address (push {lr}) */
-    R0 = genericAI_movementRelated(G(AIAttackVars, R7));
+    R0 = genericAI_movementRelated(G(AIAttackVars, R7), R5, R6);
     LR = saved_lr;                    /* restore it (pop {pc}) */
     RETURN_TO_CALLER();
 }
@@ -128874,7 +128859,12 @@ static void run_sweep_step_handler(u32 stepOffset) { /* register form: calls thr
 /* Sweep attack, "run" phase: dispatch on the current attack step, which is a byte
  * offset into the table (move to the target panel, finish the move, attack until
  * expired, then leave the attack state after a delay). */
-static void sweep_attack_run_step(AIAttackVars *attackVars) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void sweep_attack_run_step(AIAttackVars *attackVars, u32 entry_r5, u32 entry_r6) {
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = (u32)(uintptr_t)attackVars;
     u32 stepOffset = attackVars->HitElement;
 
     run_sweep_step_handler(stepOffset);
@@ -128882,7 +128872,7 @@ static void sweep_attack_run_step(AIAttackVars *attackVars) {
 
 /* ai_sweepAttackRunStep(r7 = AI attack vars) */
 Next ai_sweepAttackRunStep(void) {
-    sweep_attack_run_step(G(AIAttackVars, R7));
+    sweep_attack_run_step(G(AIAttackVars, R7), R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -130268,8 +130258,7 @@ static inline call_battle_object_onAction8EndClearExtraVars_8109FA2_result_battl
 
 /* Run the AI init for the object, then clear its action-8 extra vars.
  * The second call takes the object as the first call left it. Returns the second call's result. */
-static call_battle_object_onAction8EndClearExtraVars_8109FA2_result_battleObject_runAIDispatcher_8109F7E
-run_ai_dispatcher(u32 init_arg_a, u32 object, u32 init_arg_b, u32 init_arg_c) {
+static call_battle_object_onAction8EndClearExtraVars_8109FA2_result_battleObject_runAIDispatcher_8109F7E run_ai_dispatcher(u32 init_arg_a, u32 object, u32 init_arg_b, u32 init_arg_c) {
     call_battleObject_initAndRunAI_8016B02_result_battleObject_runAIDispatcher_8109F7E init =
         call_battleObject_initAndRunAI_8016B02_battleObject_runAIDispatcher_8109F7E(init_arg_a, object, init_arg_b, init_arg_c);
     return call_battle_object_onAction8EndClearExtraVars_8109FA2_battleObject_runAIDispatcher_8109F7E(init.object);
@@ -130644,13 +130633,10 @@ Next sub_810A0BA(void) {
 
 /* ── battle_aiMettaurBeginPanelChoose_810A0D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_battle_aiMettaurBeginPanelChoose_810A0D4;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_battle_aiMettaurBeginPanelChoose_810A0D4 call_object_setAttack0_battle_aiMettaurBeginPanelChoose_810A0D4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_battle_aiMettaurBeginPanelChoose_810A0D4){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_battle_aiMettaurBeginPanelChoose_810A0D4(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Mettaur AI, panel-choose step: install the panel-choose callback, look up this
@@ -131661,8 +131647,7 @@ static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result cal
  * up to 12 actors.  Returns the number of matches (r0), their parameter sum
  * (r1), and the matching actors' data in r5-r7 as produced by the callee; the
  * search runs with the caller's r5 (search context) and r10. */
-static call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result
-find_actors_with_nonzero_param_0x68(BattleObject *search_context)
+static call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result find_actors_with_nonzero_param_0x68(BattleObject *search_context)
 {
     return call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum(0x68, 7, 0xC, search_context);
 }
@@ -136743,7 +136728,11 @@ static PanelSearch search_for_panels(Rec_search_for_panels_owner *owner, u32 bat
 
 /* Reserves the object's panel, searches for a target, picks one entry at random, then releases
  * the reservation. callerR7 is the caller's r7, which the panel calls overwrite. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static PanelChoice_sub_810B65E choose_reserved_panel(Rec_search_for_panels_owner *owner, BattleObject *battleObj, u32 callerR7) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battleObj;
     PanelChoice_sub_810B65E choice;
     PanelSearch search;
     u8 *buffer;
@@ -136776,7 +136765,9 @@ static PanelChoice_sub_810B65E choose_reserved_panel(Rec_search_for_panels_owner
                                    LD8((u32)(uintptr_t)battleObj + oBattleObject_PanelY), (u32)(uintptr_t)battleObj);
     SP += 0x18;
     R7 = callerR7;
-    return choice;
+    PanelChoice_sub_810B65E closed_result = choice;
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* aiSwordy_pickRandomFreePanel_810B65E(r0 = owner, r5 = battle object) -> r0, r1 */
@@ -137989,13 +137980,10 @@ static inline void call_object_setFlag1_ai_startAttack(u32 r0, u32 r5) {
     GUEST_CALL(object_setFlag1);
 }
 
-typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_ai_startAttack;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_ai_startAttack call_object_setAttack0_ai_startAttack(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_ai_startAttack){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_ai_startAttack(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* ai_startAttack: if the object can move, set up its attack. Each attack

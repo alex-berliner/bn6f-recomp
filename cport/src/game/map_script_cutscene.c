@@ -4514,12 +4514,10 @@ static inline u32 call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_call_sub_8
     return read_script_word_ReadCutsceneCameraScriptWord(offset, base);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result_CutsceneCameraCmd_call_sub_8001B1C;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result_CutsceneCameraCmd_call_sub_8001B1C call_LoadGFXAnim_CutsceneCameraCmd_call_sub_8001B1C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result_CutsceneCameraCmd_call_sub_8001B1C){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void load_gfx_anim(Rec_load_gfx_anim_script *script);
+/* generated wrapper: LoadGFXAnim calls its typed function load_gfx_anim directly (C values, no guest registers) */
+static inline void call_LoadGFXAnim_CutsceneCameraCmd_call_sub_8001B1C(u32 script) {
+    load_gfx_anim(G(Rec_load_gfx_anim_script, script));
 }
 
 /* Reads the camera script word at the cursor, loads the GFX animation it names,
@@ -10812,7 +10810,14 @@ static bool execute_cutscene_command(u32 handler) {
 
 /* register form: The indirect handlers share R4-R8 and R12 across commands
  * and scripts. Preserve the caller's registers around the entire interpreter. */
-static void run_cutscene(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void run_cutscene(u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r9, u32 entry_r11) {
+    /* the guest calls below take these registers from here */
+    R1 = entry_r1;
+    R2 = entry_r2;
+    R3 = entry_r3;
+    R9 = entry_r9;
+    R11 = entry_r11;
     u32 saved4 = R4;
     u32 saved5 = R5;
     u32 saved6 = R6;
@@ -10884,7 +10889,7 @@ static void run_cutscene(void) {
 }
 
 Next RunCutscene(void) {
-    run_cutscene();
+    run_cutscene(R1, R2, R3, R9, R11);
     RETURN_TO_CALLER();
 }
 

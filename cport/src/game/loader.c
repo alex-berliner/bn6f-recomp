@@ -5433,14 +5433,10 @@ Next SkyACDCArea_LoadBGAnim(void) {
 
 /* ── sub_807A9FE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_sub_807A9FE;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_sub_807A9FE call_SetBGScrollCallbacks_sub_807A9FE(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_sub_807A9FE){ R2, R3, R4 };
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+/* generated wrapper: SetBGScrollCallbacks calls its typed function set_bg_scroll_callbacks directly (C values, no guest registers) */
+static inline void call_SetBGScrollCallbacks_sub_807A9FE(u32 callback0, u32 callback1, u32 hblank_callback) {
+    set_bg_scroll_callbacks(callback0, callback1, hblank_callback, 0, 0);
 }
 
 u16 get_render_info_lcd_control(u32 unused_toolkit);

@@ -670,7 +670,11 @@ static u32 link_spawned_battle_object(u32 battleObject) {
  * exists without changing the signature or the memory written. The link must also
  * run while the stack pointer still points at the record, so it stays in this
  * function. Left as it is. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static BattleObject *spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
+    u32 kept_r4 = R4;
+    /* the guest calls below take these registers from here */
+    R4 = params;
     u32 entry_sp = SP;
     Rec_spawn_battle_object_ctx_stack *args = G(Rec_spawn_battle_object_ctx_stack, entry_sp - SPAWN_FRAME_SIZE_spawnBattleObjectTypeFour);
 
@@ -685,7 +689,9 @@ static BattleObject *spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 
     battleObject = G(BattleObject, link_spawned_battle_object((u32)(uintptr_t)battleObject));
 
     SP = entry_sp;
-    return battleObject;
+    BattleObject *closed_result = battleObject;
+    R4 = kept_r4;
+    return closed_result;
 }
 
 /* spawnBattleObjectTypeFour(r0 = index, r1 = x, r2 = y, r3 = z, r4 = params) -> r5 = object */
@@ -1231,7 +1237,7 @@ static void free_all_objects_of_type(u32 type_slot) {
 /* Frees all objects of every type whose bit is set in type_mask (bit n = type n).
  * Returns the byte offset of the table cursors after the last bit consumed
  * (4 per loop iteration), which is what the original leaves in r1-r3. */
-static u32 free_object_types(u32 type_mask) {
+u32 free_object_types(u32 type_mask) {
     u32 type_slot = 0;
 
     while (type_mask != 0) {
@@ -2097,7 +2103,18 @@ static Struct2001010 *call_custom_end_handler(u32 handler, u32 state_base, u32 t
 
 /* Runs the minigame's custom end handler from its table entry (if it has one), then
  * clears the minigame state block. The block pointer is whatever r5 the handler left. */
-static void end_minigame_effect(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void end_minigame_effect(u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R2 = entry_r2;
+    R3 = entry_r3;
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R8 = entry_r8;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     u32 slot = eStruct2001010.Unk_01;
     const Rec_off_80039F8 *table_entry = &off_80039F8[slot];
     u32 end_handler = table_entry->unk_04;
@@ -2107,12 +2124,14 @@ static void end_minigame_effect(void) {
         clear_base = call_custom_end_handler(end_handler, A_eStruct2001010, (uintptr_t)table_entry);
 
     call_ZeroFillByWord_endMinigameEffectMaybe_8003a90((uintptr_t)clear_base, 0x48);
+    R4 = kept_r4;
+    R6 = kept_r6;
 }
 
 /* endMinigameEffectMaybe_8003a90: 08003A90-08003AB2 THUMB, bn6f asm00_1.s:1695
  * The original's push/pop of r4-r7 is not reproduced; the helper restores those registers. */
 Next endMinigameEffectMaybe_8003a90(void) {
-    end_minigame_effect();
+    end_minigame_effect(R2, R3, R4, R6, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -2479,7 +2498,14 @@ Next FreeOWPlayerObject(void) {
  * R8/R12 before the loop (matching the prologue's movs) and flow through to callees.
  * All callee-saved registers and the caller's R8/R9/R12 are restored before returning,
  * replicating the original's push {r4-r6} … pop sequence. */
-static void try_update_ow_players(u32 entryR8, u32 entryR12) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void try_update_ow_players(u32 entryR8, u32 entryR12, u32 entry_r9, u32 entry_r11) {
+    u32 kept_r8 = R8, kept_r9 = R9;
+    /* the guest calls below take these registers from here */
+    R8 = entryR8;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entryR12;
     /* Save the registers that the loop and callees will modify */
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     u32 savedR8 = R8, savedR9 = R9, savedR12 = R12;
@@ -2523,13 +2549,15 @@ static void try_update_ow_players(u32 entryR8, u32 entryR12) {
      * pop {r4-r6}; mov r8,r4; mov r9,r5; mov r12,r6; pop {r4-r7,pc}) */
     R4 = savedR4; R5 = savedR5; R6 = savedR6; R7 = savedR7;
     R8 = savedR8; R9 = savedR9; R12 = savedR12;
+    R8 = kept_r8;
+    R9 = kept_r9;
 }
 
 /* TryUpdateEachOWPlayerObject_8003BA2(r8, r9, r10 = toolkit, r11, r12) -> ()
  * Returns with R8/R9/R12 restored to entry, R4-R7 preserved, R0/R1/R3/LR clobbered,
  * R2/R10/R11 passed through from callees. */
 Next TryUpdateEachOWPlayerObject_8003BA2(void) {
-    try_update_ow_players(R8, R12);
+    try_update_ow_players(R8, R12, R9, R11);
     RETURN_TO_CALLER();
 }
 
@@ -3280,7 +3308,10 @@ static void run_npc_handler(u32 handler, u32 table_offset, u32 npc, u32 game_sta
 /* Run the update handler of every active overworld NPC. Nothing is updated while
  * NPC objects are disabled by their event flag. While battle-paused, only NPCs
  * marked to update during a pause are run. */
-static void update_overworld_npcs(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void update_overworld_npcs(u32 entry_r2) {
+    /* the guest calls below take these registers from here */
+    R2 = entry_r2;
     if (!call_TestEventFlagFromImmediate_TryUpdateEachOverworldNPCObject_800461E(EVENT_NPC_OBJECTS_DISABLED >> 8,
                                          EVENT_NPC_OBJECTS_DISABLED & 0xFF).z)
         return;
@@ -3303,7 +3334,7 @@ static void update_overworld_npcs(void) {
 }
 
 Next TryUpdateEachOverworldNPCObject_800461E(void) {
-    update_overworld_npcs();
+    update_overworld_npcs(R2);
     RETURN_TO_CALLER();
 }
 
@@ -3353,7 +3384,7 @@ static void project_npc(u32 npc) {
 /* Draw the overworld NPCs. A visible NPC is projected, has its graphics made
  * resident and has its frame's pieces queued. An invisible one has its piece
  * mask cleared, but is still projected if its slot is active. */
-static void draw_npc_sprites(void) {
+void draw_npc_sprites(void) {
     u32 npc = A_eOverworldNPCObjects;
 
     for (s32 slot = 0; slot < NPC_DRAW_SLOTS; slot++, npc += oOverworldNPCObject_Size) {
@@ -3458,12 +3489,6 @@ Next npc_clearOverworldNpcStateWord_8004702(void)
 }
 
 /* ── SpawnOverworldMapObject ── */
-typedef struct {
-    u32 resultIndex;  /* 0 on success, else the index argument unchanged */
-    Rec_eOverworldMapObjects *object;       /* spawned map object, or 0 if every slot is taken */
-    u32 flagAddendA;
-    u32 flagAddendB;
-} MapObjectSpawn;
 
 static const u32 FIRST_MAP_OBJECT_SLOT_MASK = 0x80000000u;
 static const u32 MAP_SPAWN_OVERFLOW_ADDEND = 0x7FFFFFFFu;
@@ -3818,7 +3843,10 @@ static ObjectHeader *run_map_object_update(u32 handler, u32 type_offset, u32 obj
 
 /* Update every active overworld map object, unless non-NPC animation is locked.
  * While the game is paused, only objects flagged to keep updating are run. */
-static void update_overworld_map_objects(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void update_overworld_map_objects(u32 entry_r2) {
+    /* the guest calls below take these registers from here */
+    R2 = entry_r2;
     /* EVENT_NON_NPC_ANIMATION_LOCKED: Z clear when the flag is set */
     if (!call_TestEventFlagFromImmediate(NON_NPC_ANIMATION_LOCKED_FLAG_HI,
                                          NON_NPC_ANIMATION_LOCKED_FLAG_LO).z)
@@ -3849,7 +3877,7 @@ static void update_overworld_map_objects(void) {
 
 /* TryUpdateEachOverworldMapObject_80048D2() */
 Next TryUpdateEachOverworldMapObject_80048D2(void) {
-    update_overworld_map_objects();
+    update_overworld_map_objects(R2);
     RETURN_TO_CALLER();
 }
 
@@ -5521,7 +5549,15 @@ static void call_load_indexed_palette(u32 idx) {
 
 /* ---------- main typed function ---------- */
 
-static void init_new_game_data(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void init_new_game_data(u32 entry_r4, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R7 = entry_r7;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     GameState *gs = eToolkit.GameStatePtr;
 
     /* Zero out / set initial GameState fields */
@@ -5693,11 +5729,13 @@ static void init_new_game_data(void) {
     clear_event_flag(0x17, 0x3F);         /* EVENT_173F */
 
     call_reqbbs_2();
+    R4 = kept_r4;
+    R7 = kept_r7;
 }
 
 /* initNewGameData_8004DF0() -> (r2, r4-r12 preserved/callee-side-effects) */
 Next initNewGameData_8004DF0(void) {
-    init_new_game_data();
+    init_new_game_data(R4, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -5979,7 +6017,17 @@ static void set_screen_fade_EnterMap(u32 param1, u32 param2) {
 
 /* Body of EnterMap. `toolkit` is the r10 toolkit base the caller provides;
  * the game state pointer is read from it. */
-static struct EnterMapExit enter_map(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static struct EnterMapExit enter_map(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R8 = entry_r8;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     struct EnterMapExit out;
 
     /* While a screen fade is running, leave everything alone: the caller sees
@@ -6088,7 +6136,7 @@ static struct EnterMapExit enter_map(void) {
  * r2/r3 and r4–r12 are whatever the last callee left behind, which the guest
  * calls already placed in the registers, so the adapter leaves them alone. */
 Next EnterMap(void) {
-    struct EnterMapExit out = enter_map();
+    struct EnterMapExit out = enter_map(R4, R5, R6, R7, R8, R9, R11, R12);
     R0 = out.r0;
     R1 = out.r1;
     SET_FLAGS_NZ(out.nz_value);
@@ -6228,7 +6276,16 @@ static void call_sub_8005AF4(void) {
 
 /* Per-frame overworld map update: cutscene, object movement, interactions,
  * camera, tile scroll, sprite drawing, events, and battle check. */
-static void map_update_body(GameState *game_state) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void map_update_body(GameState *game_state, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R8 = entry_r8;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     /* Clear any pending cutscene scripting position marker */
     call_clearCutsceneScriptPos();
 
@@ -6297,7 +6354,7 @@ static void map_update_body(GameState *game_state) {
 
 /* gamestate_OnMapUpdate_8005268(r5 = GameState*) */
 Next gamestate_OnMapUpdate_8005268(void) {
-    map_update_body(G(GameState, R5));
+    map_update_body(G(GameState, R5), R4, R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -6384,7 +6441,18 @@ static void call_sub_800531C(void) {
 /* Battle scene init: runs the per-frame dispatch and the various sub-systems, then, once the
  * start countdown has finished and the screen fade is still in progress, hands control to the
  * battle main loop (endBattleAndEnterMap_800531C). */
-static void do_battle_init(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void do_battle_init(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R8 = entry_r8;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     call_dispatch_80339CC();
     call_sub_80039AA();
     call_sub_8003AFA();
@@ -6401,10 +6469,13 @@ static void do_battle_init(void) {
     if (tick_countdown_gate_done() && is_screen_fade_active_battle_init_80052D8()) {
         call_sub_800531C();
     }
+    R4 = kept_r4;
+    R6 = kept_r6;
+    R7 = kept_r7;
 }
 
 Next battle_init_80052D8(void) {
-    do_battle_init();
+    do_battle_init(R4, R5, R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -6601,7 +6672,8 @@ static void map_trigger_enter_on_warp(void) {
  * then, while a screen fade is running, step the warp countdown in
  * oGameState_FrameCountdown — play cue sounds at fixed steps and, once it expires,
  * finish the warp via the chatbox and the map's on-warp-enter event. */
-static void game_state_tick(GameState *self) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void game_state_tick_inner(GameState *self, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     run_overworld_updates();
 
     if (!screen_fade_active())
@@ -6625,9 +6697,22 @@ static void game_state_tick(GameState *self) {
     }
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void game_state_tick(GameState *self, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    game_state_tick_inner(self, entry_r4, entry_r6, entry_r7);
+    R4 = kept_r4;
+    R6 = kept_r6;
+    R7 = kept_r7;
+}
+
 /* overworld_owMap_renderAndTickSubsystems_800536E(r5 = self) -> r8..r12 (left by the callees) */
 Next overworld_owMap_renderAndTickSubsystems_800536E(void) {
-    game_state_tick(G(GameState, R5));
+    game_state_tick(G(GameState, R5), R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -6980,7 +7065,8 @@ static void clear_event_flag_pet_menuUpdateAndHandleExit_8005462(u32 flag) {
 
 /* One frame of the PET menu: run the menu, update and draw the world behind it,
  * then deal with the menu closing or exiting. */
-static void pet_menu_update_and_handle_exit(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void pet_menu_update_and_handle_exit_inner(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     /* On the menu's first frame, start the map name sequence */
     if (ePETMenuData[(A_byte_200DF28 - 0x200DF20)] == 0) {
         ePETMenuData[(A_byte_200DF28 - 0x200DF20)] = 1;
@@ -7041,11 +7127,25 @@ static void pet_menu_update_and_handle_exit(void) {
     clear_event_flag_pet_menuUpdateAndHandleExit_8005462(0x963);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void pet_menu_update_and_handle_exit(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
+    pet_menu_update_and_handle_exit_inner(entry_r4, entry_r5, entry_r6, entry_r9, entry_r11, entry_r12);
+    R5 = kept_r5;
+}
+
 /* pet_menuUpdateAndHandleExit_8005462(r5 = game state); r8-r12 are left as the callees set them.
  * The original pushes/pops r7, so it is restored here after the callees changed it. */
 Next pet_menuUpdateAndHandleExit_8005462(void) {
     u32 saved_r7 = R7;
-    pet_menu_update_and_handle_exit();
+    pet_menu_update_and_handle_exit(R4, R5, R6, R9, R11, R12);
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -7223,11 +7323,10 @@ static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_sub_800555
     init_frame_palette_group_record();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_sub_800555A;
-/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
-static inline call_npc_drawSprites_800467C_result_sub_800555A call_npc_drawSprites_800467C_sub_800555A(void) {
-    GUEST_CALL(npc_drawSprites_800467C);
-    return (call_npc_drawSprites_800467C_result_sub_800555A){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void draw_npc_sprites(void);
+/* generated wrapper: npc_drawSprites_800467C calls its typed function draw_npc_sprites directly (C values, no guest registers) */
+static inline void call_npc_drawSprites_800467C_sub_800555A(void) {
+    draw_npc_sprites();
 }
 
 void finalize_battle_sprite_group_queue(void);
@@ -7356,7 +7455,8 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A call_reloa
 /* One frame of this game state: run the scenario, objects and sprite drawing.
  * While IsScreenFadeActive leaves Z clear, also free the scene and switch the
  * main jumptable to its next state. r8-r12 are left as the callees leave them. */
-void update_frame_and_teardown(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void update_frame_and_teardown_inner(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     call_dispatch_80339CC_sub_800555A();
     call_scenario_runEffectStateJumptable_80039AA_result_sub_800555A scenario =
         call_scenario_runEffectStateJumptable_80039AA_sub_800555A();
@@ -7400,8 +7500,24 @@ void update_frame_and_teardown(void) {
     ST8(eToolkit.MainJumptableIndexPtr, MAIN_STATE_AFTER_TEARDOWN);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void update_frame_and_teardown(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
+    update_frame_and_teardown_inner(entry_r4, entry_r5, entry_r6, entry_r7, entry_r9, entry_r11, entry_r12);
+    R4 = kept_r4;
+    R6 = kept_r6;
+}
+
 Next gameState_runFrameAndTeardownOnFadeEnd_800555A(void) {
-    update_frame_and_teardown();
+    update_frame_and_teardown(R4, R5, R6, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -7456,11 +7572,10 @@ static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_gamestate_
     init_frame_palette_group_record();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_gamestate_runOverworldSceneStep_80055CE;
-/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
-static inline call_npc_drawSprites_800467C_result_gamestate_runOverworldSceneStep_80055CE call_npc_drawSprites_800467C_gamestate_runOverworldSceneStep_80055CE(void) {
-    GUEST_CALL(npc_drawSprites_800467C);
-    return (call_npc_drawSprites_800467C_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void draw_npc_sprites(void);
+/* generated wrapper: npc_drawSprites_800467C calls its typed function draw_npc_sprites directly (C values, no guest registers) */
+static inline void call_npc_drawSprites_800467C_gamestate_runOverworldSceneStep_80055CE(void) {
+    draw_npc_sprites();
 }
 
 void finalize_battle_sprite_group_queue(void);
@@ -7589,7 +7704,8 @@ typedef struct {
     u32 r8, r9, r10, r11, r12;
 } OverworldStepRegs;
 
-static OverworldStepRegs overworld_scene_step(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static OverworldStepRegs overworld_scene_step_inner(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     OverworldStepRegs out;
     call_scenario_runEffectStateJumptable_80039AA_result_gamestate_runOverworldSceneStep_80055CE scenario;
     call_owMapObject_queueSprites_8004934_result_gamestate_runOverworldSceneStep_80055CE queued;
@@ -7651,8 +7767,25 @@ static OverworldStepRegs overworld_scene_step(void) {
     return out;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static OverworldStepRegs overworld_scene_step(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
+    OverworldStepRegs closed_result = overworld_scene_step_inner(entry_r4, entry_r5, entry_r6, entry_r7, entry_r9, entry_r11, entry_r12);
+    R4 = kept_r4;
+    R6 = kept_r6;
+    return closed_result;
+}
+
 Next gamestate_runOverworldSceneStep_80055CE(void) {
-    OverworldStepRegs out = overworld_scene_step();
+    OverworldStepRegs out = overworld_scene_step(R4, R5, R6, R7, R9, R11, R12);
     R8 = out.r8;
     R9 = out.r9;
     R10 = out.r10;
@@ -7823,7 +7956,8 @@ static void reload_cur_navi_stat_boosts_sub_8005642(u32 arg) {
  * check says to hold off, tear the scenario down and step the main jumptable to
  * state 0x2C. r5_in/r7_in are returned unchanged on the early-exit path, where
  * the original never writes them. */
-static struct ScenarioRestartResult restart_scenario(u32 r5_in, u32 r7_in) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static struct ScenarioRestartResult restart_scenario_inner(u32 r5_in, u32 r7_in, u32 entry_r4, u32 entry_r6, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     struct ScenarioRestartResult res;
 
     /* end pending effects and draw the scene one final time */
@@ -7878,9 +8012,26 @@ static struct ScenarioRestartResult restart_scenario(u32 r5_in, u32 r7_in) {
     return res;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static struct ScenarioRestartResult restart_scenario(u32 r5_in, u32 r7_in, u32 entry_r4, u32 entry_r6, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = r5_in;
+    R6 = entry_r6;
+    R7 = r7_in;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
+    struct ScenarioRestartResult closed_result = restart_scenario_inner(r5_in, r7_in, entry_r4, entry_r6, entry_r9, entry_r11, entry_r12);
+    R4 = kept_r4;
+    R6 = kept_r6;
+    return closed_result;
+}
+
 /* scenario_finalizeFrameOrRestart_8005642: (r10 = toolkit, r5/r7 = live across the call) -> r0 r1 r5 r7, nz */
 Next scenario_finalizeFrameOrRestart_8005642(void) {
-    struct ScenarioRestartResult res = restart_scenario(R5, R7);
+    struct ScenarioRestartResult res = restart_scenario(R5, R7, R4, R6, R9, R11, R12);
     R0 = res.r0;
     R1 = res.r1;
     R5 = res.r5;
@@ -7940,11 +8091,10 @@ static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_gameState_
     init_frame_palette_group_record();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_gameState_tickFrameAndHandleFadeTransition;
-/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
-static inline call_npc_drawSprites_800467C_result_gameState_tickFrameAndHandleFadeTransition call_npc_drawSprites_800467C_gameState_tickFrameAndHandleFadeTransition(void) {
-    GUEST_CALL(npc_drawSprites_800467C);
-    return (call_npc_drawSprites_800467C_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void draw_npc_sprites(void);
+/* generated wrapper: npc_drawSprites_800467C calls its typed function draw_npc_sprites directly (C values, no guest registers) */
+static inline void call_npc_drawSprites_800467C_gameState_tickFrameAndHandleFadeTransition(void) {
+    draw_npc_sprites();
 }
 
 void finalize_battle_sprite_group_queue(void);
@@ -8072,7 +8222,8 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_gameState_tickFrameAnd
 /* Run one overworld frame (effects, objects, NPCs, sprites, armed event callback).
  * When the screen fade check reports Z clear, tear down the overworld and
  * graphics state and move the main jumptable on to its next state. */
-static void tick_frame_and_handle_fade_transition(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void tick_frame_and_handle_fade_transition_inner(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     /* Per-frame update and sprite drawing. */
     call_dispatch_80339CC_gameState_tickFrameAndHandleFadeTransition();
     call_scenario_runEffectStateJumptable_80039AA_result_gameState_tickFrameAndHandleFadeTransition effects =
@@ -8117,8 +8268,24 @@ static void tick_frame_and_handle_fade_transition(void) {
     *main_index_ptr = MAIN_STATE_AFTER_FADE;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void tick_frame_and_handle_fade_transition(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
+    tick_frame_and_handle_fade_transition_inner(entry_r4, entry_r5, entry_r6, entry_r7, entry_r9, entry_r11, entry_r12);
+    R4 = kept_r4;
+    R6 = kept_r6;
+}
+
 Next gameState_tickFrameAndHandleFadeTransition(void) {
-    tick_frame_and_handle_fade_transition();
+    tick_frame_and_handle_fade_transition(R4, R5, R6, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -8172,11 +8339,10 @@ static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_start_relo
     init_frame_palette_group_record();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_start_reloadDuringFadeTick;
-/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
-static inline call_npc_drawSprites_800467C_result_start_reloadDuringFadeTick call_npc_drawSprites_800467C_start_reloadDuringFadeTick(void) {
-    GUEST_CALL(npc_drawSprites_800467C);
-    return (call_npc_drawSprites_800467C_result_start_reloadDuringFadeTick){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void draw_npc_sprites(void);
+/* generated wrapper: npc_drawSprites_800467C calls its typed function draw_npc_sprites directly (C values, no guest registers) */
+static inline void call_npc_drawSprites_800467C_start_reloadDuringFadeTick(void) {
+    draw_npc_sprites();
 }
 
 void finalize_battle_sprite_group_queue(void);
@@ -8296,7 +8462,8 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_start_reloadDuringFade
 /* Per-frame update during a screen fade. The fade is checked after the scene update.
  * If the fade is not active, the tick ends early. Otherwise the battle graphics and
  * the toolkit's main-jumptable index are reset to 0x3C. */
-void reload_during_fade_tick(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void reload_during_fade_tick_inner(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     /* Scene update. Each call's results feed the next call's inputs. */
     call_dispatch_80339CC_start_reloadDuringFadeTick();
     call_scenario_runEffectStateJumptable_80039AA_result_start_reloadDuringFadeTick scenario =
@@ -8341,9 +8508,25 @@ void reload_during_fade_tick(void) {
     ST8(mainJumptableIndexPtr, 0x3C);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void reload_during_fade_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
+    reload_during_fade_tick_inner(entry_r4, entry_r5, entry_r6, entry_r7, entry_r9, entry_r11, entry_r12);
+    R4 = kept_r4;
+    R6 = kept_r6;
+}
+
 /* start_reloadDuringFadeTick: 0800572C-080057A0 THUMB, bn6f asm00_1.s:5227 */
 Next start_reloadDuringFadeTick(void) {
-    reload_during_fade_tick();
+    reload_during_fade_tick(R4, R5, R6, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -8397,11 +8580,10 @@ static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_pet_tickSc
     init_frame_palette_group_record();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_pet_tickSceneAndReloadOnFade;
-/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
-static inline call_npc_drawSprites_800467C_result_pet_tickSceneAndReloadOnFade call_npc_drawSprites_800467C_pet_tickSceneAndReloadOnFade(void) {
-    GUEST_CALL(npc_drawSprites_800467C);
-    return (call_npc_drawSprites_800467C_result_pet_tickSceneAndReloadOnFade){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void draw_npc_sprites(void);
+/* generated wrapper: npc_drawSprites_800467C calls its typed function draw_npc_sprites directly (C values, no guest registers) */
+static inline void call_npc_drawSprites_800467C_pet_tickSceneAndReloadOnFade(void) {
+    draw_npc_sprites();
 }
 
 void finalize_battle_sprite_group_queue(void);
@@ -8520,7 +8702,8 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_pet_tickSceneAndReload
 
 /* Runs one frame of the pet scene. Once the screen fade is in progress,
  * resets the scene state and reloads it through the main jumptable. */
-void tick_scene_and_reload_on_fade(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void tick_scene_and_reload_on_fade_inner(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     call_scenario_runEffectStateJumptable_80039AA_result_pet_tickSceneAndReloadOnFade scenario;
     call_owMapObject_queueSprites_8004934_result_pet_tickSceneAndReloadOnFade queue;
     call_IsScreenFadeActive_result fade;
@@ -8567,9 +8750,25 @@ void tick_scene_and_reload_on_fade(void) {
     ST8(jumptable_index_ptr, 0x40);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void tick_scene_and_reload_on_fade(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
+    tick_scene_and_reload_on_fade_inner(entry_r4, entry_r5, entry_r6, entry_r7, entry_r9, entry_r11, entry_r12);
+    R4 = kept_r4;
+    R6 = kept_r6;
+}
+
 /* pet_tickSceneAndReloadOnFade: r10 = toolkit, no other inputs read. */
 Next pet_tickSceneAndReloadOnFade(void) {
-    tick_scene_and_reload_on_fade();
+    tick_scene_and_reload_on_fade(R4, R5, R6, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -8704,7 +8903,8 @@ typedef struct {
 
 /* One frame of the main state. Each callee's returned registers are carried
  * into the next call, as the original leaves them in r4-r12. */
-static FrameRegs mainState_runFrame(u32 r4, u32 r5, u32 r6, u32 r7,
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static FrameRegs mainState_runFrame_inner(u32 r4, u32 r5, u32 r6, u32 r7,
                                     u32 r9, u32 r10, u32 r11, u32 r12) {
     u32 r8 = 0;   /* not an input; every full-return call below sets it */
 
@@ -8772,6 +8972,25 @@ static FrameRegs mainState_runFrame(u32 r4, u32 r5, u32 r6, u32 r7,
     return (FrameRegs){ r8, r9, r10, r11, r12 };
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static FrameRegs mainState_runFrame(u32 r4, u32 r5, u32 r6, u32 r7,
+                                    u32 r9, u32 r10, u32 r11, u32 r12) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    FrameRegs closed_result = mainState_runFrame_inner(r4, r5, r6, r7, r9, r10, r11, r12);
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    return closed_result;
+}
+
 /* mainState_runFrame_8005814: inputs r4-r7 r9-r12 lr; outputs r8-r12. */
 Next mainState_runFrame_8005814(void) {
     FrameRegs out = mainState_runFrame(R4, R5, R6, R7, R9, R10, R11, R12);
@@ -8833,11 +9052,10 @@ static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_pet_perFra
     init_frame_palette_group_record();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_pet_perFrameTickWithFadeReset;
-/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
-static inline call_npc_drawSprites_800467C_result_pet_perFrameTickWithFadeReset call_npc_drawSprites_800467C_pet_perFrameTickWithFadeReset(void) {
-    GUEST_CALL(npc_drawSprites_800467C);
-    return (call_npc_drawSprites_800467C_result_pet_perFrameTickWithFadeReset){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void draw_npc_sprites(void);
+/* generated wrapper: npc_drawSprites_800467C calls its typed function draw_npc_sprites directly (C values, no guest registers) */
+static inline void call_npc_drawSprites_800467C_pet_perFrameTickWithFadeReset(void) {
+    draw_npc_sprites();
 }
 
 void finalize_battle_sprite_group_queue(void);
@@ -8963,7 +9181,8 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_pet_perFrameTickWithFa
 
 /* Runs one frame of the overworld/battle pipeline. Otherwise it resets the scene and graphics state
  * and requests the fade-reset main state. */
-void pet_tickWithFadeReset(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void pet_tickWithFadeReset_inner(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     /* Per-frame update and sprite queueing. */
     call_dispatch_80339CC_pet_perFrameTickWithFadeReset();
     call_scenario_runEffectStateJumptable_80039AA_result_pet_perFrameTickWithFadeReset scenario =
@@ -9005,9 +9224,25 @@ void pet_tickWithFadeReset(void) {
     ST8(jumptableIndexPtr, FADE_RESET_MAIN_STATE);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void pet_tickWithFadeReset(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
+    pet_tickWithFadeReset_inner(entry_r4, entry_r5, entry_r6, entry_r7, entry_r9, entry_r11, entry_r12);
+    R4 = kept_r4;
+    R6 = kept_r6;
+}
+
 /* pet_perFrameTickWithFadeReset: 0800585A-080058D0 THUMB */
 Next pet_perFrameTickWithFadeReset(void) {
-    pet_tickWithFadeReset();
+    pet_tickWithFadeReset(R4, R5, R6, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 

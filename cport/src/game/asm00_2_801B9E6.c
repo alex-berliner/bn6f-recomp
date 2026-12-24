@@ -196,7 +196,8 @@ static inline call_sub_801A200_result call_sub_801A200(u32 r5) {
  * the undershirt (shield) flag, subtract HP, play the hurt SFX (or its dark-network
  * variant), flash the sprite white if still alive, then always subtract the collision
  * HP-bar value and handle death flags. */
-static void apply_damage_to_player(BattleObject *player, CollisionData *collision, u32 r10_val) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void apply_damage_to_player_inner(BattleObject *player, CollisionData *collision, u32 r10_val) {
     u16 damage = LD16((u32)(uintptr_t)collision + oCollisionData_FinalDamage);
 
     if (damage != 0) {
@@ -303,6 +304,17 @@ static void apply_damage_to_player(BattleObject *player, CollisionData *collisio
 
         call_sub_801A200((u32)(uintptr_t)player);
     }
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void apply_damage_to_player(BattleObject *player, CollisionData *collision, u32 r10_val) {
+    u32 kept_r5 = R5, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)player;
+    R6 = (u32)(uintptr_t)collision;
+    apply_damage_to_player_inner(player, collision, r10_val);
+    R5 = kept_r5;
+    R6 = kept_r6;
 }
 
 Next applyDamageToPlayer_801ba12(void) {
@@ -1086,10 +1098,6 @@ enum {
 /* N/Z mask that lets the whole palette row value decide the flags. */
 #define NZ_FROM_WHOLE_VALUE 0xFFFFFFFF
 
-typedef struct {
-    SpriteUpdateResult sprite;     /* what the last step of the update left behind */
-    u32 nz_mask;                   /* N and Z come from the palette row value under this mask */
-} PausedSpriteResult;
 
 /* The operand whose doubling produces the given carry and overflow. */
 static u32 carry_overflow_operand(bool carry, bool overflow) {
@@ -1104,7 +1112,7 @@ static u32 carry_overflow_operand(bool carry, bool overflow) {
 /* Step the sprite of a battle object whose logic is paused: adopt a newly selected
  * animation, then advance the sprite one frame. Inactive objects, and the whole
  * battle while a time-stop is active, leave memory untouched. */
-static PausedSpriteResult step_paused_sprite(BattleObject *obj, u32 entry_palette_record,
+PausedSpriteResult step_paused_sprite(BattleObject *obj, u32 entry_palette_record,
                                              u32 entry_last_value, bool carry, bool overflow) {
     u8 flags = obj->Flags;
     if (!(flags & OBJECT_FLAG_ACTIVE)) {
@@ -1826,7 +1834,10 @@ static void call_callback(u32 code_address, u32 eStruct, u32 cursor, u32 mask_bi
 /* Walks the flag mask at eStruct2035280+0x44 from bit 0 upward. Each set bit calls the
  * callback at entry i of the table at off_801BF88. The walk stops once the remaining
  * mask is zero. */
-static void run_flagged_callbacks(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void run_flagged_callbacks(u32 entry_r4) {
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
     u32 mask = eStruct2035280.UnkFlags_44;
     const u32 *entry = off_801BF88;
 
@@ -1846,7 +1857,7 @@ static void run_flagged_callbacks(void) {
 
 /* V is whatever the last callback left in the original. */
 Next runFlaggedCallbacks_801BF64(void) {
-    run_flagged_callbacks();
+    run_flagged_callbacks(R4);
     RETURN_TO_CALLER();
 }
 
@@ -2279,15 +2290,10 @@ static inline call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_
     return (call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202){ result.x, result.y, result.visible };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_battle_renderHpOverlays_801C202;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_battle_renderHpOverlays_801C202 call_sprite_queueOamEntryThunk_802FE28_battle_renderHpOverlays_801C202(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_battle_renderHpOverlays_801C202){ R0, R4, R5, R6, R7 };
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sprite_queueOamEntryThunk_802FE28_battle_renderHpOverlays_801C202(u32 attr01, u32 attr2, u32 layer, u32 order) {
+    queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
 enum {
@@ -2370,11 +2376,10 @@ Next battle_renderHpOverlays_801C202(void) {
 }
 
 /* ── renderHpDigits_801C296 ── */
-/* register form: calls memory_bcdConvert outside this file, which has no typed C interface yet */
-static u32 bcd_convert(u32 value) {
-    R0 = value;
-    GUEST_CALL(memory_bcdConvert);
-    return R0;
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
+/* generated wrapper: memory_bcdConvert calls its typed function bcd_convert_memory_bcdConvert directly (C values, no guest registers) */
+static inline u32 call_bcd_convert(u32 value) {
+    return bcd_convert_memory_bcdConvert(value, 0, 0).packed_digits;
 }
 
 u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
@@ -2412,7 +2417,7 @@ u32 render_hp_digits(u32 r3_in, Rec_render_hp_digits_r4 *r4, u32 r6, u32 r7) {
         bcd_in = max_hp - hp;
     }
 
-    u32 bcd = bcd_convert(bcd_in);
+    u32 bcd = call_bcd_convert(bcd_in);
 
     ST8(r7 + 0, bcd & 0xF);
     ST8(r7 + 1, (bcd >> 4)  & 0xF);
@@ -2927,11 +2932,10 @@ static inline u32 call_battle_getFlags(void) {
     return battle_get_flags();
 }
 
-typedef struct { u32 ending, extra_a, extra_b; } call_battle_IsBattleEnding_800A97A_result;
-/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
-static inline call_battle_IsBattleEnding_800A97A_result call_battle_IsBattleEnding_800A97A(void) {
-    GUEST_CALL(battle_IsBattleEnding_800A97A);
-    return (call_battle_IsBattleEnding_800A97A_result){ R0, R1, R3 };
+BattleEndingResult check_battle_ending(u32 entry_r3);
+/* generated wrapper: battle_IsBattleEnding_800A97A calls its typed function check_battle_ending directly (C values, no guest registers) */
+static inline u32 call_battle_IsBattleEnding_800A97A(void) {
+    return check_battle_ending(0).r0;
 }
 
 BattleFlagsResult set_battle_flags(u32 flagBits);
@@ -2978,7 +2982,7 @@ static void tick_custom_gauge(BattleObject *obj) {
     obj->Timer = GAUGE_MAX;
 
     /* Nonzero while the battle is in its end sequence. */
-    if (call_battle_IsBattleEnding_800A97A().ending != 0)
+    if (call_battle_IsBattleEnding_800A97A() != 0)
         return;
 
     u32 flags = call_battle_setFlags(GAUGE_FLAG);
@@ -3878,14 +3882,13 @@ Next background_drawPresetTileBlock_801C9C8(void) {
 /* ── sprite_queueOamPair ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
-void forward_to_sprite_queueOamEntry(void);
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 runs its typed function forward_to_sprite_queueOamEntry directly (the adapter's statements, no GUEST_CALL) */
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
 static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
-    forward_to_sprite_queueOamEntry();
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
     return (call_sprite_queueOamEntryThunk_802FE28_result){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -3921,12 +3924,10 @@ static inline void call_flags_clearBits_eStruct2035280_801BED6_object_countdownT
     flags_clear_bits_eStruct2035280(mask);
 }
 
-typedef struct { u32 leftover_0, leftover_1, leftover_2, leftover_3, leftover_4, leftover_5, leftover_6, leftover_7, leftover_8, leftover_9, leftover_10, leftover_11, leftover_12; bool z, n, c, v; } call_dispatch_801DACC_result_object_countdownTimer_801CA0C;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_object_countdownTimer_801CA0C call_dispatch_801DACC_object_countdownTimer_801CA0C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_object_countdownTimer_801CA0C){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC_object_countdownTimer_801CA0C(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
 }
 
 /* object_countdownTimer_801CA0C: 0801CA0C-0801CA28 THUMB, bn6f asm00_2.s:29337
@@ -4828,12 +4829,10 @@ static inline void call_flags_clearBits_eStruct2035280_801BED6_event_raiseFlag80
     flags_clear_bits_eStruct2035280(mask);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_event_raiseFlag8000AndDispatch_801CEFA;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_event_raiseFlag8000AndDispatch_801CEFA call_dispatch_801DACC_event_raiseFlag8000AndDispatch_801CEFA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_event_raiseFlag8000AndDispatch_801CEFA){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC_event_raiseFlag8000AndDispatch_801CEFA(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
 }
 
 /* Event flag 0x8000 (bit 15 of the 32-bit event flags word). */
@@ -4888,15 +4887,10 @@ Next state_dispatchHandler_801CF0E(void) {
 
 /* ── dmaFillMapTiles_801CF3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sub_802FE28_result_sub_801CF3C;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sub_802FE28_result_sub_801CF3C call_sub_802FE28_sub_801CF3C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sub_802FE28_result_sub_801CF3C){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sub_802FE28_sub_801CF3C(u32 attr01, u32 attr2, u32 layer, u32 order) {
+    queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
 /* Tile/BG-map DMA fill driver, parameter block at r7:
@@ -6876,11 +6870,11 @@ static inline bool call_TestEventFlagFromImmediate(u32 high, u32 low) {
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { bool z, n; } call_TestBattleFlag_0x40_result;
-/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
-static inline call_TestBattleFlag_0x40_result call_TestBattleFlag_0x40(void) {
-    GUEST_CALL(TestBattleFlag_0x40);
-    return (call_TestBattleFlag_0x40_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+FlagTestResult test_battle_flag_mask(u32 mask);
+/* generated wrapper: TestBattleFlag_0x40 calls its typed function test_battle_flag_mask directly (C values, no guest registers) */
+static inline bool call_TestBattleFlag_0x40(void) {
+    FlagTestResult result = test_battle_flag_mask(0x40u);
+    return result.masked == 0;
 }
 
 u32 get_battle_effects_GetBattleEffects(void);
@@ -6901,7 +6895,7 @@ u32 battle_should_use_simple_anim_mode(void) {
 
     if (!call_TestEventFlagFromImmediate(1, 0x63))  /* EVENT_163 set: normal mode */
         return 0;
-    if (!call_TestBattleFlag_0x40().z)                /* battle flag 0x40 set: normal mode */
+    if (!call_TestBattleFlag_0x40())                /* battle flag 0x40 set: normal mode */
         return 0;
     if (call_GetBattleEffects() & 0x200000)           /* this battle effect is active: normal mode */
         return 0;
@@ -6985,7 +6979,7 @@ static void call_table_routine(u32 *entry, u32 remaining_mask) {
 }
 
 /* Run every routine of off_801DA6C whose bit is set in the mask, from bit 0 upward. */
-static void run_selected_routines(u32 mask) {
+void run_selected_routines(u32 mask) {
     const u32 *entry = off_801DA6C;
 
     while (mask != 0) {
@@ -7005,10 +6999,6 @@ Next dispatch_801DA48(void) {
 }
 
 /* ── dispatch_801DACC ── */
-typedef struct {
-    u32 r0;             /* r0 left by the last handler, or the input mask if none ran */
-    u32 overflow_seed;  /* SET_FLAGS_ADD operand that reproduces the final V flag */
-} DispatchResult;
 
 /* register form: the handlers take the HUD state in r5, and the dispatcher's
  * table cursor and remaining bits are live in r6/r7; r5-r7 are restored afterwards.
@@ -7037,9 +7027,9 @@ static u32 call_update_handler_dispatch_801DACC(u32 handler, u32 table_entry, u3
 /* Run the update handler for every requested bit that is also enabled in
  * eStruct2035280's flags, lowest bit first (these redraw parts of the battle
  * and custom-screen graphics). */
-static DispatchResult run_update_handlers(u32 requested, bool entry_overflow) {
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow) {
     u32 pending = eStruct2035280.UnkFlags_44 & requested;
-    DispatchResult result;
+    DispatchResult_dispatch_801DACC result;
 
     result.r0 = requested;
     /* V is untouched when nothing is pending, and cleared otherwise.
@@ -7062,7 +7052,7 @@ static DispatchResult run_update_handlers(u32 requested, bool entry_overflow) {
 
 /* dispatch_801DACC(r0 = flags) */
 Next dispatch_801DACC(void) {
-    DispatchResult result = run_update_handlers(R0, OVERFLOW_FLAG());
+    DispatchResult_dispatch_801DACC result = run_update_handlers_dispatch_801DACC(R0, OVERFLOW_FLAG());
     R0 = result.r0;
     SET_FLAGS_ADD(result.overflow_seed, result.overflow_seed & 1); /* C = 0, V */
     SET_FLAGS_NZ(0);                                               /* Z set, N clear */
@@ -8214,12 +8204,10 @@ static inline void call_eStruct2035280_SetRequestBits_801BECC_custGauge_Init_801
     set_request_bits_eStruct2035280_SetRequestBits_801BECC(request_bits);
 }
 
-typedef struct { u32 work_a, work_b, battle_state, work_c, work_d, work_e, work_f, toolkit, work_g, work_h; bool v; } call_dispatch_801DA48_result_custGauge_Init_801DED0;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_custGauge_Init_801DED0 call_dispatch_801DA48_custGauge_Init_801DED0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_custGauge_Init_801DED0){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+void run_selected_routines(u32 mask);
+/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
+static inline void call_dispatch_801DA48_custGauge_Init_801DED0(u32 mask) {
+    run_selected_routines(mask);
 }
 
 /* Reload the customization gauge: clear its state, upload its tiles to VRAM,
@@ -9090,8 +9078,7 @@ static void play_finish_effect(u32 effect_id) {
 /* Marks the step as done (state and phase set to the done mark), plays the
  * two finish effects, then clears the event flag bit.
  * Returns what the flag-clearing call leaves for the caller. */
-static call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC
-mark_step_done_and_play_finish_effects(BattleObject *step) {
+static call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC mark_step_done_and_play_finish_effects(BattleObject *step) {
     step->CurState = STEP_DONE_MARK;
     step->CurPhase = STEP_DONE_MARK;
     play_finish_effect(FINISH_EFFECT_FIRST_ID);
@@ -9446,10 +9433,10 @@ Next drawWindowBackdrop_801E1E4(void) {
 }
 
 /* ── eStruct2035280_DrawMessageMode_801E228 ── */
-/* register form: calls dispatch_801DACC outside this file, which has no typed C interface yet */
-static void call_dispatch_801DACC(u32 flags) {
-    R0 = flags;
-    GUEST_CALL(dispatch_801DACC);
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC(u32 flags) {
+    run_update_handlers_dispatch_801DACC(flags, false);
 }
 
 /* register form: calls renderTextGfx_8045F8C outside this file, which has no typed C interface yet */
@@ -9471,10 +9458,10 @@ static void call_eStruct2035280_SetRequestBits_801BECC(u32 bits) {
     GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
 }
 
-/* register form: calls dispatch_801DA48 outside this file, which has no typed C interface yet */
-static void call_dispatch_801DA48(u32 bits) {
-    R0 = bits;
-    GUEST_CALL(dispatch_801DA48);
+void run_selected_routines(u32 mask);
+/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
+static inline void call_dispatch_801DA48(u32 bits) {
+    run_selected_routines(bits);
 }
 
 /* preserved are passed in and returned so the adapter can restore guest R4-R7 on exit. */
@@ -9512,12 +9499,10 @@ Next eStruct2035280_DrawMessageMode_801E228(void) {
 
 /* ── window_updatePanelTimerAndText_801E270 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r8, r9, r10, r11, r12; } call_dispatch_801DACC_result_sub_801E270;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_sub_801E270 call_dispatch_801DACC_sub_801E270(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_sub_801E270){ R6, R8, R9, R10, R11, R12 };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC_sub_801E270(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
 }
 
 typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result;
@@ -9609,12 +9594,10 @@ Next window_updatePanelTimerAndText_801E270(void) {
 
 /* ── sub_801E2BA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r8, r9, r10, r11, r12; } call_dispatch_801DACC_result_sub_801E2BA;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_sub_801E2BA call_dispatch_801DACC_sub_801E2BA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_sub_801E2BA){ R6, R8, R9, R10, R11, R12 };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC_sub_801E2BA(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
 }
 
 typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result_sub_801E2BA;
@@ -9640,12 +9623,10 @@ static inline call_eStruct2035280_SetRequestBits_801BECC_result_sub_801E2BA call
     return (call_eStruct2035280_SetRequestBits_801BECC_result_sub_801E2BA){ R1, R2 };
 }
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_sub_801E2BA;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_sub_801E2BA call_dispatch_801DA48_sub_801E2BA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_sub_801E2BA){ R1, R2, R3, R8, R9, R10, R11, R12 };
+void run_selected_routines(u32 mask);
+/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
+static inline void call_dispatch_801DA48_sub_801E2BA(u32 mask) {
+    run_selected_routines(mask);
 }
 
 void show_timed_message(u32 value) {
@@ -9792,12 +9773,10 @@ static inline call_eStruct2035280_SetRequestBits_801BECC_result_req_sendTextScri
     return (call_eStruct2035280_SetRequestBits_801BECC_result_req_sendTextScriptGfx800){ R1, R2 };
 }
 
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result_req_sendTextScriptGfx800;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_req_sendTextScriptGfx800 call_dispatch_801DA48_req_sendTextScriptGfx800(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_req_sendTextScriptGfx800){ R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+void run_selected_routines(u32 mask);
+/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
+static inline void call_dispatch_801DA48_req_sendTextScriptGfx800(u32 mask) {
+    run_selected_routines(mask);
 }
 
 /* Render the selected text and dispatch its graphics update. */
@@ -9920,12 +9899,10 @@ static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudDrawTe
     return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudDrawTextScript){ R1, R2 };
 }
 
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_battle_hudDrawTextScript;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_hudDrawTextScript call_dispatch_801DA48_battle_hudDrawTextScript(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_hudDrawTextScript){ R2, R3, R8, R9, R10, R11, R12 };
+void run_selected_routines(u32 mask);
+/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
+static inline void call_dispatch_801DA48_battle_hudDrawTextScript(u32 mask) {
+    run_selected_routines(mask);
 }
 
 void draw_hud_text_script(void) {
@@ -10033,12 +10010,10 @@ static inline void call_eStruct2035280_SetRequestBits_801BECC_battle_setHudVaria
     set_request_bits_eStruct2035280_SetRequestBits_801BECC(request_bits);
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_battle_setHudVariant;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_setHudVariant call_dispatch_801DA48_battle_setHudVariant(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_setHudVariant){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_selected_routines(u32 mask);
+/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
+static inline void call_dispatch_801DA48_battle_setHudVariant(u32 mask) {
+    run_selected_routines(mask);
 }
 
 /* battle_setHudVariant (0801E474): select a HUD variant.
@@ -10806,15 +10781,9 @@ typedef struct {
     u32 Flags;
 } CrossNetFlagsRecord;
 
-typedef struct {
-    u32 status;
-    /* operands of the comparison that leaves the caller-visible C and V flags */
-    u32 cmp_lhs;
-    u32 cmp_rhs;
-} CrossNetCheck;
 
 /* Report whether a cross-net battle is ready to start. */
-static CrossNetCheck check_cross_net_battle_ready(bool overflow_in) {
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in) {
     CrossNetCheck result;
     const CrossNetFlagsRecord *cross_net = (const CrossNetFlagsRecord *)&eStruct2035280;
 
@@ -11627,12 +11596,10 @@ static inline void call_eStruct2035280_SetRequestBits_801BECC_submenu_refreshChi
     set_request_bits_eStruct2035280_SetRequestBits_801BECC(request_bits);
 }
 
-typedef struct { u32 r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_submenu_refreshChipListLine;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_submenu_refreshChipListLine call_dispatch_801DA48_submenu_refreshChipListLine(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_submenu_refreshChipListLine){ R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+void run_selected_routines(u32 mask);
+/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
+static inline void call_dispatch_801DA48_submenu_refreshChipListLine(u32 mask) {
+    run_selected_routines(mask);
 }
 
 /* Registers the original restores from its stack frame before returning.

@@ -70,7 +70,7 @@ ROOT = lint.ROOT
 DEFAULT_PATHS = lint.DEFAULT_PATHS
 INCLUDE = os.path.join(ROOT, "cport/include")
 TESTS = os.path.join(ROOT, "tools/abi/tests/preserves")
-MAX_DEPTH = 8                 # helpers inlined this deep; deeper: their whole write set
+MAX_DEPTH = 12                # helpers inlined this deep; deeper: their whole write set
 __doc__ = (__doc__ or "").replace("{depth}", str(MAX_DEPTH))
 
 REGS = [f"r{n}" for n in range(13)]

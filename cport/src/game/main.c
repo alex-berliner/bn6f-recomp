@@ -389,9 +389,11 @@ static inline void call_screenFade_resetSecondSlot_80062EC(u32 slot) {
     run_sub_80062EC(slot);
 }
 
-/* register form: generated wrapper: sub_8006910 has no typed C interface yet */
+u32 set_busy_flag_byte(u32 *flag_address);
+/* generated wrapper: sub_8006910 calls its typed function set_busy_flag_byte directly (C values, no guest registers) */
 static inline void call_sub_8006910(void) {
-    GUEST_CALL(sub_8006910);
+    u32 address = 0;
+    set_busy_flag_byte(&address);
 }
 
 void set_unk_200A284_to_one(void);
@@ -400,11 +402,10 @@ static inline void call_setFlag_200A284_803DE5C(void) {
     set_unk_200A284_to_one();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_link_initAndReset_8144240_result;
-/* register form: generated wrapper: link_initAndReset_8144240 has no typed C interface yet */
-static inline call_link_initAndReset_8144240_result call_link_initAndReset_8144240(void) {
-    GUEST_CALL(link_initAndReset_8144240);
-    return (call_link_initAndReset_8144240_result){ R4, R5, R6, R7 };
+void link_init_and_reset(void);
+/* generated wrapper: link_initAndReset_8144240 calls its typed function link_init_and_reset directly (C values, no guest registers) */
+static inline void call_link_initAndReset_8144240(void) {
+    link_init_and_reset();
 }
 
 void reset_and_init_struct200BC30(void);
@@ -549,21 +550,16 @@ static inline call_m4aSoundInit_result call_m4aSoundInit(u32 r6, u32 r7, u32 r8,
     return (call_m4aSoundInit_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r12; bool c, v; } call_sound_setM4AControl_814EE2C_result;
-/* register form: generated wrapper: sound_setM4AControl_814EE2C has no typed C interface yet */
-static inline call_sound_setM4AControl_814EE2C_result call_sound_setM4AControl_814EE2C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sound_setM4AControl_814EE2C);
-    return (call_sound_setM4AControl_814EE2C_result){ R4, R5, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+M4AControlResult sound_setM4AControl_core(u32 control, u32 r2_in);
+/* generated wrapper: sound_setM4AControl_814EE2C calls its typed function sound_setM4AControl_core directly (C values, no guest registers) */
+static inline void call_sound_setM4AControl_814EE2C(u32 control) {
+    sound_setM4AControl_core(control, 0);
 }
 
-typedef struct { u32 r3, r4; } call_SetInterruptCallback_result;
-/* register form: generated wrapper: SetInterruptCallback has no typed C interface yet */
-static inline call_SetInterruptCallback_result call_SetInterruptCallback(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetInterruptCallback);
-    return (call_SetInterruptCallback_result){ R3, R4 };
+void set_interrupt_callback(u32 interrupt_idx, u32 callback);
+/* generated wrapper: SetInterruptCallback calls its typed function set_interrupt_callback directly (C values, no guest registers) */
+static inline void call_SetInterruptCallback(u32 interrupt_idx, u32 callback) {
+    set_interrupt_callback(interrupt_idx, callback);
 }
 
 /* Verification note: the last run's only captured call was out of domain, so

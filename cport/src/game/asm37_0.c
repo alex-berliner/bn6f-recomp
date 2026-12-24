@@ -844,9 +844,10 @@ static void call_sub_813BD24(void) {
     GUEST_CALL(battle_updateTargetPanelsAllRows_813BD24);
 }
 
-/* register form: calls battle_resetIOPadScratchEntries_813BE8C outside this file, which has no typed C interface yet */
-static void call_sub_813BE8C(void) {
-    GUEST_CALL(battle_resetIOPadScratchEntries_813BE8C);
+u32 battle_resetIOPadScratchEntries(u32 passed_through_value);
+/* generated wrapper: battle_resetIOPadScratchEntries_813BE8C calls its typed function battle_resetIOPadScratchEntries directly (C values, no guest registers) */
+static inline void call_sub_813BE8C(void) {
+    battle_resetIOPadScratchEntries(0);
 }
 
 void scan_unknown_entries(u8 *id_buf);
@@ -7468,9 +7469,10 @@ Next startScreen_runJumpTable_813DA94(void) {
 
 /* ── rfu_tryInitLink ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: crt0_start_800027C has no typed C interface yet */
+void call_boot_routine(void);
+/* generated wrapper: crt0_start_800027C calls its typed function call_boot_routine directly (C values, no guest registers) */
 static inline void call_crt0_start_800027C(void) {
-    GUEST_CALL(crt0_start_800027C);
+    call_boot_routine();
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r12; bool c, v; } call_rfu_initLinkSession_result;

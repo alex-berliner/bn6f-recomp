@@ -38,14 +38,10 @@ static inline u32 call_sub_8081308(void) {
     return weather_comp_status();
 }
 
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result call_SetBGScrollCallbacks(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result){ R2, R3, R4 };
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+/* generated wrapper: SetBGScrollCallbacks calls its typed function set_bg_scroll_callbacks directly (C values, no guest registers) */
+static inline void call_SetBGScrollCallbacks(u32 callback0, u32 callback1, u32 hblank_callback) {
+    set_bg_scroll_callbacks(callback0, callback1, hblank_callback, 0, 0);
 }
 
 u16 get_render_info_lcd_control(u32 toolkit);
@@ -60,12 +56,10 @@ static inline void call_SetRenderInfoLCDControl(u32 lcd_control) {
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-typedef struct { u32 r2, r3, r4; } call_LoadBGAnimData_result;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result call_LoadBGAnimData(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result){ R2, R3, R4 };
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
+/* generated wrapper: LoadBGAnimData calls its typed function load_bg_anim_data_LoadBGAnimData directly (C values, no guest registers) */
+static inline void call_LoadBGAnimData(u32 anim) {
+    load_bg_anim_data_LoadBGAnimData(G(Rec_load_bg_anim_data_anim, anim), 0, 0, 0);
 }
 
 u32 load_gfx_anim_list(u32 *gfxAnimList);
@@ -135,14 +129,10 @@ static inline u32 call_battle_getBackgroundDataByte(u32 byte_index, u32 table_in
     return get_background_data_byte(byte_index, table_index);
 }
 
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_battle_setupBackgroundAssets;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_battle_setupBackgroundAssets call_SetBGScrollCallbacks_battle_setupBackgroundAssets(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_battle_setupBackgroundAssets){ R2, R3, R4 };
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+/* generated wrapper: SetBGScrollCallbacks calls its typed function set_bg_scroll_callbacks directly (C values, no guest registers) */
+static inline void call_SetBGScrollCallbacks_battle_setupBackgroundAssets(u32 callback0, u32 callback1, u32 hblank_callback) {
+    set_bg_scroll_callbacks(callback0, callback1, hblank_callback, 0, 0);
 }
 
 u16 get_render_info_lcd_control(u32 unused_toolkit);
@@ -157,12 +147,10 @@ static inline void call_SetRenderInfoLCDControl_battle_setupBackgroundAssets(u32
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-typedef struct { u32 r2, r3, r4; } call_LoadBGAnimData_result_battle_setupBackgroundAssets;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_battle_setupBackgroundAssets call_LoadBGAnimData_battle_setupBackgroundAssets(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_battle_setupBackgroundAssets){ R2, R3, R4 };
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
+/* generated wrapper: LoadBGAnimData calls its typed function load_bg_anim_data_LoadBGAnimData directly (C values, no guest registers) */
+static inline void call_LoadBGAnimData_battle_setupBackgroundAssets(u32 anim) {
+    load_bg_anim_data_LoadBGAnimData(G(Rec_load_bg_anim_data_anim, anim), 0, 0, 0);
 }
 
 u32 load_gfx_anim_list(u32 *gfxAnimList);

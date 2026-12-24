@@ -1084,6 +1084,14 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     leftovers.py keeps the lifted outputs. `contract_outputs.py pairs` narrows difftest_pairs.h after a lift.
   - Whether a callee's own guest calls may be reached directly is no longer guessed: `preserves.py` on the whole tree
     names the entries that break, and those are left out (`UNWRAP_STRICT=1` then converts their safe wrappers).
+  - Direct interfaces for callees that block others (2026-12-24). A typed function that still makes guest calls can be called
+    directly when what it and the functions below it take from guest registers is no input of the original
+    (`unwrap.self_contained()`). Such a function stays non-idiomatic itself; its callers no longer need registers.
+    `python3 tools/close_interfaces.py stats` counts the functions that miss this rule, by reason. `apply [NAMES]` closes
+    them: the function sets the registers from its own parameters (`entry_rN` for one it did not have), gives back r4 to r11
+    as the original does, and gets a `register form:` note. `results [NAMES]` returns registers that callers read. `tidy`
+    takes the settings out again when no guest call needs them. No model. Order: `apply`, `results`, function tests,
+    `direct_calls.py run`, `tidy`, function tests. Tests: `python3 -m pytest -q tools/test_close_interfaces.py tools/test_unwrap.py`.
   Refused: a callee that reads a register around its typed function (`reads_around`), and a register or flag that
   reaches a caller who reads it. After a landing rebuild the host difftest (`make -C cport/host BUILD=../build-wf-host`):
   farm.py's candidates link against the exported functions.

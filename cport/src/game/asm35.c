@@ -211,13 +211,19 @@ static void enter_entry_table_body(u32 entryParam, u32 entrySize, u32 sourceData
 }
 
 /* Set up the submenu's entry table from byte_812DABC (parameters 9 and 0x44). */
-static void submenu_init_entry_table(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void submenu_init_entry_table(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     enter_entry_table_body(9, 0x44, A_byte_812DABC);
 }
 
 /* submenu_initEntryTable() -> r5 (left in place by the shared body) */
 Next submenu_initEntryTable(void) {
-    submenu_init_entry_table();
+    submenu_init_entry_table(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -631,7 +637,10 @@ typedef struct {
     u32 options;
 } ChatboxTransitionResult;
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static ChatboxTransitionResult advance_chatbox_state(u32 context, SubMenu *state) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)state;
     u32 fade = call_screenFade_80062C8_sub_812ED58();
 
     /* register form: The options test preserves carry and overflow from
@@ -750,7 +759,12 @@ static void call_loc_812ee38(u32 arg) { /* register form: calls loc_812EE38, whi
 /* Rebuild the battle screen: clear the graphics, redraw the 30x20 map tilemap,
  * reopen the selected window with its text and respawn the scene objects.
  * state is the caller's r5 structure; r6 is only handed on to sub_812EB92. */
-static void restore_map_background(u32 state, u32 r6) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void restore_map_background(u32 state, u32 r6, u32 entry_r5, u32 entry_r6) {
+    u32 kept_r5 = R5, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
+    R6 = entry_r6;
     call_ZeroFillGFX30025c0();
     call_battle_resetEStructRecords_8046664_battle_restoreMapBackground();
 
@@ -768,13 +782,15 @@ static void restore_map_background(u32 state, u32 r6) {
 
     call_battleSetSelectedWindow(0x90, 1, 4);
     call_battle_spawnSceneEStructRecords_812EDE4();
+    R5 = kept_r5;
+    R6 = kept_r6;
 }
 
 /* battle_restoreMapBackground(r5 = battle state, r6); r2 is left by the last callee.
  * r4-r7 come back as they were on entry. */
 Next battle_restoreMapBackground(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    restore_map_background(saved_r5, saved_r6);
+    restore_map_background(saved_r5, saved_r6, R5, R6);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -800,8 +816,7 @@ static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spa
  * flag-setting instruction, which the call wrapper leaves in place. */
 
 /* Shared body: spawn the E-struct records described by one table. */
-static call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4
-battle_spawnSceneEStructRecords(u32 recordTable) {
+static call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 battle_spawnSceneEStructRecords(u32 recordTable) {
     return call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnSceneEStructRecords_812EDE4(recordTable);
 }
 
@@ -1068,12 +1083,10 @@ static inline u32 call_submenu_getStatePtr_submenu_renderSelectedWindow(void) {
     return (u32)(uintptr_t)submenu_state_address();
 }
 
-typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_renderTextWindowToBg_result;
-/* register form: generated wrapper: renderTextWindowToBg has no typed C interface yet */
-static inline call_renderTextWindowToBg_result call_renderTextWindowToBg(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(renderTextWindowToBg);
-    return (call_renderTextWindowToBg_result){ R4, R5, R8, R9, R10, R11, R12 };
+SavedRegs_renderTextWindowToBg render_text_window(u32 window, u32 r4, u32 r5, u32 r6, u32 r7);
+/* generated wrapper: renderTextWindowToBg calls its typed function render_text_window directly (C values, no guest registers) */
+static inline void call_renderTextWindowToBg(u32 window) {
+    render_text_window(window, 0, 0, 0, 0);
 }
 
 typedef struct { u32 r0, r4, r5; } call_battleSetSelectedWindow_result_submenu_renderSelectedWindow;
@@ -1133,19 +1146,10 @@ Next submenu_renderSelectedWindow(void) {
 
 /* ── renderTextWindowToBg ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+/* generated wrapper: renderTextGfx_8045F8C calls its typed function render_text_entry directly (C values, no guest registers) */
+static inline void call_renderTextGfx_8045F8C(u32 text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
+    render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
 void fill_text_window_tilemap(void);

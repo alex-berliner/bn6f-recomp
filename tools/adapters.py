@@ -49,6 +49,7 @@ class Adapter:
     cv: tuple | None = None                      # the same for V
     c: tuple | None = None                       # and C: as CV, or ('is', x) after `cpu.c = x`
     outs: list[str] = dataclasses.field(default_factory=list)     # declarations of locals the call fills (`&x`)
+    late: set[str] = dataclasses.field(default_factory=set)       # entry registers and flags read after the typed call
 
 
 def clean(text: str) -> str:
@@ -105,6 +106,8 @@ def read(name: str, text: str) -> Adapter:
     m = re.fullmatch(r"\{(.*?)\s*RETURN_TO_CALLER\(\);\s*\}", body)
     if not m:
         raise Unread("does not end in one RETURN_TO_CALLER()")
+    code = re.sub(r"\b(ZERO|NEGATIVE|CARRY|OVERFLOW)_FLAG\(\)", r"ENTRY_\1", m[1])      # a flag as the entry's caller left it
+    late: set[str] = set()
     env: dict[str, str] = {}          # a register or local -> its value text; a register not in it holds its entry value
     out: dict[str, str] = {}
     kept: set[str] = set()
@@ -113,17 +116,32 @@ def read(name: str, text: str) -> Adapter:
     open_locals: dict[str, str] = {}
     result_local = ""
 
+    kinds: dict[str, str] = {}        # a local with a value -> its type
+    given: list[str] = []             # the ones whose address the typed call takes
+
     def value(expr: str, ctype: str = "u32") -> str:
         """EXPR over the entry registers and `result`; runs the typed call when EXPR is or holds it."""
         nonlocal typed, args, rettype, result_local
+        filled = re.findall(r"(?<=[(,])\s*&\s*(R\d+)\b(?=\s*[,)])", expr)      # `f(a, &R1)`: a local the call may fill
+        for r in filled:
+            outs.append(f"u32 left_{r.lower()} = {env.get(r, r)};")
+            expr = re.sub(rf"&\s*{r}\b", f"&left_{r.lower()}", expr)
         calls = [c for c in CALL.finditer(expr) if c[1] not in NOT_CALLS and not re.fullmatch(r"[us](?:8|16|32)", c[1])]
         if re.search(r"\b(?:LDS?|ST)(?:8|16|32)\b|->|\[", expr):
             raise Unread("reads or writes memory itself")
         for am in re.finditer(r"(?:^|[(,=])\s*&\s*(\w+)\b", expr):      # the operator, not a bitwise and
-            if am[1] in env:
-                raise Unread("the address of a local it has set")
+            if am[1] in env:                 # `u32 r = R2; f(a, &r);`: a local with a first value that the call may change
+                if typed or am[1] not in kinds or "result" in env[am[1]]:
+                    raise Unread("the address of a local it has set")
+                outs.append(f"{kinds[am[1]]}{'' if kinds[am[1]].endswith('*') else ' '}{am[1]} = {env[am[1]]};")
+                given.append(am[1])
         if "?" in expr:
             raise Unread("a conditional value")
+        for x in re.findall(r"\bENTRY_[A-Z]+\b", expr):
+            if (carry if x == "ENTRY_CARRY" else cv if x == "ENTRY_OVERFLOW" else nz) is not None:
+                raise Unread("a flag it has set")
+        if typed:
+            late.update(x for x in re.findall(r"\bENTRY_[A-Z]+\b|(?<![\w.>])R\d+\b", expr) if x not in env)
         if calls:
             if len(calls) != 1 or typed:
                 raise Unread("calls more than one function")
@@ -137,7 +155,11 @@ def read(name: str, text: str) -> Adapter:
             if c[1].startswith("call_") or re.fullmatch(r"[A-Z_0-9]+", c[1]):
                 raise Unread(f"calls {c[1]}")
             typed = c[1]
-            args = [substitute(a, env) for a in split_top(expr[c.end():i], ",")]
+            args = [a if a.lstrip("& ") in given else substitute(a, env) for a in split_top(expr[c.end():i], ",")]
+            for x in given:
+                env[x] = x
+            for r in filled:
+                env[r] = out[r] = f"left_{r.lower()}"
             for v in open_locals:
                 env[v] = v              # filled by the call: the local itself from here on
             expr = expr[:c.start()] + "result" + expr[i + 1:]
@@ -149,7 +171,10 @@ def read(name: str, text: str) -> Adapter:
             v = f"({ctype})({v})" if not atom(v) else f"({ctype}){v}"
         return v
 
-    for st in split_top(m[1], ";"):
+    code = re.sub(r"\b(R\d+)\s*(\+|-|\||&|<<|>>)=\s*([^;,]+)", r"\1 = \1 \2 (\3)", code)
+    for st in split_top(code, ";"):
+        if st.startswith("(") and st.endswith(")") and atom(st) and re.match(r"\(R\d+\s*=(?!=)", st):
+            st = st[1:-1]                    # `(R0 = r.a, R1 = r.b);`
         if re.match(r"(?:if|for|while|do|switch|return|goto)\b", st) or st.startswith("{"):
             raise Unread("a branch, a loop or a return")
         f = re.fullmatch(r"(SET_FLAGS_\w+)\((.*)\)", st)
@@ -164,9 +189,12 @@ def read(name: str, text: str) -> Adapter:
             else:
                 nz = cv = carry = ("cmp" if f[1] == "SET_FLAGS_CMP" else "add", xs[0], xs[1])
             continue
-        f = re.fullmatch(r"cpu\s*\.\s*c\s*=(?!=)\s*(.*)", st)
+        f = re.fullmatch(r"cpu\s*\.\s*(c|v)\s*=(?!=)\s*(.*)", st)
         if f:
-            carry = ("is", value(f[1]))
+            if f[1] == "c":
+                carry = ("is", value(f[2]))
+            else:
+                cv = ("is", value(f[2]))
             continue
         d = DECL.match(st)
         if d and not REG.match(st) and re.match(r"[A-Za-z_]\w*\s*(?:=(?!=)|,|$)", st[d.end():]):
@@ -187,6 +215,7 @@ def read(name: str, text: str) -> Adapter:
                     env[n[1]] = "result"
                 else:
                     env[n[1]] = v
+                    kinds[n[1]] = ctype
             continue
         parts = split_top(st, ",")
         if all(re.match(r"(?:R(?:[0-9]|1[0-2])|LR|SP)\s*=(?!=)", p) for p in parts):
@@ -223,8 +252,8 @@ def read(name: str, text: str) -> Adapter:
     if "SP" in out or "LR" in out:
         raise Unread("changes SP or LR")
     used = " ".join(args + list(out.values()) + [x for f in (nz, cv, carry) if f for x in f[1:]])
-    outs = [o for o in outs if re.search(rf"\b{re.escape(o.rstrip(';').split()[-1].lstrip('*'))}\b", used)]
-    return Adapter(name, typed, args, rettype, out, kept, nz, cv, carry, outs)
+    outs = [o for o in outs if re.search(rf"\b{re.escape(o.split('=')[0].rstrip('; ').split()[-1].lstrip('*'))}\b", used)]
+    return Adapter(name, typed, args, rettype, out, kept, nz, cv, carry, outs, late)
 
 
 def number(x: str) -> int | None:

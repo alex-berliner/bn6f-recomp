@@ -975,7 +975,12 @@ static u32 screen_fade_80062C8(void) {
 
 /* Sub-object step dispatch. r7 is the sub-object, r5 the parent; reads sub-state to
  * drive animation/sound updates and writes the next sub-state to the parent. */
-static void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *r7, OverworldMapObject *r5) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *r7, OverworldMapObject *r5, u32 entry_r2) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R2 = entry_r2;
+    R5 = (u32)(uintptr_t)r5;
     u16 flag_a = r7->unk_00;
     if (test_event_flag_sub_80A5268(flag_a))
         goto done;
@@ -1020,13 +1025,14 @@ static void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *r7, OverworldMapObject *r5
 
 done:
     sprite_update_fn();
+    R5 = kept_r5;
 }
 
 /* mapEntry_onUpdate_80A5268(r2, r4, r5=parent, r6, r7=sub, r10, lr) -> preserved */
 Next mapEntry_onUpdate_80A5268(void) {
     /* r7/r5 are inputs the typed function consumes; lr is left as-is by the original
      * (`pop {pc}` returns via the saved lr). No other output is computed here. */
-    sub_80A5268_impl(G(Rec_sub_80A5268_impl_r7, R7), G(OverworldMapObject, R5));
+    sub_80A5268_impl(G(Rec_sub_80A5268_impl_r7, R7), G(OverworldMapObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -1744,12 +1750,11 @@ static inline call_pickBBSMsgForMapGroup_80A5764_result call_pickBBSMsgForMapGro
 }
 
 typedef struct { u32 r0, r2, r5; GameState *r6; } call_sub_80A5690_result;
-/* register form: generated wrapper: ow_testCameraInMapRegions_80A5690 has no typed C interface yet */
+struct sub_80A5690_result test_camera_in_map_regions(OverworldMapObject *camera, GameState *param_r6);
+/* generated wrapper: ow_testCameraInMapRegions_80A5690 calls its typed function test_camera_in_map_regions directly (C values, no guest registers) */
 static inline call_sub_80A5690_result call_sub_80A5690(OverworldMapObject *r5, u32 r6) {
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    GUEST_CALL(ow_testCameraInMapRegions_80A5690);
-    return (call_sub_80A5690_result){ R0, R2, R5, G(GameState, R6) };
+    struct sub_80A5690_result result = test_camera_in_map_regions(r5, G(GameState, r6));
+    return (call_sub_80A5690_result){ result.r0, result.r2, ((u32)(uintptr_t)r5), G(GameState, r6) };
 }
 
 typedef struct { u32 r2, r4, r5; GameState *r6; u32 r7, r8, r9; } call_sub_8003694_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4;
@@ -1897,12 +1902,8 @@ static inline call_sub_80A5724_result call_sub_80A5724(GameState *game_state) {
  * Returns r0 = 1 (inside) or 0 (outside); r2 = the last X threshold
  * computed (leftover from the region loop). */
 
-struct sub_80A5690_result {
-    u32 r0;   /* 1 = found inside a region, 0 = not found */
-    u32 r2;   /* last scaled X threshold (internal, visible to caller) */
-};
 
-static struct sub_80A5690_result test_camera_in_map_regions(OverworldMapObject *camera, GameState *param_r6) {
+struct sub_80A5690_result test_camera_in_map_regions(OverworldMapObject *camera, GameState *param_r6) {
     /* Determine which region table to use for this map. */
     GameState *gameState = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
     u32 regionIndex;
@@ -2499,7 +2500,12 @@ static u32 enter_shared_body(u32 result, u32 counter, u32 value5) {
 
 /* register form: the pushed r4-r7/lr frame has to sit on the guest stack,
  * because the shared body at loc_80A58FA pops it to return to the caller. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static u32 run_setup_and_enter(u32 r4, u32 r5, u32 r6, u32 r7, u32 return_addr) {
+    /* the guest calls below take these registers from here */
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
     /* push {r4-r7,lr} - kept for the shared body's epilogue. */
     SP -= 20;
     ST32(SP, r4);
@@ -2771,13 +2777,10 @@ Next loc_80A598C(void) {
 
 /* ── battleObject_selectDirectionTableValue_80A59B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_calcAngle_800117C_result_sub_80A59B8;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result_sub_80A59B8 call_calcAngle_800117C_sub_80A59B8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result_sub_80A59B8){ R0 };
+AngleResult calc_angle(u32 first, u32 second);
+/* generated wrapper: calcAngle_800117C calls its typed function calc_angle directly (C values, no guest registers) */
+static inline u32 call_calcAngle_800117C_sub_80A59B8(u32 first, u32 second) {
+    return calc_angle(first, second).angle;
 }
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -2795,7 +2798,7 @@ static inline bool call_TestEventFlagFromImmediate_sub_80A59B8(u32 high, u32 low
 static u32 pick_direction_value(OverworldMapObject *obj) {
     u32 dx = obj->Timer - obj->X;
     u32 dy = obj->ExtraWord28 - obj->Y;
-    u32 angle = call_calcAngle_800117C_sub_80A59B8(dx, dy).r0;
+    u32 angle = call_calcAngle_800117C_sub_80A59B8(dx, dy);
 
     u32 index = (angle == 0x20 || angle == 0xA0) ? 1 : 0;
     u32 offset = index << 2;
@@ -3202,7 +3205,12 @@ typedef struct {
 /* One tick of the beast-out sequence. The original pushes and pops r4-r6, so
  * they come back as they went in; the callees' updated object and AI pointers
  * are used only inside this function. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static beast_out_regs beast_out_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
+    u32 kept_r5 = R5, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
+    R6 = entry_r6;
     u32 beast = entry_r5;          /* battle object (r5) */
     u32 ai = entry_r6;             /* beast-out AI record (r6) */
     u32 mode = LD8(ai + 5);        /* sequence stage (r4) */
@@ -3291,8 +3299,10 @@ static beast_out_regs beast_out_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
 
     beast = (uintptr_t)call_battleObject_loadAIDataEntry_80A6014(G(OverworldMapObject, beast), G(Rec_load_ai_data_entry_aiData, ai));
     call_sprite_update_battle_beastOutTick_80A5B70(beast);
-
-    return (beast_out_regs){ entry_r4, entry_r5, entry_r6 };
+    beast_out_regs closed_result = (beast_out_regs){ entry_r4, entry_r5, entry_r6 };
+    R5 = kept_r5;
+    R6 = kept_r6;
+    return closed_result;
 }
 
 Next battle_beastOutTick_80A5B70(void) {
@@ -3668,12 +3678,11 @@ static inline void call_sprite_setAnimTargetFromObject(Rec_copy_anim_target_from
 }
 
 typedef struct { Rec_copy_anim_target_from_object_sprite *r5; } call_sprite_updateAnimTowardTarget_result;
-/* register form: generated wrapper: sprite_updateAnimTowardTarget has no typed C interface yet */
+void update_anim_toward_target(Rec_update_anim_toward_target_object *object, u32 entry_r4);
+/* generated wrapper: sprite_updateAnimTowardTarget calls its typed function update_anim_toward_target directly (C values, no guest registers) */
 static inline call_sprite_updateAnimTowardTarget_result call_sprite_updateAnimTowardTarget(u32 r4, Rec_update_anim_toward_target_object *r5) {
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_updateAnimTowardTarget);
-    return (call_sprite_updateAnimTowardTarget_result){ G(Rec_copy_anim_target_from_object_sprite, R5) };
+    update_anim_toward_target(r5, r4);
+    return (call_sprite_updateAnimTowardTarget_result){ G(Rec_copy_anim_target_from_object_sprite, ((u32)(uintptr_t)r5)) };
 }
 
 typedef struct { u32 r0, r4, r5, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result_sub_80A5D80;
@@ -3781,7 +3790,12 @@ Next sprite_setAnimTargetFromObject(void) {
 /* register form: this function only pushes {r4, lr} and loads two words before branching
  * into loc_80A5E0A, which pops that frame itself, so the guest stack and LR must be set up
  * by hand for the shared body; C locals cannot stand in for the frame. */
-static void update_anim_toward_target(Rec_update_anim_toward_target_object *object) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void update_anim_toward_target(Rec_update_anim_toward_target_object *object, u32 entry_r4) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = (u32)(uintptr_t)object;
     u32 first_word = LD32((u32)(uintptr_t)object + 0x28);
     u32 second_word = LD32((u32)(uintptr_t)object + 0x2C);
     u32 return_address = LR;
@@ -3795,11 +3809,12 @@ static void update_anim_toward_target(Rec_update_anim_toward_target_object *obje
     GUEST_CALL(loc_80A5E0A);   /* shared animation update; releases the frame */
 
     LR = return_address;
+    R5 = kept_r5;
 }
 
 /* sprite_updateAnimTowardTarget(r5 = object) -> r5 (as left by the shared body) */
 Next sprite_updateAnimTowardTarget(void) {
-    update_anim_toward_target(G(Rec_update_anim_toward_target_object, R5));
+    update_anim_toward_target(G(Rec_update_anim_toward_target_object, R5), R4);
     RETURN_TO_CALLER();
 }
 
@@ -4523,7 +4538,10 @@ static void run_second_action_list(void) {
  * register form: no C form exists. The old Z word must be live in r4 while the two callees run
  * (their wrappers cannot pass it) and may be left in r4 for the caller, and the handlers can
  * replace the object in r5. A void(void) function with only C values cannot carry either one. */
-static void battleObject_runActionSubroutineDispatch(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void battleObject_runActionSubroutineDispatch(u32 entry_r5) {
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
     run_first_action_list();
     run_second_action_list();
 
@@ -4541,7 +4559,7 @@ static void battleObject_runActionSubroutineDispatch(void) {
 }
 
 Next battleObject_runActionSubroutineDispatch_80A6A62(void) {
-    battleObject_runActionSubroutineDispatch();
+    battleObject_runActionSubroutineDispatch(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6172,13 +6190,10 @@ Next battleObject_updateBeastOutSprite_80A704C(void) {
 
 /* ── battleObject_pickBeastSpFace_80A708C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_calcAngle_800117C_result;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result){ R0 };
+AngleResult calc_angle(u32 first, u32 second);
+/* generated wrapper: calcAngle_800117C calls its typed function calc_angle directly (C values, no guest registers) */
+static inline u32 call_calcAngle_800117C(u32 first, u32 second) {
+    return calc_angle(first, second).angle;
 }
 
 /* Picks the face word for a beast-SP object from the angle between two
@@ -6187,7 +6202,7 @@ static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r
 u32 pick_beast_sp_face(OverworldMapObject *obj) {
     u32 dx = obj->Timer - obj->X;
     u32 dy = obj->ExtraWord28 - obj->Y;
-    u32 angle = call_calcAngle_800117C(dx, dy).r0;
+    u32 angle = call_calcAngle_800117C(dx, dy);
 
     u32 index = 0;
     if (angle == 0x20 || angle == 0xA0)
@@ -6799,7 +6814,8 @@ static void refresh_object_sprite_and_ai(OverworldMapObject *obj, AIData *action
     call_battle_beastsp_setAITemplateStats_80A775C(sprite.r5, action);
 }
 
-static void battle_object_update_from_cur_action(OverworldMapObject *obj, u32 action) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void battle_object_update_from_cur_action_inner(OverworldMapObject *obj, u32 action) {
     /* Skip the action while a cutscene script is still running. */
     call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateFromCurAction_80A7354 cutsceneA =
         call_cutscene_checkOriginalCutsceneScriptPos_8036F40_battleObject_updateFromCurAction_80A7354();
@@ -6849,6 +6865,15 @@ static void battle_object_update_from_cur_action(OverworldMapObject *obj, u32 ac
     }
 
     refresh_object_sprite_and_ai(obj, G(AIData, action));
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void battle_object_update_from_cur_action(OverworldMapObject *obj, u32 action) {
+    u32 kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R6 = action;
+    battle_object_update_from_cur_action_inner(obj, action);
+    R6 = kept_r6;
 }
 
 /* Thin adapter: r5 = battle object, r6 = action. Writes nothing back except the
@@ -8335,7 +8360,12 @@ static bool beastsp_run_step(u32 handler, u32 op, u32 *state_r4, u32 *obj, u32 *
     return !z;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void beastsp_stepper(u32 obj, u32 src) {
+    u32 kept_r5 = R5, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R5 = obj;
+    R6 = src;
     BeastSpRegs entry = beastsp_read_regs();
     u32 state_r4 = 0;
     u32 cursor = 0;
@@ -8376,6 +8406,8 @@ static void beastsp_stepper(u32 obj, u32 src) {
 
     /* The original pops r4-r7 back to their entry values. */
     beastsp_write_regs(entry);
+    R5 = kept_r5;
+    R6 = kept_r6;
 }
 
 Next battle_beastSpStepper_80A7912(void) {
@@ -9022,11 +9054,10 @@ static inline call_PlaySoundEffect_result_battle_checkBeastSpTrigger_80A7BC0 cal
     return (call_PlaySoundEffect_result_battle_checkBeastSpTrigger_80A7BC0){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r3; } call_sub_81418F0_result;
-/* register form: generated wrapper: battle_sumBeastSpFlagGroups_81418F0 has no typed C interface yet */
-static inline call_sub_81418F0_result call_sub_81418F0(void) {
-    GUEST_CALL(battle_sumBeastSpFlagGroups_81418F0);
-    return (call_sub_81418F0_result){ R3 };
+FlagSumResult sum_flag_counts_and_store(u32 last_flag_address);
+/* generated wrapper: battle_sumBeastSpFlagGroups_81418F0 calls its typed function sum_flag_counts_and_store directly (C values, no guest registers) */
+static inline void call_sub_81418F0(void) {
+    sum_flag_counts_and_store(0);
 }
 
 AIDataVersionFields read_ai_data_version_fields(void);
@@ -9309,22 +9340,18 @@ static inline call_sprite_setPalette_result_spawnBeastSpEncounterObject call_spr
     return (call_sprite_setPalette_result_spawnBeastSpEncounterObject){ OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline void call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
+static inline void call_SpawnOverworldMapObject(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
+    spawn_overworld_map_object(index, x, y, z, objectId, false);
 }
 
 typedef struct { u32 r2; } call_owMapObject_updateBeastSpEncounter_80A7CEA_result;
-/* register form: generated wrapper: owMapObject_updateBeastSpEncounter_80A7CEA has no typed C interface yet */
+SpriteUpdateResult update_beast_sp_encounter(OverworldMapObject *object);
+/* generated wrapper: owMapObject_updateBeastSpEncounter_80A7CEA calls its typed function update_beast_sp_encounter directly (C values, no guest registers) */
 static inline call_owMapObject_updateBeastSpEncounter_80A7CEA_result call_owMapObject_updateBeastSpEncounter_80A7CEA(ObjectHeader *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(owMapObject_updateBeastSpEncounter_80A7CEA);
-    return (call_owMapObject_updateBeastSpEncounter_80A7CEA_result){ R2 };
+    SpriteUpdateResult result = update_beast_sp_encounter(G(OverworldMapObject, ((u32)(uintptr_t)r5)));
+    return (call_owMapObject_updateBeastSpEncounter_80A7CEA_result){ result.r2 };
 }
 
 /* spawnBeastSpEncounterObject: 080A7CA4-080A7CEA
@@ -10580,8 +10607,7 @@ static inline call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result ca
 #define oBeast_Attr1       0x10  /* u32 ditto                                */
 #define oBeast_Attr2       0x14  /* u32 ditto                                */
 
-static call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result
-setup_beast_sprite(BattleObject *object)
+static call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result setup_beast_sprite(BattleObject *object)
 {
     /* Mark the object as a Beast sprite. */
     object->Flags = SPRITE_TYPE_BEAST;
@@ -11001,13 +11027,10 @@ static inline bool call_TestEventFlagFromImmediate_ow_initBeastEventActor(u32 hi
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r2; } call_npc_updateGuarded_result;
-/* register form: generated wrapper: npc_updateGuarded has no typed C interface yet */
-static inline call_npc_updateGuarded_result call_npc_updateGuarded(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(npc_updateGuarded);
-    return (call_npc_updateGuarded_result){ R2 };
+npc_guard_regs npc_update_guarded_body(u32 r4, OverworldMapObject *r5, Rec_get_dir_scale_mover *r6);
+/* generated wrapper: npc_updateGuarded calls its typed function npc_update_guarded_body directly (C values, no guest registers) */
+static inline void call_npc_updateGuarded(u32 r5, u32 r6) {
+    npc_update_guarded_body(0, G(OverworldMapObject, r5), G(Rec_get_dir_scale_mover, r6));
 }
 
 /* Actor state: BEAST_EVENT = 3, ACTOR_ACTIVE = 4 */
@@ -11160,10 +11183,10 @@ static inline call_npc_stepTowardTargetPos_result call_npc_stepTowardTargetPos(O
     return (call_npc_stepTowardTargetPos_result){ npc, args };
 }
 
-/* register form: generated wrapper: npc_playerProximityEventTrigger has no typed C interface yet */
+void run_player_proximity_trigger(OverworldMapObject *npc);
+/* generated wrapper: npc_playerProximityEventTrigger calls its typed function run_player_proximity_trigger directly (C values, no guest registers) */
 static inline void call_npc_playerProximityEventTrigger(OverworldMapObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(npc_playerProximityEventTrigger);
+    run_player_proximity_trigger(r5);
 }
 
 void sync_screen_pos_to_camera(OverworldMapObject *src, Rec_sync_screen_pos_to_camera_dst *dst);
@@ -11370,12 +11393,10 @@ Next ow_computePointFromPlayerAngle(void) {
 
 /* ── getRandomFadeLevel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 random_value; } call_reqBBS_81409D0_result;
-/* register form: generated wrapper: reqBBS_81409D0 has no typed C interface yet */
-static inline call_reqBBS_81409D0_result call_reqBBS_81409D0_getRandomFadeLevel(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(reqBBS_81409D0);
-    return (call_reqBBS_81409D0_result){ R0 };
+DivideResult_reqBBS_81409D0 random_byte_divide(u32 divisor_raw);
+/* generated wrapper: reqBBS_81409D0 calls its typed function random_byte_divide directly (C values, no guest registers) */
+static inline u32 call_reqBBS_81409D0_getRandomFadeLevel(u32 divisor_raw) {
+    return random_byte_divide(divisor_raw).remainder;
 }
 
 enum { FADE_LEVEL_COUNT = 8 };
@@ -11383,7 +11404,7 @@ enum { FADE_LEVEL_COUNT = 8 };
 /* Pick one of the eight preset fade/blend intensity levels (0x00..0xFF) at
  * random: the random helper yields 0..7, which indexes the level table. */
 u32 get_random_fade_level(void) {
-    u32 level_index = call_reqBBS_81409D0_getRandomFadeLevel(FADE_LEVEL_COUNT).random_value;
+    u32 level_index = call_reqBBS_81409D0_getRandomFadeLevel(FADE_LEVEL_COUNT);
     return byte_80A8510[level_index];
 }
 
@@ -11513,13 +11534,10 @@ Next obj_decrementFixedCounterBy4_80A856C(void) {
 
 /* ── getDirScale ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_calcAngle_800117C_result_getDirScale;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result_getDirScale call_calcAngle_800117C_getDirScale(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result_getDirScale){ R0 };
+AngleResult calc_angle(u32 first, u32 second);
+/* generated wrapper: calcAngle_800117C calls its typed function calc_angle directly (C values, no guest registers) */
+static inline u32 call_calcAngle_800117C_getDirScale(u32 first, u32 second) {
+    return calc_angle(first, second).angle;
 }
 
 /* getDirScale: 080A8580-080A85B4 THUMB, bn6f asm29.s:6806.
@@ -11540,7 +11558,7 @@ u32 get_dir_scale(OverworldMapObject *anchor, Rec_get_dir_scale_mover *mover) {
     u32 dx = mover_x - (u32)(u32)anchor->X;
     u32 dy = mover_y - (u32)(u32)anchor->Y;
 
-    u32 angle = call_calcAngle_800117C_getDirScale(dx, dy).r0;
+    u32 angle = call_calcAngle_800117C_getDirScale(dx, dy);
 
     /* 0x20 and 0xA0 are the two diagonal-facing angles. */
     u32 index;
@@ -11668,7 +11686,7 @@ static inline void call_SetEventFlagFromImmediate_npc_playerProximityEventTrigge
 #define NPC_SCRIPT_TALK       0x50        /* byte +7: talk script id */
 #define WITHIN_BOX_RESULT_HIT 1
 
-static void run_player_proximity_trigger(OverworldMapObject *npc)
+void run_player_proximity_trigger(OverworldMapObject *npc)
 {
     /* register form: the box-check wrapper passes its half-extent in guest r4
      * and the callee clobbers r4, but this routine preserves r4 (push/pop in
@@ -11907,12 +11925,11 @@ static inline call_sprite_setPriority_8002E14_result_beastSP_initOrUpdate_80A86B
     return (call_sprite_setPriority_8002E14_result_beastSP_initOrUpdate_80A86B4){ result.sprite };
 }
 
-typedef struct { u32 r4, r5; bool z, n; } call_owMapObject_countByChipOrSomething_8142B04_result;
-/* register form: generated wrapper: owMapObject_countByChipOrSomething_8142B04 has no typed C interface yet */
-static inline call_owMapObject_countByChipOrSomething_8142B04_result call_owMapObject_countByChipOrSomething_8142B04(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owMapObject_countByChipOrSomething_8142B04);
-    return (call_owMapObject_countByChipOrSomething_8142B04_result){ R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+MapObjectChipCount count_map_objects_with_chip(u32 chip, u32 saved_first, u32 saved_second);
+/* generated wrapper: owMapObject_countByChipOrSomething_8142B04 calls its typed function count_map_objects_with_chip directly (C values, no guest registers) */
+static inline bool call_owMapObject_countByChipOrSomething_8142B04(u32 chip) {
+    MapObjectChipCount result = count_map_objects_with_chip(chip, 0, 0);
+    return result.count == 0;
 }
 
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
@@ -11961,7 +11978,7 @@ void beastSP_initOrUpdate(OverworldMapObject *beast, u32 soundParam) {
 
     /* Palette 4 by default, palette 5 when the overworld map object check fails */
     u32 palette = 4;
-    if (!call_owMapObject_countByChipOrSomething_8142B04(stateValue).z)
+    if (!call_owMapObject_countByChipOrSomething_8142B04(stateValue))
         palette = 5;
     call_sprite_setPalette_beastSP_initOrUpdate_80A86B4(palette, (u32)(uintptr_t)beast);
 }
@@ -13179,14 +13196,12 @@ static inline call_sub_80A8CCC_result call_sub_80A8CCC(u32 r5, u32 r7) {
     return (call_sub_80A8CCC_result){ R5, R7 };
 }
 
-typedef struct { u32 r0, r5, r7; } call_ow_stepAngleTowardTarget_result;
-/* register form: generated wrapper: ow_stepAngleTowardTarget has no typed C interface yet */
-static inline call_ow_stepAngleTowardTarget_result call_ow_stepAngleTowardTarget(u32 r0, u32 r5, u32 r7) {
-    R0 = r0;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(ow_stepAngleTowardTarget);
-    return (call_ow_stepAngleTowardTarget_result){ R0, R5, R7 };
+AngleStep step_angle_toward_target(s32 maxStep, Rec_step_angle_toward_target_mover *mover, Rec_step_angle_toward_target_state *state);
+typedef struct { u32 angle; u32 mover; } call_ow_stepAngleTowardTarget_result;
+/* generated wrapper: ow_stepAngleTowardTarget calls its typed function step_angle_toward_target directly (C values, no guest registers) */
+static inline call_ow_stepAngleTowardTarget_result call_ow_stepAngleTowardTarget(u32 r0, u32 mover, u32 state) {
+    AngleStep result = step_angle_toward_target((s32)r0, G(Rec_step_angle_toward_target_mover, mover), G(Rec_step_angle_toward_target_state, state));
+    return (call_ow_stepAngleTowardTarget_result){ result.angle, mover };
 }
 
 OWPlayerCoords read_ow_player_coords(void);
@@ -13263,12 +13278,12 @@ void update_cybercrow_orbit(u32 r4, u32 obj, u32 r6, u32 r7) {
         /* turn toward the target; the heading's integer part indexes the trig tables */
         call_ow_stepAngleTowardTarget_result heading =
             call_ow_stepAngleTowardTarget(CROW_ANGLE_STEP_PARAM, state.r5, state.r7);
-        u32 table_offset = ((heading.r0 >> 8) & 0xFF) * 2;
+        u32 table_offset = ((heading.angle >> 8) & 0xFF) * 2;
         s32 cos_value = math_cosTable[table_offset / sizeof(*math_cosTable)];
         s32 sin_value = (s16)math_sinTable[table_offset / sizeof(*math_sinTable)];
         u32 step_x = (cos_value * CROW_STEP_SPEED) << 5;
         u32 step_y = (sin_value * CROW_STEP_SPEED) << 5;
-        obj = heading.r5;
+        obj = heading.mover;
 
         ST32(obj + CROW_X, LD32(obj + CROW_X) - step_x);
         ST32(obj + CROW_Y, LD32(obj + CROW_Y) - step_y);
@@ -13319,14 +13334,12 @@ static inline call_npc_triggerCutscene_result_sub_80A8BBC call_npc_triggerCutsce
     return (call_npc_triggerCutscene_result_sub_80A8BBC){ R5, R7, R10 };
 }
 
-typedef struct { u32 r1, r5, r7; } call_ow_stepAngleTowardTarget_result_sub_80A8BBC;
-/* register form: generated wrapper: ow_stepAngleTowardTarget has no typed C interface yet */
-static inline call_ow_stepAngleTowardTarget_result_sub_80A8BBC call_ow_stepAngleTowardTarget_sub_80A8BBC(u32 r0, u32 r5, u32 r7) {
-    R0 = r0;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(ow_stepAngleTowardTarget);
-    return (call_ow_stepAngleTowardTarget_result_sub_80A8BBC){ R1, R5, R7 };
+AngleStep step_angle_toward_target(s32 maxStep, Rec_step_angle_toward_target_mover *mover, Rec_step_angle_toward_target_state *state);
+typedef struct { u32 step; u32 mover; u32 state; } call_ow_stepAngleTowardTarget_result_sub_80A8BBC;
+/* generated wrapper: ow_stepAngleTowardTarget calls its typed function step_angle_toward_target directly (C values, no guest registers) */
+static inline call_ow_stepAngleTowardTarget_result_sub_80A8BBC call_ow_stepAngleTowardTarget_sub_80A8BBC(u32 r0, u32 mover, u32 state) {
+    AngleStep result = step_angle_toward_target((s32)r0, G(Rec_step_angle_toward_target_mover, mover), G(Rec_step_angle_toward_target_state, state));
+    return (call_ow_stepAngleTowardTarget_result_sub_80A8BBC){ result.step, mover, state };
 }
 
 typedef struct { u32 r4, r5, r7; } call_init_setRandomTimer_result_sub_80A8BBC;
@@ -13414,10 +13427,10 @@ CybercrowStepResult cybercrow_step(u32 ctx2, u32 ctx4, u32 obj, u32 ctx6, u32 st
 
         call_ow_stepAngleTowardTarget_result_sub_80A8BBC turn =
             call_ow_stepAngleTowardTarget_sub_80A8BBC(CYBERCROW_TURN_LIMIT, obj, state);
-        obj = turn.r5; state = turn.r7;
+        obj = turn.mover; state = turn.state;
 
         /* Turn has settled: clear the state byte at +1 and re-arm the random countdown. */
-        if (turn_is_within_limit(turn.r1)) {
+        if (turn_is_within_limit(turn.step)) {
             ST8(state + 1, 0);
             call_init_setRandomTimer_result_sub_80A8BBC timer = call_init_setRandomTimer_sub_80A8BBC(LD8(obj + 4));
             ctx4 = timer.r4; obj = timer.r5; state = timer.r7;
@@ -13471,13 +13484,10 @@ static inline call_ow_cybercrowIsUpdateBlocked_80A8DF0_result_sub_80A8C08 call_o
     return (call_ow_cybercrowIsUpdateBlocked_80A8DF0_result_sub_80A8C08){ R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0; } call_calcAngle_800117C_result_sub_80A8C08;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result_sub_80A8C08 call_calcAngle_800117C_sub_80A8C08(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result_sub_80A8C08){ R0 };
+AngleResult calc_angle(u32 first, u32 second);
+/* generated wrapper: calcAngle_800117C calls its typed function calc_angle directly (C values, no guest registers) */
+static inline u32 call_calcAngle_800117C_sub_80A8C08(u32 first, u32 second) {
+    return calc_angle(first, second).angle;
 }
 
 OWPlayerCoords read_ow_player_coords(void);
@@ -13486,12 +13496,11 @@ static inline u32 call_ReadOWPlayerObjectCoords_sub_80A8C08(void) {
     return read_ow_player_coords().z;
 }
 
-typedef struct { bool z, n; } call_checkSubEntryHiddenFlag_8002E04_result_sub_80A8C08;
-/* register form: generated wrapper: checkSubEntryHiddenFlag_8002E04 has no typed C interface yet */
-static inline call_checkSubEntryHiddenFlag_8002E04_result_sub_80A8C08 call_checkSubEntryHiddenFlag_8002E04_sub_80A8C08(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(checkSubEntryHiddenFlag_8002E04);
-    return (call_checkSubEntryHiddenFlag_8002E04_result_sub_80A8C08){ ZERO_FLAG(), NEGATIVE_FLAG() };
+SubEntryAttr read_sub_entry_attr(ObjectHeader *obj);
+/* generated wrapper: checkSubEntryHiddenFlag_8002E04 calls its typed function read_sub_entry_attr directly (C values, no guest registers) */
+static inline bool call_checkSubEntryHiddenFlag_8002E04_sub_80A8C08(u32 obj) {
+    SubEntryAttr result = read_sub_entry_attr(G(ObjectHeader, obj));
+    return result.hidden == 0;
 }
 
 typedef struct { u32 r5; } call_FreeOverworldMapObject_result_sub_80A8C08;
@@ -13533,7 +13542,7 @@ static void cybercrow_flee_from_player(OverworldMapObject *crow) {
     /* heading from the player to the crow */
     u32 dy = (u32)(u32)crow->Y - player->Y;
     u32 dx = (u32)(u32)crow->X - player->X;
-    u32 angle = call_calcAngle_800117C_sub_80A8C08(dy, dx).r0 & 0xFF;
+    u32 angle = call_calcAngle_800117C_sub_80A8C08(dy, dx) & 0xFF;
 
     s32 cosine = math_cosTable[angle];
     s32 sine = (s16)math_sinTable[angle];
@@ -13555,7 +13564,7 @@ void update_cybercrow_sub_80A8C08(u32 r4, OverworldMapObject *crow, u32 r6, u8 *
         u32 playerZ = call_ReadOWPlayerObjectCoords_sub_80A8C08();
         crow->Z = CROW_HOVER_HEIGHT + playerZ;
 
-        if (call_checkSubEntryHiddenFlag_8002E04_sub_80A8C08((u32)(uintptr_t)crow).z) {
+        if (call_checkSubEntryHiddenFlag_8002E04_sub_80A8C08((u32)(uintptr_t)crow)) {
             *activeFlagAddr = 0;
             call_FreeOverworldMapObject_sub_80A8C08(crow);
         }
@@ -13717,7 +13726,8 @@ static u32 random_jitter(void) {
 /* Effect update. While in the countdown state, wait for the timer to run out,
  * then shift the effect's value at +4 by a random amount. Outside the wait,
  * call ow_cybercrowRearmRandomCountdown_8143220 with the object's byte at +4. */
-static void update_jittering_effect(OverworldMapObject *object, Rec_update_jittering_effect_effect *effect) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void update_jittering_effect_inner(OverworldMapObject *object, Rec_update_jittering_effect_effect *effect) {
     if (effect->unk_00 == STATE_COUNTDOWN) {
         s32 timer = effect->unk_02 - 1;
         effect->unk_02 = timer;
@@ -13731,6 +13741,15 @@ static void update_jittering_effect(OverworldMapObject *object, Rec_update_jitte
     call_sub_8143220_sub_80A8CCC(object->Param1);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void update_jittering_effect(OverworldMapObject *object, Rec_update_jittering_effect_effect *effect) {
+    u32 kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R7 = (u32)(uintptr_t)effect;
+    update_jittering_effect_inner(object, effect);
+    R7 = kept_r7;
+}
+
 /* ow_cybercrowWobbleHeadingTick_80A8CCC(r5 = object, r7 = effect state) */
 Next ow_cybercrowWobbleHeadingTick_80A8CCC(void) {
     update_jittering_effect(G(OverworldMapObject, R5), G(Rec_update_jittering_effect_effect, R7));
@@ -13739,13 +13758,10 @@ Next ow_cybercrowWobbleHeadingTick_80A8CCC(void) {
 
 /* ── ow_stepAngleTowardTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_calcAngle_800117C_result_ow_stepAngleTowardTarget;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result_ow_stepAngleTowardTarget call_calcAngle_800117C_ow_stepAngleTowardTarget(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result_ow_stepAngleTowardTarget){ R0, R2 };
+AngleResult calc_angle(u32 first, u32 second);
+/* generated wrapper: calcAngle_800117C calls its typed function calc_angle directly (C values, no guest registers) */
+static inline u32 call_calcAngle_800117C_ow_stepAngleTowardTarget(u32 first, u32 second) {
+    return calc_angle(first, second).angle;
 }
 
 /* Overworld object fields: world position on the ground plane (fixed point). */
@@ -13768,7 +13784,7 @@ AngleStep step_angle_toward_target(s32 maxStep, Rec_step_angle_toward_target_mov
     u32 dy = mover->unk_10 - playerY;
     u32 dx = mover->unk_0C - playerX;
 
-    u32 targetAngle = call_calcAngle_800117C_ow_stepAngleTowardTarget(dy, dx).r0 << 8;
+    u32 targetAngle = call_calcAngle_800117C_ow_stepAngleTowardTarget(dy, dx) << 8;
 
     /* Signed 16-bit difference, so the turn takes the shorter way round. */
     s32 diff = (s16)(targetAngle - (u32)state->unk_04);
@@ -13795,13 +13811,10 @@ Next ow_stepAngleTowardTarget(void) {
 
 /* ── ow_cybercrowCountdownWhileNearPlayer_80A8D42 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; } call_calc_hypotFixed12_result;
-/* register form: generated wrapper: calc_hypotFixed12 has no typed C interface yet */
-static inline call_calc_hypotFixed12_result call_calc_hypotFixed12(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calc_hypotFixed12);
-    return (call_calc_hypotFixed12_result){ R0, R2, R3 };
+u32 hypot_fixed12(s32 x, s32 y);
+/* generated wrapper: calc_hypotFixed12 calls its typed function hypot_fixed12 directly (C values, no guest registers) */
+static inline u32 call_calc_hypotFixed12(u32 r0, u32 r1) {
+    return hypot_fixed12((s32)r0, (s32)r1);
 }
 
 /* register form: generated wrapper: init_setRandomTimer has no typed C interface yet */
@@ -13834,7 +13847,7 @@ void cybercrow_countdown_near_player(Rec_cybercrow_countdown_near_player_crow *c
     u32 player_x = player->X;
     u32 dy = crow->unk_10 - player_y;
     u32 dx = crow->unk_0C - player_x;
-    s32 distance = call_calc_hypotFixed12(dy, dx).r0;
+    s32 distance = call_calc_hypotFixed12(dy, dx);
 
     if (distance < CYBERCROW_PLAYER_RANGE) {
         s32 frames_left = (s32)state->unk_06 - 1;
@@ -14351,10 +14364,10 @@ static inline call_owMapObject_weatherTornado_moveOrPause_80A8F48_result call_ow
     return (call_owMapObject_weatherTornado_moveOrPause_80A8F48_result){ G(OverworldMapObject, R5), R6, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: owMapObject_weatherTornado_checkHitPlayer_80A91A4 has no typed C interface yet */
-static inline void call_owMapObject_weatherTornado_checkHitPlayer_80A91A4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owMapObject_weatherTornado_checkHitPlayer_80A91A4);
+void tornado_check_hit_player(OverworldMapObject *object);
+/* generated wrapper: owMapObject_weatherTornado_checkHitPlayer_80A91A4 calls its typed function tornado_check_hit_player directly (C values, no guest registers) */
+static inline void call_owMapObject_weatherTornado_checkHitPlayer_80A91A4(u32 object) {
+    tornado_check_hit_player(G(OverworldMapObject, object));
 }
 
 typedef struct { OverworldMapObject *r5; u32 r6, r8, r9, r10, r11, r12; } call_owMapObject_weatherTornado_setPriority_80A91F4_result;
@@ -14404,7 +14417,12 @@ static inline call_owMapObject_weatherTornado_saveState_80A9218_result call_owMa
  * All guest output registers (r2, r3, r11, …) are left in place by the
  * last wrapper call in the sequence; this helper computes the values needed
  * for internal routing only. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void tornado_active_logic(OverworldMapObject *obj, u32 data) {
+    u32 kept_r5 = R5, kept_r6 = R6;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)obj;
+    R6 = data;
     OverworldMapObject *cur_r5 = obj;
     u8 *cur_r6 = G(u8, data);
 
@@ -14443,6 +14461,8 @@ static void tornado_active_logic(OverworldMapObject *obj, u32 data) {
         call_owMapObject_weatherTornado_setPriority_80A91F4(cur_r5);
     call_sprite_update_result_owMapObject_weatherTornado_active_80A8F08 su = call_sprite_update_owMapObject_weatherTornado_active_80A8F08(sp.r5);
     call_owMapObject_weatherTornado_saveState_80A9218(su.r5, sp.r6);
+    R5 = kept_r5;
+    R6 = kept_r6;
 }
 
 /* owMapObject_weatherTornado_active_80A8F08(r5 = obj, r6 = data, r10 = ambient) -> r2 r3 r11 */
@@ -14685,12 +14705,10 @@ Next owMapObject_weatherTornado_free_80A8FFC(void) {
  * stepped one on (7 wraps to 0). The result is stored as obj+5 and recorded in
  * the weather state's "last direction" slot; obj+0x28 counts the re-picks. */
 
-/* reqBBS_81409D0(a1) -> random value: no generated wrapper covers this call,
- * so use a register-form helper that sets R0, calls, and returns R0. */
-static u32 call_reqBBS_81409D0_owMapObject_weatherTornado_pickDirection_80A9004(u32 a1) { /* register form: calls reqBBS_81409D0, which has no typed C interface yet (noted by the tool) */
-    R0 = a1;
-    GUEST_CALL(reqBBS_81409D0);
-    return R0;
+DivideResult_reqBBS_81409D0 random_byte_divide(u32 divisor_raw);
+/* generated wrapper: reqBBS_81409D0 calls its typed function random_byte_divide directly (C values, no guest registers) */
+static inline u32 call_reqBBS_81409D0_owMapObject_weatherTornado_pickDirection_80A9004(u32 a1) {
+    return random_byte_divide(a1).remainder;
 }
 
 void weather_tornado_pick_direction(Rec_weather_tornado_pick_direction_obj *obj, u8 *weather) {
@@ -15079,7 +15097,7 @@ static inline void call_SetEventFlagFromImmediate_owMapObject_weatherTornado_che
 /* Set FLAG_IDX_BE6 when the player's position falls inside the tornado's box
  * (the object's bounds at +0xC/+0x10 with half-extent 0x140000), provided the
  * tornado weather event (BE4) is set. */
-static void tornado_check_hit_player(OverworldMapObject *object) {
+void tornado_check_hit_player(OverworldMapObject *object) {
     /* No tornado weather active: nothing to check. */
     if (call_TestEventFlagFromImmediate_owMapObject_weatherTornado_checkHitPlayer_80A91A4(FLAG_BANK_EVENT_B, FLAG_IDX_BE4))
         return;
@@ -17627,7 +17645,11 @@ static void run_sprite_update(void) {
 /* `obj` (r5 in the original) is the object: +0 is its state byte,    */
 /* +0x24 a word tracking whether the active animation is showing.     */
 /* ------------------------------------------------------------------ */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void update_event_flag_object(OverworldMapObject *obj, Rec_update_event_flag_object_script *script) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)obj;
     u32 trigger_flag = script->unk_00;
 
     if (test_event_flag(trigger_flag)) {
@@ -17666,6 +17688,7 @@ static void update_event_flag_object(OverworldMapObject *obj, Rec_update_event_f
     }
 
     run_sprite_update();
+    R5 = kept_r5;
 }
 
 /* eventFlagNpcUpdate_80A9C26(r5 = object, r7 = flag script record)
@@ -18761,7 +18784,7 @@ Next ow_stateFreeMapObject_80A9FFC(void) {
 /* Copy 16 bytes from the indexed entry in the oam-related table at byte_80AA01C
  * into the chip/pet header buffer at byte_2001130. Index is the low nybble of r0;
  * each entry is 16 bytes. */
-static void copy_oam_template(u32 index) {
+void copy_oam_template(u32 index) {
     /* register form: calls CopyBytes outside this file, which has no typed C interface yet */
     R0 = A_byte_80AA01C + (index << 4);
     R1 = A_byte_2001130;
@@ -21221,7 +21244,10 @@ typedef struct {
  * Bit 1 set → mode C: scan attribute table columns for valid entries (bits 15:14 == 0),
  *   then pick one at random via GetPositiveSignedRNG + SWI divide.
  */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static ChipAttrResult pick_chip_attr(u16 *a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5) {
+    /* the guest calls below take these registers from here */
+    R0 = (u32)(uintptr_t)a0;
     ChipAttrResult res;
     res.flag_a = 0;
     res.flag_b = 0;
@@ -21383,7 +21409,10 @@ static u32 bios_mod(u32 value, u32 divisor) { /* register form: a BIOS call (svc
 /* register form: the candidate list lives in a guest stack frame and can overflow into the
  * saved r4-r7, which the original then restores with the overwritten values. The list
  * pointer is also carried in r4 through battle_collectRewardRarityMask. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static u32 pick_random_reward(u16 *list, s32 count, u32 filtered) {
+    /* the guest calls below take these registers from here */
+    R2 = filtered;
     u32 reward = 0;
 
     SP -= REWARD_FRAME_SIZE;
@@ -21845,13 +21874,12 @@ static inline u32 call_rand_pickTable2bit(u32 table_row) {
     return pick_table_2bit(table_row).value;
 }
 
-typedef struct { u32 r0, r1; bool v; } call_getRandomChipBonusOfKindFromTable_result;
-/* register form: generated wrapper: getRandomChipBonusOfKindFromTable has no typed C interface yet */
-static inline call_getRandomChipBonusOfKindFromTable_result call_getRandomChipBonusOfKindFromTable(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(getRandomChipBonusOfKindFromTable);
-    return (call_getRandomChipBonusOfKindFromTable_result){ R0, R1, OVERFLOW_FLAG() };
+ChipBonus pick_random_chip_bonus(u32 bonusKind, s32 matchesToSkip);
+typedef struct { u32 chipId; u32 bonus; bool v; } call_getRandomChipBonusOfKindFromTable_result;
+/* generated wrapper: getRandomChipBonusOfKindFromTable calls its typed function pick_random_chip_bonus directly (C values, no guest registers) */
+static inline call_getRandomChipBonusOfKindFromTable_result call_getRandomChipBonusOfKindFromTable(u32 bonusKind, u32 r1) {
+    ChipBonus result = pick_random_chip_bonus(bonusKind, (s32)r1);
+    return (call_getRandomChipBonusOfKindFromTable_result){ result.chipId, result.bonus, ((~((u32)0 ^ (u32)result.slot) & ((u32)0 ^ ((u32)0 + (u32)result.slot))) >> 31) != 0 };
 }
 
 /* battle_rollRandomChipDrop (bn6f, 080AAC8C-080AAD04)
@@ -21935,8 +21963,8 @@ static ChipDropResult roll_chip_drop(u32 arg, u32 *frame) {
         call_getRandomChipBonusOfKindFromTable(index, pick);
 
     /* The original packs the second result as (r1 << 9) | r0; its LSL sets C from bit 23. */
-    bool carry = ((bonus.r1 >> 23) & 1) != 0;
-    return chip_drop_result(bonus.r0 | (bonus.r1 << 9), carry, bonus.v);
+    bool carry = ((bonus.bonus >> 23) & 1) != 0;
+    return chip_drop_result(bonus.chipId | (bonus.bonus << 9), carry, bonus.v);
 }
 
 /* The original's push/pop of r4, r6, r7 is not reproduced. Those registers are
@@ -21981,11 +22009,6 @@ static inline call_GetPositiveSignedRNG_result_getRandomChipBonusOfKindFromTable
 #define CHIP_ROW_STRIDE    0xC
 #define CHIP_ROW_SLOTS     4
 
-typedef struct {
-    u32 chipId;     /* r0 on return: the chip found, or CHIP_ID_LIMIT if none */
-    u32 bonus;      /* r1 on return: chip data byte at the picked slot */
-    u32 slot;       /* the slot index picked from the row; only used to set V */
-} ChipBonus;
 
 /* register form: SWI 6 (Div) takes numerator in r0 and denominator in r1,
  * and returns the quotient in r0. */
@@ -21996,7 +22019,7 @@ static u32 bios_div_quotient(u32 numerator, u32 denominator) {
     return R0;
 }
 
-static ChipBonus pick_random_chip_bonus(u32 bonusKind, s32 matchesToSkip) {
+ChipBonus pick_random_chip_bonus(u32 bonusKind, s32 matchesToSkip) {
     u32 chipId = 1;
     Rec_dword_203300C *record = dword_203300C;   /* chip flag record for chipId */
     u32 chipPtr = 0;                /* the value the original leaves in r0 */

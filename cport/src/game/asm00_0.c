@@ -876,12 +876,10 @@ Next CopyBytes(void) {
 
 /* ── CopyHalfwords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 /* Copy `size` bytes from src to dest in halfword units with the BIOS CpuSet.
@@ -908,12 +906,10 @@ Next CopyHalfwords(void) {
 
 /* ── CopyWords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_CopyWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_CopyWords(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 /* CpuSet control bit 26: copy in 32-bit units. */
@@ -996,18 +992,16 @@ Next ByteFill(void) {
 
 /* ── HalfwordFill ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_HalfwordFill(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_HalfwordFill(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 /* HalfwordFill(r0 = dest, r1 = halfword count, r2 = fill value) -> r2
  * Fills dest with halfword_count halfwords of fill_value using BIOS CpuSet in fill mode.
  * The fill word is staged in a stack slot because CpuSet reads its source from memory. */
-static u32 fill_halfwords(u32 dest, u32 halfword_count, u32 fill_value) {
+u32 fill_halfwords_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_value) {
     /* register form: the fill word lives in a stack slot whose guest address is passed to CpuSet.
      * The original's 20-byte register save area is not reproduced; the slot sits at the same address. */
     SP -= 24;
@@ -1023,7 +1017,7 @@ Next HalfwordFill(void) {
     u32 dest = R0;
     u32 halfword_count = R1;
     u32 saved_r3 = R3;
-    R2 = fill_halfwords(dest, halfword_count, R2);
+    R2 = fill_halfwords_HalfwordFill(dest, halfword_count, R2);
     R0 = dest;
     R1 = halfword_count;
     R3 = saved_r3;
@@ -1032,12 +1026,10 @@ Next HalfwordFill(void) {
 
 /* ── WordFill ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_WordFill(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_WordFill(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 #define CPUSET_FILL_32BIT 0x05000000u   /* CpuSet mode: fixed source, 32-bit units */
@@ -1045,7 +1037,7 @@ static inline void call_SWI_CpuSet_WordFill(u32 r0, u32 r1, u32 r2) {
 /* Fill `size` bytes at `dest` with the 32-bit `value` using the BIOS CpuSet call. */
 /* register form: CpuSet reads the fill value through a pointer, so it needs a stack
  * slot whose guest address is passed to the callee */
-static void word_fill(u32 dest, u32 size, u32 value) {
+void word_fill_WordFill(u32 dest, u32 size, u32 value) {
     SP -= 4;
     ST32(SP, value);
     call_SWI_CpuSet_WordFill(SP, dest, CPUSET_FILL_32BIT | (size >> 2));
@@ -1055,7 +1047,7 @@ static void word_fill(u32 dest, u32 size, u32 value) {
 /* WordFill(r0 = dest, r1 = size in bytes, r2 = fill word); r0-r3 are preserved */
 Next WordFill(void) {
     u32 dest = R0, size = R1, value = R2, saved_r3 = R3;
-    word_fill(dest, size, value);
+    word_fill_WordFill(dest, size, value);
     R0 = dest;
     R1 = size;
     R2 = value;
@@ -1883,15 +1875,10 @@ static u32 rng_index(u32 rng_value, u32 modulus) {
 }
 
 /* What the shuffle hands back to its caller. */
-typedef struct {
-    u32 modulus;      /* list length used for the draws, unchanged */
-    u32 count;        /* swaps left: 0 after the final pass */
-    u32 last_index;   /* first index of the final swap */
-} ShuffleState;
 
 /* Swap random pairs of bytes in the list, count times. Each pass draws two
  * indices in [0, modulus) and swaps the bytes at those indices. */
-static ShuffleState shuffle_byte_list(u8 *list, u32 modulus, u32 count) {
+ShuffleState shuffle_byte_list_ShuffleByteList_PrimaryRNG(u8 *list, u32 modulus, u32 count) {
     ShuffleState state;
     u32 index_a, index_b;
     u8 byte_a, byte_b;
@@ -1917,7 +1904,7 @@ static ShuffleState shuffle_byte_list(u8 *list, u32 modulus, u32 count) {
 /* ShuffleByteList_PrimaryRNG(r0 = list, r1 = modulus, r2 = count) */
 Next ShuffleByteList_PrimaryRNG(void) {
     u32 list_address = R0;
-    ShuffleState state = shuffle_byte_list(G(u8, list_address), R1, R2);
+    ShuffleState state = shuffle_byte_list_ShuffleByteList_PrimaryRNG(G(u8, list_address), R1, R2);
     R0 = list_address;
     R1 = state.modulus;
     R2 = state.count;
@@ -2134,11 +2121,6 @@ Next unused_8000D5E(void) {
 /* ── memory_bcd_8000D84 ── */
 /* BCD digits of a broken-down time, packed into one word:
  * byte 3 = hours, byte 2 = minutes, byte 1 = seconds, byte 0 = hundredths. */
-struct PackedBcd {
-    u32 packed;
-    u32 r2_out;   /* value the original leaves in r2 (minutes << 16) */
-    u32 r3_out;   /* value the original leaves in r3 (seconds << 8)  */
-};
 
 struct Hmsf {
     u32 hours;
@@ -2175,7 +2157,7 @@ static s32 bios_div(s32 numerator, s32 denominator) {
 
 /* Play-time frames -> packed BCD for the save screen's time display.
  * Anything past the cap (~100h of frames) renders as the sentinel 99:59:59.99. */
-static struct PackedBcd playtime_to_bcd(u32 frames, u32 r2_in, u32 r3_in) {
+struct PackedBcd playtime_to_bcd(u32 frames, u32 r2_in, u32 r3_in) {
     struct PackedBcd out;
 
     if ((s32)frames > (s32)MAX_PLAYTIME_FRAMES) {
@@ -2361,10 +2343,6 @@ Next stub_returnZero_8000E30(void) {
  * the walk loaded (on the fallback path that is the final entry, not the
  * returned index's byte). r4-r7 and lr are left as the caller set them.
  */
-typedef struct {
-    u32 index;        /* chosen entry -> r0 and r2 */
-    u32 last_weight;  /* last table byte the walk loaded -> r3 */
-} weighted_pick;
 
 /* register form: calls GetRNG outside this file, which has no typed C interface yet */
 static u32 draw_rng(void) {
@@ -2381,7 +2359,7 @@ static s32 bios_div_remainder(u32 numerator, u32 denominator) {
     return (s32)R1;
 }
 
-static weighted_pick pick_weighted_index(u8 *table, s32 count)
+weighted_pick pick_weighted_index(u8 *table, s32 count)
 {
     /* Stir the RNG: one draw to size the stir, then that many more. */
     u32 rng = draw_rng();
@@ -2521,11 +2499,10 @@ static bool event_flag_set(u16 flag) {
     return !ZERO_FLAG();
 }
 
-/* register form: calls countEventFlagChips_81207F8 outside this file, which has no typed C interface yet */
-static u32 get_progress_stat(u32 index) {
-    R0 = index;
-    GUEST_CALL(countEventFlagChips_81207F8);
-    return R0;
+u32 count_event_chips(s32 chip_type);
+/* generated wrapper: countEventFlagChips_81207F8 calls its typed function count_event_chips directly (C values, no guest registers) */
+static inline u32 call_get_progress_stat(u32 index) {
+    return count_event_chips((s32)index);
 }
 
 /* register form: calls TestEventFlagRangeFromImmediate outside this file, which has no typed C interface yet */
@@ -2548,19 +2525,19 @@ TitleScreenIcons count_title_screen_icons(void) {
     if (event_flag_set(TITLE_ICON_E00)) { count++; mask |= 0x80; }
 
     /* Nav progress stat 0 >= 200 (full map explored) */
-    if (get_progress_stat(0) >= 200) { count++; mask |= 0x40; }
+    if (call_get_progress_stat(0) >= 200) { count++; mask |= 0x40; }
 
     /* Nav progress stat 1 >= 39 (PET level threshold) */
-    if (get_progress_stat(1) >= 39) { count++; mask |= 0x20; }
+    if (call_get_progress_stat(1) >= 39) { count++; mask |= 0x20; }
 
     /* Nav progress stat 2 >= 5 (chip count threshold) */
-    if (get_progress_stat(2) >= 5) { count++; mask |= 0x10; }
+    if (call_get_progress_stat(2) >= 5) { count++; mask |= 0x10; }
 
     /* Nav progress stat 5 >= 15 (CP count threshold) */
-    if (get_progress_stat(5) >= 15) { count++; mask |= 0x08; }
+    if (call_get_progress_stat(5) >= 15) { count++; mask |= 0x08; }
 
     /* Nav progress stat 4 >= 29 (PET level threshold) */
-    if (get_progress_stat(4) >= 29) { count++; mask |= 0x04; }
+    if (call_get_progress_stat(4) >= 29) { count++; mask |= 0x04; }
 
     /* Flag 370: completed event (icon bit 1) */
     if (event_flag_set(TITLE_ICON_370)) { count++; mask |= 0x02; }
@@ -3152,7 +3129,7 @@ enum {
  * first word is zero. Each entry queues one sprite OAM entry with its two
  * words as the first two arguments and zero for the last two. Returns the
  * index of the last entry queued, or 0 if the list is empty. */
-static u32 run_script_list(const u32 *list) {
+u32 run_script_list(const u32 *list) {
     u32 queued_count = 0;
     for (const u32 *entry = list; entry[0] != 0; entry += SPRITE_ENTRY_WORDS) {
         call_sprite_queueOamEntryThunk_802FE28(entry[0], entry[1], 0, 0);
@@ -3200,12 +3177,8 @@ static u32 bios_arctan2(u32 x, u32 y) { /* register form: a BIOS call (svc 0xA) 
     return R0;
 }
 
-typedef struct {
-    u32 angle;   /* r0: 8-bit angle */
-    u32 first_hi; /* r2: sign-extended high halfword of the first argument */
-} AngleResult;
 
-static AngleResult calc_angle(u32 first, u32 second) {
+AngleResult calc_angle(u32 first, u32 second) {
     s32 first_hi = (s32)first >> 16;
     s32 second_hi = (s32)second >> 16;
     u32 raw = bios_arctan2(second_hi, first_hi);
@@ -3226,13 +3199,10 @@ Next calcAngle_800117C(void) {
 
 /* ── battle_calcAngleOctant_800118A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 angle, unused; } call_calcAngle_800117C_result;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result){ R0, R2 };
+AngleResult calc_angle(u32 first, u32 second);
+/* generated wrapper: calcAngle_800117C calls its typed function calc_angle directly (C values, no guest registers) */
+static inline u32 call_calcAngle_800117C(u32 first, u32 second) {
+    return calc_angle(first, second).angle;
 }
 
 enum {
@@ -3246,7 +3216,7 @@ u32 angle_octant(u32 dx, u32 dy) {
     if ((dx | dy) == 0)
         return 0;
 
-    u32 angle = call_calcAngle_800117C(dx, dy).angle;
+    u32 angle = call_calcAngle_800117C(dx, dy);
     return (((angle + ANGLE_EIGHTH_TURN) >> 6) & DIRECTION_MASK) + 1;
 }
 
@@ -3380,11 +3350,10 @@ static inline call_SWI_Div_result call_SWI_Div(u32 r0, u32 r1) {
     return (call_SWI_Div_result){ R0, R1, R2, R3 };
 }
 
-/* register form: generated wrapper: SWI_Sqrt has no typed C interface yet */
-static inline u32 call_SWI_Sqrt(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SWI_Sqrt);
-    return R0;
+u32 bios_sqrt_SWI_Sqrt(u32 value);
+/* generated wrapper: SWI_Sqrt calls its typed function bios_sqrt_SWI_Sqrt directly (C values, no guest registers) */
+static inline u32 call_SWI_Sqrt(u32 value) {
+    return bios_sqrt_SWI_Sqrt(value);
 }
 
 
@@ -3631,13 +3600,10 @@ static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc 8) (noted b
     return R0;
 }
 
-typedef struct {
-    u32 x, y, z;
-} ThrowSpeeds;
 
 /* Launch speeds that carry a thrown object from the position at start_ptr
  * (three words: x, y, z) to the target in `duration` frames under `gravity`. */
-static ThrowSpeeds get_throw_speeds(Rec_get_throw_speeds_start_ptr *start_ptr, u32 target_x, u32 target_y,
+ThrowSpeeds get_throw_speeds(Rec_get_throw_speeds_start_ptr *start_ptr, u32 target_x, u32 target_y,
                                     u32 target_z, u32 duration, u32 gravity) {
     u32 start_x = start_ptr->unk_00;
     u32 start_y = start_ptr->unk_04;
@@ -3755,7 +3721,7 @@ static u32 bios_Sqrt(u32 value, u32 r1_value, u32 r2_value) {
     return R0;
 }
 
-static u32 hypot_fixed12(s32 x, s32 y) {
+u32 hypot_fixed12(s32 x, s32 y) {
     s32 x_int = x >> 12;
     s32 y_int = y >> 12;
     u32 x_sq = x_int * x_int;
@@ -4591,28 +4557,31 @@ Next CopyBackgroundTiles(void) {
  * sub_3005EBA with the caller's registers untouched, then restores r6/r7 and returns
  * to the saved return address. */
 
-/* register form: the saved frame lives on the guest stack, and the callee reads and
- * writes the guest registers directly (its results are whatever it leaves in r0-r5,
- * lr and the flags). Nothing here can be expressed as typed values without changing
- * behaviour. */
-static void call_sub_3005EBA_with_frame(void) {
-    Rec_sub_3005EBA_with_frame_frame *frame = G(Rec_sub_3005EBA_with_frame_frame, SP - 12);
-    SP = (u32)(uintptr_t)frame;
-    ST32((u32)(uintptr_t)frame, R6);
-    ST32((u32)(uintptr_t)frame + 4, R7);
-    ST32((u32)(uintptr_t)frame + 8, LR);
-
-    GUEST_CALL_ADDR(A_sub_3005EBA + 1);   /* mov lr, pc; bx r7 */
-
-    R6 = LD32((u32)(uintptr_t)frame);
-    R7 = LD32((u32)(uintptr_t)frame + 4);
-    LR = LD32((u32)(uintptr_t)frame + 8);                 /* pop {pc}: return address to the caller */
-    SP = (u32)(uintptr_t)frame + 12;
+/* Fill a rectangle of a background's tilemap with one tile: WIDTH by HEIGHT tiles from (x, y), clipped to 32 by 32. */
+/* register form: the routine runs from IWRAM and is reached through its code address */
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
+    R0 = x;
+    R1 = y;
+    R2 = background;
+    R3 = tile;
+    R4 = width;
+    R5 = height;
+    GUEST_CALL_ADDR(A_sub_3005EBA + 1);
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    return R2;
 }
 
-/* Thin adapter: the caller's registers pass straight through to sub_3005EBA. */
+/* call_sub_3005EBA(r0 = x, r1 = y, r2 = background, r3 = tile, r4 = width, r5 = height). r4 and r5 are left holding the far
+ * corner (x + width, y + height). */
 Next call_sub_3005EBA(void) {
-    call_sub_3005EBA_with_frame();
+    u32 right = R4 + R0, bottom = R5 + R1;
+    R2 = fill_background_rect(R0, R1, R2, R3, R4, R5);
+    R4 = right;
+    R5 = bottom;
     RETURN_TO_CALLER();
 }
 
@@ -4761,11 +4730,10 @@ void set_interrupt_callback(u32 interrupt_idx, u32 callback) __attribute__((weak
 
 enum { HBLANK_INTERRUPT_SLOT = 4 };
 
-/* register form: the standalone build may lack the typed interrupt setter */
-static void install_hblank_interrupt(u32 interrupt_idx, u32 callback) {
-    R0 = interrupt_idx;
-    R1 = callback;
-    GUEST_CALL(SetInterruptCallback);
+void set_interrupt_callback(u32 interrupt_idx, u32 callback);
+/* generated wrapper: SetInterruptCallback calls its typed function set_interrupt_callback directly (C values, no guest registers) */
+static inline void call_install_hblank_interrupt(u32 interrupt_idx, u32 callback) {
+    set_interrupt_callback(interrupt_idx, callback);
 }
 
 /* Disable BG scrolling and install the dummy HBlank handler. */
@@ -4780,7 +4748,7 @@ u32 install_dummy_bg_scroll_callbacks(void) {
     if (set_interrupt_callback)
         set_interrupt_callback(HBLANK_INTERRUPT_SLOT, empty_hblank_handler);
     else
-        install_hblank_interrupt(HBLANK_INTERRUPT_SLOT, empty_hblank_handler);
+        call_install_hblank_interrupt(HBLANK_INTERRUPT_SLOT, empty_hblank_handler);
 
     return empty_hblank_handler;
 }
@@ -5126,11 +5094,6 @@ Next sub_8001B0C(void) {
 }
 
 /* ── LoadGFXAnim ── */
-/* Entry values of the registers the original pops back on return. */
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r12, lr;
-} GfxAnimSavedRegs;
-
 /* Calls the command handler through its code address, with the argument
  * registers set as the original does before `mov lr, pc; bx r6`. */
 static void call_gfx_anim_handler(u32 handler, u32 next, u32 command_byte,
@@ -5139,14 +5102,22 @@ static void call_gfx_anim_handler(u32 handler, u32 next, u32 command_byte,
     R1 = command_byte;
     R2 = param1;
     R3 = command_word;
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R6 = handler;
     R7 = state;
     GUEST_CALL_ADDR(handler);
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
 }
 
 /* Starts one GFX animation script: fills its state slot, then runs the
- * command handler. Returns the entry registers, which the original restores. */
-static GfxAnimSavedRegs load_gfx_anim(Rec_load_gfx_anim_script *script, GfxAnimSavedRegs entry) {
+ * command handler. */
+void load_gfx_anim(Rec_load_gfx_anim_script *script) {
     u8 index = script->Index;
     GFXAnimState *state = G(GFXAnimState, A_eGFXAnimStates + index * sizeof(GFXAnimState));
 
@@ -5176,18 +5147,16 @@ static GfxAnimSavedRegs load_gfx_anim(Rec_load_gfx_anim_script *script, GfxAnimS
     u8 command_byte = state->Command;
     u32 handler = off_8001C24[command_byte / sizeof(*off_8001C24)];
     call_gfx_anim_handler(handler, next, command_byte, param1, command, (uintptr_t)state);
-
-    return entry;
 }
 
 /* LoadGFXAnim(r0 = script) -> nothing. Restores r4-r9, r12 and lr, and
  * leaves r1-r3 holding the entry values of r8, r9 and r12, as the original does. */
 Next LoadGFXAnim(void) {
-    GfxAnimSavedRegs kept = load_gfx_anim(G(Rec_load_gfx_anim_script, R0), (GfxAnimSavedRegs){R4, R5, R6, R7, R8, R9, R12, LR});
-    R1 = kept.r8, R2 = kept.r9, R3 = kept.r12;
-    R4 = kept.r4, R5 = kept.r5, R6 = kept.r6, R7 = kept.r7;
-    R8 = kept.r8, R9 = kept.r9, R12 = kept.r12;
-    LR = kept.lr;
+    u32 entry_r8 = R8, entry_r9 = R9, entry_r12 = R12;
+    load_gfx_anim(G(Rec_load_gfx_anim_script, R0));
+    R1 = entry_r8;
+    R2 = entry_r9;
+    R3 = entry_r12;
     RETURN_TO_CALLER();
 }
 
@@ -6200,7 +6169,13 @@ static void run_guest_callback(u32 target) { /* register form: calls through a g
 }
 
 /* Callback first (only if the slot is active and has one), then clear the block. */
-void run_eStruct_callback_and_clear(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void run_eStruct_callback_and_clear(u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
     Rec_eStruct200a6a0 *estruct = G(Rec_eStruct200a6a0, A_eStruct200a6a0);
 
     bool slot_active = estruct->unk_00 != 0;
@@ -6211,10 +6186,13 @@ void run_eStruct_callback_and_clear(void) {
     }
 
     call_ZeroFillByWord_run_eStruct200a6a0_Callback_8002484((u32)(uintptr_t)estruct, ESTRUCT_SIZE_BYTES);
+    R4 = kept_r4;
+    R6 = kept_r6;
+    R7 = kept_r7;
 }
 
 Next run_eStruct200a6a0_Callback_8002484(void) {
-    run_eStruct_callback_and_clear();
+    run_eStruct_callback_and_clear(R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -6262,17 +6240,26 @@ static void call_armed_callback(u32 callback, u32 record) {
 
 /* Run the registered event callback, if one is armed.
  * eStruct200a6a0 holds an "armed" byte at +0 and the callback's address at +4. */
-static void run_armed_event_callback(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void run_armed_event_callback(u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
     u32 record = A_eStruct200a6a0;
 
     if (LD8(record) != 0) {
         u32 callback = LD32(record + (A_dword_200A6A4 - A_eStruct200a6a0));
         call_armed_callback(callback, record);
     }
+    R4 = kept_r4;
+    R6 = kept_r6;
+    R7 = kept_r7;
 }
 
 Next event_runArmedCallback_80024AE(void) {
-    run_armed_event_callback();
+    run_armed_event_callback(R4, R6, R7);
     RETURN_TO_CALLER();
 }
 

@@ -390,12 +390,10 @@ static inline void call_ZeroOWPlayerNaviPaletteIndex(void) {
     R3 = zero_ow_player_navi_palette_index();
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_ow_spawnMapObject1b_result;
-/* register form: generated wrapper: ow_spawnMapObject1b has no typed C interface yet */
-static inline call_ow_spawnMapObject1b_result call_ow_spawnMapObject1b(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_spawnMapObject1b);
-    return (call_ow_spawnMapObject1b_result){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 savedR6);
+/* generated wrapper: ow_spawnMapObject1b calls its typed function spawn_map_object_1b directly (C values, no guest registers) */
+static inline void call_ow_spawnMapObject1b(u32 entry) {
+    spawn_map_object_1b(entry, 0, 0);
 }
 
 typedef struct { u32 r2, r3, r4, r5; } call_ow_seatPlayerForBusRide_result;
@@ -895,7 +893,13 @@ Next thunk_tailLoc808FA90_r0eq0_808FA7C(void) {
  * r4-r7 and ends by popping the {r4-r7,lr} frame built here, so the frame has to be on the guest
  * stack and the registers have to pass straight through. r4 and r5 results are left by the body.
  * Assumes GUEST_CALL returns correctly when the body pops the caller's lr from that frame. */
-static void run_shared_body(u32 variant) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 run_shared_body(u32 variant, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     SP -= 20;
     ST32(SP, R4);
     ST32(SP + 4, R5);
@@ -904,11 +908,12 @@ static void run_shared_body(u32 variant) {
     ST32(SP + 16, LR);
     R0 = variant;
     GUEST_CALL(loc_808FA90);
+    return R4;
 }
 
 /* Entry point that runs the shared routine at loc_808FA90 with variant 1. */
 Next sub_808FA84(void) {
-    run_shared_body(1);
+    R4 = run_shared_body(1, R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -2121,16 +2126,10 @@ static inline call_spawn_getEncounterTableByte_result call_spawn_getEncounterTab
     return (call_spawn_getEncounterTableByte_result){ R0 };
 }
 
-typedef struct { u32 r6; } call_SpawnOverworldMapObject_result_spawnOverworldMapObjects1aLoop;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_spawnOverworldMapObjects1aLoop call_SpawnOverworldMapObject_spawnOverworldMapObjects1aLoop(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_spawnOverworldMapObjects1aLoop){ R6 };
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
+static inline void call_SpawnOverworldMapObject_spawnOverworldMapObjects1aLoop(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
+    spawn_overworld_map_object(index, x, y, z, objectId, false);
 }
 
 /* Spawn at least one type 0x1A object, even if the encounter count is zero. */
@@ -2281,16 +2280,12 @@ Next battleObject_togglePlayerAllyLockout_808FF44(void) {
 
 /* ── spawnSevenOverworldMapObjects ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r6; } call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects call_SpawnOverworldMapObject_spawnSevenOverworldMapObjects(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects){ R2, R3, R4, R6 };
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+typedef struct { u32 y; u32 objectId; } call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects;
+/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
+static inline call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects call_SpawnOverworldMapObject_spawnSevenOverworldMapObjects(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
+    spawn_overworld_map_object(index, x, y, z, objectId, false);
+    return (call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects){ y, objectId };
 }
 
 /* Spawn seven overworld map objects of type 0x1C, all at position (0, 0, 0).
@@ -2324,8 +2319,8 @@ static u32 spawn_seven_overworld_map_objects(void) {
         R5 = LD32(SP);              /* pop {r5} */
         SP += 4;
 
-        lastSpawnR2 = spawn.r2;
-        count = spawn.r4 + 1;       /* add r4, #1 on the r4 the callee left */
+        lastSpawnR2 = spawn.y;
+        count = spawn.objectId + 1;       /* add r4, #1 on the r4 the callee left */
     } while ((s32)count < 7);       /* cmp r4, #7; blt */
 
     R4 = LD32(SP);                  /* pop {r4} (the return address is not
@@ -2710,16 +2705,11 @@ static inline call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNear
     return (call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8){ result.x, result.y, result.z };
 }
 
-typedef struct { u32 r2, r4, r6; } call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearPlayer_80900C8;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearPlayer_80900C8 call_SpawnOverworldMapObject_weatherComp_spawnObject1DNearPlayer_80900C8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearPlayer_80900C8){ R2, R4, R6 };
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
+static inline u32 call_SpawnOverworldMapObject_weatherComp_spawnObject1DNearPlayer_80900C8(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
+    spawn_overworld_map_object(index, x, y, z, objectId, false);
+    return objectId;
 }
 
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
@@ -2748,9 +2738,9 @@ void spawn_object_near_player(Rec_spawn_object_near_player_weather *weather) {
     u32 spawn_count = weather->unk_06;
 
     /* The count is passed in r4, and the increment applies to the r4 handed back. */
-    call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearPlayer_80900C8 spawned =
+    u32 spawned =
         call_SpawnOverworldMapObject_weatherComp_spawnObject1DNearPlayer_80900C8(NEARBY_OBJECT_TYPE, x, y, z, spawn_count);
-    weather->unk_06 = spawned.r4 + 1;
+    weather->unk_06 = spawned + 1;
 
     set_event_flag(EVENT_BE5);
     set_event_flag(EVENT_PET_DISABLED);

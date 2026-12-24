@@ -326,9 +326,14 @@ def test_hand_written_helper(monkeypatch):
 
 def test_adapters_refuse_what_they_cannot_say():
     for body, why in (("if (R0) x(R0);", "branch"), ("R0 = LD32(R5); x(R0);", "memory"), ("x(R0); y(R1);", "more than one"),
-                      ("u32 a = 0; x(&a);", "address of a local")):
+                      ("u32 a = x(R0); R1 = z(&a);", "address of a local|more than one")):
         with pytest.raises(adapters.Unread, match=why):
             adapters.read("X", "{" + body + " RETURN_TO_CALLER(); }")
+
+
+def test_a_local_with_a_first_value_that_the_call_may_change():
+    a = adapters.read("X", "{ u32 frozen = R2; x(R0, &frozen); R2 = frozen; RETURN_TO_CALLER(); }")
+    assert a.args == ["R0", "&frozen"] and a.outs == ["u32 frozen = R2;"] and a.out == {"R2": "frozen"}
 
 
 def test_flag_constants():

@@ -27,12 +27,10 @@ Next battle_freeAIDataBits_800ED80(void) {
 
 /* ── battle_getSelectedChipForUse_800ED90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result_battle_getSelectedChipForUse_800ED90;
-/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
-static inline call_unpackVerActorTyAndAIIdx_800F29C_result_battle_getSelectedChipForUse_800ED90 call_unpackVerActorTyAndAIIdx_800F29C_battle_getSelectedChipForUse_800ED90(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
-    return (call_unpackVerActorTyAndAIIdx_800F29C_result_battle_getSelectedChipForUse_800ED90){ R0, R2 };
+VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
+/* generated wrapper: unpackVerActorTyAndAIIdx_800F29C calls its typed function unpack_ver_actor_type_and_ai_index directly (C values, no guest registers) */
+static inline u32 call_unpackVerActorTyAndAIIdx_800F29C_battle_getSelectedChipForUse_800ED90(u32 enemy_index) {
+    return unpack_ver_actor_type_and_ai_index(enemy_index).actor_type;
 }
 
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
@@ -41,17 +39,12 @@ static inline u32 call_getBattleHandAddr_8010018_battle_getSelectedChipForUse_80
     return get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
 }
 
-typedef struct { u32 r0, r4, r6, r7; } call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90;
-/* register form: generated wrapper: battle_chipElementWeaknessBonus_800EF34 has no typed C interface yet */
-static inline call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90 call_battle_chipElementWeaknessBonus_800EF34_battle_getSelectedChipForUse_800ED90(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_chipElementWeaknessBonus_800EF34);
-    return (call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90){ R0, R4, R6, R7 };
+ChipBonus_battle_chipElementWeaknessBonus_800EF34 chip_element_weakness_bonus(u32 chip, u32 style_arg, BattleObject *battle_object);
+typedef struct { u32 damage; u32 value; u32 value2; u32 value3; } call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90;
+/* generated wrapper: battle_chipElementWeaknessBonus_800EF34 calls its typed function chip_element_weakness_bonus directly (C values, no guest registers) */
+static inline call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90 call_battle_chipElementWeaknessBonus_800EF34_battle_getSelectedChipForUse_800ED90(u32 chip, u32 style_arg, u32 r4, u32 battle_object, u32 r6, u32 r7) {
+    ChipBonus_battle_chipElementWeaknessBonus_800EF34 result = chip_element_weakness_bonus(chip, style_arg, G(BattleObject, battle_object));
+    return (call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90){ result.damage, r4, r6, r7 };
 }
 
 /* battle_getSelectedChipForUse_800ED90: 0800ED90-0800EDD0 THUMB, bn6f asm00_2.s:20
@@ -65,7 +58,7 @@ ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(BattleObj
                                          u32 entry_r6, u32 entry_r7) {
     ChipSelection_battle_getSelectedChipForUse_800ED90 out;
     u32 name_id = object->NameID;
-    u32 actor_type = call_unpackVerActorTyAndAIIdx_800F29C_battle_getSelectedChipForUse_800ED90(name_id).r0;
+    u32 actor_type = call_unpackVerActorTyAndAIIdx_800F29C_battle_getSelectedChipForUse_800ED90(name_id);
 
     if (actor_type != 2) {
         out.r0 = object->Chip;
@@ -88,13 +81,13 @@ ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(BattleObj
                                                          (uintptr_t)object, entry_r6, chip_addr);
 
         /* Stats read through the chip entry the callee left in r7. */
-        out.r0 = LD16(bonus.r7);
-        out.r1 = LD16(bonus.r7 + 0xC);
-        out.r2 = LD16(bonus.r7 + 0x18) + bonus.r0 + LD16(bonus.r7 + 0x24);
+        out.r0 = LD16(bonus.value3);
+        out.r1 = LD16(bonus.value3 + 0xC);
+        out.r2 = LD16(bonus.value3 + 0x18) + bonus.damage + LD16(bonus.value3 + 0x24);
         out.r3 = object->ChipsHeld;
-        out.r4 = bonus.r4;
+        out.r4 = bonus.value;
         out.r5 = entry_r5;
-        out.r6 = bonus.r6;
+        out.r6 = bonus.value2;
         out.r7 = entry_r7;
         return out;
     }
@@ -203,12 +196,10 @@ Next getBattleObjectStateInfo_800EDD0(void) {
 
 /* ── battle_getEnemyChipAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result_battle_getEnemyChipAttackParams;
-/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
-static inline call_unpackVerActorTyAndAIIdx_800F29C_result_battle_getEnemyChipAttackParams call_unpackVerActorTyAndAIIdx_800F29C_battle_getEnemyChipAttackParams(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
-    return (call_unpackVerActorTyAndAIIdx_800F29C_result_battle_getEnemyChipAttackParams){ R0, R2 };
+VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
+/* generated wrapper: unpackVerActorTyAndAIIdx_800F29C calls its typed function unpack_ver_actor_type_and_ai_index directly (C values, no guest registers) */
+static inline u32 call_unpackVerActorTyAndAIIdx_800F29C_battle_getEnemyChipAttackParams(u32 enemy_index) {
+    return unpack_ver_actor_type_and_ai_index(enemy_index).actor_type;
 }
 
 typedef struct { Rec_enemy_chip_attack_params_entry *r0; u32 r1; } call_getEntryPtr_2036120_1D0_802E070_result_battle_getEnemyChipAttackParams;
@@ -279,7 +270,7 @@ static EnemyChipAttackParams enemy_chip_attack_params(BattleObject *actor, u32 r
     out.r7 = entryR7;
 
     u32 nameId = actor->NameID;
-    u32 attackType = call_unpackVerActorTyAndAIIdx_800F29C_battle_getEnemyChipAttackParams(nameId).r0;
+    u32 attackType = call_unpackVerActorTyAndAIIdx_800F29C_battle_getEnemyChipAttackParams(nameId);
 
     if (attackType != 2) {
         /* Not an enemy chip attack: report the actor's own chip and chips held. */
@@ -467,12 +458,10 @@ Next battle_applyEnemyChipDeduction(void) {
 
 /* ── sub_800EF02 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result_sub_800EF02;
-/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
-static inline call_unpackVerActorTyAndAIIdx_800F29C_result_sub_800EF02 call_unpackVerActorTyAndAIIdx_800F29C_sub_800EF02(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
-    return (call_unpackVerActorTyAndAIIdx_800F29C_result_sub_800EF02){ R0, R2 };
+VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
+/* generated wrapper: unpackVerActorTyAndAIIdx_800F29C calls its typed function unpack_ver_actor_type_and_ai_index directly (C values, no guest registers) */
+static inline u32 call_unpackVerActorTyAndAIIdx_800F29C_sub_800EF02(u32 enemy_index) {
+    return unpack_ver_actor_type_and_ai_index(enemy_index).actor_type;
 }
 
 ChipBonus_battle_chipElementWeaknessBonus_800EF34 chip_element_weakness_bonus(u32 chip, u32 style_arg, BattleObject *battle_object);
@@ -537,7 +526,7 @@ static ActorChipInfo evaluate_actor_chip(u32 chipId, BattleObject *object) {
  * Actors of type 2 evaluate the requested chip; all others just report the chip they are holding. */
 static ActorChipInfo get_actor_chip_info(u32 chipId, BattleObject *object) {
     ActorChipInfo info;
-    u32 actorType = call_unpackVerActorTyAndAIIdx_800F29C_sub_800EF02(object->NameID).r0;
+    u32 actorType = call_unpackVerActorTyAndAIIdx_800F29C_sub_800EF02(object->NameID);
 
     if (actorType == ACTOR_TYPE_WITH_CHIP_EFFECTS) {
         info = evaluate_actor_chip(chipId, object);
@@ -1026,15 +1015,9 @@ static inline call_GetVerActorTyAndAIIdx_80182B4_result_unpackVerActorTyAndAIIdx
     return (call_GetVerActorTyAndAIIdx_80182B4_result_unpackVerActorTyAndAIIdx_800F29C){ R0, OVERFLOW_FLAG() };
 }
 
-typedef struct {
-    u32 actor_type;
-    u32 ai_index;
-    u32 version;
-    bool overflow;   /* V flag as left by the record lookup */
-} VerActorTyAndAIIdx;
 
 /* Look up an enemy's {version, actor type, AI index} record and unpack its three bytes. */
-static VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index) {
+VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index) {
     call_GetVerActorTyAndAIIdx_80182B4_result_unpackVerActorTyAndAIIdx_800F29C record = call_GetVerActorTyAndAIIdx_80182B4_unpackVerActorTyAndAIIdx_800F29C(enemy_index);
 
     VerActorTyAndAIIdx info;
@@ -1483,12 +1466,15 @@ static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result call_inde
 /* Tail-call target: runs the per-actor AI handler selected from the table.
  * r0 = handler table, r4/r5/r8 = dispatcher context values, guest r10 passes
  * through untouched inside the wrapper. All results stay in the guest state. */
-static void dispatch_actor_ai_handlers(u32 handler_table, u32 ctx_r4, u32 ctx_r5, u32 ctx_r8) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void dispatch_actor_ai_handlers(u32 handler_table, u32 ctx_r4, u32 ctx_r5, u32 ctx_r8, u32 entry_r7) {
+    /* the guest calls below take these registers from here */
+    R7 = entry_r7;
     call_indexByActorTypeAndAIIdxThenDispatch_800F420(handler_table, ctx_r4, ctx_r5, ctx_r8);
 }
 
 Next battle_dispatchActorAIHandlers(void) {
-    dispatch_actor_ai_handlers(A_off_800F3DC, R4, R5, R8);
+    dispatch_actor_ai_handlers(A_off_800F3DC, R4, R5, R8, R7);
     RETURN_TO_CALLER();
 }
 
@@ -1579,7 +1565,13 @@ static u32 call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 hand
 }
 
 /* Reads the AI data, finds the handler through the two-level table, and runs it. */
-static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 *actorTable, BattleObject *battleObject) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 *actorTable, BattleObject *battleObject, u32 entry_r4, u32 entry_r7, u32 entry_r8) {
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = (u32)(uintptr_t)battleObject;
+    R7 = entry_r7;
+    R8 = entry_r8;
     AiDispatchResult out;
 
     AIData *aiData = battleObject->AIDataPtr;
@@ -1599,7 +1591,7 @@ static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F
 /* Flags: the handler runs after the original's last lsl and pop {pc} sets none,
  * so the handler's flags are passed back to the caller untouched. */
 Next indexByActorTypeAndAIIdxThenDispatch_800F420(void) {
-    AiDispatchResult r = run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(G(u32, R0), G(BattleObject, R5));
+    AiDispatchResult r = run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(G(u32, R0), G(BattleObject, R5), R4, R7, R8);
     R0 = r.handlerResult;
     RETURN_TO_CALLER();
 }
@@ -3968,8 +3960,7 @@ struct ai_chip_attack_result {
  */
 #define AI_ATTACK_VARS_OFFSET 0xA0
 
-static struct ai_chip_attack_result
-ai_tryUseChipAttack_calc(u32 r4, BattleObject *r5, AIState *r6, AIAttackVars *r7,
+static struct ai_chip_attack_result ai_tryUseChipAttack_calc(u32 r4, BattleObject *r5, AIState *r6, AIAttackVars *r7,
                          u32 r8, u32 r9, u32 r10, u32 r11, u32 r12)
 {
     /* Default failure: state 0xFFFF means "no usable chip". */
@@ -4881,7 +4872,8 @@ static void set_beast_out_pwr_atk(AIData *ai_data, u32 value) {
 /* (Re)fill the AI data block of the navi that owns battle_object from its alliance's navi
  * stats table: unknown stat 0x04, the B-button ability, the attack powers and the BeastOut
  * attack.  A set stat 0x2C means the navi manages its own AI data and is left untouched. */
-static void refresh_ai_data(BattleObject *battle_object) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void refresh_ai_data_inner(BattleObject *battle_object) {
     AIData *ai = battle_object->AIDataPtr;
 
     if (navi_stat_byte(0x2C) != 0)
@@ -4901,6 +4893,15 @@ static void refresh_ai_data(BattleObject *battle_object) {
     ai->APwrAtk = navi_stat_byte(0x39);
     ai->BLeftAbility = navi_stat_byte(7);
     ai->BeastOutAPwrAtk = 0xFF;   /* BeastOut attack power starts as "none" */
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void refresh_ai_data(BattleObject *battle_object) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battle_object;
+    refresh_ai_data_inner(battle_object);
+    R5 = kept_r5;
 }
 
 /* ai_refreshNaviAiDataFromStats_800FF5E(r5 = battle object): refresh the owner navi's AI data; no outputs. */
@@ -6380,10 +6381,6 @@ static inline call_get_sqDistToPoint_result call_get_sqDistToPoint(u32 r0, u32 r
 /* The original's frame: 5 saved registers, then the {x, y} origin point. */
 #define FRAME_SIZE 28
 
-typedef struct {
-    BattleObject *object;  /* closest matching battle object, or 0 if there is none */
-    u32 r1;      /* value the search leaves in r1 */
-} ClosestEnemy;
 
 /* Search one alliance's actor list for the object whose panel is closest to
  * self's panel (squared distance). Ties keep the earlier list entry.
@@ -6391,7 +6388,7 @@ typedef struct {
  * register form: get_sqDistToPoint takes the guest address of the origin point,
  * so the point lives on the guest stack. That address is also left in r3, so
  * the frame has the original's size. */
-static ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self) {
+ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self) {
     SP -= FRAME_SIZE;
     u32 *origin = G(u32, SP);
     ST32((u32)(uintptr_t)origin, LD8((u32)(uintptr_t)self + oBattleObject_PanelX));
@@ -6986,12 +6983,10 @@ static inline call_ClearAIDataUnk0x48Flag_result_ai_beginAttack call_ClearAIData
     return (call_ClearAIDataUnk0x48Flag_result_ai_beginAttack){ R1, R3 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_ai_beginAttack;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_ai_beginAttack call_dispatch_801DACC_ai_beginAttack(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_ai_beginAttack){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_801DACC_ai_beginAttack(u32 requested) {
+    run_update_handlers_dispatch_801DACC(requested, false);
 }
 
 void reset_collision_state_sub_800E9FA(BattleObject *obj);
@@ -8012,12 +8007,10 @@ static inline Rec_get_ranked_chip_value_chip_data *call_getChip8021DA8_sub_8010A
     return G(Rec_get_ranked_chip_value_chip_data, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-typedef struct { u32 r0, r4, r7; } call_memory_bcd_8000D84_result_sub_8010AE4;
-/* register form: generated wrapper: memory_bcd_8000D84 has no typed C interface yet */
-static inline call_memory_bcd_8000D84_result_sub_8010AE4 call_memory_bcd_8000D84_sub_8010AE4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcd_8000D84);
-    return (call_memory_bcd_8000D84_result_sub_8010AE4){ R0, R4, R7 };
+struct PackedBcd playtime_to_bcd(u32 frames, u32 r2_in, u32 r3_in);
+/* generated wrapper: memory_bcd_8000D84 calls its typed function playtime_to_bcd directly (C values, no guest registers) */
+static inline u32 call_memory_bcd_8000D84_sub_8010AE4(u32 frames) {
+    return playtime_to_bcd(frames, 0, 0).packed;
 }
 
 #define CHIP_FIELD_1A          0x1A   /* chip data halfword that numbers these chips */
@@ -8043,7 +8036,7 @@ static RankedChipValue get_ranked_chip_value(u32 chip, u32 counter_row) {
 
     u16 *counters = G(u16, A_byte_203EB00 + counter_row * COUNTER_ROW_SIZE);
     u32 count = counters[index];
-    s32 count_bcd = call_memory_bcd_8000D84_sub_8010AE4(count).r0;
+    s32 count_bcd = call_memory_bcd_8000D84_sub_8010AE4(count);
 
     /* rank = number of thresholds the count exceeds */
     u32 rank = 0;
@@ -8449,12 +8442,10 @@ static inline Rec_chip_scale_or_raw_chip_data *call_getChip8021DA8_getChipScaleO
     return G(Rec_chip_scale_or_raw_chip_data, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-typedef struct { u32 r0, r4, r7; } call_memory_bcd_8000D84_result;
-/* register form: generated wrapper: memory_bcd_8000D84 has no typed C interface yet */
-static inline call_memory_bcd_8000D84_result call_memory_bcd_8000D84(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcd_8000D84);
-    return (call_memory_bcd_8000D84_result){ R0, R4, R7 };
+struct PackedBcd playtime_to_bcd(u32 frames, u32 r2_in, u32 r3_in);
+/* generated wrapper: memory_bcd_8000D84 calls its typed function playtime_to_bcd directly (C values, no guest registers) */
+static inline u32 call_memory_bcd_8000D84(u32 frames) {
+    return playtime_to_bcd(frames, 0, 0).packed;
 }
 
 /* ChipData halfword at +0x1A: a plain value, or SCALING_CHIP_BASE + n for the
@@ -8475,7 +8466,7 @@ u32 chip_scale_or_raw(u32 chip_id) {
 
     u32 scaling_index = value - SCALING_CHIP_BASE;
     u32 counter = unk_20018C0[scaling_index];
-    u32 counter_bcd = call_memory_bcd_8000D84(counter).r0;
+    u32 counter_bcd = call_memory_bcd_8000D84(counter);
 
     /* The tier is the first BCD threshold the counter does not exceed. */
     u32 tier = 0;
@@ -8655,7 +8646,18 @@ static u32 call_table_handler(u32 handler, u32 table, u32 offset) { /* register 
 
 /* Run the handler for `id` (0..4) on behalf of the battle object, unless the id is 0xFF
  * or the object's alliance list call reports a positive value. */
-static DispatchResult dispatch_handler_by_id(u32 id, AIData *r4, u32 object) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static DispatchResult dispatch_handler_by_id(u32 id, AIData *r4, u32 object, u32 entry_r2, u32 entry_r3, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    /* the guest calls below take these registers from here */
+    R2 = entry_r2;
+    R3 = entry_r3;
+    R4 = (u32)(uintptr_t)r4;
+    R5 = object;
+    R7 = entry_r7;
+    R8 = entry_r8;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     DispatchResult result = { DISPATCH_NO_RESULT, r4 };
     u32 offset = id * 4;
     u32 handler;
@@ -8676,7 +8678,7 @@ static DispatchResult dispatch_handler_by_id(u32 id, AIData *r4, u32 object) {
 
 /* dispatchHandlerById_8010D58(r0 = handler id, r5 = battle object) -> r0, r4 */
 Next dispatchHandlerById_8010D58(void) {
-    DispatchResult result = dispatch_handler_by_id(R0, G(AIData, R4), R5);
+    DispatchResult result = dispatch_handler_by_id(R0, G(AIData, R4), R5, R2, R3, R7, R8, R9, R11, R12);
     R0 = result.value;
     R4 = (u32)(uintptr_t)result.r4;
     RETURN_TO_CALLER();
@@ -8858,7 +8860,11 @@ static u32 invoke_enemy_ai_routine(u32 routine, u32 version_offset) {
 /* Looks up the AI routine for an enemy: the actor's version selects a row in
  * the table at off_8010E0C, and its AI index selects the routine in that row.
  * Then it runs that routine and returns its result. */
-static u32 dispatch_enemy_ai(u32 enemy_idx) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 dispatch_enemy_ai(u32 enemy_idx, u32 entry_r3, u32 entry_r5) {
+    /* the guest calls below take these registers from here */
+    R3 = entry_r3;
+    R5 = entry_r5;
     Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *actor = call_GetVerActorTyAndAIIdx_80182B4(enemy_idx).r0;
     u32 version_offset = (u32)actor->unk_01 << 2;
     u32 ai_offset = (u32)actor->unk_02 << 2;
@@ -8872,7 +8878,7 @@ static u32 dispatch_enemy_ai(u32 enemy_idx) {
  * function's return. */
 Next battle_DispatchEnemyAiRoutine_8010DDA(void) {
     u32 caller_lr = LR;
-    R0 = dispatch_enemy_ai(R0);
+    R0 = dispatch_enemy_ai(R0, R3, R5);
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -9376,14 +9382,17 @@ static void call_guest_handler(u32 handler, u32 kind_index, u32 slot_index, bool
     GUEST_CALL_ADDR(handler);
 }
 
-static void teardown_run(u32 kind, u32 slot) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void teardown_run(u32 kind, u32 slot, u32 entry_r5) {
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
     u32 *row = off_801105C[kind];
     u32 handler = row[slot];
     call_guest_handler(handler, kind * 4, slot * 4, (slot >> 30) & 1);
 }
 
 Next battle_runObjectTeardownByNameID(void) {
-    teardown_run(R0, R1);
+    teardown_run(R0, R1, R5);
     RETURN_TO_CALLER();
 }
 
@@ -10405,7 +10414,10 @@ static AiDispatchRegs call_ai_handler(u32 handler, u32 related_object, u32 ai_da
     return regs;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static AiDispatchRegs run_ai_handler(BattleObject *battle_object) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battle_object;
     AIData *ai_data = battle_object->AIDataPtr;
     u32 actor_type = ai_data->ActorType;
     u32 ai_index = ai_data->AIIndex;
@@ -11005,7 +11017,7 @@ Next object_lerpPos(void) {
 /* ── object_setAttack0 ── */
 /* register form: The shared attack setter has no generated wrapper and
  * returns its results in multiple registers and condition flags. */
-static u32 set_attack_zero(u32 attack, u32 object) {
+u32 set_attack_zero(u32 attack, u32 object) {
     u32 return_address = LR;
 
     R0 = attack;
@@ -11080,7 +11092,7 @@ Next object_setAttack3(void) {
 /* ── object_setAttack4 ── */
 /* register form: The shared attack setup has no generated wrapper and
  * returns its registers and flags directly to the caller. */
-static void start_attack4(u32 action, u32 object) {
+void start_attack4(u32 action, u32 object) {
     R0 = action;
     R5 = object;
     R2 = 4;
@@ -11322,9 +11334,14 @@ static void run_attack_teardown(void) {
 }
 
 /* Return a battle object to animation 0, then tear down its current AI attack. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void exit_attack_state(BattleObject *battle_object) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)battle_object;
     battle_object->CurAnim = 0;
     run_attack_teardown();
+    R5 = kept_r5;
 }
 
 /* object_exitAttackState(r5 = battle object) */
@@ -14816,12 +14833,11 @@ Next battle_aiAtkInitBeastPwrDamageVars(void) {
  * register it leaves behind (r5), so the entry can hand that value on. */
 typedef struct { u32 damage; u32 battle_object_after; } beast_power_lookup_result;
 
-/* register form: the callee has no typed C interface yet */
-static beast_power_lookup_result lookup_beast_power_base(u32 table_entry, u32 battle_object_addr) {
-    R0 = table_entry;
-    R5 = battle_object_addr;
-    GUEST_CALL(battle_beastPwrAtk_addScaledBaseFromIndex_8010D04);
-    return (beast_power_lookup_result){ R0, R5 };
+BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object);
+/* generated wrapper: battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 calls its typed function add_scaled_base_from_index directly (C values, no guest registers) */
+static inline beast_power_lookup_result call_lookup_beast_power_base(u32 table_entry, u32 battle_object_addr) {
+    BeastScaledPower result = add_scaled_base_from_index(table_entry, battle_object_addr);
+    return (beast_power_lookup_result){ result.total, battle_object_addr };
 }
 
 /* battle_setupBeastPwrAttackVars: 080121F8-08012210 THUMB, bn6f asm00_2.s:7837
@@ -14836,7 +14852,7 @@ static u32 setup_beast_power_attack_vars(u32 battle_object_addr,
     (void)battleObject->Alliance;
 
     beast_power_lookup_result lookup =
-        lookup_beast_power_base(BEAST_POWER_ATTACK_ENTRY, battle_object_addr);
+        call_lookup_beast_power_base(BEAST_POWER_ATTACK_ENTRY, battle_object_addr);
 
     attackVars->Damage = lookup.damage;
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_POWER_BASE;
@@ -19320,9 +19336,13 @@ typedef struct {
 /* Called when the player or an AI uses a chip. Looks up the chip's attack parameters,
  * lets the dispatcher swap the chip, writes the results into the attack-vars block,
  * applies the chip's effects, and returns a byte from the chip record. */
-static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, BattleObject *battleIn,
-                                      AIAttackVars *attackVars, u32 extra8, u32 extra9,
-                                      u32 extra11, u32 extra12, u32 entryR6) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, BattleObject *battleIn, AIAttackVars *attackVars, u32 extra8, u32 extra9, u32 extra11, u32 extra12, u32 entryR6, u32 entry_r4) {
+    u32 kept_r4 = R4, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = (u32)(uintptr_t)battleIn;
+    R7 = (u32)(uintptr_t)attackVars;
     u32 lookupId, lookupDamage, lookupBoost, lookupR3, lookupWord;
     u32 lookupBattle, lookupVars, lookupR8, lookupR9, lookupR11, lookupR12;
     u32 chipRec, chipId, damage, boost, wordLow;
@@ -19486,13 +19506,16 @@ static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, BattleObject *b
     out.result = fin.r4->unk_0B;
     out.r6 = entryR6;
     out.r7 = attackVars;
-    return out;
+    UseChipResult closed_result = out;
+    R4 = kept_r4;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* useChipRelated_80127C0 (0x080127C0): thin adapter. */
 Next useChipRelated_80127C0(void) {
     u32 entryR4 = R4;
-    UseChipResult out = use_chip_related(R0, entryR4, G(BattleObject, R5), G(AIAttackVars, R7), R8, R9, R11, R12, R6);
+    UseChipResult out = use_chip_related(R0, entryR4, G(BattleObject, R5), G(AIAttackVars, R7), R8, R9, R11, R12, R6, R4);
     R0 = out.result;
     /* register form: the original pops its saved r4 on return; the callee wrappers leave
      * their own r4 in the guest register, so the entry value is put back here. */
@@ -20171,7 +20194,8 @@ static void tst_mask_in_r2(u32 mask) {
  * and - unless force_armed skips the check - an AI power attack that is in
  * mid-state (2) with its button held (1).  The trait-test masks (2, then 1)
  * stay behind in r2 exactly as in the original. */
-static bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, BattleObject *owner_object) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static bool pwr_atk_chip_ready_inner(u32 battle_object, u32 force_armed, BattleObject *owner_object) {
     u32 navi = navi_stats_byte(battle_object, NAVI_STAT_NAVI);
     if (navi != 7) {
         u32 form = navi_stats_byte(navi, NAVI_STAT_FORM); /* fed the first byte, like the original */
@@ -20198,6 +20222,16 @@ static bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, BattleObject 
     if (ai_data->PwrAtkState != 2)
         return false;
     return ai_data->PwrAtkButton == 1;
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, BattleObject *owner_object) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)owner_object;
+    bool closed_result = pwr_atk_chip_ready_inner(battle_object, force_armed, owner_object);
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* battle_isPowerAttackChipArmed_8012AFA(r0 = battle object, r1 = force-armed flag, r5 = object owning the AI data) -> r0

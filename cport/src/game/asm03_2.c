@@ -12,32 +12,52 @@
 /* Calls the text renderer at textGfx_renderScriptToBuffer_3006B94 (Thumb) with r0 = entry pointer and returns r0.
  * The original preserves r8/r9 through its push/pop sequence and leaves r1 equal to the
  * entry value of r8, so the same is reproduced here. */
-static u32 call_text_renderer_raw(u32 entry_ptr) {
-    /* register form: calls through a code address; restores r8/r9 and sets r1 to the
-     * entry r8 as the original's pop sequence does */
-    u32 saved_r8 = R8;
-    u32 saved_r9 = R9;
+static RenderedText call_text_renderer_raw(u32 entry_ptr, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles,
+                                  u32 palette_offset) {
+    /* register form: calls through a code address; the renderer keeps none of r4-r9, which are put back here, and
+     * r1 is the entry r8 as the original's pop sequence leaves it */
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, saved_r8 = R8, saved_r9 = R9;
     R0 = entry_ptr;
+    R2 = work_buffer;
+    R3 = vram_dest;
+    R4 = width;
+    R5 = lines;
+    R6 = glyph_tiles;
+    R7 = palette_offset;
     GUEST_CALL_ADDR(A_textGfx_renderScriptToBuffer_3006B94 + 1);
+    RenderedText rendered = { R0, R4, R5, R6, R7 };
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
     R8 = saved_r8;
     R9 = saved_r9;
     R1 = saved_r8;
-    return R0;
+    return rendered;
 }
 
-/* Points the toolkit's text buffer at 'text_base', then renders the entry at 'entry_index'
- * of the halfword offset table found at 'text_base'. Returns r0 as the renderer leaves it. */
-u32 render_text_entry(u16 *text_base, u32 entry_index) {
+/* Points the toolkit's text buffer at 'text_base', then renders the entry at 'entry_index' of the halfword offset table
+ * found at 'text_base' into 'work_buffer', 'width' tiles by 'lines', with the font 'glyph_tiles' in the palette at
+ * 'palette_offset'. The tiles are queued for 'vram_dest' unless that is 0. */
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles,
+                      u32 palette_offset) {
     S200A220 *text_buffer = eToolkit.Unk200a220_Ptr;
     text_buffer->TextArchivePtr = (uintptr_t)text_base;
 
     u32 entry_offset = text_base[entry_index];
-    return call_text_renderer_raw((uintptr_t)text_base + entry_offset);
+    return call_text_renderer_raw((uintptr_t)text_base + entry_offset, work_buffer, vram_dest, width, lines, glyph_tiles,
+                                  palette_offset);
 }
 
-/* renderTextGfx_8045F8C(r0 = text base, r1 = entry index, r10 = toolkit) */
+/* renderTextGfx_8045F8C(r0 = text base, r1 = entry index, r2 = work buffer, r3 = VRAM address or 0, r4 = width, r5 = lines,
+ * r6 = glyph tiles, r7 = palette offset, r10 = toolkit) */
 Next renderTextGfx_8045F8C(void) {
-    R0 = render_text_entry(G(u16, R0), R1);
+    RenderedText rendered = render_text_entry(G(u16, R0), R1, R2, R3, R4, R5, R6, R7);
+    R0 = rendered.glyph_count;
+    R4 = rendered.left_r4;
+    R5 = rendered.left_r5;
+    R6 = rendered.left_r6;
+    R7 = rendered.left_r7;
     RETURN_TO_CALLER();
 }
 
@@ -102,13 +122,28 @@ static void push_frame_and_run_shared_body(void) {
 
 /* Entry variant 1 of the shared routine: runs it with the first selector set to 1 and the
  * second to 0, keeping the caller's arguments saved for the shared body. */
-void enter_shared_body_variant_1(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void enter_shared_body_variant_1(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R0 = entry_r0;
+    R1 = entry_r1;
+    R2 = entry_r2;
+    R3 = entry_r3;
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     push_frame_and_run_shared_body();
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
 }
 
 /* sub_8045FC6: run the shared routine at loc_8045FEE, variant 1 */
 Next sub_8045FC6(void) {
-    enter_shared_body_variant_1();
+    enter_shared_body_variant_1(R0, R1, R2, R3, R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -188,15 +223,10 @@ Next loc_8045FEE(void) {
 
 /* ── sprite_queueTileGrid ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTileGrid;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTileGrid call_sprite_queueOamEntryThunk_802FE28_sprite_queueTileGrid(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTileGrid){ R5, R6, R7 };
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sprite_queueOamEntryThunk_802FE28_sprite_queueTileGrid(u32 attr01, u32 attr2, u32 layer, u32 order) {
+    queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
 /* Layout of one 8-byte entry in the tile grid table */
@@ -693,10 +723,10 @@ enum {
     PRINT_NUM_CMD_SIZE    = 3
 };
 
-static u32 convert_to_bcd(u32 value) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = value;
-    GUEST_CALL_ADDR(A_memory_bcdConvert + 1);
-    return R0;
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
+/* generated wrapper: memory_bcdConvert calls its typed function bcd_convert_memory_bcdConvert directly (C values, no guest registers) */
+static inline u32 call_convert_to_bcd(u32 value) {
+    return bcd_convert_memory_bcdConvert(value, 0, 0).packed_digits;
 }
 
 u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
@@ -726,7 +756,7 @@ static void draw_padding(u32 tile, s32 count) {
 /* Returns the address of the next script command; *bcd_out receives the printed BCD value. */
 static u32 print_number_cmd(Rec_print_number_cmd_cmd *cmd, u32 *bcd_out) {
     u32 var_offset = (u32)cmd->unk_01 * 4 + PRINT_NUM_VARS_OFFSET;
-    u32 bcd = convert_to_bcd(LD32(A_byte_200A220 + var_offset));
+    u32 bcd = call_convert_to_bcd(LD32(A_byte_200A220 + var_offset));
     u32 num_digits = call_count_hex_digits(bcd);
     s32 top_shift = (num_digits - 1) * 4;
     s32 width = cmd->unk_02;
@@ -918,7 +948,7 @@ static void call_update_handler(u32 handler, u32 table_offset, u32 record, u32 i
 }
 
 /* Run the update handler of every active record in eStructArr2008450. */
-static void run_all_update_handlers(void) {
+void run_all_update_handlers(void) {
     u32 record = A_eStructArr2008450;
 
     for (u32 i = 0; i < UPDATE_RECORD_COUNT; i++, record += UPDATE_RECORD_SIZE) {
@@ -2044,7 +2074,11 @@ static inline void call_storeObfuscatedRandomToken_804733C(u32 base, u32 object)
 /* Shop screen setup: builds the chip lists, uploads graphics, draws the
  * screen, and stores the protected Zenny/bugfrag value and a random token
  * in the shop object. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void init_shop_screen(u32 shop) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = shop;
     u32 protected_value;
 
     call_packShopChipLists_8048DF8(LD8(shop + 4), byte_2019A00, A_byte_201AE00);
@@ -2085,6 +2119,7 @@ static void init_shop_screen(u32 shop) {
     ST32(shop + 0x28, protected_value);
     call_storeObfuscatedRandomToken_804733C(protected_value, shop);
     ST8(shop, 4);
+    R5 = kept_r5;
 }
 
 Next shop_initScreen_8046D4C(void) {
@@ -2184,7 +2219,11 @@ static void call_sub_8047134(void) {
  *                          store 0x10 at +0 and trigger the screen fade.
  * Suppressed while the chatbox flag 8 is clear, or a scramble counter
  * is currently being resolved. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void animate_scramble_panel(Rec_animate_scramble_panel_state_ptr *state_ptr) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)state_ptr;
     if (chatbox_should_skip(8))
         goto end;
     if (scrambled_counter_active(state_ptr->unk_28))
@@ -2211,6 +2250,7 @@ static void animate_scramble_panel(Rec_animate_scramble_panel_state_ptr *state_p
 
 end:
     call_sub_8047134();
+    R5 = kept_r5;
 }
 
 Next scramblePanel_tick_8046E06(void) {
@@ -2264,7 +2304,8 @@ static void sub_8005F84_call(void) {
 
 /* Attempt to unlock the player after a non-NPC overworld dialogue ends.
  * Returns 1 on success, 0 if skipped (fade active or scramble check failed). */
-static u32 handle_dialogue_unlock(Rec_handle_dialogue_unlock_dialogue_ptr *dialogue_ptr) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 handle_dialogue_unlock_inner(Rec_handle_dialogue_unlock_dialogue_ptr *dialogue_ptr) {
     sub_8047134_call();
 
     if (is_screen_fade_active_sub_8046E48())
@@ -2283,6 +2324,16 @@ static u32 handle_dialogue_unlock(Rec_handle_dialogue_unlock_dialogue_ptr *dialo
     unlock_player_after_dialogue();
     sub_8005F84_call();
     return 1;
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 handle_dialogue_unlock(Rec_handle_dialogue_unlock_dialogue_ptr *dialogue_ptr) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)dialogue_ptr;
+    u32 closed_result = handle_dialogue_unlock_inner(dialogue_ptr);
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* dialogueEnd_unlockPlayer_8046E48(r5 = dialogue struct ptr) -> r0 */
@@ -2346,7 +2397,11 @@ typedef struct {
 
 /* R5 = chatbox state pointer; toolkit in R10 is read by shopBuyMenu_updateFrame_8047134 via its wrapper.
  * Dispatches based on B-button press, the 0x20 chatbox flag, and current state. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static ChatboxTickResult chatbox_tick(Rec_chatbox_tick_cb *cb) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)cb;
     call_sub_8047134_result setup = call_sub_8047134_sub_8046E84();
 
     Joypad *joypad_ptr = setup.r10->JoypadPtr;
@@ -2385,7 +2440,9 @@ static ChatboxTickResult chatbox_tick(Rec_chatbox_tick_cb *cb) {
     }
 
     ChatboxTickResult out = { (u32)(uintptr_t)setup.r10, setup.r11 };
-    return out;
+    ChatboxTickResult closed_result = out;
+    R5 = kept_r5;
+    return closed_result;
 }
 
 /* chatbox_tickBAndExit_8046E84(r5 = chatbox state ptr, r10 = toolkit, lr) -> r10, r11 */
@@ -2502,7 +2559,8 @@ static void menu_clamp_list(void) {
 
 /* Handle item/chip/navi-cust selection in the shop menu.
  * ctx (r5) is the dialog-box state pointer. Returns 0 (always). */
-static u32 handle_item_selection(Rec_handle_item_selection_ctx *ctx) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 handle_item_selection_inner(Rec_handle_item_selection_ctx *ctx, u32 entry_r11) {
     call_refresh_chatbox();
 
     /* If both confirm buttons are pressed, mark "pressed" and play unselect sound */
@@ -2633,9 +2691,20 @@ static u32 handle_item_selection(Rec_handle_item_selection_ctx *ctx) {
     return 0;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static u32 handle_item_selection(Rec_handle_item_selection_ctx *ctx, u32 entry_r11) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)ctx;
+    R11 = entry_r11;
+    u32 closed_result = handle_item_selection_inner(ctx, entry_r11);
+    R5 = kept_r5;
+    return closed_result;
+}
+
 /* chatbox_confirmShopPurchase_8046ED2(r5 = ctx) -> r0 = 0, nz/c/v from final R0 */
 Next chatbox_confirmShopPurchase_8046ED2(void) {
-    R0 = handle_item_selection(G(Rec_handle_item_selection_ctx, R5));
+    R0 = handle_item_selection(G(Rec_handle_item_selection_ctx, R5), R11);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2997,11 +3066,10 @@ static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1,
     return (call_call_sub_3005EBA_result){ R2, R4, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_all_update_handlers(void);
+/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
+static inline void call_entity_runAllUpdateHandlers_80465BC(void) {
+    run_all_update_handlers();
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
@@ -3011,19 +3079,18 @@ static inline call_battle_updateEStructSprites_80465F8_result call_battle_update
     return (call_battle_updateEStructSprites_80465F8_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_dispatchStateHandler_81179AE_result;
-/* register form: generated wrapper: dispatchStateHandler_81179AE has no typed C interface yet */
-static inline call_dispatchStateHandler_81179AE_result call_dispatchStateHandler_81179AE(void) {
-    GUEST_CALL(dispatchStateHandler_81179AE);
-    return (call_dispatchStateHandler_81179AE_result){ R5, R8, R9, R10, R11, R12 };
+void dispatch_state_handler_dispatchStateHandler_81179AE(void);
+/* generated wrapper: dispatchStateHandler_81179AE calls its typed function dispatch_state_handler_dispatchStateHandler_81179AE directly (C values, no guest registers) */
+static inline void call_dispatchStateHandler_81179AE(void) {
+    dispatch_state_handler_dispatchStateHandler_81179AE();
 }
 
 typedef struct { u32 r5; bool z, n; } call_battle_clearMatchedQueue_result;
-/* register form: generated wrapper: battle_clearMatchedQueue has no typed C interface yet */
+bool clear_queue_if_matched(u32 owner);
+/* generated wrapper: battle_clearMatchedQueue calls its typed function clear_queue_if_matched directly (C values, no guest registers) */
 static inline call_battle_clearMatchedQueue_result call_battle_clearMatchedQueue(Rec_byte_2011C10 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_clearMatchedQueue);
-    return (call_battle_clearMatchedQueue_result){ R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+    bool result = clear_queue_if_matched((u32)(uintptr_t)r5);
+    return (call_battle_clearMatchedQueue_result){ ((u32)(uintptr_t)r5), (result == 0), ((s32)result < 0) };
 }
 
 u32 build_shop_list(u32 target, u32 state_ptr);
@@ -3265,17 +3332,11 @@ Next shopBuyMenu_queueScrollArrowOam_804722C(void) {
  * 0xE002, columns 6-11 hold 0xE006, columns 12-17 hold 0xE00A. */
 #define COLUMN_COUNT 0x12
 
-/* register form: calls sprite_queueOamEntryThunk_802FE28 outside this file, which has no typed C interface yet */
-static void emit_column(u32 packed, u16 entry) {
-    R0 = packed;
-    R1 = entry;
-    R2 = 0;
-    R3 = 0;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_emit_column(u32 packed, u16 entry) {
+    queue_sprite_oam_entry(packed, entry, 0, 0);
 }
-
-/* What one step leaves behind: the column's table halfword (r1, which
- * sprite_queueOamEntryThunk_802FE28 preserves), the advanced column counter (r2) and 0 (r3). */
 
 /* Feed the packed pair and the current column's table entry to sprite_queueOamEntryThunk_802FE28,
  * then advance the 18-column counter, wrapping back to 0 once it passes the
@@ -3285,7 +3346,7 @@ ColumnStep advance_column(u32 upper, u32 lower, u32 column) {
     u32 packed = 0x40000000 | (upper << 16) | lower;
     u16 entry = byte_8047318[column];
 
-    emit_column(packed, entry);
+    call_emit_column(packed, entry);
 
     u32 next = column + 1;
     if ((s32)next >= COLUMN_COUNT)
@@ -3301,9 +3362,7 @@ ColumnStep advance_column(u32 upper, u32 lower, u32 column) {
  * untouched, r0 is scratch. */
 Next sprite_emitColumnEntry_80472E8(void) {
     ColumnStep result = advance_column(R0, R1, R2);
-    R1 = result.entry;
     R2 = result.next_column;
-    R3 = result.zero;
     RETURN_TO_CALLER();
 }
 
@@ -3501,7 +3560,7 @@ static inline void call_ZeroFillByWord_battle_clearMatchedQueue(u32 dest, u32 si
 /* Look for any occupied queue entry whose halfword (+2) or byte (+4) matches one of the
  * rule records. On the first match, wipe the whole queue and reset word_2011C22.
  * Returns true if the queue was cleared. */
-static bool clear_queue_if_matched(u32 owner) {
+bool clear_queue_if_matched(u32 owner) {
     Rec_clear_queue_if_matched_rules *rules = G(Rec_clear_queue_if_matched_rules, LD32(owner + RULES_PTR_OFFSET));
 
     if (rules->unk_00 == QUEUE_DISABLED_MODE)
@@ -3636,27 +3695,16 @@ Next copyData_804747C(void) {
 
 /* ── chatbox_uploadWindowTileGfx_804754C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline void call_CopyByEightWords_chatbox_uploadWindowTileGfx_804754C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+/* generated wrapper: CopyByEightWords calls its typed function copy_by_eight_words_CopyByEightWords directly (C values, no guest registers) */
+static inline void call_CopyByEightWords_chatbox_uploadWindowTileGfx_804754C(u32 src, u32 dest, u32 size) {
+    copy_by_eight_words_CopyByEightWords(src, dest, size, 0);
 }
 
-typedef struct { u32 r3, r6, r7, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result_chatbox_uploadWindowTileGfx_804754C;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_chatbox_uploadWindowTileGfx_804754C call_renderTextGfx_8045F8C_chatbox_uploadWindowTileGfx_804754C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_chatbox_uploadWindowTileGfx_804754C){ R3, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+/* generated wrapper: renderTextGfx_8045F8C calls its typed function render_text_entry directly (C values, no guest registers) */
+static inline void call_renderTextGfx_8045F8C_chatbox_uploadWindowTileGfx_804754C(u32 text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
+    render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
 /* chatbox_uploadWindowTileGfx_804754C (0804754C): copies the toolkit's BG tile
@@ -3709,19 +3757,10 @@ Next mail_redrawSelectedEntry_804758C(void) {
 
 /* ── drawChipListRowGfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result){ R6, R8, R9, R10, R11, R12 };
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+/* generated wrapper: renderTextGfx_8045F8C calls its typed function render_text_entry directly (C values, no guest registers) */
+static inline void call_renderTextGfx_8045F8C(u32 text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
+    render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
 #define CHIP_ROW_GFX_SIZE   0x400      /* tile bytes per chip list row */
@@ -3813,11 +3852,10 @@ Next background_LoadAreaTiles_8047800(void) {
 
 /* ── ow_runEventStepFromStateTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r5, r7; } call_sub_80478B8_result_ow_runEventStepFromStateTable;
-/* register form: generated wrapper: initChapterSlots_80478B8 has no typed C interface yet */
-static inline call_sub_80478B8_result_ow_runEventStepFromStateTable call_sub_80478B8_ow_runEventStepFromStateTable(void) {
-    GUEST_CALL(initChapterSlots_80478B8);
-    return (call_sub_80478B8_result_ow_runEventStepFromStateTable){ R2, R5, R7 };
+u32 init_chapter_state_slots(u32 pass_through);
+/* generated wrapper: initChapterSlots_80478B8 calls its typed function init_chapter_state_slots directly (C values, no guest registers) */
+static inline void call_sub_80478B8_ow_runEventStepFromStateTable(void) {
+    init_chapter_state_slots(0);
 }
 
 u32 spawn_emotion_records(u32 record);
@@ -3832,14 +3870,10 @@ static inline void call_setFieldsInThreeTableEntries_811980C(u32 field_a, u32 fi
     set_fields_in_three_entries(field_a, field_b, first_index, field_c);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_setPositionForIdRange3_8119854_result;
-/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
-static inline call_sprite_setPositionForIdRange3_8119854_result call_sprite_setPositionForIdRange3_8119854(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
-    return (call_sprite_setPositionForIdRange3_8119854_result){ R4, R5, R6, R7 };
+IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue);
+/* generated wrapper: sprite_setPositionForIdRange3_8119854 calls its typed function setPositionForIdRange3 directly (C values, no guest registers) */
+static inline void call_sprite_setPositionForIdRange3_8119854(u32 x, u32 y, u32 firstId) {
+    setPositionForIdRange3(x, y, firstId, 0);
 }
 
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
@@ -3935,19 +3969,10 @@ static inline void call_copy_background_tiles_sub_80478D4(u32 j, u32 i, u32 whic
     copy_background_tile_block(j, i, which_tile_block_32x32, tile_ids, j_size, i_size);
 }
 
-/* register form: calls renderTextGfx_8045F8C outside this file, which has no typed C interface yet */
-static void render_text_gfx(u32 text_ptr, u32 style, u32 source_gfx, u32 dest_vram,
-                            u32 param4, u32 param5, u32 lookup_table, u32 param7)
-{
-    R0 = text_ptr;
-    R1 = style;
-    R2 = source_gfx;
-    R3 = dest_vram;
-    R4 = param4;
-    R5 = param5;
-    R6 = lookup_table;
-    R7 = param7;
-    GUEST_CALL(renderTextGfx_8045F8C);
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+/* generated wrapper: renderTextGfx_8045F8C calls its typed function render_text_entry directly (C values, no guest registers) */
+static inline void call_render_text_gfx(u32 text_ptr, u32 style, u32 source_gfx, u32 dest_vram, u32 param4, u32 param5, u32 lookup_table, u32 param7) {
+    render_text_entry(G(u16, text_ptr), style, source_gfx, dest_vram, param4, param5, lookup_table, param7);
 }
 
 /* Redraw the currently highlighted entry of the mail list: its icon tiles,
@@ -3968,7 +3993,7 @@ void draw_highlighted_mail_entry(Rec_draw_highlighted_mail_entry_entry *entry)
 
     /* Remember which entry is selected, then render its text into VRAM. */
     eToolkit.Unk200a220_Ptr->Unk_08 = entry->unk_28;
-    render_text_gfx(entry->unk_24,
+    call_render_text_gfx(entry->unk_24,
                     (info_value == 1) ? 0xD : 0xE,
                     A_unk_2015A00,
                     0x600A400 /* reader text tiles in VRAM */,
@@ -5523,7 +5548,18 @@ static void call_state_handler(u32 handler, u32 state) {
 }
 
 /* Entry values of r4-r7 are passed in and returned unchanged. */
-static CursorSavedRegs update_cursor_state(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static CursorSavedRegs update_cursor_state(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r2, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R2 = entry_r2;
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R8 = entry_r8;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     CursorSavedRegs saved = { entry_r4, entry_r5, entry_r6, entry_r7 };
 
     /* The original indexes the table with the raw byte (ldr r0, [r0, r1]), not scaled by 4. */
@@ -5534,13 +5570,16 @@ static CursorSavedRegs update_cursor_state(u32 entry_r4, u32 entry_r5, u32 entry
     /* bne: Z clear means a subsystem is in use, so skip the cursor setup. */
     if (call_IsCurSubsystemInUse().z)
         call_battleObject_setupCustomChipCursorState_803C59C(0xDA, 2);
-
-    return saved;
+    CursorSavedRegs closed_result = saved;
+    R4 = kept_r4;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* Thin adapter: the callee leaves r0-r3 and the flags as the original does. */
 Next cb_8048FD4(void) {
-    CursorSavedRegs regs = update_cursor_state(R4, R5, R6, R7);
+    CursorSavedRegs regs = update_cursor_state(R4, R5, R6, R7, R2, R8, R9, R11, R12);
     R4 = regs.r4;
     R5 = regs.r5;
     R6 = regs.r6;
@@ -8410,9 +8449,10 @@ static inline void call_rfu_setStateEnded_rfu_stepLinkStateAndCheckDone_804964C(
     set_rfu_state_ended();
 }
 
-/* register form: generated wrapper: sub_8147F98 has no typed C interface yet */
+void init_link_hardware(void);
+/* generated wrapper: sub_8147F98 calls its typed function init_link_hardware directly (C values, no guest registers) */
 static inline void call_sub_8147F98_rfu_stepLinkStateAndCheckDone_804964C(void) {
-    GUEST_CALL(sub_8147F98);
+    init_link_hardware();
 }
 
 /* Step the RFU link state machine once. The step is done when dispatch returns
@@ -9773,12 +9813,10 @@ static inline void call_copyMemory_8001850(void) {
     copy_init_data_blocks();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_decompAndCopyData_result;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result call_decompAndCopyData(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result){ R4, R5, R6, R7 };
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+/* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
+static inline void call_decompAndCopyData(u32 entry) {
+    process_copy_list(entry, 0, 0);
 }
 
 typedef struct { u32 r2; } call_sub_803B91C_result;
@@ -9850,12 +9888,10 @@ static inline void call_copyMemory_8001850_copyData_8049AAC(void) {
     copy_init_data_blocks();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_decompAndCopyData_result_copyData_8049AAC;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_copyData_8049AAC call_decompAndCopyData_copyData_8049AAC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_copyData_8049AAC){ R4, R5, R6, R7 };
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+/* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
+static inline void call_decompAndCopyData_copyData_8049AAC(u32 entry) {
+    process_copy_list(entry, 0, 0);
 }
 
 typedef struct { u32 r1, r2, r3; Rec_init_copy_data_object *r5; bool c, v; } call_toolkit_blitBgTileTableEntry_803B91C_result;
@@ -10068,17 +10104,11 @@ static inline void call_zero_fill_words(u32 dst, u32 byte_count) {
     zero_fill_by_word(dst, byte_count);
 }
 
-/* register form: calls HalfwordFill outside this file, which has no typed C interface yet */
-static void fill_halfwords(u32 dst, u32 count, u32 value) {
-    R0 = dst;
-    R1 = count;
-    R2 = value;
-    GUEST_CALL(HalfwordFill);
+u32 fill_halfwords_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_value);
+/* generated wrapper: HalfwordFill calls its typed function fill_halfwords_HalfwordFill directly (C values, no guest registers) */
+static inline void call_fill_halfwords(u32 dst, u32 count, u32 value) {
+    fill_halfwords_HalfwordFill(dst, count, value);
 }
-
-/* Register state the original leaves behind: r2/r3 still hold the fill value
- * setup from the last HalfwordFill call (HalfwordFill preserves them), and
- * r4-r7 are untouched. */
 
 /* Clear the 0x48-byte work buffer at word_2001800, then lay down blank
  * background tiles (0xE5E5 halfwords) in its two 0x20-entry lines and set
@@ -10088,24 +10118,20 @@ ExitRegs_chatbox_initTextLineBuffer_8049CF8 init_work_buffer(u32 r2, u32 r3, u32
 
     call_zero_fill_words(work, 0x48);
 
-    fill_halfwords(work + 8, 0x20, 0xE5E5);
+    call_fill_halfwords(work + 8, 0x20, 0xE5E5);
     ST8(work + 0x18, 0xE6);   /* byte_2001818 */
 
-    fill_halfwords(work + 0x28, 0x20, 0xE5E5);
+    call_fill_halfwords(work + 0x28, 0x20, 0xE5E5);
     ST8(work + 0x3C, 0xE6);   /* byte_200183C */
 
-    /* The original still carries the last fill's argument values in r2/r3. */
     {
         ExitRegs_chatbox_initTextLineBuffer_8049CF8 out = { 0xE5E5, 0xE5 << 8, r4, r5, r6, r7 };
         return out;
     }
 }
 
-/* chatbox_initTextLineBuffer_8049CF8: r2/r3 exit as the last fill setup left them; r4-r7 preserved. */
 Next chatbox_initTextLineBuffer_8049CF8(void) {
     ExitRegs_chatbox_initTextLineBuffer_8049CF8 out = init_work_buffer(R2, R3, R4, R5, R6, R7);
-    R2 = out.r2;
-    R3 = out.r3;
     R4 = out.r4;
     R5 = out.r5;
     R6 = out.r6;
@@ -11290,20 +11316,16 @@ static inline void call_copyMemory_8001850_copyData_804A0AC(void) {
     copy_init_data_blocks();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_decompAndCopyData_result_copyData_804A0AC;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_copyData_804A0AC call_decompAndCopyData_copyData_804A0AC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_copyData_804A0AC){ R4, R5, R6, R7 };
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+/* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
+static inline void call_decompAndCopyData_copyData_804A0AC(u32 entry) {
+    process_copy_list(entry, 0, 0);
 }
 
-typedef struct { u32 r2; } call_toolkit_blitBgTileTableEntry_803B91C_result_copyData_804A0AC;
-/* register form: generated wrapper: toolkit_blitBgTileTableEntry_803B91C has no typed C interface yet */
-static inline call_toolkit_blitBgTileTableEntry_803B91C_result_copyData_804A0AC call_toolkit_blitBgTileTableEntry_803B91C_copyData_804A0AC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_blitBgTileTableEntry_803B91C);
-    return (call_toolkit_blitBgTileTableEntry_803B91C_result_copyData_804A0AC){ R2 };
+void blit_tile_table_entry(u32 index);
+/* generated wrapper: toolkit_blitBgTileTableEntry_803B91C calls its typed function blit_tile_table_entry directly (C values, no guest registers) */
+static inline void call_toolkit_blitBgTileTableEntry_803B91C_copyData_804A0AC(u32 index) {
+    blit_tile_table_entry(index);
 }
 
 /* Offsets of the halfwords in RenderInfo that get nudged. They look like the
@@ -11412,12 +11434,10 @@ static inline void call_zero_fill_by_word_sub_804A17A(void *dst, u32 num_bytes) 
     zero_fill_by_word((u32)dst, num_bytes);
 }
 
-/* register form: calls HalfwordFill outside this file, which has no typed C interface yet */
-static void halfword_fill(void *dst, u32 count, u32 halfword_value) {
-    R0 = (u32)dst;
-    R1 = count;
-    R2 = halfword_value;
-    GUEST_CALL(HalfwordFill);
+u32 fill_halfwords_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_value);
+/* generated wrapper: HalfwordFill calls its typed function fill_halfwords_HalfwordFill directly (C values, no guest registers) */
+static inline void call_halfword_fill(void *dst, u32 count, u32 halfword_value) {
+    fill_halfwords_HalfwordFill((u32)dst, count, halfword_value);
 }
 
 void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u32 dest);
@@ -11433,12 +11453,12 @@ void build_folder_name_buffers_typed(void) {
     call_zero_fill_by_word_sub_804A17A((void *)(u32)(uintptr_t)memBlock, 0x60);
 
     /* Buffer 0: fill 0x20 halfwords with 0xE5E5, then copy folder name, then 0xE6. */
-    halfword_fill((void *)(u32)(uintptr_t)memBlock, 0x20, 0xE5E5);
+    call_halfword_fill((void *)(u32)(uintptr_t)memBlock, 0x20, 0xE5E5);
     call_copy_folder_name_to_wide(0, (void *)(u32)(uintptr_t)memBlock);
     memBlock[16] = 0xE6;
 
     /* Buffer 1: same layout, 0x20 bytes further on. */
-    halfword_fill(memBlock + 0x20, 0x20, 0xE5E5);
+    call_halfword_fill(memBlock + 0x20, 0x20, 0xE5E5);
     call_copy_folder_name_to_wide(1, memBlock + 0x20);
     memBlock[48] = 0xE6;
 }
@@ -12601,13 +12621,10 @@ Next object_riseOffscreenAndClear(void) {
 
 /* ── sub_804A61C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_getKeyedTableEntry_811FB84_result;
-/* register form: generated wrapper: getKeyedTableEntry_811FB84 has no typed C interface yet */
-static inline call_getKeyedTableEntry_811FB84_result call_getKeyedTableEntry_811FB84(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(getKeyedTableEntry_811FB84);
-    return (call_getKeyedTableEntry_811FB84_result){ R0, R4, R5, R6, R7 };
+KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
+/* generated wrapper: getKeyedTableEntry_811FB84 calls its typed function find_key_entry directly (C values, no guest registers) */
+static inline u32 call_getKeyedTableEntry_811FB84(u32 key, u32 tableIndex) {
+    return find_key_entry(key, tableIndex, 0, 0, 0, 0).value;
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_sub_804A61C;
@@ -12642,7 +12659,7 @@ u32 load_screen_graphics(u32 r5) {
         u32 key = record->unk_00;
         u32 index = record->unk_04;
 
-        *ref = call_getKeyedTableEntry_811FB84(key, index).r0;
+        *ref = call_getKeyedTableEntry_811FB84(key, index);
         ref[1] = record->unk_08;
         ref[2] = record->unk_0C;
         ref += 3;
@@ -12868,16 +12885,10 @@ Next menuCopyBackgroundTiles_804A7C0(void) {
 
 /* ── battle_drawChipSelectNameAndIconRows ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r7; } call_battle_drawChipSelectFighterNames_81200EC_result;
-/* register form: generated wrapper: battle_drawChipSelectFighterNames_81200EC has no typed C interface yet */
-static inline call_battle_drawChipSelectFighterNames_81200EC_result call_battle_drawChipSelectFighterNames_81200EC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_drawChipSelectFighterNames_81200EC);
-    return (call_battle_drawChipSelectFighterNames_81200EC_result){ R7 };
+void draw_chip_select_names(u32 first_index, u32 list, u32 dest, u32 palette, s32 count);
+/* generated wrapper: battle_drawChipSelectFighterNames_81200EC calls its typed function draw_chip_select_names directly (C values, no guest registers) */
+static inline void call_battle_drawChipSelectFighterNames_81200EC(u32 first_index, u32 list, u32 dest, u32 palette, u32 r5) {
+    draw_chip_select_names(first_index, list, dest, palette, (s32)r5);
 }
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
@@ -13067,16 +13078,12 @@ Next sub_804A9C4(void) {
 
 /* ── battleObject_queueAnimatedOamStep_804A9F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result;
-/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
-static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    return (call_battleObject_queueOamFromTableRow_811FAF4_result){ R0, R5, R6, R7 };
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+/* generated wrapper: battleObject_queueOamFromTableRow_811FAF4 calls its typed function queue_oam_from_table_row directly (C values, no guest registers) */
+static inline u32 call_battleObject_queueOamFromTableRow_811FAF4(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr) {
+    u32 left_r1 = packed;
+    u32 result = queue_oam_from_table_row(coords, packed, row, table, extra_attr, &left_r1);
+    return result;
 }
 
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
@@ -13111,7 +13118,7 @@ void queue_animated_oam(SubMenu *obj, u32 high, u32 base, u32 variantOffset,
     u32 packed = (high << 16) | (base + variant * VARIANT_STRIDE);
     u32 anim = LD8((uintptr_t)obj + animOffset);
     u32 queued = call_battleObject_queueOamFromTableRow_811FAF4(
-                     packed, 0x20002, anim & ANIM_FRAME_MASK, arg3, arg4).r0;
+                     packed, 0x20002, anim & ANIM_FRAME_MASK, arg3, arg4);
 
     u32 timer = (anim >> ANIM_TIMER_SHIFT) - 1;
     if (timer == 0) {
@@ -14428,13 +14435,12 @@ static inline call_selectChipTraderRewardList_804BFF0_result call_selectChipTrad
     return (call_selectChipTraderRewardList_804BFF0_result){ result.first, result.second };
 }
 
-typedef struct { u32 r0, r3, r5; } call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward;
-/* register form: generated wrapper: chipTraderWeightedRandomMaybe_804BD7C has no typed C interface yet */
-static inline call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRollReward(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chipTraderWeightedRandomMaybe_804BD7C);
-    return (call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward){ R0, R3, R5 };
+WeightedPick pick_weighted_random(const u8 *weights, u32 count);
+typedef struct { u32 index; u32 weight; } call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward;
+/* generated wrapper: chipTraderWeightedRandomMaybe_804BD7C calls its typed function pick_weighted_random directly (C values, no guest registers) */
+static inline call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRollReward(u32 weights, u32 count) {
+    WeightedPick result = pick_weighted_random(G(u8, weights), count);
+    return (call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward){ result.index, result.weight };
 }
 
 CollectChipsResult collect_flagged_chips(u32 chipList, u32 rarityCounts, Rec_collect_flagged_chips_work *work);
@@ -14456,14 +14462,10 @@ static inline call_chipTraderGatherUnownedChips_result call_chipTraderGatherUnow
     return (call_chipTraderGatherUnownedChips_result){ R0, R5, R8, R9 };
 }
 
-typedef struct { u32 r0, r1, r5, r8; } call_sub_804BE88_result;
-/* register form: generated wrapper: chipTrader_pickRandomGroupEntry_804BE88 has no typed C interface yet */
-static inline call_sub_804BE88_result call_sub_804BE88(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chipTrader_pickRandomGroupEntry_804BE88);
-    return (call_sub_804BE88_result){ R0, R1, R5, R8 };
+PickedEntry pick_random_group_entry(u8 *group_list, u8 *group_enabled, Rec_pick_random_group_entry_obj *obj);
+/* generated wrapper: chipTrader_pickRandomGroupEntry_804BE88 calls its typed function pick_random_group_entry directly (C values, no guest registers) */
+static inline u32 call_sub_804BE88(u32 group_list, u32 group_enabled, u32 obj) {
+    return pick_random_group_entry(G(u8, group_list), G(u8, group_enabled), G(Rec_pick_random_group_entry_obj, obj)).value;
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -14487,13 +14489,12 @@ static inline call_chipTraderPickCode_result call_chipTraderPickCode(u32 chipId,
     return (call_chipTraderPickCode_result){ chipId, result };
 }
 
-typedef struct { u32 r0, r1, r8; } call_chipTraderGetRewardFromRedraw_804BF94_result;
-/* register form: generated wrapper: chipTraderGetRewardFromRedraw_804BF94 has no typed C interface yet */
-static inline call_chipTraderGetRewardFromRedraw_804BF94_result call_chipTraderGetRewardFromRedraw_804BF94(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(chipTraderGetRewardFromRedraw_804BF94);
-    return (call_chipTraderGetRewardFromRedraw_804BF94_result){ R0, R1, R8 };
+TraderReward draw_redraw_reward(u32 redraw_list, Rec_draw_redraw_reward_trader *trader);
+typedef struct { u32 chip_id; u32 code; } call_chipTraderGetRewardFromRedraw_804BF94_result;
+/* generated wrapper: chipTraderGetRewardFromRedraw_804BF94 calls its typed function draw_redraw_reward directly (C values, no guest registers) */
+static inline call_chipTraderGetRewardFromRedraw_804BF94_result call_chipTraderGetRewardFromRedraw_804BF94(u32 redraw_list, u32 trader) {
+    TraderReward result = draw_redraw_reward(redraw_list, G(Rec_draw_redraw_reward_trader, trader));
+    return (call_chipTraderGetRewardFromRedraw_804BF94_result){ result.chip_id, result.code };
 }
 
 /* Chip trader work area (eS200AC80) */
@@ -14517,8 +14518,8 @@ static ChipTraderReward roll_chip_trader_reward(void) {
     /* Roll between drawing from the whole list and favouring unowned chips */
     call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward mode =
         call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRollReward(A_dword_804B008, 2);
-    bool gather_unowned = mode.r0 != 0;
-    u32 scratch_r3 = mode.r3; /* left by the last draw; the gather routine takes it in */
+    bool gather_unowned = mode.index != 0;
+    u32 scratch_r3 = mode.weight; /* left by the last draw; the gather routine takes it in */
 
     /* Alternate between the two methods until one yields candidates */
     for (;;) {
@@ -14536,24 +14537,24 @@ static ChipTraderReward roll_chip_trader_reward(void) {
     }
 
     /* Roll a rarity tier, then choose a chip for it from the candidates */
-    u32 tier = call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRollReward(dword_200ACD0, 5).r0;
-    call_sub_804BE88_result chosen =
+    u32 tier = call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRollReward(dword_200ACD0, 5).index;
+    u32 chosen =
         call_sub_804BE88(off_804B018[tier], CHIP_TRADER_BUFFER, CHIP_TRADER_STATE);
 
-    u32 rarity = call_getChip8021DA8_chipTraderRollReward(chosen.r0)->unk_05;
+    u32 rarity = call_getChip8021DA8_chipTraderRollReward(chosen)->unk_05;
 
-    if (!call_chipTraderRedrawChance_804BEEC(chosen.r0, rarity)) {
+    if (!call_chipTraderRedrawChance_804BEEC(chosen, rarity)) {
         /* Keep the chosen chip and give it a code */
         call_chipTraderPickCode_result coded =
-            call_chipTraderPickCode(chosen.r0, dword_200ACCC, G(u8, CHIP_TRADER_STATE));
+            call_chipTraderPickCode(chosen, dword_200ACCC, G(u8, CHIP_TRADER_STATE));
         reward.r0 = coded.chipId;
         reward.r1 = coded.result;
     } else {
         /* Redraw the reward instead */
         call_chipTraderGetRewardFromRedraw_804BF94_result redrawn =
             call_chipTraderGetRewardFromRedraw_804BF94(dword_200ACCC, CHIP_TRADER_STATE);
-        reward.r0 = redrawn.r0;
-        reward.r1 = redrawn.r1;
+        reward.r0 = redrawn.chip_id;
+        reward.r1 = redrawn.code;
     }
     return reward;
 }
@@ -14583,10 +14584,6 @@ enum {
     TRADER_RANDOM_MASK = 0x3FF  /* only the low 10 bits of the random value are used */
 };
 
-typedef struct {
-    u32 index;   /* chosen entry of the weight table */
-    u32 weight;  /* that entry's weight */
-} WeightedPick;
 
 /* BIOS Div (svc 6): returns the remainder of numerator / denominator. */
 static u32 bios_mod_chipTraderWeightedRandomMaybe_804BD7C(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
@@ -14598,7 +14595,7 @@ static u32 bios_mod_chipTraderWeightedRandomMaybe_804BD7C(u32 numerator, u32 den
 
 /* Chip Trader: pick a random index from a table of `count` byte weights,
  * each entry being chosen in proportion to its weight. */
-static WeightedPick pick_weighted_random(const u8 *weights, u32 count) {
+WeightedPick pick_weighted_random(const u8 *weights, u32 count) {
     u32 random = call_GetRNG_chipTraderWeightedRandomMaybe_804BD7C().value & TRADER_RANDOM_MASK;
 
     /* Add up all the weights, from the last entry down to the first. */
@@ -14805,10 +14802,6 @@ enum {
     OBJ_ENTRY_COUNT = 0x48      /* r5 struct: number of entries in the list */
 };
 
-typedef struct {
-    u32 value;
-    u32 param;
-} PickedEntry;
 
 /* BIOS Div (svc 6): returns the remainder, which the BIOS leaves in r1. */
 static u32 bios_div_remainder(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
@@ -14832,7 +14825,7 @@ static u32 first_enabled_group(u8 *group_list, u8 *group_enabled) {
 
 /* Choose a random entry belonging to the first enabled group.
  * The object's entry count is replaced with the number of entries in that group. */
-static PickedEntry pick_random_group_entry(u8 *group_list, u8 *group_enabled, Rec_pick_random_group_entry_obj *obj) {
+PickedEntry pick_random_group_entry(u8 *group_list, u8 *group_enabled, Rec_pick_random_group_entry_obj *obj) {
     u32 group = first_enabled_group(group_list, group_enabled);
 
     call_ZeroFillByWord_sub_804BE88(A_dword_2034800, PICK_BUFFER_SIZE);
@@ -14885,13 +14878,10 @@ static inline u32 call_GetTotalChipCount(u32 chip_id) {
     return compute_chip_count(chip_id).count;
 }
 
-typedef struct { u32 slot, scratch; } call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRedrawChance_804BEEC;
-/* register form: generated wrapper: chipTraderWeightedRandomMaybe_804BD7C has no typed C interface yet */
-static inline call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRedrawChance_804BEEC call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRedrawChance_804BEEC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chipTraderWeightedRandomMaybe_804BD7C);
-    return (call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRedrawChance_804BEEC){ R0, R3 };
+WeightedPick pick_weighted_random(const u8 *weights, u32 count);
+/* generated wrapper: chipTraderWeightedRandomMaybe_804BD7C calls its typed function pick_weighted_random directly (C values, no guest registers) */
+static inline u32 call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRedrawChance_804BEEC(u32 weights, u32 count) {
+    return pick_weighted_random(G(u8, weights), count).index;
 }
 
 #define REDRAW_MIN_TRADER_ARG 3  /* below this, no roll is made */
@@ -14911,7 +14901,7 @@ u32 chip_trader_redraw_chance(u32 chipCountArg, s32 traderArg) {
 
     /* Table of odds table pointers, one word per tier; */
     u32 oddsTable = off_804B048[tier];
-    if (call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRedrawChance_804BEEC(oddsTable, REDRAW_OUTCOME_COUNT).slot != 0)
+    if (call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRedrawChance_804BEEC(oddsTable, REDRAW_OUTCOME_COUNT) != 0)
         return 1;
     return 0;
 }
@@ -14936,13 +14926,10 @@ static inline call_GetChipCountOfCode_result call_GetChipCountOfCode(u32 r0, u32
     return (call_GetChipCountOfCode_result){ R0, R5 };
 }
 
-typedef struct { u32 r0, r3, r5; } call_chipTraderWeightedRandomMaybe_804BD7C_result;
-/* register form: generated wrapper: chipTraderWeightedRandomMaybe_804BD7C has no typed C interface yet */
-static inline call_chipTraderWeightedRandomMaybe_804BD7C_result call_chipTraderWeightedRandomMaybe_804BD7C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chipTraderWeightedRandomMaybe_804BD7C);
-    return (call_chipTraderWeightedRandomMaybe_804BD7C_result){ R0, R3, R5 };
+WeightedPick pick_weighted_random(const u8 *weights, u32 count);
+/* generated wrapper: chipTraderWeightedRandomMaybe_804BD7C calls its typed function pick_weighted_random directly (C values, no guest registers) */
+static inline u32 call_chipTraderWeightedRandomMaybe_804BD7C(u32 weights, u32 count) {
+    return pick_weighted_random(G(u8, weights), count).index;
 }
 
 enum {
@@ -14983,12 +14970,12 @@ u32 pick_trader_chip_code(u32 chipId, u32 table, u8 *work) {
     }
 
     /* nonzero roll = prefer an owned code */
-    bool preferOwned = call_chipTraderWeightedRandomMaybe_804BD7C(A_byte_804B068, 2).r0 != 0;
+    bool preferOwned = call_chipTraderWeightedRandomMaybe_804BD7C(A_byte_804B068, 2) != 0;
     bool useOwned = preferOwned ? (ownedCount != 0) : (newCount == 0);
 
     u32 list = useOwned ? TRADER_OWNED_CODES : TRADER_NEW_CODES;
     u32 count = useOwned ? ownedCount : newCount;
-    u32 index = call_chipTraderWeightedRandomMaybe_804BD7C(A_byte_804B06A, count).r0;
+    u32 index = call_chipTraderWeightedRandomMaybe_804BD7C(A_byte_804B06A, count);
 
     return LD8((u32)(uintptr_t)work + list + index);
 }
@@ -15032,10 +15019,6 @@ static inline call_GetRNG_result_chipTraderGetRewardFromRedraw_804BF94 call_GetR
 /* Field of the caller's object (r5) that receives the number of pool entries. */
 #define TRADER_POOL_COUNT       0x48
 
-typedef struct {
-    u32 chip_id;
-    u32 code;
-} TraderReward;
 
 /* BIOS Div (svc 6): returns the remainder. */
 static u32 bios_mod(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
@@ -15046,7 +15029,7 @@ static u32 bios_mod(u32 numerator, u32 denominator) { /* register form: a BIOS c
 }
 
 /* Expand the redraw list into the reward pool, then draw one entry at random. */
-static TraderReward draw_redraw_reward(u32 redraw_list, Rec_draw_redraw_reward_trader *trader) {
+TraderReward draw_redraw_reward(u32 redraw_list, Rec_draw_redraw_reward_trader *trader) {
     call_ZeroFillByWord_chipTraderGetRewardFromRedraw_804BF94(REWARD_POOL, REWARD_POOL_BYTES);
 
     u32 record = redraw_list;
@@ -15209,12 +15192,10 @@ static inline void call_sub_804C2D0(Rec_chatbox_setup_chatbox *object) {
     restore_saved_settings(object);
 }
 
-typedef struct { u32 r5; } call_sub_804C144_result_sub_804C08C;
-/* register form: generated wrapper: battle_runScreenFlashEffect_804C144 has no typed C interface yet */
-static inline call_sub_804C144_result_sub_804C08C call_sub_804C144_sub_804C08C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_runScreenFlashEffect_804C144);
-    return (call_sub_804C144_result_sub_804C08C){ R5 };
+Rec_chatbox_setup_chatbox *tick_background_animation(Rec_chatbox_setup_chatbox *object);
+/* generated wrapper: battle_runScreenFlashEffect_804C144 calls its typed function tick_background_animation directly (C values, no guest registers) */
+static inline void call_sub_804C144_sub_804C08C(u32 object) {
+    tick_background_animation(G(Rec_chatbox_setup_chatbox, object));
 }
 
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
@@ -15405,7 +15386,7 @@ enum {
     TILE_BLOCK_SIDE = 32        /* width and height of the copied rectangle, in tiles */
 };
 
-static Rec_chatbox_setup_chatbox *tick_background_animation(Rec_chatbox_setup_chatbox *object) {
+Rec_chatbox_setup_chatbox *tick_background_animation(Rec_chatbox_setup_chatbox *object) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     Rec_chatbox_setup_chatbox *current = object;
     u32 timer;
@@ -16454,13 +16435,10 @@ Next sub_804C668(void) {
 
 /* ── sub_804C66C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_e_queuePacketEntry_result_sub_804C66C;
-/* register form: generated wrapper: e_queuePacketEntry has no typed C interface yet */
-static inline call_e_queuePacketEntry_result_sub_804C66C call_e_queuePacketEntry_sub_804C66C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(e_queuePacketEntry);
-    return (call_e_queuePacketEntry_result_sub_804C66C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_entry_sender *sender);
+/* generated wrapper: e_queuePacketEntry calls its typed function queue_packet_entry directly (C values, no guest registers) */
+static inline void call_e_queuePacketEntry_sub_804C66C(u32 streamTable, u32 sender) {
+    queue_packet_entry(streamTable, G(Rec_queue_packet_entry_sender, sender));
 }
 
 /* Passes the packet-table pointer (off_804C67C) and the caller's r5 to
@@ -16541,14 +16519,7 @@ static inline call_zeroFill_e2009740_result call_zeroFill_e2009740_e_queuePacket
 #define SENDER_PACKET_INDEX 0x18  /* u32: packets queued so far */
 
 /* Two operands whose ADDS produces a given set of condition flags. */
-typedef struct {
-    u32 lhs, rhs;
-} FlagOperands_e_queuePacketEntry;
 
-typedef struct {
-    u32 r1, r2, r3;
-    FlagOperands_e_queuePacketEntry flags;
-} QueuePacketResult;
 
 /* Operands for SET_FLAGS_ADD that reproduce the flags a callee left behind. */
 static FlagOperands_e_queuePacketEntry operands_for_flags_e_queuePacketEntry(bool n, bool z, bool c, bool v) {
@@ -16575,7 +16546,7 @@ static FlagOperands_e_queuePacketEntry operands_for_flags_e_queuePacketEntry(boo
 
 /* Build the next 4-byte packet: a fixed header followed by two bytes of the
  * current stream. After the last packet, reset the sender and clear the buffer. */
-static QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_entry_sender *sender) {
+QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_entry_sender *sender) {
     u32 byteOffset = (sender->unk_18 >> 3) << 1;
     u32 tableOffset = sender->unk_0C;
     u32 source = LD32(streamTable + tableOffset) + byteOffset;
@@ -16703,8 +16674,7 @@ static inline call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result c
  * battleObject_initBattleFieldTilesAndSfxTimer_804C770 leaves behind, so they
  * are passed straight through from its wrapper. */
 
-static call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result
-setup_background_gfx(u32 battleState, Toolkit *toolkit) {
+static call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result setup_background_gfx(u32 battleState, Toolkit *toolkit) {
     /* Battle background tiles: 0x80 bytes of ROM GFX into VRAM at 0x0600CF40. */
     call_QueueEightWordAlignedGFXTransfer_battle_setupBackgroundGfx(A_battleBackgroundTileGfx_86A2C00, 0x600CF40, 0x80);
 
@@ -16851,13 +16821,10 @@ Next stub_doNothing_804C7C4(void) {
 
 /* ── sub_804C7C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_e_queuePacketEntry_result_sub_804C7C8;
-/* register form: generated wrapper: e_queuePacketEntry has no typed C interface yet */
-static inline call_e_queuePacketEntry_result_sub_804C7C8 call_e_queuePacketEntry_sub_804C7C8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(e_queuePacketEntry);
-    return (call_e_queuePacketEntry_result_sub_804C7C8){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_entry_sender *sender);
+/* generated wrapper: e_queuePacketEntry calls its typed function queue_packet_entry directly (C values, no guest registers) */
+static inline void call_e_queuePacketEntry_sub_804C7C8(u32 streamTable, u32 sender) {
+    queue_packet_entry(streamTable, G(Rec_queue_packet_entry_sender, sender));
 }
 
 /* Passes r5 to e_queuePacketEntry with the table pointer at off_804C7D8 (bn6f asm03_2.s:11418).
@@ -16874,13 +16841,10 @@ Next sub_804C7C8(void) {
 
 /* ── sub_804C7EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_e_queuePacketEntry_result_sub_804C7EC;
-/* register form: generated wrapper: e_queuePacketEntry has no typed C interface yet */
-static inline call_e_queuePacketEntry_result_sub_804C7EC call_e_queuePacketEntry_sub_804C7EC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(e_queuePacketEntry);
-    return (call_e_queuePacketEntry_result_sub_804C7EC){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_entry_sender *sender);
+/* generated wrapper: e_queuePacketEntry calls its typed function queue_packet_entry directly (C values, no guest registers) */
+static inline void call_e_queuePacketEntry_sub_804C7EC(u32 streamTable, u32 sender) {
+    queue_packet_entry(streamTable, G(Rec_queue_packet_entry_sender, sender));
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_run_eStruct200a6a0_Callback_8002484_result_sub_804C7EC;

@@ -782,13 +782,10 @@ Next ow_drawOverworldHud(void) {
 }
 
 /* ── sprite_queueOamByFrameIndex_8033B80 ── */
-/* register form: calls sprite_queueOamEntryThunk_802FE28 outside this file, which has no typed C interface yet */
-static void call_sub_802FE28_sub_8033B80(u32 a1, u16 a2, int a3, int a4) {
-    R0 = a1;
-    R1 = a2;
-    R2 = a3;
-    R3 = a4;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sub_802FE28_sub_8033B80(u32 a1, u16 a2, int a3, int a4) {
+    queue_sprite_oam_entry(a1, a2, a3, a4);
 }
 
 /* Address of the per-index offset table in guest ROM. Indexed at runtime by
@@ -910,15 +907,10 @@ static inline void call_gfxTransfer_8033DA0(u32 base_offset) {
     queue_navi_gfx(base_offset);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_updateChipSlotGfx_8033C68;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_updateChipSlotGfx_8033C68 call_sprite_queueOamEntryThunk_802FE28_updateChipSlotGfx_8033C68(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_updateChipSlotGfx_8033C68){ R4, R5, R6, R7 };
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sprite_queueOamEntryThunk_802FE28_updateChipSlotGfx_8033C68(u32 attr01, u32 attr2, u32 layer, u32 order) {
+    queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -1535,7 +1527,17 @@ static void call_sub_8001172(u32 arg0) {
 /* Fully reset the PET Nav state: heal, reload boosts, clear all "active" flags,
  * reset stats/mood/Beast counter, zero toolkit S2001c04 sub-fields,
  * and adjust story flags depending on EVENT_224 and EVENT_1008. */
-static void reset_pet_navi_setup(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void reset_pet_navi_setup(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     /* Reload stat boosts, then mark PET Nav as no longer active */
     reload_navi_stat_boosts();
     clear_event_flag_sub_8033FDC(0x17, 0x1D); /* EVENT_PET_NAVI_ACTIVE */
@@ -1595,11 +1597,15 @@ static void reset_pet_navi_setup(void) {
         set_event_flag_range(0x01, 0xC8, 6);    /* EVENT_1C8 range */
         clear_event_flag_range(0x01, 0xCE, 6);  /* EVENT_1CE range */
     }
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
 }
 
 /* resetPetNaviSetup_8033FDC(r10 = toolkit ptr) — resets PET Nav and clears related event flags */
 Next resetPetNaviSetup_8033FDC(void) {
-    reset_pet_navi_setup();
+    reset_pet_navi_setup(R4, R5, R6, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -1963,7 +1969,10 @@ static void call_through_address(u32 address) { /* register form: calls through 
     GUEST_CALL_ADDR(address);
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void run_object_state_tick(Rec_run_object_state_tick_obj *obj) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)obj;
     /* The state byte is used directly as a byte offset into the table, unscaled. */
     u32 state_index = obj->unk_01;
     u32 handler = jt_8034230[state_index / sizeof(*jt_8034230)];
@@ -1992,9 +2001,11 @@ static inline void call_ZeroFillGFX30025c0_map_setupEnterMapAfterWarp_803423C(vo
     zero_fill_bg_tile_id_blocks();
 }
 
-/* register form: generated wrapper: sub_8006910 has no typed C interface yet */
+u32 set_busy_flag_byte(u32 *flag_address);
+/* generated wrapper: sub_8006910 calls its typed function set_busy_flag_byte directly (C values, no guest registers) */
 static inline void call_sub_8006910(void) {
-    GUEST_CALL(sub_8006910);
+    u32 address = 0;
+    set_busy_flag_byte(&address);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_map_triggerEnterMapOnWarp_8005C04_result_map_setupEnterMapAfterWarp_803423C;
@@ -2427,7 +2438,11 @@ typedef struct {
  * old row). Then queue that row's palette into VRAM, re-stamp the standard
  * 32x20 BG tile block, tick every per-frame entity handler, and drain the
  * queued GFX list. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)state;
     UpdateWorldResult res;
     /* register form: r4/r6/r7 are preserved by the caller but clobbered
      * by QueueWordAlignedGFXTransfer, CopyBackgroundTiles,
@@ -2492,7 +2507,9 @@ static UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32
     res.r10 = s.r10;
     res.r11 = s.r11;
     res.r12 = s.r12;
-    return res;
+    UpdateWorldResult closed_result = res;
+    R5 = kept_r5;
+    return closed_result;
 }
 
 Next ow_worldMapAnimTableAdvance_80343B0(void) {
@@ -2520,11 +2537,10 @@ static inline void call_playCertainMapMusicBasedOnEventByte_8036e44(void) {
     play_map_music_for_event();
 }
 
-typedef struct { u32 r5, r6, r7, r10, r11; } call_sub_8035028_result;
-/* register form: generated wrapper: map_dispatchInternetGroupHook has no typed C interface yet */
-static inline call_sub_8035028_result call_sub_8035028(void) {
-    GUEST_CALL(map_dispatchInternetGroupHook);
-    return (call_sub_8035028_result){ R5, R6, R7, R10, R11 };
+struct internet_hook_regs dispatch_internet_group_hook(void);
+/* generated wrapper: map_dispatchInternetGroupHook calls its typed function dispatch_internet_group_hook directly (C values, no guest registers) */
+static inline void call_sub_8035028(void) {
+    dispatch_internet_group_hook();
 }
 
 typedef struct { u32 r5, r6, r7; } call_owPlayer_80350a8_result;
@@ -2582,7 +2598,14 @@ static inline void call_PlayMapMusic(u32 pass_through_r2) {
  * routine itself: snapshot the guest r8/r9/r12 at entry and restore them on
  * exit, exactly as the assembly does by hand.
  */
-static void load_map(u32 map_group, u32 map_number) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void load_map(u32 map_group, u32 map_number, u32 entry_r8, u32 entry_r9, u32 entry_r11) {
+    u32 kept_r8 = R8, kept_r9 = R9;
+    /* the guest calls below take these registers from here */
+    R1 = map_number;
+    R8 = entry_r8;
+    R9 = entry_r9;
+    R11 = entry_r11;
     /* register form: this routine is literally the assembly, register use is unavoidable. */
     u32 saved_r8 = R8;
     u32 saved_r9 = R9;
@@ -2626,11 +2649,13 @@ static void load_map(u32 map_group, u32 map_number) {
     R8 = saved_r8;
     R9 = saved_r9;
     R12 = saved_r12;
+    R8 = kept_r8;
+    R9 = kept_r9;
 }
 
 /* map_8034B4C(r0 = map_group, r1 = map_number) -> () */
 Next map_8034B4C(void) {
-    load_map(R0, R1);
+    load_map(R0, R1, R8, R9, R11);
     RETURN_TO_CALLER();
 }
 
@@ -2777,7 +2802,14 @@ static inline void call_ClearEventFlagFromImmediate_cutscene_8034BB8(u32 high, u
  * secondary map script and an active cutscene are always advanced.
  * ctx8, ctx9 and ctx11 hold the map-script context values; last_r2 holds
  * the most recent r2 result. */
-static void cutscene_frame(u32 ctx8, u32 ctx9, u32 ctx11) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void cutscene_frame(u32 ctx8, u32 ctx9, u32 ctx11, u32 entry_r1, u32 entry_r8, u32 entry_r9) {
+    u32 kept_r8 = R8, kept_r9 = R9;
+    /* the guest calls below take these registers from here */
+    R1 = entry_r1;
+    R8 = entry_r8;
+    R9 = entry_r9;
+    R11 = ctx11;
     u32 last_r2 = ctx8;
 
     /* No script active: check for triggers. */
@@ -2839,6 +2871,8 @@ static void cutscene_frame(u32 ctx8, u32 ctx9, u32 ctx11) {
         call_ClearEventFlagFromImmediate_cutscene_8034BB8(0x09, 0x62);   /* EVENT_962 */
         call_ClearEventFlagFromImmediate_cutscene_8034BB8(0x09, 0x63);   /* EVENT_963 */
     }
+    R8 = kept_r8;
+    R9 = kept_r9;
 }
 
 /* Thin entry point. The original pops its saved r8, r9 and r12 copies back
@@ -2846,7 +2880,7 @@ static void cutscene_frame(u32 ctx8, u32 ctx9, u32 ctx11) {
 Next cutscene_8034BB8(void) {
     u32 saved_r8 = R8;
     u32 saved_r9 = R9;
-    cutscene_frame(saved_r8, saved_r9, R11);
+    cutscene_frame(saved_r8, saved_r9, R11, R1, R8, R9);
     R2 = saved_r8;
     R8 = saved_r8;
     R9 = saved_r9;
@@ -3741,10 +3775,6 @@ Next cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(void) {
  * Calls the per-group hook from the internet map group jump table, if the
  * current map group has one. r1 and r2 are the results; r4-r7 are preserved. */
 
-struct internet_hook_regs {
-    u32 r1;
-    u32 r2;
-};
 
 /* Calls the hook with the registers the original sets up. Returns r1 and r2 as the
  * callee leaves them, and restores r4-r7 to their entry values as the original's
@@ -3781,7 +3811,7 @@ static struct internet_hook_regs call_internet_group_hook(u32 hook, u32 map_inde
 /* Runs the hook of the current internet map group, passing it the two bytes of the
  * saved real-world map id. Without a hook, the results are the id's upper byte and
  * the byte mask used to split the id. */
-static struct internet_hook_regs dispatch_internet_group_hook(void) {
+struct internet_hook_regs dispatch_internet_group_hook(void) {
     enum { MAP_ID_BYTE_MASK = 0xFF };
 
     GameState *game_state = eToolkit.GameStatePtr;
@@ -4104,7 +4134,11 @@ void call_spawn_handler(u32 handler, u32 table_offset, u32 game_state) {
 }
 
 /* Spawn objects using the current map group's real-world or internet handler. */
-void spawn_map_objects_for_map(u32 unused) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void spawn_map_objects_for_map(u32 unused, u32 entry_r5) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
     const u32 *handlers;
@@ -4123,10 +4157,11 @@ void spawn_map_objects_for_map(u32 unused) {
     u32 handler = handlers[group_index];
     u32 table_offset = group_index * sizeof(*handlers);
     call_spawn_handler(handler, table_offset, (uintptr_t)game_state);
+    R5 = kept_r5;
 }
 
 Next mapObject_spawnMapObjectsForMap(void) {
-    spawn_map_objects_for_map(A_eToolkit);
+    spawn_map_objects_for_map(A_eToolkit, R5);
     RETURN_TO_CALLER();
 }
 

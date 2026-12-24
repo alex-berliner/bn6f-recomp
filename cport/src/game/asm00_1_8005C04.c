@@ -17,10 +17,10 @@
 
 #define WARP_TRANSITION_EVENT_FLAG 0x171B /* EVENT_171B: set while the warp animation plays */
 
-/* register form: calls FreeAllObjectsOfSpecifiedTypes outside this file, which has no typed C interface yet */
-static void free_all_objects_of_specified_types(u32 type_mask) {
-    R0 = type_mask;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+u32 free_object_types(u32 type_mask);
+/* generated wrapper: FreeAllObjectsOfSpecifiedTypes calls its typed function free_object_types directly (C values, no guest registers) */
+static inline void call_free_all_objects_of_specified_types(u32 type_mask) {
+    free_object_types(type_mask);
 }
 
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
@@ -69,7 +69,7 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
     game_state->Ptr_20 = 0;
 
     /* remove the objects belonging to the map we are leaving (type 0x25) */
-    free_all_objects_of_specified_types(0x25);
+    call_free_all_objects_of_specified_types(0x25);
 
     /* copy the selected warp table entry (index-1) over the warp work struct */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
@@ -492,7 +492,16 @@ static inline void call_reloadCurNaviStatBoosts_813c3ac_scene_resetAllStateForNe
  * zero the game state's Ptr_20 slot, free the object types 0x25, then run the
  * graphics, effect, and toolkit setup steps in their original order. The last
  * step reloads the Navi stat boosts from the registers the earlier calls left. */
-void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->Ptr_20 = 0;
 
@@ -510,11 +519,14 @@ void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(void) 
      * so their values come from its result. r4-r7 come from the last setup step. */
     call_reloadCurNaviStatBoosts_813c3ac_scene_resetAllStateForNewScene_8005D88(toolkit.r4, toolkit.r5, toolkit.r6, toolkit.r7,
                                          freed.r9, freed.r11, freed.r12);
+    R4 = kept_r4;
+    R6 = kept_r6;
+    R7 = kept_r7;
 }
 
 /* scene_resetAllStateForNewScene_8005D88(): takes no arguments and returns nothing. */
 Next scene_resetAllStateForNewScene_8005D88(void) {
-    reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88();
+    reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(R4, R6, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -654,7 +666,16 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStat
  * graphics, effect and work areas, then reload the current navi's stat boosts.
  * The three caller values are passed through to the object-freeing routine. The value
  * left in r2 is the one the last callee (the navi reload) produces, so it is not set here. */
-static void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_arg_c) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_arg_c, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->Ptr_20 = 0;
 
@@ -673,11 +694,14 @@ static void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 ca
     /* The last fill's values and the object walk's leftover values are the inputs of the navi reload. */
     call_reloadCurNaviStatBoosts_813c3ac(work.fill_4, work.fill_5, work.fill_6, work.fill_7,
                                          freed.walk_9, freed.walk_11, freed.walk_12);
+    R4 = kept_r4;
+    R6 = kept_r6;
+    R7 = kept_r7;
 }
 
 Next clear_gameStateForNewScene(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    reset_state_for_new_scene(saved_r4, saved_r6, saved_r7);
+    reset_state_for_new_scene(saved_r4, saved_r6, saved_r7, R4, R6, R7, R9, R11, R12);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -763,7 +787,16 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState ca
  * effects and work areas, then reapply the current navi's stat boosts.
  * The pass-through values are only handed on to the object-freeing routine.
  * Returns the auxiliary value the stat-boost reload leaves behind. */
-u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b, u32 pass_through_c) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b, u32 pass_through_c, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R9 = entry_r9;
+    R11 = entry_r11;
+    R12 = entry_r12;
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->Ptr_20 = 0;
 
@@ -782,12 +815,16 @@ u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b,
     call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState reloaded =
         call_reloadCurNaviStatBoosts_813c3ac_init_resetGameState(last.keep_a, last.keep_b, last.keep_c, last.keep_d,
                                          freed.ctx_a, freed.ctx_b, freed.ctx_c);
-    return reloaded.aux_value;
+    u32 closed_result = reloaded.aux_value;
+    R4 = kept_r4;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 Next init_resetGameState(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    u32 auxValue = reset_game_state_init_resetGameState(savedR4, savedR6, savedR7);
+    u32 auxValue = reset_game_state_init_resetGameState(savedR4, savedR6, savedR7, R4, R6, R7, R9, R11, R12);
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -1479,7 +1516,10 @@ Next screenFade_80062C8(void) {
  * guest stack frame has to be built here. No generated wrapper covers the body.
  * Untested assumption: GUEST_CALL returns correctly when the body pops the
  * caller's lr from this frame. */
-static void run_shared_body_with_mode(u32 mode) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+u32 run_shared_body_with_mode(u32 mode, u32 entry_r5) {
+    /* the guest calls below take these registers from here */
+    R5 = entry_r5;
     u32 return_address = LR;
 
     SP -= 8;
@@ -1490,11 +1530,12 @@ static void run_shared_body_with_mode(u32 mode) {
     GUEST_CALL(loc_80062DA);   /* restores r5 and releases the frame */
 
     LR = return_address;
+    return R5;
 }
 
 /* sub_80062D0(r5): run the shared routine at loc_80062DA with mode 0 */
 Next sub_80062D0(void) {
-    run_shared_body_with_mode(0);
+    R5 = run_shared_body_with_mode(0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -1542,12 +1583,10 @@ Next loc_80062DA(void) {
 
 /* ── screenFade_resetSecondSlot_80062EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 slot; } call_sub_80062D0_result;
-/* register form: generated wrapper: sub_80062D0 has no typed C interface yet */
-static inline call_sub_80062D0_result call_sub_80062D0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_80062D0);
-    return (call_sub_80062D0_result){ R5 };
+u32 run_shared_body_with_mode(u32 mode, u32 entry_r5);
+/* generated wrapper: sub_80062D0 calls its typed function run_shared_body_with_mode directly (C values, no guest registers) */
+static inline u32 call_sub_80062D0(u32 r5) {
+    return run_shared_body_with_mode(0, r5);
 }
 
 typedef struct { u32 reset_status, slot; } call_sub_80062D6_result;
@@ -1566,7 +1605,7 @@ sub_80062EC_result run_sub_80062EC(u32 slot) {
     sub_80062EC_result out;
     call_sub_80062D6_result second;
 
-    slot = call_sub_80062D0(slot).slot;
+    slot = call_sub_80062D0(slot);
     second = call_sub_80062D6(slot);
     out.reset_status = second.reset_status;
     out.slot = second.slot;
@@ -2381,11 +2420,6 @@ Next sub_80068E8(void) {
 #define TASK_BUFFER      A_unk_2008E80
 #define TASK_BUFFER_SIZE 0x500
 
-typedef struct {
-    u32 param;      /* the upper halfword of the fourth argument, as stored */
-    u32 carry;      /* the last bit shifted out of that argument */
-    u32 pending;    /* the value written to the request's pending flag */
-} EnqueuedTask;
 
 /* Fill in the single task request slot, then mark it pending. */
 static EnqueuedTask write_task_request(u32 arg0, u32 arg1, u32 type, u32 packedParam,
@@ -2408,7 +2442,7 @@ static EnqueuedTask write_task_request(u32 arg0, u32 arg1, u32 type, u32 packedP
 }
 
 /* Queue a task that uses the default work buffer. */
-static EnqueuedTask enqueue_task_req_enqueueTask(u32 arg0, u32 arg1, u32 type, u32 packedParam) {
+EnqueuedTask enqueue_task_req_enqueueTask(u32 arg0, u32 arg1, u32 type, u32 packedParam) {
     return write_task_request(arg0, arg1, type, packedParam, TASK_BUFFER, TASK_BUFFER_SIZE);
 }
 
@@ -2443,7 +2477,7 @@ enum { BUSY_FLAG_SET = 0x80 };
 
 /* Mark the subsystem as busy by setting the flag byte, and return the flag value.
  * Also reports the flag's address through *flag_address so the adapter can pass it on. */
-static u32 set_busy_flag_byte(u32 *flag_address) {
+u32 set_busy_flag_byte(u32 *flag_address) {
     *flag_address = A_byte_20081B0;
     byte_20081B0 = BUSY_FLAG_SET; /* Busy flag byte */
     return BUSY_FLAG_SET;
@@ -3487,7 +3521,7 @@ static inline u8 *call_getChip8021DA8_validateChipCode_8006EE8(u32 which_chip) {
 /* Returns 1 if the chip at this index can't use this code, 0 if it can.
  * The chip must pass the pack test; the code is then accepted when it is
  * the empty code marker or one of the chip's code bytes. */
-static u32 validate_chip_code(u32 chipIndex, u32 code) {
+u32 validate_chip_code(u32 chipIndex, u32 code) {
     /* Pack test failed: nothing to check against. */
     if (!call_encryption_testPack_8006e84_validateChipCode_8006EE8(chipIndex))
         return 1;
@@ -4524,7 +4558,12 @@ static void call_spawn_handler(u32 handler, u32 setup_entry, u32 table_index) {
     R6 = preserved_r6;
 }
 
-static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state, u32 entry_r4, u32 entry_r7) {
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = (u32)(uintptr_t)battle_state;
+    R7 = entry_r7;
     u32 entry = setup_list;
 
     for (;;) {
@@ -4553,7 +4592,7 @@ static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle
 
 /* Entry point: r0 = EnemySetup list, r5 = battle state, r10 = toolkit. */
 Next SpawnBattleObjectUsingBattleEntityConfig_8007368(void) {
-    spawn_battle_objects_from_config(R0, G(BattleState, R5));
+    spawn_battle_objects_from_config(R0, G(BattleState, R5), R4, R7);
     RETURN_TO_CALLER();
 }
 
@@ -5285,7 +5324,12 @@ static void helper_add_to_alliance_list(u32 ai, u32 obj) {
     GUEST_CALL(battle_addObjectToAllianceEntryList_80077D2);
 }
 
-static void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3) {
+    /* the guest calls below take these registers from here */
+    R1 = panel_y;
+    R2 = alliance;
+    R3 = entry_r3;
     /* register form: save preserved R4/R5 that callees will modify (original uses push {r4,r5,lr}) */
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
@@ -5367,7 +5411,7 @@ static void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance) {
 
 /* battle_spawnNaviOnPanel_800753C(r0=panel_x, r1=panel_y, r2=alliance) -> r0 r1 r2 r3, nz c v, r4 r5 r6 r7 preserved */
 Next battle_spawnNaviOnPanel_800753C(void) {
-    spawn_battle_object(R0, R1, R2);
+    spawn_battle_object(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -5385,11 +5429,10 @@ static inline void call_queue_gfx_transfers_in_list(u32 dataRefs) {
     queue_gfx_transfers_in_list_QueueGFXTransfersInList(G(u32, dataRefs));
 }
 
-/* register form: calls SWI_LZ77UnCompReadNormalWrite16bit outside this file, which has no typed C interface yet */
-static void lz77_unpack_wide(u32 src, u32 dst) {
-    R0 = src;
-    R1 = dst;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite16bit);
+void lz77_uncomp_read_normal_write16(u32 src, u32 dst);
+/* generated wrapper: SWI_LZ77UnCompReadNormalWrite16bit calls its typed function lz77_uncomp_read_normal_write16 directly (C values, no guest registers) */
+static inline void call_lz77_unpack_wide(u32 src, u32 dst) {
+    lz77_uncomp_read_normal_write16(src, dst);
 }
 
 /* Load this scene's graphics:
@@ -5400,7 +5443,7 @@ static void load_scene_gfx(void) {
     zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
     zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
     call_queue_gfx_transfers_in_list(A_off_80075F0);
-    lz77_unpack_wide(A_sceneTileSetLz77_86DDBA0, 0x6001460);
+    call_lz77_unpack_wide(A_sceneTileSetLz77_86DDBA0, 0x6001460);
 }
 
 /* loadSceneGfx_80075CA() -> r2 r3 r4 r5 r6 r7 (all left unchanged; r0/r1/lr and flags are clobbered) */
@@ -5491,14 +5534,24 @@ static void spawn_enemy_object_default(void) {
 
 /* Spawn an enemy battle object on its panel for its alliance, with the extra spawn word
  * left at its default of zero. */
-static void spawn_enemy_battle_object(void) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void spawn_enemy_battle_object(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+    /* the guest calls below take these registers from here */
+    R0 = entry_r0;
+    R1 = entry_r1;
+    R2 = entry_r2;
+    R3 = entry_r3;
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     spawn_enemy_object_default();
 }
 
 /* battle_spawnEnemyObject_800768C(r0 = enemy index, r1 = panel X, r2 = panel Y,
  *                                 r3 = alliance, r5) -> r4, r6, r7 (left by the shared body) */
 Next battle_spawnEnemyObject_800768C(void) {
-    spawn_enemy_battle_object();
+    spawn_enemy_battle_object(R0, R1, R2, R3, R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -5927,7 +5980,18 @@ static u32 run_state_handler(u32 stateByte, u32 handler, u32 battleState) { /* r
     return R5;
 }
 
-static BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+    u32 kept_r4 = R4;
+    /* the guest calls below take these registers from here */
+    R2 = entry_r2;
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
     BattleMainResult result;
 
     /* Pre-frame global state updates */
@@ -5958,12 +6022,14 @@ static BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
 
     /* Raw state byte at offset 0x0A */
     result.pauseFlag = battleState->PauseFlag;
-    return result;
+    BattleMainResult closed_result = result;
+    R4 = kept_r4;
+    return closed_result;
 }
 
 Next battle_main_8007800(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    BattleMainResult result = battle_main(R5, R8, R9, R11, R12);
+    BattleMainResult result = battle_main(R5, R8, R9, R11, R12, R2, R4, R6, R7);
     /* Rearrange for caller: R2 = nibble_hi, R1 = nibble_lo,
      * R0 = raw state byte at offset 0x0A, R3 = effects count */
     R0 = result.pauseFlag, R1 = result.nibbleLo;
@@ -6312,11 +6378,10 @@ static inline u32 call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8(
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct { u32 connection_state, link_context; } call_sub_803DD60_result;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
-static inline call_sub_803DD60_result call_sub_803DD60(void) {
-    GUEST_CALL(sub_803DD60);
-    return (call_sub_803DD60_result){ R0, R7 };
+ModeCheckResult check_mode_or_link_state(void);
+/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+static inline u32 call_sub_803DD60(void) {
+    return check_mode_or_link_state().is_set;
 }
 
 typedef struct {
@@ -6340,7 +6405,7 @@ void end_phase_with_effect(BattleState *battle_state) {
     u32 player_side = 0;
 
     if (call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8() & BATTLE_EFFECT_USE_LINK_SIDE)
-        player_side = call_sub_803DD60().connection_state;
+        player_side = call_sub_803DD60();
 
     battle_state->PlayerSide = player_side;
     eCamera.pad_4C[0] = player_side;  /* Camera's player side. */
@@ -6399,11 +6464,10 @@ static inline void call_sub_800BF88(u32 arg0, u32 arg1) {
     init_player_panel_tables(arg0, arg1);
 }
 
-typedef struct { u32 battle_state_addr, leftover_a, leftover_b; } call_battle_populateBattleFolder_800A3E4_result;
-/* register form: generated wrapper: battle_populateBattleFolder_800A3E4 has no typed C interface yet */
-static inline call_battle_populateBattleFolder_800A3E4_result call_battle_populateBattleFolder_800A3E4(void) {
-    GUEST_CALL(battle_populateBattleFolder_800A3E4);
-    return (call_battle_populateBattleFolder_800A3E4_result){ R5, R6, R7 };
+void populate_battle_folder(void);
+/* generated wrapper: battle_populateBattleFolder_800A3E4 calls its typed function populate_battle_folder directly (C values, no guest registers) */
+static inline void call_battle_populateBattleFolder_800A3E4(void) {
+    populate_battle_folder();
 }
 
 enum {
@@ -7086,35 +7150,50 @@ Next battle_stateCountdownTick_8007BD0(void) {
 }
 
 /* ── eStruct200BC30_dispatchJumpOffset00_8007BF0 ── */
+/* the handlers of off_8007C04 (typed functions, called directly) */
+void battle_stepSubstateToState4(BattleState *battleState);
+phase_check_result battle_phase_check(u32 battle_state, u32 wait_arg);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 jump_offset; } call_eStruct200BC30_getJumpOffset00_result;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_getJumpOffset00(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result){ R0 };
+JumpOffsetResult read_jump_offset00(void);
+/* generated wrapper: eStruct200BC30_getJumpOffset00 calls its typed function read_jump_offset00 directly (C values, no guest registers) */
+static inline u32 call_eStruct200BC30_getJumpOffset00(void) {
+    return read_jump_offset00().offset_byte;
 }
 
 /* Mirrors the original's push/pop of the return address: the adapter's RETURN_TO_CALLER returns to the caller, so no stack handling is needed. */
 
-/* Calls the handler whose Thumb code address is `target` (bit 0 set, as in the table). */
-void call_code_address(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(target);
-}
+/* Selectors of off_8007C04 (a byte offset; the ROM words, in order: 0x08007c15, 0x08007c51, 0x08007c51, 0x08007c15). */
+enum {
+    RUN_BATTLE_STEP_SUBSTATE_TO_STATE4_8007C14 = 0,
+    RUN_SUB_8007C50 = 4,
+    RUN_SUB_8007C50_AT_8 = 8,
+    RUN_BATTLE_STEP_SUBSTATE_TO_STATE4_8007C14_AT_12 = 12,
+};
 
 /* Looks up the handler for the jump offset from eStruct200BC30_getJumpOffset00 and calls it.
  * The table holds byte offsets, so the offset is added to the table base unscaled.
  * Entries 0 and 3 point to battle_stepSubstateToState4_8007C14; entries 1 and 2 point to sub_8007C50.
  * Handlers may change the other guest state; the wrapper call leaves those values in place. */
-static void dispatch_jump_offset00(void) {
-    u32 jump_offset = call_eStruct200BC30_getJumpOffset00().jump_offset;
+static void dispatch_jump_offset00(BattleState *battleState, u32 battle_state, u32 wait_arg) {
+    u32 jump_offset = call_eStruct200BC30_getJumpOffset00();
     /* Jump table of handler code addresses (read must stay, no header type covers it) */
-    u32 handler_address = off_8007C04[jump_offset / sizeof(*off_8007C04)];
-    call_code_address(handler_address);
+    switch (jump_offset) {
+    case RUN_BATTLE_STEP_SUBSTATE_TO_STATE4_8007C14:
+    case RUN_BATTLE_STEP_SUBSTATE_TO_STATE4_8007C14_AT_12:
+        battle_stepSubstateToState4(battleState);
+        break;
+    case RUN_SUB_8007C50:
+    case RUN_SUB_8007C50_AT_8:
+        battle_phase_check(battle_state, wait_arg);
+        break;
+    default:   /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf018b500) */
+        break;
+    }
 }
 
 /* eStruct200BC30_dispatchJumpOffset00_8007BF0: no register inputs read; returns to the caller. */
 Next eStruct200BC30_dispatchJumpOffset00_8007BF0(void) {
-    dispatch_jump_offset00();
+    dispatch_jump_offset00(G(BattleState, R5), R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -7161,7 +7240,7 @@ static void enter_state4(BattleState *battleState) {
 
 /* Wait for the link sub-phase to finish, then move the battle state on to state 4.
  * battleState is the guest address of the battle state struct (r5 on entry). */
-static void battle_stepSubstateToState4(BattleState *battleState) {
+void battle_stepSubstateToState4(BattleState *battleState) {
     /* Sub-phase not finished yet: just advance to state 4. */
     if (call_battle_getSubstateFinishedFlag_801FE5E().r0 == 0) {
         enter_state4(battleState);
@@ -7245,21 +7324,6 @@ static inline u32 call_battle_clearSubstateFlag_801FE64_sub_8007C50(void) {
 
 #define EFFECT_BIT_400 0x400u
 
-/* Operands of a CMP that leave C = carry and V = overflow. */
-typedef struct {
-    u32 a, b;
-} cmp_pair;
-
-/* Everything the adapter must reproduce: r0, r1, the last compare (for C and V),
- * and the value whose N and Z the last MOVS/TST left. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-    cmp_pair cmp;
-    u32 zn_source;
-} phase_check_result;
-
-/* CMP operands giving the requested carry and overflow. */
 static cmp_pair cmp_operands_for_cv_sub_8007C50(bool carry, bool overflow) {
     cmp_pair p;
     if (carry && !overflow) {
@@ -7274,15 +7338,13 @@ static cmp_pair cmp_operands_for_cv_sub_8007C50(bool carry, bool overflow) {
     return p;
 }
 
-/* A value whose N and Z match the given flags, for a MOVS/TST. */
 static u32 zn_source_for(bool zero, bool negative) {
     if (zero)
         return 0u;
     return negative ? 0x80000000u : 1u;
 }
 
-/* End the battle sub-phase. The original's last flag setter is MOVS #0,
- * so r0 = 0 with Z set and N clear. */
+/* End the battle sub-phase. */
 static phase_check_result reset_phase(Rec_reset_phase_state *state, phase_check_result res) {
     state->Index_01 = 4;
     state->StatePhaseAndInitFlag = 0;
@@ -7291,13 +7353,11 @@ static phase_check_result reset_phase(Rec_reset_phase_state *state, phase_check_
     return res;
 }
 
-/* Body of sub_8007C50. Caveat: when bit 0x400 is clear, no compare runs and the
- * original keeps the flags GetBattleEffects left. A typed wrapper cannot expose
- * those, so C = 0 and V = 0 are used here. */
-static phase_check_result battle_phase_check(u32 battle_state, u32 wait_arg) {
+/* Body of sub_8007C50. A typed wrapper cannot expose those, so C = 0 and V = 0 are used here. */
+phase_check_result battle_phase_check(u32 battle_state, u32 wait_arg) {
     phase_check_result res = {0};
     u32 state = battle_state;
-    u32 out_r1 = 0x400u;   /* the original loads 0x400 into r1 before its TST */
+    u32 out_r1 = 0x400u;
     bool compare_failed = false;
 
     u32 effects = call_GetBattleEffects_sub_8007C50();
@@ -7306,7 +7366,6 @@ static phase_check_result battle_phase_check(u32 battle_state, u32 wait_arg) {
     if ((effects & EFFECT_BIT_400) != 0) {
         u32 nibbles = call_battle_getStateByteNibbles_800A832_sub_8007C50().r0;
         if (nibbles == 5 || nibbles == 9 || nibbles == 10) {
-            /* The last CMP was an equal compare, so C = 1 and V = 0. */
             res.cmp = cmp_operands_for_cv_sub_8007C50(true, false);
         } else {
             call_battle_comparePhaseToCustCharge_result_sub_8007C50 cp = call_battle_comparePhaseToCustCharge_sub_8007C50();
@@ -7336,7 +7395,7 @@ static phase_check_result battle_phase_check(u32 battle_state, u32 wait_arg) {
         call_test0x200bc50_0x5_813D60C_result_sub_8007C50 test = call_test0x200bc50_0x5_813D60C_sub_8007C50();
         res.r0 = test.value;
         res.r1 = test.block;
-        res.zn_source = test.value;   /* TST r0, r0 */
+        res.zn_source = test.value;
         if (test.value != 0)
             return res;
     }
@@ -7348,13 +7407,8 @@ static phase_check_result battle_phase_check(u32 battle_state, u32 wait_arg) {
     return reset_phase(G(Rec_reset_phase_state, state), res);
 }
 
-/* sub_8007C50(r5 = battle state, r7 = wait argument) -> r0, r1, flags */
 Next sub_8007C50(void) {
     phase_check_result res = battle_phase_check(R5, R7);
-    R0 = res.r0;
-    R1 = res.r1;
-    SET_FLAGS_CMP(res.cmp.a, res.cmp.b);
-    SET_FLAGS_NZ(res.zn_source);
     RETURN_TO_CALLER();
 }
 
@@ -8076,12 +8130,10 @@ static inline void call_musicGameState_8000784_battle_initNextState(u32 r0_in, u
     music_game_state_tick(r0_in, r2_in);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_FreeAllObjectsOfSpecifiedTypes_result_battle_initNextState;
-/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result_battle_initNextState call_FreeAllObjectsOfSpecifiedTypes_battle_initNextState(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result_battle_initNextState){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 free_object_types(u32 type_mask);
+/* generated wrapper: FreeAllObjectsOfSpecifiedTypes calls its typed function free_object_types directly (C values, no guest registers) */
+static inline void call_FreeAllObjectsOfSpecifiedTypes_battle_initNextState(u32 type_mask) {
+    free_object_types(type_mask);
 }
 
 /* battle_initNextState: once the screen fade has finished, run the battle transition. Tears down the

@@ -299,6 +299,8 @@ class Context:
             return f"{entry}: {c.typed} uses guest state"
         if a.outs:
             return f"{entry}: its adapter hands {c.typed} the address of a local"
+        if "ENTRY_" in " ".join([*a.args, *a.out.values()]):
+            return f"{entry}: its adapter hands {c.typed} a flag its caller left"
         import unwrap
         typed = c.new_name or c.typed
         pm = re.fullmatch(rf"(.*?)\b{re.escape(typed)}\((.*)\)", c.prototype)

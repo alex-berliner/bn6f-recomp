@@ -180,13 +180,10 @@ static inline u32 call_object_getFlip_playerObject_init_80172F0(BattleObject *ob
     return read_object_flip(obj).flipped;
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_sprite_setFlip_result_playerObject_init_80172F0;
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline call_sprite_setFlip_result_playerObject_init_80172F0 call_sprite_setFlip_playerObject_init_80172F0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-    return (call_sprite_setFlip_result_playerObject_init_80172F0){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+/* generated wrapper: sprite_setFlip calls its typed function set_sprite_flip_sprite_setFlip directly (C values, no guest registers) */
+static inline void call_sprite_setFlip_playerObject_init_80172F0(u32 flipMode, u32 object) {
+    set_sprite_flip_sprite_setFlip(flipMode, object);
 }
 
 void apply_status_tick_damage(BattleObject *battleObject);
@@ -400,8 +397,7 @@ static inline void call_battle_applyNaviStatDamageTick_8013FF8(BattleObject *r5)
 
 /* register form: the callee can leave r1 unchanged and its r1 is then handed to the charge
  * object spawn, but the generated wrapper has no parameter to supply the incoming r1. */
-static call_battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4_result
-enable_nonstandard_board_flag(u32 incoming_r1, u32 obj) {
+static call_battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4_result enable_nonstandard_board_flag(u32 incoming_r1, u32 obj) {
     R1 = incoming_r1;
     return call_battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4(obj);
 }
@@ -791,7 +787,10 @@ static void spawn_effect_object_pair(u32 source, u32 x, u32 y, u32 z) {
  * again, unlink its paired object, clear the AI scratch fields, play sound 0x6C, spawn the
  * effect-object pair at its position and arm the 21-frame countdown into phase 8.
  * Nothing happens while time stop is active. */
-static void begin_destruction_sequence(BattleObject *obj) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void begin_destruction_sequence(BattleObject *obj, u32 entry_r2) {
+    /* the guest calls below take these registers from here */
+    R2 = entry_r2;
     if (battle_time_stopped())
         return;
 
@@ -817,7 +816,7 @@ static void begin_destruction_sequence(BattleObject *obj) {
 
 /* battleObject_beginDestructionSequence_801746E(r5 = battle object) -> r1 (left as the last callee returned it), r5/r10 unchanged */
 Next battleObject_beginDestructionSequence_801746E(void) {
-    begin_destruction_sequence(G(BattleObject, R5));
+    begin_destruction_sequence(G(BattleObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -892,7 +891,10 @@ typedef struct {
 } IntroResult;
 
 /* Advance the sprite's intro effects until the battle object is ready. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static IntroResult tick_intro(BattleObject *object) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)object;
     u32 timer = object->Timer + 1;
     object->Timer = timer;
 
@@ -5101,7 +5103,7 @@ static inline u32 call_battle_isTimeStop(void) {
  * type flags from the table, and finalize by applying the self collision.
  * *frozen_self_flags is left alone unless time is stopped, when it receives the
  * frozen self collision-type flags. */
-static CollisionSetupResult setup_collision_data_reporting_frozen_flags(
+CollisionSetupResult setup_collision_data_reporting_frozen_flags(
         CollisionData *out_ptr, BattleObject *parent_addr, BattleObject *parent_ptr,
         u32 table_self, u32 table_target, u32 hit_modifier, u32 *frozen_self_flags) {
     /* Copy parent object pointer */
@@ -5192,19 +5194,17 @@ Next object_setupCollisionData(void) {
  * is nothing to do afterwards: the original pop restores the saved frame and
  * returns, and the callee's results and flags pass through unchanged. */
 
-/* Calls the removal routine through its thumb entry address. */
-static void call_removeCollisionData_routine(void) { /* register form: calls through a guest code address (noted by the tool) */
+/* Take the collision data of OBJECT off the panels it covers. */
+static void remove_collision_data(BattleObject *object) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 kept_r5 = R5;
+    R5 = (u32)(uintptr_t)object;
     GUEST_CALL_ADDR(A__object_removeCollisionData + 1);
+    R5 = kept_r5;
 }
 
-/* Removes the collision data for the current object. */
-static void remove_collision_data(void) {
-    call_removeCollisionData_routine();
-}
-
-/* Thin adapter: the removal routine's results and flags are left as the callee sets them. */
+/* object_removeCollisionData(r5 = object): r0-r3 and the flags are left as the routine sets them. */
 Next object_removeCollisionData(void) {
-    remove_collision_data();
+    remove_collision_data(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5563,13 +5563,12 @@ Next object_spawnCollisionEffect(void) {
 
 /* ── battleObject_spawnHitEffectAtPanel_801A100 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3, r5, r6; } call_convertXYToPanelXY_800E258_result;
-/* register form: generated wrapper: convertXYToPanelXY_800E258 has no typed C interface yet */
+PanelPosition_convertXYToPanelXY_800E258 position_to_panel(s32 x, s32 y);
+typedef struct { u32 column; u32 row; } call_convertXYToPanelXY_800E258_result;
+/* generated wrapper: convertXYToPanelXY_800E258 calls its typed function position_to_panel directly (C values, no guest registers) */
 static inline call_convertXYToPanelXY_800E258_result call_convertXYToPanelXY_800E258(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(convertXYToPanelXY_800E258);
-    return (call_convertXYToPanelXY_800E258_result){ R0, R1, R3, R5, R6 };
+    PanelPosition_convertXYToPanelXY_800E258 result = position_to_panel((s32)r0, (s32)r1);
+    return (call_convertXYToPanelXY_800E258_result){ result.column, result.row };
 }
 
 typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_battleObject_spawnHitEffectAtPanel_801A100;
@@ -5625,7 +5624,7 @@ static void spawn_hit_effect_at_panel(BattleObject *object) {
     call_convertXYToPanelXY_800E258_result panel =
         call_convertXYToPanelXY_800E258(x, y);
     call_object_getCoordinatesForPanels_result_battleObject_spawnHitEffectAtPanel_801A100 center =
-        call_object_getCoordinatesForPanels_battleObject_spawnHitEffectAtPanel_801A100(panel.r0, panel.r1);
+        call_object_getCoordinatesForPanels_battleObject_spawnHitEffectAtPanel_801A100(panel.column, panel.row);
 
     R2 = center.r1;
     R4 = effect;
@@ -5930,13 +5929,10 @@ static inline u32 call_GetBattleNaviStatsByte(u32 alliance, u32 offset) {
     return get_navi_stats_byte_GetBattleNaviStatsByte(alliance, offset);
 }
 
-typedef struct { u32 r2, r4, r5, r6; } call_battle_setPlayerNaviStatsField0E_8015BEC_result;
-/* register form: generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC has no typed C interface yet */
-static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result call_battle_setPlayerNaviStatsField0E_8015BEC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_setPlayerNaviStatsField0E_8015BEC);
-    return (call_battle_setPlayerNaviStatsField0E_8015BEC_result){ R2, R4, R5, R6 };
+NaviFieldResult set_player_navi_field_0e(u32 alliance, u32 value);
+/* generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC calls its typed function set_player_navi_field_0e directly (C values, no guest registers) */
+static inline u32 call_battle_setPlayerNaviStatsField0E_8015BEC(u32 alliance, u32 value) {
+    return set_player_navi_field_0e(alliance, value).r2;
 }
 
 void decrease_navi_mood(u32 alliance, u32 amount);
@@ -5989,7 +5985,7 @@ u32 apply_collision_mood(BattleObject *object, u32 r2) {
         if ((transformation == 0 || transformation == 0xB || transformation == 0xC)
                 && call_ai_data_unk32_check((uintptr_t)object)
                 && call_ai_data_unk36_check((uintptr_t)object)) {
-            r2 = call_battle_setPlayerNaviStatsField0E_8015BEC(opponent, 0xFF).r2;
+            r2 = call_battle_setPlayerNaviStatsField0E_8015BEC(opponent, 0xFF);
         }
     }
 
@@ -9213,7 +9209,8 @@ static void apply_hit_modifier_status(BattleObject *obj, u8 hit_modifier) {
  * running and not paused, apply everything the last hit did to it (barrier,
  * panel effects, death, AI reactions, statuses, damage, hit effect).
  * Returns the object pointer unchanged. */
-static BattleObject *process_enemy_collision_results(BattleObject *obj, u32 removal_context) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static BattleObject *process_enemy_collision_results_inner(BattleObject *obj, u32 removal_context, u32 entry_r4) {
     call_sprite_clearFinalPalette_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
     u32 collision_data = (uintptr_t)obj->CollisionDataPtr;
 
@@ -9259,6 +9256,16 @@ static BattleObject *process_enemy_collision_results(BattleObject *obj, u32 remo
     return obj;
 }
 
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static BattleObject *process_enemy_collision_results(BattleObject *obj, u32 removal_context, u32 entry_r4) {
+    u32 kept_r4 = R4;
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    BattleObject *closed_result = process_enemy_collision_results_inner(obj, removal_context, entry_r4);
+    R4 = kept_r4;
+    return closed_result;
+}
+
 /* battleObject_processCollisionResultsForEnemy_801ABB8(object = battle object);
  * the context and the collision pointer are saved and restored by the original's push/pop. */
 Next battleObject_processCollisionResultsForEnemy_801ABB8(void) {
@@ -9267,7 +9274,7 @@ Next battleObject_processCollisionResultsForEnemy_801ABB8(void) {
     /* The object pointer is returned unchanged, so the output holds it again.
      * The pending-hit result is not passed on: the spawn call that runs after it
      * sets the same output last, so that output is left as that call set it. */
-    R5 = (u32)(uintptr_t)process_enemy_collision_results(G(BattleObject, R5), (u32)(uintptr_t)saved_context);
+    R5 = (u32)(uintptr_t)process_enemy_collision_results(G(BattleObject, R5), (u32)(uintptr_t)saved_context, R4);
     R4 = (u32)(uintptr_t)saved_context;
     R7 = saved_collision;
     RETURN_TO_CALLER();

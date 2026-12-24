@@ -197,12 +197,14 @@ Next chatbox_runScript_803FD78(void) {
  * flag value carried in r4 and the branch into the other routine's body must
  * happen on the real registers; no typed C can express them. The archive and
  * script index stay in r0/r1 untouched. */
-static void enter_shared_runner_with_frame(void) {
+static void enter_shared_runner_with_frame(u32 archive, u32 script_index) {
     u32 caller_lr = LR;
     SP -= 12;
     ST32(SP, R4);
     ST32(SP + 4, R5);
     ST32(SP + 8, caller_lr);
+    R0 = archive;
+    R1 = script_index;
     R4 = FALSE;                 /* resume flag cleared: start from the top */
     GUEST_CALL_ADDR(0x0803FDA8);
     LR = caller_lr;             /* restore the caller's return address */
@@ -210,12 +212,12 @@ static void enter_shared_runner_with_frame(void) {
 
 /* Start the given chatbox script from the top (resume flag cleared) by handing
  * the archive and script index to the shared runner body. */
-static void run_script_from_top(void) {
-    enter_shared_runner_with_frame();
+void run_script_from_top(u32 archive, u32 script_index) {
+    enter_shared_runner_with_frame(archive, script_index);
 }
 
 Next chatbox_runScript_803FD9C(void) {
-    run_script_from_top();
+    run_script_from_top(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -302,7 +304,11 @@ Next loc_803FDA8(void) {
  *
  * register form: this is an alternate entry into loc_803FE14, which expects the
  * flag in r4 and pops the {r4, r5, return address} frame built here. */
-static void run_chatbox_script_without_flag(u32 archive, u32 script_index) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void run_chatbox_script_without_flag(u32 archive, u32 script_index, u32 entry_r4, u32 entry_r5) {
+    /* the guest calls below take these registers from here */
+    R4 = entry_r4;
+    R5 = entry_r5;
     u32 return_address = LR;
 
     SP -= 12;
@@ -320,7 +326,7 @@ static void run_chatbox_script_without_flag(u32 archive, u32 script_index) {
 
 /* chatbox_runScript_803FE08(r0 = text script archive, r1 = script index) */
 Next chatbox_runScript_803FE08(void) {
-    run_chatbox_script_without_flag(R0, R1);
+    run_chatbox_script_without_flag(R0, R1, R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -1028,15 +1034,10 @@ Next chatbox_checkAdvanceTextPrint_8040154(void) {
 
 /* ── chatbox_804017C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r7; } call_sprite_queueOamEntryThunk_802FE28_result_chatbox_804017C;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_chatbox_804017C call_sprite_queueOamEntryThunk_802FE28_chatbox_804017C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_chatbox_804017C){ R4, R5, R7 };
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
+static inline void call_sprite_queueOamEntryThunk_802FE28_chatbox_804017C(u32 attr01, u32 attr2, u32 layer, u32 order) {
+    queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
 #define CHATBOX_SPRITE_COLUMNS 6
@@ -1370,14 +1371,10 @@ static inline void call_QueueEightWordAlignedGFXTransfer_chatbox_reqBBS_80404C0(
     queue_eight_word_transfer(src, dest, size);
 }
 
-typedef struct { u32 r2, r3; } call_CopyByEightWords_result;
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result){ R2, R3 };
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+/* generated wrapper: CopyByEightWords calls its typed function copy_by_eight_words_CopyByEightWords directly (C values, no guest registers) */
+static inline void call_CopyByEightWords(u32 src, u32 dest, u32 size) {
+    copy_by_eight_words_CopyByEightWords(src, dest, size, 0);
 }
 
 #define CHATBOX_STRUCT_SIZE 0x230
@@ -1495,14 +1492,10 @@ static inline void call_QueueEightWordAlignedGFXTransfer_dead_80405F8(u32 src, u
     queue_eight_word_transfer(src, dest, size);
 }
 
-typedef struct { u32 r3; } call_CopyByEightWords_result_dead_80405F8;
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_dead_80405F8 call_CopyByEightWords_dead_80405F8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_dead_80405F8){ R3 };
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+/* generated wrapper: CopyByEightWords calls its typed function copy_by_eight_words_CopyByEightWords directly (C values, no guest registers) */
+static inline void call_CopyByEightWords_dead_80405F8(u32 src, u32 dest, u32 size) {
+    copy_by_eight_words_CopyByEightWords(src, dest, size, 0);
 }
 
 /* Initialize a hidden chatbox with the selected script and window graphics. */
@@ -1863,7 +1856,11 @@ static void chatbox_clear_flags_3e(u32 mask, Chatbox *chatbox) {
 
 /* Configure the chatbox state for the given text script index.
  * Returns the script pointer (r4) and the flag value loaded into r1 just before the ORR. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)chatbox;
     /* Record the requested script entry. */
     chatbox->TextScriptIdx = script_idx;
 
@@ -1901,7 +1898,9 @@ static Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chat
 
     /* r1 holds the second flag constant at the moment of the final ORR; r4 holds script_ptr. */
     *out_r1 = FLAGS_3E_UNK_0800;
-    return script_ptr;
+    Rec_run_chatbox_entry_chatbox_8041670_entry *closed_result = script_ptr;
+    R5 = kept_r5;
+    return closed_result;
 }
 
 Next chatbox_config_80408D0(void) {
@@ -2349,7 +2348,8 @@ static void sprite_render_sequence(u32 chatbox, u32 sprite_ptr,
 }
 
 /* chatbox_update_mugshot: drive one step of the mugshot fade and render the sprite. */
-static void chatbox_update_mugshot(Chatbox *chatbox) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void chatbox_update_mugshot_inner(Chatbox *chatbox) {
     if (!flag_3e_is_set(FLAG_MUGSHOT_ACTIVE))
         return;
 
@@ -2382,6 +2382,15 @@ static void chatbox_update_mugshot(Chatbox *chatbox) {
 
     Rec_load_anim_frame_tiles_obj *sprite_ptr = G(Rec_load_anim_frame_tiles_obj, (u32)(uintptr_t)chatbox + SPRITE_BASE_OFFSET);
     sprite_render_sequence((u32)(uintptr_t)chatbox, (u32)(uintptr_t)sprite_ptr, adjusted, orig_filter);
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void chatbox_update_mugshot(Chatbox *chatbox) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)chatbox;
+    chatbox_update_mugshot_inner(chatbox);
+    R5 = kept_r5;
 }
 
 Next chatbox_8040B8C(void) {
@@ -9839,16 +9848,10 @@ Next sub_80429D8(void) {
 }
 
 /* ── chatbox_formatBcdNumber_8042A14 ── */
-/* register form: calls memory_bcdConvert outside this file, which has no typed C interface yet.
- * Callee clobbers R1; save and restore it to honour the preserved-r1 contract. */
-static u32 to_bcd(u32 value, u32 flags, u32 buf) {
-    u32 saved = R1;
-    R0 = value;
-    R1 = flags;
-    R2 = buf;
-    GUEST_CALL(memory_bcdConvert);
-    R1 = saved;
-    return R0;
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
+/* generated wrapper: memory_bcdConvert calls its typed function bcd_convert_memory_bcdConvert directly (C values, no guest registers) */
+static inline u32 call_to_bcd(u32 value, u32 flags, u32 buf) {
+    return bcd_convert_memory_bcdConvert(value, buf, 0).packed_digits;
 }
 
 u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
@@ -9867,7 +9870,7 @@ static inline u32 call_hex_digit_count(u32 bcd) {
 void format_chatbox_number(u32 value, u32 flags, u32 buf,
                                   u32 *out_r3, u32 *out_r6, u32 *out_r8)
 {
-    u32 bcd    = to_bcd(value, flags, buf);
+    u32 bcd    = call_to_bcd(value, flags, buf);
     u32 digits = call_hex_digit_count(bcd);
 
     /* Fill glyph: index 1 (space) when bit 6 set, index 0 otherwise */

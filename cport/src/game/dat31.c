@@ -872,13 +872,10 @@ Next aiAttack_dispatchScriptInitHandler_810C72E(void) {
 
 /* ── object_initSniperAttack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_object_initSniperAttack;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_object_initSniperAttack call_object_setAttack0_object_initSniperAttack(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_object_initSniperAttack){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_object_initSniperAttack(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Attack number handed to object_setAttack0 and the AI script step used by a Sniper attack. */
@@ -2451,8 +2448,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result call_battle_o
  * the target panel's reservation too. The object's dispatch routine then runs with the
  * panel coordinates left in r2/r3 (the original leaves them as the last release call set them).
  * The dispatch routine's result is returned as is. */
-static call_battle_objectUpdateDispatchPhase_80165C2_result
-update_panel_reserve_and_dispatch(u32 r2_in, u32 r3_in, u32 r4_in, BattleObject *object,
+static call_battle_objectUpdateDispatchPhase_80165C2_result update_panel_reserve_and_dispatch(u32 r2_in, u32 r3_in, u32 r4_in, BattleObject *object,
                                   u32 r6_in, Rec_update_panel_reserve_and_dispatch_attack *attack, u32 r8_in, u32 r9_in,
                                   u32 r11_in, u32 r12_in)
 {
@@ -3728,7 +3724,11 @@ typedef struct {
 
 /* register form: the target list is a stack buffer whose guest address is passed to
  * battle_getAttackTargetCountByNameRange, so SP has to be moved to reserve it. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static InvulnerableTargetsResult make_targets_invulnerable(u32 obj, AIAttackVars *attack_vars) {
+    u32 kept_r7 = R7;
+    /* the guest calls below take these registers from here */
+    R7 = (u32)(uintptr_t)attack_vars;
     SP -= TARGET_LIST_FRAME;
     u32 target_list = SP;
 
@@ -3755,7 +3755,9 @@ static InvulnerableTargetsResult make_targets_invulnerable(u32 obj, AIAttackVars
     }
 
     SP += TARGET_LIST_FRAME;
-    return result;
+    InvulnerableTargetsResult closed_result = result;
+    R7 = kept_r7;
+    return closed_result;
 }
 
 /* sub_810D4BA(r5 = acting object, r7 = its AI attack vars) */
@@ -3904,7 +3906,11 @@ enum {
 /* register form: the target list is a stack buffer whose guest address is passed to the
  * search routine, and r1/r3/r5 must be restored around the per-target calls as the
  * original does, since they are left for PlaySoundEffect and the caller. */
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void heal_targets_in_name_range(u32 self) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = self;
     SP -= FRAME_BYTES;
     u32 targetList = SP;
 
@@ -3940,6 +3946,7 @@ static void heal_targets_in_name_range(u32 self) {
     }
 
     SP += FRAME_BYTES;
+    R5 = kept_r5;
 }
 
 /* sub_810D516(r5 = battle object) */
@@ -4249,13 +4256,10 @@ static inline u32 call_object_getFlag_sub_810D61E(BattleObject *object) {
     return object_read_flags(object);
 }
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_sub_810D61E;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_sub_810D61E call_object_setAttack0_sub_810D61E(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_sub_810D61E){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_sub_810D61E(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* Panel-choose callback used by every AI attack: sub_810D69A, with the Thumb bit set. */

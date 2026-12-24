@@ -113,11 +113,10 @@ static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r
     return (call_CopyHalfwords_result){ R3 };
 }
 
-typedef struct { u32 r1, r2, r3, r8, r9, r12; bool c, v; } call_ow_redrawTilemapAtCamera_result;
-/* register form: generated wrapper: ow_redrawTilemapAtCamera has no typed C interface yet */
-static inline call_ow_redrawTilemapAtCamera_result call_ow_redrawTilemapAtCamera(void) {
-    GUEST_CALL(ow_redrawTilemapAtCamera);
-    return (call_ow_redrawTilemapAtCamera_result){ R1, R2, R3, R8, R9, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+void redraw_tilemap_at_camera_preserving(void);
+/* generated wrapper: ow_redrawTilemapAtCamera calls its typed function redraw_tilemap_at_camera_preserving directly (C values, no guest registers) */
+static inline void call_ow_redrawTilemapAtCamera(void) {
+    redraw_tilemap_at_camera_preserving();
 }
 
 /* A 34-row block of tilemap entries. Source rows are packed, 0x64 apart. */

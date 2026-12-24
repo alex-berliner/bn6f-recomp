@@ -2223,11 +2223,10 @@ static inline call_sub_81323B0_result_sub_812E280 call_sub_81323B0_sub_812E280(u
     return (call_sub_81323B0_result_sub_812E280){ R0, R2, R3, R6 };
 }
 
-typedef struct { u32 r0, r7; } call_sub_803DD60_result_sub_812E280;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
-static inline call_sub_803DD60_result_sub_812E280 call_sub_803DD60_sub_812E280(void) {
-    GUEST_CALL(sub_803DD60);
-    return (call_sub_803DD60_result_sub_812E280){ R0, R7 };
+ModeCheckResult check_mode_or_link_state(void);
+/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+static inline u32 call_sub_803DD60_sub_812E280(void) {
+    return check_mode_or_link_state().is_set;
 }
 
 u32 screen_fade_active_flag(void);
@@ -2437,14 +2436,14 @@ static LinkWaitResult_sub_812E280 submenu_wait_for_link_records(SubMenu *menu, u
                                 false, false, true, false);
     }
 
-    call_sub_803DD60_result_sub_812E280 side = call_sub_803DD60_sub_812E280();
+    u32 side = call_sub_803DD60_sub_812E280();
     u32 ownRecord = records;
-    if (side.r0 != 0)
+    if (side != 0)
         ownRecord = secondRecord;
 
     u32 key = LD16(ownRecord + 0xA);
     if (key != LINK_RECORD_EXPECTED)
-        return link_wait_compared_sub_812E280(side.r0, key, LINK_RECORD_EXPECTED, pending,
+        return link_wait_compared_sub_812E280(side, key, LINK_RECORD_EXPECTED, pending,
                                   key, LINK_RECORD_EXPECTED);
 
     call_IsScreenFadeActive_result_sub_812E280 fade = call_IsScreenFadeActive_sub_812E280();
@@ -2525,11 +2524,10 @@ static inline call_sub_81323B0_result_sub_812E370 call_sub_81323B0_sub_812E370(u
     return (call_sub_81323B0_result_sub_812E370){ R0, R2, R3, R6 };
 }
 
-typedef struct { u32 r0, r7; } call_sub_803DD60_result_sub_812E370;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
-static inline call_sub_803DD60_result_sub_812E370 call_sub_803DD60_sub_812E370(void) {
-    GUEST_CALL(sub_803DD60);
-    return (call_sub_803DD60_result_sub_812E370){ R0, R7 };
+ModeCheckResult check_mode_or_link_state(void);
+/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+static inline u32 call_sub_803DD60_sub_812E370(void) {
+    return check_mode_or_link_state().is_set;
 }
 
 u32 screen_fade_active_flag(void);
@@ -2715,14 +2713,14 @@ static LinkWaitExit update_link_wait_state(u32 r3, u32 r4, SubMenu *obj, u32 r6,
     }
 
     /* otherwise the selected record must be tagged B, followed by a screen fade check */
-    call_sub_803DD60_result_sub_812E370 side = call_sub_803DD60_sub_812E370();
+    u32 side = call_sub_803DD60_sub_812E370();
     u32 selected = records;
-    if (side.r0 != 0)
+    if (side != 0)
         selected += RECORD_SIZE;
 
     u32 tag = LD16(selected + 0xA);
     if (tag != RECORD_TAG_B) {
-        e = exit_regs(side.r0, tag, RECORD_TAG_B, unmatched);
+        e = exit_regs(side, tag, RECORD_TAG_B, unmatched);
         exit_compare(&e, tag, RECORD_TAG_B);
         return e;
     }
@@ -4432,13 +4430,10 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812E9A
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812E9AC){ result.index, result.byte };
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result_sub_812E9AC;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_812E9AC call_SetScreenFade_sub_812E9AC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_812E9AC){ R1, R2, R3, R5 };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_sub_812E9AC(u32 fadeIndex, u32 timer) {
+    set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
 #define SUBMENU_STATE_SIZE   0x80
@@ -4524,12 +4519,10 @@ static inline void call_sprite_decompInitRefs_812AF98(void) {
     decomp_init_refs();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_decompAndCopyData_result_sub_812EA44;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_sub_812EA44 call_decompAndCopyData_sub_812EA44(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_sub_812EA44){ R4, R5, R6, R7 };
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+/* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
+static inline void call_decompAndCopyData_sub_812EA44(u32 entry) {
+    process_copy_list(entry, 0, 0);
 }
 
 /* Load the GUI sprite graphics: build the init-reference tables, load the
