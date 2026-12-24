@@ -2210,7 +2210,8 @@ def enclosing_routine(where) -> tuple[str, int]:
 
 
 def write_code_label_entry(label, addr, where, refs, run_id) -> None:
-    """A mechanical hypothesis entry for a sub_/loc_ label inside a data file (code the disassembler put there)."""
+    """A mechanical hypothesis entry for a sub_ label inside a data file (code the disassembler put there). A loc_
+    label is a branch target inside a routine and gets no entry (user, 2026-12-24)."""
     dfile = rel(where[0])
     routine, rline = enclosing_routine(where)
     funcs = list(dict.fromkeys(fn for _, _, fn in refs if fn and fn != label))
@@ -2240,7 +2241,7 @@ def cmd_fill_rest(a) -> None:
     labels = all_data_labels()
     elf = elf_symbols()
     names, addrs, summ = db_index()
-    cand = [l for l in labels if DATA_PH.match(l) and l not in names and l in elf and elf[l] not in addrs and (elf[l] | 1) not in addrs]
+    cand = [l for l in labels if DATA_PH.match(l) and not l.startswith("loc_") and l not in names and l in elf and elf[l] not in addrs and (elf[l] | 1) not in addrs]
     print(f"{len(cand)} placeholder labels with no entry (not covered by another entry's address)")
     cand = cand[:a.limit]
     if a.dry:
@@ -2250,7 +2251,7 @@ def cmd_fill_rest(a) -> None:
     counts = collections.Counter()
     for l in cand:
         try:
-            if l.startswith(("sub_", "loc_")):
+            if l.startswith("sub_"):
                 write_code_label_entry(l, elf[l], labels[l], refs.get(l, []), run_id)
                 counts["code label"] += 1
             else:

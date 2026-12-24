@@ -1188,7 +1188,7 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   (`promote-kept.tsv`: "partly" and "no" stay hypothesis). A named label with no entry also counts as
   hypothesis (1/3) in `north_star.py`.
   - `fill-rest [--limit N] [--dry]`: placeholder labels of bn6f/data that `fill` skipped (local `:` labels,
-    `loc_`/`sub_` code labels the disassembler left in data files, skipped globals) get a mechanical hypothesis
+    `sub_` code labels the disassembler left in data files, skipped globals; no `loc_`: a branch target) get a mechanical hypothesis
     entry (no model; definition grep, enclosing routine, referencers). Repro: `python3 tools/name_data.py fill-rest --dry`
     prints 0 left.
   - `document-data [--limit N] [--skip N] [-j 8] [NAME...]`: named labels of bn6f/data with no entry (code labels
@@ -1518,6 +1518,12 @@ Gregar-only (290) can never run, so no test can check them. Their level 3 is the
 function with a signature behind a thin adapter) counts as idiomatic whatever its body (`north_star.dead_code()`).
 Link functions stay live code (482 then; 391 since the wireless split below). Repro: `python3 -c "import sys; sys.path[:0]=['tools','tools/verify',
 'tools/convert']; import north_star; print(len(north_star.dead_code()))"` prints 1160.
+
+Branch targets (user, 2026-12-24): the 729 `loc_` and `locret_` labels of code in bn6f/data are jump points inside one
+routine, not data, so they no longer count as data labels (`north_star.BRANCH_TARGET`). 643 of them had an entry that
+only named the routine; those entries are gone. North star 77.6% -> 78.1% from the count alone (symbols 73.5 -> 74.6). The
+routines themselves still count. **Future work:** document the branch targets (21,585 in all of bn6f), after the functions.
+Repro: `grep -rhoE '^loc(ret)?_\w+::?' bn6f/data --include='*.s' | wc -l`.
 
 Dead-code interfaces (2026-12-20, no model calls): `python3 tools/dead_interface.py --install` gave 1,150 of the 1,158
 dead lifted-only units one part each: the lifted body kept as a static `L_NAME` (the lifter's name for the lifted

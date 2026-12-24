@@ -8,7 +8,8 @@
 Both halves give each item a level, worth 0, 1/3, 2/3 or 1 (user, 2026-12-10).
 
 Symbols documented: every label counts once (a function is a lifted unit; a struct field is a field of
-bn6f/include/structs/*.inc; a data label is a label in bn6f/data/**/*.s). Its level:
+bn6f/include/structs/*.inc; a data label is a label in bn6f/data/**/*.s). A loc_ label there is a branch target
+inside one routine, not data, and does not count (user, 2026-12-24); documenting them is future work. The level:
   0    a placeholder name (sub_/loc_/nullsub_/thumb_, Unk_XX, byte_/word_/off_/...+address) with no entry
   1/3  hypothesis: an entry with status hypothesis, or a real name with no symbols/db entry (a name
        nobody recorded evidence for, which is what a hypothesis is)
@@ -61,6 +62,7 @@ FIELD_PLACEHOLDER = re.compile(r"(Unk|unk)_?[0-9a-fA-F]{2,3}\b")
 DATA_PLACEHOLDER = re.compile(r"^(byte|hword|word|dword|off|unk|stru|jt|a|asc|loc|sub)_[0-9A-Fa-f]{5,}$")
 FIELD = re.compile(r"^\s*u(?:0|8|16|32)\s+(\w+)", re.M)
 LABEL = re.compile(r"^(\w+)::?", re.M)
+BRANCH_TARGET = re.compile(r"^loc(ret)?_[0-9A-Fa-f]{5,}$")      # a jump point inside a routine: no symbol of its own
 STATUS = re.compile(r"^status:\s*(\w+)", re.M)
 LEVEL = {"hypothesis": 1, "probable": 2, "confirmed": 3}
 SYM_LEVELS = ("none", "hypothesis", "probable", "confirmed")
@@ -145,7 +147,7 @@ def symbols() -> tuple[dict[str, Counter], float]:
     fields = [m[1] for p in sorted((ROOT / "bn6f/include/structs").glob("*.inc"))
               for m in FIELD.finditer(re.sub(r"/\*.*?\*/", "", p.read_text(errors="replace"), flags=re.S))]      # a macro in a comment declares nothing
     labels = {m[1] for p in sorted(set((ROOT / "bn6f/data").rglob("*.s")))
-              for m in LABEL.finditer(p.read_text(errors="replace"))}
+              for m in LABEL.finditer(p.read_text(errors="replace")) if not BRANCH_TARGET.match(m[1])}
     levels = {
         "functions": Counter(level(n, bool(FUNC_PLACEHOLDER.match(n)), st) for n in units),
         "struct fields": Counter(field_levels(fields, st)),
