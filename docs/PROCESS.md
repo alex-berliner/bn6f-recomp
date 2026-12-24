@@ -1113,6 +1113,9 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     `tools/abi/gen_structs.py`), at the game's address.
   - `settle` skips a register violation that HEAD has too, and takes out only the result that causes a new one. `verify` must
     pass for every installed result. When a route of the suite fails, `take-out NAME --why REASON` puts the part before the rewrite back.
+  - A part taken out at a landing goes to `_blockers/refused.tsv` and `run` offers it only by name: rewritten again it fails again. After the
+    commit move the records of the installed parts out of `_blockers` and empty `build/model-tasks-installed.txt`: `recheck` would offer
+    them once more and `install` put their older text back.
   - An address that exists only as a number in a header field (`ExtraWord60`) cannot be typed by a rewrite of the part: such
     parts are not offered. `addresses` lists the sources, most parts first: the next work for the headers.
 - **Toolkit pass** (2026-12-23; `tools/toolkit_pass.py stats|apply|test`, no model): takes the `Toolkit *` parameter out of a typed

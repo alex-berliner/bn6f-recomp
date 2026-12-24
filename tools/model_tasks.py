@@ -78,6 +78,13 @@ def rdir(name: str) -> Path:
 INSTALLED = ROOT / "build" / "model-tasks-installed.txt"      # per checkout: several trees share a STORE
 
 
+def refused_parts() -> set[str]:
+    """Parts whose rewrite passed alone and was taken out at a landing (STORE/refused.tsv: part TAB reason). A new rewrite of the same
+    text fails there again, so `run` offers them only by name."""
+    f = STORE / "refused.tsv"
+    return {line.split("\t")[0] for line in f.read_text().splitlines()} if f.exists() else set()
+
+
 def installed_parts() -> set[str]:
     return set(INSTALLED.read_text().split()) if INSTALLED.exists() else set()
 
@@ -841,7 +848,7 @@ def in_batch() -> set[str]:
 
 def open_parts(task: str, which: str = "", retry: bool = False) -> list[str]:
     names = TASKS[task][0]()
-    busy = in_batch()
+    busy = in_batch() | (set() if retry else refused_parts())
     out = []
     for n in names:
         if n in busy or unreachable(n):
@@ -1244,6 +1251,8 @@ def take_out(names: dict[str, str]) -> None:
         r = record(n)
         assert r is not None
         save(n, {**r, "installed": False, "passed": False, "old": "", "why": why})
+        with (STORE / "refused.tsv").open("a") as f:
+            f.write(f"{n}\t{squash(why)[:300]}\n")
         print(f"taken out {n}: {why[:200]}", flush=True)
 
 

@@ -87,3 +87,10 @@ def test_a_copied_rom_table_needs_a_bounded_index() -> None:
     assert not mt.loose_tables(table + "u32 delay(u32 tier) {\n    return delay_by_tier[tier & 3];\n}\n")
     assert not mt.loose_tables(table + "u32 sum(void) {\n    u32 all = 0;\n    for (u32 i = 0; i < TIERS; i++)\n        all += delay_by_tier[i];\n    return all;\n}\n")
     assert not any("copy of a ROM table" in x for x in mt.tricks(passed_on, passed_on))
+
+
+def test_a_part_refused_at_a_landing_is_not_offered_again(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(mt, "STORE", tmp_path)
+    assert mt.refused_parts() == set()
+    (tmp_path / "refused.tsv").write_text("spawn_hit\ttools/retest.py: differs in the finished program\ndraw_box\ta route fails\n")
+    assert mt.refused_parts() == {"spawn_hit", "draw_box"}
