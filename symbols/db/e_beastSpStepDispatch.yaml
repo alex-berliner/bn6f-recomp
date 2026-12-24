@@ -1,46 +1,90 @@
 name: e_beastSpStepDispatch
 address: '0x081368D4'
 kind: function
-status: probable
-summary: Dispatches one step of the beast-SP cutscene state machine by tail-calling the handler selected from off_81368E8
-  by the step index at [r5+3]; entries 0-6 idle in sub_813691C, then run battle_beginInit, pet_naviHealCutsceneStep,
-  battle_beastOutTimerTick, sub_8136A74, e_waitChatboxThenFadeOut, and sub_8136AE8.
-interface: (r5 = cutscene/object state struct, r5+3 = step index) -> calls handler via lr, returns handler's r0;
-  no flags guaranteed
-details: 'Loads the byte at r5+3 (a step/phase counter) and uses it to index a 13-entry table of thumb handler addresses
-  at off_81368E8, then performs a tail-call (mov lr, pc; bx r0) so each handler returns straight to this function''s
-  caller. Entries 0-6 all point to sub_813691C, apparently an idle/wait step reused for several phases; the later
-  entries branch into real work: battle_beginInit, pet_naviHealCutsceneStep, sub_8136A0C, sub_8136A74, e_waitChatboxThenFadeOut,
-  and sub_8136AE8. The mix of battle init, pet navi heal cutscene, and chatbox-then-fade handlers suggests this
-  drives a multi-phase cutscene object rather than a generic script VM.'
+status: confirmed
+summary: 'Dispatches one step of the beast-SP cutscene state machine according to the step index byte
+  at [r5+3] (in steps of 4): values up to 24 run sub_813691C, then 28 runs battle_beginInit, 32 pet_naviHealCutsceneStep,
+  36 battle_beastOutTimerTick, 40 sub_8136A74 and 48 sub_8136AE8.'
+interface: (r5 = cutscene/object state struct, r5+3 = step index) -> calls handler via lr, returns handler's
+  r0; no flags guaranteed
+details: 'Loads the byte at r5+3 (a step/phase counter) and uses it to index a 13-entry table of thumb
+  handler addresses at off_81368E8, then performs a tail-call (mov lr, pc; bx r0) so each handler returns
+  straight to this function''s caller. Entries 0-6 all point to sub_813691C, apparently an idle/wait step
+  reused for several phases; the later entries branch into real work: battle_beginInit, pet_naviHealCutsceneStep,
+  sub_8136A0C, sub_8136A74, e_waitChatboxThenFadeOut, and sub_8136AE8. The mix of battle init, pet navi
+  heal cutscene, and chatbox-then-fade handlers suggests this drives a multi-phase cutscene object rather
+  than a generic script VM.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: step 44 runs e_waitChatboxThenFadeOut;
+  selected from off_81368E8; entries 0-6 idle in sub_813691C (only that sub_813691C is called was tested,
+  not idling).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r1,[r5,#3]; ldr r0,[r0,r1] — state byte at r5+3 indexes the handler table at off_81368E8; mov lr,
-    pc; bx r0 — tail-call pattern, so r5 state is the only meaningful input; entries 0-6 all = sub_813691C — several
-    phases share one (likely wait/do-nothing) handler; table mixes battle_beginInit, pet_naviHealCutsceneStep and
-    e_waitChatboxThenFadeOut — cutscene-sequence step handlers; recorded route 'beastsp' — only known runtime context
-    for this dispatcher
+  detail: ldrb r1,[r5,#3]; ldr r0,[r0,r1] — state byte at r5+3 indexes the handler table at off_81368E8;
+    mov lr, pc; bx r0 — tail-call pattern, so r5 state is the only meaningful input; entries 0-6 all =
+    sub_813691C — several phases share one (likely wait/do-nothing) handler; table mixes battle_beginInit,
+    pet_naviHealCutsceneStep and e_waitChatboxThenFadeOut — cutscene-sequence step handlers; recorded
+    route 'beastsp' — only known runtime context for this dispatcher
   refs:
   - bn6f/asm/asm36.s:13694
   reproduce: python3 tools/asmcat.py 0x081368D4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The dispatch
-    structure is correct: ldrb r1, [r5,#3] indexes off_81368E8 (13 entries) and mov lr,pc/bx r0 tail-calls the handler.
-    However the proposal misidentifies entry 8 (battle_beginInit is correct) but entry 10 is battle_beastOutTimerTick,
-    not sub_8136A0C. Also note entry 0-6 (seven entries) point to sub_813691C. The ''beastSp'' route context supports
-    a beast-SP specific cutscene dispatcher.; run wf investigate investigate-20261018-222121; proposed by Hyper
-    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The dispatch structure is correct: ldrb r1, [r5,#3] indexes off_81368E8 (13 entries) and mov lr,pc/bx
+    r0 tail-calls the handler. However the proposal misidentifies entry 8 (battle_beginInit is correct)
+    but entry 10 is battle_beastOutTimerTick, not sub_8136A0C. Also note entry 0-6 (seven entries) point
+    to sub_813691C. The ''beastSp'' route context supports a beast-SP specific cutscene dispatcher.; run
+    wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_beastSpStepDispatch
+  result: 7 predictions held on every call that met their condition (20 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 133 214; beastsp_r2b 133 134 218 267; beastsp_r6 1 133 134 214 218 267; beastsp_r8
+    1 133 134 214 217 266 298
+  predictions:
+  - when: u8(r5+3) <= 24
+    then: calls(sub_813691C) == 1 and out(r0) == result(sub_813691C)
+    round: 2
+  - when: u8(r5+3) == 28
+    then: calls(battle_beginInit) == 1 and out(r0) == result(battle_beginInit)
+    round: 2
+  - when: u8(r5+3) == 32
+    then: calls(pet_naviHealCutsceneStep) == 1 and out(r0) == result(pet_naviHealCutsceneStep)
+    round: 2
+  - when: u8(r5+3) == 36
+    then: calls(battle_beastOutTimerTick) == 1
+    round: 2
+  - when: u8(r5+3) == 40
+    then: calls(sub_8136A74) == 1 and out(r0) == result(sub_8136A74)
+    round: 2
+  - when: u8(r5+3) == 48
+    then: calls(sub_8136AE8) == 1 and out(r0) == result(sub_8136AE8)
+    round: 2
+  - when: u8(r5+3) != 44
+    then: calls(e_waitChatboxThenFadeOut) == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
-- No caller is known, so the owner struct r5 (its base pointer, allocation, and where +3 is incremented) is unidentified.
-- sub_813691C, sub_8136A0C, sub_8136A74 and sub_8136AE8 are unnamed, so the individual steps' meanings are unconfirmed.
-- Which exact cutscene (Beast Out / Beast Over / other 'beastsp' scene) this dispatcher belongs to is inferred only
-  from the recorded route, not from the code.
-- 'The dispatch structure is correct: ldrb r1, [r5,#3] indexes off_81368E8 (13 entries) and mov lr,pc/bx r0 tail-calls
-  the handler. However the proposal misidentifies entry 8 (battle_beginInit is correct) but entry 10 is battle_beastOutTimerTick,
-  not sub_8136A0C. Also note entry 0-6 (seven entries) point to sub_813691C. The ''beastSp'' route context supports
-  a beast-SP specific cutscene dispatcher.'
+- No caller is known, so the owner struct r5 (its base pointer, allocation, and where +3 is incremented)
+  is unidentified.
+- sub_813691C, sub_8136A0C, sub_8136A74 and sub_8136AE8 are unnamed, so the individual steps' meanings
+  are unconfirmed.
+- Which exact cutscene (Beast Out / Beast Over / other 'beastsp' scene) this dispatcher belongs to is
+  inferred only from the recorded route, not from the code.
+- 'The dispatch structure is correct: ldrb r1, [r5,#3] indexes off_81368E8 (13 entries) and mov lr,pc/bx
+  r0 tail-calls the handler. However the proposal misidentifies entry 8 (battle_beginInit is correct)
+  but entry 10 is battle_beastOutTimerTick, not sub_8136A0C. Also note entry 0-6 (seven entries) point
+  to sub_813691C. The ''beastSp'' route context supports a beast-SP specific cutscene dispatcher.'
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -56,5 +100,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 204b5d3e
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches one step of the beast-SP cutscene state machine by tail-calling the handler
+    selected from off_81368E8 by the step index at [r5+3]; entries 0-6 idle in sub_813691C, then run battle_beginInit,
+    pet_naviHealCutsceneStep, battle_beastOutTimerTick, sub_8136A74, e_waitChatboxThenFadeOut, and sub_8136AE8.;
+    taken out as wrong against the assembly: by tail-calling'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81368D4

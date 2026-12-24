@@ -1,30 +1,44 @@
 name: ai_chargeAttackLaunch
 address: '0x080BC3B8'
 kind: function
-status: probable
-summary: Teleports the battle object to the charged attack target panel, sets CurAnim=4, computes per-column dash
-  XVelocity/YVelocity from byte tables scaled by facing direction, stores a halfword from byte_810AA30 at +0x68,
-  calls sub_80D964E and sub_80BC424, and transitions CurAction from 4 to 8.
-interface: (r0 = battle object (must have CurAction==4), r1 = damage-counter-disabler value, r2 = target panel X,
-  r3 = target panel Y) -> r0 = result of sub_80D964E (also stored to oBattleObject_ExtraVars+0xC); no meaningful
-  flags
-details: Only proceeds when the object's CurAction is 4 (the charging state its caller ai_chargeAttackTick maintains).
-  It stores r1 into oBattleObject_DamageAndStaminaDamageCounterDisabler, writes r2/r3 into both oBattleObject+0x60/0x61
-  and oBattleObject_PanelX/PanelY, and calls object_setCoordinatesFromPanels so the sprite jumps to the target panel.
-  It sets CurAnim=4, then reads word tables byte_810AA3C/byte_810AA54 indexed by PanelX*4, multiplies them by object_getFrontDirection()
-  (+1/-1 by alliance/DirectionFlip), and writes the results to XVelocity/YVelocity — i.e. the dash speed depends
-  on which column the attack starts from. A halfword from byte_810AA30 (indexed PanelX*2) is stored at offset 0x68.
-  It calls sub_80D964E with (r5+9, 4, RelatedObject1Ptr->HP, 1) and saves the result at ExtraVars+0xC, calls sub_80BC424,
-  and finally sets CurAction=8 and clears CurPhaseAndPhaseInitialized.
+status: confirmed
+summary: Teleports the battle object to the charged attack target panel, sets CurAnim=4, sets a nonzero
+  dash XVelocity using the front direction, calls sub_80D964E (result stored at ExtraVars+0xC) and sub_80BC424
+  (result returned in r0), and moves CurAction from 4 to 8.
+interface: (r0 = battle object (must have CurAction==4), r1 = damage-counter-disabler value, r2 = target
+  panel X, r3 = target panel Y) -> r0 = result of sub_80D964E (also stored to oBattleObject_ExtraVars+0xC);
+  no meaningful flags
+details: 'Only proceeds when the object''s CurAction is 4 (the charging state its caller ai_chargeAttackTick
+  maintains). It stores r1 into oBattleObject_DamageAndStaminaDamageCounterDisabler, writes r2/r3 into
+  both oBattleObject+0x60/0x61 and oBattleObject_PanelX/PanelY, and calls object_setCoordinatesFromPanels
+  so the sprite jumps to the target panel. It sets CurAnim=4, then reads word tables byte_810AA3C/byte_810AA54
+  indexed by PanelX*4, multiplies them by object_getFrontDirection() (+1/-1 by alliance/DirectionFlip),
+  and writes the results to XVelocity/YVelocity — i.e. the dash speed depends on which column the attack
+  starts from. A halfword from byte_810AA30 (indexed PanelX*2) is stored at offset 0x68. It calls sub_80D964E
+  with (r5+9, 4, RelatedObject1Ptr->HP, 1) and saves the result at ExtraVars+0xC, calls sub_80BC424, and
+  finally sets CurAction=8 and clears CurPhaseAndPhaseInitialized.
+
+
+  The summary before the check on recorded calls (2026-12-24): Teleports the battle object to the charged
+  attack target panel, sets CurAnim=4, computes per-column dash XVelocity/YVelocity from byte tables scaled
+  by facing direction, stores a halfword from byte_810AA30 at +0x68, calls sub_80D964E and sub_80BC424,
+  and transitions CurAction from 4 to 8.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: sets YVelocity; per-column
+  velocities from byte tables scaled by facing direction; stores a halfword from byte_810AA30 at +0x68.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r5,#oBattleObject_CurAction]; cmp r0,#4; bne locret — only acts from the charging action set
-    by ai_chargeAttackTick; strb r2,[r5,#oBattleObject_PanelX]; strb r3,[r5,#oBattleObject_PanelY]; bl object_setCoordinatesFromPanels
-    — object is placed on the caller-supplied target panel; ldr r2,[r1,r3] (byte_810AA3C, idx PanelX<<2); mul r2,r0
-    (front direction); str to XVelocity, same for YVelocity from byte_810AA54 — column-dependent dash velocity;
-    ldr r2,[r5,#oBattleObject_RelatedObject1Ptr]; ldrh r2,[r2,#oBattleObject_HP]; bl sub_80D964E; str r0,[r5,#oBattleObject_ExtraVars+0xc]
-    — value derived from the linked object's HP; mov r2,#8; strb r2,[r5,#oBattleObject_CurAction]; strh r2(0),[r5,#oBattleObject_CurPhaseAndPhaseInitialized]
+  detail: ldrb r0,[r5,#oBattleObject_CurAction]; cmp r0,#4; bne locret — only acts from the charging action
+    set by ai_chargeAttackTick; strb r2,[r5,#oBattleObject_PanelX]; strb r3,[r5,#oBattleObject_PanelY];
+    bl object_setCoordinatesFromPanels — object is placed on the caller-supplied target panel; ldr r2,[r1,r3]
+    (byte_810AA3C, idx PanelX<<2); mul r2,r0 (front direction); str to XVelocity, same for YVelocity from
+    byte_810AA54 — column-dependent dash velocity; ldr r2,[r5,#oBattleObject_RelatedObject1Ptr]; ldrh
+    r2,[r2,#oBattleObject_HP]; bl sub_80D964E; str r0,[r5,#oBattleObject_ExtraVars+0xc] — value derived
+    from the linked object's HP; mov r2,#8; strb r2,[r5,#oBattleObject_CurAction]; strh r2(0),[r5,#oBattleObject_CurPhaseAndPhaseInitialized]
     — hands off to the next attack phase
   refs:
   - bn6f/asm/asm31.s:9048
@@ -33,28 +47,66 @@ evidence:
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x080BC424 sub_80BC424
   reproduce: python3 tools/asmcat.py 0x080BC3B8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
-    is largely correct: the function sets the target panel coordinates, anim=4, computes per-column dash velocities
-    via the byte tables, stores a halfword from byte_810AA30 at +0x68, calls sub_80D964E and sub_80BC424, and switches
-    CurAction to 8. However, the interface description is wrong: the result of sub_80D964E is stored at oBattleObject_ExtraVars+0xC
-    but the function returns nothing meaningful in r0 (it just pops {r5,pc}); also r1 is stored into oBattleObject_DamageAndStaminaDamageCounterDisabler
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The summary is largely correct: the function sets the target panel coordinates, anim=4, computes
+    per-column dash velocities via the byte tables, stores a halfword from byte_810AA30 at +0x68, calls
+    sub_80D964E and sub_80BC424, and switches CurAction to 8. However, the interface description is wrong:
+    the result of sub_80D964E is stored at oBattleObject_ExtraVars+0xC but the function returns nothing
+    meaningful in r0 (it just pops {r5,pc}); also r1 is stored into oBattleObject_DamageAndStaminaDamageCounterDisabler
     but the name ''damage-counter-disabler value'' is correct. The summary is accurate, but the name ''ai_chargeAttackLaunch''
-    fits well.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+    fits well.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_chargeAttackLaunch
+  result: 8 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2; beastsp_r6 1; scn_battles1_virus2 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r0).PanelX) == r2 and after(BattleObject(r0).PanelY) == r3 and calls(object_setCoordinatesFromPanels)
+      == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r0).CurAnim) == 4
+    round: 2
+  - when: '1'
+    then: calls(object_getFrontDirection) >= 1
+    round: 2
+  - when: '1'
+    then: calls(sub_80D964E) == 1 and calls(sub_80BC424) == 1
+    round: 2
+  - when: BattleObject(r0).CurAction == 4
+    then: after(BattleObject(r0).CurAction) == 8
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r0).ExtraWord6c) == result(sub_80D964E, 0)
+    round: 2
+  - when: '1'
+    then: out(r0) == result(sub_80BC424, 0)
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r0).XVelocity) != 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
-- What sub_80D964E computes (the r5+9 argument is an odd in-structure offset, and whether the HP-derived result
-  is damage or a timer is unconfirmed)
-- Which specific enemy/attack this belongs to and what animation 4 and the halfword table at byte_810AA30 (offset
-  0x68) represent
+- What sub_80D964E computes (the r5+9 argument is an odd in-structure offset, and whether the HP-derived
+  result is damage or a timer is unconfirmed)
+- Which specific enemy/attack this belongs to and what animation 4 and the halfword table at byte_810AA30
+  (offset 0x68) represent
 - What sub_80BC424 does as the transition step before CurAction=8
-- 'The summary is largely correct: the function sets the target panel coordinates, anim=4, computes per-column dash
-  velocities via the byte tables, stores a halfword from byte_810AA30 at +0x68, calls sub_80D964E and sub_80BC424,
-  and switches CurAction to 8. However, the interface description is wrong: the result of sub_80D964E is stored
-  at oBattleObject_ExtraVars+0xC but the function returns nothing meaningful in r0 (it just pops {r5,pc}); also
-  r1 is stored into oBattleObject_DamageAndStaminaDamageCounterDisabler but the name ''damage-counter-disabler value''
-  is correct. The summary is accurate, but the name ''ai_chargeAttackLaunch'' fits well.'
+- 'The summary is largely correct: the function sets the target panel coordinates, anim=4, computes per-column
+  dash velocities via the byte tables, stores a halfword from byte_810AA30 at +0x68, calls sub_80D964E
+  and sub_80BC424, and switches CurAction to 8. However, the interface description is wrong: the result
+  of sub_80D964E is stored at oBattleObject_ExtraVars+0xC but the function returns nothing meaningful
+  in r0 (it just pops {r5,pc}); also r1 is stored into oBattleObject_DamageAndStaminaDamageCounterDisabler
+  but the name ''damage-counter-disabler value'' is correct. The summary is accurate, but the name ''ai_chargeAttackLaunch''
+  fits well.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -70,5 +122,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9c652f19
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Teleports the battle object to the charged attack target panel, sets CurAnim=4, computes
+    per-column dash XVelocity/YVelocity from byte tables scaled by facing direction, stores a halfword
+    from byte_810AA30 at +0x68, calls sub_80D964E and sub_80BC424, and transitions CurAction from 4 to
+    8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BC3B8

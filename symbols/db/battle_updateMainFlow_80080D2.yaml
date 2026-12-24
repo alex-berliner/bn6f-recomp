@@ -3,10 +3,10 @@ address: '0x080080D2'
 kind: function
 previous_names:
 - sub_80080D2
-status: probable
-summary: 'Per-frame tick of the battle main-flow state machine: refreshes both navis'' virtual joypads,
-  unpauses the battle, ticks the phase state machine, and writes the next main-flow state id (0xC/0x10/0x18/0x1C/0x20)
-  into the caller''s state word.'
+status: confirmed
+summary: 'Tick of the battle main-flow state machine: refreshes both navis'' virtual joypads, unpauses
+  the battle, ticks the phase state machine, and writes the next main-flow state id (0xC/0x10/0x18/0x1C/0x20)
+  into the caller''s state word when it changes state.'
 details: 'battle_updateNaviAIJoypad_8012DFC(0) then (1), UnpauseBattle, battle_setFlags(1), battle_updatePhaseState_800AE0C,
   sub_800A6A6. When battle_IsBattleEnding_800A97A is nonzero, sub_800AB7C runs instead of the normal phase
   handling. Switch on battle_getPhaseMode_800A152: mode 1 -> if BattleState.Unk_3a nonzero, sub_800AAD6
@@ -16,6 +16,9 @@ details: 'battle_updateNaviAIJoypad_8012DFC(0) then (1), UnpauseBattle, battle_s
   when battle_checkNaviFreeze_800A1D0 reports an active freeze; if set, sub_800A244 and for each set bit
   0/1 subtract 0x2900 from the halfword at +0x28 of record 0/1 of the 0x1D0-stride array at unk_2036120
   (getEntryPtr_2036120_1D0_802E070). Finally PauseBattle and store next state 0x20.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: per-frame.
 
   '
 evidence:
@@ -41,9 +44,41 @@ evidence:
     story5, story6, story7, story8, story9
 - method: assembly-reading
   date: '2026-12-06'
-  detail: "Site 0x08008168 (sub_800A244) needs battle flag 0x40 (battle_testFlag0x40_800A8F8), set only for a live link; sub_800A244 and sub_800A29A excluded link."
-  reproduce: "python3 tools/rom_refs.py 0x0800A244"
-  result: "docs/reviews/never-run-roots.md \"Battle setting gates\""
+  detail: Site 0x08008168 (sub_800A244) needs battle flag 0x40 (battle_testFlag0x40_800A8F8), set only
+    for a live link; sub_800A244 and sub_800A29A excluded link.
+  reproduce: python3 tools/rom_refs.py 0x0800A244
+  result: docs/reviews/never-run-roots.md "Battle setting gates"
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateMainFlow_80080D2
+  result: 6 predictions held on every call that met their condition (24 different calls from 12 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 8182; beastsp_r11 4687; beastsp_r2a 4823; beastsp_r2b 14508 22704; beastsp_r6 1143
+    2607 5247 7700; scn_n_r11_ai3 1 1068; scn_st_r11_gs 1 540 3280; scn_w4b_bxa_dustf3 1 515 4169; scn_w4b_r9_c111
+    4901; scn_w4b_r9_c122 1 851 5356; scn_w4m_cs_ug 1 189; story8 227
+  predictions:
+  - when: changed(u32(r5))
+    then: after(u32(r5)) in [0xC, 0x10, 0x18, 0x1C, 0x20]
+    round: 2
+  - when: '1'
+    then: calls(UnpauseBattle) >= 1
+    round: 2
+  - when: calls(PauseBattle) == 0
+    then: after(GameState.BattlePaused) == 0
+    round: 2
+  - when: '1'
+    then: calls(battle_updateNaviAIJoypad_8012DFC) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battle_updatePhaseState_800AE0C) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_updateNaviAIJoypad_8012DFC) == 2
+    round: 2
 related:
 - battle_updatePhaseState_800AE0C
 - battle_checkFlowAdvanceFlags_800A046
@@ -60,3 +95,10 @@ changes:
   what: rename sub_80080D2 -> battle_updateMainFlow_80080D2
   where: bn6f 4daef61b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame tick of the battle main-flow state machine: refreshes both navis'' virtual
+    joypads, unpauses the battle, ticks the phase state machine, and writes the next main-flow state id
+    (0xC/0x10/0x18/0x1C/0x20) into the caller''s state word.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,44 +1,65 @@
 name: sub_81362B8
 address: '0x081362B8'
 kind: function
-status: probable
-summary: 'Proposed name: navicust_setClampedTableValue_81362B8. Reads the byte at column [r5+0x2C] of row [r5+0x0F]
-  in the 8-byte-row table byte_81362E0 and caps it at 3. Stores it at r5+0x20 if it is below the halfword at r5+0x1E,
-  otherwise stores that halfword minus 1.'
+status: confirmed
+summary: 'Proposed name: navicust_setClampedTableValue_81362B8. Reads the byte at column r5+0x2C of row
+  r5+0x0F in the 8-byte-row table byte_81362E0, caps it at 3, and stores it at r5+0x20 when it is below
+  the halfword at r5+0x1E.'
+details: 'Earlier reading by a model, judged not quite right: Looks up a per-mode limit in a small table,
+  caps it at 3, and clamps the current selection index so it stays inside the valid range.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: otherwise stores the halfword
+  at r5+0x1E minus 1.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code reads a byte from byte_81362E0 at an offset set by r5+0xf times 8 plus r5+0x2c. It caps that
-    value at 3 and then clamps the value in r1, read from r5+0x1e, to one less than the list size. The result is
-    stored to r5+0x20.
+  detail: The code reads a byte from byte_81362E0 at an offset set by r5+0xf times 8 plus r5+0x2c. It
+    caps that value at 3 and then clamps the value in r1, read from r5+0x1e, to one less than the list
+    size. The result is stored to r5+0x20.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: navicust_exitScreen calls this function. The naming follows that caller, since it is part of the Navi
-    Customizer code path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81362B8|navicust_clampSelectionIndex_81362B8' bn6f
-    | grep -v '// symdb:'
+  detail: navicust_exitScreen calls this function. The naming follows that caller, since it is part of
+    the Navi Customizer code path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81362B8|navicust_clampSelectionIndex_81362B8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r2,[r5,#0xf]; lsl r2,#3; add r3,r2; ldrb r0,[r3,r0] with r0 = halfword [r5,#0x2c] reads the table
-    byte. cmp r0,#4 then mov r0,#3 caps the value. cmp r0,r1; blt; else mov r0,r1; sub r0,#1; strh r0,[r5,#0x20]
-    stores the result. The only listed caller is navicust_exitScreen.
+  detail: ldrb r2,[r5,#0xf]; lsl r2,#3; add r3,r2; ldrb r0,[r3,r0] with r0 = halfword [r5,#0x2c] reads
+    the table byte. cmp r0,#4 then mov r0,#3 caps the value. cmp r0,r1; blt; else mov r0,r1; sub r0,#1;
+    strh r0,[r5,#0x20] stores the result. The only listed caller is navicust_exitScreen.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly indexes byte_81362E0 by [r5+0xF] shifted left by 3 plus [r5+0x2C]. It replaces values of
-    4 or more with 3, then stores either the value or [r5+0x1E] minus 1 with strh to [r5+0x20].
+  detail: The assembly indexes byte_81362E0 by [r5+0xF] shifted left by 3 plus [r5+0x2C]. It replaces
+    values of 4 or more with 3, then stores either the value or [r5+0x1E] minus 1 with strh to [r5+0x20].
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81362B8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only listed caller is navicust_exitScreen, which supports the navicust prefix. The context does not
-    show what the table values or these fields stand for.
+  detail: The only listed caller is navicust_exitScreen, which supports the navicust prefix. The context
+    does not show what the table values or these fields stand for.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81362B8
+  result: 1 predictions held on every call that met their condition (7 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 17; beastsp_r8 1; beastsp_r9 1
+  predictions:
+  - when: min(u8(0x81362E0 + 8*u8(r5+0x0F) + u8(r5+0x2C)), 3) < u16(r5+0x1E)
+    then: after(u8(r5+0x20)) == min(u8(0x81362E0 + 8*u8(r5+0x0F) + u8(r5+0x2C)), 3)
+    round: 1
 open_questions:
 - The context does not show what the fields at +0x0F, +0x1E, +0x20 and +0x2C stand for.
 sources:
@@ -60,5 +81,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Looks up a per-mode limit in a small table, caps it
-  at 3, and clamps the current selection index so it stays inside the valid range.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: navicust_setClampedTableValue_81362B8. Reads the byte at column [r5+0x2C]
+    of row [r5+0x0F] in the 8-byte-row table byte_81362E0 and caps it at 3. Stores it at r5+0x20 if it
+    is below the halfword at r5+0x1E, otherwise stores that halfword minus 1.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,40 +1,62 @@
 name: sub_801CA28
 address: '0x0801CA28'
 kind: function
-status: probable
-summary: 'Proposed name: battle_advanceCounterMod64_801CA28. Adds 1 to the byte at r5, keeps the low 6 bits (so
-  63 wraps to 0), stores it back and returns the new value in r0.'
+status: confirmed
+summary: 'Proposed name: battle_advanceCounterMod64_801CA28. Adds 1 to the byte at r5, keeps the low 6
+  bits (so 63 wraps to 0), stores it back and returns the new value in r0.'
+details: 'Earlier reading by a model, judged not quite right: Advances a byte counter by one and wraps
+  it so it stays within 0 to 63.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the byte at [r5], adds 1, masks the result with 0x3f, and stores it back, which is a modulo 64
-    counter increment.
+  detail: It loads the byte at [r5], adds 1, masks the result with 0x3f, and stores it back, which is
+    a modulo 64 counter increment.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from battle_dispatchFlaggedUpdates_801BEE0, which dispatches per-frame battle update handlers,
-    so the counter is likely a frame or phase counter.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CA28|battle_advanceFrameCounter64_801CA28' bn6f
-    | grep -v '// symdb:'
+  detail: It is called from battle_dispatchFlaggedUpdates_801BEE0, which dispatches per-frame battle update
+    handlers, so the counter is likely a frame or phase counter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CA28|battle_advanceFrameCounter64_801CA28'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r5]; add r0,#1; and r0 with 0x3F; strb r0,[r5]; return through lr. The only referrer is battle_dispatchFlaggedUpdates_801BEE0.
+  detail: ldrb r0,[r5]; add r0,#1; and r0 with 0x3F; strb r0,[r5]; return through lr. The only referrer
+    is battle_dispatchFlaggedUpdates_801BEE0.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly does ldrb from r5, add 1, AND with 0x3F, strb back to r5, then returns with the value in
-    r0.
+  detail: The assembly does ldrb from r5, add 1, AND with 0x3F, strb back to r5, then returns with the
+    value in r0.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CA28' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: battle_dispatchFlaggedUpdates_801BEE0 refers to it, which supports the battle prefix. The context does
-    not show what the counter is used for.
+  detail: battle_dispatchFlaggedUpdates_801BEE0 refers to it, which supports the battle prefix. The context
+    does not show what the counter is used for.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_801CA28
+  result: 3 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_battle.a 0 1 2 3 4 5 6 7
+  predictions:
+  - when: '1'
+    then: after(u8(r5)) == ((u8(r5) + 1) & 63)
+    round: 1
+  - when: '1'
+    then: stores() <= 1
+    round: 1
+  - when: '1'
+    then: out(r0) == ((u8(r5) + 1) & 63)
+    round: 1
 open_questions:
 - The context does not show which byte r5 points to or what the counter is used for.
 sources:
@@ -56,5 +78,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Advances a byte counter by one and wraps it so it
-  stays within 0 to 63.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

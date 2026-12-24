@@ -2,17 +2,41 @@ name: t1_0x0_80B81EC
 address: '0x080B81EC'
 kind: function
 previous_names: []
-status: probable
-summary: 'Battle object type 0 main: branches on AIData.ActorType — 0 virus -> battleObject_dispatch_8108F50, 1
-  navi -> sub_80F2330, 2 player -> playerObject_main_80EA460.'
-details: 'Body (asm31.s:4-24): r4 = AIDataPtr, r1 = off_80B8204[ActorType * 4], long-call. The three entries are
-  commented virus/navi/player in the assembly.'
+status: confirmed
+summary: 'Battle object type 0 main: branches on AIData.ActorType — 0 virus -> battleObject_dispatch_8108F50,
+  1 navi -> sub_80F2330, 2 player -> playerObject_main_80EA460.'
+details: 'Body (asm31.s:4-24): r4 = AIDataPtr, r1 = off_80B8204[ActorType * 4], long-call. The three entries
+  are commented virus/navi/player in the assembly.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body and dispatch table read directly.
   reproduce: awk 'index($0,"t1_0x0_80B81EC:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
-  result: the body above (asm31.s:4-24) with off_80B8204 = battleObject_dispatch_8108F50+1, sub_80F2330+1, playerObject_main_80EA460+1
+  result: the body above (asm31.s:4-24) with off_80B8204 = battleObject_dispatch_8108F50+1, sub_80F2330+1,
+    playerObject_main_80EA460+1
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t1_0x0_80B81EC
+  result: 3 predictions held on every call that met their condition (17 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 2; beastsp_r6 2 8914; beastsp_r8 2; scn_n_r11_ai3 1 2; scn_st_r11_gs 1 2; scn_vm_1
+    1; scn_w4b_bxa_dustf3 1 2; scn_w4b_r9_c122 1 2; scn_w4m_cs_ug 1 2; story8 1 2
+  predictions:
+  - when: AIData(BattleObject(r5).AIDataPtr).ActorType == 0
+    then: calls(battleObject_dispatch_8108F50) == 1 and calls(sub_80F2330) == 0 and calls(playerObject_main_80EA460)
+      == 0
+    round: 1
+  - when: AIData(BattleObject(r5).AIDataPtr).ActorType == 1
+    then: calls(sub_80F2330) == 1 and calls(battleObject_dispatch_8108F50) == 0 and calls(playerObject_main_80EA460)
+      == 0
+    round: 1
+  - when: AIData(BattleObject(r5).AIDataPtr).ActorType == 2
+    then: calls(playerObject_main_80EA460) == 1 and calls(battleObject_dispatch_8108F50) == 0 and calls(sub_80F2330)
+      == 0
+    round: 1
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -31,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

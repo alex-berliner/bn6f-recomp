@@ -1,57 +1,90 @@
 name: battleObject_initSpriteAndCollisionVars_80D708C
 address: '0x080D708C'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_initSpriteAndCollisionVars_80D708C. Initializes a battle object''s sprite
-  and collision in the same way as its neighbour sub_80D6F04, but without setting HP. It stores ExtraVars from PanelY
-  (0 when PanelY is 1, otherwise 3), clears ExtraVars+4, and moves the object to the update state. If collision
-  data cannot be created, it frees the object.'
+status: confirmed
+summary: 'Proposed name: battleObject_initSpriteAndCollisionVars_80D708C. Initializes a battle object''s
+  sprite and collision, without setting HP. It stores ExtraVars from PanelY (0 when PanelY is 1, otherwise
+  3), clears ExtraVars+4, and moves the object to the update state.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: in the same way as
+  its neighbour sub_80D6F04; If collision data cannot be created, it frees the object.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from t3_0x90_80D7068, a per-frame state handler that chooses a routine by the object's current
-    state, so this is an init step for that state.
+  detail: It is called from t3_0x90_80D7068, a per-frame state handler that chooses a routine by the object's
+    current state, so this is an init step for that state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D708C|battleObject_initSpriteAndCollisionVars_80D708C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It does the same sprite, shadow, animation, palette, flip and collision setup as sub_80D6F04, but uses
-    different collision parameters (0x47, 5, 3). If collision creation fails it calls object_freeMemory and exits.
-    Otherwise it stores 0 or 3 into ExtraVars depending on whether PanelY equals 1, then sets CUR_STATE_UPDATE.
+  detail: It does the same sprite, shadow, animation, palette, flip and collision setup as sub_80D6F04,
+    but uses different collision parameters (0x47, 5, 3). If collision creation fails it calls object_freeMemory
+    and exits. Otherwise it stores 0 or 3 into ExtraVars depending on whether PanelY equals 1, then sets
+    CUR_STATE_UPDATE.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The PanelY check picks one of two extra-variable values, which suggests the object's behaviour depends
-    on the row it starts on.
+  detail: The PanelY check picks one of two extra-variable values, which suggests the object's behaviour
+    depends on the row it starts on.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The sprite, shadow, animation, palette, flip and collision-data calls follow the same sequence as sub_80D6F04,
-    which supports 'like its neighbour'. The summary's sprite and collision setup is correct.
+  detail: The sprite, shadow, animation, palette, flip and collision-data calls follow the same sequence
+    as sub_80D6F04, which supports 'like its neighbour'. The summary's sprite and collision setup is correct.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D708C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code loads oBattleObject_PanelY, compares it with 1, and uses r1 = 0 when it is equal or r1 = 3 otherwise.
-    This value is stored to oBattleObject_ExtraVars, and 0 is stored to ExtraVars+4. This matches 'stores extra
-    variables chosen by panel row'.
+  detail: The code loads oBattleObject_PanelY, compares it with 1, and uses r1 = 0 when it is equal or
+    r1 = 3 otherwise. This value is stored to oBattleObject_ExtraVars, and 0 is stored to ExtraVars+4.
+    This matches 'stores extra variables chosen by panel row'.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The state is set to CUR_STATE_UPDATE. The failure branch calls object_freeMemory and returns, so the update-state
-    step in the summary is correct.
+  detail: The state is set to CUR_STATE_UPDATE. The failure branch calls object_freeMemory and returns,
+    so the update-state step in the summary is correct.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The summary does not mention that no HP is set, which is the main difference from sub_80D6F04. The name
-    fits because the function sets variables rather than HP.
+  detail: The summary does not mention that no HP is set, which is the main difference from sub_80D6F04.
+    The name fits because the function sets variables rather than HP.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initSpriteAndCollisionVars_80D708C
+  result: 6 predictions held on every call that met their condition (11 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3; beastsp_r2b 1 2 4 6; beastsp_r6 1 2 5 8
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) >= 1 and calls(object_createCollisionData) == 1
+    round: 1
+  - when: '1'
+    then: unchanged(BattleObject(r5).HP, BattleObject(r5).MaxHP)
+    round: 1
+  - when: result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).ExtraWord60) == (0 if BattleObject(r5).PanelY == 1 else 3)
+    round: 1
+  - when: result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).ExtraWord64) == 0
+    round: 1
+  - when: result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: calls(object_freeMemory) == (result(object_createCollisionData, 0) == 0)
+    round: 1
 open_questions:
-- What the ExtraVars values 0 and 3 mean for this object, and which character or attack it belongs to, are not shown.
+- What the ExtraVars values 0 and 3 mean for this object, and which character or attack it belongs to,
+  are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -76,5 +109,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f ce3b7e74
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_initSpriteAndCollisionVars_80D708C. Initializes a battle
+    object''s sprite and collision in the same way as its neighbour sub_80D6F04, but without setting HP.
+    It stores ExtraVars from PanelY (0 when PanelY is 1, otherwise 3), clears ExtraVars+4, and moves the
+    object to the update state. If collision data cannot be created, it frees the object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D708C

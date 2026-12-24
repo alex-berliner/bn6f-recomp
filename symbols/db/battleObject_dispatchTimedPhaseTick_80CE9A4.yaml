@@ -1,7 +1,7 @@
 name: battleObject_dispatchTimedPhaseTick_80CE9A4
 address: '0x080CE9A4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchTimedPhaseTick_80CE9A4. Per-frame tick for a battle object.
   If ExtraVars+8 is 2, it drops that value to 1 and skips the update. Otherwise it calls the handler for
   the current phase from a two-entry table: phase 0 is battleResetObjectToAppearingPhase and phase 4 is
@@ -47,6 +47,28 @@ evidence:
   detail: loc_80CE9B2 is only a local branch label inside this function, so it is not a separate callee.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchTimedPhaseTick_80CE9A4
+  result: 4 predictions held on every call that met their condition (8 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2; scn_n_r11_ai3 2; scn_n_r11_ai4 1 2; scn_n_r11_aie 1; scn_w5b_r9_yoyo 1 2
+  predictions:
+  - when: BattleObject(r5).ExtraWord68 == 2
+    then: after(BattleObject(r5).ExtraWord68) == 1
+    round: 1
+  - when: BattleObject(r5).ExtraWord68 == 2
+    then: calls(battleResetObjectToAppearingPhase) == 0 and calls(battle_objTimedCollisionTick) == 0
+    round: 1
+  - when: BattleObject(r5).ExtraWord68 != 2 and BattleObject(r5).CurPhase == 0
+    then: calls(battleResetObjectToAppearingPhase) == 1 and calls(battle_objTimedCollisionTick) == 0
+    round: 1
+  - when: BattleObject(r5).ExtraWord68 != 2 and BattleObject(r5).CurPhase == 4
+    then: calls(battle_objTimedCollisionTick) == 1 and calls(battleResetObjectToAppearingPhase) == 0
+    round: 1
 open_questions:
 - The meaning of the ExtraVars+8 value 2 check is not explained by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -69,5 +91,9 @@ changes:
   what: rename sub_80CE9A4 -> battleObject_dispatchTimedPhaseTick_80CE9A4
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CE9A4

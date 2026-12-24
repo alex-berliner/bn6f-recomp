@@ -1,7 +1,7 @@
 name: aiAttack_dispatchChargeShotPhase_80EE2A0
 address: '0x080EE2A0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_dispatchChargeShotPhase_80EE2A0. Runs one phase of a charge shot attack,
   chosen by the HitElement byte: 0 is setup (initAiAttackVars), 4 is the charge update (ai_chargeShotUpdate),
   and 8 is teardown (battle_clearTempAttackObject).'
@@ -43,6 +43,25 @@ evidence:
     being one of the attack state handlers.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchChargeShotPhase_80EE2A0
+  result: 3 predictions held on every call that met their condition (15 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1 2 24 48; scn_bo_r9_1 1 2 3 24; scn_c11_3 1 2 24; scn_w4b_r9_c113 1 2 3 24
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(initAiAttackVars) == 1 and calls(ai_chargeShotUpdate) == 0
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_chargeShotUpdate) == 1 and calls(initAiAttackVars) == 0
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(battle_clearTempAttackObject) == 1 and calls(ai_chargeShotUpdate) == 0
+    round: 1
 open_questions:
 - Confirm that the first entry is always the init step and that the table is only used for charge shots.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -65,5 +84,9 @@ changes:
   what: rename sub_80EE2A0 -> aiAttack_dispatchChargeShotPhase_80EE2A0
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EE2A0

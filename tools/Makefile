@@ -17,11 +17,12 @@ CFLAGS ?= -O2
 # pointer, which varied with the ROM's path (docs/PROCESS.md, "The handoff save").
 MGBA_CFLAGS := -include mgba/flags.h
 
-.PHONY: all mgba_run mgba_check record
+.PHONY: all mgba_run mgba_check record call_effects
 all: mgba_run record
 mgba_run: $(MGBA_RUN)
 mgba_check: $(dir $(MGBA_RUN))mgba_check
 record: $(RECORD)
+call_effects: $(dir $(MGBA_RUN))call_effects
 
 $(MGBA_RUN): mgba_run.c
 	@mkdir -p $(@D)
@@ -32,6 +33,11 @@ $(MGBA_RUN): mgba_run.c
 $(dir $(MGBA_RUN))mgba_check: mgba_run.c read_check.h
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(MGBA_CFLAGS) -DREAD_CHECK -o $@ $< -lmgba
+
+# what recorded calls of the original did, for tools/func_claims.py
+$(dir $(MGBA_RUN))call_effects: call_effects.c
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(MGBA_CFLAGS) -o $@ $< -lmgba -lz
 
 $(RECORD): record.c paths.env
 	@mkdir -p $(@D)

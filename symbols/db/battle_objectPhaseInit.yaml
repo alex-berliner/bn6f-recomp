@@ -1,7 +1,7 @@
 name: battle_objectPhaseInit
 address: '0x080E38EE'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle object phase initializer: on the first call of a new phase (PhaseInitialized==1), sets
   CurAnim=1 and CurAction=8, then clears the combined phase/initialized halfword to 0.'
 interface: (r5 = battle object pointer; r0 scratch) -> void; no return value, flags not meaningful
@@ -32,6 +32,28 @@ evidence:
     pattern of phase handlers and the available prefix list.; run wf investigate investigate-20261018-212108;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectPhaseInit
+  result: 4 predictions held on every call that met their condition (8 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 24; beastsp_r6 1 37; scn_c11_6 1 30; scn_w4b_r9_c121 1 30
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 1
+    then: after(BattleObject(r5).CurAnim) == 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 1
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 1
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 1
+    then: unchanged(BattleObject(r5).CurAction)
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -55,5 +77,9 @@ changes:
   what: rename sub_80E38EE -> battle_objectPhaseInit
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E38EE

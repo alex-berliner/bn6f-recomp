@@ -1,7 +1,7 @@
 name: battle_aiChargeAttackUpdate
 address: '0x080F308E'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame AI attack handler: starts an element-4 attack (30-frame charge with anim 0xF), then
   flags the hit via HitElement=0x10 when the charge expires.'
 interface: (r0 = unused, r7 = oAIAttackVars struct, r5 = battle object) -> r0 = clobbered; no flags used
@@ -24,6 +24,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F308E
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiChargeAttackUpdate
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_ai1 1 2 3 31 32 62
+  predictions:
+  - when: after(BattleObject(r5).CurAnim) == 0xF and BattleObject(r5).CurAnim != 0xF
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: after(BattleObject(r5).CurAnim) == 0xF and BattleObject(r5).CurAnim != 0xF
+    then: after(AIAttackVars(r7).StepTimer) in [29, 30]
+    round: 1
+  - when: signed(AIAttackVars(r7).StepTimer, 16) != 30 and after(AIAttackVars(r7).StepTimer) == 30
+    then: after(BattleObject(r5).CurAnim) == 0xF
+    round: 1
+  - when: after(AIAttackVars(r7).HitElement) == 0x10 and AIAttackVars(r7).HitElement != 0x10
+    then: signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -41,5 +63,9 @@ changes:
   what: rename sub_80F308E -> battle_aiChargeAttackUpdate
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F308E

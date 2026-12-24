@@ -1,7 +1,7 @@
 name: aiAttack_waitDurationThenExit_8105FC2
 address: '0x08105FC2'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_waitDurationThenExit_8105FC2. Wait phase of an AI attack: on the first
   tick it loads the attack duration into the step timer, then counts the timer down and, when it runs
   out, sets the current animation to 0x14 and ends the attack.'
@@ -35,6 +35,31 @@ evidence:
   detail: The callee object_exitAttackState_801171C is the teardown routine that ends the current attack,
     so the exit path fits the meaning. The caller ai_attackDispatchByHitElement is listed but does not
     appear in the sub_8105FE6 jump table, so the dispatch link is unverified.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_waitDurationThenExit_8105FC2
+  result: 4 predictions held on every call that met their condition (15 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 19; scn_c11_1 1 2 19; scn_w4b_bxa_dustf3 1 2 19; scn_w4p_cs2 1 2 19; scn_w4p_cs4
+    2 19; scn_w4p_cs5 1
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).AttackDuration, (AIAttackVars(r7).AttackDuration
+      - 1) % 65536]
+    round: 2
+  - when: calls(object_exitAttackState_801171C) > 0
+    then: after(BattleObject(r5).CurAnim) == 0x14
+    round: 2
+  - when: '1'
+    then: calls(object_exitAttackState_801171C) == (signed(after(AIAttackVars(r7).StepTimer), 16) <= 0)
+    round: 2
 open_questions:
 - The exact meaning of anim 0x14 and of AttackElement value 4 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -57,5 +82,9 @@ changes:
   what: rename sub_8105FC2 -> aiAttack_waitDurationThenExit_8105FC2
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8105FC2

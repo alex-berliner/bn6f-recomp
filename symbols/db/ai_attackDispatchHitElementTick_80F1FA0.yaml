@@ -1,7 +1,7 @@
 name: ai_attackDispatchHitElementTick_80F1FA0
 address: '0x080F1FA0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_attackDispatchHitElementTick_80F1FA0. Dispatches the current attack step:
   it reads the byte HitElement from the attack vars in r7, uses it as a byte offset into the code-address
   table off_80F1FB4, and calls that handler. The table maps offset 0 to battle_aiWoodChargeAttack, 4 to
@@ -39,6 +39,25 @@ evidence:
     action each frame. The push and pop of r7 keep the caller''s r7 intact.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackDispatchHitElementTick_80F1FA0
+  result: 3 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_nv_r2_dust2 1 2 32 33 73 74
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(battle_aiWoodChargeAttack) >= 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(sub_80F2004) >= 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackTimedStep) >= 1
+    round: 1
 open_questions:
 - What sub_80F2004 does, and whether the table covers every hit element value.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -61,5 +80,9 @@ changes:
   what: rename sub_80F1FA0 -> ai_attackDispatchHitElementTick_80F1FA0
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1FA0

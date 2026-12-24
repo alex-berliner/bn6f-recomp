@@ -1,18 +1,20 @@
 name: battleObject_advanceStateIfSpriteFlagged_8123678
 address: '0x08123678'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_advanceStateIfSpriteFlagged_8123678. If sprite_testFrameParamsMaskC0_81190F8(0)
-  reports the sprite as not flagged, return unchanged. Otherwise set the object''s state byte at +3 to 4 and call
-  sub_8123D70 with the object.'
-interface: void sub_8123678(r5 = object pointer); outputs r0 and flags from the last callee; preserves r4-r7
-details: Tail-call-style state handler for an object (likely an NPC or interactable) whose state machine byte lives
-  at offset +3. It calls sub_81190F8 with r0 = 0, which appears to be a shared check/routine whose nonzero result
-  means 'condition met'. If the check fails the function returns immediately without touching the object. If it
-  succeeds it stores the constant 4 (the next state ID) into the object's state byte at +3 and calls sub_8123D70,
-  presumably the per-state dispatcher/advance routine for this object family. Note that the 'if' in the verified
-  C is written as R0 != 0 while the assembly branches on EQ after the call, so the branch polarity relies on sub_81190F8
-  returning its result in the flags rather than only r0.
+  reports the sprite as not flagged, return unchanged. Otherwise set the object''s state byte at +3 to
+  4 and call sub_8123D70 with the object.'
+interface: void sub_8123678(r5 = object pointer); outputs r0 and flags from the last callee; preserves
+  r4-r7
+details: Tail-call-style state handler for an object (likely an NPC or interactable) whose state machine
+  byte lives at offset +3. It calls sub_81190F8 with r0 = 0, which appears to be a shared check/routine
+  whose nonzero result means 'condition met'. If the check fails the function returns immediately without
+  touching the object. If it succeeds it stores the constant 4 (the next state ID) into the object's state
+  byte at +3 and calls sub_8123D70, presumably the per-state dispatcher/advance routine for this object
+  family. Note that the 'if' in the verified C is written as R0 != 0 while the assembly branches on EQ
+  after the call, so the branch polarity relies on sub_81190F8 returning its result in the flags rather
+  than only r0.
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -20,15 +22,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_8123678
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c
+    sub_8123678
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8123678
 
     ./wf verify --function sub_8123678 --snapshots build-snapshots'
-  result: 'captured calls: 6 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 1 out of
-    domain (verify run convert-20261009-003921-verify-2)'
+  result: 'captured calls: 6 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    1 out of domain (verify run convert-20261009-003921-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -49,8 +52,8 @@ evidence:
   reproduce: grep -l '^08123678 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sprite_testFrameParamsMaskC0_81190F8 with r0 = 0. On success it stores 4 at [r5,#3] and calls
-    sub_8123D70. On failure it returns without changes.
+  detail: It calls sprite_testFrameParamsMaskC0_81190F8 with r0 = 0. On success it stores 4 at [r5,#3]
+    and calls sub_8123D70. On failure it returns without changes.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
@@ -63,25 +66,51 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly does mov r0, #0, then bl sprite_testFrameParamsMaskC0_81190F8, then beq locret. If the flag
-    result is zero, it returns early. Otherwise it stores 4 with strb r0, [r5,#3] and calls sub_8123D70. The C matches
-    this exactly.'
+  detail: 'The assembly does mov r0, #0, then bl sprite_testFrameParamsMaskC0_81190F8, then beq locret.
+    If the flag result is zero, it returns early. Otherwise it stores 4 with strb r0, [r5,#3] and calls
+    sub_8123D70. The C matches this exactly.'
   refs:
   - cport/src/game/asm33.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123678' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee summary says the check returns 1 when the status bits 0xC0 are set, so beq (zero result) means
-    'not flagged' and the early return is consistent with the meaning.
+  detail: The callee summary says the check returns 1 when the status bits 0xC0 are set, so beq (zero
+    result) means 'not flagged' and the early return is consistent with the meaning.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_812365C dispatches to this function on state byte 0 using the same object at r5, which
-    fits a state handler that advances the object's state when a condition is met.
+  detail: The caller sub_812365C dispatches to this function on state byte 0 using the same object at
+    r5, which fits a state handler that advances the object's state when a condition is met.
   refs:
   - cport/src/game/asm33.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_advanceStateIfSpriteFlagged_8123678
+  result: 5 predictions held on every call that met their condition (8 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 6; beastsp_r6 1 6; beastsp_r8 1 6; story9 1 6
+  predictions:
+  - when: '1'
+    then: calls(sprite_testFrameParamsMaskC0_81190F8) == 1 and arg(sprite_testFrameParamsMaskC0_81190F8,
+      0) == 0
+    round: 1
+  - when: calls(sub_8123D70) == 0
+    then: stores() == 0
+    round: 1
+  - when: calls(sub_8123D70) >= 1
+    then: after(u8(r5 + 3)) == 4
+    round: 1
+  - when: calls(sub_8123D70) >= 1
+    then: arg(sub_8123D70, 5) == r5
+    round: 1
+  - when: '1'
+    then: calls(sub_8123D70) == (1 if result(sprite_testFrameParamsMaskC0_81190F8, 0) != 0 else 0)
+    round: 1
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c
@@ -96,8 +125,8 @@ changes:
   where: bn6f 220cf4fd
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33.c by tools/layout.py (the regroup of the
-    model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -120,6 +149,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm33.c
 coverage:
 - battles1
@@ -148,8 +181,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 6 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:84bd469cd8d6329b

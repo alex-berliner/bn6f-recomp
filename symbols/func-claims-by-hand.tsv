@@ -1,0 +1,3 @@
+# functions a reading by hand kept at probable although tools/func_claims.py would confirm them: name, why
+chip_queueVariantGfxCopy_802B9E4	the predictions only say that something changes, not that 8 bytes of graphics are queued
+e_waitChatboxThenFadeOut	the wait on the chatbox flags, which is what the step is for, was never tested

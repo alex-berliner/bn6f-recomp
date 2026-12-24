@@ -1,7 +1,7 @@
 name: link_isSlotTimerEnabled_803E78C
 address: '0x0803E78C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: link_isSlotTimerEnabled_803E78C. Given a 1-based slot index, it subtracts 1,
   calls battle_getTimerEnableFlag, and reports through the condition flags whether the slot timer is enabled.
   It treats results 2 and 0xff as disabled, and leaves Z set in that case. Registers r0 to r3 are restored
@@ -33,6 +33,28 @@ evidence:
   date: '2026-12-11'
   detail: push {r0-r3,lr} and pop {r0-r3,pc} restore the argument registers, so the result is not returned
     in r0. Both callers test the flags with beq right after the bl.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check link_isSlotTimerEnabled_803E78C
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_battle.a 0 1 2 3
+  predictions:
+  - when: '1'
+    then: arg(battle_getTimerEnableFlag, 0) == r0 - 1
+    round: 1
+  - when: result(battle_getTimerEnableFlag, 0) in [2, 0xff]
+    then: out(Z) == 1
+    round: 1
+  - when: result(battle_getTimerEnableFlag, 0) not in [2, 0xff]
+    then: out(Z) == 0
+    round: 1
+  - when: '1'
+    then: out(r0) == r0 and out(r1) == r1 and out(r2) == r2 and out(r3) == r3
+    round: 1
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
@@ -46,6 +68,10 @@ changes:
   what: rename sub_803E78C -> link_isSlotTimerEnabled_803E78C
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 open_questions:
 - The meaning of the sentinel values 2 and 0xFF, and which way the returned flag is read, are inferred
   and not confirmed.

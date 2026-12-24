@@ -1,9 +1,13 @@
 name: ai_getPanelAttackDurationByTier_8101484
 address: '0x08101484'
 kind: function
-status: probable
-summary: 'Proposed name: ai_getPanelAttackDurationByTier_8101484. Returns an attack duration for the current
-  AI difficulty tier by looking up the object in a four-byte table (30, 24, 20, 16) through sub_800FE28.'
+status: confirmed
+summary: 'Proposed name: ai_getPanelAttackDurationByTier_8101484. Returns the value for the current AI
+  difficulty tier from the four-byte table (30, 24, 20, 16), looked up for the object through sub_800FE28.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that the returned
+  value is an attack duration.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -36,6 +40,36 @@ evidence:
     it sets the enemy into attack state 4, which matches a duration getter.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_getPanelAttackDurationByTier_8101484
+  result: 6 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) in [30, 24, 20, 16]
+    round: 1
+  - when: '1'
+    then: out(r0) == result(sub_800FE28,0)
+    round: 1
+  - when: '1'
+    then: calls(sub_800FE28) == 1 and u32(arg(sub_800FE28,0)) == 0x1014181E
+    round: 1
+  - when: calls(battle_getAiDifficultyTier_800FE36) == 1
+    then: out(r0) == (30 if result(battle_getAiDifficultyTier_800FE36, 0) == 0 else 24 if result(battle_getAiDifficultyTier_800FE36,
+      0) == 1 else 20 if result(battle_getAiDifficultyTier_800FE36, 0) == 2 else 16)
+    round: 1
+  - when: BattleObject(r5).CurAction >= 0 and calls(battle_getAiDifficultyTier_800FE36) == 1 and result(battle_getAiDifficultyTier_800FE36,
+      0) == 0
+    then: out(r0) == 30
+    round: 1
+  - when: '1'
+    then: arg(sub_800FE28, 5) == r5
+    round: 1
 open_questions:
 - Whether the table values are frames or some other timing unit is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -58,5 +92,12 @@ changes:
   what: rename sub_8101484 -> ai_getPanelAttackDurationByTier_8101484
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_getPanelAttackDurationByTier_8101484. Returns an attack duration for
+    the current AI difficulty tier by looking up the object in a four-byte table (30, 24, 20, 16) through
+    sub_800FE28.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8101484

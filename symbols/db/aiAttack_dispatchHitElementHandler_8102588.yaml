@@ -1,7 +1,7 @@
 name: aiAttack_dispatchHitElementHandler_8102588
 address: '0x08102588'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_dispatchHitElementHandler_8102588. Dispatches the current AI attack
   phase: reads the hit element byte and calls the handler at that offset in a small table (values 0, 4,
   8 map to sub_81025A8, ai_attackStepSpawnObject3C and ai_attackDespawnAndExit).'
@@ -37,6 +37,25 @@ evidence:
   date: '2026-12-15'
   detail: The caller ai_dispatchDifficultyAttackHandler is described as choosing among attack handlers,
     which fits this routine being the per-phase step beneath it.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementHandler_8102588
+  result: 3 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_l_r11_f13_2 1 2 20 21 39 40
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(sub_81025A8) == 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackStepSpawnObject3C) == 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackDespawnAndExit) == 1
+    round: 1
 open_questions:
 - The caller's tier selection and this table's index may work at different levels, so the exact link between
   difficulty and hit element is not confirmed. The table may also hold more entries than the three shown.
@@ -60,5 +79,9 @@ changes:
   what: rename sub_8102588 -> aiAttack_dispatchHitElementHandler_8102588
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8102588

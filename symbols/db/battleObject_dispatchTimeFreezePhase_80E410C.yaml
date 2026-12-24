@@ -1,7 +1,7 @@
 name: battleObject_dispatchTimeFreezePhase_80E410C
 address: '0x080E410C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchTimeFreezePhase_80E410C. Calls one phase handler from a
   four-entry table, chosen by the object''s CurAction byte: screen dim, chip name draw, front panel wait,
   or screen undim.'
@@ -42,6 +42,38 @@ evidence:
     state. That supports the time-freeze part of the name.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchTimeFreezePhase_80E410C
+  result: 7 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_4 1 18 78 198 199; scn_w4b_r9_c114 2 18 19 78 79
+  predictions:
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_dimScreen) == 1 and calls(object_drawChipName) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(object_frontPanelWaitPhase) == 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 12
+    then: calls(object_undimScreen) == 1
+    round: 2
+  - when: BattleObject(r5).CurAction != 0
+    then: calls(object_dimScreen) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction != 8
+    then: calls(object_frontPanelWaitPhase) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction != 12
+    then: calls(object_undimScreen) == 0
+    round: 2
 open_questions:
 - The exact mapping of CurAction values to these four phases is inferred from the table order and is not
   confirmed by a label.
@@ -65,5 +97,9 @@ changes:
   what: rename sub_80E410C -> battleObject_dispatchTimeFreezePhase_80E410C
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E410C

@@ -1,47 +1,72 @@
 name: sub_80E9140
 address: '0x080E9140'
 kind: function
-status: probable
-summary: 'Proposed name: battle_runTimeFreezeAction_80E9140. Runs the current step of the time-freeze object in
-  r5: uses CurAction as a byte offset into off_80E9154 and calls object_dimScreen (0), object_drawChipName (4),
-  sub_80E9164 (8) or object_undimScreen (0xC).'
+status: confirmed
+summary: 'Proposed name: battle_runTimeFreezeAction_80E9140. Runs the current step of the time-freeze
+  object in r5: uses CurAction as a byte offset into off_80E9154 and calls object_dimScreen (0), object_drawChipName
+  (4), sub_80E9164 (8) or object_undimScreen (0xC).'
+details: 'Earlier reading by a model, judged not quite right: Runs the screen step for the current action
+  of a time-freeze object: dim the screen, draw the chip name, or undim the screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Caller t4_0x7c_80E9120 is a per-state dispatcher for a time-freeze object and runs this routine in state
-    1, the active freeze state.
+  detail: Caller t4_0x7c_80E9120 is a per-state dispatcher for a time-freeze object and runs this routine
+    in state 1, the active freeze state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9140|battleObject_dispatchTimeFreezeAction_80E9140'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It indexes a four-entry table with CurAction and calls the matching routine, a standard action dispatcher
-    like battleObject_dispatchCurStateAction_811E360.
+  detail: It indexes a four-entry table with CurAction and calls the matching routine, a standard action
+    dispatcher like battleObject_dispatchCurStateAction_811E360.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees object_dimScreen and object_undimScreen are screen fade steps, and object_drawChipName draws
-    a chip banner, which fits a freeze presentation sequence.
+  detail: The callees object_dimScreen and object_undimScreen are screen fade steps, and object_drawChipName
+    draws a chip banner, which fits a freeze presentation sequence.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0]; mov lr, pc; bx r1. The table off_80E9154 lists
-    the four handlers in that order. Its caller t4_0x7c_80E9120 is described as the time-freeze object dispatcher
-    and runs this in state 1.
+  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0]; mov lr, pc; bx r1. The table off_80E9154
+    lists the four handlers in that order. Its caller t4_0x7c_80E9120 is described as the time-freeze
+    object dispatcher and runs this in state 1.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads CurAction from r5, reads a word at off_80E9154 plus that value and calls it with bx.
-    The table holds the four functions in the stated order.
+  detail: The assembly loads CurAction from r5, reads a word at off_80E9154 plus that value and calls
+    it with bx. The table holds the four functions in the stated order.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9140' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller t4_0x7c_80E9120 (probable) is described as running this function in state 1 of a time-freeze
-    object, between starting and ending the freeze.
+  detail: The caller t4_0x7c_80E9120 (probable) is described as running this function in state 1 of a
+    time-freeze object, between starting and ending the freeze.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80E9140
+  result: 4 predictions held on every call that met their condition (16 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_4 1 18 78; scn_c11_5 18 78 79; scn_pa_r9_2 1 18 78; scn_sb_r11_1 18 79; scn_w4b_r9_c114
+    1 18; scn_w4b_r9_c122 1 18 78
+  predictions:
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_dimScreen) == 1
+    round: 1
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1
+    round: 1
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(sub_80E9164) == 1
+    round: 1
+  - when: BattleObject(r5).CurAction == 0xC
+    then: calls(object_undimScreen) == 1
+    round: 1
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -62,5 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Runs the screen step for the current action of a time-freeze
-  object: dim the screen, draw the chip name, or undim the screen.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

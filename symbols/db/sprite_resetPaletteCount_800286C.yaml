@@ -3,9 +3,8 @@ address: '0x0800286C'
 kind: function
 previous_names:
 - sub_800286C
-status: probable
-summary: Resets the sprite palette count at 0x0200F340 (dword_200F340) to 0 after it's been recorded into
-  byte_200F389 by sprite_recordPaletteCount_80028C0.
+status: confirmed
+summary: Resets the sprite palette count at 0x0200F340 (dword_200F340) to 0.
 interface: () -> r0 = 0x0200F340 ; no return value to caller (only r0/r1 are clobbered)
 details: "Loads the EWRAM address dword_200F340 (the global held in r12 by the toolkit pattern) into r0,\n\
   \  then writes an immediate 0 into that word and returns. The function tail is `mov pc, lr` so it\n\
@@ -20,7 +19,8 @@ details: "Loads the EWRAM address dword_200F340 (the global held in r12 by the t
   \ which the writes\n  do not touch directly. Likely semantics: a tile/block-dirty or shadow-OAM-style\
   \ one-shot flag\n  for the sprite subsystem; the S200F348 struct incidentally sits at 0x0200F348 (size\
   \ 8, used\n  by gameOver song timing), which would mean we are clearing the byte just before that struct\
-  \ -\n  consistent with a per-frame \"have-we-done-it-this-frame\" latch.\n"
+  \ -\n  consistent with a per-frame \"have-we-done-it-this-frame\" latch.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-24: after it's been recorded into byte_200F389 by sprite_recordPaletteCount_80028C0.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +45,26 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_resetPaletteCount_800286C
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: after(u32(0x0200F340)) == 0
+    round: 2
+  - when: '1'
+    then: stores() <= 4 and unchanged(u8(byte_200F389))
+    round: 2
+  - when: '1'
+    then: out(r0) == 0x0200F340
+    round: 2
 open_questions:
 - exact semantic of the latch at 0x0200F340 (sprite draw flag? shadow OAM index? frame count?) is not
   provable from this function alone; reading adjacent EWRAM consumers in sprite.s/0x800052AB callers would
@@ -60,6 +80,12 @@ changes:
   what: rename sub_800286C -> sprite_resetPaletteCount_800286C
   where: bn6f 0fc2dd04
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Resets the sprite palette count at 0x0200F340 (dword_200F340) to 0 after it''s been recorded
+    into byte_200F389 by sprite_recordPaletteCount_80028C0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:27f51654370dcc5f
   range: 0x0800286C-0x08002874

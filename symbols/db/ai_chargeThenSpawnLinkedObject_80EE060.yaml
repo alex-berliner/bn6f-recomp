@@ -1,11 +1,13 @@
 name: ai_chargeThenSpawnLinkedObject_80EE060
 address: '0x080EE060'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_chargeThenSpawnLinkedObject_80EE060. AI attack step: on its first run it sets
   animation 0x13 and flags, then waits for frame flag 0x80, then sets animation 0x14, spawns a type 0x81
-  linked object on the panel in front, plays sound 0xB8, and sets the step timer to 0x2D and HitElement
-  to 4.'
+  linked object, plays sound 0xB8, and sets the step timer to 0x2D and HitElement to 4.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: on the panel in front.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -36,6 +38,45 @@ evidence:
   detail: It also calls PlaySoundEffect with 0xB8, which the summary does not mention. The 0x2D value
     written to StepTimer fits the hit timer in the summary. The spawn callee is only probable, so the
     linked-object meaning rests on its description.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_chargeThenSpawnLinkedObject_80EE060
+  result: 9 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_bxa_tengu 1 3 9 10 18
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0x13 and calls(object_setFlag1) >= 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(PlaySoundEffect) == 0
+    round: 1
+  - when: calls(PlaySoundEffect) > 0
+    then: after(BattleObject(r5).CurAnim) == 0x14
+    round: 1
+  - when: calls(PlaySoundEffect) > 0
+    then: any_arg(PlaySoundEffect, 0, 0xB8)
+    round: 1
+  - when: calls(PlaySoundEffect) > 0
+    then: after(AIAttackVars(r7).StepTimer) == 0x2D
+    round: 1
+  - when: calls(PlaySoundEffect) > 0
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 1
+  - when: calls(PlaySoundEffect) > 0
+    then: calls(sprite_getFrameParameters) >= 1 and (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and calls(sprite_getFrameParameters) >= 1 and (result(sprite_getFrameParameters,
+      0) & 0x80) == 0
+    then: calls(PlaySoundEffect) == 0 and unchanged(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: calls(PlaySoundEffect) > 0
+    then: any_arg(object_spawnType1, 0, 0x81) or any_arg(object_spawnType3, 0, 0x81) or any_arg(object_spawnType4,
+      0, 0x81)
+    round: 1
 open_questions:
 - The attack that owns this step and the object type 0x81 spawned are not named in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -58,5 +99,13 @@ changes:
   what: rename sub_80EE060 -> ai_chargeThenSpawnLinkedObject_80EE060
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_chargeThenSpawnLinkedObject_80EE060. AI attack step: on its first run
+    it sets animation 0x13 and flags, then waits for frame flag 0x80, then sets animation 0x14, spawns
+    a type 0x81 linked object on the panel in front, plays sound 0xB8, and sets the step timer to 0x2D
+    and HitElement to 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EE060

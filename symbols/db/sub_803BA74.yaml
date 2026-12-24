@@ -1,26 +1,28 @@
 name: sub_803BA74
 address: '0x0803BA74'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: chatbox_copyScriptExpandEndMarkersSet90_803BA74. Calls chatbox_copyScriptExpandEndMarkers
   with r0=0x90, r1=0xB0, r2=0x20, r3=0x11 and the caller''s r5, then returns.'
-interface: void battle_80290_thinWarTableFx(void);  // uses r5 as a preserved scratch pointer; clobbers r0/r1/r2/r3
-  and NZCV; r5 preserved; lr consumed
-details: 'A two-instruction tail wrapper. It loads immediate battle-screen coordinates (R0=0x90, R1=0xB0) and constants
-  (R2=0x20, R3=0x11) and forwards all four to sub_80290 ("battle_80290"), which appears to be a reusable battle-effect/overlay
-  primitive (consistent with the "GUEST_CALL" naming and the caller''s register contract). The function itself does
-  no other work; it merely pins a particular call-site argument set so the linked helper renders one specific in-battle
-  effect (likely the BattleChip / ProgramDeck warp or table-shake animation, given the 0x20 size and 0x11 element
-  count). No globals are read or written directly here; sub_80290 is presumed to manage the actual screen-space
-  draw. r5 is preserved across the call (matching the caller''s preserved-register set).
+interface: void battle_80290_thinWarTableFx(void);  // uses r5 as a preserved scratch pointer; clobbers
+  r0/r1/r2/r3 and NZCV; r5 preserved; lr consumed
+details: 'A two-instruction tail wrapper. It loads immediate battle-screen coordinates (R0=0x90, R1=0xB0)
+  and constants (R2=0x20, R3=0x11) and forwards all four to sub_80290 ("battle_80290"), which appears
+  to be a reusable battle-effect/overlay primitive (consistent with the "GUEST_CALL" naming and the caller''s
+  register contract). The function itself does no other work; it merely pins a particular call-site argument
+  set so the linked helper renders one specific in-battle effect (likely the BattleChip / ProgramDeck
+  warp or table-shake animation, given the 0x20 size and 0x11 element count). No globals are read or written
+  directly here; sub_80290 is presumed to manage the actual screen-space draw. r5 is preserved across
+  the call (matching the caller''s preserved-register set).
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Thin wrapper that calls sub_80290 ("battle_80290") with a
-  fixed battle-screen parameter set for what looks like a war-table / chip-deploy effect.
+  Earlier reading by a model, judged not quite right: Thin wrapper that calls sub_80290 ("battle_80290")
+  with a fixed battle-screen parameter set for what looks like a war-table / chip-deploy effect.
 
-  Earlier reading by a model, judged not quite right: Calls chatbox_copyScriptExpandEndMarkers with r0=0x90, r1=0xB0,
-  r2=0x20, r3=0x11 and the caller''s r5.'
+  Earlier reading by a model, judged not quite right: Calls chatbox_copyScriptExpandEndMarkers with r0=0x90,
+  r1=0xB0, r2=0x20, r3=0x11 and the caller''s r5.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -36,8 +38,8 @@ evidence:
   reproduce: './wf capture --function sub_803BA74
 
     ./wf verify --function sub_803BA74 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out
-    of domain (verify run convert-20261011-203740-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    183 out of domain (verify run convert-20261011-203740-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -58,13 +60,14 @@ evidence:
   reproduce: grep -l '^0803ba74 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is the same shape as its neighbour sub_803BA64, but passes 0x90, 0xB0, 0x20, 0x11 to chatbox_copyScriptExpandEndMarkers.
+  detail: The function is the same shape as its neighbour sub_803BA64, but passes 0x90, 0xB0, 0x20, 0x11
+    to chatbox_copyScriptExpandEndMarkers.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It shares callers with sub_803BA64 in sub_803A7B8, sub_803A7EC and battle_moduleInit_803A820, so both
-    are likely part of the same battle setup sequence.
+  detail: It shares callers with sub_803BA64 in sub_803A7B8, sub_803A7EC and battle_moduleInit_803A820,
+    so both are likely part of the same battle setup sequence.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA74|chatbox_copyScriptEndMarkersAlt_803BA74'
@@ -72,11 +75,12 @@ evidence:
   result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 10497; null deterministic): return:0: display_io@10498
-    x12, sound_io@10498 x2, screen@68 x60 HUNG; return:1: display_io@10498 x12, sound_io@10498 x2, screen@68 x60
-    HUNG; skip: display_io@10498 x12, sound_io@10498 x2, screen@68 x60 HUNG. Screenshots: Baseline shows the name
-    entry screen (frames 68, 78, 98, 128). Patched frames are fully black in every shown frame, and the game hangs.
-    Verdict hypothesis: A black screen and a freeze say nothing about a war-table visual effect.'
+  detail: 'interventions on menus3 (first executed at game frame 10497; null deterministic): return:0:
+    display_io@10498 x12, sound_io@10498 x2, screen@68 x60 HUNG; return:1: display_io@10498 x12, sound_io@10498
+    x2, screen@68 x60 HUNG; skip: display_io@10498 x12, sound_io@10498 x2, screen@68 x60 HUNG. Screenshots:
+    Baseline shows the name entry screen (frames 68, 78, 98, 128). Patched frames are fully black in every
+    shown frame, and the game hangs. Verdict hypothesis: A black screen and a freeze say nothing about
+    a war-table visual effect.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_803BA74 --intervention return:0 --route menus3 --frames 120
@@ -84,34 +88,55 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: The four mov instructions load 0x90, 0xB0, 0x20 and 0x11, followed by bl chatbox_copyScriptExpandEndMarkers.
-    The function does nothing else. sub_803BA28 fills 0x20 bytes at r5+0x90 and stores a count at r5+0x11, which
-    matches the values of r0, r2 and r3 here.
+    The function does nothing else. sub_803BA28 fills 0x20 bytes at r5+0x90 and stores a count at r5+0x11,
+    which matches the values of r0, r2 and r3 here.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0x90; mov r1,#0xb0; mov r2,#0x20; mov r3,#0x11; bl chatbox_copyScriptExpandEndMarkers. The function
-    does not write r5 before the call. push and pop of r4-r7 restore the caller's values on return.
+  detail: mov r0,#0x90; mov r1,#0xb0; mov r2,#0x20; mov r3,#0x11; bl chatbox_copyScriptExpandEndMarkers.
+    The function does not write r5 before the call. push and pop of r4-r7 restore the caller's values
+    on return.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the four constants, makes one bl to chatbox_copyScriptExpandEndMarkers and returns.
+  detail: The assembly loads the four constants, makes one bl to chatbox_copyScriptExpandEndMarkers and
+    returns.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA74' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The old entry's interface and details should be dropped. They name battle_80290 and describe screen coordinates
-    and a battle effect, and nothing shown supports that.
+  detail: The old entry's interface and details should be dropped. They name battle_80290 and describe
+    screen coordinates and a battle effect, and nothing shown supports that.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The constant names in the readable C (block base, offsets, byte count) are not established by this function.
+  detail: The constant names in the readable C (block base, offsets, byte count) are not established by
+    this function.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_803BA74
+  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1 2; scn_w4m_comm 1 2
+  predictions:
+  - when: '1'
+    then: calls(chatbox_copyScriptExpandEndMarkers) == 1 and arg(chatbox_copyScriptExpandEndMarkers, 0)
+      == 0x90 and arg(chatbox_copyScriptExpandEndMarkers, 1) == 0xB0 and arg(chatbox_copyScriptExpandEndMarkers,
+      2) == 0x20 and arg(chatbox_copyScriptExpandEndMarkers, 3) == 0x11
+    round: 1
+  - when: '1'
+    then: arg(chatbox_copyScriptExpandEndMarkers, 5) == r5
+    round: 1
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -141,6 +166,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - menus3
@@ -169,8 +198,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eS200A290'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:c1cb2ec743df06a9

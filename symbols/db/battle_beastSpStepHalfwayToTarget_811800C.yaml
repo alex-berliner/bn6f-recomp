@@ -1,7 +1,7 @@
 name: battle_beastSpStepHalfwayToTarget_811800C
 address: '0x0811800C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_beastSpStepHalfwayToTarget_811800C. Each call moves the value at +0x14
   halfway toward the target at +0x16 using calc_stepHalfwayToTarget_8118320. When the two values match,
   it sets the state byte at +0x0A to 8 and the halfword at +0x12 to 2.'
@@ -47,6 +47,32 @@ evidence:
   detail: battle_beastsp_dispatchToPhaseHandler_8117FC4 is the caller, which fits a per-frame phase handler.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastSpStepHalfwayToTarget_811800C
+  result: 5 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 22; beastsp_r8 1; beastsp_r9 1 22
+  predictions:
+  - when: '1'
+    then: calls(calc_stepHalfwayToTarget_8118320) == 1
+    round: 1
+  - when: '1'
+    then: unchanged(u16(r5 + 0x16)) and abs(after(s16(r5 + 0x14)) - s16(r5 + 0x16)) <= (abs(s16(r5 + 0x14)
+      - s16(r5 + 0x16)) + 1) // 2
+    round: 1
+  - when: after(u16(r5 + 0x14)) == u16(r5 + 0x16)
+    then: after(u8(r5 + 0xa)) == 8
+    round: 1
+  - when: after(u16(r5 + 0x14)) == u16(r5 + 0x16)
+    then: after(u16(r5 + 0x12)) == 2
+    round: 1
+  - when: after(u16(r5 + 0x14)) != u16(r5 + 0x16)
+    then: unchanged(u8(r5 + 0xa), u16(r5 + 0x12))
+    round: 1
 open_questions:
 - What the values at offsets 0x14 and 0x16 represent in the Beast-SP actor, and what phase 8 and phase
   2 at offsets 0xa and 0x12 mean.
@@ -70,5 +96,9 @@ changes:
   what: rename sub_811800C -> battle_beastSpStepHalfwayToTarget_811800C
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811800C

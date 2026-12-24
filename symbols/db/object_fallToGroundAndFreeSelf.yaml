@@ -1,7 +1,7 @@
 name: object_fallToGroundAndFreeSelf
 address: '0x080E475C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame gravity update for a battle object: adds its velocity triple (+0x40/+0x44/+0x48) to
   its position (+0x34/+0x38/+0x3C) and decreases Z velocity by 0x14000; if the new Z would go negative
   it is clamped to 0, and when Z is exactly 0 the object spawns effect 0 at its position and frees its
@@ -37,6 +37,36 @@ evidence:
     on exact 0, which is a fine but overstated landing condition. The name is fine but a slightly clearer
     one is in order.; run wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_fallToGroundAndFreeSelf
+  result: 6 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 37 51; beastsp_r9 1 2 34 37 64
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+      and after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + BattleObject(r5).YVelocity) & 0xFFFFFFFF
+    round: 1
+  - when: signed(BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity,32) > 0
+    then: after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity) & 0xFFFFFFFF
+      and calls(object_freeMemory) == 0
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).ZVelocity) == (BattleObject(r5).ZVelocity - 0x14000) & 0xFFFFFFFF
+    round: 1
+  - when: signed(BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity,32) < 0
+    then: after(BattleObject(r5).ZCoord) == 0
+    round: 1
+  - when: signed(BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity,32) <= 0
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject,1) == after(BattleObject(r5).XCoord)
+    round: 1
+  - when: signed(BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity,32) <= 0
+    then: calls(object_freeMemory) == 1
+    round: 1
 open_questions:
 - Which game object(s) use this fall-and-land behavior (the only known caller sub_80E46F8 is undocumented);
   object field offsets +0x34..+0x48 named only from the known oBattleObject_ symbols
@@ -57,5 +87,9 @@ changes:
   what: rename sub_80E475C -> object_fallToGroundAndFreeSelf
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E475C

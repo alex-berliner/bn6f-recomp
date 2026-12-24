@@ -1,12 +1,11 @@
 name: spawn_battleObjectF
 address: '0x080BA920'
 kind: function
-status: probable
-summary: Spawns a battle object of type 0xF via object_spawnType1 (which receives the incoming r0-r2 as
-  obj_idx/x/y and r6/r7 as z/params) and, on success, initialises the resulting object with PanelX, PanelY,
-  Element, copies the source object's AllianceAndDirectionFlip into it and links that source object as
-  RelatedObject1Ptr, writes the incoming DamageAndStamina and CollisionDataPtr, then enables the collision
-  data byte.
+status: confirmed
+summary: Spawns a battle object with index 0xF via object_spawnType1 and, on success, stores the incoming
+  r0, r1, r2 as its PanelX, PanelY and Element, copies the source object's AllianceAndDirectionFlip, links
+  the source object (r5) as RelatedObject1Ptr, writes r6 to DamageAndStamina and r7 to CollisionDataPtr,
+  then sets the first byte of that collision data to 1.
 interface: (r0-r2 = values stored to PanelX/PanelY/Element, r5 = source object whose AllianceAndDirectionFlip
   is copied and whose pointer becomes RelatedObject1Ptr, r6 = DamageAndStamina value, r7 = collision data
   ptr) -> r0 = BattleObject* or null; flags from spawn result drive the null check
@@ -17,7 +16,16 @@ details: 'The wrapper saves the incoming r0-r2 (plus r5), calls object_spawnType
   then writes 1 to the first byte of the collision data (enabling it). If the spawn fails, it returns
   immediately without touching the object. The register-based r5/r6/r7 inputs and the fact that r6/r7
   are never saved suggest a hand-written battle-mode helper whose caller sets those registers deliberately
-  (likely r5 = the object this new one is attached to).'
+  (likely r5 = the object this new one is attached to).
+
+
+  The summary before the check on recorded calls (2026-12-24): Spawns a battle object of type 0xF via
+  object_spawnType1 (which receives the incoming r0-r2 as obj_idx/x/y and r6/r7 as z/params) and, on success,
+  initialises the resulting object with PanelX, PanelY, Element, copies the source object''s AllianceAndDirectionFlip
+  into it and links that source object as RelatedObject1Ptr, writes the incoming DamageAndStamina and
+  CollisionDataPtr, then enables the collision data byte.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -38,6 +46,41 @@ evidence:
     is essentially a post-spawn field initializer keyed to type 0xF. With no known callers, naming is
     uncertain.; run wf investigate investigate-20261019-022109; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check spawn_battleObjectF
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1; scn_w4b_r9_c121
+    1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType1) == 1 and arg(object_spawnType1, 0) == 0xF
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xff) and after(BattleObject(out(r0)).Element) == (r2 & 0xff)
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 2
+  - when: out(r0) != 0
+    then: after(u32(out(r0) + 0x2c)) == r6
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).CollisionDataPtr) == r7
+    round: 2
+  - when: out(r0) != 0
+    then: after(u8(r7)) == 1
+    round: 2
 open_questions:
 - No callers known, so the meaning of object type 0xF and what r5/r6/r7 hold at call time is unconfirmed
 - What the caller is (an attack/panel-effect routine would pin down a more specific name) and what element
@@ -58,5 +101,14 @@ changes:
   what: rename sub_80BA920 -> spawn_battleObjectF
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a battle object of type 0xF via object_spawnType1 (which receives the incoming
+    r0-r2 as obj_idx/x/y and r6/r7 as z/params) and, on success, initialises the resulting object with
+    PanelX, PanelY, Element, copies the source object''s AllianceAndDirectionFlip into it and links that
+    source object as RelatedObject1Ptr, writes the incoming DamageAndStamina and CollisionDataPtr, then
+    enables the collision data byte.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BA920

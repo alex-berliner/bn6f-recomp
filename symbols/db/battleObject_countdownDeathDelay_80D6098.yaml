@@ -1,7 +1,7 @@
 name: battleObject_countdownDeathDelay_80D6098
 address: '0x080D6098'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_countdownDeathDelay_80D6098. On its first call it sets CurPhase
   to 4 and loads the timer from the object''s ExtraVars. On later calls it counts the timer down. When
   the timer was already 0, it sets CurAction to 8 and resets the phase so the next action starts.'
@@ -45,6 +45,34 @@ evidence:
     Nothing in this function's code mentions dying.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_countdownDeathDelay_80D6098
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai5 1 2 4 5 184 185
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurPhase) == 0
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).ExtraWord60 & 0xFFFF)
+    round: 1
 open_questions:
 - The exact meaning of action 8 and of the ExtraVars value used as the delay length is not shown in the
   context.
@@ -68,5 +96,9 @@ changes:
   what: rename sub_80D6098 -> battleObject_countdownDeathDelay_80D6098
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D6098

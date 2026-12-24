@@ -1,7 +1,7 @@
 name: objectWait30FramesThenDestroy
 address: '0x080BFC94'
 kind: function
-status: probable
+status: confirmed
 summary: Object phase that on first call writes 30 to oBattleObject_Timer and 4 to oBattleObject_PhaseInitialized,
   then each tick decrements the timer and on expiry sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
   to CUR_STATE_DESTROY.
@@ -29,6 +29,26 @@ evidence:
     behavior. However the prefix convention uses ''object'' rather than ''battle_object'', so the name
     should be tightened.; run wf investigate investigate-20261019-052112; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check objectWait30FramesThenDestroy
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 30; scn_w4b_r9_c111 1 2 3 30
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [29, 30] and after(BattleObject(r5).PhaseInitialized) == 4
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 4 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurState)
+      == BattleObject(r5).CurState
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 4 and BattleObject(r5).Timer == 1
+    then: after(u32(r5 + 8)) == 8
+    round: 1
 open_questions:
 - which battle object(s) route to this handler — no call sites known, so the gameplay role (effect? dummy?)
   is unidentified
@@ -47,5 +67,9 @@ changes:
   what: rename sub_80BFC94 -> objectWait30FramesThenDestroy
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BFC94

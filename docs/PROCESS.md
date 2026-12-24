@@ -1429,6 +1429,37 @@ Raises the struct fields of `tools/north_star.py`. The tools keep their data in 
 `Size` and `End` markers: `python3 tools/field_sizes.py --write` confirms a size when the game's own clear or copy starts at an instance
 and stops exactly there. Tests: `python3 -m pytest -q tools/test_fields.py`.
 
+### Functions: predictions tested on recorded calls
+
+Raises functions from probable to confirmed. `confirmed` here means: the documented meaning made predictions that the original
+game's own calls could have refuted, and they did not. Data: `build/func-claims`.
+
+1. **Record**: `python3 tools/func_claims.py record -j 6`. Replays all routes twice on the original (45 minutes with 6 workers). The
+   first pass finds, for every function, calls that took different ways through its own code; the second saves the state at up
+   to 24 of them. The first calls of a route, which the port's tests use, are mostly in the same phase: with them 18% of a
+   sample was confirmed, with these 34%. All start saves must be there first (the command says which are missing).
+2. **Run**: `python3 tools/func_claims.py effects` runs each call once more in the emulator without interrupts and keeps registers,
+   changed bytes and every function entered with its arguments. (244 of 245 calls ended in the state the game itself had.)
+3. **Predict, blind**: `ask`. The model reads the name, the summary and the interface alone and writes `when` / `then` predictions.
+4. **Test**: `test`. Each set also runs on 24 other functions: the 8 with the most similar entry, 8 neighbours, 8 at random. A set
+   that more than a quarter of the similar ones pass, or a sixth of all, is *vacuous* and proves nothing. `BattleObject(r0)` is no value
+   when r0 is no object, so it cannot hold by luck.
+5. **Revise**: `revise` shows the model how its set did on half the calls. It says whether the summary or the prediction was wrong; the new
+   set counts on the other half alone.
+6. **Review**: `review` gives a second reader the summary, what held, what was never tested and what the calls did. `extra` asks for
+   predictions for the statements it found untested (blind again), then `test` and `review` once more.
+7. **Compare**: `compare` shows a model the text and the assembly. This step can only refuse. It is needed: it found an error in 22 of
+   the first 77 corrected summaries (a register value, a store size, a condition left out).
+8. **Decide**: *confirmed* needs a set that held on every call, is not vacuous, has 2 different calls or more, a reader who says that
+   every statement left in the summary was tested, and no error in the comparison. Side remarks that no call showed move from the
+   summary to `details`, the ones the assembly contradicts are dropped.
+9. **Write**: `promote`. Each entry gets the predictions, the calls they were tested on, and `python3 tools/func_claims.py check NAME`,
+   which records those calls again when they are not there. An entry that is gone or whose summary changed since is left alone. A
+   summary the assembly contradicts gets an open question. `symbols/func-claims-by-hand.tsv` holds back what a reading by hand refused.
+
+Made-up calls (`snap_synth_*`, `build-snapshots-fill`) are never read. `--stop N` ends the model calls at N percent of the 5-hour
+window; every reply is stored as it comes, so the same command goes on later. Tests: `python3 -m pytest -q tools/test_func_claims.py`.
+
 ## 7. Lessons and pitfalls
 
 - A background `&` on a chain that sets a shell variable backgrounds the

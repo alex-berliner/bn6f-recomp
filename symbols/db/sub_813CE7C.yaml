@@ -1,33 +1,39 @@
 name: sub_813CE7C
 address: '0x0813CE7C'
 kind: function
-status: probable
-summary: 'Proposed name: pet_setCurNaviStatsByte1aTo9_813CE7C. Calls SetCurPETNaviStatsByte with fixed arguments
-  0, 0x1A and 9, which by the apparent argument order sets byte 0x1A of the current PET navi''s NaviStats to 9.'
+status: confirmed
+summary: 'Proposed name: pet_setCurNaviStatsByte1aTo9_813CE7C. Calls SetCurPETNaviStatsByte with fixed
+  arguments 0, 0x1A and 9, which by the apparent argument order sets byte 0x1A of the current PET navi''s
+  NaviStats to 9.'
+details: 'Earlier reading by a model, judged not quite right: Writes the fixed value 0x1a, with a second
+  argument of 9, into one NaviStats byte of the selected navi in the PET.
+
+  Earlier reading by a model, judged not quite right: Calls SetCurPETNaviStatsByte with r0=0, r1=0x1a,
+  r2=9, which writes 9 to byte 0x1a of the current PET navi''s NaviStats.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 0, 0x1a and 9 into r0, r1 and r2, then tail-calls SetCurPETNaviStatsByte. It is the
-    same shape as sub_813CE6A with a different constant and an extra argument.
+  detail: The function loads 0, 0x1a and 9 into r0, r1 and r2, then tail-calls SetCurPETNaviStatsByte.
+    It is the same shape as sub_813CE6A with a different constant and an extra argument.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller pet_processPETNaviStatSlots_813CBCC handles NaviCust bug categories and applies stat effects
-    by category, which fits a stat-setting helper.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE7C|pet_setNaviStatByteTo0x1a_813CE7C' bn6f |
-    grep -v '// symdb:'
+  detail: Its caller pet_processPETNaviStatSlots_813CBCC handles NaviCust bug categories and applies stat
+    effects by category, which fits a stat-setting helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE7C|pet_setNaviStatByteTo0x1a_813CE7C'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The assembly is mov r0,#0; mov r1,#0x1a; mov r2,#9; bl SetCurPETNaviStatsByte; pop {pc}. r1 is read as
-    the byte offset and r2 as the value. This matches sub_813CEF8, which passes r1=0x12 and r2=3 and is described
-    as setting byte 0x12. pet_processPETNaviStatSlots_813CBCC refers to this function.
+  detail: The assembly is mov r0,#0; mov r1,#0x1a; mov r2,#9; bl SetCurPETNaviStatsByte; pop {pc}. r1
+    is read as the byte offset and r2 as the value. This matches sub_813CEF8, which passes r1=0x12 and
+    r2=3 and is described as setting byte 0x12. pet_processPETNaviStatSlots_813CBCC refers to this function.
   refs:
   - cport/src/game/asm37_0.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0; mov r1,#0x1a; mov r2,#9; bl SetCurPETNaviStatsByte; pop {pc}. There are no other reads or writes.
-    The callee writes one byte into the NaviStats record of the navi currently selected in the PET. pet_processPETNaviStatSlots_813CBCC,
-    the NaviCust bug dispatch, refers to this function.
+  detail: mov r0,#0; mov r1,#0x1a; mov r2,#9; bl SetCurPETNaviStatsByte; pop {pc}. There are no other
+    reads or writes. The callee writes one byte into the NaviStats record of the navi currently selected
+    in the PET. pet_processPETNaviStatSlots_813CBCC, the NaviCust bug dispatch, refers to this function.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
@@ -39,19 +45,40 @@ evidence:
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The confirmed callee writes one NaviStats byte of the current PET navi. Its body is not shown, so reading
-    0x1A as the offset and 9 as the value is inferred. The comment in the readable C calls 0x1A the value, which
-    disagrees with this reading.
+  detail: The confirmed callee writes one NaviStats byte of the current PET navi. Its body is not shown,
+    so reading 0x1A as the offset and 9 as the value is inferred. The comment in the readable C calls
+    0x1A the value, which disagrees with this reading.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only referrer is the confirmed NaviCust bug dispatch, which fits a routine that sets a navi stat.
+  detail: The only referrer is the confirmed NaviCust bug dispatch, which fits a routine that sets a navi
+    stat.
   refs:
   - cport/src/game/asm37_0.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_813CE7C
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1; beastsp_r6 1; scn_r4_boss1 1; scn_r4_boss3 1; scn_r4_boss4 1
+  predictions:
+  - when: '1'
+    then: calls(SetCurPETNaviStatsByte) == 1 and arg(SetCurPETNaviStatsByte, 0) == 0 and arg(SetCurPETNaviStatsByte,
+      1) == 0x1A and arg(SetCurPETNaviStatsByte, 2) == 9
+    round: 1
+  - when: '1'
+    then: stores() <= 1
+    round: 1
+  - when: '1'
+    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x1A)) == 9
+    round: 1
 open_questions:
-- The context does not show the callee body, so reading r1 as the byte offset and r2 as the value rests on the usual
-  argument order. It also does not show what byte 0x1A means or whether r0 is used.
+- The context does not show the callee body, so reading r1 as the byte offset and r2 as the value rests
+  on the usual argument order. It also does not show what byte 0x1A means or whether r0 is used.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -75,8 +102,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Writes the fixed value 0x1a, with a second argument
-  of 9, into one NaviStats byte of the selected navi in the PET.
-
-  Earlier reading by a model, judged not quite right: Calls SetCurPETNaviStatsByte with r0=0, r1=0x1a, r2=9, which
-  writes 9 to byte 0x1a of the current PET navi''s NaviStats.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

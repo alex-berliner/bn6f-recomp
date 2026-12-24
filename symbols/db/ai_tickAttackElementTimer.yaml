@@ -1,7 +1,7 @@
 name: ai_tickAttackElementTimer
 address: '0x080F7C3A'
 kind: function
-status: probable
+status: confirmed
 summary: 'AI per-tick handler for an element-typed attack: on first call arms AttackElement (default 4)
   and copies AttackDuration into StepTimer, then each tick decrements StepTimer and on expiry clears CurAnim
   and calls object_exitAttackState.'
@@ -35,6 +35,35 @@ evidence:
     simply exits the attack state and zeroes the cur anim index.; run wf investigate investigate-20261018-203615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_tickAttackElementTimer
+  result: 5 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r1 2 3 31 32 62; beastsp_r6 1 2 3 62
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).AttackDuration > 1
+    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).AttackDuration, AIAttackVars(r7).AttackDuration
+      - 1] and calls(object_exitAttackState) == 0 and unchanged(BattleObject(r5).CurAnim)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and only(AIAttackVars(r7),
+      StepTimer) and unchanged(BattleObject(r5).CurAnim)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer
+      == 1)
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -60,5 +89,9 @@ changes:
   what: rename sub_80F7C3A -> ai_tickAttackElementTimer
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F7C3A

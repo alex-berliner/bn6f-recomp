@@ -1,19 +1,24 @@
 name: object_initSpriteEnterUpdate
 address: '0x080DEE8C'
 kind: function
-status: probable
+status: confirmed
 summary: Initializes a battle object's sprite (resources 0x80/4/0x1A), sets animation from table dword_80DEEE4
-  indexed by offset 0x6E, applies palette and facing flip, then tail-calls into its update routine via
-  sub_80DEEE8.
+  indexed by offset 0x6E, applies palette and facing flip, then calls sub_80DEEE8.
 interface: (r0 = battle object, r5 also holding the object pointer) -> void; clobbers r0-r3, calls sprite_setAnimation/sprite_loadAnimationData/sprite_setPalette/sprite_setFlip
-details: Loads sprite resources (0x80, 4, 0x1A) into the object and clears its shadow flag, then clears
-  bit 1 of the object header flags. It reads the object's byte at offset 0x6E (a variant/form index) and
-  uses it to index table dword_80DEEE4, writing the result into both oBattleObject_CurAnim and its copy
-  before calling sprite_setAnimation and sprite_loadAnimationData. It then sets the palette from the object's
-  byte at 0x62 (palette index * 1), calls helper sub_80DF016, and applies the object's facing via object_getFlip/sprite_setFlip.
-  Finally it writes CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized and tail-into
-  sub_80DEEE8, presumably the object's update routine. The single known table entry is 0x509, so the table
-  maps variant index to animation id.
+details: 'Loads sprite resources (0x80, 4, 0x1A) into the object and clears its shadow flag, then clears
+  bit 1 of the object header flags. It reads the object''s byte at offset 0x6E (a variant/form index)
+  and uses it to index table dword_80DEEE4, writing the result into both oBattleObject_CurAnim and its
+  copy before calling sprite_setAnimation and sprite_loadAnimationData. It then sets the palette from
+  the object''s byte at 0x62 (palette index * 1), calls helper sub_80DF016, and applies the object''s
+  facing via object_getFlip/sprite_setFlip. Finally it writes CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized
+  and tail-into sub_80DEEE8, presumably the object''s update routine. The single known table entry is
+  0x509, so the table maps variant index to animation id.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: tail-calls; sub_80DEEE8 is
+  the object''s update routine.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -36,6 +41,35 @@ evidence:
     usage. No callers are known so the prefix ''object'' is the best fit per naming conventions.; run
     wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_initSpriteEnterUpdate
+  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1 2; scn_c11_5 1 2; scn_c11_6 1 2
+  predictions:
+  - when: '1'
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 4 and arg(sprite_load, 2) == 0x1A
+    round: 2
+  - when: '1'
+    then: calls(sprite_loadAnimationData) >= 1
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == u8(dword_80DEEE4 + u8(r5 + 0x6E))
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPalette) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_getFlip) >= 1 and arg(sprite_setFlip, 0) == result(object_getFlip, 0)
+    round: 2
+  - when: '1'
+    then: calls(sub_80DEEE8) == 1
+    round: 2
 open_questions:
 - No known callers, so which object type(s) use resource id 0x80 is unknown
 - Contents of dword_80DEEE4 beyond the first entry (0x509) and meaning of the 0x6E field
@@ -55,5 +89,12 @@ changes:
   what: rename sub_80DEE8C -> object_initSpriteEnterUpdate
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a battle object''s sprite (resources 0x80/4/0x1A), sets animation from table
+    dword_80DEEE4 indexed by offset 0x6E, applies palette and facing flip, then tail-calls into its update
+    routine via sub_80DEEE8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DEE8C

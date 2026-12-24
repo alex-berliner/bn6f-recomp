@@ -1,46 +1,75 @@
 name: sub_81024CC
 address: '0x081024CC'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_playAnim8ThenSetStep4_81024CC. Timed AI attack step: if the step flag (AttackElement)
-  is 0, loads StepTimer from AttackBoost2, sets animation 8 and sets the flag to 4. Every call, including the first,
-  counts the timer down, and at 0 or less it writes 4 as a halfword at HitElement, which sets the step byte to 4
-  and clears the flag.'
+status: confirmed
+summary: 'Proposed name: aiAttack_playAnim8ThenSetStep4_81024CC. Timed AI attack step: if the step flag
+  (AttackElement) is 0, loads StepTimer from AttackBoost2, sets animation 8 and sets the flag to 4. Every
+  call, including the first, counts the timer down, and at 0 or less it writes 4 as a halfword at HitElement,
+  which sets the step byte to 4 and clears the flag.'
+details: 'Earlier reading by a model, judged not quite right: First attack step: on entry sets an anim
+  and a timer from the attack boost value, then counts the timer down and advances the hit element when
+  it runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry (AttackElement zero) it copies AttackBoost2 into StepTimer, sets the object CurAnim to
-    8 and sets AttackElement to 4. Each call then decrements StepTimer and, once it is no longer positive, writes
-    4 into HitElement, which moves the dispatcher to the next step.
+  detail: On first entry (AttackElement zero) it copies AttackBoost2 into StepTimer, sets the object CurAnim
+    to 8 and sets AttackElement to 4. Each call then decrements StepTimer and, once it is no longer positive,
+    writes 4 into HitElement, which moves the dispatcher to the next step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 0 of the table in sub_81024AA, so it is the first stage of the attack sequence, and it hands
-    control to the step at offset 4 (ai_attackStepWaitThenHit) when its timer expires.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81024CC|aiAttack_stepWindupTimer_81024CC' bn6f |
-    grep -v '// symdb:'
+  detail: It is entry 0 of the table in sub_81024AA, so it is the first stage of the attack sequence,
+    and it hands control to the step at offset 4 (ai_attackStepWaitThenHit) when its timer expires.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81024CC|aiAttack_stepWindupTimer_81024CC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When AttackElement is 0: ldrb AttackBoost2 then strh StepTimer, CurAnim = 8, AttackElement = 4. It then
-    falls through to the countdown at loc_81024E0. sub r0, #1; strh StepTimer; bgt returns. Otherwise mov r0, #4;
-    strh r0 at HitElement. The halfword''s high byte is 0 and lands in AttackElement. aiAttack_dispatchHitElementStep_81024AA
-    picks the step to run from the HitElement value.'
+  detail: 'When AttackElement is 0: ldrb AttackBoost2 then strh StepTimer, CurAnim = 8, AttackElement
+    = 4. It then falls through to the countdown at loc_81024E0. sub r0, #1; strh StepTimer; bgt returns.
+    Otherwise mov r0, #4; strh r0 at HitElement. The halfword''s high byte is 0 and lands in AttackElement.
+    aiAttack_dispatchHitElementStep_81024AA picks the step to run from the HitElement value.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The init block runs only when AttackElement is 0: AttackBoost2 goes to StepTimer, 8 goes to CurAnim and
-    4 goes to AttackElement. It then falls through to the decrement at loc_81024E0.'
+  detail: 'The init block runs only when AttackElement is 0: AttackBoost2 goes to StepTimer, 8 goes to
+    CurAnim and 4 goes to AttackElement. It then falls through to the decrement at loc_81024E0.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81024CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'sub #1, strh, bgt: when the result is not positive, strh writes 4 to HitElement, so the adjacent AttackElement
-    byte becomes 0. The dispatcher selects steps by the HitElement value.'
+  detail: 'sub #1, strh, bgt: when the result is not positive, strh writes 4 to HitElement, so the adjacent
+    AttackElement byte becomes 0. The dispatcher selects steps by the HitElement value.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81024CC
+  result: 5 predictions held on every call that met their condition (12 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2; beastsp_r4 2 6; beastsp_r9 6; scn_l_r11_f13_2 1 2 6 7 12; scn_r4_boss1 1 3
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).AttackBoost2 > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackBoost2 - 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 8
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).AttackBoost2 > 1
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and signed(AIAttackVars(r7).StepTimer, 16) > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 1
 open_questions:
 - The context does not show what animation 8 looks like or which attack uses this step.
 sources:
@@ -62,5 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: First attack step: on entry sets an anim and a timer
-  from the attack boost value, then counts the timer down and advances the hit element when it runs out.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

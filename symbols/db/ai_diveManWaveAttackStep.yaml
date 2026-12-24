@@ -1,11 +1,11 @@
 name: ai_diveManWaveAttackStep
 address: '0x080FE3EC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame update for DiveMan''s wave attack: on entry spawns the wave, sets anim 5 and a 0x12
   counter, and arms a 0x1D-frame StepTimer; each subsequent frame it decrements StepTimer, fires a camera
-  shake (mag 2, dur 0x1E) at 0xA, and writes 0xC into HitElement when the timer expires (or the initial
-  spawn fails) to hand control back to the AI attack state machine.'
+  shake (mag 2, dur 0x1E) at 0xA, and writes 0xC into HitElement when the timer expires to hand control
+  back to the AI attack state machine.'
 interface: (r0 ignored; r5 = battle object, r7 = oAIAttackVars state) -> r0 = oAIAttackVars_HitElement
   set to 0xC when the step finishes or spawn fails; no meaningful return otherwise
 details: 'State machine keyed on oAIAttackVars_AttackElement: on entry (element 0) it sets element 4 (Aqua)
@@ -14,7 +14,13 @@ details: 'State machine keyed on oAIAttackVars_AttackElement: on entry (element 
   it decrements StepTimer: when it reaches 0xA it triggers a camera shake (magnitude 2, duration 0x1E)
   — roughly when the wave reaches the far side — and when it reaches 0 (or if the spawn failed immediately)
   it writes 0xC into oAIAttackVars_HitElement, handing control back to the AI attack state machine. Uses
-  the shared oAIAttackVars fields AttackElement, StepTimer, HitElement and the battle object''s CurAnim.'
+  the shared oAIAttackVars fields AttackElement, StepTimer, HitElement and the battle object''s CurAnim.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: writes 0xC into HitElement
+  when the initial spawn fails.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -37,6 +43,41 @@ evidence:
     the proposal wording ''HitElement'' is fine, only the store width is off.; run wf investigate investigate-20261018-200615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_diveManWaveAttackStep
+  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 18 28; beastsp_r2b 1 2 3 20 30
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 5
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and after(AIAttackVars(r7).HitElement) != 0x0C
+    then: any_arg(object_setCounterTime, 0, 0x12)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and after(AIAttackVars(r7).HitElement) != 0x0C
+    then: after(AIAttackVars(r7).StepTimer) == 0x1D
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer - 1 == 0x0A
+    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 2 and
+      arg(camera_initShakeEffect_80302a8, 1) == 0x1E
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer - 1 != 0x0A
+    then: calls(camera_initShakeEffect_80302a8) == 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(AIAttackVars(r7).HitElement) == 0x0C
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) >= 1
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -60,5 +101,13 @@ changes:
   what: rename sub_80FE3EC -> ai_diveManWaveAttackStep
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for DiveMan''s wave attack: on entry spawns the wave, sets anim 5 and
+    a 0x12 counter, and arms a 0x1D-frame StepTimer; each subsequent frame it decrements StepTimer, fires
+    a camera shake (mag 2, dur 0x1E) at 0xA, and writes 0xC into HitElement when the timer expires (or
+    the initial spawn fails) to hand control back to the AI attack state machine.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FE3EC

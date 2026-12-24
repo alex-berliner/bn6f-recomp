@@ -2,58 +2,70 @@ name: sub_80F5168
 address: '0x080F5168'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_moveByVelocityAcrossPanels_80F5168. AI attack step that adds X and Y velocity
-  to the object''s position. It writes 0x10 to HitElement if the new panel fails the check (0x10010, 0x800000),
-  or if the move reaches or crosses the current panel''s center on the axis picked by bit 0 of TimerOrCycles, snaps
-  to it and sub_80F5704 returns non-zero. Otherwise it updates the object''s panels and collision.'
+summary: 'Proposed name: aiAttack_moveByVelocityAcrossPanels_80F5168. AI attack step that adds X and Y
+  velocity to the object''s position. It writes 0x10 to HitElement if the new panel fails the check (0x10010,
+  0x800000), or if the move reaches or crosses the current panel''s center on the axis picked by bit 0
+  of TimerOrCycles, snaps to it and sub_80F5704 returns non-zero. Otherwise it updates the object''s panels
+  and collision.'
+details: 'Earlier reading by a model, judged not quite right: Moves the attacking object by its velocity
+  each frame and snaps it onto a target panel, or ends the move when the next panel is blocked.
+
+  Earlier reading by a model, judged not quite right: Adds the object''s X and Y velocity to its position.
+  If the panel at the new position fails object_checkPanelParameters (masks 0x10010, 0x800000), or if
+  the move reaches or crosses the current panel''s center on the chosen axis and sub_80F5704 then returns
+  nonzero, it stores 0x10 at AIAttackVars HitElement; otherwise it updates the object''s panel from its
+  position and, if the panel changed, calls object_setCollisionRegion(1).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds XVelocity and YVelocity to X and Y, converts the new position to panel coordinates, and tests
-    the panel with object_checkPanelParameters. If the test fails, it sets HitElement to 0x10 as a stop or hit state.
+  detail: It adds XVelocity and YVelocity to X and Y, converts the new position to panel coordinates,
+    and tests the panel with object_checkPanelParameters. If the test fails, it sets HitElement to 0x10
+    as a stop or hit state.
 - method: assembly-reading
   date: '2026-12-11'
   detail: On a valid panel it checks whether the target panel is within a range using e_isValueInRangeInclusive,
-    then calls object_setCoordinatesFromPanels to snap the object to the panel grid. It then updates panel and collision
-    state with object_setPanelsFromCoordinates and object_updateCollisionPanels.
+    then calls object_setCoordinatesFromPanels to snap the object to the panel grid. It then updates panel
+    and collision state with object_setPanelsFromCoordinates and object_updateCollisionPanels.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached as entry 3 of the step table in sub_80F4FFE, which dispatches attack steps by hit element.
+  detail: It is reached as entry 3 of the step table in sub_80F4FFE, which dispatches attack steps by
+    hit element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5168|aiAttack_moveByVelocityToPanelStep_80F5168'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Bit 0 of TimerOrCycles picks the X (clear) or Y (set) coordinate. e_isValueInRangeInclusive tests whether
-    the current panel''s center lies between the new and old values, and this is skipped if the old value equals
-    the center. On a crossing, object_setCoordinatesFromPanels snaps the object to its current PanelX and PanelY
-    before sub_80F5704 is called. A zero return from sub_80F5704 falls through to object_setPanelsFromCoordinates
-    and object_updateCollisionPanels. loc_80F51F4 does mov r0, #0x10 and strh r0 to oAIAttackVars_HitElement.'
+  detail: 'Bit 0 of TimerOrCycles picks the X (clear) or Y (set) coordinate. e_isValueInRangeInclusive
+    tests whether the current panel''s center lies between the new and old values, and this is skipped
+    if the old value equals the center. On a crossing, object_setCoordinatesFromPanels snaps the object
+    to its current PanelX and PanelY before sub_80F5704 is called. A zero return from sub_80F5704 falls
+    through to object_setPanelsFromCoordinates and object_updateCollisionPanels. loc_80F51F4 does mov
+    r0, #0x10 and strh r0 to oAIAttackVars_HitElement.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'object_getCoordinatesForPanels(PanelX, PanelY) gives the current panel''s center. lsr #1 / bcs on TimerOrCycles
-    picks its Y when bit 0 is set and its X when clear. XVelocity is added to X and YVelocity to Y. The new position
-    goes through convertXYToPanelXY_800E258 and object_checkPanelParameters, and a zero result branches to the strh
-    of 0x10. If the old coordinate differs from the center and e_isValueInRangeInclusive finds the center between
-    old and new, it calls object_setCoordinatesFromPanels and then sub_80F5704. A non-zero return also stores 0x10.
-    Otherwise it calls object_setPanelsFromCoordinates and object_updateCollisionPanels, then object_setCollisionRegion(1)
-    if PanelX or PanelY changed.'
+  detail: 'object_getCoordinatesForPanels(PanelX, PanelY) gives the current panel''s center. lsr #1 /
+    bcs on TimerOrCycles picks its Y when bit 0 is set and its X when clear. XVelocity is added to X and
+    YVelocity to Y. The new position goes through convertXYToPanelXY_800E258 and object_checkPanelParameters,
+    and a zero result branches to the strh of 0x10. If the old coordinate differs from the center and
+    e_isValueInRangeInclusive finds the center between old and new, it calls object_setCoordinatesFromPanels
+    and then sub_80F5704. A non-zero return also stores 0x10. Otherwise it calls object_setPanelsFromCoordinates
+    and object_updateCollisionPanels, then object_setCollisionRegion(1) if PanelX or PanelY changed.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both velocities are added and stored to X and Y. The new position is turned into a panel and checked,
-    and a zero result branches to the write of 0x10 to HitElement.
+  detail: Both velocities are added and stored to X and Y. The new position is turned into a panel and
+    checked, and a zero result branches to the write of 0x10 to HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5168' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: If the old coordinate was not at the center and the center lies between the old and new coordinate, the
-    object is snapped to its panel and sub_80F5704 is called. A non-zero result also writes 0x10.
+  detail: If the old coordinate was not at the center and the center lies between the old and new coordinate,
+    the object is snapped to its panel and sub_80F5704 is called. A non-zero result also writes 0x10.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -64,6 +76,9 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The context does not show what the two panel masks stand for.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Otherwise
+  it updates the object''s collision'' is false when object_checkPanelParameters returns 0 for the new
+  position. That path also writes 0x10 to HitElement and skips the collision update.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -87,11 +102,3 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Moves the attacking object by its velocity each frame
-  and snaps it onto a target panel, or ends the move when the next panel is blocked.
-
-  Earlier reading by a model, judged not quite right: Adds the object''s X and Y velocity to its position. If the
-  panel at the new position fails object_checkPanelParameters (masks 0x10010, 0x800000), or if the move reaches
-  or crosses the current panel''s center on the chosen axis and sub_80F5704 then returns nonzero, it stores 0x10
-  at AIAttackVars HitElement; otherwise it updates the object''s panel from its position and, if the panel changed,
-  calls object_setCollisionRegion(1).'

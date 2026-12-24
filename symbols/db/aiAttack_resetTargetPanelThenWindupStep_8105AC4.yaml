@@ -1,10 +1,14 @@
 name: aiAttack_resetTargetPanelThenWindupStep_8105AC4
 address: '0x08105AC4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_resetTargetPanelThenWindupStep_8105AC4. On the first frame, sets AttackElement
-  to 4, clears TargetPanelX and TargetPanelY to 0, starts animation 0x17 and sound 0x1C3, and loads a
-  32 frame timer. Later frames count the timer down and set HitElement to 4 when it runs out.'
+  to 4, starts animation 0x17 and sound 0x1C3, and loads a 32 frame timer. Later frames count the timer
+  down and set HitElement to 4 when it runs out.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: clears TargetPanelX
+  and TargetPanelY to 0 (they were never nonzero on entry).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -31,6 +35,38 @@ evidence:
   date: '2026-12-15'
   detail: ai_attackDispatchStep is listed as the caller, which dispatches step handlers from a function
     table. It is only probable, so this supports the role but not strongly.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_resetTargetPanelThenWindupStep_8105AC4
+  result: 7 predictions held on every call that met their condition (15 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 33; scn_c11_1 1 2 33; scn_w4b_bxa_dustf3 1 2 33; scn_w4p_cs2 1 2 33; scn_w4p_cs5
+    1 2 33
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).TargetPanelX) == 0 and after(AIAttackVars(r7).TargetPanelY) == 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0x17
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0x1C3)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [32, 31]
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 1
 open_questions:
 - Why the target panel is reset to 0,0 at this step, and the meaning of animation 0x17, are not shown
   in this context.
@@ -54,5 +90,13 @@ changes:
   what: rename sub_8105AC4 -> aiAttack_resetTargetPanelThenWindupStep_8105AC4
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_resetTargetPanelThenWindupStep_8105AC4. On the first frame, sets
+    AttackElement to 4, clears TargetPanelX and TargetPanelY to 0, starts animation 0x17 and sound 0x1C3,
+    and loads a 32 frame timer. Later frames count the timer down and set HitElement to 4 when it runs
+    out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8105AC4

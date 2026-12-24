@@ -1,7 +1,7 @@
 name: aiAttack_tickWaitTimerStep_8103754
 address: '0x08103754'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_tickWaitTimerStep_8103754. A timed wait step: on first call it sets
   AttackElement to 4 and loads StepTimer from TimerOrCycles. Each later call counts StepTimer down, and
   when it reaches zero or below it writes 0x1C to HitElement and clears AttackElement.'
@@ -44,6 +44,35 @@ evidence:
     step is consistent with a wait that the dispatcher runs each frame.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_tickWaitTimerStep_8103754
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r5 1 2 3 27 28 54; beastsp_r6 1 2 3 27 28 54
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).TimerOrCycles
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and signed(AIAttackVars(r7).StepTimer, 16) > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x1C
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).AttackElement) == 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(AIAttackVars(r7).HitElement) == 0x1C and after(AIAttackVars(r7).AttackElement) == 0
+    round: 1
 open_questions:
 - The meaning of the TimerOrCycles field and the attack that uses this wait are not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -66,5 +95,9 @@ changes:
   what: rename sub_8103754 -> aiAttack_tickWaitTimerStep_8103754
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8103754

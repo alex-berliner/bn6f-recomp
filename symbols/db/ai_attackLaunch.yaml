@@ -1,11 +1,11 @@
 name: ai_attackLaunch
 address: '0x080F8914'
 kind: function
-status: probable
-summary: 'On first call (AttackElement==0): sets AttackElement=4, CurAnim=0xC, counter 0x12, spawns the
-  attack object via sub_80CB410(PanelX,PanelY,InitFlag,(AttackBoost2<<8)|AiDifficultyTier,Damage,ScratchVar),
-  plays sound 0x109, and sets StepTimer=15. On later calls, decrements StepTimer and when it hits zero
-  writes 0x14 to HitElement to advance to the hit stage.'
+status: confirmed
+summary: On first call (AttackElement==0) sets AttackElement=4, CurAnim=0xC and counter time 0x12, spawns
+  the attack object via sub_80CB410 (PanelX, PanelY, then further parameters with AttackBoost2 in the
+  second byte of the fourth), plays sound 0x109 and sets StepTimer=15. Later calls count StepTimer down
+  and at zero write 0x14 to HitElement to advance to the hit stage.
 interface: (r5 = battle object ptr, r7 = oAIAttackVars ptr) -> r0 = destroyed; touches oAIAttackVars fields
   only
 details: 'Reads oAIAttackVars_AttackElement as a state flag: when it is 0, this is the attack''s launch
@@ -15,7 +15,15 @@ details: 'Reads oAIAttackVars_AttackElement as a state flag: when it is 0, this 
   entity. It then plays sound 0x109 and sets oAIAttackVars_StepTimer to 15. On later calls (AttackElement
   != 0) it decrements StepTimer each frame, and when it expires writes 0x14 into oAIAttackVars_HitElement,
   advancing the attack to its hit/cleanup stage. The double-use of r7 (struct pointer AND 5th argument)
-  relies on push/pop around the call.'
+  relies on push/pop around the call.
+
+
+  The summary before the check on recorded calls (2026-12-24): On first call (AttackElement==0): sets
+  AttackElement=4, CurAnim=0xC, counter 0x12, spawns the attack object via sub_80CB410(PanelX,PanelY,InitFlag,(AttackBoost2<<8)|AiDifficultyTier,Damage,ScratchVar),
+  plays sound 0x109, and sets StepTimer=15. On later calls, decrements StepTimer and when it hits zero
+  writes 0x14 to HitElement to advance to the hit stage.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -40,6 +48,45 @@ evidence:
     only issue is the summary claiming ''touches oAIAttackVars fields only'' — it also writes oBattleObject_CurAnim
     and the scratch r7 use is fine.; run wf investigate investigate-20261019-010606; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackLaunch
+  result: 9 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 16 17 32
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0xC
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_setCounterTime, 0, 0x12)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(sub_80CB410) == 1 and arg(sub_80CB410, 0) == BattleObject(r5).PanelX and arg(sub_80CB410,
+      1) == BattleObject(r5).PanelY
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: ((arg(sub_80CB410, 3) >> 8) & 0xFF) == AIAttackVars(r7).AttackBoost2
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x109) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 15
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x14
+    round: 2
 open_questions:
 - what sub_80CB410 spawns (attack object type/shape) and how Damage/ScratchVar are interpreted
 - which enemy/AI attack state machine owns this handler and what element 4 / hit value 0x14 mean in that
@@ -64,5 +111,13 @@ changes:
   what: rename sub_80F8914 -> ai_attackLaunch
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: On first call (AttackElement==0): sets AttackElement=4, CurAnim=0xC, counter 0x12, spawns
+    the attack object via sub_80CB410(PanelX,PanelY,InitFlag,(AttackBoost2<<8)|AiDifficultyTier,Damage,ScratchVar),
+    plays sound 0x109, and sets StepTimer=15. On later calls, decrements StepTimer and when it hits zero
+    writes 0x14 to HitElement to advance to the hit stage.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F8914

@@ -1,7 +1,7 @@
 name: sprite_queueObjectOamParts_801CF9E
 address: '0x0801CF9E'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: sprite_queueObjectOamParts_801CF9E. Queues the OAM sprite parts of the object
   at r7: a base run of obj+9 parts stepping the position by 0x80000, then up to three extra parts keyed
   by bytes at obj+0xA, +0xB and +0xC.'
@@ -57,6 +57,31 @@ evidence:
     a handler that draws the current object each frame.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_queueObjectOamParts_801CF9E
+  result: 3 predictions held on every call that met their condition (20 different calls from 12 routes
+    or scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1 407; scn_c11_5 697; scn_n_r11_ai3 1 117 175; scn_n_r11_ai4 117; scn_n_r11_ai5
+    1 117; scn_n_r11_aib 117; scn_n_r11_aie 117; scn_w4b_r9_c111 1 59; scn_w4b_r9_c121 1 291; scn_w4b_r9_c122
+    1 117; story9 59 60
+  predictions:
+  - when: u8(r7 + 0xA) == 0 and u8(r7 + 0xB) == 0 and u8(r7 + 0xC) == 0
+    then: calls(sprite_queueOamEntryThunk_802FE28) == u8(r7 + 9)
+    round: 2
+  - when: u8(r7 + 9) >= 2
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, arg(sprite_queueOamEntryThunk_802FE28, 0) + 0x80000)
+      or any_arg(sprite_queueOamEntryThunk_802FE28, 1, arg(sprite_queueOamEntryThunk_802FE28, 1) + 0x80000)
+      or any_arg(sprite_queueOamEntryThunk_802FE28, 2, arg(sprite_queueOamEntryThunk_802FE28, 2) + 0x80000)
+    round: 2
+  - when: '1'
+    then: calls(sprite_queueOamEntryThunk_802FE28) == u8(r7 + 9) + (u8(r7 + 0xA) != 0) + (u8(r7 + 0xB)
+      != 0) + (u8(r7 + 0xC) != 0)
+    round: 2
 readable_c: cport/src/game/asm00_2_801B9E6.c
 open_questions:
 - What the object at r7 represents in game terms, and what the extra parts depict, are not shown in this
@@ -80,5 +105,9 @@ changes:
   what: rename sub_801CF9E -> sprite_queueObjectOamParts_801CF9E
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801CF9E

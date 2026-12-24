@@ -1,7 +1,7 @@
 name: aiAttack_hitTwoPanelsAheadStep_8100B72
 address: '0x08100B72'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_hitTwoPanelsAheadStep_8100B72. Runs one attack step. On the first call
   it sets AttackElement to 4, switches to animation 7, sets a counter time of 0x12, calls ai_attackTwoPanelsAheadOfTarget,
   plays sound effect 0x99 and starts a 0x1e frame timer. When the timer runs out it sets HitElement to
@@ -36,6 +36,37 @@ evidence:
   detail: ai_attackTwoPanelsAheadOfTarget is described as hitting the panel in front of the target and
     the one above it, which matches the strike part. PlaySoundEffect is confirmed as a sound starter,
     which matches the sound part. Both neighbour descriptions support the meaning.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_hitTwoPanelsAheadStep_8100B72
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 3 31
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 7
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setCounterTime) == 1 and arg(object_setCounterTime, 0) == 0x12
+    round: 1
+  - when: '1'
+    then: calls(ai_attackTwoPanelsAheadOfTarget) == (AIAttackVars(r7).AttackElement == 0)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0x99)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 0x1e
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x14
+    round: 1
 open_questions:
 - The exact role of the counter time 0x12 and the meaning of animation 7 are not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -58,5 +89,9 @@ changes:
   what: rename sub_8100B72 -> aiAttack_hitTwoPanelsAheadStep_8100B72
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100B72

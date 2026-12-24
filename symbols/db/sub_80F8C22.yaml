@@ -1,34 +1,36 @@
 name: sub_80F8C22
 address: '0x080F8C22'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_trySetState2ThenWait_80F8C22. While AttackElement is 0, tries object_trySetState2
-  on the word at ScratchVar and on success sets StepTimer to 16 and AttackElement to 4. Otherwise counts StepTimer
-  down and, at 0 or less, sets HitElement to 0x10 (clearing AttackElement).'
+  on the word at ScratchVar and on success sets StepTimer to 16 and AttackElement to 4. Otherwise counts
+  StepTimer down and, at 0 or less, sets HitElement to 0x10 (clearing AttackElement).'
+details: 'Earlier reading by a model, judged not quite right: Tries to switch a target object into state
+  2 and, once that succeeds, waits a short delay before moving to the next attack element.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is 0, the function calls object_trySetState2 on the object stored in ScratchVar. On
-    success it sets the timer to 0x10 and AttackElement to 4. Otherwise it counts the timer down and then sets the
-    hit element to 0x10.
+  detail: When AttackElement is 0, the function calls object_trySetState2 on the object stored in ScratchVar.
+    On success it sets the timer to 0x10 and AttackElement to 4. Otherwise it counts the timer down and
+    then sets the hit element to 0x10.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_trySetState2 is the only callee that names the action, and sub_80F8B44 is the sole caller in the
-    listed context.
+  detail: object_trySetState2 is the only callee that names the action, and sub_80F8B44 is the sole caller
+    in the listed context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8C22|aiAttack_requestStateThenWaitTick_80F8C22'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb AttackElement and tst. When it is zero, ldr r0 from ScratchVar, bl object_trySetState2, and a nonzero
-    result stores StepTimer = 0x10 and AttackElement = 4. loc_80F8C3E decrements the halfword StepTimer, and if
-    it is not above 0, does strh #0x10 to HitElement.'
+  detail: 'ldrb AttackElement and tst. When it is zero, ldr r0 from ScratchVar, bl object_trySetState2,
+    and a nonzero result stores StepTimer = 0x10 and AttackElement = 4. loc_80F8C3E decrements the halfword
+    StepTimer, and if it is not above 0, does strh #0x10 to HitElement.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The AttackElement test splits the two paths. A zero result from object_trySetState2 changes nothing, so
-    the call is tried again the next time this runs with AttackElement still 0.
+  detail: The AttackElement test splits the two paths. A zero result from object_trySetState2 changes
+    nothing, so the call is tried again the next time this runs with AttackElement still 0.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8C22' bn6f | grep -v '// symdb:'
@@ -38,6 +40,34 @@ evidence:
   detail: The other path decrements StepTimer and, once bgt is not taken, stores halfword 0x10 at HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80F8C22
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 2 3 18 34
+  predictions:
+  - when: '1'
+    then: calls(object_trySetState2) == (1 if AIAttackVars(r7).AttackElement == 0 else 0)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(object_trySetState2, 0) == AIAttackVars(r7).ScratchVarWord
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and result(object_trySetState2, 0) != 0
+    then: after(AIAttackVars(r7).StepTimer) == 16 and after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and signed(AIAttackVars(r7).StepTimer, 16) > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(AIAttackVars(r7).HitElement) == 0x10
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(AIAttackVars(r7).AttackElement) == 0
+    round: 1
 open_questions:
 - Which object the word at ScratchVar points to, and what state 2 means for it, are not shown.
 sources:
@@ -59,5 +89,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Tries to switch a target object into state 2 and,
-  once that succeeds, waits a short delay before moving to the next attack element.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

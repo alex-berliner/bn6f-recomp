@@ -1,7 +1,7 @@
 name: battle_stateInitSprite
 address: '0x080BBF30'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle-object state handler that (re)initializes its sprite: recomputes pixel coords from panels,
   clears Z, sprite_load(0x80, 8, 0xA), loads animation data, sprite_hasShadow, zeroes CurAnim/CurAnimCopy,
   sprite_setAnimation(0) + reload, sprite_setPalette(0), applies getFlip via sprite_setFlip, then stores
@@ -39,6 +39,47 @@ evidence:
     These are minor wording gaps; the name fits an init-state handler that advances to CUR_STATE_UPDATE.;
     run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_stateInitSprite
+  result: 10 predictions held on every call that met their condition (6 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1; scn_c11_6 1; scn_c12_1 1; scn_w4b_r9_c113 1 2; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Z16) == 0
+    round: 2
+  - when: '1'
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 8 and arg(sprite_load, 2) == 0xA
+    round: 2
+  - when: '1'
+    then: calls(sprite_loadAnimationData) >= 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_hasShadow) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurAnim) == 0 and after(BattleObject(r5).CurAnimCopy) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_setAnimation) >= 1 and arg(sprite_setAnimation, 0) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPalette) == 1 and arg(sprite_setPalette, 0) == 0
+    round: 2
+  - when: '1'
+    then: arg(sprite_setFlip, 0) == result(object_getFlip, 0)
+    round: 2
+  - when: '1'
+    then: out(r0) == after(BattleObject(r5).CurState) and after(BattleObject(r5).CurState) == 4
+    round: 2
 open_questions:
 - which enemy/object uses this init state (no known caller)
 - exact meaning of sprite_load's r1=8 and r2=10 arguments
@@ -59,5 +100,9 @@ changes:
   what: rename sub_80BBF30 -> battle_stateInitSprite
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BBF30

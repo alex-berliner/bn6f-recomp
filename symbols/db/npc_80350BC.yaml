@@ -2,19 +2,65 @@ name: npc_80350BC
 address: '0x080350BC'
 kind: function
 previous_names: []
-status: probable
-summary: Runs the "<item> just expired!" cutscene when SneakRun (flag 0x170A) or LocEnemy (0x170B) is on and its
-  steps left (eStruct2001c04 +0x24 / +0x28) reached 0; on EVENT_1708 it instead starts cutscene byte_8099E04, and
-  it only acts in Internet maps (MapGroup >= 0x80) while no Slip/cutscene is running.
+status: confirmed
+summary: Starts a cutscene (not byte_8099E04 when EVENT_1708 is off) when flag 0x170A is on with SneakRun
+  steps left at 0, or flag 0x170B is on with its counter (eStruct2001c04 +0x28) at 0. It does so only
+  in Internet maps (MapGroup >= 0x80) while no Slip or cutscene is running.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the cutscene is the
+  "<item> just expired!" one; on EVENT_1708 it instead starts cutscene byte_8099E04; the LocEnemy name
+  for flag 0x170B.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
-  detail: 'Body re-read (upgrades the dossier''s not-re-read hypothesis): after the MapGroup >= 0x80 and IsNotSlipRunningAndNotInCutscene
-    guards, EVENT_1708 short-circuits into StartCutscene(byte_8099E04); otherwise EVENT_170A with eStruct2001c04
-    +0x24 == 0 clears 0x170A and returns 1, and the 0x170B half does the same with +0x28.'
+  detail: 'Body re-read (upgrades the dossier''s not-re-read hypothesis): after the MapGroup >= 0x80 and
+    IsNotSlipRunningAndNotInCutscene guards, EVENT_1708 short-circuits into StartCutscene(byte_8099E04);
+    otherwise EVENT_170A with eStruct2001c04 +0x24 == 0 clears 0x170A and returns 1, and the 0x170B half
+    does the same with +0x28.'
   reproduce: awk 'index($0,"npc_80350BC:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm03_1_0.s
-  result: the body (asm03_1_0.s:2692..) shows cmp r0,#0x80 / blt, IsNotSlipRunningAndNotInCutscene, EVENT_1708 ->
-    StartCutscene(off_8035130 = byte_8099E04), then the EVENT_170A / eStruct2001c04+0x24 and EVENT_170B halves
+  result: the body (asm03_1_0.s:2692..) shows cmp r0,#0x80 / blt, IsNotSlipRunningAndNotInCutscene, EVENT_1708
+    -> StartCutscene(off_8035130 = byte_8099E04), then the EVENT_170A / eStruct2001c04+0x24 and EVENT_170B
+    halves
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check npc_80350BC
+  result: 7 predictions held on every call that met their condition (23 different calls from 14 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 28964; beastsp_r2b 18219 34241; beastsp_r3 8; beastsp_r4 846 16508; beastsp_r6 1 267
+    1147 8553 30275 31065; beastsp_r7 1; beastsp_r8 1 2876; scn_n_r11_ai3 1; scn_n_r4_ai18 1; scn_r3_boss1
+    1; scn_r4_boss4 1; scn_w4b_r9_c122 1; scn_w4m_unl 6 944; story8 1
+  predictions:
+  - when: calls(StartCutscene) > 0 and not event_flag(0x1708)
+    then: (event_flag(0x170A) and S2001c04.SneakRunStepsLeft == 0) or (event_flag(0x170B) and S2001c04.EncounterGateFlag
+      == 0)
+    round: 2
+  - when: calls(StartCutscene) > 0 and not event_flag(0x1708)
+    then: arg(StartCutscene, 0) != byte_8099E04
+    round: 2
+  - when: GameState.MapGroup < 0x80
+    then: calls(StartCutscene) == 0 and stores() == 0
+    round: 2
+  - when: calls(StartCutscene) > 0
+    then: calls(IsNotSlipRunningAndNotInCutscene) >= 1
+    round: 2
+  - when: not event_flag(0x1708) and (not event_flag(0x170A) or S2001c04.SneakRunStepsLeft != 0) and (not
+      event_flag(0x170B) or S2001c04.EncounterGateFlag != 0)
+    then: calls(StartCutscene) == 0
+    round: 2
+  - when: not event_flag(0x1708) and GameState.MapGroup >= 0x80 and ((event_flag(0x170A) and S2001c04.SneakRunStepsLeft
+      == 0) or (event_flag(0x170B) and S2001c04.EncounterGateFlag == 0)) and calls(IsNotSlipRunningAndNotInCutscene)
+      > 0 and result(IsNotSlipRunningAndNotInCutscene, 0) != 0
+    then: calls(StartCutscene) == 1
+    round: 2
+  - when: calls(IsNotSlipRunningAndNotInCutscene) > 0 and result(IsNotSlipRunningAndNotInCutscene, 0)
+      == 0
+    then: calls(StartCutscene) == 0
+    round: 2
 related:
 - eStruct2001c04
 open_questions: []
@@ -30,3 +76,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 45a8dbe9
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Runs the "<item> just expired!" cutscene when SneakRun (flag 0x170A) or LocEnemy (0x170B)
+    is on and its steps left (eStruct2001c04 +0x24 / +0x28) reached 0; on EVENT_1708 it instead starts
+    cutscene byte_8099E04, and it only acts in Internet maps (MapGroup >= 0x80) while no Slip/cutscene
+    is running.'
+  where: recomp
+  tool: tools/func_claims.py promote

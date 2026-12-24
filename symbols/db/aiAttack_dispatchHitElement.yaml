@@ -1,7 +1,7 @@
 name: aiAttack_dispatchHitElement
 address: '0x080ED64C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Reads the AI attack''s HitElement byte, uses it as an index into the two-entry table at off_80ED660,
   and tail-calls the selected function (entry 0: sub_80ED668; entry 1: aiAttack_tickTimerAndExitWhenDone_80ECA0C),
   returning directly to the original caller.'
@@ -30,6 +30,32 @@ evidence:
     prefixes. A cleaner name is ''aiAttack_dispatchHitElement''.; run wf investigate investigate-20261019-052112;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElement
+  result: 5 predictions held on every call that met their condition (8 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_3 1 17; scn_c11_4 1 17; scn_c11_7 1 2 18; scn_w4b_r9_c114 1
+  predictions:
+  - when: '1'
+    then: calls(sub_80ED668) == (AIAttackVars(r7).HitElement == 0)
+    round: 1
+  - when: '1'
+    then: calls(aiAttack_tickTimerAndExitWhenDone_80ECA0C) == (AIAttackVars(r7).HitElement == 4)
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 0
+    then: out(r0) == result(sub_80ED668, 0)
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: out(r0) == result(aiAttack_tickTimerAndExitWhenDone_80ECA0C, 0)
+    round: 1
+  - when: '1'
+    then: (u32(off_80ED660) & ~1) == (sub_80ED668 & ~1) and (u32(off_80ED660 + 4) & ~1) == (aiAttack_tickTimerAndExitWhenDone_80ECA0C
+      & ~1)
+    round: 1
 open_questions:
 - Purpose of sub_80ED668 (table entry 0) is unknown; a caller or that callee would confirm what the non-timer
   element path does
@@ -48,5 +74,9 @@ changes:
   what: rename sub_80ED64C -> aiAttack_dispatchHitElement
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80ED64C

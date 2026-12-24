@@ -1,11 +1,14 @@
 name: aiAttack_spawnTetheredAuxObject_810E81E
 address: '0x0810E81E'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_spawnTetheredAuxObject_810E81E. Spawns a tethered auxiliary object 0x54
-  for the attacker, copies the attacker''s alliance into the new object''s direction flip, sets a flag
-  on the new object via sub_80C407C, then clears the attacker''s byte at offset 0x74 and its ExtraVars+0x1c
-  word.'
+status: confirmed
+summary: 'Proposed name: aiAttack_spawnTetheredAuxObject_810E81E. Spawns auxiliary object 0x54 for the
+  attacker, copies the attacker''s alliance into the new object''s direction flip, calls sub_80C407C,
+  then clears the attacker''s byte at offset 0x74 and its ExtraVars+0x1c word.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the object is tethered;
+  sets a flag on the new object (only the call to sub_80C407C is tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -38,6 +41,32 @@ evidence:
   date: '2026-12-15'
   detail: battle_8108F74 is the AI dispatcher that indexes the attack and hook tables, so calling this
     from the AI path fits an attack-related name.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_spawnTetheredAuxObject_810E81E
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r9 1; scn_battles1_virus2 1; scn_battles2_virus2 1
+  predictions:
+  - when: '1'
+    then: calls(sub_80C407C) == 1
+    round: 1
+  - when: '1'
+    then: after(u8(r5 + 0x74)) == 0
+    round: 1
+  - when: '1'
+    then: after(u32(r5 + 0x7c)) == 0
+    round: 1
+  - when: '1'
+    then: any_arg(object_spawnType1, 0, 0x54) or any_arg(object_spawnType3, 0, 0x54) or any_arg(object_spawnType4,
+      0, 0x54)
+    round: 1
+  - when: calls(object_spawnType1) == 1 and result(object_spawnType1, 5) != 0
+    then: after(BattleObject(result(object_spawnType1, 5)).DirectionFlip) == BattleObject(r5).Alliance
+    round: 1
 open_questions:
 - The purpose of the auxiliary object and of the 0x12d10 constant is not in the context. The callee sub_80C407C
   is unnamed, so its role is unknown.
@@ -61,5 +90,13 @@ changes:
   what: rename sub_810E81E -> aiAttack_spawnTetheredAuxObject_810E81E
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_spawnTetheredAuxObject_810E81E. Spawns a tethered auxiliary object
+    0x54 for the attacker, copies the attacker''s alliance into the new object''s direction flip, sets
+    a flag on the new object via sub_80C407C, then clears the attacker''s byte at offset 0x74 and its
+    ExtraVars+0x1c word.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810E81E

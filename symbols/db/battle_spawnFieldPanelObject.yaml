@@ -1,9 +1,9 @@
 name: battle_spawnFieldPanelObject
 address: '0x080CFBC4'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle object of type 0x59, writes the caller's PanelX/PanelY/Alliance into it, ORs
-  0x10 (or 0x14 if Param3==3) into oObjectHeader_Flags, and forwards the alliance and Param2 to setFieldBattleObject_800F614
+  0x10 into oObjectHeader_Flags, and forwards the alliance and Param2 to setFieldBattleObject_800F614
   to update the tile's field/panel state.
 interface: (r0 = PanelX, r1 = PanelY, r2 = Alliance, r6 = DamageAndStaminaDamageCounterDisabler, r5 =
   object Param3 selector) -> r0 = spawned object or 0 on failure
@@ -13,7 +13,12 @@ details: 'The function saves its three stack arguments, calls object_spawnType3 
   It reads oBattleObject_Param3: if it equals 3 it ORs flag 0x14 into oObjectHeader_Flags, otherwise flag
   0x10. Finally it calls setFieldBattleObject_800F614 with r1 = the alliance and r2 = the object''s oBattleObject_Param2,
   presumably to change the tile''s field/broken state. The dual flag choice (0x10 vs 0x14) likely distinguishes
-  two panel-effect variants (e.g. plain vs enhanced panel state).'
+  two panel-effect variants (e.g. plain vs enhanced panel state).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: (or 0x14 if Param3==3).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -39,6 +44,39 @@ evidence:
     misleading ''Disabler'' wording — a tighter summary fits the evidence better.; run wf investigate
     investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnFieldPanelObject
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r9 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x59
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == r0 & 0xFF and after(BattleObject(out(r0)).PanelY) ==
+      r1 & 0xFF and after(BattleObject(out(r0)).Alliance) == r2 & 0xFF
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Flags) & 0x10 == 0x10
+    round: 2
+  - when: out(r0) != 0
+    then: ((after(BattleObject(out(r0)).Flags) & 0x04) != 0) == (after(BattleObject(out(r0)).Param3) ==
+      3)
+    round: 2
+  - when: out(r0) != 0
+    then: calls(setFieldBattleObject_800F614) == 1 and r2 in [arg(setFieldBattleObject_800F614, 0), arg(setFieldBattleObject_800F614,
+      1), arg(setFieldBattleObject_800F614, 2), arg(setFieldBattleObject_800F614, 3)]
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Param2) in [arg(setFieldBattleObject_800F614, 0), arg(setFieldBattleObject_800F614,
+      1), arg(setFieldBattleObject_800F614, 2), arg(setFieldBattleObject_800F614, 3)]
+    round: 2
 open_questions:
 - What exact panel state setFieldBattleObject_800F614 writes (cracked/holy/etc.) and the meaning of Param2
   values
@@ -61,5 +99,12 @@ changes:
   what: rename sub_80CFBC4 -> battle_spawnFieldPanelObject
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a battle object of type 0x59, writes the caller''s PanelX/PanelY/Alliance into
+    it, ORs 0x10 (or 0x14 if Param3==3) into oObjectHeader_Flags, and forwards the alliance and Param2
+    to setFieldBattleObject_800F614 to update the tile''s field/panel state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CFBC4

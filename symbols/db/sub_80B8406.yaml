@@ -1,35 +1,36 @@
 name: sub_80B8406
 address: '0x080B8406'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_departAndDestroyStep_80B8406. Final action of a battle object: on its first
-  tick it starts animation 4 and a 5-tick countdown. When the countdown ends it clears header flag 0x02, calls battle_setObjectStateActionPhase8
-  with the object''s ExtraVars value, and sets the object''s state to CUR_STATE_DESTROY.'
+status: confirmed
+summary: 'Proposed name: battleObject_departAndDestroyStep_80B8406. Final action of a battle object: on
+  its first tick it starts animation 4 and a 5-tick countdown. When the countdown ends it clears header
+  flag 0x02, calls battle_setObjectStateActionPhase8 with the object''s ExtraVars value, and sets the
+  object''s state to CUR_STATE_DESTROY.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80B8406(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first tick it clears RelatedObject1Ptr, sets the animation to 4, sets the timer to 5, and moves
-    the phase to 4.
+  detail: On the first tick it clears RelatedObject1Ptr, sets the animation to 4, sets the timer to 5,
+    and moves the phase to 4.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer runs out, it clears header flag 0x02, calls battle_setObjectStateActionPhase8 with the
-    ExtraVars value, and writes CUR_STATE_DESTROY to the state word.
+  detail: When the timer runs out, it clears header flag 0x02, calls battle_setObjectStateActionPhase8
+    with the ExtraVars value, and writes CUR_STATE_DESTROY to the state word.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80B829C, which has no description, so the role of this step in the wider
-    chain is not confirmed.
+  detail: The only listed caller is sub_80B829C, which has no description, so the role of this step in
+    the wider chain is not confirmed.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8406|battleObject_departAndDestroyStep_80B8406'
@@ -37,40 +38,72 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly sets CurAnimAndCurAnimCopy to 4, Timer to 5 and CurPhase to 4 when CurPhase is 0, then returns.
-    On later ticks it decrements Timer and exits while the result is greater than 0.
+  detail: The assembly sets CurAnimAndCurAnimCopy to 4, Timer to 5 and CurPhase to 4 when CurPhase is
+    0, then returns. On later ticks it decrements Timer and exits while the result is greater than 0.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8406' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When the timer reaches zero, the code clears bit 0x02 in oObjectHeader_Flags. The C comment calls this
-    the hide step, which matches the summary's 'hides the object'.
+  detail: When the timer reaches zero, the code clears bit 0x02 in oObjectHeader_Flags. The C comment
+    calls this the hide step, which matches the summary's 'hides the object'.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The code loads oBattleObject_ExtraVars into r0 and calls battle_setObjectStateActionPhase8, which is confirmed.
-    This is the 'follow-up call' in the summary.
+  detail: The code loads oBattleObject_ExtraVars into r0 and calls battle_setObjectStateActionPhase8,
+    which is confirmed. This is the 'follow-up call' in the summary.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The last step stores CUR_STATE_DESTROY into CurStateActionPhaseAndPhaseInitialized, so the object is marked
-    for destruction as the summary says.
+  detail: The last step stores CUR_STATE_DESTROY into CurStateActionPhaseAndPhaseInitialized, so the object
+    is marked for destruction as the summary says.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller battleObject_runActionAndSprite_80B829C is a probable per-frame dispatcher that runs the current
-    action handler, which fits this routine being one such action.
+  detail: The caller battleObject_runActionAndSprite_80B829C is a probable per-frame dispatcher that runs
+    the current action handler, which fits this routine being one such action.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80B8406
+  result: 7 predictions held on every call that met their condition (10 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 2; scn_c11_4 1 3 6; scn_c11_6 2; scn_w4b_r9_c113 1 2 3 6
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) in [4, 5]
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: (after(BattleObject(r5).Flags) & 2) == 0
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: calls(battle_setObjectStateActionPhase8) == 1 and arg(battle_setObjectStateActionPhase8, 0)
+      == BattleObject(r5).ExtraWord60
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: changed(BattleObject(r5).CurState)
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: calls(battle_setObjectStateActionPhase8) == 0
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The name reflects the code's destroy and hide behaviour. Its exact role in the battle flow depends on sub_80B829C,
-  which is unnamed, and the purpose of battle_setObjectStateActionPhase8 is not clear.
+- The name reflects the code's destroy and hide behaviour. Its exact role in the battle flow depends on
+  sub_80B829C, which is unnamed, and the purpose of battle_setObjectStateActionPhase8 is not clear.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -86,3 +119,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0df82e08
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

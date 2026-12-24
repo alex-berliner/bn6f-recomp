@@ -1,53 +1,94 @@
 name: sub_80F5EDE
 address: '0x080F5EDE'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_startThenSetNextStep_80F5EDE. AI attack step: on first entry sets AttackElement
-  to 4 and CurAnim to 0x11, plays sound 0x10E and calls aiAttack_dispatchAllianceParams_80F62EC. It then exits the
-  attack if the word at AiAttackParam is null, waits while byte +5 of that record is 0, and otherwise copies bytes
-  +0x12/+0x13 to SubStepIndex/AttackStepIndex and sets the next step offset in HitElement (0x20 if byte +0x13 is
-  2, else 0x14).'
+  to 4 and CurAnim to 0x11, plays sound 0x10E and calls aiAttack_dispatchAllianceParams_80F62EC. It then
+  exits the attack if the word at AiAttackParam is null, waits while byte +5 of that record is 0, and
+  otherwise copies bytes +0x12/+0x13 to SubStepIndex/AttackStepIndex and sets the next step offset in
+  HitElement (0x20 if byte +0x13 is 2, else 0x14).'
+details: 'Earlier reading by a model, judged not quite right: Starts an attack on first entry by playing
+  its sound and animation, then loads the next attack step from the attack parameter or ends the attack
+  if none is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is zero it sets it to 4, sets animation 0x11, plays a sound effect, and calls sub_80F62EC.
-    Otherwise it reads the AiAttackParam structure and copies its sub-step and attack-step indices.
+  detail: When AttackElement is zero it sets it to 4, sets animation 0x11, plays a sound effect, and calls
+    sub_80F62EC. Otherwise it reads the AiAttackParam structure and copies its sub-step and attack-step
+    indices.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: When the attack parameter pointer is null, the function calls object_exitAttackState, which ends the attack.
-    This confirms the function manages the attack lifecycle.
+  detail: When the attack parameter pointer is null, the function calls object_exitAttackState, which
+    ends the attack. This confirms the function manages the attack lifecycle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5EDE|aiAttack_startAttackAndLoadStep_80F5EDE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: tst AttackElement; bne loc_80F5EFA skips the writes of 4 and 0x11, PlaySoundEffect (0xf + 0xff = 0x10E)
-    and aiAttack_dispatchAllianceParams_80F62EC. ldr r2,[AiAttackParam]; ldr r2,[r2]; beq goes to object_exitAttackState.
-    ldrb [r2,#5] equal to 0 returns with no further writes. Bytes +0x12 and +0x13 go to SubStepIndex and AttackStepIndex.
-    cmp r1,#2 selects 0x20 or 0x14 for strh to HitElement, which aiAttack_dispatchElementStep_80F5DD2 uses as a
-    handler table offset.
+  detail: tst AttackElement; bne loc_80F5EFA skips the writes of 4 and 0x11, PlaySoundEffect (0xf + 0xff
+    = 0x10E) and aiAttack_dispatchAllianceParams_80F62EC. ldr r2,[AiAttackParam]; ldr r2,[r2]; beq goes
+    to object_exitAttackState. ldrb [r2,#5] equal to 0 returns with no further writes. Bytes +0x12 and
+    +0x13 go to SubStepIndex and AttackStepIndex. cmp r1,#2 selects 0x20 or 0x14 for strh to HitElement,
+    which aiAttack_dispatchElementStep_80F5DD2 uses as a handler table offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'AttackElement equal to 0 gates the one-time setup: it stores 4 and animation 0x11, plays sound 0x10E
-    and calls the alliance params dispatcher.'
+  detail: 'AttackElement equal to 0 gates the one-time setup: it stores 4 and animation 0x11, plays sound
+    0x10E and calls the alliance params dispatcher.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5EDE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A null pointer goes to object_exitAttackState and a zero byte +5 just returns. Otherwise the two bytes
-    are copied and HitElement gets 0x20 or 0x14.
+  detail: A null pointer goes to object_exitAttackState and a zero byte +5 just returns. Otherwise the
+    two bytes are copied and HitElement gets 0x20 or 0x14.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller aiAttack_dispatchElementStep_80F5DD2 picks its handler by the HitElement byte offset, so writing
-    HitElement selects the next step.
+  detail: The caller aiAttack_dispatchElementStep_80F5DD2 picks its handler by the HitElement byte offset,
+    so writing HitElement selects the next step.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80F5EDE
+  result: 7 predictions held on every call that met their condition (13 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 3 63 64 166 237; scn_w4b_r11_erase 1 2 57 58 109 164 210
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0 and calls(object_exitAttackState) == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 0x11
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x10E) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_dispatchAllianceParams_80F62EC) == (1 if AIAttackVars(r7).AttackElement == 0
+      else 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4
+    then: calls(object_exitAttackState) == (1 if u32(u32(r7 + 0x34)) == 0 else 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4 and u32(u32(r7 + 0x34)) != 0 and u8(u32(u32(r7 + 0x34))
+      + 5) == 0
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).SubStepIndex, AIAttackVars(r7).AttackStepIndex)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4 and u32(u32(r7 + 0x34)) != 0 and u8(u32(u32(r7 + 0x34))
+      + 5) != 0
+    then: after(AIAttackVars(r7).SubStepIndex) == u8(u32(u32(r7 + 0x34)) + 0x12) and after(AIAttackVars(r7).AttackStepIndex)
+      == u8(u32(u32(r7 + 0x34)) + 0x13)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4 and u32(u32(r7 + 0x34)) != 0 and u8(u32(u32(r7 + 0x34))
+      + 5) != 0
+    then: after(AIAttackVars(r7).HitElement) == (0x20 if u8(u32(u32(r7 + 0x34)) + 0x13) == 2 else 0x14)
+    round: 2
 open_questions:
 - What the structure behind AiAttackParam is, and who sets its byte +5.
 sources:
@@ -69,5 +110,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Starts an attack on first entry by playing its sound
-  and animation, then loads the next attack step from the attack parameter or ends the attack if none is set.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

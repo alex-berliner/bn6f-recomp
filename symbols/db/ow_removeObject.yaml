@@ -1,10 +1,10 @@
 name: ow_removeObject
 address: '0x080A8988'
 kind: function
-status: probable
-summary: 'Handles a disappearing overworld object: if bit 0x10000 in the sprite-status word at +0x28 is
-  set, clears its shadow, sets state byte [+8]=8, plays a variant sound (0x73 or 0xA4 chosen by [+5]),
-  and persistently sets the event flag from [+4] (with sub_81433E4(1) called in the second variant).'
+status: confirmed
+summary: 'Handles a disappearing overworld object: if bit 0x10000 of the word at +0x28 is set, removes
+  its shadow, sets state byte +8 to 8, plays sound 0x73 or 0x1A4 (chosen by +5) and sets the event flag
+  looked up from the id at +4, also calling sub_81433E4(1) in the 0x1A4 variant.'
 interface: '(r0 = object struct in r5 convention, fields used) -> r0 = SetEventFlag result; side effects:
   state byte [+8]=8, shadow cleared, sound played, event flag [+4] set'
 details: 'r5 points to an overworld object: +0x28 holds a sprite status word whose 0x10000 bit gates the
@@ -13,7 +13,15 @@ details: 'r5 points to an overworld object: +0x28 holds a sprite status word who
   a ''collected/despawn'' state or animation), and plays sound 0x73 when [+5]==0, else sound 0xA4 plus
   a bitfield flag and sub_81433E4(1). In both branches the flag ID from [+4] is passed through sub_81430B6
   and then to SetEventFlag, making the object''s disappearance persistent. The two branches suggest two
-  flavors of collectible sharing this handler (e.g., ordinary vs special item).'
+  flavors of collectible sharing this handler (e.g., ordinary vs special item).
+
+
+  The summary before the check on recorded calls (2026-12-24): Handles a disappearing overworld object:
+  if bit 0x10000 in the sprite-status word at +0x28 is set, clears its shadow, sets state byte [+8]=8,
+  plays a variant sound (0x73 or 0xA4 chosen by [+5]), and persistently sets the event flag from [+4]
+  (with sub_81433E4(1) called in the second variant).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +48,45 @@ evidence:
     A name like ow_removePersistent or ow_clearObject better captures both branches (item pickup AND generic
     despawn with flag persistence).; run wf investigate investigate-20261018-235109; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_removeObject
+  result: 9 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 8853 12760 17301 37350
+  predictions:
+  - when: (u32(r5+0x28) & 0x10000) == 0
+    then: calls(PlaySoundEffect) == 0 and unchanged(u8(r5+8)) and calls(SetEventFlag) == 0
+    round: 2
+  - when: (u32(r5+0x28) & 0x10000) != 0
+    then: calls(sprite_removeShadow) == 1
+    round: 2
+  - when: (u32(r5+0x28) & 0x10000) != 0
+    then: after(u8(r5+8)) == 8
+    round: 2
+  - when: (u32(r5+0x28) & 0x10000) != 0
+    then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect,0) in [0x73, 0x1A4]
+    round: 2
+  - when: (u32(r5+0x28) & 0x10000) != 0
+    then: calls(ow_getEventFlagIds) == 1 and calls(SetEventFlag) == 1 and after(event_flag(arg(SetEventFlag,0)))
+      == 1
+    round: 2
+  - when: (u32(r5+0x28) & 0x10000) != 0
+    then: calls(sub_81433E4) == (1 if arg(PlaySoundEffect,0) == 0x1A4 else 0)
+    round: 2
+  - when: calls(sub_81433E4) > 0
+    then: arg(sub_81433E4,0) == 1
+    round: 2
+  - when: (u32(r5 + 0x28) & 0x10000) != 0
+    then: arg(PlaySoundEffect, 0) == (0x73 if u8(r5 + 5) == 0 else 0x1A4)
+    round: 2
+  - when: (u32(r5 + 0x28) & 0x10000) != 0
+    then: arg(ow_getEventFlagIds, 0) == u8(r5 + 4)
+    round: 2
 open_questions:
 - What sub_81430B6 and sub_81433E4 do exactly (they decide whether the flag is plain or bitfield-encoded),
   and which game object type uses the [+5]!=0 branch
@@ -61,5 +108,13 @@ changes:
   what: rename sub_80A8988 -> ow_removeObject
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Handles a disappearing overworld object: if bit 0x10000 in the sprite-status word at
+    +0x28 is set, clears its shadow, sets state byte [+8]=8, plays a variant sound (0x73 or 0xA4 chosen
+    by [+5]), and persistently sets the event flag from [+4] (with sub_81433E4(1) called in the second
+    variant).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A8988

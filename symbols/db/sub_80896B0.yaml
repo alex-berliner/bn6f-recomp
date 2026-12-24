@@ -1,28 +1,35 @@
 name: sub_80896B0
 address: '0x080896B0'
 kind: function
-status: probable
-summary: 'Proposed name: ow_stateAllocMapObjectsIfByte13Zero_80896B0. State handler: if the byte at r5+0x13 is 0,
-  calls ow_allocateThreeMapObjects_8089CF8 and then stores 0x0C in the state byte at [r5]. Returns 1 in either case.'
+status: confirmed
+summary: 'Proposed name: ow_stateAllocMapObjectsIfByte13Zero_80896B0. State handler: if the byte at r5+0x13
+  is 0, calls ow_allocateThreeMapObjects_8089CF8 and then stores 0x0C in the state byte at [r5]. Returns
+  1 in either case.'
+details: 'Earlier reading by a model, judged not quite right: If the object is idle, runs its step routine
+  and then sets its state byte to 0x0C.
+
+  Earlier reading by a model, judged not quite right: State handler: if the byte at r5+0x13 (CutsceneCameraScriptActive
+  in the C) is 0, calls ow_allocateThreeMapObjects_8089CF8 and then writes 0x0C to the state byte at [r5];
+  always returns 1.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm23.c, installed by recomp d7d53ba2; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm23.c, installed by recomp d7d53ba2; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm23.c
   reproduce: git log -1 --format=%h -S'Next sub_80896B0(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Tests the byte at object offset 0x13. When it is zero, it calls sub_8089CF8 and then writes 0x0C to the
-    object state byte at offset 0. Otherwise it returns 1 without changes.
+  detail: Tests the byte at object offset 0x13. When it is zero, it calls sub_8089CF8 and then writes
+    0x0C to the object state byte at offset 0. Otherwise it returns 1 without changes.
   refs:
   - cport/src/game/asm23.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is one of the state handlers dispatched by battleObject_runUpdateJumpTable_80895A8, which selects a
-    handler from the object's state byte.
+  detail: It is one of the state handlers dispatched by battleObject_runUpdateJumpTable_80895A8, which
+    selects a handler from the object's state byte.
   refs:
   - cport/src/game/asm23.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80896B0|battleObject_stepIdleAndSetState0C_80896B0'
@@ -30,17 +37,17 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r5,#0x13]; tst; bne loc_80896C0 skips both the call and the store when the byte is nonzero. bl
-    ow_allocateThreeMapObjects_8089CF8, then mov r0,#0xc; strb r0,[r5]. loc_80896C0 sets r0 to 1. The readable C
-    types r5 as CutsceneState and calls the +0x13 byte CutsceneCameraScriptActive. battleObject_runUpdateJumpTable_80895A8
-    refers to this function.
+  detail: ldrb r0,[r5,#0x13]; tst; bne loc_80896C0 skips both the call and the store when the byte is
+    nonzero. bl ow_allocateThreeMapObjects_8089CF8, then mov r0,#0xc; strb r0,[r5]. loc_80896C0 sets r0
+    to 1. The readable C types r5 as CutsceneState and calls the +0x13 byte CutsceneCameraScriptActive.
+    battleObject_runUpdateJumpTable_80895A8 refers to this function.
   refs:
   - cport/src/game/asm23.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0, [r5,#0x13]; tst; bne skips both the bl and the strb of 0xC to [r5]. Both paths then run mov
-    r0, #1. The listed referrer battleObject_runUpdateJumpTable_80895A8 reads the state byte at [r5] and dispatches
-    to per-state handlers.'
+  detail: 'ldrb r0, [r5,#0x13]; tst; bne skips both the bl and the strb of 0xC to [r5]. Both paths then
+    run mov r0, #1. The listed referrer battleObject_runUpdateJumpTable_80895A8 reads the state byte at
+    [r5] and dispatches to per-state handlers.'
   refs:
   - cport/src/game/asm23.c
 - method: caller-analysis
@@ -52,14 +59,36 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'mov r0, #1 comes after the branch target, so both paths return 1. The C rewrite shows the same behaviour
-    and writes 0x0C through the r5 that the callee returns.'
+  detail: 'mov r0, #1 comes after the branch target, so both paths return 1. The C rewrite shows the same
+    behaviour and writes 0x0C through the r5 that the callee returns.'
   refs:
   - cport/src/game/asm23.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80896B0
+  result: 4 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 25 50; beastsp_r2b 1 25 50
+  predictions:
+  - when: '1'
+    then: calls(ow_allocateThreeMapObjects_8089CF8) == (u8(r5+0x13) == 0)
+    round: 1
+  - when: u8(r5+0x13) == 0
+    then: after(u8(r5)) == 0x0C
+    round: 1
+  - when: u8(r5+0x13) != 0
+    then: after(u8(r5)) == u8(r5)
+    round: 1
+  - when: '1'
+    then: out(r0) == 1
+    round: 1
 readable_c: cport/src/game/asm23.c
 open_questions:
-- The context does not show what the byte at +0x13 means. The C names it CutsceneCameraScriptActive, but the assembly
-  and the neighbours do not confirm that.
+- The context does not show what the byte at +0x13 means. The C names it CutsceneCameraScriptActive, but
+  the assembly and the neighbours do not confirm that.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -83,9 +112,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: If the object is idle, runs its step routine and then
-  sets its state byte to 0x0C.
-
-  Earlier reading by a model, judged not quite right: State handler: if the byte at r5+0x13 (CutsceneCameraScriptActive
-  in the C) is 0, calls ow_allocateThreeMapObjects_8089CF8 and then writes 0x0C to the state byte at [r5]; always
-  returns 1.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

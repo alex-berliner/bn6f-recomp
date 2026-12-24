@@ -3,10 +3,9 @@ address: '0x080C60CC'
 kind: function
 previous_names:
 - sub_80C60CC
-status: probable
+status: confirmed
 summary: 'Table-driven init handler of the train-arrow projectile family: Param1 selects one of the 0x10-byte
-  config entries at byte_80C6038 (sprite, element, velocities, collision params), entry 6 takes its look
-  from ExtraVars, then hands off to trainArrow_80C619C.'
+  config entries at byte_80C6038 (sprite, element, collision params), then hands off to trainArrow_80C619C.'
 interface: 'void battleObject_initTrainArrowVariant(u32 r5 /* battle object */) : r5 -> [r5 r8 r10]'
 details: 'r6 = first word of oBattleObject_ExtraVars, r4 = oBattleObject_Param1; indexes byte_80C6038
   with Param1*0x10 and stores the entry pointer into oBattleObject_RelatedObject1Ptr. Entry layout: +0/+1/+2
@@ -22,6 +21,10 @@ details: 'r6 = first word of oBattleObject_ExtraVars, r4 = oBattleObject_Param1;
   (or 0xFFFEE000, descending, when oBattleObject_Param3 != 0), CurState = CUR_STATE_UPDATE, tail-call
   trainArrow_80C619C.
 
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: entry 6 takes its look from
+  ExtraVars.
+
   '
 evidence:
 - method: assembly-reading
@@ -31,7 +34,8 @@ evidence:
     the 0xFFFEE000 ZVelocity, and the trainArrow_80C619C tail call.'
   refs:
   - bn6f/asm/asm31.s
-  reproduce: 'awk ''/battleObject_initTrainArrowVariant_80C60CC:/{f=1} f{print} f&&/thumb_func_end/{exit}'' bn6f/asm/asm31.s
+  reproduce: 'awk ''/battleObject_initTrainArrowVariant_80C60CC:/{f=1} f{print} f&&/thumb_func_end/{exit}''
+    bn6f/asm/asm31.s
 
     '
   result: the body read as described above
@@ -49,6 +53,54 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initTrainArrowVariant_80C60CC
+  result: 4 predictions held on every call that met their condition (12 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; scn_bl_tom 199 200; scn_bx_dust 1; scn_nc_1
+    168; scn_w4b_bxa_tengu 98 99; scn_w4b_bxa_tom 99; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: calls(trainArrow_80C619C) == 1
+    round: 2
+  - when: BattleObject(r5).Param1 != 6
+    then: arg(sprite_load, 2) in [u8(byte_80C6038 + BattleObject(r5).Param1 * 16), u8(byte_80C6038 + BattleObject(r5).Param1
+      * 16 + 1), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 2), u8(byte_80C6038 + BattleObject(r5).Param1
+      * 16 + 3), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 4), u8(byte_80C6038 + BattleObject(r5).Param1
+      * 16 + 5), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 6), u8(byte_80C6038 + BattleObject(r5).Param1
+      * 16 + 7), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 8), u8(byte_80C6038 + BattleObject(r5).Param1
+      * 16 + 9), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 10), u8(byte_80C6038 + BattleObject(r5).Param1
+      * 16 + 11), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 12), u8(byte_80C6038 + BattleObject(r5).Param1
+      * 16 + 13), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 14), u8(byte_80C6038 + BattleObject(r5).Param1
+      * 16 + 15)]
+    round: 2
+  - when: BattleObject(r5).Param1 != 6
+    then: arg(object_setupCollisionData, 1) in [u8(byte_80C6038 + BattleObject(r5).Param1 * 16), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 1), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 2), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 3), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 4), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 5), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 6), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 7), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 8), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 9), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 10), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 11), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 12), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 13), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 14), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 15)]
+    round: 2
+  - when: BattleObject(r5).Param1 != 6
+    then: after(BattleObject(r5).Element) in [u8(byte_80C6038 + BattleObject(r5).Param1 * 16), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 1), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 2), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 3), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 4), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 5), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 6), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 7), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 8), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 9), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 10), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 11), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 12), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 13), u8(byte_80C6038 + BattleObject(r5).Param1 * 16 + 14), u8(byte_80C6038
+      + BattleObject(r5).Param1 * 16 + 15)]
+    round: 2
 related:
 - trainArrow_80C619C
 - battleObject_initFastLunge_80CE554
@@ -66,3 +118,11 @@ changes:
   what: rename sub_80C60CC -> battleObject_initTrainArrowVariant_80C60CC
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Table-driven init handler of the train-arrow projectile family: Param1 selects one of
+    the 0x10-byte config entries at byte_80C6038 (sprite, element, velocities, collision params), entry
+    6 takes its look from ExtraVars, then hands off to trainArrow_80C619C.; taken out as wrong against
+    the assembly: velocities come from the config entry'
+  where: recomp
+  tool: tools/func_claims.py promote

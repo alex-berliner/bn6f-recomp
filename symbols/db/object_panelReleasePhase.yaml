@@ -1,7 +1,7 @@
 name: object_panelReleasePhase
 address: '0x080D1106'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle-object phase stub: on phase 0 it stores phase 4, sets animation 2, releases the object''s
   reserved panel via object_removePanelReserve, and sets Timer=12; thereafter it ticks Timer down and,
   on underflow, sets CurAction=0xC and clears CurPhaseAndPhaseInitialized.'
@@ -34,6 +34,37 @@ evidence:
     be confirmed from this code alone, so ''vanish'' in the name is speculative.; run wf investigate investigate-20261018-203615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_panelReleasePhase
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 3 14 15 28; scn_w4b_r11_erase 1 2 3 14 15 28
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurAnim) == 2
+    round: 1
+  - when: '1'
+    then: calls(object_removePanelReserve) == (BattleObject(r5).CurPhase == 0)
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) == 12
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurAction) == 0xC
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -56,5 +87,9 @@ changes:
   what: rename sub_80D1106 -> object_panelReleasePhase
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D1106

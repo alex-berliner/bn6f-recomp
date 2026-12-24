@@ -3,10 +3,10 @@ address: '0x080A979C'
 kind: function
 previous_names:
 - sub_80A979C
-status: probable
-summary: 'Mr. Weather comp orb (map object 0x1D): the ring''s oldest orb (index +6 - 25, or 0 while fewer than 25)
-  sets flag 0xBE8 (the ring closed, sound 0xD7) when MegaMan comes within 0x12 px of it, while flag 0xBE4 is set,
-  0xBE8 clear and there are at least 5 orbs.'
+status: confirmed
+summary: 'Mr. Weather comp orb (map object 0x1D): the ring''s oldest orb (index +6 - 25, or 0 while fewer
+  than 25) sets flag 0xBE8 (the ring closed, sound 0xD7) when MegaMan comes within 0x12 px of it, while
+  flag 0xBE4 is set, 0xBE8 clear and there are at least 5 orbs.'
 interface: r5 = the orb map object, r6 = eWeatherCompState
 evidence:
 - method: assembly-reading
@@ -16,12 +16,45 @@ evidence:
 - method: runtime
   date: '2026-10-16'
   detail: 0xBE8 sets at 435930, when MegaMan (laying 17 orbs since 435842) is back at the first orb.
-  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
-    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
-    && cd build/archive-2026-12 && FILL_A=2 bash tools/vidsync/remote/py.sh probes/tornfit.py data/auto/run7x.0/loss_435876.json
-    data/auto/run7x.0/w_435758.state 435800 436010 build/repro/fit.json   # on 192.168.1.175 (vidsync data); its
-    JSON lines carry key, orbs (+6), c8 (+8), f (flag bytes 0xBE0-0xBEF)'
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive
+    archive-2026-12:tools/vidsync | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync
+    | tar -x -C build/archive-2026-12/docs/vidsync && cd build/archive-2026-12 && FILL_A=2 bash tools/vidsync/remote/py.sh
+    probes/tornfit.py data/auto/run7x.0/loss_435876.json data/auto/run7x.0/w_435758.state 435800 436010
+    build/repro/fit.json   # on 192.168.1.175 (vidsync data); its JSON lines carry key, orbs (+6), c8
+    (+8), f (flag bytes 0xBE0-0xBEF)'
   result: 435928 f cc00 orbs 17 | 435930 f cc80
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_weatherOrb_checkRingClosed_80A979C
+  result: 7 predictions held on every call that met their condition (20 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1 2 59 60 61 64 366 367 368 1135; beastsp_r2b 1 2 58 59 60 63 581 582 583 1135
+  predictions:
+  - when: event_flag(0xBE8) == 0 and calls(PlaySoundEffect) > 0
+    then: after(event_flag(0xBE8)) == 1
+    round: 1
+  - when: event_flag(0xBE8) == 0 and after(event_flag(0xBE8)) == 1
+    then: any_arg(PlaySoundEffect,0,0xD7)
+    round: 1
+  - when: event_flag(0xBE8) == 1
+    then: calls(PlaySoundEffect) == 0 and after(event_flag(0xBE8)) == 1
+    round: 1
+  - when: event_flag(0xBE8) == 0 and after(event_flag(0xBE8)) == 1
+    then: u8(r5 + 4) == max(u8(r6 + 6) - 25, 0)
+    round: 1
+  - when: event_flag(0xBE8) == 0 and after(event_flag(0xBE8)) == 1
+    then: abs(signed(OWPlayerObject.X, 32) - signed(u32(r5 + 0xc), 32)) <= 0x120000 and abs(signed(OWPlayerObject.Y,
+      32) - signed(u32(r5 + 0x10), 32)) <= 0x120000
+    round: 1
+  - when: event_flag(0xBE8) == 0 and after(event_flag(0xBE8)) == 1
+    then: event_flag(0xBE4) == 1
+    round: 1
+  - when: event_flag(0xBE8) == 0 and after(event_flag(0xBE8)) == 1
+    then: u8(r6 + 6) >= 5
+    round: 1
 related:
 - eWeatherCompState
 - weatherComp_pickScript_8090104
@@ -39,6 +72,10 @@ changes:
   where: bn6f 0b2a8a49
   tool: tools/rename_symbol.py
 - date: '2026-12-10'
-  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
-    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts
+    them from tag archive-2026-12 into build/archive-2026-12 and runs there'
   tool: Claude session (hand edit)
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

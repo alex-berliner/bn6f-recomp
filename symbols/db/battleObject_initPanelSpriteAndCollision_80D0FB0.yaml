@@ -1,11 +1,14 @@
 name: battleObject_initPanelSpriteAndCollision_80D0FB0
 address: '0x080D0FB0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initPanelSpriteAndCollision_80D0FB0. Initializes a newly spawned
   battle object on its panel: sets its pixel position, reserves the panel, loads its sprite and animation,
-  builds collision data, sets HP and MaxHP from a table indexed by Param1, and moves it to the update
-  state. If collision data cannot be created, it frees the object instead.'
+  builds collision data, sets HP and MaxHP, and moves it to the update state.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: from a table indexed
+  by Param1; If collision data cannot be created, it frees the object instead.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -45,6 +48,39 @@ evidence:
     and sub_80D1182 calls it. Both callers are consistent with an init routine.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initPanelSpriteAndCollision_80D0FB0
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_reservePanel) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_load) >= 1 and calls(sprite_loadAnimationData) + calls(sprite_setAnimation) + calls(object_setAnimation)
+      >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_createCollisionData) == 1
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).HP) == after(BattleObject(r5).MaxHP) and after(BattleObject(r5).HP) >
+      0
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: (calls(object_freeMemory) >= 1) == (result(object_createCollisionData, 0) == 0)
+    round: 1
 open_questions:
 - The exact game object that type 0x65 represents is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -67,5 +103,13 @@ changes:
   what: rename sub_80D0FB0 -> battleObject_initPanelSpriteAndCollision_80D0FB0
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_initPanelSpriteAndCollision_80D0FB0. Initializes a newly
+    spawned battle object on its panel: sets its pixel position, reserves the panel, loads its sprite
+    and animation, builds collision data, sets HP and MaxHP from a table indexed by Param1, and moves
+    it to the update state. If collision data cannot be created, it frees the object instead.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D0FB0

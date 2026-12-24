@@ -1,7 +1,7 @@
 name: battle_spawnType52
 address: '0x080CEAA2'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle object of type 0x52 via object_spawnType3, base-initializes it via BasicBattleObjectInitialize,
   then sets ExtraVars+4 = r7 and ORs 0x10 into oObjectHeader_Flags.
 interface: (r0-r2 = init args forwarded to BasicBattleObjectInitialize, r7 = value for ExtraVars+4) ->
@@ -38,6 +38,34 @@ evidence:
     result via ''mov r0,r5''). A tighter name would emphasize the battle-object-of-type-0x52 spawn aspect.;
     run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnType52
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
+    1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x52
+    round: 2
+  - when: out(r0) != 0
+    then: calls(BasicBattleObjectInitialize) == 1 and arg(BasicBattleObjectInitialize, 0) == out(r0)
+    round: 2
+  - when: out(r0) != 0
+    then: arg(BasicBattleObjectInitialize, 1) == r0 and arg(BasicBattleObjectInitialize, 2) == r1 and
+      arg(BasicBattleObjectInitialize, 3) == r2
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).ExtraWord64) == r7
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Flags) & 0x10 == 0x10
+    round: 2
 open_questions:
 - What battle object ID 0x52 actually is in-game (which enemy/object the callers at 0x80E862E/0x80E863E/0x80EC044
   are spawning)
@@ -60,5 +88,9 @@ changes:
   what: rename sub_80CEAA2 -> battle_spawnType52
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CEAA2

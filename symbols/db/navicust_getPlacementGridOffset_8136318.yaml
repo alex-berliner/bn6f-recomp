@@ -1,7 +1,7 @@
 name: navicust_getPlacementGridOffset_8136318
 address: '0x08136318'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: navicust_getPlacementGridOffset_8136318. Builds a grid placement offset pair
   for the current Navi Customizer part. It looks up the code entry from the object''s fields at +0x38
   and +0x3a, takes its key minus 0x90 to get grid margins, then returns r0 as 3 minus the first margin
@@ -63,6 +63,33 @@ evidence:
     fits an offset used for cursor or part placement.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_getPlacementGridOffset_8136318
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(beastsp_getCodeEntry) == 1 and arg(beastsp_getCodeEntry, 0) == u16(r5+0x38) + u16(r5+0x3A)
+    round: 2
+  - when: '1'
+    then: calls(ai_getGridMargins) == 1 and arg(ai_getGridMargins, 0) == ((u16(result(beastsp_getCodeEntry,
+      0)) - 0x90) & 0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: out(r0) == ((3 - result(ai_getGridMargins, 0)) & 0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: out(r1) == ((result(ai_getGridMargins, 1) + 3 + r0 - 6) & 0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 readable_c: cport/src/game/asm36.c
 open_questions:
 - The callee description refers to AI entity grids, which does not obviously match a Navi Customizer caller,
@@ -86,5 +113,9 @@ changes:
   what: rename sub_8136318 -> navicust_getPlacementGridOffset_8136318
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8136318

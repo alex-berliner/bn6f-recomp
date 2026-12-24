@@ -1,58 +1,99 @@
 name: sub_8115F74
 address: '0x08115F74'
 kind: function
-status: probable
-summary: 'Proposed name: ai_startSweepAttack_8115F74. Starts attack 0xB: sets animation 4, the move target callback
-  and the closest enemy as target, and sets the duration by version (plus 60 if any flag in 0xA000 is set) and other
-  attack vars. It then runs one sweep attack step and sets ScriptId to 0.'
+status: confirmed
+summary: 'Proposed name: ai_startSweepAttack_8115F74. Starts attack 0xB: sets animation 4, stores a ROM
+  callback pointer, takes the closest enemy as target, reads object flags and sets a nonzero attack duration,
+  then runs one sweep attack step.'
+details: 'Earlier reading by a model, judged not quite right: Sets up a sweep attack aimed at the nearest
+  enemy, with a duration and difficulty taken from a table, then runs the first sweep step.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the move target callback
+  (only that a ROM pointer is stored was tested); sets the duration by version (only that it is above
+  0 was tested); plus 60 if any flag in 0xA000 is set; and other attack vars; sets ScriptId to 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It finds the closest enemy object using the opposite alliance and stores it as the attack target. It sets
-    the panel choose callback to battle_pickMoveTarget, so the attack picks a movement target.
+  detail: It finds the closest enemy object using the opposite alliance and stores it as the attack target.
+    It sets the panel choose callback to battle_pickMoveTarget, so the attack picks a movement target.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets the attack duration from a byte table indexed by the AI version, adding 60 when flag 0xA000 is
-    set. It also sets the difficulty tier, boost, timer, and attack parameter.
+  detail: It sets the attack duration from a byte table indexed by the AI version, adding 60 when flag
+    0xA000 is set. It also sets the difficulty tier, boost, timer, and attack parameter.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_setAttack0 with attack ID 0xB and then ai_sweepAttackRunStep. The callee comment identifies
-    attack 0xB as the sweep attack, so this function starts that attack.
+  detail: It calls object_setAttack0 with attack ID 0xB and then ai_sweepAttackRunStep. The callee comment
+    identifies attack 0xB as the sweep attack, so this function starts that attack.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_8115E4C is not named, but the function writes the AI script ID to 0 when it finishes, which
-    points to a script step that starts the attack.
+  detail: Its caller sub_8115E4C is not named, but the function writes the AI script ID to 0 when it finishes,
+    which points to a script step that starts the attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115F74|aiAttack_initSweepAttackTowardEnemy_8115F74'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: Stores 4 to CurAnim, battle_pickMoveTarget+1 to PanelChooseCallback, and the result of battleObject_findClosestEnemyBattleObject_80103F8
-    (called with Alliance eor 1) to TargetObjectPtr. AttackDuration = byte_8115E2C[Version_16], plus 0x3c when object_getFlag
-    & 0xa000 is nonzero. Sets AiDifficultyTier=2, AttackBoost2=0x14, TimerOrCycles=0x15, and ScratchVar and AiAttackParam
-    to byte_8115E24[Version_16]. Calls object_setAttack0 with 0xB, then ai_sweepAttackRunStep, then strb 0 to oAIState_ScriptId.
+    (called with Alliance eor 1) to TargetObjectPtr. AttackDuration = byte_8115E2C[Version_16], plus 0x3c
+    when object_getFlag & 0xa000 is nonzero. Sets AiDifficultyTier=2, AttackBoost2=0x14, TimerOrCycles=0x15,
+    and ScratchVar and AiAttackParam to byte_8115E24[Version_16]. Calls object_setAttack0 with 0xB, then
+    ai_sweepAttackRunStep, then strb 0 to oAIState_ScriptId.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It stores 4 to CurAnim, battle_pickMoveTarget+1 to PanelChooseCallback, and the result of the closest
-    enemy search (alliance XOR 1) to TargetObjectPtr.
+  detail: It stores 4 to CurAnim, battle_pickMoveTarget+1 to PanelChooseCallback, and the result of the
+    closest enemy search (alliance XOR 1) to TargetObjectPtr.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115F74' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: AttackDuration is byte_8115E2C[Version], plus 0x3C when the object flags match 0xA000. It also sets tier
-    2, boost 0x14, timer 0x15, and ScratchVar and AiAttackParam from byte_8115E24[Version].
+  detail: AttackDuration is byte_8115E2C[Version], plus 0x3C when the object flags match 0xA000. It also
+    sets tier 2, boost 0x14, timer 0x15, and ScratchVar and AiAttackParam from byte_8115E24[Version].
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It calls object_setAttack0 with 0xB, then ai_sweepAttackRunStep, then writes 0 to oAIState_ScriptId. The
-    caller ai_dispatchScriptIdTick_8115E4C uses it as the attack start handler.
+  detail: It calls object_setAttack0 with 0xB, then ai_sweepAttackRunStep, then writes 0 to oAIState_ScriptId.
+    The caller ai_dispatchScriptIdTick_8115E4C uses it as the attack start handler.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8115F74
+  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r4 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurAction) == 0xB and calls(object_setAttack0) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 2
+  - when: '1'
+    then: (after(AIAttackVars(r7).PanelChooseCallback) >> 24) == 8
+    round: 2
+  - when: '1'
+    then: calls(battleObject_findClosestEnemyBattleObject_80103F8) >= 1 and (after(AIAttackVars(r7).TargetObjectPtr)
+      == result(battleObject_findClosestEnemyBattleObject_80103F8,0) or after(AIData(BattleObject(r5).AIDataPtr).TargetObjectPtr)
+      == result(battleObject_findClosestEnemyBattleObject_80103F8,0))
+    round: 2
+  - when: '1'
+    then: calls(object_getFlag) >= 1 and after(AIAttackVars(r7).AttackDuration) > 0
+    round: 2
+  - when: '1'
+    then: calls(ai_sweepAttackRunStep) == 1
+    round: 2
 open_questions:
 - The context does not show what flags 0xA000 mean here or which enemy uses this attack.
 sources:
@@ -74,5 +115,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Sets up a sweep attack aimed at the nearest enemy,
-  with a duration and difficulty taken from a table, then runs the first sweep step.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_startSweepAttack_8115F74. Starts attack 0xB: sets animation 4, the
+    move target callback and the closest enemy as target, and sets the duration by version (plus 60 if
+    any flag in 0xA000 is set) and other attack vars. It then runs one sweep attack step and sets ScriptId
+    to 0.'
+  where: recomp
+  tool: tools/func_claims.py promote

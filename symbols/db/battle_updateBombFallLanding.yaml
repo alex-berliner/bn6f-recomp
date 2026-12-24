@@ -1,11 +1,11 @@
 name: battle_updateBombFallLanding
 address: '0x080CF4E6'
 kind: function
-status: probable
-summary: Update handler that lets a falling bomb object travel via timer-controlled X/Z velocity until
-  the timer expires, then snaps it to panel coords, optionally detonates (per panel status mask 0xF800010)
-  by spawning a type-0 t4 effect, playing SOUND_HIT_BOMB_1, optionally shaking the camera, and setting
-  collision region 1; always transitions to CurAction=8 and clears flag bit 1.
+status: confirmed
+summary: 'Update handler for a falling bomb object: while its timer runs it adds the X velocity to X and
+  subtracts the Z velocity from Z. On expiry it snaps the object to panel coordinates, detonates if the
+  panel parameters match mask 0xF800010 (spawning a type-0 effect, playing a sound, possibly shaking the
+  camera and setting collision region 1), then sets CurAction=8 and clears flag bit 1.'
 interface: (r5 = battle object) -> void; sets oBattleObject_CurAction=8 on landing
 details: 'Decrement oBattleObject_Timer; while nonzero, add XVelocity to X and subtract ZVelocity from
   Z (parabolic fall) and return. On timeout: recompute pixel coords from PanelX/PanelY, zero Z, and read
@@ -13,7 +13,20 @@ details: 'Decrement oBattleObject_Timer; while nonzero, add XVelocity to X and s
   If it detonates: spawn a type-4 effect object taking 3 parameter words from the object at offset 0x34,
   play SOUND_HIT_BOMB_1, and if byte 4 of oBattleObject_ExtraVars is set, request a camera shake (0xF,
   0xF) via camera_initShakeEffect; then object_setCollisionRegion(1). Finally it sets CurAction to 8 (post-blast
-  state), clears CurPhaseAndPhaseInitialized, and clears flag bit 1 (0x2) in oObjectHeader_Flags.'
+  state), clears CurPhaseAndPhaseInitialized, and clears flag bit 1 (0x2) in oObjectHeader_Flags.
+
+
+  The summary before the check on recorded calls (2026-12-24): Update handler that lets a falling bomb
+  object travel via timer-controlled X/Z velocity until the timer expires, then snaps it to panel coords,
+  optionally detonates (per panel status mask 0xF800010) by spawning a type-0 t4 effect, playing SOUND_HIT_BOMB_1,
+  optionally shaking the camera, and setting collision region 1; always transitions to CurAction=8 and
+  clears flag bit 1.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the sound is SOUND_HIT_BOMB_1;
+  the condition under which the camera is shaken.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +51,48 @@ evidence:
     but the prefix should be ''battle'' to match convention.; run wf investigate investigate-20261018-223614;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateBombFallLanding
+  result: 9 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 22 38 54 198; scn_dc_5 1 2 22 38 86 230; scn_x_r11_2 1 2 22 38 102 246
+  predictions:
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+      and after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord - BattleObject(r5).ZVelocity) & 0xFFFFFFFF
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_setCoordinatesFromPanels)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurAction != 8 and after(BattleObject(r5).CurAction) == 8
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 2
+  - when: calls(PlaySoundEffect) > 0
+    then: calls(object_spawnType4) + calls(spawn_t1_0x0_EffectObject) >= 1 and any_arg(object_setCollisionRegion,
+      0, 1)
+    round: 2
+  - when: calls(object_setCollisionRegion) == 0
+    then: calls(PlaySoundEffect) == 0 and calls(camera_initShakeEffect_80302a8) == 0
+    round: 2
+  - when: calls(object_setCoordinatesFromPanels) > 0
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 2
+  - when: calls(object_setCoordinatesFromPanels) > 0
+    then: after(BattleObject(r5).Flags) & 2 == 0
+    round: 2
+  - when: BattleObject(r5).CurAction != 8 and after(BattleObject(r5).CurAction) == 8 and calls(object_getPanelParameters)
+      >= 1
+    then: calls(object_setCollisionRegion) == ((result(object_getPanelParameters, 0) & 0xF800010) != 0)
+    round: 2
+  - when: calls(PlaySoundEffect) > 0
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0
+    round: 2
 open_questions:
 - Which bomb attack/owner uses this object (no callers known), and the exact meaning of panel flag bits
   0x0F800010
@@ -60,5 +115,13 @@ changes:
   what: rename sub_80CF4E6 -> battle_updateBombFallLanding
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Update handler that lets a falling bomb object travel via timer-controlled X/Z velocity
+    until the timer expires, then snaps it to panel coords, optionally detonates (per panel status mask
+    0xF800010) by spawning a type-0 t4 effect, playing SOUND_HIT_BOMB_1, optionally shaking the camera,
+    and setting collision region 1; always transitions to CurAction=8 and clears flag bit 1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CF4E6

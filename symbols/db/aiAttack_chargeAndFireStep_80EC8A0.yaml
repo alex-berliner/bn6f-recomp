@@ -3,11 +3,10 @@ address: '0x080EC8A0'
 kind: function
 previous_names:
 - sub_80EC8A0
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_chargeAndFireStep_80EC8A0. AI charge-and-fire step: on the first tick
   it starts animation 9, resets the counter time and step timer, sets flag bit 22, sets a type-1 temp
-  attack object and plays sound 0xAF. At step 5 it spawns the projectile on the front panel, and at step
-  0xA it sets HitElement to 4.'
+  attack object and plays sound 0xAF. At step 5 it spawns the type-3 projectile object.'
 interface: (r0/r1 caller-saved scratch) -> r0 = branch state (1/2/4 per captured exit) ; writes AIAttackVars.Unk_01,
   Unk_00, Unk_10 on r7 and the working object's CollisionData flags via object_setFlag1
 details: '- r5 = current BattleObject, r7 = its AIAttackVars (r5->AIDataPtr + 0xA0), r10 = toolkit (per
@@ -36,6 +35,10 @@ details: '- r5 = current BattleObject, r7 = its AIAttackVars (r5->AIDataPtr + 0x
   payload hints at a "charge an element shot, then fire it" pattern (snake-arm/wave-pattern objects that
   materialize in front of the unit), but the chip ID isn''t read here so it''s identified only by inference
   from r4=0x13.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: spawns the projectile on the
+  front panel (the position); at step 0xA it sets HitElement to 4.
 
   '
 evidence:
@@ -109,6 +112,37 @@ evidence:
     behaviour above does not depend on it.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_chargeAndFireStep_80EC8A0
+  result: 6 predictions held on every call that met their condition (22 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 7 11; beastsp_r2b 1 2 7 11; beastsp_r6 1 2 7 11; scn_n_r11_ai3 1 2 7 11; scn_n_r11_ai5
+    1 2 7 11; scn_n_r11_aie 1 7
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 9 and after(AIAttackVars(r7).StepTimer) <= 1 and calls(object_setDefaultCounterTime)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_setFlag1, 0, 0x400000)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0xAF)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 5
+    then: calls(battle_SpawnAndInitObjectType3_80C4FFE) == 1 and calls(object_getFrontDirection) >= 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer < 4
+    then: calls(battle_SpawnAndInitObjectType3_80C4FFE) == 0
+    round: 2
 open_questions:
 - Which chip/attack this actually is. The `0x13` payload and 0xAF SFX could be any of multiple "charge-then-fire"
   Navi/virus attacks; the caller list is empty in the inputs, so identification is shallow.
@@ -140,3 +174,11 @@ changes:
   what: rename sub_80EC8A0 -> aiAttack_chargeAndFireStep_80EC8A0
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_chargeAndFireStep_80EC8A0. AI charge-and-fire step: on the first
+    tick it starts animation 9, resets the counter time and step timer, sets flag bit 22, sets a type-1
+    temp attack object and plays sound 0xAF. At step 5 it spawns the projectile on the front panel, and
+    at step 0xA it sets HitElement to 4.'
+  where: recomp
+  tool: tools/func_claims.py promote

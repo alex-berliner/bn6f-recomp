@@ -1,42 +1,82 @@
 name: sub_80E2CC4
 address: '0x080E2CC4'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E2CC4. Time-freeze action dispatcher: uses CurAction
-  of the battle object in r5 as a byte offset into off_80E2CD8 and calls the dim screen (0), draw chip name (4),
-  phase dispatcher (8) or undim screen (0x0C) handler.'
+status: confirmed
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E2CC4. Time-freeze action dispatcher:
+  uses CurAction of the battle object in r5 as a byte offset into off_80E2CD8 and calls the dim screen
+  (0), draw chip name (4), phase dispatcher (8) or undim screen (0x0C) handler.'
+details: 'Earlier reading by a model, judged not quite right: Runs the current action step of a battle
+  object during a time-freeze effect, picking the begin, middle, or end handler from the object''s CurAction
+  value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x22_80E2CA4 is described as running the handler for the object's current state for a time-freeze
-    effect, covering begin, a middle step, and end.
+  detail: The caller t4_0x22_80E2CA4 is described as running the handler for the object's current state
+    for a time-freeze effect, covering begin, a middle step, and end.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2CC4|battleObject_runTimeFreezeActionStep_80E2CC4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function indexes a four-entry pointer table with oBattleObject_CurAction. The entries are object_dimScreen
-    (begin), object_drawChipName, sub_80E2CE8 (middle), and object_undimScreen (end), so it is a per-action dispatcher.
+  detail: The function indexes a four-entry pointer table with oBattleObject_CurAction. The entries are
+    object_dimScreen (begin), object_drawChipName, sub_80E2CE8 (middle), and object_undimScreen (end),
+    so it is a per-action dispatcher.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0]; mov lr, pc; bx r1. off_80E2CD8 holds object_dimScreen,
-    object_drawChipName, battleObject_dispatchTimeFreezePhase_80E2CE8 and object_undimScreen.
+  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0]; mov lr, pc; bx r1. off_80E2CD8 holds
+    object_dimScreen, object_drawChipName, battleObject_dispatchTimeFreezePhase_80E2CE8 and object_undimScreen.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly reads the CurAction byte, loads a word from off_80E2CD8 at that byte offset and calls it
-    through bx with lr set.
+  detail: The assembly reads the CurAction byte, loads a word from off_80E2CD8 at that byte offset and
+    calls it through bx with lr set.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2CC4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds object_dimScreen, object_drawChipName, battleObject_dispatchTimeFreezePhase_80E2CE8 and
-    object_undimScreen in that order. The caller t4_0x22_80E2CA4 is described as running a time-freeze effect.
+  detail: The table holds object_dimScreen, object_drawChipName, battleObject_dispatchTimeFreezePhase_80E2CE8
+    and object_undimScreen in that order. The caller t4_0x22_80E2CA4 is described as running a time-freeze
+    effect.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80E2CC4
+  result: 7 predictions held on every call that met their condition (17 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_5 1 18; scn_c11_6 1 18 78 79; scn_c12_2 18 79; scn_pg_r9_1 1 18 78 79; scn_w4b_r9_c122
+    2 18 19 78 80
+  predictions:
+  - when: BattleObject(r5).CurAction in [0, 4, 8, 12]
+    then: calls(object_dimScreen) == (BattleObject(r5).CurAction == 0) and calls(object_undimScreen) ==
+      (BattleObject(r5).CurAction == 12) and calls(battleObject_dispatchTimeFreezePhase_80E2CE8) == (BattleObject(r5).CurAction
+      == 8)
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_dimScreen) == 1 and calls(object_drawChipName) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 12
+    then: calls(object_undimScreen) == 1 and calls(object_drawChipName) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1 and calls(battleObject_dispatchTimeFreezePhase_80E2CE8) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(battleObject_dispatchTimeFreezePhase_80E2CE8) == 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: (u32(off_80E2CD8 + 4) & ~1) != 0 and calls(object_drawChipName) == 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 8
+    then: (u32(off_80E2CD8 + 8) & ~1) == (battleObject_dispatchTimeFreezePhase_80E2CE8 & ~1)
+    round: 2
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -57,5 +97,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Runs the current action step of a battle object during
-  a time-freeze effect, picking the begin, middle, or end handler from the object''s CurAction value.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,7 +1,7 @@
 name: battleObject_beastSpSelectStateAndEase_8118A2C
 address: '0x08118A2C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_beastSpSelectStateAndEase_8118A2C. Sets the object''s state to 1
   if chatbox flag 0x80 is set and to 0x23 if it is clear, resets the animation index to 0, eases the linked
   record toward its slot via submenu_easeLinkedRecordToSlot_8118AB0, and reloads the sprite animation
@@ -37,6 +37,31 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: There is no readable C, so this check rests on the assembly and the confirmed callee descriptions.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_beastSpSelectStateAndEase_8118A2C
+  result: 5 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2; beastsp_r2b 1 2; beastsp_r4 1 2; beastsp_r8 1 2; beastsp_r9 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(r5)) == (1 if result(chatbox_mask_eFlags2009F38, 0) != 0 else 0x23)
+    round: 1
+  - when: '1'
+    then: any_arg(chatbox_mask_eFlags2009F38, 0, 0x80)
+    round: 1
+  - when: '1'
+    then: after(u8(r5 + 0xC)) == 0
+    round: 1
+  - when: '1'
+    then: calls(submenu_easeLinkedRecordToSlot_8118AB0) == 1
+    round: 1
+  - when: '1'
+    then: (calls(sprite_loadAnimationData) >= 1) == (u8(r5 + 0xD) != 0)
+    round: 1
 open_questions:
 - The meaning of the flag 0x80 and of state value 1 versus 0x23 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -59,5 +84,9 @@ changes:
   what: rename sub_8118A2C -> battleObject_beastSpSelectStateAndEase_8118A2C
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8118A2C

@@ -2,39 +2,46 @@ name: object_spawnCollisionEffect
 address: '0x0801A0D4'
 kind: function
 previous_names: []
-status: probable
-summary: Spawns the hit-effect object for the battle object in r5's last collision at its own coordinates, jittered
-  by up to 8 pixels in X and Z (1 primary GetRNG), unless the collision flags or a HitEffect of 0xFF rule it out.
+status: confirmed
+summary: Spawns the hit-effect object for the battle object in r5's last collision at its own coordinates,
+  jittered by up to 8 pixels in X and Z (1 primary GetRNG), unless the collision flags or a HitEffect
+  of 0xFF rule it out.
 interface: (r5 = BattleObject *) -> when it spawns, r0 = the new effect object or 0 (object_spawnRelatedChildEffect_80E08C4,
-  Z set on 0); when it returns early, r0 = the caller's r0 or 0xFF; r4 and r6 preserved; clobbers r1-r3, lr and
-  the flags.
-details: 'Body (asm00_2.s:22498-22520): r3 = obj->CollisionDataPtr, r6 = its FlagsFromCollision (+0x70). It returns
-  at once
+  Z set on 0); when it returns early, r0 = the caller's r0 or 0xFF; r4 and r6 preserved; clobbers r1-r3,
+  lr and the flags.
+details: 'Body (asm00_2.s:22498-22520): r3 = obj->CollisionDataPtr, r6 = its FlagsFromCollision (+0x70).
+  It returns at once
 
-  when no bit of 0x3F800000 is set, when bit 0 is set, or when the HitEffect byte (+0x9) is 0xFF. Otherwise r4 =
+  when no bit of 0x3F800000 is set, when bit 0 is set, or when the HitEffect byte (+0x9) is 0xFF. Otherwise
+  r4 =
 
   HitEffect, r1-r3 = the object''s Coords (X, Y, Z, 16.16 fixed point, +0x34/+0x38/+0x3C), and
 
   AddRandomVarianceToTwoCoords(0xF) draws one GetRNG and adds ((r & 0xF) - 7) << 16 to X (r1) and
 
-  (((r >> 16) & 0xF) - 7) << 16 to Z (r3), Y unchanged. object_spawnRelatedChildEffect_80E08C4 then spawns a type-4
+  (((r >> 16) & 0xF) - 7) << 16 to Z (r3), Y unchanged. object_spawnRelatedChildEffect_80E08C4 then spawns
+  a type-4
 
-  battle object (object_spawnType4 with r0 = 4, r1-r3 the position, r4 the HitEffect), links it to this object
+  battle object (object_spawnType4 with r0 = 4, r1-r3 the position, r4 the HitEffect), links it to this
+  object
 
   (RelatedObject1Ptr) and gives it this object''s Alliance.
 
 
-  battleObject_spawnHitEffectAtPanel_801A100, right after it, is the same code except for the position: the centre
+  battleObject_spawnHitEffectAtPanel_801A100, right after it, is the same code except for the position:
+  the centre
 
-  of the panel the object stands on (convertXYToPanelXY_800E258, object_getCoordinatesForPanels, Z = 0x10 << 16)
+  of the panel the object stands on (convertXYToPanelXY_800E258, object_getCoordinatesForPanels, Z = 0x10
+  << 16)
 
   instead of the object''s own coordinates.
 
 
-  Called from 119 places, all `bl object_spawnCollisionEffect` in asm31.s (battle object handlers, with r5 the
+  Called from 119 places, all `bl object_spawnCollisionEffect` in asm31.s (battle object handlers, with
+  r5 the
 
-  object). vidsync (docs/vidsync/RANDOM_EVENTS.md) counts it among the hit-spark sources that advance the primary
-  RNG
+  object). vidsync (docs/vidsync/RANDOM_EVENTS.md) counts it among the hit-spark sources that advance
+  the primary RNG
 
   by one; that is read from the code, vidsync has no runtime finding for it.
 
@@ -42,10 +49,10 @@ details: 'Body (asm00_2.s:22498-22520): r3 = obj->CollisionDataPtr, r6 = its Fla
 evidence:
 - method: assembly-reading
   date: '2026-10-17'
-  detail: 'Body read with its two callees. The 0x3F800000 / bit 0 / HitEffect 0xFF early returns, ldmia of three
-    words from r5 + 0x34 into r1-r3 (oBattleObject_Coords, X/Y/Z), mov r0, #0xf, bl AddRandomVarianceToTwoCoords
-    (one bl GetRNG, jitter added to r1 and r3), bl object_spawnRelatedChildEffect_80E08C4 (mov r0, #4, bl object_spawnType4,
-    then RelatedObject1Ptr and Alliance on the new object).'
+  detail: 'Body read with its two callees. The 0x3F800000 / bit 0 / HitEffect 0xFF early returns, ldmia
+    of three words from r5 + 0x34 into r1-r3 (oBattleObject_Coords, X/Y/Z), mov r0, #0xf, bl AddRandomVarianceToTwoCoords
+    (one bl GetRNG, jitter added to r1 and r3), bl object_spawnRelatedChildEffect_80E08C4 (mov r0, #4,
+    bl object_spawnType4, then RelatedObject1Ptr and Alliance on the new object).'
   refs:
   - bn6f/asm/asm00_2.s:22498-22520
   - bn6f/asm/asm00_2.s:26641-26664
@@ -70,6 +77,54 @@ evidence:
 
     '
   result: 119 bn6f/asm/asm31.s; 3 other lines (thumb_func_start, the label, thumb_func_end)
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_spawnCollisionEffect
+  result: 11 predictions held on every call that met their condition (24 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 452; beastsp_r2b 58087; beastsp_r6 358 13664; scn_n_r11_ai3 1 42 154; scn_st_r11_ed
+    144; scn_st_r11_gs 1 36 694; scn_vm_1 1 12; scn_w4b_bxa_dustf3 1 15; scn_w4b_r9_c122 1 2 4; scn_w4m_cs_ug
+    1 2 22; story8 178 263; story9 488
+  predictions:
+  - when: calls(object_spawnRelatedChildEffect_80E08C4) == 1
+    then: out(r0) == result(object_spawnRelatedChildEffect_80E08C4, 0)
+    round: 2
+  - when: calls(object_spawnRelatedChildEffect_80E08C4) == 0
+    then: stores() == 0
+    round: 2
+  - when: calls(object_spawnRelatedChildEffect_80E08C4) == 1
+    then: abs(signed(arg(object_spawnRelatedChildEffect_80E08C4, 1) - BattleObject(r5).XCoord, 32)) <=
+      0x80000 and arg(object_spawnRelatedChildEffect_80E08C4, 2) == BattleObject(r5).YCoord and abs(signed(arg(object_spawnRelatedChildEffect_80E08C4,
+      3) - BattleObject(r5).ZCoord, 32)) <= 0x80000
+    round: 2
+  - when: '1'
+    then: calls(GetRNG) == calls(object_spawnRelatedChildEffect_80E08C4)
+    round: 2
+  - when: calls(object_spawnRelatedChildEffect_80E08C4) == 1
+    then: changed(u32(ePrimaryRngSeed))
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).HitEffect == 0xFF
+    then: calls(object_spawnRelatedChildEffect_80E08C4) == 0
+    round: 2
+  - when: calls(object_spawnRelatedChildEffect_80E08C4) == 0
+    then: out(r0) in [r0, 0xFF]
+    round: 2
+  - when: calls(object_spawnRelatedChildEffect_80E08C4) == 1
+    then: out(Z) == (out(r0) == 0)
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 and out(r6) == r6
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision == 0
+    then: calls(object_spawnRelatedChildEffect_80E08C4) == 0
+    round: 2
+  - when: calls(object_spawnRelatedChildEffect_80E08C4) == 1
+    then: (arg(object_spawnRelatedChildEffect_80E08C4, 4) & 0xFF) == CollisionData(BattleObject(r5).CollisionDataPtr).HitEffect
+    round: 2
 related:
 - battleObject_spawnHitEffectAtPanel_801A100
 - object_spawnRelatedChildEffect_80E08C4
@@ -77,8 +132,8 @@ related:
 - object_setCollisionHitEffect
 open_questions:
 - What the FlagsFromCollision bits 0x3F800000 and bit 0 mean (some hit happened; bit 0 vetoes the effect).
-- 'suggested name: object_spawnHitEffectAtObject (the twin of battleObject_spawnHitEffectAtPanel_801A100, placing
-  the effect at the object''s own coordinates instead of its panel''s centre)'
+- 'suggested name: object_spawnHitEffectAtObject (the twin of battleObject_spawnHitEffectAtPanel_801A100,
+  placing the effect at the object''s own coordinates instead of its panel''s centre)'
 sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
 - Claude session_01DywpM9x1GYhwUsv45iVPi1 (review of Hyper glm-5.3-flash drafts)
@@ -87,3 +142,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b95be76c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

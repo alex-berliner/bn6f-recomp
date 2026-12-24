@@ -1,20 +1,31 @@
 name: submenu_storeHalfwordListRecord
 address: '0x0802B6F2'
 kind: function
-status: probable
-summary: 'Zero-fills 0x20 bytes at word_2036660, stores a header halfword, two bytes, and a 0xFFFF-terminated
-  halfword list (with count: 0xFF = empty) into the record at base+0x14, for the custom-screen chip-confirm
-  command queue.'
+status: confirmed
+summary: Zero-fills the 0x20-byte record at word_2036660, then stores the halfword r0 at +4, the byte
+  r1 at +6, the byte r2 at +7, the last index of the 0xFFFF-terminated halfword list at r3 at +8, and
+  copies that list to +0x14.
 interface: (r0 = header halfword, r1 = byte for +6, r2 = byte for +7, r3 = ptr to 0xFFFF-terminated halfword
   array) -> r0 clobbered; no return value
-details: Zero-fills 0x20 bytes at word_2036660 (saving r0-r3 across the call, since ZeroFillByWord is
+details: 'Zero-fills 0x20 bytes at word_2036660 (saving r0-r3 across the call, since ZeroFillByWord is
   allowed to clobber them), then writes r0 as a halfword to +4 and r1/r2 as bytes to +6/+7. It copies
   halfwords from the array at r3 into base+0x14, OR-ing each entry with r7, until it reads 0xFFFF, which
   terminates the list and is also stored as the last entry. The entry count is kept in r4 (starts 0xFF,
-  so 0xFF means 'empty list') and written to byte +8. The r7 flag is 0x1C<<9 = 0xE000 only when r6 !=
+  so 0xFF means ''empty list'') and written to byte +8. The r7 flag is 0x1C<<9 = 0xE000 only when r6 !=
   0, but r6 is hard-set to 0 at entry, so the OR is dead code here — likely a version-shared routine (Gregar/Falzar)
   where the other version sets the flag. The record exceeds the 0x20 zeroed bytes if the list is longer
   than ~5 entries, so the tail of the buffer beyond +0x20 is used unwritten/zeroed by the fill.
+
+
+  The summary before the check on recorded calls (2026-12-24): Zero-fills 0x20 bytes at word_2036660,
+  stores a header halfword, two bytes, and a 0xFFFF-terminated halfword list (with count: 0xFF = empty)
+  into the record at base+0x14, for the custom-screen chip-confirm command queue.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: for the custom-screen chip-confirm
+  command queue.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -37,6 +48,42 @@ evidence:
     is unconditionally taken (r7 stays 0) and the OR is genuinely dead. Name should use the allowed ''submenu''
     prefix instead of ''custMenu''.; run wf investigate investigate-20261019-010606; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_storeHalfwordListRecord
+  result: 8 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_co_r11_own 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: any_arg(ZeroFillByWord, 0, word_2036660) and arg(ZeroFillByWord, 1) == 0x20
+    round: 2
+  - when: '1'
+    then: after(u16(word_2036660 + 4)) == (r0 & 0xFFFF)
+    round: 2
+  - when: '1'
+    then: after(u8(word_2036660 + 6)) == (r1 & 0xFF)
+    round: 2
+  - when: '1'
+    then: after(u8(word_2036660 + 7)) == (r2 & 0xFF)
+    round: 2
+  - when: u16(r3) != 0xFFFF
+    then: u16(r3 + 2 * after(u8(word_2036660 + 8)) + 2) == 0xFFFF
+    round: 2
+  - when: u16(r3) != 0xFFFF
+    then: after(u16(word_2036660 + 0x14)) == u16(r3)
+    round: 2
+  - when: u16(r3) != 0xFFFF and u16(r3 + 2) != 0xFFFF
+    then: after(u16(word_2036660 + 0x16)) == u16(r3 + 2)
+    round: 2
+  - when: u16(r3) != 0xFFFF
+    then: after(u16(word_2036660 + 0x14 + 2 * after(u8(word_2036660 + 8)))) == u16(r3 + 2 * after(u8(word_2036660
+      + 8)))
+    round: 2
 open_questions:
 - exact game meaning of the halfword entries (chip IDs, char codes, or tile-map data) — needs the consumer
   of word_2036660 identified
@@ -59,5 +106,12 @@ changes:
   what: rename sub_802B6F2 -> submenu_storeHalfwordListRecord
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Zero-fills 0x20 bytes at word_2036660, stores a header halfword, two bytes, and a 0xFFFF-terminated
+    halfword list (with count: 0xFF = empty) into the record at base+0x14, for the custom-screen chip-confirm
+    command queue.; taken out as wrong against the assembly: 0xFF = empty'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802B6F2

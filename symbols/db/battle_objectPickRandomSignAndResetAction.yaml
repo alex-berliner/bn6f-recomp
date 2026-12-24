@@ -1,16 +1,22 @@
 name: battle_objectPickRandomSignAndResetAction
 address: '0x0811555C'
 kind: function
-status: probable
-summary: Writes 0xA to the object's StaminaDamageCounterDisabler, stores a random +1/-1 (from (GetPositiveSignedRNG()&2)-1)
-  into ExtraVars, zeroes the halfword at +0x6C, then resets the object's action to 8 via battle_ResetObjectActionState_80165B8.
+status: confirmed
+summary: Stores a random +1/-1 (from (GetPositiveSignedRNG()&2)-1) into ExtraVars and sets the object's
+  action to 8.
 interface: (r5 = battle object) -> r0 = 0 (from battle_ResetObjectActionState); sets collisionData disabler
   byte, ExtraVars, and halfword +0x6C
-details: Stores 0xA into oCollisionData_StaminaDamageCounterDisabler of the object's collision data, which
-  evidently suppresses that counter's effect. Calls GetPositiveSignedRNG and computes (rng & 2) - 1, storing
-  -1 or +1 into oBattleObject_ExtraVars — a random binary choice. Clears the halfword at object+0x6C (likely
-  a timer or repeat counter). Finishes by calling battle_ResetObjectActionState_80165B8, setting the current
-  action to 8 and clearing the phase, i.e. returning the object to its idle/none state.
+details: 'Stores 0xA into oCollisionData_StaminaDamageCounterDisabler of the object''s collision data,
+  which evidently suppresses that counter''s effect. Calls GetPositiveSignedRNG and computes (rng & 2)
+  - 1, storing -1 or +1 into oBattleObject_ExtraVars — a random binary choice. Clears the halfword at
+  object+0x6C (likely a timer or repeat counter). Finishes by calling battle_ResetObjectActionState_80165B8,
+  setting the current action to 8 and clearing the phase, i.e. returning the object to its idle/none state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: Writes 0xA to the object''s
+  StaminaDamageCounterDisabler; zeroes the halfword at +0x6C; via battle_ResetObjectActionState_80165B8.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +40,31 @@ evidence:
     like an action-completion/setup handler that randomizes a direction/sign.; run wf investigate investigate-20261018-182231;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectPickRandomSignAndResetAction
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r9 1; scn_st_r11_ke 1
+  predictions:
+  - when: '1'
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).StaminaDamageCounterDisabler) == 0xA
+    round: 1
+  - when: '1'
+    then: after(s8(r5 + 0x60)) == (result(GetPositiveSignedRNG, 0) & 2) - 1
+    round: 1
+  - when: '1'
+    then: after(u16(r5 + 0x6c)) == 0
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -60,5 +91,12 @@ changes:
   what: rename sub_811555C -> battle_objectPickRandomSignAndResetAction
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Writes 0xA to the object''s StaminaDamageCounterDisabler, stores a random +1/-1 (from
+    (GetPositiveSignedRNG()&2)-1) into ExtraVars, zeroes the halfword at +0x6C, then resets the object''s
+    action to 8 via battle_ResetObjectActionState_80165B8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811555C

@@ -3,24 +3,68 @@ address: '0x0808FDC0'
 kind: function
 previous_names:
 - sub_808FDC0
-status: probable
-summary: 'Mr. Weather comp entry: while flag 0xBFB is clear, zero eWeatherCompState and set its defaults; clear
-  flags 0xBF4..+6, 0xBE9..+5 and 0xBF2, set 0xBE0; then the comp''s setup calls.'
+status: confirmed
+summary: 'Mr. Weather comp entry: while flag 0xBFB is clear, zeroes eWeatherCompState, clears flags 0xBF4..0xBFA,
+  0xBE9..0xBEE and 0xBF2 and sets 0xBE0; then runs the comp''s setup calls and returns 0.'
 interface: r10 = toolkit -> r0 = 0
+details: 'The summary before the check on recorded calls (2026-12-24): Mr. Weather comp entry: while flag
+  0xBFB is clear, zero eWeatherCompState and set its defaults; clear flags 0xBF4..+6, 0xBE9..+5 and 0xBF2,
+  set 0xBE0; then the comp''s setup calls.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: sets its defaults.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
-  detail: Zero-fills 0x60 bytes, +4 = 0xFF, +0x20 = 0xFF, +8 = 1, +0x16 = 3; ClearEventFlagRange(0xBF4, 7), (0xBE9,
-    6), clears 0xBF2, sets 0xBE0; always runs sub_808FE64, sub_808FED8, sub_808FF9C, sub_808FF30, sub_808FF70, initScenarioEffect_8003914(1),
-    sub_809003C; returns 0.
+  detail: Zero-fills 0x60 bytes, +4 = 0xFF, +0x20 = 0xFF, +8 = 1, +0x16 = 3; ClearEventFlagRange(0xBF4,
+    7), (0xBE9, 6), clears 0xBF2, sets 0xBE0; always runs sub_808FE64, sub_808FED8, sub_808FF9C, sub_808FF30,
+    sub_808FF70, initScenarioEffect_8003914(1), sub_809003C; returns 0.
   reproduce: grep -n -A40 '^weatherComp_init_808FDC0:' bn6f/asm/asm25.s
 - method: runtime
   date: '2026-10-13'
-  detail: 'One-off emulator probe: the block it fills is the comp state that rises with the orb trail in the comp.'
-  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
-    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
-    && cd build/archive-2026-12 && python3 tools/vidsync/probes/trig.py RESULT STATE G   # on the PC with the vidsync
-    data: RESULT/STATE from build-vidsync/data/auto/, run there through tools/vidsync/remote/py.sh; see docs/vidsync/SYMBOL_DOSSIER.md'
+  detail: 'One-off emulator probe: the block it fills is the comp state that rises with the orb trail
+    in the comp.'
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive
+    archive-2026-12:tools/vidsync | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync
+    | tar -x -C build/archive-2026-12/docs/vidsync && cd build/archive-2026-12 && python3 tools/vidsync/probes/trig.py
+    RESULT STATE G   # on the PC with the vidsync data: RESULT/STATE from build-vidsync/data/auto/, run
+    there through tools/vidsync/remote/py.sh; see docs/vidsync/SYMBOL_DOSSIER.md'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check weatherComp_init_808FDC0
+  result: 7 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3 5; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
+  - when: '1'
+    then: any_arg(ZeroFillByWord, 0, eWeatherCompState) == (not event_flag(0xBFB))
+    round: 2
+  - when: not event_flag(0xBFB)
+    then: after(event_flag(0xBF4)) == 0 and after(event_flag(0xBF7)) == 0 and after(event_flag(0xBFA))
+      == 0
+    round: 2
+  - when: not event_flag(0xBFB)
+    then: after(event_flag(0xBE9)) == 0 and after(event_flag(0xBEE)) == 0
+    round: 2
+  - when: '1'
+    then: after(event_flag(0xBF2)) == (event_flag(0xBF2) if event_flag(0xBFB) else 0)
+    round: 2
+  - when: not event_flag(0xBFB)
+    then: after(event_flag(0xBE0)) == 1
+    round: 2
+  - when: '1'
+    then: calls(ow_spawnMapObject1b) == 1 and calls(spawnSevenOverworldMapObjects) == 1 and calls(spawnOverworldMapObjects1aLoop)
+      == 1
+    round: 2
 related:
 - eWeatherCompState
 open_questions: []
@@ -37,6 +81,12 @@ changes:
   where: bn6f e40ea42f
   tool: tools/rename_symbol.py
 - date: '2026-12-10'
-  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
-    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts
+    them from tag archive-2026-12 into build/archive-2026-12 and runs there'
   tool: Claude session (hand edit)
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Mr. Weather comp entry: while flag 0xBFB is clear, zero eWeatherCompState and set its
+    defaults; clear flags 0xBF4..+6, 0xBE9..+5 and 0xBF2, set 0xBE0; then the comp''s setup calls.'
+  where: recomp
+  tool: tools/func_claims.py promote

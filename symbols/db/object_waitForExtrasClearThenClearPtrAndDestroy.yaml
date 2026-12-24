@@ -1,7 +1,7 @@
 name: object_waitForExtrasClearThenClearPtrAndDestroy
 address: '0x080BEA10'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object phase handler that waits until oBattleObject_ExtraVars+0xc and +0x10 are both zero,
   sets oBattleObject_Timer to 30, then on expiry stores 0 to the byte pointed to by ExtraVars+0 (if nonzero)
   and writes CUR_STATE_DESTROY.
@@ -33,6 +33,31 @@ evidence:
     the destroy-after-delay; better name reflects the gate+destroy phase.; run wf investigate investigate-20261019-094015;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_waitForExtrasClearThenClearPtrAndDestroy
+  result: 4 predictions held on every call that met their condition (10 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_1 1 190 192; scn_c12_1 191 219; scn_w4b_r9_c121 1 190 191 192 219
+  predictions:
+  - when: BattleObject(r5).ExtraWord6c != 0 or BattleObject(r5).ExtraWord70 != 0
+    then: unchanged(BattleObject(r5).CurState, BattleObject(r5).Timer)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).ExtraWord6c == 0 and BattleObject(r5).ExtraWord70
+      == 0
+    then: after(BattleObject(r5).Timer) in [30, 29]
+    round: 1
+  - when: after(BattleObject(r5).CurState) == 8 and BattleObject(r5).CurState != 8 and BattleObject(r5).ExtraWord60
+      != 0
+    then: after(u8(BattleObject(r5).ExtraWord60)) == 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).ExtraWord6c == 0 and BattleObject(r5).ExtraWord70
+      == 0 and BattleObject(r5).Timer == 1
+    then: after(u32(r5 + 8)) == 8
+    round: 1
 open_questions:
 - Which objects use this handler and what the cleared byte is a flag for (no callers or cross-references
   known)
@@ -54,5 +79,9 @@ changes:
   what: rename sub_80BEA10 -> object_waitForExtrasClearThenClearPtrAndDestroy
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BEA10

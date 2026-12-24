@@ -1,7 +1,7 @@
 name: battle_stepBackOnePanelOnFutureX
 address: '0x080C2934'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle phase handler: on first entry sets CurAnim=4 and Timer=3, sets PanelX = FuturePanelX
   - frontDirection (one panel away from the enemy), PanelY = FuturePanelY, calls object_setCoordinatesFromPanels
   to refresh pixel coordinates, then on expiry writes phase 0xC into CurPhaseAndPhaseInitialized to advance.'
@@ -36,6 +36,36 @@ evidence:
     slightly mischaracterizes it since it always uses future-X, not current-X, and one panel away from
     the enemy.; run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_stepBackOnePanelOnFutureX
+  result: 6 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1 2 4; scn_w4b_r9_c113
+    1 2 4
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [2, 3]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).PanelX) == (BattleObject(r5).FuturePanelX - result(object_getFrontDirection,
+      0)) & 0xFF
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).PanelY) == BattleObject(r5).FuturePanelY
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(u16(r5 + 0xa)) == 0xC
+    round: 1
 open_questions:
 - No caller is known, so which enemy/move owns phase 0xC and what anim 4 looks like in-game is unconfirmed
 - Whether FuturePanelX is a target panel or the object's own pre-set landing spot needs caller context
@@ -57,5 +87,9 @@ changes:
   what: rename sub_80C2934 -> battle_stepBackOnePanelOnFutureX
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C2934

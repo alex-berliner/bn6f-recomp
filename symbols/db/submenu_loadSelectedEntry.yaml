@@ -1,26 +1,34 @@
 name: submenu_loadSelectedEntry
 address: '0x0812EC04'
 kind: function
-status: probable
-summary: Loads the halfword at word_2023FA0 indexed by (cursor+scrollOffset)*4 into slot 9 via sub_811BC00, using
-  submenu state at 0x2037780 fields +0x20 and +0x24.
-interface: () -> r0 = destroyed; uses submenu state at 0x2037780 fields +0x20/+0x24; no return value used by callers
-details: Fetches the submenu state struct via submenu_getStatePtr (global 0x2037780), reads the halfword cursor
-  field at +0x20 and halfword at +0x24, adds them, and multiplies by 4 to index into the halfword array word_2023FA0.
-  The loaded halfword is passed to sub_811BC00 with r1=0, r2=9, and r3 = the 4-byte-scaled table offset, which looks
-  like a text/sprite loader with a destination slot or bank id. Callers run it when the submenu state is set to
-  4 (after IsScreenFadeActive) or unconditionally at the end of per-frame menu updates, right before sub_812EFD4.
-  The combination with the neighboring sub_812ED58/sub_812E9AC calls suggests it refreshes the text shown for the
-  highlighted entry as the menu closes or each frame.
+status: confirmed
+summary: 'Loads the selected submenu entry: reads the halfword at word_2023FA0 indexed by (cursor+scrollOffset)*4,
+  using submenu state at 0x2037780 fields +0x20 and +0x24, and passes it in r0, with r1 = 0, to sub_811BC00.'
+interface: () -> r0 = destroyed; uses submenu state at 0x2037780 fields +0x20/+0x24; no return value used
+  by callers
+details: 'Fetches the submenu state struct via submenu_getStatePtr (global 0x2037780), reads the halfword
+  cursor field at +0x20 and halfword at +0x24, adds them, and multiplies by 4 to index into the halfword
+  array word_2023FA0. The loaded halfword is passed to sub_811BC00 with r1=0, r2=9, and r3 = the 4-byte-scaled
+  table offset, which looks like a text/sprite loader with a destination slot or bank id. Callers run
+  it when the submenu state is set to 4 (after IsScreenFadeActive) or unconditionally at the end of per-frame
+  menu updates, right before sub_812EFD4. The combination with the neighboring sub_812ED58/sub_812E9AC
+  calls suggests it refreshes the text shown for the highlighted entry as the menu closes or each frame.
+
+
+  The summary before the check on recorded calls (2026-12-24): Loads the halfword at word_2023FA0 indexed
+  by (cursor+scrollOffset)*4 into slot 9 via sub_811BC00, using submenu state at 0x2037780 fields +0x20
+  and +0x24.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'asm: ldrh r4,[r5,#0x20]; ldrh r1,[r5,#0x24]; add/mul-by-4 indexes word_2023FA0, so the entry is picked
-    by state fields +0x20/+0x24; asm: ldrh r0,[r0]; ... bl sub_811BC00 with r2=#9, r3=r4 — the loaded halfword is
-    handed to a loader-like callee; caller 0x0812DBD0: after IsScreenFadeActive sets state byte [r5,#2]=4, calls
-    sub_812E9AC then this — a transition/close path; callers 0x0812DCEE and 0x0812E8FA: call it (state==4 check
-    in the latter) then sub_812EFD4, a paired update/refresh pattern; neighboring calls to sub_812ED58 in the same
-    callers suggest menu redraw alongside this text load'
+  detail: 'asm: ldrh r4,[r5,#0x20]; ldrh r1,[r5,#0x24]; add/mul-by-4 indexes word_2023FA0, so the entry
+    is picked by state fields +0x20/+0x24; asm: ldrh r0,[r0]; ... bl sub_811BC00 with r2=#9, r3=r4 — the
+    loaded halfword is handed to a loader-like callee; caller 0x0812DBD0: after IsScreenFadeActive sets
+    state byte [r5,#2]=4, calls sub_812E9AC then this — a transition/close path; callers 0x0812DCEE and
+    0x0812E8FA: call it (state==4 check in the latter) then sub_812EFD4, a paired update/refresh pattern;
+    neighboring calls to sub_812ED58 in the same callers suggest menu redraw alongside this text load'
   refs:
   - bn6f/asm/asm35.s:212
   - 0x0812DB44 sub_812DB44
@@ -29,35 +37,57 @@ evidence:
   - 0x0812ED2C submenu_getStatePtr
   - 0x0811BC00 sub_811BC00
   reproduce: python3 tools/asmcat.py 0x0812EC04
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
-    reads two halfwords at +0x20 and +0x24 from the submenu state, sums them, multiplies by 4 to index word_2023FA0,
-    then calls sub_811BC00 with r0=loaded halfword, r1=0, r2=9, r3=index. The naming ''description'' is speculative
-    since the callee and slot 9 purpose are unknown. The function clearly loads a table entry selected by cursor+offset,
-    so ''loadSelectedEntry'' is more accurate than asserting it loads a description.; run wf investigate investigate-20261019-055111;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The code reads two halfwords at +0x20 and +0x24 from the submenu state, sums them, multiplies by
+    4 to index word_2023FA0, then calls sub_811BC00 with r0=loaded halfword, r1=0, r2=9, r3=index. The
+    naming ''description'' is speculative since the callee and slot 9 purpose are unknown. The function
+    clearly loads a table entry selected by cursor+offset, so ''loadSelectedEntry'' is more accurate than
+    asserting it loads a description.; run wf investigate investigate-20261019-055111; proposed by Hyper
+    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
-    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C]), which follow a made connection: the run code writes
-    the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE
-    (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
-    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
-    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
-    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
-    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
-    tools/never_run_roots.py --never build/repro/never.tsv --why submenu_loadSelectedEntry). A single player of
-    the Falzar version cannot run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
+    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C]), which follow a made connection:
+    the run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
+    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
+    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
+    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
+    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
+    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
+    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
+    --why submenu_loadSelectedEntry). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why submenu_loadSelectedEntry
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_loadSelectedEntry
+  result: 3 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_program.a 0 1 2 3 4 5 6 7
+  predictions:
+  - when: '1'
+    then: calls(sub_811BC00) == 1
+    round: 2
+  - when: '1'
+    then: arg(sub_811BC00, 0) == u16(0x2023FA0 + (u16(0x20377A0) + u16(0x20377A4)) * 4)
+    round: 2
+  - when: '1'
+    then: arg(sub_811BC00, 1) == 0
+    round: 2
 open_questions:
 - what sub_811BC00(r0,0,9,offset) actually does (text engine load? sprite? sound?)
 - exact meaning of state fields +0x20 (cursor?) and +0x24 (scroll offset? count?)
 - contents/format of the word_2023FA0 table (text ids? string indices?)
-- The code reads two halfwords at +0x20 and +0x24 from the submenu state, sums them, multiplies by 4 to index word_2023FA0,
-  then calls sub_811BC00 with r0=loaded halfword, r1=0, r2=9, r3=index. The naming 'description' is speculative
-  since the callee and slot 9 purpose are unknown. The function clearly loads a table entry selected by cursor+offset,
-  so 'loadSelectedEntry' is more accurate than asserting it loads a description.
+- The code reads two halfwords at +0x20 and +0x24 from the submenu state, sums them, multiplies by 4 to
+  index word_2023FA0, then calls sub_811BC00 with r0=loaded halfword, r1=0, r2=9, r3=index. The naming
+  'description' is speculative since the callee and slot 9 purpose are unknown. The function clearly loads
+  a table entry selected by cursor+offset, so 'loadSelectedEntry' is more accurate than asserting it loads
+  a description.
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -73,5 +103,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Loads the halfword at word_2023FA0 indexed by (cursor+scrollOffset)*4 into slot 9 via
+    sub_811BC00, using submenu state at 0x2037780 fields +0x20 and +0x24.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_812EC04

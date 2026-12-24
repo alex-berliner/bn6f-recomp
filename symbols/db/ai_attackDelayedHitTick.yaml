@@ -1,7 +1,7 @@
 name: ai_attackDelayedHitTick
 address: '0x081086DC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame tick for a delayed AI attack: on first entry (AttackElement==0) arms it by setting
   AttackElement=4 and StepTimer=AttackDuration, then each subsequent tick decrements StepTimer; when it
   reaches 0, writes 0x24 into HitElement to trigger the hit.'
@@ -31,6 +31,32 @@ evidence:
     set HitElement=0x24. Naming is fine but summary needs correction; also strh vs strb suggests HitElement
     is a halfword field, worth noting.; run wf investigate investigate-20261018-222121; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackDelayedHitTick
+  result: 5 predictions held on every call that met their condition (18 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r10 1 2 17; beastsp_r11 1 2 17; beastsp_r2b 1 2 21; beastsp_r9 1 2 17; scn_n_r11_ai18
+    1 2 21; scn_n_r4_ai18 1 2 21
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x24
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -52,5 +78,9 @@ changes:
   what: rename sub_81086DC -> ai_attackDelayedHitTick
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81086DC

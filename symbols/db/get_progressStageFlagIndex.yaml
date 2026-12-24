@@ -32,6 +32,9 @@ coverage:
 open_questions:
 - what story/event the flags 0x400-0xE00 (stride 0x200) actually represent
 - which table reloadCurNaviBaseStats_8120df0 indexes with the result
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''0xE00
+  gives 6, otherwise 0xA00 gives 4'' is false: 0xC00 is tested between them and gives 5, so with 0xE00
+  clear, 0xA00 gives 4 only if 0xC00 is also clear'
 sources:
 - wf investigate investigate-20261018-200615
 changes:

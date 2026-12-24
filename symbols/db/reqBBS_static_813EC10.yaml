@@ -2,13 +2,18 @@ name: reqBBS_static_813EC10
 address: '0x0813EC10'
 kind: function
 status: probable
-summary: 'Request BBS input: a B press calls reqBBS_static_813EC54 (close). Otherwise, if the halfword at r5+0x1E
-  is nonzero, an A press calls reqBBS_static_813EC6C. Failing that, Up, Down, L or R in the joypad halfword at +4
-  calls menu_adjustCursorOrValue_811F7F8 (r1=8, r2=0, r3=0) and then stores the low byte of r7 at r5+0x0B.'
+summary: 'Request BBS input: a B press calls reqBBS_static_813EC54 (close). Otherwise, if the halfword
+  at r5+0x1E is nonzero, an A press calls reqBBS_static_813EC6C. Failing that, Up, Down, L or R in the
+  joypad halfword at +4 calls menu_adjustCursorOrValue_811F7F8 (r1=8, r2=0, r3=0) and then stores the
+  low byte of r7 at r5+0x0B.'
+details: 'Earlier reading by a model, judged not quite right: Handles button input on the BBS request
+  screen. B calls one handler, A calls another when a value at offset 0x1e is nonzero, and Up, Down, L
+  or R move the cursor over 8 entries.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_draw_813E188 calls this routine, so it runs as part of the BBS screen update on each frame.
+  detail: reqBBS_draw_813E188 calls this routine, so it runs as part of the BBS screen update on each
+    frame.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_static_813EC10' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
@@ -17,37 +22,43 @@ evidence:
     Otherwise, if the value at offset 0x1e is nonzero and bit 0 (probably A) is pressed, it calls reqBBS_static_813EC6C.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If neither applies, it checks the held buttons against mask 0x3C0, which is probably Up, Down, L and R.
-    It then calls menu_adjustCursorOrValue_811F7F8 with a range of 8, which matches the 8 request slots in the list.
+  detail: If neither applies, it checks the held buttons against mask 0x3C0, which is probably Up, Down,
+    L and R. It then calls menu_adjustCursorOrValue_811F7F8 with a range of 8, which matches the 8 request
+    slots in the list.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The result is written back with strb r7 to offset 0xb. r7 holds the joypad pointer here, not the new cursor
-    value, so this store may be a bug or a mistake in the lifted code.
+  detail: The result is written back with strb r7 to offset 0xb. r7 holds the joypad pointer here, not
+    the new cursor value, so this store may be a bug or a mistake in the lifted code.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Pressed & 2 (B) is tested first and branches to bl reqBBS_static_813EC54, whose known meaning is closing
-    the screen. ldrh r1, [r5,#0x1e] with beq to the exit gates both the Pressed & 1 (A) path to reqBBS_static_813EC6C
-    and the direction path. ldrh r0, [r7,#4] is tested against 0x3C0, then mov r1, #8, r2=0, r3=0, bl menu_adjustCursorOrValue_811F7F8
-    and strb r7, [r5,#0xb].'
+  detail: 'Pressed & 2 (B) is tested first and branches to bl reqBBS_static_813EC54, whose known meaning
+    is closing the screen. ldrh r1, [r5,#0x1e] with beq to the exit gates both the Pressed & 1 (A) path
+    to reqBBS_static_813EC6C and the direction path. ldrh r0, [r7,#4] is tested against 0x3C0, then mov
+    r1, #8, r2=0, r3=0, bl menu_adjustCursorOrValue_811F7F8 and strb r7, [r5,#0xb].'
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The pressed halfword is tested with 2 (B) for the close call. After the check that [r5+0x1E] is nonzero,
-    it is tested with 1 (A) for reqBBS_static_813EC6C. The C comment has the A and B labels swapped.
+  detail: The pressed halfword is tested with 2 (B) for the close call. After the check that [r5+0x1E]
+    is nonzero, it is tested with 1 (A) for reqBBS_static_813EC6C. The C comment has the A and B labels
+    swapped.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_static_813EC10' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The halfword at joypad+4 is masked with 0x3C0, which covers Up, Down, R and L. The code then calls the
-    adjuster and does strb r7, [r5,#0xb].
+  detail: The halfword at joypad+4 is masked with 0x3C0, which covers Up, Down, R and L. The code then
+    calls the adjuster and does strb r7, [r5,#0xb].
   refs:
   - cport/src/game/reqBBS.c
 open_questions:
-- What the halfword at +0x1E counts and what the byte stored at +0x0B is used for are not shown. r7 held the joypad
-  pointer before the call, and whether the callee changes it is not shown.
+- What the halfword at +0x1E counts and what the byte stored at +0x0B is used for are not shown. r7 held
+  the joypad pointer before the call, and whether the callee changes it is not shown.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): Up/Down/L/R
+  are not handled whenever the A branch fails. If the halfword at r5+0x1E is zero, the function returns
+  right after the B check, so the direction keys are also ignored. They are checked only when that halfword
+  is nonzero and A is not pressed.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -67,6 +78,3 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Handles button input on the BBS request screen. B
-  calls one handler, A calls another when a value at offset 0x1e is nonzero, and Up, Down, L or R move the cursor
-  over 8 entries.'

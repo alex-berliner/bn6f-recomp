@@ -1,7 +1,7 @@
 name: ai_dispatchShotOrReleaseStep_80EFC1C
 address: '0x080EFC1C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_dispatchShotOrReleaseStep_80EFC1C. Calls one attack step chosen by the HitElement
   byte: offset 0 runs ai_stepShotAttack and offset 4 runs ai_releaseAttackObject.'
 evidence:
@@ -37,6 +37,22 @@ evidence:
     next call from the shot step to the release step, which fits the two-step sequence.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_dispatchShotOrReleaseStep_80EFC1C
+  result: 2 predictions held on every call that met their condition (11 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 6; beastsp_r2b 1; beastsp_r6 1 6; beastsp_r9 1 6; scn_bx_dust 1 6; scn_dc_5 1 6
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_stepShotAttack) == 1 and calls(ai_releaseAttackObject) == 0
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_releaseAttackObject) == 1 and calls(ai_stepShotAttack) == 0
+    round: 1
 open_questions:
 - What the HitElement values 0 and 1 mean in game terms, and which attack uses this dispatch.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -59,5 +75,9 @@ changes:
   what: rename sub_80EFC1C -> ai_dispatchShotOrReleaseStep_80EFC1C
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EFC1C

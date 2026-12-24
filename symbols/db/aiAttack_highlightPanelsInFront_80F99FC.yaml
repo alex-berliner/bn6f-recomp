@@ -1,7 +1,7 @@
 name: aiAttack_highlightPanelsInFront_80F99FC
 address: '0x080F99FC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_highlightPanelsInFront_80F99FC. Highlights the three panels directly
   ahead of the battle object in its facing direction, on the same row as the object.'
 evidence:
@@ -43,6 +43,30 @@ evidence:
     and the call pattern is what matters here.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_highlightPanelsInFront_80F99FC
+  result: 4 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_n_r11_ai8 1
+  predictions:
+  - when: BattleObject(r5).PanelX >= 1 and BattleObject(r5).PanelX <= 6
+    then: calls(object_highlightPanel) == 3
+    round: 1
+  - when: '1'
+    then: any_arg(object_highlightPanel, 0, BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
+      0), 32))
+    round: 1
+  - when: BattleObject(r5).PanelX + 3 * signed(result(object_getFrontDirection, 0), 32) in [1,2,3,4,5,6]
+    then: any_arg(object_highlightPanel, 0, BattleObject(r5).PanelX + 3 * signed(result(object_getFrontDirection,
+      0), 32))
+    round: 1
+  - when: calls(object_highlightPanel) > 0
+    then: arg(object_highlightPanel, 1) == BattleObject(r5).PanelY
+    round: 1
 open_questions:
 - The context does not confirm whether the highlight is a warning for the player or a targeting marker.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -65,5 +89,9 @@ changes:
   what: rename sub_80F99FC -> aiAttack_highlightPanelsInFront_80F99FC
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F99FC

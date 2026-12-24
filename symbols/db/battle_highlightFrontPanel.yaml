@@ -1,7 +1,7 @@
 name: battle_highlightFrontPanel
 address: '0x080F8EAA'
 kind: function
-status: probable
+status: confirmed
 summary: Highlights the panel one tile in front of the battle object (r5) by calling object_highlightPanelRegion
   with the object's PanelX shifted by the front-direction multiplier, the PanelY, highlight arg 0x11,
   and the AllianceAndDirectionFlip halfword.
@@ -37,6 +37,32 @@ evidence:
     dispatch table. The name and summary fit the actual code, but should drop that mischaracterization.;
     run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_highlightFrontPanel
+  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 2; beastsp_r2b 1
+  predictions:
+  - when: '1'
+    then: calls(object_highlightPanelRegion) == 1
+    round: 1
+  - when: '1'
+    then: arg(object_highlightPanelRegion, 0) == BattleObject(r5).PanelX + (1 - 2 * (BattleObject(r5).Alliance
+      ^ BattleObject(r5).DirectionFlip))
+    round: 1
+  - when: '1'
+    then: arg(object_highlightPanelRegion, 1) == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: arg(object_highlightPanelRegion, 2) == 0x11
+    round: 1
+  - when: '1'
+    then: arg(object_highlightPanelRegion, 3) == u16(r5 + 0x16)
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -60,5 +86,9 @@ changes:
   what: rename sub_80F8EAA -> battle_highlightFrontPanel
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F8EAA

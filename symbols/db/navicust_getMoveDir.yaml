@@ -1,18 +1,24 @@
 name: navicust_getMoveDir
 address: '0x08135EEC'
 kind: function
-status: probable
-summary: 'Returns a 4-way direction code (0/4/8/0xC) from the Navi Customizer cursor''s stored coordinates:
-  returns 0xC when r1 is nonzero, otherwise compares halfwords at [r5+0x24] and [r5+0x26], returning 0xC
-  if their absolute difference is 4, 0 if equal, 8 if [r5+0x24] > [r5+0x26], else 4.'
+status: confirmed
+summary: 'Returns a direction code (0/4/8/0xC) for the Navi Customizer cursor: 0xC when r1 is nonzero;
+  otherwise, comparing the halfwords at r5+0x24 and r5+0x26, 0 if equal, 8 if r5+0x24 is greater, and
+  4 if it is smaller (differences other than 4).'
 interface: (r0 = unused, r1 = flag/axis selector (nonzero forces 0xC), r5 = board/cursor state struct)
   -> r0 = direction code 0/4/8/0xC
-details: Reads halfword coordinates at [r5+0x24] and [r5+0x26] (likely current vs. previous cursor position,
+details: 'Reads halfword coordinates at [r5+0x24] and [r5+0x26] (likely current vs. previous cursor position,
   or x/y pair). If r1 is nonzero it returns 0xC immediately. Otherwise it computes r0-r1, takes the absolute
   value, and returns 0xC if the magnitude is exactly 4 (wrap or out-of-range case), 0 if the values are
-  equal, 8 if the first is greater, and 4 if smaller. Return values are multiples of 4, matching the game's
+  equal, 8 if the first is greater, and 4 if smaller. Return values are multiples of 4, matching the game''s
   direction/facing enum scale; the caller navicust_handleBoardInput uses it after processing cursor movement
   on the board screen.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: returns 0xC if the absolute
+  difference of the two halfwords is 4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +40,29 @@ evidence:
     but the ''Board'' qualifier in caller is already conveyed by the prefix; a simpler name fits.; run
     wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_getMoveDir
+  result: 4 predictions held on every call that met their condition (17 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1 20 200 243; beastsp_r2b 1 436 601 1414; beastsp_r4 25; beastsp_r6
+    1 1635 1643; beastsp_r8 1 36; beastsp_r9 53 584
+  predictions:
+  - when: r1 != 0
+    then: out(r0) == 0xC
+    round: 1
+  - when: r1 == 0 and u16(r5+0x24) == u16(r5+0x26)
+    then: out(r0) == 0
+    round: 1
+  - when: r1 == 0 and u16(r5+0x24) > u16(r5+0x26) and u16(r5+0x24) - u16(r5+0x26) != 4
+    then: out(r0) == 8
+    round: 1
+  - when: r1 == 0 and u16(r5+0x24) < u16(r5+0x26) and u16(r5+0x26) - u16(r5+0x24) != 4
+    then: out(r0) == 4
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -59,5 +88,12 @@ changes:
   what: rename sub_8135EEC -> navicust_getMoveDir
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns a 4-way direction code (0/4/8/0xC) from the Navi Customizer cursor''s stored
+    coordinates: returns 0xC when r1 is nonzero, otherwise compares halfwords at [r5+0x24] and [r5+0x26],
+    returning 0xC if their absolute difference is 4, 0 if equal, 8 if [r5+0x24] > [r5+0x26], else 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8135EEC

@@ -1,7 +1,7 @@
 name: battleObject_chipSelectTick
 address: '0x08026E78'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame tick for the chip-select object: when bit 0x80 of eFlags2009F38 is clear, plays sound
   0x9E, sets state byte to 0x54 and phase halfword to 0, then always calls battleObject_chipSelectAnimTick_8029C08.'
 interface: (r0 = self, chip-select object at S20364C0) -> r0 = destroyed; calls PlaySoundEffect / chipSelectAnimTick,
@@ -31,6 +31,32 @@ evidence:
     The function runs each frame, arms the chip-select pulse when the gate allows, and always calls the
     anim tick.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_chipSelectTick
+  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_r4_boss2 2 15; scn_r4_boss4 1 86 178
+  predictions:
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x9E) == ((u32(eFlags2009F38) & 0x80) == 0)
+    round: 2
+  - when: (u32(eFlags2009F38) & 0x80) == 0
+    then: after(S20364C0.CustMenuState) == 0x54
+    round: 2
+  - when: (u32(eFlags2009F38) & 0x80) == 0
+    then: after(u16(r5 + 2)) == 0
+    round: 2
+  - when: (u32(eFlags2009F38) & 0x80) != 0
+    then: calls(PlaySoundEffect) == 0
+    round: 2
+  - when: '1'
+    then: calls(battleObject_chipSelectAnimTick_8029C08) == 1
+    round: 2
 open_questions:
 - What event-flag bit 0x80 represents (which cutscene/menu state suppresses the sound)
 - Meaning of state byte 0x54 and the halfword counter at self+2
@@ -50,5 +76,9 @@ changes:
   what: rename sub_8026E78 -> battleObject_chipSelectTick
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8026E78

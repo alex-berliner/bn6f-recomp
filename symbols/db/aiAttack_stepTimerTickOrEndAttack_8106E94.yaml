@@ -1,11 +1,11 @@
 name: aiAttack_stepTimerTickOrEndAttack_8106E94
 address: '0x08106E94'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_stepTimerTickOrEndAttack_8106E94. Counts down the AI attack step timer.
   In the first phase (AttackElement 0), when the timer expires it clears the animation, clears flag 0x40,
-  sets the currently-moving flag, reloads the timer from AttackDuration and moves to phase 4. In any other
-  phase, when the timer expires it ends the attack.'
+  sets another object flag, reloads the timer from AttackDuration and moves to phase 4. In any other phase,
+  when the timer expires it ends the attack.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -31,6 +31,43 @@ evidence:
   date: '2026-12-15'
   detail: When AttackElement is nonzero, the function decrements StepTimer and calls object_exitAttackState
     on expiry, which is the attack-ending path named in the summary.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_stepTimerTickOrEndAttack_8106E94
+  result: 8 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_ai17 1 2 3 4 5 19 22
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer == 1
+    then: any_arg(object_clearFlag, 0, 0x40)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer == 1
+    then: calls(object_setFlag1) >= 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: calls(object_exitAttackState) == 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer == 1
+    then: arg(object_setFlag1, 0) != 0 and arg(object_setFlag1, 0) != 0x40 and (arg(object_setFlag1, 0)
+      & (arg(object_setFlag1, 0) - 1)) == 0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
+      & arg(object_setFlag1, 0)) == arg(object_setFlag1, 0)
+    round: 1
 open_questions:
 - The exact game meaning of the movement phase and of the 0x40 flag is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -53,5 +90,15 @@ changes:
   what: rename sub_8106E94 -> aiAttack_stepTimerTickOrEndAttack_8106E94
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_stepTimerTickOrEndAttack_8106E94. Counts down the AI attack step
+    timer. In the first phase (AttackElement 0), when the timer expires it clears the animation, clears
+    flag 0x40, sets the currently-moving flag, reloads the timer from AttackDuration and moves to phase
+    4. In any other phase, when the timer expires it ends the attack.; taken out as wrong against the
+    assembly: that the flag set is the currently-moving flag (only some single bit other than 0x40 is
+    shown)'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8106E94

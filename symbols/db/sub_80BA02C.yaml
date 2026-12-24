@@ -1,22 +1,25 @@
 name: sub_80BA02C
 address: '0x080BA02C'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_runTenFrameCountdown_80BA02C. Battle object action step: when CurPhase is
-  0, sets CurPhase to 4, CurAnim to 0 and a 10 frame timer. On later calls it decrements the timer, and once it
-  is 0 or less sets CurAction to 8 and clears the phase and phase-initialized bytes.'
+status: confirmed
+summary: 'Proposed name: battleObject_runTenFrameCountdown_80BA02C. Battle object action step: when CurPhase
+  is 0, sets CurPhase to 4, CurAnim to 0 and a 10 frame timer. On later calls it decrements the timer,
+  and once it is 0 or less sets CurAction to 8 and clears the phase and phase-initialized bytes.'
+details: 'Earlier reading by a model, judged not quite right: Resets the animation, counts a 10-frame
+  timer down on the object, then moves the object to action 8.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BA02C(' -- cport/src/game
   result: b2e7974f5
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objDispatchCurAction calls this routine as one per-action handler of the object state machine.
+  detail: battle_objDispatchCurAction calls this routine as one per-action handler of the object state
+    machine.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BA02C|battleObject_runTenFrameCountdown_80BA02C'
@@ -24,16 +27,17 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first frame it sets the phase to 4, clears the animation, and stores 0xA in the timer. On later
-    frames it decrements the timer, and when it is no longer positive it sets the action to 8 and clears the phase-initialized
-    field.
+  detail: On the first frame it sets the phase to 4, clears the animation, and stores 0xA in the timer.
+    On later frames it decrements the timer, and when it is no longer positive it sets the action to 8
+    and clears the phase-initialized field.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'First path: strb 4 to CurPhase, strb 0 to CurAnim, str 0xA to TimerAndTimer2, then returns without decrementing.
-    loc_80BA042: ldrh Timer, sub 1, strh, bgt exits; otherwise strb 8 to CurAction and strh 0 to CurPhaseAndPhaseInitialized.
-    Referred to by battle_objDispatchCurAction, the per-action handler dispatcher.'
+  detail: 'First path: strb 4 to CurPhase, strb 0 to CurAnim, str 0xA to TimerAndTimer2, then returns
+    without decrementing. loc_80BA042: ldrh Timer, sub 1, strh, bgt exits; otherwise strb 8 to CurAction
+    and strh 0 to CurPhaseAndPhaseInitialized. Referred to by battle_objDispatchCurAction, the per-action
+    handler dispatcher.'
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -45,8 +49,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The other branch decrements the Timer halfword. When the result is not greater than 0 it stores 8 to CurAction
-    and a zero halfword to CurPhaseAndPhaseInitialized.
+  detail: The other branch decrements the Timer halfword. When the result is not greater than 0 it stores
+    8 to CurAction and a zero halfword to CurPhaseAndPhaseInitialized.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -54,6 +58,34 @@ evidence:
   detail: battle_objDispatchCurAction refers to it, which fits a per-action handler.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80BA02C
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2 3 11
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) in [9, 10]
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer == 1
+    then: after(u16(r5 + 0xA)) == 0
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The context does not show which object uses this or what action 8 does.
@@ -76,5 +108,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Resets the animation, counts a 10-frame timer down
-  on the object, then moves the object to action 8.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

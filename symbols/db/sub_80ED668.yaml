@@ -1,57 +1,104 @@
 name: sub_80ED668
 address: '0x080ED668'
 kind: function
-status: probable
-summary: 'Proposed name: ai_attackSpawnPanelObjectsStep_80ED668. Attack step: on first entry starts animation 0xC,
-  sound 0xD8, the default counter time and object flag bit 22, and sets StepTimer to 0xF. When StepTimer is 0xD
-  it spawns a panel attack object at offset (front direction, 0), plus (0,-1) and (0,1) if difficulty tier is 1.
-  When the timer drops below 0 it resets it to 0xF and sets the step to 4.'
+status: confirmed
+summary: 'Proposed name: ai_attackSpawnPanelObjectsStep_80ED668. Attack step: on first entry starts animation
+  0xC, sound 0xD8, the default counter time and object flag bit 22, and sets StepTimer to 0xF. When StepTimer
+  is 0xD it spawns attack object(s). When the timer runs out it resets it to 0xF and sets the step to
+  4.'
+details: 'Earlier reading by a model, judged not quite right: Runs the charge phase of an AI attack: on
+  first entry it sets the attack animation, sound and flags, then after a short countdown it spawns panel
+  attack objects in front of the actor and moves the hit element on.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: at offset (front direction,
+  0); plus (0,-1) and (0,1) if difficulty tier is 1; when the timer drops below 0 (tested only as StepTimer
+  == 0 on entry).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: aiAttack_dispatchHitElement calls this function as entry 0 of its two-entry HitElement table, so it is
-    one state of a multi-step AI attack.
+  detail: aiAttack_dispatchHitElement calls this function as entry 0 of its two-entry HitElement table,
+    so it is one state of a multi-step AI attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED668|aiAttack_chargeAndSpawnPanelShots_80ED668'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is 0 it sets animation 0xC, plays sound 0xD8, sets the counter time and a flag, loads
-    StepTimer with 15, and sets AttackElement to 4. Each frame it decrements StepTimer; at value 13 it calls ai_spawnPanelAttackObject,
-    with two extra spawns at difficulty tier 1.
+  detail: When AttackElement is 0 it sets animation 0xC, plays sound 0xD8, sets the counter time and a
+    flag, loads StepTimer with 15, and sets AttackElement to 4. Each frame it decrements StepTimer; at
+    value 13 it calls ai_spawnPanelAttackObject, with two extra spawns at difficulty tier 1.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When StepTimer runs out it resets the timer and sets HitElement to 4, which hands control to the next
-    attack step.
+  detail: When StepTimer runs out it resets the timer and sets HitElement to 4, which hands control to
+    the next attack step.
 - method: assembly-reading
   date: '2026-12-22'
   detail: When AttackElement is 0 it calls object_setAnimation(0xC), PlaySoundEffect(0xD8), object_setDefaultCounterTime
-    and object_setFlag1(bit 22), then sets StepTimer = 0xF and AttackElement = 4. At StepTimer == 0xD it calls ai_spawnPanelAttackObject
-    with r0 = object_getFrontDirection and r1 = 0. If AiDifficultyTier == 1 it calls it again with (0,-1) and (0,1).
-    StepTimer is decremented each call. When the result is negative it is set to 0xF and strh writes 4 to HitElement,
-    which also clears AttackElement.
+    and object_setFlag1(bit 22), then sets StepTimer = 0xF and AttackElement = 4. At StepTimer == 0xD
+    it calls ai_spawnPanelAttackObject with r0 = object_getFrontDirection and r1 = 0. If AiDifficultyTier
+    == 1 it calls it again with (0,-1) and (0,1). StepTimer is decremented each call. When the result
+    is negative it is set to 0xF and strh writes 4 to HitElement, which also clears AttackElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first-entry block runs only while AttackElement is 0 and ends by storing 4 there, so that byte acts
-    as an initialised flag.
+  detail: The first-entry block runs only while AttackElement is 0 and ends by storing 4 there, so that
+    byte acts as an initialised flag.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED668' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: At StepTimer 0xD the code spawns with r0 = front direction and r1 = 0. When AiDifficultyTier is 1 it spawns
-    twice more with r0 = 0 and r1 = -1, then r1 = 1.
+  detail: At StepTimer 0xD the code spawns with r0 = front direction and r1 = 0. When AiDifficultyTier
+    is 1 it spawns twice more with r0 = 0 and r1 = -1, then r1 = 1.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: StepTimer is decremented on every call. Once it goes negative it is reset to 0xF and 4 is stored to HitElement,
-    which the caller uses to select its handler.
+  detail: StepTimer is decremented on every call. Once it goes negative it is reset to 0xF and 4 is stored
+    to HitElement, which the caller uses to select its handler.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80ED668
+  result: 9 predictions held on every call that met their condition (17 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_3 1 2 3 16 17 19; scn_c11_4 1 3 4; scn_c11_7 1 2 3 17 19 32; scn_w4b_r9_c114 1 3
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0xC
+    round: 1
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0xD8) == (AIAttackVars(r7).AttackElement == 0)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setDefaultCounterTime) == 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_setFlag1, 0, 0x400000)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [0xF, 0xE]
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0xD
+    then: calls(object_getFrontDirection) >= 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0
+    then: after(AIAttackVars(r7).StepTimer) == 0xF
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0xD
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) in [1, 2, 3]
+    round: 1
 open_questions:
 - The context does not show which enemy or attack uses this step.
 sources:
@@ -73,6 +120,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Runs the charge phase of an AI attack: on first entry
-  it sets the attack animation, sound and flags, then after a short countdown it spawns panel attack objects in
-  front of the actor and moves the hit element on.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_attackSpawnPanelObjectsStep_80ED668. Attack step: on first entry starts
+    animation 0xC, sound 0xD8, the default counter time and object flag bit 22, and sets StepTimer to
+    0xF. When StepTimer is 0xD it spawns a panel attack object at offset (front direction, 0), plus (0,-1)
+    and (0,1) if difficulty tier is 1. When the timer drops below 0 it resets it to 0xF and sets the step
+    to 4.'
+  where: recomp
+  tool: tools/func_claims.py promote

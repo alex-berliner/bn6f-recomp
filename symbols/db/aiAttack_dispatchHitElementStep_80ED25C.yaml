@@ -1,7 +1,7 @@
 name: aiAttack_dispatchHitElementStep_80ED25C
 address: '0x080ED25C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_dispatchHitElementStep_80ED25C. Dispatches the current attack step by
   reading the HitElement byte from the AI attack vars and calling the handler at that offset in a two-entry
   jump table (ai_attackStepSpawnColumnHit at 0, aiAttack_tickTimerAndExitWhenDone_80ECA0C at 4).'
@@ -43,6 +43,24 @@ evidence:
     pure dispatcher.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementStep_80ED25C
+  result: 2 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1 2 17 18; scn_c11_7 1 2 17 18; scn_w4b_r9_c114 1 2 17 18
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_attackStepSpawnColumnHit) == 1 and calls(aiAttack_tickTimerAndExitWhenDone_80ECA0C)
+      == 0
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(aiAttack_tickTimerAndExitWhenDone_80ECA0C) == 1 and calls(ai_attackStepSpawnColumnHit)
+      == 0
+    round: 1
 open_questions:
 - The caller that invokes this dispatcher is not listed beyond nullsub_105, so its place in the frame
   loop is not confirmed.
@@ -66,5 +84,9 @@ changes:
   what: rename sub_80ED25C -> aiAttack_dispatchHitElementStep_80ED25C
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80ED25C

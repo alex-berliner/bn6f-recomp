@@ -3,10 +3,9 @@ address: '0x0801E0A0'
 kind: function
 previous_names:
 - sub_801E0A0
-status: probable
+status: confirmed
 summary: Posts a battle subsystem event to eStruct2035280 by copying a halfword from +0x24 of a pointer
-  at +0x48 into the struct's own +0x24, storing r0/r1 into byte fields, ORing bit 0x80 into the request
-  dword, then dispatching with mask 0x80.
+  at +0x48 into the struct's own +0x24, then dispatching with mask 0x80.
 interface: '(r0 = param0 -> byte_2035281, r1 = param1 -> byte_2035282, r10 = toolkit) -> void ; side effects:
   writes Struct2035280+0x24/0x1/0x2, ORs 0x80 into Struct2035280+0x40, then calls dispatch_801DA48(r0=0x80)'
 details: "Resolves eStruct2035280 via the off_801E0D8 pool constant. Loads the pointer stored at +0x48\
@@ -22,7 +21,9 @@ details: "Resolves eStruct2035280 via the off_801E0D8 pool constant. Loads the p
   \ the Custom Gauge end-of-turn handler, and objStepFinishSetState4 (the object-state finalize helper).\
   \ This confirms the 0x80 bit is a battle-lifecycle event flag (the `battle_customGauge_EndTurn_8027D78`\
   \ caller uses it at end-of-turn, and `objStepFinishSetState4_802BE0C` uses it when finalizing a step).\n\
-  \  Push/pop only {lr} — leaf with two `bl`s.\n"
+  \  Push/pop only {lr} — leaf with two `bl`s.\n\nRead from the code, not shown by the recorded calls\
+  \ tested on 2026-12-24: storing r0/r1 into byte fields (never differed from the old values); ORing bit\
+  \ 0x80 into the request dword (never seen clear beforehand).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -52,6 +53,31 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_eStruct2035280_postEvent_801E0A0
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
+  predictions:
+  - when: '1'
+    then: after(u16(eStruct2035280 + 0x24)) == u16(u32(eStruct2035280 + 0x48) + 0x24)
+    round: 1
+  - when: '1'
+    then: after(u8(eStruct2035280 + 1)) == (r0 & 0xFF)
+    round: 1
+  - when: '1'
+    then: after(u8(eStruct2035280 + 2)) == (r1 & 0xFF)
+    round: 1
+  - when: '1'
+    then: (after(u32(eStruct2035280 + 0x40)) & 0x80) != 0
+    round: 1
+  - when: '1'
+    then: calls(dispatch_801DA48) == 1 and arg(dispatch_801DA48, 0) == 0x80
+    round: 1
 open_questions:
 - Exact meaning of bytes at +0x1/+0x2 (r0/r1 params) and the halfword mirrored from +0x24 of the +0x48
   pointer (probably a battle phase / chip-select slot index, given the pointer is held at Struct2035280+0x48).
@@ -67,6 +93,13 @@ changes:
   what: rename sub_801E0A0 -> battle_eStruct2035280_postEvent_801E0A0
   where: bn6f 717c16f5
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Posts a battle subsystem event to eStruct2035280 by copying a halfword from +0x24 of
+    a pointer at +0x48 into the struct''s own +0x24, storing r0/r1 into byte fields, ORing bit 0x80 into
+    the request dword, then dispatching with mask 0x80.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:b50c95ec4d5170dd
   range: 0x0801E0A0-0x0801E0BC

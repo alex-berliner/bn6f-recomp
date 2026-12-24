@@ -1,7 +1,7 @@
 name: battle_advanceToAction4AfterDelay
 address: '0x080C8D64'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object phase handler that plays SFX 0xF7 and sets a 5-frame timer on first entry, then
   on timer expiry writes CurAction=4 and clears CurPhaseAndPhaseInitialized to hand off to the next action.
 interface: (r5 = battle object pointer; r0 unused input) -> void; updates oBattleObject_CurPhase, oBattleObject_Timer,
@@ -29,6 +29,35 @@ evidence:
     captures the core behavior of delaying then transitioning to action 4.; run wf investigate investigate-20261018-203615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_advanceToAction4AfterDelay
+  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 5 6 21 22; scn_n_r11_ai1 1 2 3 4 11 12; scn_w4b_r9_c114 1 2 5 6 21 22
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect, 0) == 0xF7
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0
+    then: calls(PlaySoundEffect) == 0
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) in [4, 5]
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 4
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction and after(BattleObject(r5).Timer)
+      == BattleObject(r5).Timer - 1
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -50,5 +79,9 @@ changes:
   what: rename sub_80C8D64 -> battle_advanceToAction4AfterDelay
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C8D64

@@ -1,9 +1,9 @@
 name: initLinkState
 address: '0x0803DDA4'
 kind: function
-status: probable
+status: confirmed
 summary: Initializes four fields of eLinkState (byte0=0x10, byte1=0x0C, byte8=0, halfword+0xC=0x10) with
-  constants; called from battle and from sub_812AC1A.
+  constants.
 interface: () -> void; writes eLinkState byte0=0x10, byte1=0x0C, halfword at +0xC=0x10, byte8=0; no return
   value, flags not meaningful
 details: 'The function loads the address of eLinkState and stores four constants: 0x10 into the first
@@ -12,7 +12,13 @@ details: 'The function loads the address of eLinkState and stores four constants
   called from the battle state-machine stepper at the point where battle advances to state 4, so it appears
   to (re)initialize link-state fields used during that battle phase. The struct symbol overlap with eCamera
   at 0x20099d0 shown in the annotations is just the base-address label; all writes target eLinkState via
-  off_803DDBC. No reads, no other effects, and no callees.'
+  off_803DDBC. No reads, no other effects, and no callees.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: called from battle and from
+  sub_812AC1A.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -34,6 +40,31 @@ evidence:
     is premature. The prefix `init` fits and `e` is also valid for writing to a global state struct; `init`
     is more descriptive.; run wf investigate investigate-20261019-015108; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check initLinkState
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: link_battle.a 0 1 2; link_compare.a 0 1; link_trade.a 0
+  predictions:
+  - when: '1'
+    then: after(u8(eLinkState)) == 0x10
+    round: 1
+  - when: '1'
+    then: after(u8(eLinkState + 1)) == 0x0C
+    round: 1
+  - when: '1'
+    then: after(u16(eLinkState + 0xC)) == 0x10
+    round: 1
+  - when: '1'
+    then: after(u8(eLinkState + 8)) == 0
+    round: 1
+  - when: '1'
+    then: stores() <= 5
+    round: 1
 open_questions:
 - Exact meaning of each eLinkState field (0x10/0x0C values) — would need the struct definition or other
   writers/readers of eLinkState to confirm semantics
@@ -55,5 +86,11 @@ changes:
   what: rename sub_803DDA4 -> initLinkState
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes four fields of eLinkState (byte0=0x10, byte1=0x0C, byte8=0, halfword+0xC=0x10)
+    with constants; called from battle and from sub_812AC1A.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_803DDA4

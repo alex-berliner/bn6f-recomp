@@ -1,7 +1,7 @@
 name: battle_spawnExtraVarsObject
 address: '0x080E11E0'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle object via object_spawnType4 with kind 0xA, then stores r7 into its ExtraVars
   field and sets header flag bits 0x04|0x10 on it.
 interface: (r5 = spawn kind 0xA constant?, r7 = value for oBattleObject_ExtraVars) -> r0 = spawned battle
@@ -31,6 +31,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E11E0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnExtraVarsObject
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122
+    1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0xA
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).ExtraWord60) == r7
+    round: 2
+  - when: out(r0) != 0
+    then: (after(BattleObject(out(r0)).Flags) & 0x14) == 0x14
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0xA
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -52,5 +76,9 @@ changes:
   what: rename sub_80E11E0 -> battle_spawnExtraVarsObject
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E11E0

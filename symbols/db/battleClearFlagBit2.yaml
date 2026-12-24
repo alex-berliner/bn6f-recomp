@@ -1,7 +1,7 @@
 name: battleClearFlagBit2
 address: '0x0801DC60'
 kind: function
-status: probable
+status: confirmed
 summary: Clears bit 2 (mask 0x4) of the flag word at eStruct2035280+0x44 by passing mask 1<<2 to flags_clearBits_20352C4_801BEC2.
 interface: () -> void; calls flags_clearBits_20352C4_801BEC2 with r0 = 4 (mask for bit 2)
 details: 'A one-line wrapper: loads mask 1<<2 = 4 and passes it to flags_clearBits_20352C4_801BEC2, which
@@ -25,6 +25,22 @@ evidence:
     per naming rules; ''clear_flag20352C4_bit2'' carries the placeholder address and digit run, so a cleaner
     battle-prefixed name fits better.; run wf investigate investigate-20261018-200615; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleClearFlagBit2
+  result: 2 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1; beastsp_r6 1 2; scn_vm_1 1
+  predictions:
+  - when: '1'
+    then: after(u32(0x20352C4)) == u32(0x20352C4) & ~4
+    round: 1
+  - when: '1'
+    then: calls(flags_clearBits_20352C4_801BEC2) == 1 and arg(flags_clearBits_20352C4_801BEC2, 0) == 4
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +61,9 @@ changes:
   what: rename sub_801DC60 -> battleClearFlagBit2
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801DC60

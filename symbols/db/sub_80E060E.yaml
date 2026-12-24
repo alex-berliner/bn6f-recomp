@@ -1,44 +1,67 @@
 name: sub_80E060E
 address: '0x080E060E'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_setExtraVarAndRelatedObject_80E060E. Sets the first ExtraVars word (+0x60)
-  of the battle object in r0 to 1 and stores the pointer in r5 in its RelatedObject1Ptr.'
+status: confirmed
+summary: 'Proposed name: battleObject_setExtraVarAndRelatedObject_80E060E. Sets the first ExtraVars word
+  (+0x60) of the battle object in r0 to 1 and stores the pointer in r5 in its RelatedObject1Ptr.'
+details: 'Earlier reading by a model, judged not quite right: Marks a newly spawned effect object as active
+  and stores the owning battle object pointer in it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function writes 1 to the ExtraVars field and stores r5 into the RelatedObject1Ptr field of the object
-    in r0. This is a two-field setup that links an object to another battle object.
+  detail: The function writes 1 to the ExtraVars field and stores r5 into the RelatedObject1Ptr field
+    of the object in r0. This is a two-field setup that links an object to another battle object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, ai_spawnEffectAtObjectPanel, spawns a type-4 battle effect at a battle object's panel.
-    That fits this function setting up the spawned effect and recording which object it belongs to.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E060E|battleObject_linkEffectToOwner_80E060E' bn6f
-    | grep -v '// symdb:'
+  detail: Its only caller, ai_spawnEffectAtObjectPanel, spawns a type-4 battle effect at a battle object's
+    panel. That fits this function setting up the spawned effect and recording which object it belongs
+    to.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E060E|battleObject_linkEffectToOwner_80E060E'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r1, #1` and `str r1, [r0,#oBattleObject_ExtraVars]` write 1, which the readable C shows as ExtraWord60.
-    `str r5, [r0,#oBattleObject_RelatedObject1Ptr]` stores r5 as the related object. The only listed caller is ai_spawnEffectAtObjectPanel.'
+  detail: '`mov r1, #1` and `str r1, [r0,#oBattleObject_ExtraVars]` write 1, which the readable C shows
+    as ExtraWord60. `str r5, [r0,#oBattleObject_RelatedObject1Ptr]` stores r5 as the related object. The
+    only listed caller is ai_spawnEffectAtObjectPanel.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly stores 1 to oBattleObject_ExtraVars and r5 to oBattleObject_RelatedObject1Ptr, then returns.
-    The readable C does the same two writes, to ExtraWord60 and RelatedObject1Ptr.
+  detail: The assembly stores 1 to oBattleObject_ExtraVars and r5 to oBattleObject_RelatedObject1Ptr,
+    then returns. The readable C does the same two writes, to ExtraWord60 and RelatedObject1Ptr.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E060E' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ai_spawnEffectAtObjectPanel is listed as its caller and spawns a battle effect object at a battle object's
-    panel. This fits linking a new effect to its owner.
+  detail: ai_spawnEffectAtObjectPanel is listed as its caller and spawns a battle effect object at a battle
+    object's panel. This fits linking a new effect to its owner.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80E060E
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r0).ExtraWord60) == 1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r0).RelatedObject1Ptr) == r5
+    round: 1
+  - when: '1'
+    then: only(BattleObject(r0), ExtraWord60, RelatedObject1Ptr) and stores() <= 8
+    round: 1
 open_questions:
-- The code here does not show what the value 1 in ExtraVars means to the object that reads it. It also does not
-  show what relation r5 has to the object in r0.
+- The code here does not show what the value 1 in ExtraVars means to the object that reads it. It also
+  does not show what relation r5 has to the object in r0.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -58,5 +81,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Marks a newly spawned effect object as active and
-  stores the owning battle object pointer in it.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

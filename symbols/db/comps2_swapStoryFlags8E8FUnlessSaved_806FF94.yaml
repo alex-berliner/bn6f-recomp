@@ -1,10 +1,14 @@
 name: comps2_swapStoryFlags8E8FUnlessSaved_806FF94
 address: '0x0806FF94'
 kind: function
-status: probable
-summary: 'Proposed name: comps2_swapStoryFlags8E8FUnlessSaved_806FF94. Swaps story flags 0x8E and 0x8F
-  before the Comps2 map handler runs, skipping the swap in mode 3 submode 2 when a real-world Z position
-  is already saved, and returns r1 for the caller.'
+status: confirmed
+summary: 'Proposed name: comps2_swapStoryFlags8E8FUnlessSaved_806FF94. Swaps story flags 0x8E and 0x8F;
+  the swap is always done when no real-world Z position is saved, and is skipped only in cases where one
+  is saved.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: before the Comps2
+  map handler runs; skip specifically in mode 3 submode 2; returns r1 for the caller.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -30,6 +34,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806FF94|comps2_swapStoryFlags8E8FUnlessSaved_806FF94'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/Comps2/loader.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check comps2_swapStoryFlags8E8FUnlessSaved_806FF94
+  result: 3 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r6 1
+  predictions:
+  - when: GameState.SavedRealWorldZ == 0
+    then: after(event_flag(0x8E)) == event_flag(0x8F) and after(event_flag(0x8F)) == event_flag(0x8E)
+    round: 1
+  - when: '1'
+    then: after(event_flag(0x8E)) + after(event_flag(0x8F)) == event_flag(0x8E) + event_flag(0x8F)
+    round: 1
+  - when: event_flag(0x8E) != event_flag(0x8F) and after(event_flag(0x8E)) == event_flag(0x8E)
+    then: GameState.SavedRealWorldZ != 0
+    round: 1
 readable_c: cport/src/game/loader.c
 open_questions:
 - The link between mode 3 submode 2 and the saved real-world Z position is not explained, and the exact
@@ -45,5 +68,12 @@ changes:
   what: rename sub_806FF94 -> comps2_swapStoryFlags8E8FUnlessSaved_806FF94
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: comps2_swapStoryFlags8E8FUnlessSaved_806FF94. Swaps story flags 0x8E and
+    0x8F before the Comps2 map handler runs, skipping the swap in mode 3 submode 2 when a real-world Z
+    position is already saved, and returns r1 for the caller.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_806FF94

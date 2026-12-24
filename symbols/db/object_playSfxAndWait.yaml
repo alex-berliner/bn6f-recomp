@@ -1,15 +1,22 @@
 name: object_playSfxAndWait
 address: '0x080BF2FC'
 kind: function
-status: probable
-summary: Plays sound 0x94 once, decrements an oBattleObject Timer from 60, then sets CurAction=4 and CurPhaseAndPhaseInitialized=0.
+status: confirmed
+summary: Plays sound 0x94 once, counts an oBattleObject Timer down from 60, then sets CurAction=4 and
+  CurPhaseAndPhaseInitialized=0. Returns the remaining Timer value in r0, which is 0 once the wait ends.
 interface: (r5 = battle object, only fields read/written) -> r0 = 0 always; no flags used by caller pattern
-details: Uses r5 as a battle object struct with the known oBattleObject fields. On first run (PhaseInitialized
+details: 'Uses r5 as a battle object struct with the known oBattleObject fields. On first run (PhaseInitialized
   == 0) it plays sound effect 0x94, loads Timer with 0x3C (60 frames), and sets PhaseInitialized = 4 so
-  the init block is skipped afterwards. Every frame it decrements Timer; while it's still > 0 it just
+  the init block is skipped afterwards. Every frame it decrements Timer; while it''s still > 0 it just
   returns. When the timer reaches 0 it sets CurAction = 4 and writes 0 to CurPhaseAndPhaseInitialized,
-  sending the object on to its next action/phase. This is the classic one-shot 'play sound, pause a second,
-  move on' phase seen in battle object scripts.
+  sending the object on to its next action/phase. This is the classic one-shot ''play sound, pause a second,
+  move on'' phase seen in battle object scripts.
+
+
+  The summary before the check on recorded calls (2026-12-24): Plays sound 0x94 once, decrements an oBattleObject
+  Timer from 60, then sets CurAction=4 and CurPhaseAndPhaseInitialized=0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -28,6 +35,35 @@ evidence:
     and CurPhaseAndPhaseInitialized=0. However the proposed name is overly verbose; the standard short
     form is `object_playSfxAndWait`.; run wf investigate investigate-20261019-022109; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_playSfxAndWait
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_1 1 2 3 60; scn_w4b_r9_c111 1 2 3 60
+  predictions:
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x94) == (BattleObject(r5).PhaseInitialized == 0)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [60, 59]
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(u16(r5 + 10)) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == after(BattleObject(r5).Timer)
+    round: 2
 open_questions:
 - What object/behavior this belongs to and what sound 0x94 is — no callers known, so the owning object
   and the meaning of action 4 are unidentified
@@ -47,5 +83,11 @@ changes:
   what: rename sub_80BF2FC -> object_playSfxAndWait
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Plays sound 0x94 once, decrements an oBattleObject Timer from 60, then sets CurAction=4
+    and CurPhaseAndPhaseInitialized=0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF2FC

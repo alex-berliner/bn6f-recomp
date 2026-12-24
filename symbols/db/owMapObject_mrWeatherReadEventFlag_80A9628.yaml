@@ -3,7 +3,7 @@ address: '0x080A9628'
 kind: function
 previous_names:
 - sub_80A9628
-status: probable
+status: confirmed
 summary: 'Proposed name: owMapObject_mrWeatherReadEventFlag_80A9628. Mr. Weather comp: returns 1 iff the
   object''s per-instance event flag is set , TestEventFlag(byte_80A9648[[r5+4]]), i.e. flag 0x0BF4 + instance
   index.'
@@ -31,6 +31,22 @@ evidence:
     and passes the chosen id to TestEventFlag, returning nonzero when the flag is set.
   refs:
   - cport/src/game/asm29.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_mrWeatherReadEventFlag_80A9628
+  result: 2 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 8 9; beastsp_r2b 1 2 3 7
+  predictions:
+  - when: '1'
+    then: out(r0) == event_flag(0xBF4 + u8(r5+4))
+    round: 1
+  - when: '1'
+    then: calls(TestEventFlag) == 1 and arg(TestEventFlag,0) == 0xBF4 + u8(r5+4)
+    round: 1
 related:
 - sub_80A9614
 open_questions: []
@@ -54,3 +70,7 @@ changes:
   what: rename sub_80A9628 -> owMapObject_mrWeatherReadEventFlag_80A9628
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

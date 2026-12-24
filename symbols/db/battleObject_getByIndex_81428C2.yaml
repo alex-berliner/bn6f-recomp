@@ -3,8 +3,8 @@ address: '0x081428C2'
 kind: function
 previous_names:
 - sub_81428C2
-status: probable
-summary: Returns a pointer to the nth BattleObject entry in the EWRAM `byte_2006670` array (8-byte stride).
+status: confirmed
+summary: Returns a pointer to the nth entry of the EWRAM byte_2006670 array (8-byte stride).
 interface: (r0 = index) -> r0 = &byte_2006670[index*8] ; no side effects
 details: "Loads the base address of `byte_2006670` (EWRAM 0x02006670) into r5, multiplies the incoming\n\
   \  index by 8, and returns the indexed pointer in r0. No other memory is touched; the routine\n  only\
@@ -40,6 +40,22 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_getByIndex_81428C2
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == 0x2006670 + r0 * 8
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - What the 8-byte element represents at `byte_2006670` (pointer table? cursor slots? a
 - different struct?) is not visible from this routine alone; resolving the struct at
@@ -55,3 +71,9 @@ changes:
   what: rename sub_81428C2 -> battleObject_getByIndex_81428C2
   where: bn6f 448690a3
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns a pointer to the nth BattleObject entry in the EWRAM `byte_2006670` array (8-byte
+    stride).; taken out as wrong against the assembly: that the array entries are BattleObject entries'
+  where: recomp
+  tool: tools/func_claims.py promote

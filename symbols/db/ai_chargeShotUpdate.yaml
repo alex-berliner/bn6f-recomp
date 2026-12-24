@@ -1,55 +1,105 @@
 name: ai_chargeShotUpdate
 address: '0x080EE2CE'
 kind: function
-status: probable
-summary: 'Per-frame update for an AI charge-style attack: on first entry (AttackElement==0) sets animation 0xC,
-  resets counter timer, plays sound 0xC7, sets flag bit 22, StepTimer=0x15, AttackElement=4; fires sub_80D5D34(Damage+AttackBoost)
-  when StepTimer==0x12; decrements StepTimer; when it goes negative, decrements ChargeCycles — if any cycles remain
-  it clears the related-object pointers and AttackElement=0 (re-init next entry), otherwise sets HitElement=8 to
-  end the cycle.'
-interface: (r7 = AI attack vars struct, r5 = battle object, r0..r2 scratch) -> void; only the init path runs when
-  oAIAttackVars_AttackElement == 0
-details: 'When AttackElement is 0 the attack initializes: sets animation 0xC via object_setAnimation, resets the
-  object''s counter timer, plays sound effect 0xC7, ORs flag bit 22 (1<<OBJECT_FLAGS_UNK_BIT_22_BIT) into ObjectFlags1,
-  sets StepTimer to 0x15 and AttackElement to 4. When StepTimer equals 0x12 it adds AttackBoost to Damage and calls
-  sub_80D5D34 (presumably spawning/launching the attack with r6 = damage). StepTimer is then decremented each frame;
-  once it goes negative, ChargeCycles is decremented — if it drops to 0 or below the attack tears down (clears oBattleObject_RelatedObject1Ptr,
-  oAIData_TempAttackObjectPtr, and AttackElement = 0) and returns, otherwise HitElement is set to 8 and the cycle
-  continues. Note that after the first shot StepTimer is not reloaded here, so the repeat loop presumably relies
-  on HitElement 8 handling elsewhere to reset the timer.'
+status: confirmed
+summary: 'Per-frame update for an AI charge-style attack: on first entry (AttackElement==0) sets animation
+  0xC, resets the counter time, plays sound 0xC7, sets flag bit 22, StepTimer=0x15 and AttackElement=4;
+  it fires sub_80D5D34 when StepTimer==0x12 and decrements StepTimer. When the timer runs out it decrements
+  ChargeCycles, and when none remain sets HitElement=8 to end the cycle.'
+interface: (r7 = AI attack vars struct, r5 = battle object, r0..r2 scratch) -> void; only the init path
+  runs when oAIAttackVars_AttackElement == 0
+details: 'When AttackElement is 0 the attack initializes: sets animation 0xC via object_setAnimation,
+  resets the object''s counter timer, plays sound effect 0xC7, ORs flag bit 22 (1<<OBJECT_FLAGS_UNK_BIT_22_BIT)
+  into ObjectFlags1, sets StepTimer to 0x15 and AttackElement to 4. When StepTimer equals 0x12 it adds
+  AttackBoost to Damage and calls sub_80D5D34 (presumably spawning/launching the attack with r6 = damage).
+  StepTimer is then decremented each frame; once it goes negative, ChargeCycles is decremented — if it
+  drops to 0 or below the attack tears down (clears oBattleObject_RelatedObject1Ptr, oAIData_TempAttackObjectPtr,
+  and AttackElement = 0) and returns, otherwise HitElement is set to 8 and the cycle continues. Note that
+  after the first shot StepTimer is not reloaded here, so the repeat loop presumably relies on HitElement
+  8 handling elsewhere to reset the timer.
+
+
+  The summary before the check on recorded calls (2026-12-24): Per-frame update for an AI charge-style
+  attack: on first entry (AttackElement==0) sets animation 0xC, resets counter timer, plays sound 0xC7,
+  sets flag bit 22, StepTimer=0x15, AttackElement=4; fires sub_80D5D34(Damage+AttackBoost) when StepTimer==0x12;
+  decrements StepTimer; when it goes negative, decrements ChargeCycles — if any cycles remain it clears
+  the related-object pointers and AttackElement=0 (re-init next entry), otherwise sets HitElement=8 to
+  end the cycle.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: if cycles remain it clears
+  the related-object pointers and AttackElement so the next entry re-initializes.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'init branch: bl object_setAnimation / PlaySoundEffect(0xC7) / object_setFlag1(bit 22) then strh 0x15
-    to StepTimer and AttackElement = 4 (asm top); StepTimer == 0x12 loads Damage + AttackBoost into r6 and calls
-    sub_80D5D34 — the firing moment; fall-through decrements StepTimer and on negative decrements ChargeCycles,
-    giving the multi-shot/charge-count loop; teardown stores 0 into oBattleObject_RelatedObject1Ptr and oAIData_TempAttackObjectPtr
-    and zeroes AttackElement; callees object_setAnimation/object_setDefaultCounterTime/object_setFlag1 and the oAIAttackVars_*
-    fields mark this as a battle AI attack handler'
+  detail: 'init branch: bl object_setAnimation / PlaySoundEffect(0xC7) / object_setFlag1(bit 22) then
+    strh 0x15 to StepTimer and AttackElement = 4 (asm top); StepTimer == 0x12 loads Damage + AttackBoost
+    into r6 and calls sub_80D5D34 — the firing moment; fall-through decrements StepTimer and on negative
+    decrements ChargeCycles, giving the multi-shot/charge-count loop; teardown stores 0 into oBattleObject_RelatedObject1Ptr
+    and oAIData_TempAttackObjectPtr and zeroes AttackElement; callees object_setAnimation/object_setDefaultCounterTime/object_setFlag1
+    and the oAIAttackVars_* fields mark this as a battle AI attack handler'
   refs:
   - bn6f/asm/asm31.s:117326
   - 0x080005CC PlaySoundEffect
   - 0x0800F2B6 object_setAnimation
   - 0x0800FDB6 object_setDefaultCounterTime
   reproduce: python3 tools/asmcat.py 0x080EE2CE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The proposal
-    correctly captures the init path (anim 0xC, sound 0xC7, flag bit 22, StepTimer=0x15, AttackElement=4), the fire-at-0x12
-    step, and the decrement logic. However, the teardown is misread: when ChargeCycles > 0 it clears oBattleObject_RelatedObject1Ptr
-    and oAIData_TempAttackObjectPtr and sets AttackElement=0 (returning), not the other way around. The ''ble loc_80EE330''
-    branch (ChargeCycles <= 0) is what sets HitElement=8, so the summary should say it continues the cycle when
-    cycles drop to zero. Also the summary says ''repeats/cleans up based on a charge counter'' which is fine but
-    the swap of branches is wrong.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash,
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The proposal correctly captures the init path (anim 0xC, sound 0xC7, flag bit 22, StepTimer=0x15,
+    AttackElement=4), the fire-at-0x12 step, and the decrement logic. However, the teardown is misread:
+    when ChargeCycles > 0 it clears oBattleObject_RelatedObject1Ptr and oAIData_TempAttackObjectPtr and
+    sets AttackElement=0 (returning), not the other way around. The ''ble loc_80EE330'' branch (ChargeCycles
+    <= 0) is what sets HitElement=8, so the summary should say it continues the cycle when cycles drop
+    to zero. Also the summary says ''repeats/cleans up based on a charge counter'' which is fine but the
+    swap of branches is wrong.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_chargeShotUpdate
+  result: 7 predictions held on every call that met their condition (19 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1 2 4 22 23 26; scn_bo_r9_1 1 2 3 4 22; scn_c11_3 1 2 4 22; scn_w4b_r9_c113 1 3 4
+    22
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0xC and any_arg(PlaySoundEffect, 0, 0xC7) and calls(object_setDefaultCounterTime)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_setFlag1, 0, 0x400000)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) in [0x14, 0x15]
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(ai_chargeShotSpawnObject_80D5D34) == (1 if AIAttackVars(r7).StepTimer == 0x12 else 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0
+    then: after(AIAttackVars(r7).ChargeCycles) == AIAttackVars(r7).ChargeCycles - 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0 and AIAttackVars(r7).ChargeCycles
+      == 1
+    then: after(AIAttackVars(r7).HitElement) == 8
+    round: 2
 open_questions:
 - Which boss/AI uses this handler and what attack it corresponds to (element 4, animation 0xC, sound 0xC7)
 - What sub_80D5D34 does with the summed damage (assumed projectile spawn)
 - How StepTimer gets reset for subsequent shots — likely the HitElement = 8 path in outside code
 - 'The proposal correctly captures the init path (anim 0xC, sound 0xC7, flag bit 22, StepTimer=0x15, AttackElement=4),
-  the fire-at-0x12 step, and the decrement logic. However, the teardown is misread: when ChargeCycles > 0 it clears
-  oBattleObject_RelatedObject1Ptr and oAIData_TempAttackObjectPtr and sets AttackElement=0 (returning), not the
-  other way around. The ''ble loc_80EE330'' branch (ChargeCycles <= 0) is what sets HitElement=8, so the summary
-  should say it continues the cycle when cycles drop to zero. Also the summary says ''repeats/cleans up based on
-  a charge counter'' which is fine but the swap of branches is wrong.'
+  the fire-at-0x12 step, and the decrement logic. However, the teardown is misread: when ChargeCycles
+  > 0 it clears oBattleObject_RelatedObject1Ptr and oAIData_TempAttackObjectPtr and sets AttackElement=0
+  (returning), not the other way around. The ''ble loc_80EE330'' branch (ChargeCycles <= 0) is what sets
+  HitElement=8, so the summary should say it continues the cycle when cycles drop to zero. Also the summary
+  says ''repeats/cleans up based on a charge counter'' which is fine but the swap of branches is wrong.'
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -65,5 +115,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8a6fba13
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for an AI charge-style attack: on first entry (AttackElement==0) sets
+    animation 0xC, resets counter timer, plays sound 0xC7, sets flag bit 22, StepTimer=0x15, AttackElement=4;
+    fires sub_80D5D34(Damage+AttackBoost) when StepTimer==0x12; decrements StepTimer; when it goes negative,
+    decrements ChargeCycles — if any cycles remain it clears the related-object pointers and AttackElement=0
+    (re-init next entry), otherwise sets HitElement=8 to end the cycle.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EE2CE

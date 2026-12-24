@@ -1,10 +1,11 @@
 name: battle_checkRowShiftDestination
 address: '0x0811567E'
 kind: function
-status: probable
-summary: 'Validates a battle object''s one-step vertical (row) destination by computing a delta from its
-  current PanelY (cached in ExtraVars: reuses prior value if at row 2, +1 if row 1, -1 otherwise), then
-  checks the destination panel against alliance-dependent required panel flags via GetAllianceDependentPanelParamArgs/object_checkPanelParameters.'
+status: confirmed
+summary: 'Validates a battle object''s one-step row destination: picks the row delta from PanelY (+1 at
+  row 1, -1 at row 3, the previous ExtraWord60 value at row 2), stores it in ExtraWord60, and checks the
+  panel at (PanelX, PanelY + delta) with object_checkPanelParameters, using alliance-dependent panel arguments
+  from the table at 0x081156D0. Returns a nonzero panel parameter word if the check passes, else 0.'
 interface: (object in r5; r3 = allianceDependentPanelFlags_81156D0) -> r0 = panel param word if destination
   panel passes check, else 0; r1 = args pointer from the panel-param table; r5->ExtraVars overwritten
   with the chosen delta
@@ -15,7 +16,15 @@ details: 'It loads ExtraVars and PanelY: if PanelY==2 the delta is the existing 
   so the required panel state differs for player- vs enemy-side objects. The returned param word and args
   pointer are handed to object_checkPanelParameters (push/pop just preserves the args across that call),
   and on success the param word is returned; on failure r0 is zeroed. The object''s PanelX/PanelY are
-  never written here, so the caller performs any actual movement after this validation.'
+  never written here, so the caller performs any actual movement after this validation.
+
+
+  The summary before the check on recorded calls (2026-12-24): Validates a battle object''s one-step vertical
+  (row) destination by computing a delta from its current PanelY (cached in ExtraVars: reuses prior value
+  if at row 2, +1 if row 1, -1 otherwise), then checks the destination panel against alliance-dependent
+  required panel flags via GetAllianceDependentPanelParamArgs/object_checkPanelParameters.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -41,6 +50,42 @@ evidence:
     and only PanelY changes). A clearer name would reflect that it validates a vertical row-step destination,
     not a ''target panel'' in general.; run wf investigate investigate-20261018-200615; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_checkRowShiftDestination
+  result: 7 predictions held on every call that met their condition (22 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 11; beastsp_r2a 1 2 3; beastsp_r2b 1 2 4 5 114 138 293 294; beastsp_r6 2; beastsp_r9
+    2; scn_st_r11_ke 2 3 42 52 53
+  predictions:
+  - when: BattleObject(r5).PanelY == 1
+    then: after(BattleObject(r5).ExtraWord60) == 1
+    round: 2
+  - when: BattleObject(r5).PanelY == 3
+    then: after(BattleObject(r5).ExtraWord60) == 0xFFFFFFFF
+    round: 2
+  - when: BattleObject(r5).PanelY == 2
+    then: unchanged(BattleObject(r5).ExtraWord60)
+    round: 2
+  - when: '1'
+    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetAllianceDependentPanelParamArgs, 3)
+      == 0x081156D0
+    round: 2
+  - when: '1'
+    then: calls(object_checkPanelParameters) == 1 and arg(object_checkPanelParameters, 0) == BattleObject(r5).PanelX
+      and signed(arg(object_checkPanelParameters, 1), 32) == BattleObject(r5).PanelY + signed(after(BattleObject(r5).ExtraWord60),
+      32)
+    round: 2
+  - when: result(object_checkPanelParameters, 0) == 0
+    then: out(r0) == 0
+    round: 2
+  - when: result(object_checkPanelParameters, 0) != 0
+    then: out(r0) != 0
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -70,5 +115,12 @@ changes:
   what: rename sub_811567E -> battle_checkRowShiftDestination
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Validates a battle object''s one-step vertical (row) destination by computing a delta
+    from its current PanelY (cached in ExtraVars: reuses prior value if at row 2, +1 if row 1, -1 otherwise),
+    then checks the destination panel against alliance-dependent required panel flags via GetAllianceDependentPanelParamArgs/object_checkPanelParameters.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811567E

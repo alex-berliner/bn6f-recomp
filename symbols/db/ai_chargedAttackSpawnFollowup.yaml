@@ -1,25 +1,37 @@
 name: ai_chargedAttackSpawnFollowup
 address: '0x080EDB14'
 kind: function
-status: probable
-summary: 'AI charged-attack driver: on first call sets ObjectFlags1 bit 22, plays anim 0xA and SFX 0xF8,
-  spawns a temp attack object (ID 7+AiDifficultyTier), arms StepTimer=6 and marks AttackElement=4; on
-  later calls counts down StepTimer, reloads it from a per-difficulty table (0x3C/0x5A/0x78/0x78), advances
-  the temp object''s charge counter, then spawns a follow-up battle object via sub_80E5D12 (param from
-  byte_80EDBB8[tier*2+alliance*8], facing*0x50, object+0x4C) into oBattleObject_RelatedObject1Ptr and
-  sets HitElement=4.'
+status: confirmed
+summary: 'AI charged-attack driver: the first call sets ObjectFlags1 bit 22, plays anim 0xA and SFX 0xF8,
+  spawns a temp attack object (ID 7 to 10), arms StepTimer=6 and sets AttackElement=4. Later calls count
+  StepTimer down; on expiry it reloads StepTimer with 0x3C, 0x5A or 0x78, advances the temp object''s
+  charge counter, spawns a follow-up object via sub_80E5D12 into RelatedObject1Ptr and sets HitElement=4.'
 interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 = spawned/related object ptr stored to oBattleObject_RelatedObject1Ptr;
   r0..r4 clobbered
-details: On the first invocation (oAIAttackVars_AttackElement == 0) it sets ObjectFlags1 bit 22, plays
+details: 'On the first invocation (oAIAttackVars_AttackElement == 0) it sets ObjectFlags1 bit 22, plays
   animation 0xA, resets the counter timer, plays sound effect 0xF8, spawns a temp attack object with ID
   7 + AiDifficultyTier via spawn_t1_0x5_tempAttackObject_80B8E30, sets StepTimer=6 and marks AttackElement=4
-  as 'in progress'. On later calls it counts StepTimer down; when it expires it reloads StepTimer from
+  as ''in progress''. On later calls it counts StepTimer down; when it expires it reloads StepTimer from
   a per-difficulty byte table (0x3C/0x5A/0x78/0x78 frames) and stores timer-0x14 as ChargeCycles, incrementing
   a counter at +0x10 of the temp attack object (its charge state). It then reads NaviStats byte 0x22 for
-  the object's alliance, selecting r1=8 when nonzero, and loads a halfword parameter from byte_80EDBB8
+  the object''s alliance, selecting r1=8 when nonzero, and loads a halfword parameter from byte_80EDBB8
   at tier*2+r1. That parameter is passed with facing-direction*0x50 and an object-relative offset of 0x4C
   to sub_80E5D12, whose result becomes oBattleObject_RelatedObject1Ptr, and oAIAttackVars_HitElement is
   set to 4.
+
+
+  The summary before the check on recorded calls (2026-12-24): AI charged-attack driver: on first call
+  sets ObjectFlags1 bit 22, plays anim 0xA and SFX 0xF8, spawns a temp attack object (ID 7+AiDifficultyTier),
+  arms StepTimer=6 and marks AttackElement=4; on later calls counts down StepTimer, reloads it from a
+  per-difficulty table (0x3C/0x5A/0x78/0x78), advances the temp object''s charge counter, then spawns
+  a follow-up battle object via sub_80E5D12 (param from byte_80EDBB8[tier*2+alliance*8], facing*0x50,
+  object+0x4C) into oBattleObject_RelatedObject1Ptr and sets HitElement=4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the temp object ID''s offset
+  is the difficulty tier; the reload value is tier-dependent.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -44,6 +56,54 @@ evidence:
     since the actual spawn is the temp attack object on the first call; the later spawn goes through sub_80E5D12
     into RelatedObject1Ptr.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_chargedAttackSpawnFollowup
+  result: 11 predictions held on every call that met their condition (19 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1 2 7 14; scn_bo_r9_1 1 2 3 7; scn_c11_2 1 2 7 8 14; scn_c11_6 1 2 7; scn_c11_7 1
+    2 7
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_setFlag1, 0, 0x400000)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0xA
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0xF8)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1 and (arg(spawn_t1_0x5_tempAttackObject_80B8E30,
+      4) & 0xFF) in [7, 8, 9, 10]
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [6, 5]
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: calls(sub_80E5D12) > 0
+    then: after(AIAttackVars(r7).StepTimer) in [0x3C, 0x5A, 0x78]
+    round: 2
+  - when: calls(sub_80E5D12) > 0
+    then: after(u8(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr + 0x10)) == (u8(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr
+      + 0x10) + 1) & 0xFF
+    round: 2
+  - when: calls(sub_80E5D12) > 0
+    then: after(BattleObject(r5).RelatedObject1Ptr) in [result(sub_80E5D12, 0), result(sub_80E5D12, 5)]
+      and after(BattleObject(r5).RelatedObject1Ptr) != 0
+    round: 2
+  - when: calls(sub_80E5D12) > 0
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 2
 open_questions:
 - What exact object sub_80E5D12 spawns and which boss/enemy AI this attack belongs to (no callers known);
   semantics of NaviStats byte 0x22 and the byte_80EDBB8 parameter values
@@ -64,5 +124,15 @@ changes:
   what: rename sub_80EDB14 -> ai_chargedAttackSpawnFollowup
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI charged-attack driver: on first call sets ObjectFlags1 bit 22, plays anim 0xA and
+    SFX 0xF8, spawns a temp attack object (ID 7+AiDifficultyTier), arms StepTimer=6 and marks AttackElement=4;
+    on later calls counts down StepTimer, reloads it from a per-difficulty table (0x3C/0x5A/0x78/0x78),
+    advances the temp object''s charge counter, then spawns a follow-up battle object via sub_80E5D12
+    (param from byte_80EDBB8[tier*2+alliance*8], facing*0x50, object+0x4C) into oBattleObject_RelatedObject1Ptr
+    and sets HitElement=4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EDB14

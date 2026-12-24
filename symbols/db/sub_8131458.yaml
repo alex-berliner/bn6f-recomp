@@ -1,48 +1,82 @@
 name: sub_8131458
 address: '0x08131458'
 kind: function
-status: probable
-summary: 'Proposed name: link_stepAnimAndQueueOam_8131458. Gets the address of the RAM record unk_2037780, puts
-  it in r5, and calls battleObject_stepAnimAndQueueOam_8131480 with fixed parameters (r0=8, r1=0x1D, r2=0xC, r3=0x12,
-  r4=byte_8129178, r6=0x40000000, r7=0x20004) to step its animation and queue one OAM entry; r4-r7 are preserved.'
+status: confirmed
+summary: 'Proposed name: link_stepAnimAndQueueOam_8131458. Gets the address of the RAM record unk_2037780,
+  puts it in r5, and calls battleObject_stepAnimAndQueueOam_8131480 with fixed parameters (r0=8, r1=0x1D,
+  r2=0xC, r3=0x12, r4=byte_8129178, r6=0x40000000, r7=0x20004) to step its animation and queue one OAM
+  entry; r4-r7 are preserved.'
+details: 'Earlier reading by a model, judged not quite right: Fetches the link state block and queues
+  one animation frame of a link object as an OAM entry, using fixed table and sprite parameters.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls sub_81312EC to get the state record pointer, then loads a fixed animation table (byte_8129178)
-    and sets fixed size and position arguments before tail-calling battleObject_stepAnimAndQueueOam_8131480. It
-    is a thin wrapper around the generic OAM queue routine.
+  detail: The function calls sub_81312EC to get the state record pointer, then loads a fixed animation
+    table (byte_8129178) and sets fixed size and position arguments before tail-calling battleObject_stepAnimAndQueueOam_8131480.
+    It is a thin wrapper around the generic OAM queue routine.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is called from several per-frame link tick functions (e_linkMatchObjectUpdate, the link_* tick routines
-    and camera_checkLinkEndSync), so it draws a link-specific animation frame each tick.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131458|link_stepAnimFrameAndQueueOam_8131458' bn6f
-    | grep -v '// symdb:'
+  detail: It is called from several per-frame link tick functions (e_linkMatchObjectUpdate, the link_*
+    tick routines and camera_checkLinkEndSync), so it draws a link-specific animation frame each tick.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131458|link_stepAnimFrameAndQueueOam_8131458'
+    bn6f | grep -v '// symdb:'
   result: '14 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl sub_81312EC then mov r5, r0. sub_81312EC is described as returning a pointer to the fixed record at
-    0x2037780. r0 to r3, r4, r6 and r7 are loaded with constants before bl battleObject_stepAnimAndQueueOam_8131480,
-    inside push {r4-r7,lr} and pop {r4-r7,pc}. The listed callers that call it are mostly per-frame link ticks,
-    which is the basis for the link prefix.
+  detail: bl sub_81312EC then mov r5, r0. sub_81312EC is described as returning a pointer to the fixed
+    record at 0x2037780. r0 to r3, r4, r6 and r7 are loaded with constants before bl battleObject_stepAnimAndQueueOam_8131480,
+    inside push {r4-r7,lr} and pop {r4-r7,pc}. The listed callers that call it are mostly per-frame link
+    ticks, which is the basis for the link prefix.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly moves the result of sub_81312EC into r5, loads the listed constants into r0-r4, r6 and r7,
-    calls the step and queue routine, then pops r4-r7. The readable C passes the same values.
+  detail: The assembly moves the result of sub_81312EC into r5, loads the listed constants into r0-r4,
+    r6 and r7, calls the step and queue routine, then pops r4-r7. The readable C passes the same values.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131458' bn6f | grep -v '// symdb:'
   result: '14 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_81312EC only returns the address of unk_2037780. Several callers are link state ticks or link objects,
-    which supports the link prefix.
+  detail: sub_81312EC only returns the address of unk_2037780. Several callers are link state ticks or
+    link objects, which supports the link prefix.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8131458
+  result: 6 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_random.a 0 1 2 3 4 5 6 7
+  predictions:
+  - when: '1'
+    then: calls(battleObject_stepAnimAndQueueOam_8131480) == 1
+    round: 1
+  - when: '1'
+    then: arg(battleObject_stepAnimAndQueueOam_8131480, 5) == unk_2037780
+    round: 1
+  - when: '1'
+    then: arg(battleObject_stepAnimAndQueueOam_8131480, 0) == 8 and arg(battleObject_stepAnimAndQueueOam_8131480,
+      1) == 0x1D and arg(battleObject_stepAnimAndQueueOam_8131480, 2) == 0xC and arg(battleObject_stepAnimAndQueueOam_8131480,
+      3) == 0x12
+    round: 1
+  - when: '1'
+    then: arg(battleObject_stepAnimAndQueueOam_8131480, 4) == byte_8129178 and arg(battleObject_stepAnimAndQueueOam_8131480,
+      6) == 0x40000000 and arg(battleObject_stepAnimAndQueueOam_8131480, 7) == 0x20004
+    round: 1
+  - when: '1'
+    then: out(r4) == r4 and out(r5) >= 0 and out(r6) == r6 and out(r7) == r7
+    round: 1
+  - when: '1'
+    then: out(r5) == r5
+    round: 1
 open_questions:
-- The context does not show what the animation at byte_8129178 depicts, or what each constant argument means to
-  the callee.
+- The context does not show what the animation at byte_8129178 depicts, or what each constant argument
+  means to the callee.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -62,5 +96,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Fetches the link state block and queues one animation
-  frame of a link object as an OAM entry, using fixed table and sprite parameters.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

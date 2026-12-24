@@ -1,7 +1,7 @@
 name: object_freeAndClearExtraVars
 address: '0x080BE3C4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Conditional cleanup for a battle object: if Param1 is 0, runs a version-specific hook (sub_8011044
   with r2=1) using the enemy''s {version, actor type, AI index}, clears the ExtraVars flag byte if present,
   then frees the object slot via object_freeMemory.'
@@ -34,6 +34,40 @@ evidence:
     and the function is not necessarily enemy-specific (no enemy identifier check). A more neutral name
     fits better.; run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_freeAndClearExtraVars
+  result: 7 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_1 1; scn_co_r11_own 1 2; scn_w4b_r9_c111 1 2; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: calls(sub_8011044) == (1 if BattleObject(r5).Param1 == 0 else 0)
+    round: 1
+  - when: BattleObject(r5).Param1 == 0
+    then: arg(sub_8011044, 2) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_freeMemory) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == result(object_freeMemory, 0)
+    round: 1
+  - when: BattleObject(r5).Param1 == 0
+    then: AIData(BattleObject(r5).AIDataPtr).ActorType in [arg(sub_8011044, 0), arg(sub_8011044, 1), arg(sub_8011044,
+      3)] and AIData(BattleObject(r5).AIDataPtr).AIIndex in [arg(sub_8011044, 0), arg(sub_8011044, 1),
+      arg(sub_8011044, 3)]
+    round: 1
+  - when: BattleObject(r5).Param1 == 0
+    then: AIData(BattleObject(r5).AIDataPtr).Version_16 in [arg(sub_8011044, 0), arg(sub_8011044, 1),
+      arg(sub_8011044, 3)]
+    round: 1
+  - when: BattleObject(r5).ExtraWord60 != 0
+    then: after(u8(BattleObject(r5).ExtraWord60)) == 0
+    round: 1
 open_questions:
 - What sub_8011044 does with {version, actorType, AIIdx} and r2=1 (defeat bookkeeping, reward, or event
   trigger?)
@@ -53,5 +87,9 @@ changes:
   what: rename sub_80BE3C4 -> object_freeAndClearExtraVars
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BE3C4

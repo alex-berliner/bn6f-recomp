@@ -1,7 +1,7 @@
 name: battle_objectWaitPhaseThenNextAction
 address: '0x080CC892'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle-object phase step: on first entry (phase==0) sets phase=4, anim=1, timer=1; on later
   entries decrements the 16-bit timer and, when it underflows, sets CurAction=8 and clears CurPhaseAndPhaseInitialized
   to hand off to the dispatcher.'
@@ -33,6 +33,34 @@ evidence:
     acceptable but a better one emphasizes the wait-then-advance behavior.; run wf investigate investigate-20261019-055111;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectWaitPhaseThenNextAction
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2 3 4 5 6
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurAnim) == 1
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) in [1, 0]
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xFFFF
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
+    then: after(u16(r5 + 0xa)) == 0
+    round: 1
 open_questions:
 - which object/enemy uses this handler and what action 8 means for it (no callers known)
 - what anim 1 corresponds to for this object's animation table
@@ -54,5 +82,9 @@ changes:
   what: rename sub_80CC892 -> battle_objectWaitPhaseThenNextAction
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CC892

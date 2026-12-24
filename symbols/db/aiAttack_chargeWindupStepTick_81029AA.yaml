@@ -1,7 +1,7 @@
 name: aiAttack_chargeWindupStepTick_81029AA
 address: '0x081029AA'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_chargeWindupStepTick_81029AA. Runs one frame of an attack windup. On
   first entry (AttackElement is 0) it sets the object''s animation to 0xE, resets StepTimer, and sets
   AttackElement to 4 as a started marker. It then increments StepTimer. Below 7 it returns the timer.
@@ -45,6 +45,35 @@ evidence:
     That fits HitElement 8 being a step-done signal.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_chargeWindupStepTick_81029AA
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_hp_r11_bass 2 3 7 8
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0xE
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == ((AIAttackVars(r7).StepTimer + 1) & 0xffff)
+    round: 1
+  - when: after(AIAttackVars(r7).StepTimer) < 7
+    then: out(r0) == after(AIAttackVars(r7).StepTimer) and unchanged(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: after(AIAttackVars(r7).StepTimer) >= 7
+    then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0 and out(r0)
+      == 8
+    round: 1
 open_questions:
 - The exact meaning of animation 0x0E and hit element 8 is not known from this code alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -67,5 +96,9 @@ changes:
   what: rename sub_81029AA -> aiAttack_chargeWindupStepTick_81029AA
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81029AA

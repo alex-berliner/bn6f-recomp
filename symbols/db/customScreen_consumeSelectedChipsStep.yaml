@@ -51,6 +51,11 @@ open_questions:
   counter, not a ''used-chip count''. The used-chip count is actually at [r5+0x5F] (incremented at the
   strb r1,[r5,r2] with r2=0x5f). Also [r5+2] is written with strh, not strb. The interface description
   conflates these fields.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): A chip
+  is not popped on every 25th frame while the count is nonzero: if byte 0 of the selected active-chip
+  entry is nonzero, nothing is popped and the code takes the finishing path.; State [r5+2]=8 is not set
+  only when the count is used up: it is also set, with the count still nonzero, when that entry''s byte
+  0 is nonzero.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:

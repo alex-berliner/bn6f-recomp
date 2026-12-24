@@ -1,10 +1,14 @@
 name: ow_pickNonRepeatingRandomChoice_8084180
 address: '0x08084180'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ow_pickNonRepeatingRandomChoice_8084180. Picks a random choice byte (0 to 3)
-  at +5 of the given state, avoiding the previous choice from sub_80841B0 by stepping it forward with
-  wrap at 3, and sets it to 1 when event flag 0x4DF is set.'
+  at +5 of the given state that differs from the previous choice returned by sub_80841B0, and sets it
+  to 1 when event flag 0x4DF is set.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: avoids the previous
+  choice by stepping it forward with wrap at 3.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -69,6 +73,28 @@ evidence:
     the byte at +5 is overwritten with 1, which matches the flag rule.
   refs:
   - cport/src/game/dat21.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_pickNonRepeatingRandomChoice_8084180
+  result: 4 predictions held on every call that met their condition (16 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 6 9 15; beastsp_r2b 1 2 3 4; story5 1 2 4; story6 1 2 8
+  predictions:
+  - when: '1'
+    then: after(u8(r5+5)) <= 3
+    round: 1
+  - when: not event_flag(0x4DF)
+    then: calls(sub_80841B0) >= 1 and after(u8(r5+5)) != result(sub_80841B0, 0)
+    round: 1
+  - when: event_flag(0x4DF)
+    then: after(u8(r5+5)) == 1
+    round: 1
+  - when: not event_flag(0x4DF)
+    then: calls(GetPositiveSignedRNG) + calls(GetRNG) >= 1
+    round: 1
 readable_c: cport/src/game/dat21.c
 open_questions:
 - The callee reqBBS_81409D0 is described as a random helper, so the BBS in the C names may be wrong. It
@@ -93,5 +119,12 @@ changes:
   what: rename sub_8084180 -> ow_pickNonRepeatingRandomChoice_8084180
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_pickNonRepeatingRandomChoice_8084180. Picks a random choice byte (0
+    to 3) at +5 of the given state, avoiding the previous choice from sub_80841B0 by stepping it forward
+    with wrap at 3, and sets it to 1 when event flag 0x4DF is set.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8084180

@@ -40,7 +40,10 @@ evidence:
 related:
 - sub_80CA510
 - battleObject_initRisingShot_80CAD4C
-open_questions: []
+open_questions:
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): X/Y velocities
+  come from the table: only XVelocity always does. YVelocity is loaded (and negated when PanelY==3) only
+  if Param2 != 3; when Param2 == 3 it is not written.'
 sources:
 - discovery session 2026-10-14 (outside model hyper/glm-5.3-flash, build/repro/discover)
 changes:

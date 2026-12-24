@@ -1,33 +1,41 @@
 name: sub_80FDDE4
 address: '0x080FDDE4'
 kind: function
-status: probable
-summary: 'Proposed name: battle_dispatchDiveManAiScript_80FDDE4. Calls the handler at byte offset AIState ScriptId
-  in the table off_80FDE00 (the one entry shown is the DiveMan AI step), with r6 = AIData+0x80 and r7 = AIData+0xA0,
-  then restores r6 and r7.'
+status: confirmed
+summary: 'Proposed name: battle_dispatchDiveManAiScript_80FDDE4. Calls the DiveMan AI step handler from
+  the table off_80FDE00, with r6 = AIData+0x80 and r7 = AIData+0xA0, then restores r6 and r7.'
+details: 'Earlier reading by a model, judged not quite right: Reads the battle object''s AI state script
+  ID and calls the matching per-character AI step routine from a jump table.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: at byte offset AIState ScriptId
+  in the table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the AI data pointer from the battle object, reads the state script ID byte at offset
-    0x80, indexes a two-level pointer table with it, and calls the entry through bx r1. This is a plain table dispatch.
+  detail: The function loads the AI data pointer from the battle object, reads the state script ID byte
+    at offset 0x80, indexes a two-level pointer table with it, and calls the entry through bx r1. This
+    is a plain table dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only callee in the context is sub_80FDE04, which is a DiveMan AI step. That makes this function the
-    per-state dispatcher that selects that step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDDE4|ai_dispatchScriptStateStep_80FDDE4' bn6f
-    | grep -v '// symdb:'
+  detail: Its only callee in the context is sub_80FDE04, which is a DiveMan AI step. That makes this function
+    the per-state dispatcher that selects that step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDDE4|ai_dispatchScriptStateStep_80FDDE4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r7 is loaded from oBattleObject_AIDataPtr of r5, r6 is set to r7+0x80, and then r7 has 0xA0 added. `ldrb
-    r0, [r6,#oAIState_ScriptId]`, `ldr r1, [r1,r0]`, `mov lr, pc`, `bx r1` is an indirect call through off_80FDE00.
-    The only word shown in off_80FDE00 is aiDiveMan_advanceTurnAndPickAttack_80FDE04+1.
+  detail: r7 is loaded from oBattleObject_AIDataPtr of r5, r6 is set to r7+0x80, and then r7 has 0xA0
+    added. `ldrb r0, [r6,#oAIState_ScriptId]`, `ldr r1, [r1,r0]`, `mov lr, pc`, `bx r1` is an indirect
+    call through off_80FDE00. The only word shown in off_80FDE00 is aiDiveMan_advanceTurnAndPickAttack_80FDE04+1.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly sets r6 and r7 from AIDataPtr, loads ScriptId from r6, reads a word from off_80FDE00 at that
-    offset and calls it with mov lr, pc and bx r1. It then pops r6, r7 and pc.
+  detail: The assembly sets r6 and r7 from AIDataPtr, loads ScriptId from r6, reads a word from off_80FDE00
+    at that offset and calls it with mov lr, pc and bx r1. It then pops r6, r7 and pc.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDDE4' bn6f | grep -v '// symdb:'
@@ -37,6 +45,31 @@ evidence:
   detail: The only table entry shown is aiDiveMan_advanceTurnAndPickAttack_80FDE04, which is marked probable.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80FDDE4
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: battle 1; beastsp_r1 1 2; beastsp_r2a 1; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(aiDiveMan_advanceTurnAndPickAttack_80FDE04) == 1
+    round: 1
+  - when: '1'
+    then: arg(aiDiveMan_advanceTurnAndPickAttack_80FDE04, 6) == BattleObject(r5).AIDataPtr + 0x80
+    round: 1
+  - when: '1'
+    then: arg(aiDiveMan_advanceTurnAndPickAttack_80FDE04, 7) == BattleObject(r5).AIDataPtr + 0xA0
+    round: 1
+  - when: '1'
+    then: out(r6) == r6 and out(r7) == r7
+    round: 1
+  - when: '1'
+    then: (u32(off_80FDE00) & ~1) == 0x80FDE04
+    round: 1
 open_questions:
 - The context does not show any ScriptId value other than one that selects the first entry.
 sources:
@@ -58,5 +91,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Reads the battle object''s AI state script ID and
-  calls the matching per-character AI step routine from a jump table.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_dispatchDiveManAiScript_80FDDE4. Calls the handler at byte offset
+    AIState ScriptId in the table off_80FDE00 (the one entry shown is the DiveMan AI step), with r6 =
+    AIData+0x80 and r7 = AIData+0xA0, then restores r6 and r7.'
+  where: recomp
+  tool: tools/func_claims.py promote

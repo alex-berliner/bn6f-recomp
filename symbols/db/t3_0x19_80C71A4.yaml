@@ -1,38 +1,59 @@
 name: t3_0x19_80C71A4
 address: '0x080C71A4'
 kind: function
-status: probable
-summary: Per-frame state dispatcher for battle object type 3, ID 0x19. It calls one of two state handlers, sub_80C71C4
-  (panel object setup) or sub_80C7250 (purpose not yet known), or object_genericDestroy, based on CurState.
+status: confirmed
+summary: Per-frame state dispatcher for battle object type 3, ID 0x19. It calls one of two state handlers,
+  sub_80C71C4 (panel object setup) or sub_80C7250 (purpose not yet known), or object_genericDestroy, based
+  on CurState.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine selects a handler from a three-entry table using the objects CurState byte and calls it. The
-    third entry is object_genericDestroy, so the last state most likely removes the object.
+  detail: The routine selects a handler from a three-entry table using the objects CurState byte and calls
+    it. The third entry is object_genericDestroy, so the last state most likely removes the object.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description is about palette counts
-    and does not explain this routine. The two unnamed handlers have no descriptions, so their roles are unknown.
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description is about
+    palette counts and does not explain this routine. The two unnamed handlers have no descriptions, so
+    their roles are unknown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x19_80C71A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CurState is used as the byte offset into the table at off_80C71B8. The table holds sub_80C71C4+1, sub_80C7250+1
-    and object_genericDestroy+1, so the routine dispatches to one of three handlers by state.
+  detail: CurState is used as the byte offset into the table at off_80C71B8. The table holds sub_80C71C4+1,
+    sub_80C7250+1 and object_genericDestroy+1, so the routine dispatches to one of three handlers by state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x19_80C71A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The first handler is described as setting up a new battle object on its panel, which suggests it is the
-    init state. The second handler, sub_80C7250, has only a readable C comment and no meaning yet, so its role as
-    a step handler is not confirmed.
+  detail: The first handler is described as setting up a new battle object on its panel, which suggests
+    it is the init state. The second handler, sub_80C7250, has only a readable C comment and no meaning
+    yet, so its role as a step handler is not confirmed.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The routine has the same structure as t3_0x12_80C6946, which also dispatches init, step and destroy handlers
-    through a state-indexed table.
+  detail: The routine has the same structure as t3_0x12_80C6946, which also dispatches init, step and
+    destroy handlers through a state-indexed table.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x19_80C71A4
+  result: 3 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 3 4 2344 2348
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(sub_80C71C4) == 1 and calls(sub_80C7250) == 0
+    round: 1
+  - when: BattleObject(r5).CurState == 4
+    then: calls(sub_80C7250) == 1 and calls(sub_80C71C4) == 0
+    round: 1
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_genericDestroy) == 1 and calls(sub_80C71C4) == 0 and calls(sub_80C7250) == 0
+    round: 1
 open_questions:
-- What sub_80C71C4 and sub_80C7250 do. Their names and purposes would confirm or change the reading of this state
-  machine.
+- What sub_80C71C4 and sub_80C7250 do. Their names and purposes would confirm or change the reading of
+  this state machine.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -48,3 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 7a075eb4
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

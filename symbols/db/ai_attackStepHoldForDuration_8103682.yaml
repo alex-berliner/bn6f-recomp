@@ -1,7 +1,7 @@
 name: ai_attackStepHoldForDuration_8103682
 address: '0x08103682'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_attackStepHoldForDuration_8103682. One step of a timed attack: on first call
   it sets AttackElement to 4, sets CurAnim to 0xA and loads StepTimer from AttackDuration. Later calls
   count StepTimer down, and when it reaches zero or below it writes 0x10 to HitElement and clears AttackElement.'
@@ -38,6 +38,35 @@ evidence:
     element each frame, which fits a step that runs once per frame until its timer ends.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepHoldForDuration_8103682
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r5 2 3 12 28; beastsp_r6 1 2 3 17
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0xA
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and signed(AIAttackVars(r7).StepTimer, 16) > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x10
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).AttackElement) == 0
+    round: 1
 open_questions:
 - Whether AttackDuration is always the timer source and what attack type this animation represents.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -60,5 +89,9 @@ changes:
   what: rename sub_8103682 -> ai_attackStepHoldForDuration_8103682
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8103682

@@ -1,42 +1,73 @@
 name: sub_80DC964
 address: '0x080DC964'
 kind: function
-status: probable
-summary: 'Proposed name: battle_enemyActionTimedDestroy_80DC964. On first entry sets animation 1, a timer of 5 and
-  PhaseInitialized to 4. Every call, including the first, decrements the timer, and once it is 0 or less the state
-  word is set to CUR_STATE_DESTROY.'
+status: confirmed
+summary: 'Proposed name: battle_enemyActionTimedDestroy_80DC964. On first entry sets animation 1, a timer
+  of 5 and PhaseInitialized to 4. Every call, including the first, decrements the timer, and once it is
+  0 or less the state word is set to CUR_STATE_DESTROY.'
+details: 'Earlier reading by a model, judged not quite right: On first entry sets the animation and a
+  5-step timer, then counts the timer down and switches the object to its destroy state when it runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first call it sets CurAnim to 1, Timer to 5 and PhaseInitialized to 4. Each call then decrements Timer,
-    and when it is no longer positive it writes CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.
+  detail: On first call it sets CurAnim to 1, Timer to 5 and PhaseInitialized to 4. Each call then decrements
+    Timer, and when it is no longer positive it writes CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_enemyStepCollisionTimers manages an 8-step timer and dispatches the current action handler, which
-    fits a short timed countdown before removal.
+  detail: battle_enemyStepCollisionTimers manages an 8-step timer and dispatches the current action handler,
+    which fits a short timed countdown before removal.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC964|battleObject_runTimedDestroyCountdown_80DC964'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When PhaseInitialized is 0 it stores 1 to CurAnim, 5 to Timer and 4 to PhaseInitialized. Timer is loaded,
-    decremented and stored. If the result is not greater than 0, CUR_STATE_DESTROY is stored as a word to CurStateActionPhaseAndPhaseInitialized.
+  detail: When PhaseInitialized is 0 it stores 1 to CurAnim, 5 to Timer and 4 to PhaseInitialized. Timer
+    is loaded, decremented and stored. If the result is not greater than 0, CUR_STATE_DESTROY is stored
+    as a word to CurStateActionPhaseAndPhaseInitialized.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When PhaseInitialized is zero the code stores CurAnim 1, Timer 5 and PhaseInitialized 4, then falls through
-    to the decrement.
+  detail: When PhaseInitialized is zero the code stores CurAnim 1, Timer 5 and PhaseInitialized 4, then
+    falls through to the decrement.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC964' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Timer is decremented on every call. When the result is not greater than zero, CUR_STATE_DESTROY is written
-    to the whole state, action and phase word. The readable C matches.
+  detail: Timer is decremented on every call. When the result is not greater than zero, CUR_STATE_DESTROY
+    is written to the whole state, action and phase word. The readable C matches.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80DC964
+  result: 6 predictions held on every call that met their condition (18 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 3 9; beastsp_r9 1 3 9; scn_l_r11_f13_2 1 2 3 4 9 10; scn_r4_boss1 1 2 3 4 9 10
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 4
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).PhaseInitialized) == 4
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 4
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xFFFF
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 4 and signed(BattleObject(r5).Timer,16) <= 1
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 4 and signed(BattleObject(r5).Timer,16) > 1
+    then: unchanged(BattleObject(r5).CurState)
+    round: 1
 open_questions:
 - The context does not show which action index dispatches here.
 sources:
@@ -58,5 +89,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: On first entry sets the animation and a 5-step timer,
-  then counts the timer down and switches the object to its destroy state when it runs out.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

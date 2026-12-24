@@ -1,20 +1,26 @@
 name: battle_spawnDelayedObject56
 address: '0x08010F86'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle object of type 0x56 linked to a battle object, passing a combined 32-bit parameter
-  (delay << 16 | 0xB) and storing the new object in the owner's RelatedObject2Ptr field.
+  (low half of r2 << 16 | 0xB) and storing the new object in the owner's RelatedObject2Ptr field.
 interface: (r0 = owner battle object, r2 = 16-bit count/delay in low half) -> r0 = spawned object; also
   stores it at [r5 + oBattleObject_RelatedObject2Ptr]
-details: The routine takes a 16-bit value from the low half of r2, shifts it into the high half, and ORs
-  in 0xB (r4 = 0xB + (r2 << 16)), forming a 32-bit parameter that looks like a frame counter/delay of
-  r2*0x10000 + 11 frames. It calls the known spawner battle_spawnObject56LinkedToOwner_80C44A8 with r0
-  (the owner object) and that parameter, which spawns battle object type 0x56, inherits alliance/direction
-  from the owner, and sets header flag bits 0x04|0x10. The returned object pointer is stored into r5's
-  field oBattleObject_RelatedObject2Ptr, linking it back to the caller's context. Given its recorded use
-  from the 'battlesweep' and 'chips' routes, it most likely implements a chip effect that spawns a timed
-  support/auxiliary object attached to the user. The meaning of the 0xB low half (timer value or object
-  sub-parameter) is inferred, not proven.
+details: 'The routine takes a 16-bit value from the low half of r2, shifts it into the high half, and
+  ORs in 0xB (r4 = 0xB + (r2 << 16)), forming a 32-bit parameter that looks like a frame counter/delay
+  of r2*0x10000 + 11 frames. It calls the known spawner battle_spawnObject56LinkedToOwner_80C44A8 with
+  r0 (the owner object) and that parameter, which spawns battle object type 0x56, inherits alliance/direction
+  from the owner, and sets header flag bits 0x04|0x10. The returned object pointer is stored into r5''s
+  field oBattleObject_RelatedObject2Ptr, linking it back to the caller''s context. Given its recorded
+  use from the ''battlesweep'' and ''chips'' routes, it most likely implements a chip effect that spawns
+  a timed support/auxiliary object attached to the user. The meaning of the 0xB low half (timer value
+  or object sub-parameter) is inferred, not proven.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: that the high half of the
+  parameter is a delay.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +35,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08010F86
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnDelayedObject56
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1; beastsp_r6 1; scn_battles1_virus 1; scn_dc_5 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).RelatedObject2Ptr) == out(r0)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Params) == (((r2 & 0xFFFF) << 16) | 0xB)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0x56
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 1
 coverage:
 - battlesweep
 - chips
@@ -47,5 +75,11 @@ changes:
   what: rename sub_8010F86 -> battle_spawnDelayedObject56
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a battle object of type 0x56 linked to a battle object, passing a combined 32-bit
+    parameter (delay << 16 | 0xB) and storing the new object in the owner''s RelatedObject2Ptr field.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8010F86

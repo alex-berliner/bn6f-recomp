@@ -1,9 +1,9 @@
 name: sub_80F7732
 address: '0x080F7732'
 kind: function
-status: probable
-summary: 'Proposed name: ai_spoutmanGetTierByte_80F7732. Passes the byte table 30, 24, 18, 18 to sub_800FE28 and
-  returns the byte for the AI difficulty tier of the object in r5.'
+status: confirmed
+summary: 'Proposed name: ai_spoutmanGetTierByte_80F7732. Passes the byte table 30, 24, 18, 18 to sub_800FE28
+  and returns the byte for the AI difficulty tier.'
 interface: u32 sub_80F7732(u32 r5 /* passed through to sub_800FE28 */)
 details: 'Tail-less wrapper: pushes lr, loads r0 with the address of the constant dword_80F7740
 
@@ -23,11 +23,16 @@ details: 'Tail-less wrapper: pushes lr, loads r0 with the address of the constan
 
   effect setup given the small constant values) is unknown.
 
-  Earlier reading by a model, judged not quite right: Zero-argument thunk that invokes sub_800FE28 with a fixed
-  4-byte parameter block (0x1212181E) and the caller''s r5, returning the callee''s r0.
+  Earlier reading by a model, judged not quite right: Zero-argument thunk that invokes sub_800FE28 with
+  a fixed 4-byte parameter block (0x1212181E) and the caller''s r5, returning the callee''s r0.
 
-  Earlier reading by a model, judged not quite right: Passes the byte table 30, 24, 18, 18 to sub_800FE28, which
-  picks the byte for the AI difficulty tier of the object in r5, and returns that byte in r0.'
+  Earlier reading by a model, judged not quite right: Passes the byte table 30, 24, 18, 18 to sub_800FE28,
+  which picks the byte for the AI difficulty tier of the object in r5, and returns that byte in r0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: of the object in r5.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -35,15 +40,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80F7732
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
+    sub_80F7732
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80F7732
 
     ./wf verify --function sub_80F7732 --snapshots build-snapshots'
-  result: 'captured calls: 15 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out
-    of domain (verify run convert-20261020-142756-verify-1)'
+  result: 'captured calls: 15 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    299 out of domain (verify run convert-20261020-142756-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -64,53 +70,80 @@ evidence:
   reproduce: grep -l '^080f7732 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is ai_spoutmanInitAttack, which records the AI tier at the start of SpoutMan's attack.
-    This wrapper sits on the path that supplies that tier.
+  detail: The only caller is ai_spoutmanInitAttack, which records the AI tier at the start of SpoutMan's
+    attack. This wrapper sits on the path that supplies that tier.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7732|ai_spoutmanReadTierTableByte_80F7732' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7732|ai_spoutmanReadTierTableByte_80F7732'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The wrapper loads a fixed dword (0x1212181E) and calls sub_800FE28 with the caller's r5 passed through,
-    returning only the callee's r0.
+  detail: The wrapper loads a fixed dword (0x1212181E) and calls sub_800FE28 with the caller's r5 passed
+    through, returning only the callee's r0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_800FE28 has a proposed name indicating it reads one byte from the AI difficulty tier table, indexed
-    by the caller's index value.
+  detail: sub_800FE28 has a proposed name indicating it reads one byte from the AI difficulty tier table,
+    indexed by the caller's index value.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_80F7740 (word 0x1212181E, bytes 1E 18 12 12), then bl sub_800FE28 and pop {pc} with r0
-    unchanged. sub_800FE28 is described as returning the table byte at the AI difficulty tier for r5. The only listed
-    caller is ai_spoutmanInitAttack.
+  detail: ldr r0, =dword_80F7740 (word 0x1212181E, bytes 1E 18 12 12), then bl sub_800FE28 and pop {pc}
+    with r0 unchanged. sub_800FE28 is described as returning the table byte at the AI difficulty tier
+    for r5. The only listed caller is ai_spoutmanInitAttack.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 is loaded with the address of dword_80F7740 = 0x1212181E, which is bytes 0x1E, 0x18, 0x12, 0x12, and
-    then sub_800FE28 is called. sub_800FE28 is described as getting the enemy AI difficulty tier for r5 and returning
-    the table byte at that tier.
+  detail: r0 is loaded with the address of dword_80F7740 = 0x1212181E, which is bytes 0x1E, 0x18, 0x12,
+    0x12, and then sub_800FE28 is called. sub_800FE28 is described as getting the enemy AI difficulty
+    tier for r5 and returning the table byte at that tier.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The word at dword_80F7740 is 0x1212181E, which is the bytes 30, 24, 18, 18 in little-endian order. It
-    is passed in r0 to sub_800FE28, and r5 is left untouched.
+  detail: The word at dword_80F7740 is 0x1212181E, which is the bytes 30, 24, 18, 18 in little-endian
+    order. It is passed in r0 to sub_800FE28, and r5 is left untouched.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7732' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_800FE28 (probable) returns the table byte at the difficulty tier of r5. The only listed caller is
-    ai_spoutmanInitAttack, which supports the Spoutman part of the name.
+  detail: sub_800FE28 (probable) returns the table byte at the difficulty tier of r5. The only listed
+    caller is ai_spoutmanInitAttack, which supports the Spoutman part of the name.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80F7732
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(sub_800FE28) == 1 and u32(arg(sub_800FE28, 0)) == 0x1212181E
+    round: 1
+  - when: '1'
+    then: out(r0) in [30, 24, 18]
+    round: 1
+  - when: '1'
+    then: out(r0) == result(sub_800FE28, 0)
+    round: 1
+  - when: '1'
+    then: calls(battle_getAiDifficultyTier_800FE36) == 1
+    round: 1
+  - when: calls(battle_getAiDifficultyTier_800FE36) == 1 and result(battle_getAiDifficultyTier_800FE36,
+      0) <= 3
+    then: out(r0) == (30 if result(battle_getAiDifficultyTier_800FE36, 0) == 0 else 24 if result(battle_getAiDifficultyTier_800FE36,
+      0) == 1 else 18)
+    round: 1
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -140,6 +173,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_spoutmanGetTierByte_80F7732. Passes the byte table 30, 24, 18, 18 to
+    sub_800FE28 and returns the byte for the AI difficulty tier of the object in r5.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

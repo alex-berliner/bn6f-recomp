@@ -1,7 +1,7 @@
 name: battle_spawnLinkedType1Obj3
 address: '0x080B89DC'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns battle object type 1 with index 3, copies the caller's source object position/alliance
   onto it, stores an extra var and links it back to the source object.
 interface: (r1 = spawn arg, r2 = spawn arg, r3 = extra var value, r5 = source BattleObject) -> r0 = new
@@ -29,6 +29,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080B89DC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnLinkedType1Obj3
+  result: 8 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; scn_c11_3 1; scn_c11_4 1; scn_nv_r2_tom2 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType1) == 1 and arg(object_spawnType1, 0) == 3
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).XCoord) == BattleObject(r5).XCoord and after(BattleObject(out(r0)).YCoord)
+      == BattleObject(r5).YCoord
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).ZCoord) == BattleObject(r5).ZCoord
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).ExtraWord60) == r3
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 3
+    round: 2
+  - when: '1'
+    then: out(Z) == (out(r0) == 0)
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -47,5 +83,9 @@ changes:
   what: rename sub_80B89DC -> battle_spawnLinkedType1Obj3
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B89DC

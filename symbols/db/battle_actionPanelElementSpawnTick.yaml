@@ -1,19 +1,31 @@
 name: battle_actionPanelElementSpawnTick
 address: '0x080BA56C'
 kind: function
-status: probable
-summary: 'Per-frame action handler for a battle object: initializes CurPhase/CurAnim/Timer/Timer2 on first
-  call, then every ~12 frames calls battle_spawnPanelElementCollisionRegion (element-based collision region
-  over own panel) and spawn_effectAtObjectPanelWithRandomOffset (effect 0x21 near the panel) until Timer
-  (0x48) expires, at which point CurAction=0x18 and CurPhase is cleared.'
+status: confirmed
+summary: 'Per-frame action handler for a battle object: on the first call it sets CurPhase, Timer (0x48)
+  and Timer2, then about every 12 frames calls battle_spawnPanelElementCollisionRegion and spawn_effectAtObjectPanelWithRandomOffset
+  (effect 0x21). When Timer expires it sets CurAction=0x18 and clears CurPhase; while counting down it
+  returns the remaining Timer in r0.'
 interface: (r0 = unused/scratch, r5 = battle object pointer) -> r0 = 0; updates object CurPhase, CurAnim,
   Timer, Timer2, CurAction
-details: Runs as a per-frame state handler using r5 as the battle object. On phase 0 it sets CurPhase=4,
+details: 'Runs as a per-frame state handler using r5 as the battle object. On phase 0 it sets CurPhase=4,
   CurAnim=0x10, Timer=0x48 (72 frames), Timer2=0. Afterwards it decrements Timer2; when it expires it
-  calls battle_spawnPanelElementCollisionRegion (element-based collision object over the object's own
+  calls battle_spawnPanelElementCollisionRegion (element-based collision object over the object''s own
   panel) and spawn_effectAtObjectPanelWithRandomOffset (effect 0x21 near the panel), then reloads Timer2=0xc,
   so a spawn happens every 12 frames. Meanwhile the main Timer counts down; on expiry it sets CurAction=0x18
-  and clears CurPhaseAndPhaseInitialized, handing control back to the object's action dispatcher.
+  and clears CurPhaseAndPhaseInitialized, handing control back to the object''s action dispatcher.
+
+
+  The summary before the check on recorded calls (2026-12-24): Per-frame action handler for a battle object:
+  initializes CurPhase/CurAnim/Timer/Timer2 on first call, then every ~12 frames calls battle_spawnPanelElementCollisionRegion
+  (element-based collision region over own panel) and spawn_effectAtObjectPanelWithRandomOffset (effect
+  0x21 near the panel) until Timer (0x48) expires, at which point CurAction=0x18 and CurPhase is cleared.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: initializes CurAnim; element-based
+  collision region over its own panel; effect spawned near the panel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -35,6 +47,43 @@ evidence:
     handler for an object whose payload is the element-panel spawn. A name reflecting the action-handler
     role fits better.; run wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_actionPanelElementSpawnTick
+  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_r9_c121 1 2 3 13 25 72
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) != 0 and after(BattleObject(r5).Timer) in [0x48, 0x47]
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer2 == 1 and BattleObject(r5).Timer >
+      1
+    then: calls(battle_spawnPanelElementCollisionRegion) == 1 and after(BattleObject(r5).Timer2) in [11,
+      12, 13]
+    round: 2
+  - when: '1'
+    then: calls(spawn_effectAtObjectPanelWithRandomOffset) == calls(battle_spawnPanelElementCollisionRegion)
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 0x18
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurPhase) == 0
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: out(r0) == after(BattleObject(r5).Timer)
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer2) >= 1 and after(BattleObject(r5).Timer2) <= 13
+    round: 2
+  - when: calls(spawn_effectAtObjectPanelWithRandomOffset) == 1
+    then: any_arg(spawn_t1_0x0_EffectObject, 4, 0x21)
+    round: 2
 open_questions:
 - which specific game object/attack uses this handler (callers unknown)
 - what element values battle_spawnPanelElementCollisionRegion accepts and which effect 0x21 is visually
@@ -55,5 +104,13 @@ changes:
   what: rename sub_80BA56C -> battle_actionPanelElementSpawnTick
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame action handler for a battle object: initializes CurPhase/CurAnim/Timer/Timer2
+    on first call, then every ~12 frames calls battle_spawnPanelElementCollisionRegion (element-based
+    collision region over own panel) and spawn_effectAtObjectPanelWithRandomOffset (effect 0x21 near the
+    panel) until Timer (0x48) expires, at which point CurAction=0x18 and CurPhase is cleared.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BA56C

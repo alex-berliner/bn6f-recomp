@@ -53,6 +53,9 @@ open_questions:
   not ''0x55 base effect id'' — it''s just a constant. Also byte2 isn''t exactly ''version+0x10 effect
   variant''; the add #0x10 is part of the descriptor packing, and the spawned-by-AID flag in the wrapper
   is type 0. The summary overstates what is inferred vs. settled.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''type-4
+  battle effect object'': the spawn call is spawn_t1_0x0_EffectObject, which by its name spawns a type-1
+  effect object, not type-4'
 sources:
 - wf investigate investigate-20261018-200615
 changes:

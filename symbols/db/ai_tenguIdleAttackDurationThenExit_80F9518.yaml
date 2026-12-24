@@ -1,10 +1,13 @@
 name: ai_tenguIdleAttackDurationThenExit_80F9518
 address: '0x080F9518'
 kind: function
-status: probable
-summary: 'Proposed name: ai_tenguIdleAttackDurationThenExit_80F9518. Holds the TenguMan in animation 0
-  for the attack duration, counting down StepTimer from AttackDuration, then calls object_exitAttackState
+status: confirmed
+summary: 'Proposed name: ai_tenguIdleAttackDurationThenExit_80F9518. Holds the object in animation 0 for
+  the attack duration, counting down StepTimer from AttackDuration, then calls object_exitAttackState
   to end the attack.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: TenguMan.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -36,6 +39,31 @@ evidence:
     0 and clearing attack data. This supports the exit step, though its status is only probable.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_tenguIdleAttackDurationThenExit_80F9518
+  result: 4 predictions held on every call that met their condition (11 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 2 3 21 22 42; scn_n_r11_ai8 1 2 3 21 22 42
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).AttackDuration > 1
+    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).AttackDuration, AIAttackVars(r7).AttackDuration
+      - 1]
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: calls(object_exitAttackState) == 1
+    round: 2
 open_questions:
 - Whether this is a pure wait or a recovery pause after another attack is not shown here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -58,5 +86,12 @@ changes:
   what: rename sub_80F9518 -> ai_tenguIdleAttackDurationThenExit_80F9518
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_tenguIdleAttackDurationThenExit_80F9518. Holds the TenguMan in animation
+    0 for the attack duration, counting down StepTimer from AttackDuration, then calls object_exitAttackState
+    to end the attack.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F9518

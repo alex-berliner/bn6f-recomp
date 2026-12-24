@@ -1,7 +1,7 @@
 name: battleObject_checkFrameFlagEnterAction_80CBA34
 address: '0x080CBA34'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_checkFrameFlagEnterAction_80CBA34. If the sprite''s current frame
   parameters have flag 0x80 set, hands the battle object over to action 4 by clearing its animation, setting
   the action to 4 and clearing the phase, after calling battleObject_decideEnemyYTargetDirection_80CBAFA.
@@ -51,6 +51,36 @@ evidence:
     fits a check made each frame on the animation flag.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_checkFrameFlagEnterAction_80CBA34
+  result: 6 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 10; beastsp_r2a 1 19; beastsp_r2b 1 10; beastsp_r3 1 10; beastsp_r6 1 10; scn_battles1_virus3
+    1 10
+  predictions:
+  - when: '1'
+    then: calls(battleObject_decideEnemyYTargetDirection_80CBAFA) == (1 if result(sprite_getFrameParameters,
+      0) & 0x80 else 0)
+    round: 1
+  - when: result(sprite_getFrameParameters, 0) & 0x80
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 1
+  - when: result(sprite_getFrameParameters, 0) & 0x80
+    then: after(BattleObject(r5).CurAction) == 4
+    round: 1
+  - when: result(sprite_getFrameParameters, 0) & 0x80
+    then: after(BattleObject(r5).CurPhase) == 0
+    round: 1
+  - when: not (result(sprite_getFrameParameters, 0) & 0x80)
+    then: unchanged(BattleObject(r5).CurAnim, BattleObject(r5).CurAction, BattleObject(r5).CurPhase)
+    round: 1
+  - when: not (result(sprite_getFrameParameters, 0) & 0x80)
+    then: out(r1) == 0x80
+    round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The game meaning of frame flag 0x80 and of action 4 is not stated in the context, so the trigger is
@@ -74,5 +104,9 @@ changes:
   what: rename sub_80CBA34 -> battleObject_checkFrameFlagEnterAction_80CBA34
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CBA34

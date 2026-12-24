@@ -1,11 +1,11 @@
 name: reqBBS_813F868
 address: '0x0813F868'
 kind: function
-status: probable
-summary: 'Request BBS menu step: while byte +6 of the Unk2009740 struct is below 0x40, adds 8, stores the new value
-  >>4 at +4 and writes 0x1B to byte +9 of the Unk200f3a0 struct. If chatbox flag mask 8 is set, calls chatbox_8040818,
-  sets state byte r5[0] to 0x24, that +9 byte to 0x1F and r5[8] to 5, and starts SetScreenFade(0x10, 8). Always
-  calls reqBBS_813F8F0 and returns 0.'
+status: confirmed
+summary: 'Request BBS menu step: while byte +6 of the Unk2009740 struct is below 0x40, adds 8, stores
+  the new value >>4 at +4 and writes 0x1B to byte +9 of the Unk200f3a0 struct. If chatbox flag mask 8
+  is set, calls chatbox_8040818, sets state byte r5[0] to 0x24, that +9 byte to 0x1F and r5[8] to 5, and
+  starts SetScreenFade(0x10, 8). Always calls reqBBS_813F8F0 and returns 0.'
 interface: void reqBBS_813F868(u32 r5_hostState, u32 toolkit_ptr /* r10 */) -> void; flags z/c/v clobbered
 details: 'Uses r10 (preserved through) as the toolkit pointer and r5 as a host-side state block.
 
@@ -27,8 +27,8 @@ details: 'Uses r10 (preserved through) as the toolkit pointer and r5 as a host-s
 
   driver; "req" hints it is dispatched from a message-request state machine.
 
-  Earlier reading by a model, judged not quite right: BBS chip-trading message request: advance page counter, run
-  a chatbox/screen-fade transition if open, then hand off to the BBS driver.'
+  Earlier reading by a model, judged not quite right: BBS chip-trading message request: advance page counter,
+  run a chatbox/screen-fade transition if open, then hand off to the BBS driver.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -36,15 +36,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/reqBBS.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 120' --file leaves_farm_120.c reqBBS_813F868
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 120' --file leaves_farm_120.c
+    reqBBS_813F868
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function reqBBS_813F868
 
     ./wf verify --function reqBBS_813F868 --snapshots build-snapshots'
-  result: 'captured calls: 23 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261020-184851-verify-6)'
+  result: 'captured calls: 23 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261020-184851-verify-6)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -65,11 +66,12 @@ evidence:
   reproduce: grep -l '^0813f868 ' tools/traces/coverage/*.prof
 - method: readable-c
   date: '2026-12-06'
-  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form wrappers
-    it calls copied back registers/flags their callee''s contract never returns to any original caller, though no
-    readable code read them: call_reqBBS_813F8F0_reqBBS_813F868 (reqBBS_813F8F0: c r1 r12 r2 r3 r4 r6 r7 v). The
-    fields are dropped from the wrappers'' result structs (a field still read would fail to compile). Host object
-    code (gcc -O1, the difftest''s flags) is identical before and after.'
+  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form
+    wrappers it calls copied back registers/flags their callee''s contract never returns to any original
+    caller, though no readable code read them: call_reqBBS_813F8F0_reqBBS_813F868 (reqBBS_813F8F0: c r1
+    r12 r2 r3 r4 r6 r7 v). The fields are dropped from the wrappers'' result structs (a field still read
+    would fail to compile). Host object code (gcc -O1, the difftest''s flags) is identical before and
+    after.'
   refs:
   - cport/src/game/reqBBS.c
   reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/reqBBS.c
@@ -79,34 +81,34 @@ evidence:
   reproduce: make -C cport/host BUILD=../build-lo-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
     -n 2000 reqBBS_813F868 && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/reqBBS_813F868
     reqBBS_813F868
-  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (23 snapshots, 23 runs, 0 failures,
-    0 out-of-domain)'
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (23 snapshots, 23 runs, 0
+    failures, 0 out-of-domain)'
 - method: lockstep
   date: '2026-12-06'
-  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare, sha1 7eaf5194)
-    run against the original on every route in tools/traces/routes.tsv.
+  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare,
+    sha1 7eaf5194) run against the original on every route in tools/traces/routes.tsv.
   reproduce: make -C cport BUILD=build-lo && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
     comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag leftovers)
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r7,#6]; cmp r0,#0x40; bge loc_813F884 skips the add of 8, both stores and the 0x1B write. mov
-    r0,#8; bl chatbox_mask_eFlags2009F38; beq loc_813F8A8 skips the state change and SetScreenFade when the masked
-    flag is clear. loc_813F8A8 calls reqBBS_813F8F0, then mov r0,#0 and returns.
+  detail: ldrb r0,[r7,#6]; cmp r0,#0x40; bge loc_813F884 skips the add of 8, both stores and the 0x1B
+    write. mov r0,#8; bl chatbox_mask_eFlags2009F38; beq loc_813F8A8 skips the state change and SetScreenFade
+    when the masked flag is clear. loc_813F8A8 calls reqBBS_813F8F0, then mov r0,#0 and returns.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly compares byte +6 with 0x40, adds 8, stores it, stores it shifted right by 4 at +4, and writes
-    0x1B to +9. All three writes are skipped once the byte is 0x40 or more.
+  detail: The assembly compares byte +6 with 0x40, adds 8, stores it, stores it shifted right by 4 at
+    +4, and writes 0x1B to +9. All three writes are skipped once the byte is 0x40 or more.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813F868' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: beq skips the transition block when chatbox_mask_eFlags2009F38(8) gives zero. When it is set, the block
-    makes the stated calls and writes, then both paths call reqBBS_813F8F0 and set r0 to 0.
+  detail: beq skips the transition block when chatbox_mask_eFlags2009F38(8) gives zero. When it is set,
+    the block makes the stated calls and writes, then both paths call reqBBS_813F8F0 and set r0 to 0.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
@@ -115,6 +117,43 @@ evidence:
     is described as a per-frame draw routine.
   refs:
   - cport/src/game/reqBBS.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check reqBBS_813F868
+  result: 8 predictions held on every call that met their condition (18 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 4 23; beastsp_r2a 1 4 32; beastsp_r2b 1 4 32; beastsp_r4 1 4 24; beastsp_r6 1 4
+    22; beastsp_r9 1 4 32
+  predictions:
+  - when: u8(Toolkit.Unk2009740_Ptr + 6) < 0x40
+    then: after(u8(Toolkit.Unk2009740_Ptr + 6)) == u8(Toolkit.Unk2009740_Ptr + 6) + 8
+    round: 1
+  - when: u8(Toolkit.Unk2009740_Ptr + 6) < 0x40
+    then: after(u8(Toolkit.Unk2009740_Ptr + 4)) == (u8(Toolkit.Unk2009740_Ptr + 6) + 8) >> 4
+    round: 1
+  - when: u8(Toolkit.Unk2009740_Ptr + 6) < 0x40 and calls(chatbox_8040818) == 0
+    then: after(u8(Toolkit.Unk200f3a0_Ptr + 9)) == 0x1B
+    round: 1
+  - when: '1'
+    then: any_arg(chatbox_mask_eFlags2009F38, 0, 8) and calls(chatbox_8040818) == (result(chatbox_mask_eFlags2009F38,
+      0) != 0)
+    round: 1
+  - when: calls(chatbox_8040818) == 1
+    then: after(u8(r5)) == 0x24 and after(u8(Toolkit.Unk200f3a0_Ptr + 9)) == 0x1F and after(u8(r5 + 8))
+      == 5
+    round: 1
+  - when: calls(chatbox_8040818) == 1
+    then: calls(SetScreenFade) == 1 and arg(SetScreenFade, 0) == 0x10 and arg(SetScreenFade, 1) == 8
+    round: 1
+  - when: '1'
+    then: calls(reqBBS_813F8F0) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/reqBBS.c
@@ -136,13 +175,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/reqBBS.c
 coverage:
 - beastsp
 - maps
 open_questions:
-- The context does not show what the counter at +4/+6 or the Unk200f3a0 byte +9 controls, or who sets chatbox flag
-  8.
+- The context does not show what the counter at +4/+6 or the Unk200f3a0 byte +9 controls, or who sets
+  chatbox flag 8.
 sources:
 - tools/wf run convert-20261020-184851
 - recomp 7e9d2c6

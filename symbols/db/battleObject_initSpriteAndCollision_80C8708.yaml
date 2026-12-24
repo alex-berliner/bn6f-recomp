@@ -3,7 +3,7 @@ address: '0x080C8708'
 kind: function
 previous_names:
 - sub_80C8708
-status: probable
+status: confirmed
 summary: 'Init handler of a shadowless ground-level battle object: sprite 0x80/0xC/0x1A, palette 0, Z
   forced to the ground plane, collision (0xA,5,3) with hit effect 2, then CUR_STATE_UPDATE.'
 details: 'object_setCoordinatesFromPanels, then 0 into oBattleObject_Z16 (halfword 0x3E, ground plane).
@@ -32,6 +32,39 @@ evidence:
 
     '
   result: battlesweep, beastsp, chips
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initSpriteAndCollision_80C8708
+  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0xC and arg(sprite_load, 2) == 0x1A
+    round: 2
+  - when: '1'
+    then: calls(sprite_noShadow) == 1
+    round: 2
+  - when: '1'
+    then: arg(sprite_setPalette, 0) == 0
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Z16) == 0
+    round: 2
+  - when: calls(object_setupCollisionData) > 0
+    then: arg(object_setupCollisionData, 1) == 0xA and arg(object_setupCollisionData, 2) == 5 and arg(object_setupCollisionData,
+      3) == 3
+    round: 2
+  - when: calls(object_setupCollisionData) > 0
+    then: arg(object_setCollisionHitEffect, 0) == 2
+    round: 2
+  - when: calls(object_setupCollisionData) > 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
 related:
 - battleObject_initBriefCollisionObject_80C9BE8
 - battleObject_initRisingShot_80CAD4C
@@ -47,3 +80,7 @@ changes:
   what: rename sub_80C8708 -> battleObject_initSpriteAndCollision_80C8708
   where: bn6f 4daef61b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

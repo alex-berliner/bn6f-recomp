@@ -51,6 +51,9 @@ open_questions:
 - The exact in-game meaning of the two tilemap blocks (icon row vs. highlight vs. animate-state glyph).
   Visual/asset-side confirmation would settle whether byte_802C834 is a "neutral"/rest sprite and byte_802C848
   is an "active"/animated-state sequence.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''two-row''
+  block: each source block is only 20 bytes (10 halfwords), which is one row of 10 entries, and r4 = 1
+  is passed to the blit'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:

@@ -3,9 +3,10 @@ address: '0x080A5514'
 kind: function
 previous_names:
 - sub_80A5514
-status: probable
-summary: 'CurState=0 initialiser for the BBS overworld map object: sets CurState=3, picks a sprite, kicks
-  off sub-state 4 BBS logic and an optional exclamation/SE cue.'
+status: confirmed
+summary: 'CurState=0 initialiser for the BBS overworld map object: loads its sprite and animation, sets
+  CurState (byte 8 of r5) to 4 and runs owMapObject_bbsObjectUpdate_80A5588. It may play SE 0x17F as a
+  cue.'
 interface: '(r5 = OW NPC object ptr, r6 = related object ptr, r10 = toolkit ptr, lr = ret) -> r0 = 0x71c
   ; side effects: writes to *r5 sprite/header fields, may play SE 0x17F, writes *r6 byte 0xF, schedules
   *r5 byte 8 = 4 then jumps into owMapObject_bbsObjectUpdate_80A5588.'
@@ -39,7 +40,9 @@ details: "Entry contract reads r5/r6/r10/lr and out lists r4-r10/r12 as callee-s
   \ immediate next SM phase\n     is `bbsObjectUpdate`.\nQuirks:\n  - The single OAM object is shared\
   \ with the related object (r6) via the `[r6,#5]` and `[r6,#0xF]`\n    sites - this init propagates both\
   \ the initial anim and an \"!\" indicator hint.\n  - Captured exit r0=0x71c is just `0x12 | (some higher\
-  \ bits)` accumulated by stray data; the\n    route treats the call as void.\n"
+  \ bits)` accumulated by stray data; the\n    route treats the call as void.\n\nThe summary before the\
+  \ check on recorded calls (2026-12-24): CurState=0 initialiser for the BBS overworld map object: sets\
+  \ CurState=3, picks a sprite, kicks off sub-state 4 BBS logic and an optional exclamation/SE cue.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -61,6 +64,33 @@ evidence:
   note: 'Proposed name (pending rename): owMapObject_bbsObjectInit_80A5514
 
     '
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_bbsObjectInit_80A5514
+  result: 5 predictions held on every call that met their condition (24 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 4 5 6; beastsp_r2b 1 2 3 4 5 6; story5 1 2 3 4 5 6; story6 1 2 3 4 5 6
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) >= 1 and calls(sprite_loadAnimationData) >= 1 and calls(sprite_setAnimation)
+      >= 1
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 8)) == 4
+    round: 2
+  - when: '1'
+    then: calls(owMapObject_bbsObjectUpdate_80A5588) == 1
+    round: 2
+  - when: calls(PlaySoundEffect) > 0
+    then: any_arg(PlaySoundEffect, 0, 0x17F)
+    round: 2
+  - when: '1'
+    then: u8(r5 + 8) == 0
+    round: 2
 open_questions:
 - Exact object layout (the function indexes r5 byte 3, 4, 5, 6, 7, 8 as separate fields; the struct only
   documents up to byte 4 for OverworldMapObject). Settled by figuring out which OW object slot r5 actually
@@ -79,6 +109,12 @@ changes:
   what: rename sub_80A5514 -> owMapObject_bbsObjectInit_80A5514
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: CurState=0 initialiser for the BBS overworld map object: sets CurState=3, picks a sprite,
+    kicks off sub-state 4 BBS logic and an optional exclamation/SE cue.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:f3a57be84d7efd53
   range: 0x080A5514-0x080A5588

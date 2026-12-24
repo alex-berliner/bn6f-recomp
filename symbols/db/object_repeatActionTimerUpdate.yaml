@@ -46,6 +46,9 @@ open_questions:
   successive firings actually get shorter (faster) as Param1 increases. The name 'battle_repeatActionTimerUpdate'
   is fine but the prefix 'battle_' is redundant since the caller is already battle_objectUpdate; 'object_repeatActionTimerUpdate'
   fits the codebase conventions better.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Decrements
+  Timer'' is stated as unconditional, but the code first tests the RelatedObject1Ptr object''s flags against
+  dword_80E9ADC. If any masked bit is set, it returns without decrementing, attacking or reloading.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:

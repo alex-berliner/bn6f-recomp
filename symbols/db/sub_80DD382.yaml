@@ -1,52 +1,107 @@
 name: sub_80DD382
 address: '0x080DD382'
 kind: function
-status: probable
-summary: 'Proposed name: battle_initMovingAttackObject_80DD382. Init state of a moving attack object: places it
-  from its panel, shifts X by 0x18 toward its front, sets X velocity the opposite way (0x38000) and Y velocity to
-  0xC000 times the signed byte at +5, then sets up sprite and collision (frees itself if no collision slot). It
-  sets Timer to 0x20 and Timer2 to 0x1C + 2 * Param1, plays sound 0x140 and enters the update state. Param1 = 3
-  doubles Y velocity and halves Timer.'
+status: confirmed
+summary: 'Proposed name: battle_initMovingAttackObject_80DD382. Init state of a moving attack object:
+  places it from its panel, shifts X by 0x18 toward its front, sets X velocity the opposite way (0x38000)
+  and Y velocity to 0xC000 times the signed byte at +5, then sets up sprite and collision. It sets Timer
+  to 0x20 and Timer2 to 0x1C + 2 * Param1, plays sound 0x140 and enters the update state. Param1 = 3 doubles
+  Y velocity and halves Timer.'
+details: 'Earlier reading by a model, judged not quite right: Sets up a launched attack object: places
+  it at the front panel, gives it X and Y velocities based on facing, loads its sprite and collision,
+  plays a sound and switches it to the update state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: frees itself if no collision
+  slot.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from t3_0xc1_80DD34C, a per-frame state handler that runs the routine chosen by the object's
-    state byte, so this is one of the state routines and most likely the initial setup step for the object.
+  detail: It is called from t3_0xc1_80DD34C, a per-frame state handler that runs the routine chosen by
+    the object's state byte, so this is one of the state routines and most likely the initial setup step
+    for the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD382|battleObject_initLaunchedAttack_80DD382'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It computes XVelocity as 0x38000 times the facing direction (negated), YVelocity from a signed byte and
-    0xC000 (doubled when Param1 is 3), and sets Timer and Timer2 values. Together with the sprite load, collision
-    setup and sound effect, this reads as a thrown or launched attack being started.
+  detail: It computes XVelocity as 0x38000 times the facing direction (negated), YVelocity from a signed
+    byte and 0xC000 (doubled when Param1 is 3), and sets Timer and Timer2 values. Together with the sprite
+    load, collision setup and sound effect, this reads as a thrown or launched attack being started.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: X16 += 0x18 * object_getFrontDirection; XVelocity = -(0x38000 * direction); YVelocity = 0xC000 * signed
-    byte [r5+5], shifted left 1 if Param1 == 3. sprite_load(0x80, 0x10, 0xD), then object_createCollisionData; a
-    zero result calls object_freeMemory and returns. Timer = 0x20 (0x10 if Param1 == 3), Timer2 = 0x1C + 2 * Param1,
-    ExtraVars+4 = Param3, PlaySoundEffect(0x140), state word = CUR_STATE_UPDATE.
+  detail: X16 += 0x18 * object_getFrontDirection; XVelocity = -(0x38000 * direction); YVelocity = 0xC000
+    * signed byte [r5+5], shifted left 1 if Param1 == 3. sprite_load(0x80, 0x10, 0xD), then object_createCollisionData;
+    a zero result calls object_freeMemory and returns. Timer = 0x20 (0x10 if Param1 == 3), Timer2 = 0x1C
+    + 2 * Param1, ExtraVars+4 = Param3, PlaySoundEffect(0x140), state word = CUR_STATE_UPDATE.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: X16 gets 0x18 times the front direction added. XVelocity is 0x38000 times the front direction, negated.
-    YVelocity is 0xC000 times the signed byte at +5, shifted left once when Param1 is 3.
+  detail: X16 gets 0x18 times the front direction added. XVelocity is 0x38000 times the front direction,
+    negated. YVelocity is 0xC000 times the signed byte at +5, shifted left once when Param1 is 3.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD382' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It loads the sprite, sets flag bit 2 and creates and sets up collision data with a hit effect, freeing
-    the object if creation returns 0. It then sets both timers, plays 0x41 + 0xFF and stores CUR_STATE_UPDATE.
+  detail: It loads the sprite, sets flag bit 2 and creates and sets up collision data with a hit effect,
+    freeing the object if creation returns 0. It then sets both timers, plays 0x41 + 0xFF and stores CUR_STATE_UPDATE.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: t3_0xc1_80DD34C is a per-object state handler that refers to this routine, which fits an init state.
+  detail: t3_0xc1_80DD34C is a per-object state handler that refers to this routine, which fits an init
+    state.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80DD382
+  result: 10 predictions held on every call that met their condition (6 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
+    1
+  predictions:
+  - when: calls(object_freeMemory) == 0
+    then: calls(object_setCoordinatesFromPanels) == 1 and calls(object_getFrontDirection) >= 1
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: signed(after(BattleObject(r5).XVelocity), 32) == -signed(result(object_getFrontDirection), 32)
+      * 0x38000
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: signed(after(BattleObject(r5).YVelocity), 32) == 0xC000 * s8(r5 + 5) * (2 if BattleObject(r5).Param1
+      == 3 else 1)
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: calls(sprite_load) == 1 and calls(object_createCollisionData) == 1
+    round: 1
+  - when: '1'
+    then: (calls(object_freeMemory) == 1) == (result(object_createCollisionData) == 0)
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).Timer) == (0x10 if BattleObject(r5).Param1 == 3 else 0x20)
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).Timer2) == 0x1C + 2 * BattleObject(r5).Param1
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: any_arg(PlaySoundEffect, 0, 0x140)
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: signed(after(BattleObject(r5).X16), 16) == 40 * BattleObject(r5).PanelX - 140 + 0x18 * signed(result(object_getFrontDirection),
+      32)
+    round: 1
 open_questions:
 - Which attack or chip this object belongs to is not shown.
 sources:
@@ -68,6 +123,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Sets up a launched attack object: places it at the
-  front panel, gives it X and Y velocities based on facing, loads its sprite and collision, plays a sound and switches
-  it to the update state.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_initMovingAttackObject_80DD382. Init state of a moving attack object:
+    places it from its panel, shifts X by 0x18 toward its front, sets X velocity the opposite way (0x38000)
+    and Y velocity to 0xC000 times the signed byte at +5, then sets up sprite and collision (frees itself
+    if no collision slot). It sets Timer to 0x20 and Timer2 to 0x1C + 2 * Param1, plays sound 0x140 and
+    enters the update state. Param1 = 3 doubles Y velocity and halves Timer.'
+  where: recomp
+  tool: tools/func_claims.py promote

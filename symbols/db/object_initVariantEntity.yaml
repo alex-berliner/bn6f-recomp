@@ -1,10 +1,10 @@
 name: object_initVariantEntity
 address: '0x080DD0D0'
 kind: function
-status: probable
-summary: 'Battle-object spawn initializer: loads sprite, allocates and configures collision (4,5,1) with
-  hit effect 3, selects a status-effect value from a 6-entry table indexed by the object''s variant byte
-  at offset 0x64, transitions to update state, and calls sub_80DD15C as the first update step.'
+status: confirmed
+summary: 'Battle-object spawn initializer: loads the sprite, allocates and configures collision (4,5,1)
+  with hit effect 3 (freeing the object if no collision data can be created), transitions to the update
+  state, and calls sub_80DD15C as the first update step.'
 interface: (r5 = battle object header, implied) -> r0 = 0 on success path; frees the object if no collision
   slot is free
 details: 'Runs on an object whose header pointer is in r5 (GBA convention: r5 holds the object being spawned).
@@ -14,7 +14,13 @@ details: 'Runs on an object whose header pointer is in r5 (GBA convention: r5 ho
   returns. On success it configures the collision as (4, 5, 1), sets hit effect 3, reads the object''s
   byte at offset 0x64 (variant/kind selector, 0-5), indexes byte_80DD144 (entries 0x10,0x10,0x10,0x10,0x11,0x12
   per variant) and writes that as the status-effect base value, then calls object_presentCollisionData,
-  sets CurStateActionPhase to CUR_STATE_UPDATE, and tail-calls sub_80DD15C as the first update step.'
+  sets CurStateActionPhase to CUR_STATE_UPDATE, and tail-calls sub_80DD15C as the first update step.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: selects a status-effect value
+  from a 6-entry table indexed by the object''s variant byte at offset 0x64.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -39,6 +45,35 @@ evidence:
     The interface claim ''r0 = 0 on success path'' is unsupported—no explicit r0=0 is set; return value
     comes from sub_80DD15C.; run wf investigate investigate-20261018-145652; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_initVariantEntity
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: calls(object_createCollisionData) == 1 and arg(object_setupCollisionData, 1) == 4 and arg(object_setupCollisionData,
+      2) == 5 and arg(object_setupCollisionData, 3) == 1
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: arg(object_setCollisionHitEffect, 0) == 3
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: calls(sub_80DD15C) == 1
+    round: 1
+  - when: '1'
+    then: (calls(object_freeMemory) == 1) == (result(object_createCollisionData) == 0)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -63,5 +98,12 @@ changes:
   what: rename sub_80DD0D0 -> object_initVariantEntity
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object spawn initializer: loads sprite, allocates and configures collision (4,5,1)
+    with hit effect 3, selects a status-effect value from a 6-entry table indexed by the object''s variant
+    byte at offset 0x64, transitions to update state, and calls sub_80DD15C as the first update step.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DD0D0

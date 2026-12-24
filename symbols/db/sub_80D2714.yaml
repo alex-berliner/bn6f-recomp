@@ -1,47 +1,91 @@
 name: sub_80D2714
 address: '0x080D2714'
 kind: function
-status: probable
-summary: 'Proposed name: battle_panelElementCollisionPhase_80D2714. Battle object phase: on first run spawns an
-  element collision at its panel, plays sound 0x94 and sets Timer to 30; on the next run calls object_setCollisionRegion(1),
-  and when Timer reaches 0 sets CurAction to 4 and clears PhaseInitialized.'
+status: confirmed
+summary: 'Proposed name: battle_panelElementCollisionPhase_80D2714. Battle object phase: on first run
+  spawns a collision region, plays sound 0x94 and sets Timer to 30; it then counts Timer down, calling
+  object_setCollisionRegion(1) only on the first countdown run.'
+details: 'Earlier reading by a model, judged not quite right: Phase that marks a panel with an element
+  collision and a sound, waits about 30 frames, then arms the collision region and ends the phase.
+
+
+  The summary before the check on recorded calls (2026-12-24): Proposed name: battle_panelElementCollisionPhase_80D2714.
+  Battle object phase: on first run spawns an element collision at its panel, plays sound 0x94 and sets
+  Timer to 30; on the next run calls object_setCollisionRegion(1), and when Timer reaches 0 sets CurAction
+  to 4 and clears PhaseInitialized.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: when Timer reaches 0 sets
+  CurAction to 4; clears PhaseInitialized at the end; the collision''s element and panel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets PhaseInitialized to 4, calls object_spawnElementCollisionAtPanel, plays sound 0x94
-    and loads Timer with 30.
+  detail: On first entry it sets PhaseInitialized to 4, calls object_spawnElementCollisionAtPanel, plays
+    sound 0x94 and loads Timer with 30.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer reaches 29 it calls object_setCollisionRegion with region 1. When the timer reaches 0 it
-    sets CurAction to 4 and clears PhaseInitialized.
+  detail: When the timer reaches 29 it calls object_setCollisionRegion with region 1. When the timer reaches
+    0 it sets CurAction to 4 and clears PhaseInitialized.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_tickHandleDamageAndDispatch runs this per frame as part of the object tick, which fits a phase
-    that spawns and then arms collision.
+  detail: object_tickHandleDamageAndDispatch runs this per frame as part of the object tick, which fits
+    a phase that spawns and then arms collision.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2714|battle_panelCollisionDelayPhase_80D2714'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When PhaseInitialized is 0 it stores 4 there, calls object_spawnElementCollisionAtPanel and PlaySoundEffect(0x94),
-    and stores 0x1E to Timer. Later runs decrement Timer. The value 0x1D, which is the first decrement, calls object_setCollisionRegion
-    with r0 = 1. When Timer is 0 or less it writes 4 to CurAction and 0 to PhaseInitialized.
+  detail: When PhaseInitialized is 0 it stores 4 there, calls object_spawnElementCollisionAtPanel and
+    PlaySoundEffect(0x94), and stores 0x1E to Timer. Later runs decrement Timer. The value 0x1D, which
+    is the first decrement, calls object_setCollisionRegion with r0 = 1. When Timer is 0 or less it writes
+    4 to CurAction and 0 to PhaseInitialized.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When PhaseInitialized is 0 it stores 4 there, calls object_spawnElementCollisionAtPanel, plays sound 0x94
-    and sets Timer to 0x1E.
+  detail: When PhaseInitialized is 0 it stores 4 there, calls object_spawnElementCollisionAtPanel, plays
+    sound 0x94 and sets Timer to 0x1E.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2714' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Later runs decrement Timer. At 0x1D it calls object_setCollisionRegion with 1, and at 0 or less it sets
-    CurAction to 4 and clears PhaseInitialized.
+  detail: Later runs decrement Timer. At 0x1D it calls object_setCollisionRegion with 1, and at 0 or less
+    it sets CurAction to 4 and clears PhaseInitialized.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80D2714
+  result: 6 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r3 1 2 3 4 31; beastsp_r4 1 2 3 4
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_spawnCollisionRegion) == 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: any_arg(PlaySoundEffect, 0, 0x94)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 30
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: (calls(object_setCollisionRegion) > 0) == (BattleObject(r5).Timer == 30)
+    round: 2
+  - when: calls(object_setCollisionRegion) > 0
+    then: arg(object_setCollisionRegion, 0) == 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
 open_questions:
 - The context does not show which object or attack runs this phase.
 sources:
@@ -63,5 +107,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Phase that marks a panel with an element collision
-  and a sound, waits about 30 frames, then arms the collision region and ends the phase.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_panelElementCollisionPhase_80D2714. Battle object phase: on first
+    run spawns an element collision at its panel, plays sound 0x94 and sets Timer to 30; on the next run
+    calls object_setCollisionRegion(1), and when Timer reaches 0 sets CurAction to 4 and clears PhaseInitialized.'
+  where: recomp
+  tool: tools/func_claims.py promote

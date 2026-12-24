@@ -2,50 +2,57 @@ name: sub_8100E26
 address: '0x08100E26'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_firstFrontPanelStep_8100E26. AI attack step: on first entry (AttackElement byte
-  0) sets that byte to 4 and calls ai_attackFirstFrontPanel. A nonzero result loads StepTimer from AttackBoost2,
-  and zero writes halfword 0xC at HitElement. Later calls decrement StepTimer and write halfword 8 at HitElement
-  once the result is 0 or less.'
+summary: 'Proposed name: aiAttack_firstFrontPanelStep_8100E26. AI attack step: on first entry (AttackElement
+  byte 0) sets that byte to 4 and calls ai_attackFirstFrontPanel. A nonzero result loads StepTimer from
+  AttackBoost2, and zero writes halfword 0xC at HitElement. Later calls decrement StepTimer and write
+  halfword 8 at HitElement once the result is 0 or less.'
+details: 'Earlier reading by a model, judged not quite right: Waits until a front panel is found for the
+  attack, then counts down a timer before moving to the next attack phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets the attack element to 4 and calls ai_attackFirstFrontPanel. If a panel is found,
-    it loads the step timer from oAIAttackVars_AttackBoost2. If not, it sets the hit element to 0xC and returns.
+  detail: On the first call it sets the attack element to 4 and calls ai_attackFirstFrontPanel. If a panel
+    is found, it loads the step timer from oAIAttackVars_AttackBoost2. If not, it sets the hit element
+    to 0xC and returns.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later calls it decrements the step timer. When the timer reaches zero, it sets the hit element to 8,
-    which moves the dispatcher to the next phase.
+  detail: On later calls it decrements the step timer. When the timer reaches zero, it sets the hit element
+    to 8, which moves the dispatcher to the next phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8100DD6 selects this function through the hit element table, so it is one of the attack phases. The
-    name of ai_attackFirstFrontPanel suggests the panel search.
+  detail: sub_8100DD6 selects this function through the hit element table, so it is one of the attack
+    phases. The name of ai_attackFirstFrontPanel suggests the panel search.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100E26|aiAttack_waitForFrontPanelThenCountdown_8100E26'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrb AttackElement; tst; bne loc_8100E40. The first path stores #4 there, calls ai_attackFirstFrontPanel,
-    then on nonzero r0 copies the AttackBoost2 byte into the StepTimer halfword. beq loc_8100E4E stores halfword
-    #0xc at HitElement. loc_8100E40 does sub r0, #1; strh; bgt, and otherwise stores halfword #8 at HitElement.
-    The halfword store at HitElement also clears the AttackElement byte, as set_hit_step in the readable C shows.'
+    then on nonzero r0 copies the AttackBoost2 byte into the StepTimer halfword. beq loc_8100E4E stores
+    halfword #0xc at HitElement. loc_8100E40 does sub r0, #1; strh; bgt, and otherwise stores halfword
+    #8 at HitElement. The halfword store at HitElement also clears the AttackElement byte, as set_hit_step
+    in the readable C shows.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly tests AttackElement, stores 4 and calls ai_attackFirstFrontPanel. It then either copies AttackBoost2
-    to StepTimer or, on a zero result, stores 0xC at HitElement.
+  detail: The assembly tests AttackElement, stores 4 and calls ai_attackFirstFrontPanel. It then either
+    copies AttackBoost2 to StepTimer or, on a zero result, stores 0xC at HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100E26' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The later path subtracts 1 from StepTimer and stores 8 at HitElement when bgt is not taken. The dispatcher
-    reads HitElement as its step table offset.
+  detail: The later path subtracts 1 from StepTimer and stores 8 at HitElement when bgt is not taken.
+    The dispatcher reads HitElement as its step table offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The context does not name the steps that HitElement values 8 and 0xC select.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''On
+  a nonzero result, sets that byte to 4'': the byte is set to 4 on every first entry, before ai_attackFirstFrontPanel
+  is called, whatever it returns. Only the StepTimer load depends on a nonzero result.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -65,5 +72,3 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Waits until a front panel is found for the attack,
-  then counts down a timer before moving to the next attack phase.'

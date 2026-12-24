@@ -1,7 +1,7 @@
 name: battle_spawnOnPartnerDeath
 address: '0x080BC494'
 kind: function
-status: probable
+status: confirmed
 summary: If the object's linked partner (RelatedObject1Ptr) has HP 0, spawn a cross-linked battle object
   via battle_spawnLinkedObject_80E1A6A and set Timer=0x20, CurAction=0xC; otherwise leave it alone.
 interface: (r5 = battle object) -> r0 = 0 if the partner was dead and the spawn/state change happened,
@@ -37,6 +37,32 @@ evidence:
     out so r0 is whatever was loaded). ''battle_spawnOnPartnerDeath'' is still accurate; just tighten
     the summary.; run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnOnPartnerDeath
+  result: 5 predictions held on every call that met their condition (9 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2 1326 2078; beastsp_r6 1 2 90; scn_battles1_virus2 1 2
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnLinkedObject_80E1A6A) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).HP
+      == 0)
+    round: 1
+  - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
+    then: after(BattleObject(r5).Timer) == 0x20
+    round: 1
+  - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
+    then: after(BattleObject(r5).CurAction) == 0xC
+    round: 1
+  - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP != 0
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: out(r0) == BattleObject(BattleObject(r5).RelatedObject1Ptr).HP
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -60,5 +86,9 @@ changes:
   what: rename sub_80BC494 -> battle_spawnOnPartnerDeath
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BC494

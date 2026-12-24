@@ -1,10 +1,10 @@
 name: ai_attackHighlightTargetPanels
 address: '0x080F88DA'
 kind: function
-status: probable
+status: confirmed
 summary: 'AI attack state: on first call seeds AttackElement=4, StepTimer=0x3C, ChargeCycles=0; each tick
-  increments ChargeCycles and, when ChargeCycles is not a multiple of 8, highlights a target panel region
-  on the enemy side; when StepTimer hits 0, sets HitElement=0x10 to trigger the hit.'
+  counts StepTimer down, increments ChargeCycles and on some ticks highlights a panel region. When StepTimer
+  runs out it sets HitElement=0x10.'
 interface: (r0 = unused, r7 = attack vars struct, r5 = battle object) -> void; sets AttackElement, StepTimer,
   ChargeCycles, HitElement in r7 struct
 details: 'If oAIAttackVars_AttackElement is 0, the attack initializes: AttackElement=4, StepTimer=0x3C
@@ -12,7 +12,19 @@ details: 'If oAIAttackVars_AttackElement is 0, the attack initializes: AttackEle
   by 3 with carry check) calls object_highlightPanelRegion with r1=2, r2=4 and the object''s AllianceAndDirectionFlip,
   drawing/animating a highlight over a target area (likely telegraphing the attack zone on the enemy side).
   Meanwhile StepTimer counts down from 60; when it reaches 0, HitElement is set to 0x10, which presumably
-  signals the parent AI state machine to fire the actual attack.'
+  signals the parent AI state machine to fire the actual attack.
+
+
+  The summary before the check on recorded calls (2026-12-24): AI attack state: on first call seeds AttackElement=4,
+  StepTimer=0x3C, ChargeCycles=0; each tick increments ChargeCycles and, when ChargeCycles is not a multiple
+  of 8, highlights a target panel region on the enemy side; when StepTimer hits 0, sets HitElement=0x10
+  to trigger the hit.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: intermittently; enemy side
+  when Alliance is 0; to trigger the hit.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -37,6 +49,41 @@ evidence:
     The name is acceptable but the summary is inaccurate.; run wf investigate investigate-20261019-030611;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackHighlightTargetPanels
+  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 5 6 61 62 122
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [0x3C, 0x3B]
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).ChargeCycles) in [0, 1]
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4
+    then: after(AIAttackVars(r7).ChargeCycles) == AIAttackVars(r7).ChargeCycles + 1
+    round: 2
+  - when: calls(object_highlightPanel) > 0
+    then: calls(object_highlightPanelRegion) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4
+    then: (after(AIAttackVars(r7).HitElement) == 0x10) == (AIAttackVars(r7).StepTimer == 1)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: calls(object_highlightPanel) > 0 and BattleObject(r5).Alliance == 1
+    then: arg(object_highlightPanel, 0) >= 1 and arg(object_highlightPanel, 0) <= 3
+    round: 2
 open_questions:
 - Which AI attack/character uses this (no caller found), so the exact attack and the meaning of AttackElement=4
   are unconfirmed
@@ -61,5 +108,12 @@ changes:
   what: rename sub_80F88DA -> ai_attackHighlightTargetPanels
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state: on first call seeds AttackElement=4, StepTimer=0x3C, ChargeCycles=0;
+    each tick increments ChargeCycles and, when ChargeCycles is not a multiple of 8, highlights a target
+    panel region on the enemy side; when StepTimer hits 0, sets HitElement=0x10 to trigger the hit.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F88DA

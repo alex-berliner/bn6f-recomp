@@ -1,39 +1,65 @@
 name: sub_81316D4
 address: '0x081316D4'
 kind: function
-status: probable
-summary: 'Proposed name: pet_setNaviStatByte1To1_81316D4. Calls SetNaviStats203CCE0Byte with r0=0, r1=1, r2=1 to
-  write 1 to navi stat byte 1 for index 0; the second entry point loc_81316DA writes 2 instead.'
+status: confirmed
+summary: 'Proposed name: pet_setNaviStatByte1To1_81316D4. Calls SetNaviStats203CCE0Byte with r0=0, r1=1,
+  r2=1 to write 1 to navi stat byte 1 for index 0.'
+details: 'Earlier reading by a model, judged not quite right: Sets stat byte 1 of navi slot 0 to 1 or
+  2, depending on which entry point is used.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the second entry point loc_81316DA
+  writes 2 instead.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The entry at sub_81316D4 sets r2 to 1 and falls into loc_81316E0. The loc_81316DA entry sets r2 to 2.
-    Both then call SetNaviStats203CCE0Byte with r0 set to 0 and r1 set to 1.
+  detail: The entry at sub_81316D4 sets r2 to 1 and falls into loc_81316E0. The loc_81316DA entry sets
+    r2 to 2. Both then call SetNaviStats203CCE0Byte with r0 set to 0 and r1 set to 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: pet_applyStatModsToCurNavi calls this function as part of its stat setup, which fits a small fixed stat
-    write.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81316D4|pet_setNaviStatByte1Value_81316D4' bn6f |
-    grep -v '// symdb:'
+  detail: pet_applyStatModsToCurNavi calls this function as part of its stat setup, which fits a small
+    fixed stat write.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81316D4|pet_setNaviStatByte1Value_81316D4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r2, #1, then at loc_81316E0: mov r0, #0, mov r1, #1, bl SetNaviStats203CCE0Byte. loc_81316DA sets
-    r2 to 2 and branches to the same tail. The callee is described as writing one byte at a given offset in the
-    block at 0x203CCE0.'
+  detail: 'mov r2, #1, then at loc_81316E0: mov r0, #0, mov r1, #1, bl SetNaviStats203CCE0Byte. loc_81316DA
+    sets r2 to 2 and branches to the same tail. The callee is described as writing one byte at a given
+    offset in the block at 0x203CCE0.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The entry sets r2=1 and loc_81316DA sets r2=2. Both reach loc_81316E0, which sets r0=0 and r1=1 and calls
-    SetNaviStats203CCE0Byte.
+  detail: The entry sets r2=1 and loc_81316DA sets r2=2. Both reach loc_81316E0, which sets r0=0 and r1=1
+    and calls SetNaviStats203CCE0Byte.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81316D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callee writes one byte at an offset in the block at 0x203CCE0. Reading r0 as the navi index and r1
-    as the offset follows the existing entry, as the callee description does not state the register order.
+  detail: The callee writes one byte at an offset in the block at 0x203CCE0. Reading r0 as the navi index
+    and r1 as the offset follows the existing entry, as the callee description does not state the register
+    order.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81316D4
+  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_random.a 0 1 2 3
+  predictions:
+  - when: '1'
+    then: calls(SetNaviStats203CCE0Byte) == 1
+    round: 1
+  - when: '1'
+    then: arg(SetNaviStats203CCE0Byte, 0) == 0 and arg(SetNaviStats203CCE0Byte, 1) == 1 and arg(SetNaviStats203CCE0Byte,
+      2) == 1
+    round: 1
 open_questions:
-- The context does not show what stat byte 1 controls. Reading r0 as the navi index and r1 as the offset relies
-  on the callee's convention, which is not shown here.
+- The context does not show what stat byte 1 controls. Reading r0 as the navi index and r1 as the offset
+  relies on the callee's convention, which is not shown here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -53,5 +79,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Sets stat byte 1 of navi slot 0 to 1 or 2, depending
-  on which entry point is used.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: pet_setNaviStatByte1To1_81316D4. Calls SetNaviStats203CCE0Byte with r0=0,
+    r1=1, r2=1 to write 1 to navi stat byte 1 for index 0; the second entry point loc_81316DA writes 2
+    instead.'
+  where: recomp
+  tool: tools/func_claims.py promote

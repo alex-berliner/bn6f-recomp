@@ -3,11 +3,10 @@ address: '0x080C5BD4'
 kind: function
 previous_names:
 - sub_80C5BD4
-status: probable
-summary: 'Initializes a battle object used by the SnakeArm scripted event after spawn: loads its sprite/animation,
-  picks a starting anim index from Param1 (3 when Param1==2 else 1), sets up a small per-variant config
-  table as ExtraVars, allocates/initializes collision data, sets hit effect 0xFF, and dispatches into
-  the standard initial collision-event handler.'
+status: confirmed
+summary: 'Initializes a battle object after spawn: loads its sprite, picks a starting anim index from
+  Param1 (3 when Param1==2 else 1), writes a nonzero word to ExtraVars, creates collision data and sets
+  its hit effect to 0xFF.'
 interface: 'in (r5 = oBattleObject in toolkit''s standard battle-object convention, r10 = toolkit base,
   r7/r8/lr = extra callers'' preserved state) -> void ; side effects: writes oBattleObject_Params, oObjectHeader_Flags,
   oBattleObject_CurAnim/CurAnimCopy, oBattleObject_ExtraVars, CollisionDataPtr (via object_createCollisionData),
@@ -39,6 +38,11 @@ details: '1. Calls sprite_load(0x80/0x0C, 0x02) and sprite_loadAnimationData() t
   Captured-call context (snap_story2_*.bin) shows the function reached via a tail-call from r5=080c5bbc,
   with r2=02036778 (likely a free-list / cur-battle-data ptr in EWRAM); at exit r0 points into EWRAM (020386e8
   / 02038790), the heap-allocated CollisionData pointer installed in the new object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: used by the SnakeArm scripted
+  event; sets up a small per-variant config table as ExtraVars (only a nonzero, changed word was tested);
+  dispatches into the standard initial collision-event handler.
 
   '
 evidence:
@@ -74,6 +78,37 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_initSnakeArmEvent_80C5BD4
 
     '
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initSnakeArmEvent_80C5BD4
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; scn_bx_dust 1; scn_w4b_bxa_dustf3 1; story5 1; story8 1; story9 1
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: BattleObject(r5).Param1 == 2
+    then: after(BattleObject(r5).CurAnim) == 3
+    round: 1
+  - when: BattleObject(r5).Param1 != 2
+    then: after(BattleObject(r5).CurAnim) == 1
+    round: 1
+  - when: '1'
+    then: changed(BattleObject(r5).ExtraWord60)
+    round: 1
+  - when: '1'
+    then: calls(object_createCollisionData) == 1
+    round: 1
+  - when: after(BattleObject(r5).CollisionDataPtr) != 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).HitEffect) == 0xFF
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord60) != 0
+    round: 1
 open_questions:
 - The exact layout of the 4-byte records at byte_80C5BA0 (which fields are which, beyond the use of byte[3]
   as palette and bytes[0..2] as collision-config triple) — would be settled by inspecting the records
@@ -96,3 +131,11 @@ changes:
   what: rename sub_80C5BD4 -> battleObject_initSnakeArmEvent_80C5BD4
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a battle object used by the SnakeArm scripted event after spawn: loads its
+    sprite/animation, picks a starting anim index from Param1 (3 when Param1==2 else 1), sets up a small
+    per-variant config table as ExtraVars, allocates/initializes collision data, sets hit effect 0xFF,
+    and dispatches into the standard initial collision-event handler.'
+  where: recomp
+  tool: tools/func_claims.py promote

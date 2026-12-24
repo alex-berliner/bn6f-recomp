@@ -1,10 +1,9 @@
 name: start_setEventsAndFade
 address: '0x08005A28'
 kind: function
-status: probable
+status: confirmed
 summary: GameState one-shot handler that sets EVENT_1703 and EVENT_1738, triggers a screen fade via SetScreenFade(0xc,0x10),
-  ticks the countdown-timer table, writes 0x3c to FrameCountdown, and sets byte 0x10 into SubsystemIndex
-  to hand off to another subsystem.
+  writes 0x3c to FrameCountdown, and sets SubsystemIndex to 0x10 to hand off to another subsystem.
 interface: (r5 = * GameState) -> void; sets EVENT_1703 and EVENT_1738, starts fade, reprograms r5.FrameCountdown
   and r5.SubsystemIndex
 details: 'This is a GameState state routine (r5 = GameState as noted in the header). It first sets two
@@ -13,7 +12,13 @@ details: 'This is a GameState state routine (r5 = GameState as noted in the head
   into GameState.FrameCountdown as a delay, then writes 0x10 into GameState.SubsystemIndex, which per
   the existing comment triggers overworld_owMap_renderAndTickSubsystems_800536E via cbGameState_80050EC
   on a later frame. Net effect: a one-shot transition state that records story progress, fades the screen,
-  and hands control to the overworld after a one-second delay.'
+  and hands control to the overworld after a one-second delay.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: ticks the countdown-timer
+  table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -37,6 +42,31 @@ evidence:
     beyond what the code shows. A more neutral name reflecting its event-flag-setting + fade nature fits
     better.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check start_setEventsAndFade
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: after(event_flag(0x1703)) == 1
+    round: 1
+  - when: '1'
+    then: after(event_flag(0x1738)) == 1
+    round: 1
+  - when: '1'
+    then: calls(SetScreenFade) == 1 and arg(SetScreenFade, 0) == 0xC and arg(SetScreenFade, 1) == 0x10
+    round: 1
+  - when: '1'
+    then: after(GameState(r5).FrameCountdown) == 0x3C
+    round: 1
+  - when: '1'
+    then: after(GameState(r5).SubsystemIndex) == 0x10
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -62,5 +92,12 @@ changes:
   what: rename sub_8005A28 -> start_setEventsAndFade
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: GameState one-shot handler that sets EVENT_1703 and EVENT_1738, triggers a screen fade
+    via SetScreenFade(0xc,0x10), ticks the countdown-timer table, writes 0x3c to FrameCountdown, and sets
+    byte 0x10 into SubsystemIndex to hand off to another subsystem.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8005A28

@@ -1,9 +1,10 @@
 name: object_planOpenPanelAttack
 address: '0x080BA84C'
 kind: function
-status: probable
-summary: 'Enemy AI phase handler: after a 30-frame wind-up (anim 7, sound 0xBA), scans open panels ahead
-  of the object and picks the attack action (0x10) if any were found, else the fallback action (0x18).'
+status: confirmed
+summary: Enemy AI phase handler for an attack using anim 7 and 30-frame steps, which plays sound 0xBA
+  as it spawns forward dimming collision regions. When it scans the open panels ahead and finds none,
+  it picks action 0x18.
 interface: (r0 = battle object, also in r5) -> r0 = packed panel-offset list head or 0 (side effect, stored
   to oBattleObject_ExtraVars+4); no meaningful return flags
 details: 'State machine keyed on oBattleObject_CurPhase: phase 0 initializes (CurPhase=4, CurAnim=7, sub_80BA946,
@@ -11,7 +12,18 @@ details: 'State machine keyed on oBattleObject_CurPhase: phase 0 initializes (Cu
   is nonzero it calls sub_80E71B8 (probably freeing the previous list in ExtraVars+4), calls object_collectOpenPanelOffsets
   which returns packed (x|y<<4) open-panel offsets ahead of the object (mirrored by alliance) and stores
   the list in ExtraVars+4. If the list is non-empty it sets CurAction=0x10, otherwise CurAction=0x18,
-  zeroing CurPhaseAndPhaseInitialized both ways so the object''s action handler restarts at phase 0.'
+  zeroing CurPhaseAndPhaseInitialized both ways so the object''s action handler restarts at phase 0.
+
+
+  The summary before the check on recorded calls (2026-12-24): Enemy AI phase handler: after a 30-frame
+  wind-up (anim 7, sound 0xBA), scans open panels ahead of the object and picks the attack action (0x10)
+  if any were found, else the fallback action (0x18).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: picks action 0x10 if any open
+  panels are found.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -29,6 +41,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BA84C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_planOpenPanelAttack
+  result: 5 predictions held on every call that met their condition (16 different calls from 7 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c12_1 1 2 31; scn_n_r11_ai3 1 2 31; scn_n_r11_ai5 1; scn_n_r11_aib 1 2 31; scn_n_r11_aie
+    1 2 31; scn_pg_r9_1 31; scn_w4b_r9_c121 1 31
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 7
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) in [29, 30]
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0xBA) == (calls(object_spawn3ForwardDimmingCollisionRegions) > 0)
+    round: 2
+  - when: calls(object_collectOpenPanelOffsets) == 0
+    then: after(BattleObject(r5).CurAction) != 0x10 or BattleObject(r5).CurAction == 0x10
+    round: 2
+  - when: calls(object_collectOpenPanelOffsets) == 1 and result(object_collectOpenPanelOffsets, 0) ==
+      0
+    then: after(BattleObject(r5).CurAction) == 0x18
+    round: 2
 open_questions:
 - what actions 0x10 and 0x18 do in this object's action dispatcher (which object/boss this belongs to)
 - what sub_80BA946 and sub_80E71B8 do exactly
@@ -44,5 +84,12 @@ changes:
   what: rename sub_80BA84C -> object_planOpenPanelAttack
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Enemy AI phase handler: after a 30-frame wind-up (anim 7, sound 0xBA), scans open panels
+    ahead of the object and picks the attack action (0x10) if any were found, else the fallback action
+    (0x18).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BA84C

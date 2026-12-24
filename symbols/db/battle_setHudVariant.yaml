@@ -1,17 +1,23 @@
 name: battle_setHudVariant
 address: '0x0801E474'
 kind: function
-status: probable
-summary: Sets the HUD variant (0..2) in eStruct2035280+0xB, queues the matching GFX transfer list, marks
-  the HUD dirty (0x3F at +0x0), and dispatches bit 0x1000.
+status: confirmed
+summary: Sets the HUD variant (0..2) in eStruct2035280+0xB, queues a GFX transfer, marks the HUD dirty
+  (0x3F at +0x0), and dispatches bit 0x1000.
 interface: (r0 = variant index 0..2) -> r0 = dispatch_801DA48(0x1000) result; touches eStruct2035280 bytes
   +0xB and +0x0
-details: Stores r0 into eStruct2035280+0xB, then uses it as an index (r0*4) into a 3-entry table at off_801E4A0
+details: 'Stores r0 into eStruct2035280+0xB, then uses it as an index (r0*4) into a 3-entry table at off_801E4A0
   whose entries (off_801EF30/EF4C/EF68) are graphics transfer lists passed to QueueGFXTransfersInList.
   It then writes 0x3F to eStruct2035280+0x0 (likely a redraw work/counter byte), ORs bit 0x1000 into the
   request dword at +0x40 via eStruct2035280_SetRequestBits_801BECC, and finally calls dispatch_801DA48
   with 0x1000 so the flagged request is processed. No bounds check on r0; out-of-range values read garbage
   pointers from the table.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: queues the matching GFX transfer
+  list (which list corresponds to the variant).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,13 +41,38 @@ evidence:
     reconcile)'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: battle HUD bit 0xC (+0x30): requested only by
-    battle_setHudVariant, called only behind GetBattleEffects & 8 in battle_endChipSelectionBeginTurn_8026DC4 (effect
-    bit 8 is link) (python3 tools/never_run_gates.py hud 0xC; docs/reviews/never-run-roots.md, "Wireless lobby,
-    AI 0x17 action 0xE, HUD bits"). A single player of the Falzar version cannot run it, so it is left out of the
-    coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: battle HUD bit 0xC (+0x30): requested
+    only by battle_setHudVariant, called only behind GetBattleEffects & 8 in battle_endChipSelectionBeginTurn_8026DC4
+    (effect bit 8 is link) (python3 tools/never_run_gates.py hud 0xC; docs/reviews/never-run-roots.md,
+    "Wireless lobby, AI 0x17 action 0xE, HUD bits"). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why battle_setHudVariant
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_setHudVariant
+  result: 5 predictions held on every call that met their condition (14 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: link_battle.a 0 1 2 3 4 5 6; link_battle.b 1 2 3 4 5 6 7
+  predictions:
+  - when: r0 <= 2
+    then: after(u8(eStruct2035280 + 0xB)) == r0
+    round: 1
+  - when: r0 <= 2
+    then: after(u8(eStruct2035280)) == 0x3F
+    round: 1
+  - when: r0 <= 2
+    then: calls(dispatch_801DA48) >= 1 and any_arg(dispatch_801DA48, 0, 0x1000)
+    round: 1
+  - when: r0 <= 2
+    then: out(r0) == result(dispatch_801DA48, 0)
+    round: 1
+  - when: r0 <= 2
+    then: calls(QueueEightWordAlignedGFXTransfer) >= 1
+    round: 1
 open_questions:
 - No callers known, so the meaning of the 3 variants (HP box color scheme? HUD style setting?) is unconfirmed
 - Exact meaning of the 0x3F stored to +0x0 and what dispatch_801DA48 does with request 0x1000
@@ -61,5 +92,11 @@ changes:
   what: rename sub_801E474 -> battle_setHudVariant
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets the HUD variant (0..2) in eStruct2035280+0xB, queues the matching GFX transfer list,
+    marks the HUD dirty (0x3F at +0x0), and dispatches bit 0x1000.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801E474

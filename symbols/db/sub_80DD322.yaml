@@ -1,35 +1,38 @@
 name: sub_80DD322
 address: '0x080DD322'
 kind: function
-status: probable
-summary: 'Proposed name: battle_isObjectOnBorderPanel_80DD322. Returns 1 if the object''s PanelX equals 7 times
-  its Alliance (column 0 or 7), or its PanelY is 0 or 4, else 0. It also leaves PanelX in r1.'
+status: confirmed
+summary: 'Proposed name: battle_isObjectOnBorderPanel_80DD322. Returns 1 if the object''s PanelX equals
+  7 times its Alliance (column 0 or 7), or its PanelY is 0 or 4, else 0. It also leaves PanelX in r1.'
+details: 'Earlier reading by a model, judged not quite right: Checks whether a moving battle object is
+  still on a panel where its slide or vertical move may continue, returning 1 if it is and 0 if not.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It compares PanelX with 7 times the object's Alliance value, which is the object's home column. It also
-    checks whether PanelY is 0 or 4, and returns 1 if either matches, otherwise 0.
+  detail: It compares PanelX with 7 times the object's Alliance value, which is the object's home column.
+    It also checks whether PanelY is 0 or 4, and returns 1 if either matches, otherwise 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both callers, battle_updateSlideMovement and battle_objectMoveYStep, are per-frame movement steps that
-    end a move when a condition clears, which fits a boolean range check.
+  detail: Both callers, battle_updateSlideMovement and battle_objectMoveYStep, are per-frame movement
+    steps that end a move when a condition clears, which fits a boolean range check.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD322|battleObject_checkPanelMoveAllowed_80DD322'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callee loc_80DD33E is the shared return-1 path, so the function is a pure predicate with no side effects.
+  detail: The callee loc_80DD33E is the shared return-1 path, so the function is a pure predicate with
+    no side effects.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #7; mul r0, Alliance; cmp with PanelX; beq to mov r0, #1. PanelY is compared with 0 and 4; either
-    match returns 1, otherwise r0 = 0. r1 still holds PanelX at return, and the C adapter returns it as a second
-    result.'
+  detail: 'mov r0, #7; mul r0, Alliance; cmp with PanelX; beq to mov r0, #1. PanelY is compared with 0
+    and 4; either match returns 1, otherwise r0 = 0. r1 still holds PanelX at return, and the C adapter
+    returns it as a second result.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly compares 7 * Alliance with PanelX, then tests PanelY against 0 and 4. It returns 1 on any
-    match and 0 otherwise, and r1 still holds PanelX on every path.
+  detail: The assembly compares 7 * Alliance with PanelX, then tests PanelY against 0 and 4. It returns
+    1 on any match and 0 otherwise, and r1 still holds PanelX on every path.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD322' bn6f | grep -v '// symdb:'
@@ -39,6 +42,23 @@ evidence:
   detail: Both callers are movement step routines, which fits a check for reaching a border panel.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80DD322
+  result: 2 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 178 451; beastsp_r6 1 2 139 465 700
+  predictions:
+  - when: '1'
+    then: out(r0) == (BattleObject(r5).PanelX == 7 * BattleObject(r5).Alliance or BattleObject(r5).PanelY
+      in [0, 4])
+    round: 1
+  - when: '1'
+    then: out(r1) == BattleObject(r5).PanelX
+    round: 1
 open_questions:
 - The context does not show what the two movement callers do with the result.
 sources:
@@ -60,5 +80,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Checks whether a moving battle object is still on
-  a panel where its slide or vertical move may continue, returning 1 if it is and 0 if not.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

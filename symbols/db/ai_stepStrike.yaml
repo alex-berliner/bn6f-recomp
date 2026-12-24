@@ -1,14 +1,12 @@
 name: ai_stepStrike
 address: '0x080F9560'
 kind: function
-status: probable
-summary: 'AI melee step: on first call, after canMove check, invokes AI''s panel-choose callback with
-  Alliance-indexed args from byte_80F95C4, stores returned panel into FuturePanelX/Y, reserves it, sets
-  CANNOT_SLIDE flag, plays anim 4 and starts a StepTimer of 3; once the timer expires, writes 4 to HitElement
-  to hand off to the hit phase. Aborts via object_exitAttackState on failure.'
+status: confirmed
+summary: 'AI step: on first call, after a canMove check, reserves a panel, sets an object flag, plays
+  anim 4 and starts a StepTimer of 3; once the timer expires, writes 4 to HitElement.'
 interface: (r0 = ignored, state in r5 = battle object, r7 = AI attack vars) -> r0 = clobbered; sets oBattleObject_FuturePanelX/Y,
   CurAnim, AI HasMoved/StepTimer/HitElement
-details: On the first invocation (AttackElement == 0) it stores 4 into oAIAttackVars_AttackElement as
+details: 'On the first invocation (AttackElement == 0) it stores 4 into oAIAttackVars_AttackElement as
   a state marker and checks object_canMove. If free, it indexes byte_80F95C4 by Alliance*8 to get two
   words passed as deltas/args to the oAIAttackVars_PanelChooseCallback (called with r0 = oAIAttackVars_TargetObjectPtr);
   the callback returns the chosen panel X/Y in r0/r1, which are stored into oBattleObject_FuturePanelX/FuturePanelY.
@@ -16,6 +14,13 @@ details: On the first invocation (AttackElement == 0) it stores 4 into oAIAttack
   plays animation 4, sets HasMoved = 1 and StepTimer = 3. On later invocations (AttackElement == 4) it
   counts StepTimer down and, when it reaches 0, stores 4 into oAIAttackVars_HitElement (likely handing
   off to the damage phase). If movement or panel selection fails, it clears HasMoved and resets via object_exitAttackState.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: melee; Alliance-indexed args
+  from byte_80F95C4; stores the callback''s returned panel into FuturePanelX/Y; the flag set is CANNOT_SLIDE;
+  aborts via object_exitAttackState on failure; to hand off to the hit phase.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +45,39 @@ evidence:
     strh for both StepTimer and HitElement. Otherwise the name and summary match well.; run wf investigate
     investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_stepStrike
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2 3 4 5 8; scn_n_r11_ai8 1 2 3 4 5 8
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_canMove) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and calls(object_exitAttackState) == 0
+    then: calls(object_reservePanel) == 1 and after(BattleObject(r5).FuturePanelX) in [1,2,3,4,5,6] and
+      after(BattleObject(r5).FuturePanelY) in [1,2,3]
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and calls(object_exitAttackState) == 0
+    then: calls(object_setFlag1) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and calls(object_exitAttackState) == 0
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and calls(object_exitAttackState) == 0
+    then: after(AIAttackVars(r7).StepTimer) == 3
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -65,5 +103,13 @@ changes:
   what: rename sub_80F9560 -> ai_stepStrike
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI melee step: on first call, after canMove check, invokes AI''s panel-choose callback
+    with Alliance-indexed args from byte_80F95C4, stores returned panel into FuturePanelX/Y, reserves
+    it, sets CANNOT_SLIDE flag, plays anim 4 and starts a StepTimer of 3; once the timer expires, writes
+    4 to HitElement to hand off to the hit phase. Aborts via object_exitAttackState on failure.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F9560

@@ -2,53 +2,59 @@ name: sub_81317F0
 address: '0x081317F0'
 kind: function
 status: probable
-summary: 'Proposed name: link_writeTableHalfwordAndTag_81317F0. Writes to r0+8 the halfword at 0x202523C plus the
-  byte offset in r5+0x40, or 0 if that offset equals r5+0x34. Then writes 0xFEDA plus the halfword at r5+0x2E (16
-  bits) to r0+0xA.'
+summary: 'Proposed name: link_writeTableHalfwordAndTag_81317F0. Writes to r0+8 the halfword at 0x202523C
+  plus the byte offset in r5+0x40, or 0 if that offset equals r5+0x34. Then writes 0xFEDA plus the halfword
+  at r5+0x2E (16 bits) to r0+0xA.'
+details: 'Earlier reading by a model, judged not quite right: Writes the next stat table entry into an
+  output record, or a -1 end marker when the list is exhausted, and stores a value offset from the current
+  stat field.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine compares the index at r5+0x40 with the length at r5+0x34. When they are equal it writes 0xFFFF
-    to the output at +8, which works as an end-of-list sentinel. Otherwise it reads the halfword at the index from
-    the table at 202523C into +8 and advances the index. In both cases it writes 0xFEDA plus the halfword at r5+0x2E
-    into +0xA.
+  detail: The routine compares the index at r5+0x40 with the length at r5+0x34. When they are equal it
+    writes 0xFFFF to the output at +8, which works as an end-of-list sentinel. Otherwise it reads the
+    halfword at the index from the table at 202523C into +8 and advances the index. In both cases it writes
+    0xFEDA plus the halfword at r5+0x2E into +0xA.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sub_8130C98, which calls it once per record. That fits a helper that fills one list
-    entry at a time.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81317F0|pet_writeNextStatListEntry_81317F0' bn6f
-    | grep -v '// symdb:'
+  detail: The only caller is sub_8130C98, which calls it once per record. That fits a helper that fills
+    one list entry at a time.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81317F0|pet_writeNextStatListEntry_81317F0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'cmp r3, r1 on [r5,#0x40] and [r5,#0x34]. The equal path does mov r1, #0 and neg r1, r1, which stores
-    0, not -1. The other path does ldrh r1, [r7,r3] and strh r1, [r0,#8]. Both paths store 0xFEDA + [r5,#0x2e] with
-    strh at [r0,#0xa]. add r3, #2 is never stored back to r5+0x40, so this function does not advance the offset
-    in memory.'
+  detail: 'cmp r3, r1 on [r5,#0x40] and [r5,#0x34]. The equal path does mov r1, #0 and neg r1, r1, which
+    stores 0, not -1. The other path does ldrh r1, [r7,r3] and strh r1, [r0,#8]. Both paths store 0xFEDA
+    + [r5,#0x2e] with strh at [r0,#0xa]. add r3, #2 is never stored back to r5+0x40, so this function
+    does not advance the offset in memory.'
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When r5+0x40 equals r5+0x34, the code does mov r1,#0 and neg r1, which is still 0, and stores it at r0+8.
-    Otherwise it loads the halfword from 0x202523C indexed by r5+0x40.
+  detail: When r5+0x40 equals r5+0x34, the code does mov r1,#0 and neg r1, which is still 0, and stores
+    it at r0+8. Otherwise it loads the halfword from 0x202523C indexed by r5+0x40.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81317F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both paths store 0xFEDA plus the halfword at r5+0x2E at r0+0xA. The add of 2 to r3 is not written back
-    to r5+0x40 here.
+  detail: Both paths store 0xFEDA plus the halfword at r5+0x2E at r0+0xA. The add of 2 to r3 is not written
+    back to r5+0x40 here.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller looks for a link record whose value is based on 0xFEDA, which supports the link and tag reading.
-    The words 'sprite-info' in the C comment are not supported by this context.
+  detail: The caller looks for a link record whose value is based on 0xFEDA, which supports the link and
+    tag reading. The words 'sprite-info' in the C comment are not supported by this context.
   refs:
   - cport/src/game/asm36.c
 open_questions:
 - The context does not show what the output record is used for or where r5+0x40 is advanced.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The r0+8
+  write is stated as unconditional, but the table halfword at 0x202523C + offset is stored only when [r5+0x40]
+  differs from [r5+0x34]; when they are equal, 0 is stored instead.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -68,5 +74,3 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Writes the next stat table entry into an output record,
-  or a -1 end marker when the list is exhausted, and stores a value offset from the current stat field.'

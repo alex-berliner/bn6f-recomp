@@ -1,44 +1,74 @@
 name: sub_8110222
 address: '0x08110222'
 kind: function
-status: probable
-summary: 'Proposed name: battle_spawnEffectOnOwnPanel_8110222. Spawns an EffectObject of type 0 at the coordinates
-  of battle object r5''s panel (PanelX, PanelY), with r3 = 0 and r4 = the caller''s r0 ORed with (Alliance XOR DirectionFlip)
-  << 8.'
+status: confirmed
+summary: 'Proposed name: battle_spawnEffectOnOwnPanel_8110222. Spawns an EffectObject of type 0 at the
+  coordinates of battle object r5''s panel (PanelX, PanelY), with r3 = 0 and r4 = the caller''s r0 ORed
+  with (Alliance XOR DirectionFlip) << 8.'
+details: 'Earlier reading by a model, judged not quite right: Spawns an effect on the panel the battle
+  object is standing on, with flags from alliance and direction'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the object's PanelX and PanelY fields, converts them to screen coordinates with object_getCoordinatesForPanels,
-    and spawns an effect with spawn_t1_0x0_EffectObject. The flags come from the alliance XOR direction flip, as
-    in sub_811016C.
+  detail: The function reads the object's PanelX and PanelY fields, converts them to screen coordinates
+    with object_getCoordinatesForPanels, and spawns an effect with spawn_t1_0x0_EffectObject. The flags
+    come from the alliance XOR direction flip, as in sub_811016C.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_810F5D0 is a sibling of sub_810F660, which calls the variant that takes explicit panel
-    coordinates. Together they suggest effect spawning at a panel.
+  detail: Its caller sub_810F5D0 is a sibling of sub_810F660, which calls the variant that takes explicit
+    panel coordinates. Together they suggest effect spawning at a panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8110222|battleObject_spawnEffectOnOwnPanel_8110222'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: PanelX and PanelY go to object_getCoordinatesForPanels, and its two results move into r1 and r2 for spawn_t1_0x0_EffectObject.
-    r3 is set to 0. r4 starts from a literal 0, then ORs in (Alliance eor DirectionFlip) lsl 8 and the entry r0
-    popped from the stack.
+  detail: PanelX and PanelY go to object_getCoordinatesForPanels, and its two results move into r1 and
+    r2 for spawn_t1_0x0_EffectObject. r3 is set to 0. r4 starts from a literal 0, then ORs in (Alliance
+    eor DirectionFlip) lsl 8 and the entry r0 popped from the stack.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly passes PanelX and PanelY to object_getCoordinatesForPanels and moves the two results to r1
-    and r2. It sets r3 to 0 and builds r4 from the side bits and the saved r0, then calls spawn_t1_0x0_EffectObject.
+  detail: The assembly passes PanelX and PanelY to object_getCoordinatesForPanels and moves the two results
+    to r1 and r2. It sets r3 to 0 and builds r4 from the side bits and the saved r0, then calls spawn_t1_0x0_EffectObject.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8110222' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller sub_810F5D0 calls it with a value picked by obj+0x7E, which fits r0 being an effect selector
-    from the caller.
+  detail: The caller sub_810F5D0 calls it with a value picked by obj+0x7E, which fits r0 being an effect
+    selector from the caller.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8110222
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 1
+  - when: '1'
+    then: arg(object_getCoordinatesForPanels,0) == BattleObject(r5).PanelX and arg(object_getCoordinatesForPanels,1)
+      == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject,1) == result(object_getCoordinatesForPanels,0) and arg(spawn_t1_0x0_EffectObject,2)
+      == result(object_getCoordinatesForPanels,1)
+    round: 1
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject,3) == 0
+    round: 1
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject,4) == (r0 | ((BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip)
+      << 8))
+    round: 1
 open_questions:
 - The context does not show which effect the caller's r0 value selects.
 sources:
@@ -60,5 +90,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Spawns an effect on the panel the battle object is
-  standing on, with flags from alliance and direction'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

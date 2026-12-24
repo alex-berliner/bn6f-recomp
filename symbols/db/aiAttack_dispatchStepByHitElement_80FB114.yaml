@@ -1,48 +1,69 @@
 name: aiAttack_dispatchStepByHitElement_80FB114
 address: '0x080FB114'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80FB114. Dispatches the current step of an AI attack
-  by reading the attack vars HitElement byte, using it as an offset into a table of three step handlers (0 is sub_80FB134,
-  4 is sub_80FB19C, 8 is ai_attackStepWaitByDuration), and calls the selected handler.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80FB114. Dispatches the current step of an
+  AI attack by reading the attack vars HitElement byte, using it as an offset into a table of three step
+  handlers (0 is sub_80FB134, 4 is sub_80FB19C, 8 is ai_attackStepWaitByDuration), and calls the selected
+  handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the byte oAIAttackVars_HitElement, uses it as an index into a three-entry table of
-    code addresses, and jumps to the chosen handler. This is a state dispatch on the attack's current step.
+  detail: The function reads the byte oAIAttackVars_HitElement, uses it as an index into a three-entry
+    table of code addresses, and jumps to the chosen handler. This is a state dispatch on the attack's
+    current step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_spawnAttackFromVars calls this subsystem's attack code, and the three callees are step handlers for
-    the attack, including the wait step ai_attackStepWaitByDuration, which matches a per-step dispatcher.
+  detail: ai_spawnAttackFromVars calls this subsystem's attack code, and the three callees are step handlers
+    for the attack, including the wait step ai_attackStepWaitByDuration, which matches a per-step dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB114|aiAttack_dispatchStepByHitElement_80FB114'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads a byte from oAIAttackVars_HitElement off r7, loads the handler address from off_80FB128
-    indexed by that byte, and calls it with bx, which is the table dispatch the summary describes.
+  detail: The assembly loads a byte from oAIAttackVars_HitElement off r7, loads the handler address from
+    off_80FB128 indexed by that byte, and calls it with bx, which is the table dispatch the summary describes.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB114' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The readable C matches this: it reads the HitElement byte, looks up the handler in A_off_80FB128 at that
-    offset, and calls it through the guest call helper.'
+  detail: 'The readable C matches this: it reads the HitElement byte, looks up the handler in A_off_80FB128
+    at that offset, and calls it through the guest call helper.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80FB19C is the table entry at offset 4, and it writes HitElement to 8 once its timer runs out, which
-    shows the dispatcher drives a step sequence through this field.
+  detail: sub_80FB19C is the table entry at offset 4, and it writes HitElement to 8 once its timer runs
+    out, which shows the dispatcher drives a step sequence through this field.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackStepWaitByDuration is the table entry at offset 8, matching the step that sub_80FB19C advances
-    into.
+  detail: ai_attackStepWaitByDuration is the table entry at offset 8, matching the step that sub_80FB19C
+    advances into.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchStepByHitElement_80FB114
+  result: 3 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 6 7 17 18
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(sub_80FB134) == 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(aiAttack_startMoveToFuturePanel_80FB19C) == 1 and calls(sub_80FB134) == 0
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackStepWaitByDuration) == 1 and calls(sub_80FB134) == 0
+    round: 1
 open_questions:
 - The handler at sub_80FB19C is unnamed, so the full set of steps the dispatcher covers is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -69,5 +90,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FB114

@@ -1,7 +1,7 @@
 name: battleObject_applyGrayShaderFromTimer_80B844A
 address: '0x080B844A'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_applyGrayShaderFromTimer_80B844A. Shades a battle object''s sprite
   grey, with the grey level taken from the object''s effect timer.'
 evidence:
@@ -35,6 +35,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B844A|battleObject_applyGrayShaderFromTimer_80B844A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_applyGrayShaderFromTimer_80B844A
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_4 1 2; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_setColorShader) == 1
+    round: 1
+  - when: '1'
+    then: (arg(sprite_setColorShader, 0) & 31) == ((arg(sprite_setColorShader, 0) >> 5) & 31) and (arg(sprite_setColorShader,
+      0) & 31) == ((arg(sprite_setColorShader, 0) >> 10) & 31)
+    round: 1
+  - when: BattleObject(r5).WobbleOrEffectTimer < 32
+    then: (arg(sprite_setColorShader, 0) & 0xFFFF) == BattleObject(r5).WobbleOrEffectTimer * 0x421
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - Which effect uses this timer-driven grey shade, and what sub_80B829C does with it, is not shown in the
@@ -50,5 +70,9 @@ changes:
   what: rename sub_80B844A -> battleObject_applyGrayShaderFromTimer_80B844A
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B844A

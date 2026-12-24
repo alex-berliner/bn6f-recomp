@@ -1,7 +1,7 @@
 name: battle_stepWaitAnimThenAdvance
 address: '0x080BA5AA'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame battle-object state step: on first entry sets CurPhase=4, CurAnim=0x11, Timer=7; on
   each subsequent entry decrements Timer and when it reaches 0 sets CurAction=0x20 and clears CurPhaseAndPhaseInitialized
   to 0 to hand back to the action dispatcher.'
@@ -29,6 +29,30 @@ evidence:
     The summary''s ''resets the phase'' is slightly imprecise since CurPhase is left at 4 and the CurPhaseAndPhaseInitialized
     byte is the one cleared. Name is fine.; run wf investigate investigate-20261019-055111; proposed by
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_stepWaitAnimThenAdvance
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_r9_c121 1 2 3 8
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).CurAnim) == 0x11 and after(BattleObject(r5).Timer)
+      in [7, 6]
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction)
+      == BattleObject(r5).CurAction
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 0x20
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
 open_questions:
 - No callers known, so which object/behavior uses this step (and what anim 0x11 and action 0x20 mean in
   game terms, e.g. flinch/stun vs. custom animation) is unknown
@@ -48,5 +72,9 @@ changes:
   what: rename sub_80BA5AA -> battle_stepWaitAnimThenAdvance
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BA5AA

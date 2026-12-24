@@ -1,7 +1,7 @@
 name: sprite_setPaletteFromBattleObject
 address: '0x0811BB50'
 kind: function
-status: probable
+status: confirmed
 summary: Reads the battle-object index from r5+0xe, subtracts 0x90, looks up the corresponding battle-object
   descriptor, and applies its 1-based palette id (descriptor byte 3 minus 1) to r5's sprite via sprite_setPalette.
 interface: (r5 = source object whose halfword at +0xe holds a battle-object index) -> r0 = undefined;
@@ -37,12 +37,35 @@ evidence:
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity types 0x20/0x27
-    of off_804646C, spawned only from PET Network (Comm) submenu functions of the connected states (sub_812F2D0,
-    sub_812EB92, sub_812EBB8) (docs/reviews/never-run-roots.md, Proofs: enemy actions and GUI types). A single player
-    of the Falzar version cannot run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity types
+    0x20/0x27 of off_804646C, spawned only from PET Network (Comm) submenu functions of the connected
+    states (sub_812F2D0, sub_812EB92, sub_812EBB8) (docs/reviews/never-run-roots.md, Proofs: enemy actions
+    and GUI types). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
   reproduce: python3 tools/verify/coverage_exclude.py --why sprite_setPaletteFromBattleObject
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_setPaletteFromBattleObject
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: link_program.a 0 1 2 3
+  predictions:
+  - when: '1'
+    then: calls(sprite_setPalette) == 1 and arg(sprite_setPalette,5) == r5
+    round: 2
+  - when: '1'
+    then: calls(battleObject_getByIndex_813B780) == 1 and (arg(battleObject_getByIndex_813B780,0) & 0xFF)
+      == ((u16(r5+0xe) - 0x90) & 0xFF)
+    round: 2
+  - when: '1'
+    then: (arg(sprite_setPalette,0) & 0xFF) == ((u8(result(battleObject_getByIndex_813B780,0) + 3) - 1)
+      & 0xFF)
+    round: 2
 open_questions:
 - What sub_811BAC4 does and when it invokes this (object spawn, color change, etc.)
 - Exact meaning of descriptor byte 3 (team color, palette variant id?) and whether the -1 maps to a documented
@@ -64,5 +87,9 @@ changes:
   what: rename sub_811BB50 -> sprite_setPaletteFromBattleObject
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811BB50

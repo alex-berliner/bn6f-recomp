@@ -1,11 +1,10 @@
 name: ai_advanceToTargetStep
 address: '0x080FCAC0'
 kind: function
-status: probable
-summary: AI attack that every other timer tick (StepTimer==3) advances the attacker one (dx,dy) step from
-  its stored TargetPanelX/Y using a per-alliance direction table; aborts when the destination panel carries
-  flag 0x800000, otherwise commits the new panel via setCoordinatesFromPanels/updateCollisionPanels, finishing
-  (HitElement=0xC) when the timer runs out.
+status: confirmed
+summary: AI attack step that, on the StepTimer==3 tick, moves the attacker to a panel one (dx,dy) step
+  from its stored TargetPanelX/Y, committing it via setCoordinatesFromPanels/updateCollisionPanels, and
+  sets HitElement=0xC when the timer runs out.
 interface: (r0 = unused/overwritten with AttackElement byte, r5 = battle object, r7 = oAIAttackVars) ->
   r0 = clobbered; writes AttackElement, StepTimer, AttackStepIndex, HitElement, object panel coords
 details: 'First invocation (AttackElement==0) initializes: element 4, CurAnim 4, clears ScratchVar via
@@ -16,7 +15,13 @@ details: 'First invocation (AttackElement==0) initializes: element 4, CurAnim 4,
   if the destination panel has that flag it writes HitElement=0x14 (step blocked), otherwise it writes
   the new PanelX/PanelY to the object, calls object_setCoordinatesFromPanels and object_updateCollisionPanels
   to commit the move. When StepTimer counts below 0 it writes HitElement=0xC (move finished). dword_80FCB5C
-  is a 4-byte table (0,1,0,1) indexed by SubStepIndex feeding the flip computation.'
+  is a 4-byte table (0,1,0,1) indexed by SubStepIndex feeding the flip computation.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: every other timer tick; using
+  a per-alliance direction table; aborts when the destination panel carries flag 0x800000.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -43,6 +48,38 @@ evidence:
     to emphasize stepping toward target panel.; run wf investigate investigate-20261018-230610; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_advanceToTargetStep
+  result: 6 predictions held on every call that met their condition (23 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_aib 1 2 3 4 7 8 11 14; scn_w4b_r9_c121 1 2 3 4 7 8 11; scn_w4b_r9_c122 1 2 3 4 7 8
+    11 14
+  predictions:
+  - when: calls(object_setCoordinatesFromPanels) == 1
+    then: abs(after(BattleObject(r5).PanelX) - AIAttackVars(r7).TargetPanelX) <= 1 and abs(after(BattleObject(r5).PanelY)
+      - AIAttackVars(r7).TargetPanelY) <= 1
+    round: 1
+  - when: calls(object_setCoordinatesFromPanels) == 1
+    then: AIAttackVars(r7).StepTimer == 3 or after(AIAttackVars(r7).StepTimer) == 3
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == calls(object_updateCollisionPanels)
+    round: 1
+  - when: AIAttackVars(r7).StepTimer > 0 and after(AIAttackVars(r7).StepTimer) == 0
+    then: after(AIAttackVars(r7).HitElement) == 0xC
+    round: 1
+  - when: calls(object_setCoordinatesFromPanels) == 1
+    then: after(BattleObject(r5).PanelX) != AIAttackVars(r7).TargetPanelX or after(BattleObject(r5).PanelY)
+      != AIAttackVars(r7).TargetPanelY
+    round: 1
+  - when: calls(object_getPanelParameters) == 1
+    then: calls(object_setCoordinatesFromPanels) == (1 if (result(object_getPanelParameters, 0) & 0x800000)
+      == 0 else 0)
+    round: 1
 open_questions:
 - No known caller, so which enemy/attack uses this and the meaning of element 4 and HitElement values
   0xC/0x14 in the surrounding AI dispatch are unconfirmed
@@ -66,5 +103,13 @@ changes:
   what: rename sub_80FCAC0 -> ai_advanceToTargetStep
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack that every other timer tick (StepTimer==3) advances the attacker one (dx,dy)
+    step from its stored TargetPanelX/Y using a per-alliance direction table; aborts when the destination
+    panel carries flag 0x800000, otherwise commits the new panel via setCoordinatesFromPanels/updateCollisionPanels,
+    finishing (HitElement=0xC) when the timer runs out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FCAC0

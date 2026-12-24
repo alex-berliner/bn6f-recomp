@@ -1,11 +1,21 @@
 name: aiAttack_spawnTempObjectThenCountdown_80ED9CC
 address: '0x080ED9CC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_spawnTempObjectThenCountdown_80ED9CC. On its first run (AttackElement
-  is 0), it starts animation 0x0A, resets the counter time, spawns a type-1 subtype-5 temp attack object,
-  sets flag bit 22, sets AttackElement to 4 and StepTimer to 1. On later runs it counts StepTimer down,
-  and when it passes zero it sets ChargeCycles to 2 and HitElement to 4.'
+  is 0) it starts animation 0x0A, resets the counter time, spawns a type-1 subtype-5 temp attack object,
+  sets flag bit 22, sets AttackElement to 4 and leaves StepTimer at 0. On a later run with StepTimer expired
+  it sets ChargeCycles to 2 and HitElement to 4.'
+details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: aiAttack_spawnTempObjectThenCountdown_80ED9CC.
+  On its first run (AttackElement is 0), it starts animation 0x0A, resets the counter time, spawns a type-1
+  subtype-5 temp attack object, sets flag bit 22, sets AttackElement to 4 and StepTimer to 1. On later
+  runs it counts StepTimer down, and when it passes zero it sets ChargeCycles to 2 and HitElement to 4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: later runs keep counting StepTimer
+  down.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -36,6 +46,41 @@ evidence:
   date: '2026-12-15'
   detail: sub_80ED9AE is the caller, and the offset-0 entry of its table is this function, so the dispatcher
     runs it while HitElement is 0.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_spawnTempObjectThenCountdown_80ED9CC
+  result: 8 predictions held on every call that met their condition (8 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2; scn_c11_3 1 2; scn_c11_4 1 2; scn_w4b_r9_c114 1 2
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0xA
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setDefaultCounterTime) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_setFlag1, 0, 0x400000)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0
+    then: after(AIAttackVars(r7).ChargeCycles) == 2
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 2
 open_questions:
 - The game meaning of the charge cycles and the 0x27 value in r4 is not clear from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -58,5 +103,13 @@ changes:
   what: rename sub_80ED9CC -> aiAttack_spawnTempObjectThenCountdown_80ED9CC
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_spawnTempObjectThenCountdown_80ED9CC. On its first run (AttackElement
+    is 0), it starts animation 0x0A, resets the counter time, spawns a type-1 subtype-5 temp attack object,
+    sets flag bit 22, sets AttackElement to 4 and StepTimer to 1. On later runs it counts StepTimer down,
+    and when it passes zero it sets ChargeCycles to 2 and HitElement to 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80ED9CC

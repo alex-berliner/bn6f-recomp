@@ -1,20 +1,25 @@
 name: ai_tryStartPanelReserveAttack
 address: '0x0810EADE'
 kind: function
-status: probable
-summary: Finds a target panel via sub_810EBB0, reserves it, then sets up and starts attack 0xC using per-version
-  tables; on failure zeros object ExtraVars+0x1C, sets AI step timer to 60, and starts attack 9.
+status: confirmed
+summary: Finds a target panel via sub_810EBB0, reserves that panel, and starts attack 0xC.
 interface: (r4 = AI data struct, r5 = battle object, r6 = AI state, r7 = AI attack vars) -> r0 = 0; sets
   attack via object_setAttack0
-details: First calls sub_810EBB0, which on success returns target panel coords in r0/r1; these are stored
+details: 'First calls sub_810EBB0, which on success returns target panel coords in r0/r1; these are stored
   at object+0x77/0x78. It then calls object_reservePanel to claim that panel for the object, saving the
-  object's own panel coords (oBattleObject_PanelX/Y) into +0x75/0x76 beforehand, implying the attack moves
-  or affects the panel being stood on. It indexes several byte tables (byte_810E80A, byte_810E810, byte_810E818,
-  byte_810E7FC) and a halfword/word table byte_810E7E4 (index*4) by oAIData_Version_16 to fill oAIAttackVars
-  fields (AiAttackParam, AttackDuration, ScratchVar, Unk_32, Damage), then triggers attack id 0xC via
-  object_setAttack0. If sub_810EBB0 returns 0, it zeroes object ExtraVars+0x1c, sets the attack step timer
-  to 0x3C (60 frames), and starts attack 9 instead. In both paths ScriptId in the AI state is reset to
-  0. r4-r7 are assumed caller-provided pointers since only r0/r1 come from the callee.
+  object''s own panel coords (oBattleObject_PanelX/Y) into +0x75/0x76 beforehand, implying the attack
+  moves or affects the panel being stood on. It indexes several byte tables (byte_810E80A, byte_810E810,
+  byte_810E818, byte_810E7FC) and a halfword/word table byte_810E7E4 (index*4) by oAIData_Version_16 to
+  fill oAIAttackVars fields (AiAttackParam, AttackDuration, ScratchVar, Unk_32, Damage), then triggers
+  attack id 0xC via object_setAttack0. If sub_810EBB0 returns 0, it zeroes object ExtraVars+0x1c, sets
+  the attack step timer to 0x3C (60 frames), and starts attack 9 instead. In both paths ScriptId in the
+  AI state is reset to 0. r4-r7 are assumed caller-provided pointers since only r0/r1 come from the callee.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: using per-version tables;
+  on failure zeros object ExtraVars+0x1C, sets AI step timer to 60, and starts attack 9.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -39,6 +44,32 @@ evidence:
     matches but the panel-save ordering is reversed.; run wf investigate investigate-20261018-200615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_tryStartPanelReserveAttack
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1 2; beastsp_r6 1 2; scn_battles1_virus2 1
+  predictions:
+  - when: '1'
+    then: calls(sub_810EBB0) == 1
+    round: 1
+  - when: arg(object_setAttack0, 0) == 0xC
+    then: calls(object_reservePanel) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) in [9, 0xC]
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
+  - when: calls(object_reservePanel) == 1
+    then: arg(object_reservePanel, 0) == result(sub_810EBB0, 0) and arg(object_reservePanel, 1) == result(sub_810EBB0,
+      1)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -63,5 +94,12 @@ changes:
   what: rename sub_810EADE -> ai_tryStartPanelReserveAttack
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Finds a target panel via sub_810EBB0, reserves it, then sets up and starts attack 0xC
+    using per-version tables; on failure zeros object ExtraVars+0x1C, sets AI step timer to 60, and starts
+    attack 9.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810EADE

@@ -1,20 +1,25 @@
 name: battle_phaseSpawnAttackAndEffect
 address: '0x080C296C'
 kind: function
-status: probable
-summary: 'Phase handler for a battle object: on init sets CurAnim to 5 (copy 6), spawns a table-parameterized
-  type-1/subtype-5 attack object linked via object+0x4C, plays sound 0xB0, sets Timer=0x14 and phase=4.
-  When Timer reaches 0xA, spawns a timestop-proof dimming collision region at the panel one step in the
-  object''s facing direction, then spawns a type-0 effect object at those pixel coordinates with r4 =
-  (ExtraVars+0xC << 8) | 0x27. Timer decrements each frame and at 0 clears the phase field.'
+status: confirmed
+summary: 'Phase handler for a battle object: on init sets CurAnim to 5 (copy 6), spawns a type-1/subtype-5
+  attack object linked via object+0x4C, plays sound 0xB0, sets Timer=0x14 and phase=4. When Timer reaches
+  0xA, spawns a dimming collision region at the panel one step in the object''s facing direction, then
+  spawns a type-0 effect object at those pixel coordinates with r4 = (ExtraVars+0xC << 8) | 0x27. Timer
+  decrements each frame and at 0 clears the phase field.'
 interface: (r5 = battle object) -> void; spawns attack/collision/effect objects, plays sound 0xB0
-details: First entry (PhaseInitialized==0) sets CurAnim to 5 (copy to 6), reads oBattleObject_Param1 as
-  an index into byte_80C29F0 (three identical {0x11,0x0B,0x01,0x00} entries, *4 per index), calls spawn_t1_0x5_tempAttackObject
+details: 'First entry (PhaseInitialized==0) sets CurAnim to 5 (copy to 6), reads oBattleObject_Param1
+  as an index into byte_80C29F0 (three identical {0x11,0x0B,0x01,0x00} entries, *4 per index), calls spawn_t1_0x5_tempAttackObject
   with r7 = object+0x4C as the linked object, plays sound 0xB0, sets Timer=0x14 and marks phase 4 initialized.
   On the frame where Timer==10 it calls object_getFrontDirection and spawns a dimming collision region
   (timestop-proof, dword 0x705FF04) at the panel one step in front, then object_getCoordinatesForPanels
   to spawn a type-0 effect object at those pixel coordinates with r4 = (ExtraVars+0xC << 8) | 0x27. Timer
   counts down each frame; at 0 the phase field CurPhaseAndPhaseInitialized is cleared, ending the attack.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: table-parameterized; timestop-proof.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +43,53 @@ evidence:
     over-specifies ''FrontPanelStrike''; a more neutral name fits better.; run wf investigate investigate-20261018-223614;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_phaseSpawnAttackAndEffect
+  result: 11 predictions held on every call that met their condition (16 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 12; scn_n_r11_ai4 1 12 21; scn_n_r11_ai5 1 12; scn_n_r11_aib 1 12; scn_n_r11_aie
+    1 2 12 21; scn_w4b_r9_c113 1 2 12
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 5 and after(BattleObject(r5).CurAnimCopy) == 6
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_spawnType1) + calls(spawn_t1_0x5_tempAttackObject_80B8E30) >= 1
+    round: 1
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0xB0) == (BattleObject(r5).PhaseInitialized == 0)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [0x13, 0x14] and after(BattleObject(r5).PhaseInitialized) ==
+      4
+    round: 1
+  - when: calls(object_spawnDimmingCollisionRegion) > 0
+    then: arg(spawn_t1_0x0_EffectObject, 4) == ((u8(r7 + 0xC) << 8) | 0x27)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(u16(r5 + 0xa)) == 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and calls(object_spawnType1) > 0
+    then: after(BattleObject(r5).RelatedObject1Ptr) == result(object_spawnType1, 5)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and calls(object_spawnDimmingCollisionRegion) > 0
+    then: BattleObject(r5).Timer in [0xA, 0xB]
+    round: 1
+  - when: calls(object_spawnDimmingCollisionRegion) > 0
+    then: arg(object_spawnDimmingCollisionRegion, 0) & 0xFF == BattleObject(r5).PanelX + 1 - 2 * (BattleObject(r5).Alliance
+      ^ BattleObject(r5).DirectionFlip) and arg(object_spawnDimmingCollisionRegion, 1) & 0xFF == BattleObject(r5).PanelY
+    round: 1
+  - when: calls(object_spawnDimmingCollisionRegion) > 0
+    then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
+      2) == result(object_getCoordinatesForPanels, 1)
+    round: 1
 open_questions:
 - Which in-game attack/object this belongs to (no known caller); the meaning of byte_80C29F0 fields {0x11,0x0B,0x01}
   for spawn_t1_0x5
@@ -59,5 +111,14 @@ changes:
   what: rename sub_80C296C -> battle_phaseSpawnAttackAndEffect
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Phase handler for a battle object: on init sets CurAnim to 5 (copy 6), spawns a table-parameterized
+    type-1/subtype-5 attack object linked via object+0x4C, plays sound 0xB0, sets Timer=0x14 and phase=4.
+    When Timer reaches 0xA, spawns a timestop-proof dimming collision region at the panel one step in
+    the object''s facing direction, then spawns a type-0 effect object at those pixel coordinates with
+    r4 = (ExtraVars+0xC << 8) | 0x27. Timer decrements each frame and at 0 clears the phase field.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C296C

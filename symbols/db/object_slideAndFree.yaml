@@ -1,7 +1,7 @@
 name: object_slideAndFree
 address: '0x080E0D38'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle-object phase handler: slides it horizontally at -8.0 * facing (flipped when ExtraVars+8
   has bits 0x14 set) with a small upward Y velocity of -2.5 for 20 frames, then unlinks and frees it via
   object_freeMemory.'
@@ -36,6 +36,37 @@ evidence:
     the allowed list (should be ''object'' or ''battle'' alone).; run wf investigate investigate-20261019-010606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_slideAndFree
+  result: 6 predictions held on every call that met their condition (19 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 20 21 40; beastsp_r4 1 2 3 4 39 40; beastsp_r6 1 2 3 20 21 40 101
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0 and (BattleObject(r5).ExtraWord68 & 0x14) == 0
+    then: signed(after(BattleObject(r5).XVelocity), 32) == -0x80000 * signed(result(object_getFrontDirection,
+      0), 32)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and (BattleObject(r5).ExtraWord68 & 0x14) != 0
+    then: signed(after(BattleObject(r5).XVelocity), 32) == 0x80000 * signed(result(object_getFrontDirection,
+      0), 32)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: signed(after(BattleObject(r5).YVelocity), 32) == -0x28000
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [19, 20]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_freeMemory) ==
+      0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: calls(object_freeMemory) == 1
+    round: 1
 open_questions:
 - No caller is known, so which enemy/attack spawns this object and what ExtraVars+8 bits 0x14 mean (e.g.
   fly left vs right) is unconfirmed
@@ -57,5 +88,9 @@ changes:
   what: rename sub_80E0D38 -> object_slideAndFree
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E0D38

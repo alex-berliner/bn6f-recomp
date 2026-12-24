@@ -1,10 +1,10 @@
 name: battle_tickTimerThenAdvancePhase
 address: '0x0810E9B6'
 kind: function
-status: probable
-summary: 'Per-frame routine: decrements the object''s halfword Timer; when it underflows, sets CurAnim=5,
-  writes 9 to byte +0x10 of the struct at oBattleObject_ExtraVars+4, reloads Timer=0x20, and moves the
-  object to phase 0xC.'
+status: confirmed
+summary: Per-frame routine that decrements the object's halfword Timer and returns the new value in r0;
+  when the Timer underflows it sets CurAnim=5, writes 9 to byte +0x10 of the struct at oBattleObject_ExtraVars+4,
+  reloads Timer=0x20, moves the object to phase 0xC and returns 0xC.
 interface: (r5 = battle object, no args) -> r0 = final/new Timer value; updates object Timer, CurAnim,
   ExtraVars+4 struct, and phase fields
 details: 'Decrements the object''s halfword Timer at oBattleObject_Timer and stores it back each call.
@@ -13,7 +13,14 @@ details: 'Decrements the object''s halfword Timer at oBattleObject_Timer and sto
   with 0x20 (32 frames), and writes 0xC into the halfword oBattleObject_CurPhaseAndPhaseInitialized, moving
   the object to phase 12. Uses a signed branch, so a Timer initialized to 0 fires immediately on the first
   call. Presumably called every frame from this object''s phase-update dispatcher while it waits out the
-  delay.'
+  delay.
+
+
+  The summary before the check on recorded calls (2026-12-24): Per-frame routine: decrements the object''s
+  halfword Timer; when it underflows, sets CurAnim=5, writes 9 to byte +0x10 of the struct at oBattleObject_ExtraVars+4,
+  reloads Timer=0x20, and moves the object to phase 0xC.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -34,6 +41,39 @@ evidence:
     preferable; behavior is correct so only the name needs tweaking.; run wf investigate investigate-20261019-052112;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_tickTimerThenAdvancePhase
+  result: 7 predictions held on every call that met their condition (10 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 21; beastsp_r4 1 2 21 42; beastsp_r6 1 2 21
+  predictions:
+  - when: BattleObject(r5).Timer > 0 and BattleObject(r5).Timer < 0x8000
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAnim,
+      BattleObject(r5).CurPhase)
+    round: 2
+  - when: BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurAnim) == 5
+    round: 2
+  - when: BattleObject(r5).Timer == 0
+    then: after(u8(u32(r5 + 0x64) + 0x10)) == 9
+    round: 2
+  - when: BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).Timer) == 0x20
+    round: 2
+  - when: BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurPhase) == 0xC
+    round: 2
+  - when: BattleObject(r5).Timer > 0 and BattleObject(r5).Timer < 0x8000
+    then: (out(r0) & 0xFFFF) == after(BattleObject(r5).Timer)
+    round: 2
+  - when: BattleObject(r5).Timer == 0
+    then: out(r0) == 0xC
+    round: 2
 open_questions:
 - Which battle object / enemy uses this routine and what phases 0xB (previous) and 0xC (next) mean in
   its state machine
@@ -56,5 +96,12 @@ changes:
   what: rename sub_810E9B6 -> battle_tickTimerThenAdvancePhase
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame routine: decrements the object''s halfword Timer; when it underflows, sets
+    CurAnim=5, writes 9 to byte +0x10 of the struct at oBattleObject_ExtraVars+4, reloads Timer=0x20,
+    and moves the object to phase 0xC.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810E9B6

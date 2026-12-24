@@ -1,7 +1,7 @@
 name: getSoulWeaponId
 address: '0x081427F2'
 kind: function
-status: probable
+status: confirmed
 summary: Calls GetSoulWeaponsMapIndex and returns a 16-bit per-soul-weapon ID from the byte_8142804 lookup
   table (halfword stride, 8 entries 0x686-0x68D with a 0x0000 padding).
 interface: (r0 = ? passed through to GetSoulWeaponsMapIndex) -> r0 = halfword ID from byte_8142804[index];
@@ -31,6 +31,34 @@ evidence:
     confirms only that this is a per-weapon resource ID accessor.; run wf investigate investigate-20261018-203615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check getSoulWeaponId
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(GetSoulWeaponsMapIndex) == 1 and out(r0) == u16(byte_8142804 + 2 * result(GetSoulWeaponsMapIndex,
+      0))
+    round: 1
+  - when: '1'
+    then: arg(GetSoulWeaponsMapIndex, 0) == r0
+    round: 1
+  - when: '1'
+    then: out(r0) == 0 or (out(r0) >= 0x686 and out(r0) <= 0x68D)
+    round: 1
+  - when: '1'
+    then: u16(byte_8142804) == 0x686 and u16(byte_8142804 + 2) == 0x687 and u16(byte_8142804 + 4) == 0x688
+      and u16(byte_8142804 + 6) == 0x689
+    round: 1
+  - when: '1'
+    then: u16(byte_8142804 + 8) == 0x68A and u16(byte_8142804 + 10) == 0x68B and u16(byte_8142804 + 12)
+      == 0x68C and u16(byte_8142804 + 14) == 0x68D and u16(byte_8142804 + 16) == 0
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -53,5 +81,9 @@ changes:
   what: rename sub_81427F2 -> getSoulWeaponId
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81427F2

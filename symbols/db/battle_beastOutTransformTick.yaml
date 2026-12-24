@@ -1,11 +1,9 @@
 name: battle_beastOutTransformTick
 address: '0x0811847C'
 kind: function
-status: probable
-summary: 'Per-tick handler for the beast-out transformation: writes a state byte (0x23 if chatbox event
-  bit 0x80 clear, else 1) to r5+0x00 and a scroll-active byte (2, or 0 when r6+0x10 nonzero, which also
-  forces state byte to 1) to r5+0x0C, then runs the scroll step, palette refresh and beast-sp slot-mask
-  update on the battle object in r6.'
+status: confirmed
+summary: 'Per-tick handler for the beast-out transformation: when byte r6+0x10 is zero it writes 0 to
+  r5+0x0C and 1 to r5+0x00. It also runs the scroll step, palette refresh and Beast SP slot-mask update.'
 interface: (r5 = beast-out state struct, r6 = battle object) -> r0 = result of battle_beastOutScrollStep
   (count of scroll strips arrived); writes bytes r5+0x00 and r5+0x0C
 details: 'Checks event-flag bit 0x80 of eFlags2009F38: if clear, r5+0x00 is set to 0x23, otherwise 1 —
@@ -14,7 +12,19 @@ details: 'Checks event-flag bit 0x80 of eFlags2009F38: if clear, r5+0x00 is set 
   to move the two scrolling strips toward their targets, battleObject_setPaletteFromOffsetTable to pick
   the palette from the 0x0201DA80 offset table, and battleObject_updateBeastSpSlotMask to update the object''s
   sprite Unk0x2c slot mask. r6+0x10 acting as an override/reset flag is a notable quirk; the meaning of
-  state byte 0x23 vs 1 is unknown.'
+  state byte 0x23 vs 1 is unknown.
+
+
+  The summary before the check on recorded calls (2026-12-24): Per-tick handler for the beast-out transformation:
+  writes a state byte (0x23 if chatbox event bit 0x80 clear, else 1) to r5+0x00 and a scroll-active byte
+  (2, or 0 when r6+0x10 nonzero, which also forces state byte to 1) to r5+0x0C, then runs the scroll step,
+  palette refresh and beast-sp slot-mask update on the battle object in r6.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: when byte r6+0x10 is nonzero,
+  writes 2 to r5+0x0C; writes r5+0x00 as 0x23 if chatbox event bit 0x80 is clear, else 1.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -39,6 +49,27 @@ evidence:
     just the summary''s claim about r5+0x0C being forced is wrong.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastOutTransformTick
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: u8(r6 + 0x10) == 0
+    then: after(u8(r5 + 0xc)) == 0 and after(u8(r5)) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_beastOutScrollStep) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_setPaletteFromOffsetTable_81185E4) == 1 and calls(battleObject_updateBeastSpSlotMask_8118604)
+      == 1
+    round: 2
 open_questions:
 - no caller is known, so when/why this tick runs (which state machine owns r5) is unconfirmed
 - meaning of state bytes 1 vs 0x23 and of r6+0x10 (progress counter? skip flag?) is not shown in this
@@ -60,5 +91,13 @@ changes:
   what: rename sub_811847C -> battle_beastOutTransformTick
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-tick handler for the beast-out transformation: writes a state byte (0x23 if chatbox
+    event bit 0x80 clear, else 1) to r5+0x00 and a scroll-active byte (2, or 0 when r6+0x10 nonzero, which
+    also forces state byte to 1) to r5+0x0C, then runs the scroll step, palette refresh and beast-sp slot-mask
+    update on the battle object in r6.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811847C

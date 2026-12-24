@@ -1,18 +1,24 @@
 name: battle_spawnEffectAtObjectPos
 address: '0x080DE70C'
 kind: function
-status: probable
-summary: If r0 is nonzero, spawns a type-0 effect object at the current battle object's X and Y position
-  (Z=0), with the low halfword of the spawn parameter set to 0x2 and the high halfword set to oBattleObject_Alliance
-  XOR oBattleObject_DirectionFlip; returns the spawned object pointer via spawn_t1_0x0_EffectObject.
+status: confirmed
+summary: When r0 is nonzero, spawns a type-0 effect object via spawn_t1_0x0_EffectObject at the current
+  battle object's X and Y position (Z=0), with spawn parameter 0x2 (value seen when Alliance equals DirectionFlip),
+  and returns the spawned object pointer.
 interface: (r0 = enable flag, nonzero to spawn; r5 = current battle object) -> r0 = spawned effect object
   pointer (or unchanged/0 if skipped)
-details: If r0 is zero the function returns immediately without doing anything. Otherwise it reads the
+details: 'If r0 is zero the function returns immediately without doing anything. Otherwise it reads the
   current battle object (global pointer in r5), takes oBattleObject_Alliance XOR oBattleObject_DirectionFlip,
   shifts it into the high byte, and ORs in a low byte of 0x2 (from dword_80DE72C) to form the spawned
-  object's type/params halfword. It copies the object's oBattleObject_X and oBattleObject_YFraction as the spawn
-  position and forces Z to 0, then calls the wrapper spawn_t1_0x0_EffectObject, which spawns a type-4
-  battle object with effect kind 0 and returns its pointer.
+  object''s type/params halfword. It copies the object''s oBattleObject_X and oBattleObject_YFraction
+  as the spawn position and forces Z to 0, then calls the wrapper spawn_t1_0x0_EffectObject, which spawns
+  a type-4 battle object with effect kind 0 and returns its pointer.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: If r0 is nonzero (the zero
+  case).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -35,6 +41,30 @@ evidence:
     X/Y position'' is correct but ''forces Z to 0'' is clearer than ''drops the Z read''.; run wf investigate
     investigate-20261019-022109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnEffectAtObjectPos
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_2 1 2; scn_c11_3 1 2; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: r0 != 0
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 1
+  - when: r0 != 0
+    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,
+      2) == BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject, 3) == 0
+    round: 1
+  - when: r0 != 0
+    then: arg(spawn_t1_0x0_EffectObject, 4) == (2 | ((BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip)
+      << 16))
+    round: 1
+  - when: r0 != 0
+    then: out(r0) == result(spawn_t1_0x0_EffectObject, 0)
+    round: 1
 open_questions:
 - What effect kind 0 with param byte 2 actually looks like in game (which visual effect this is)
 - What the r0 gate flag means at the call sites in sub_80DE430 and sub_80DE618 (e.g. a one-shot trigger
@@ -56,5 +86,14 @@ changes:
   what: rename sub_80DE70C -> battle_spawnEffectAtObjectPos
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: If r0 is nonzero, spawns a type-0 effect object at the current battle object''s X and
+    Y position (Z=0), with the low halfword of the spawn parameter set to 0x2 and the high halfword set
+    to oBattleObject_Alliance XOR oBattleObject_DirectionFlip; returns the spawned object pointer via
+    spawn_t1_0x0_EffectObject.; taken out as wrong against the assembly: high halfword set to Alliance
+    XOR DirectionFlip when the two differ'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE70C

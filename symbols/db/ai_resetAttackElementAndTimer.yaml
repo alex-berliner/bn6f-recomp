@@ -1,15 +1,20 @@
 name: ai_resetAttackElementAndTimer
 address: '0x0810E6D2'
 kind: function
-status: probable
-summary: Copies AttackDuration into StepTimer and resets HitElement (to 0x14) and AttackElement (to 0)
-  on the struct at r7.
+status: confirmed
+summary: Copies AttackDuration into StepTimer and sets HitElement to 0x14 on the struct at r7.
 interface: (r0-r3 unused; r7 must point to an oAIAttackVars struct) -> r0 = 0; no meaningful flags
-details: Copies oAIAttackVars_AttackDuration into oAIAttackVars_StepTimer (the per-step countdown), writes
+details: 'Copies oAIAttackVars_AttackDuration into oAIAttackVars_StepTimer (the per-step countdown), writes
   0x14 (20) to oAIAttackVars_HitElement, and stores 0 in oAIAttackVars_AttackElement. It touches only
-  the AI attack-vars structure at r7 and does not call anything. Since element 0 likely means 'no element',
+  the AI attack-vars structure at r7 and does not call anything. Since element 0 likely means ''no element'',
   this appears to set up a neutral/elementless attack phase whose timing is taken from the configured
   attack duration. The r4-r6 push/pop are vestigial.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: resets AttackElement to 0
+  (no recorded call entered with it nonzero).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +33,28 @@ evidence:
     to. A more accurate name reflecting the partial setup (step timer from attack element''s duration,
     plus element fields) would be better.; run wf investigate investigate-20261018-212108; proposed by
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_resetAttackElementAndTimer
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1 2; beastsp_r6 1 2; scn_battles1_virus2 1
+  predictions:
+  - when: '1'
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).HitElement) == 0x14
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackElement) == 0
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -50,5 +77,11 @@ changes:
   what: rename sub_810E6D2 -> ai_resetAttackElementAndTimer
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies AttackDuration into StepTimer and resets HitElement (to 0x14) and AttackElement
+    (to 0) on the struct at r7.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810E6D2

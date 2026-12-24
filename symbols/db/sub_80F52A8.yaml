@@ -1,50 +1,95 @@
 name: sub_80F52A8
 address: '0x080F52A8'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_beginMoveToChosenPanelStep_80F52A8. AI attack step: on the first call, if the
-  object can move and PanelChooseCallback returns a panel, it stores it as the future panel, reserves it, sets the
-  cannot-slide flag, animation 4 and HasMoved, spawns an illusion of itself and sets a 3-frame timer. Otherwise
-  it clears HasMoved and exits the attack state. Later calls count the timer down, then store 4 in HitElement.'
+status: confirmed
+summary: 'Proposed name: aiAttack_beginMoveToChosenPanelStep_80F52A8. AI attack step: on the first call,
+  if the object can move, it reserves a panel, sets a flag with object_setFlag1 and animation 4, spawns
+  an illusion of itself and sets a 3-frame timer. Later calls count the timer down, then store 4 in HitElement.'
+details: 'Earlier reading by a model, judged not quite right: Reacts to a hit by picking a new panel,
+  reserving it, spawning an afterimage of the enemy there, and ending the attack when it cannot move.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: PanelChooseCallback returns
+  a panel; stores it as the future panel; sets the cannot-slide flag (which flag); HasMoved; Otherwise
+  it clears HasMoved and exits the attack state.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_dispatchHitElementEffect calls it as the per-element handler for a hit, so it is the response to being
-    hit by a given element.
+  detail: ai_dispatchHitElementEffect calls it as the per-element handler for a hit, so it is the response
+    to being hit by a given element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F52A8|aiAttack_hitElementRelocateToPanel_80F52A8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the attack element is zero it sets the element to 4, checks object_canMove, calls a panel chooser
-    callback, and reserves the chosen panel with object_reservePanel. It then sets the cannot-slide flag, changes
-    the animation, and calls ai_spawnIllusionOfSelf before arming a timer. If the move is blocked it calls object_exitAttackState.
+  detail: When the attack element is zero it sets the element to 4, checks object_canMove, calls a panel
+    chooser callback, and reserves the chosen panel with object_reservePanel. It then sets the cannot-slide
+    flag, changes the animation, and calls ai_spawnIllusionOfSelf before arming a timer. If the move is
+    blocked it calls object_exitAttackState.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Otherwise it counts down a step timer and, on expiry, sets the hit element to 4, which points to a short
-    timed reaction after the relocation.
+  detail: Otherwise it counts down a step timer and, on expiry, sets the hit element to 4, which points
+    to a short timed reaction after the relocation.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The AttackElement byte is tested for zero and set to 4 on the first call, so it marks that the step has
-    started. The callback gets r2 and r3 from byte_80F530C, indexed by Alliance * 8. A zero result from object_canMove
-    or from the callback goes to loc_80F52FE, which calls object_exitAttackState. loc_80F52F0 decrements StepTimer
-    and, when it is no longer above zero, does strh of 4 to oAIAttackVars_HitElement.
+  detail: The AttackElement byte is tested for zero and set to 4 on the first call, so it marks that the
+    step has started. The callback gets r2 and r3 from byte_80F530C, indexed by Alliance * 8. A zero result
+    from object_canMove or from the callback goes to loc_80F52FE, which calls object_exitAttackState.
+    loc_80F52F0 decrements StepTimer and, when it is no longer above zero, does strh of 4 to oAIAttackVars_HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: AttackElement is zero only on the first call and is then set to 4, so it works as a phase marker. A zero
-    from object_canMove or from the callback leads to HasMoved = 0 and object_exitAttackState.
+  detail: AttackElement is zero only on the first call and is then set to 4, so it works as a phase marker.
+    A zero from object_canMove or from the callback leads to HasMoved = 0 and object_exitAttackState.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F52A8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On success the returned r0 and r1 go to FuturePanelX and FuturePanelY, followed by the reserve, flag,
-    animation, illusion and timer writes. When the timer reaches zero or less, 4 is stored in HitElement.
+  detail: On success the returned r0 and r1 go to FuturePanelX and FuturePanelY, followed by the reserve,
+    flag, animation, illusion and timer writes. When the timer reaches zero or less, 4 is stored in HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80F52A8
+  result: 8 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2 3 4
+  predictions:
+  - when: calls(object_reservePanel) >= 1
+    then: calls(object_canMove) >= 1 and result(object_canMove) != 0
+    round: 1
+  - when: calls(object_reservePanel) >= 1
+    then: calls(object_setFlag1) >= 1
+    round: 1
+  - when: calls(object_reservePanel) >= 1
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 1
+  - when: calls(object_reservePanel) >= 1
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) + calls(spawn_t1_0x0_EffectObject)
+      >= 1
+    round: 1
+  - when: calls(object_reservePanel) >= 1
+    then: after(AIAttackVars(r7).StepTimer) == 3
+    round: 1
+  - when: calls(object_canMove) == 0 and AIAttackVars(r7).StepTimer > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 1
+  - when: calls(object_canMove) == 0 and after(AIAttackVars(r7).StepTimer) == 0
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 1
+  - when: calls(object_reservePanel) >= 1
+    then: after(BattleObject(r5).FuturePanelX) in [1, 2, 3, 4, 5, 6] and after(BattleObject(r5).FuturePanelY)
+      in [1, 2, 3]
+    round: 1
 open_questions:
 - What the value 4 in HitElement selects, and which panels the callback chooses.
 sources:
@@ -66,5 +111,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Reacts to a hit by picking a new panel, reserving
-  it, spawning an afterimage of the enemy there, and ending the attack when it cannot move.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_beginMoveToChosenPanelStep_80F52A8. AI attack step: on the first
+    call, if the object can move and PanelChooseCallback returns a panel, it stores it as the future panel,
+    reserves it, sets the cannot-slide flag, animation 4 and HasMoved, spawns an illusion of itself and
+    sets a 3-frame timer. Otherwise it clears HasMoved and exits the attack state. Later calls count the
+    timer down, then store 4 in HitElement.'
+  where: recomp
+  tool: tools/func_claims.py promote

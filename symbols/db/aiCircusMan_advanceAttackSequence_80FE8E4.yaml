@@ -3,12 +3,23 @@ address: '0x080FE8E4'
 kind: function
 previous_names:
 - sub_80FE8E4
-status: probable
-summary: 'Proposed name: aiCircusMan_advanceAttackSequence_80FE8E4. CircusMan AI step: two GetPositiveSignedRNG
-  & 0xF rolls; the first gates an early branch (< 0xE, i.e. almost always taken), the second a further
-  branch (< 1?).'
+status: confirmed
+summary: 'Proposed name: aiCircusMan_advanceAttackSequence_80FE8E4. CircusMan AI step that picks the next
+  action and sets it up through one of ai_circusManAttackInit, ai_circusmanInitAttackState or aiCircusMan_setupStepAttackVars_80FEB64,
+  making at most two GetPositiveSignedRNG rolls.'
 details: 'Body: cmp r0,#5 guard, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe / bge,
-  then a second GetPositiveSignedRNG & mask at body lines 27-29.'
+  then a second GetPositiveSignedRNG & mask at body lines 27-29.
+
+
+  The summary before the check on recorded calls (2026-12-24): Proposed name: aiCircusMan_advanceAttackSequence_80FE8E4.
+  CircusMan AI step: two GetPositiveSignedRNG & 0xF rolls; the first gates an early branch (< 0xE, i.e.
+  almost always taken), the second a further branch (< 1?).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: others none (that some paths
+  make no GetPositiveSignedRNG roll).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -31,6 +42,28 @@ evidence:
     when the attack counter reaches 5, sub_80FEB64 when a step is pending, or ai_circusManAttackInit otherwise.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiCircusMan_advanceAttackSequence_80FE8E4
+  result: 3 predictions held on every call that met their condition (24 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2 3 4 6; beastsp_r4 1 2 3 6 7 8 14; scn_n_r11_aie 1 4 5 6 11 13
+    16; scn_r4_boss2 1 2 4
+  predictions:
+  - when: '1'
+    then: calls(ai_circusManAttackInit) + calls(ai_circusmanInitAttackState) + calls(aiCircusMan_setupStepAttackVars_80FEB64)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(GetPositiveSignedRNG) <= 2
+    round: 2
+  - when: '1'
+    then: changed(BattleObject(r5).CurAction)
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -51,3 +84,10 @@ changes:
   what: rename sub_80FE8E4 -> aiCircusMan_advanceAttackSequence_80FE8E4
   where: bn6f d1c840f8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiCircusMan_advanceAttackSequence_80FE8E4. CircusMan AI step: two GetPositiveSignedRNG
+    & 0xF rolls; the first gates an early branch (< 0xE, i.e. almost always taken), the second a further
+    branch (< 1?).'
+  where: recomp
+  tool: tools/func_claims.py promote

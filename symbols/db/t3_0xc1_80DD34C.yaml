@@ -1,32 +1,35 @@
 name: t3_0xc1_80DD34C
 address: '0x080DD34C'
 kind: function
-status: probable
-summary: 'Main routine of battle object t3_0xc1: calls the handler at byte offset CurState in off_80DD364 (sub_80DD382,
-  object_updateCollisionAndDispatch or object_destroyOnFrameFlag), then calls object_updateSprite.'
+status: confirmed
+summary: 'Main routine of battle object t3_0xc1: calls the handler at byte offset CurState in off_80DD364
+  (sub_80DD382, object_updateCollisionAndDispatch or object_destroyOnFrameFlag), then calls object_updateSprite.'
+details: 'Earlier reading by a model, judged not quite right: Per-frame state handler for one battle object.
+  It runs the routine picked by the object''s current state byte, then always updates the object''s sprite.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function loads oBattleObject_CurState from the object in r5 and uses it to index a 3-entry table:
-    sub_80DD382, object_updateCollisionAndDispatch, object_destroyOnFrameFlag. After the indexed call it always
-    calls object_updateSprite.'
+  detail: 'The function loads oBattleObject_CurState from the object in r5 and uses it to index a 3-entry
+    table: sub_80DD382, object_updateCollisionAndDispatch, object_destroyOnFrameFlag. After the indexed
+    call it always calls object_updateSprite.'
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description (recording
-    a queued-sprite palette count) does not match a per-object dispatcher. The link to the caller is therefore weak,
-    and the per-object role rests on the callees.
+    a queued-sprite palette count) does not match a per-object dispatcher. The link to the caller is therefore
+    weak, and the per-object role rests on the callees.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc1_80DD34C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1 calls the table entry selected by CurState.
-    bl object_updateSprite follows the handler call with no branch around it. off_80DD364 lists the three handlers.
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1 calls the table entry selected
+    by CurState. bl object_updateSprite follows the handler call with no branch around it. off_80DD364
+    lists the three handlers.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads CurState as a byte, reads a word at that offset from off_80DD364 and calls it with
-    mov lr, pc and bx r1. The table holds exactly the three named handlers.
+  detail: The assembly loads CurState as a byte, reads a word at that offset from off_80DD364 and calls
+    it with mov lr, pc and bx r1. The table holds exactly the three named handlers.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc1_80DD34C' bn6f | grep -v '// symdb:'
@@ -36,6 +39,29 @@ evidence:
   detail: After the handler returns, bl object_updateSprite runs with no branch around it.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0xc1_80DD34C
+  result: 4 predictions held on every call that met their condition (16 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 40; scn_n_r11_ai3 1 2; scn_n_r11_ai4 1 2 4; scn_n_r11_ai5 1 2 4; scn_n_r11_aib
+    1 2 11; scn_n_r11_aie 1 30
+  predictions:
+  - when: '1'
+    then: calls(sub_80DD382) == (BattleObject(r5).CurState == 0)
+    round: 1
+  - when: BattleObject(r5).CurState == 4
+    then: calls(object_updateCollisionAndDispatch) == 1
+    round: 1
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_destroyOnFrameFlag) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_updateSprite) == 1
+    round: 1
 open_questions:
 - The context does not show what this object is in the game.
 sources:
@@ -57,5 +83,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Per-frame state handler for one battle object. It
-  runs the routine picked by the object''s current state byte, then always updates the object''s sprite.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

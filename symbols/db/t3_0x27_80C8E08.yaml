@@ -1,9 +1,16 @@
 name: t3_0x27_80C8E08
 address: '0x080C8E08'
 kind: function
-status: probable
-summary: 'Main routine of type 3 object 0x27: calls the CurState handler (0 sprite setup, 4 trail effect update,
-  8 destroy and release owner slot), then always calls object_updateSpritePaused.'
+status: confirmed
+summary: 'Main routine of type 3 object 0x27: calls the CurState handler (0 sprite setup, 4 trail effect
+  update, 8 destroy and release owner slot), then always calls object_updateSpritePaused.'
+details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for battle object
+  type 5 (id 0x27). It runs a setup handler first, then two later handlers, and animates the sprite while
+  ignoring time stop.
+
+  Earlier reading by a model, judged not quite right: Type 3 battle object 0x27 main routine: by CurState
+  runs sprite setup, the trail effect update or destroy-and-release-slot, then always calls the time-stop
+  immune object_updateSpritePaused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,12 +18,12 @@ evidence:
     sub_80C8E6E, and sub_80C8F60. Then it always calls object_updateSpritePaused.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The first entry is the sprite setup routine, which suggests state 0 is initialization. The later two states
-    are not yet described.
+  detail: The first entry is the sprite setup routine, which suggests state 0 is initialization. The later
+    two states are not yet described.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame, so
-    this is probably the object's per-frame update.
+  detail: Its only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per
+    frame, so this is probably the object's per-frame update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x27_80C8E08' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
@@ -28,8 +35,8 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5,#CurState]; ldr r1,[r1,r0]; bx r1. off_80C8E20 lists spawn_setupObjectSprite, battleObject_trailEffectUpdate_80C8E6E
-    and battleObject_destroyAndReleaseSlot_80C8F60. bl object_updateSpritePaused follows the handler call with no
-    branch. Its known meaning says it steps the sprite even during time stop.
+    and battleObject_destroyAndReleaseSlot_80C8F60. bl object_updateSpritePaused follows the handler call
+    with no branch. Its known meaning says it steps the sprite even during time stop.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -42,10 +49,39 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The bl to object_updateSpritePaused follows the handler call with no condition, in both the assembly and
-    the C.
+  detail: The bl to object_updateSpritePaused follows the handler call with no condition, in both the
+    assembly and the C.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x27_80C8E08
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai1 1 2 3 164 165 328
+  predictions:
+  - when: '1'
+    then: calls(object_updateSpritePaused) == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(spawn_setupObjectSprite) == 1 and calls(sprite_load) == 1
+    round: 2
+  - when: '1'
+    then: calls(spawn_setupObjectSprite) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_trailEffectUpdate_80C8E6E) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_destroyAndReleaseSlot_80C8F60) == (BattleObject(r5).CurState == 8)
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_freeMemory) == 1
+    round: 2
 open_questions:
 - The context does not show which attack or effect in the game spawns this object.
 sources:
@@ -71,9 +107,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for battle object type
-  5 (id 0x27). It runs a setup handler first, then two later handlers, and animates the sprite while ignoring time
-  stop.
-
-  Earlier reading by a model, judged not quite right: Type 3 battle object 0x27 main routine: by CurState runs sprite
-  setup, the trail effect update or destroy-and-release-slot, then always calls the time-stop immune object_updateSpritePaused.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

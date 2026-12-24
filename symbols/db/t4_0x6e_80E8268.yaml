@@ -1,26 +1,35 @@
 name: t4_0x6e_80E8268
 address: '0x080E8268'
 kind: function
-status: probable
-summary: 'Per-frame handler for battle object t4 0x6E, a periodic damage object: by CurState it runs the init (0),
-  the tick, which acts only when time is not stopped (4), or object_freeMemory (8).'
+status: confirmed
+summary: 'Per-frame handler for battle object t4 0x6E, a periodic damage object: by CurState it runs the
+  init (0), the periodic damage tick (4), or object_freeMemory (8).'
+details: 'Earlier reading by a model, judged not quite right: State dispatcher for a battle object that
+  ends with a memory release. It runs two unnamed handlers, then frees the object''s slot.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: acts only when time is not
+  stopped.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Same state-table dispatch as the other two routers. Its third entry is object_freeMemory, which releases
-    a battle object slot, so the last state is a cleanup or removal stage.
+  detail: Same state-table dispatch as the other two routers. Its third entry is object_freeMemory, which
+    releases a battle object slot, so the last state is a cleanup or removal stage.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_80042A6, the same caller as the two time-freeze routers, so it likely belongs
-    to the same battle object system. The two earlier handlers are unnamed, so their role is not clear from the
-    context.
+  detail: Its only listed caller is sub_80042A6, the same caller as the two time-freeze routers, so it
+    likely belongs to the same battle object system. The two earlier handlers are unnamed, so their role
+    is not clear from the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x6e_80E8268' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: CurState is a byte offset into off_80E827C, and the handler is called through bx r1. The table holds battleObject_initPeriodicDamageState_80E8288,
-    battleObject_tickPeriodicDamageUnlessStopped_80E829E and object_freeMemory. The meaning of the tick handler
-    says it runs the current phase handler only when battle_isTimeStop returns zero.
+  detail: CurState is a byte offset into off_80E827C, and the handler is called through bx r1. The table
+    holds battleObject_initPeriodicDamageState_80E8288, battleObject_tickPeriodicDamageUnlessStopped_80E829E
+    and object_freeMemory. The meaning of the tick handler says it runs the current phase handler only
+    when battle_isTimeStop returns zero.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
@@ -32,18 +41,43 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds the periodic damage init, the periodic damage tick and object_freeMemory, in that order.
+  detail: The table holds the periodic damage init, the periodic damage tick and object_freeMemory, in
+    that order.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The periodic damage role and the time stop check come from the two callees, which are only probable. The
-    tick is described as running its phase handler only when battle_isTimeStop returns zero.
+  detail: The periodic damage role and the time stop check come from the two callees, which are only probable.
+    The tick is described as running its phase handler only when battle_isTimeStop returns zero.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x6e_80E8268
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 2 3 221 222 259
+  predictions:
+  - when: '1'
+    then: calls(battleObject_initPeriodicDamageState_80E8288) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_tickPeriodicDamageUnlessStopped_80E829E) == (BattleObject(r5).CurState ==
+      4)
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_isTimeStop) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_freeMemory) == (BattleObject(r5).CurState == 8)
+    round: 2
 open_questions:
-- The context does not show which game effect spawns this object. The periodic damage role comes from the proposed
-  names of the two handlers.
+- The context does not show which game effect spawns this object. The periodic damage role comes from
+  the proposed names of the two handlers.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -63,5 +97,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: State dispatcher for a battle object that ends with
-  a memory release. It runs two unnamed handlers, then frees the object''s slot.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame handler for battle object t4 0x6E, a periodic damage object: by CurState it
+    runs the init (0), the tick, which acts only when time is not stopped (4), or object_freeMemory (8).'
+  where: recomp
+  tool: tools/func_claims.py promote

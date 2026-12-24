@@ -1,26 +1,56 @@
 name: t3_0xb4_80DBCEC
 address: '0x080DBCEC'
 kind: function
-status: probable
-summary: 'Per-frame state dispatcher for a battle object: runs the handler for its current state (jump setup, a
-  middle state at sub_80DBDA0, or destroy), then updates its sprite.'
+status: confirmed
+summary: 'Per-frame state dispatcher for a battle object: runs the handler for its current state (jump
+  setup, a middle state at sub_80DBDA0, or destroy), then updates its sprite.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine uses the object''s oBattleObject_CurState byte to pick a handler from a three-entry jump
-    table: battle_initJump, sub_80DBDA0 and object_genericDestroy. This is the same pattern as t3_0xb3_80DBB40.'
+  detail: 'The routine uses the object''s oBattleObject_CurState byte to pick a handler from a three-entry
+    jump table: battle_initJump, sub_80DBDA0 and object_genericDestroy. This is the same pattern as t3_0xb3_80DBB40.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the handler returns, the routine calls object_updateSprite, not the timestop variant. The sprite
-    advances each frame, with the pause and time-stop checks handled inside that callee.
+  detail: After the handler returns, the routine calls object_updateSprite, not the timestop variant.
+    The sprite advances each frame, with the pause and time-stop checks handled inside that callee.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_initJump is a jump arc setup, which fits a state 0 that launches the object. The caller, scene_perFrame_paletteGroupRecordInit_8003E98,
-    has an unrelated description, so the link is unexplained.
+  detail: battle_initJump is a jump arc setup, which fits a state 0 that launches the object. The caller,
+    scene_perFrame_paletteGroupRecordInit_8003E98, has an unrelated description, so the link is unexplained.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb4_80DBCEC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0xb4_80DBCEC
+  result: 6 predictions held on every call that met their condition (14 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 3 9 27 44; scn_c12_1 1 9 27 44; scn_w4b_r9_c121 1 2 3 9
+  predictions:
+  - when: '1'
+    then: calls(sub_80DBDA0) == (BattleObject(r5).CurState == 4)
+    round: 1
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_genericDestroy) + calls(object_freeMemory) >= 1
+    round: 1
+  - when: BattleObject(r5).CurState == 4
+    then: calls(object_genericDestroy) == 0
+    round: 1
+  - when: '1'
+    then: calls(object_updateSprite) >= 1
+    round: 1
+  - when: BattleObject(r5).CurState == 0
+    then: after(BattleObject(r5).CurState) == 4 and calls(sub_80DBDA0) == 0 and calls(object_genericDestroy)
+      == 0
+    round: 1
+  - when: BattleObject(r5).CurState == 0
+    then: changed(BattleObject(r5).XVelocity) or changed(BattleObject(r5).YVelocity) or changed(BattleObject(r5).ZVelocity)
+    round: 1
 open_questions:
-- Which battle object uses this jump state machine, what sub_80DBDA0 does, and whether state 1 is the airborne phase.
+- Which battle object uses this jump state machine, what sub_80DBDA0 does, and whether state 1 is the
+  airborne phase.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +62,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f ce3b7e74
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

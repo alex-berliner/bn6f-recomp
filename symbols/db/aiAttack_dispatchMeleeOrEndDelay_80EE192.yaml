@@ -1,7 +1,7 @@
 name: aiAttack_dispatchMeleeOrEndDelay_80EE192
 address: '0x080EE192'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_dispatchMeleeOrEndDelay_80EE192. Runs the current AI attack step for
   the stored hit element: it reads HitElement and calls battle_aiRunMeleeAttack at offset 0 or ai_attackEndDelay
   at offset 4 through a word table.'
@@ -38,6 +38,22 @@ evidence:
     consistent with 4 selecting the end delay, though the context does not prove the hand-off.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchMeleeOrEndDelay_80EE192
+  result: 2 predictions held on every call that met their condition (8 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1; beastsp_r6 1 23; scn_dc_5 1; scn_nc_3 1; scn_nc_4 1 23; scn_w4b_bxa_tengu 1
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(battle_aiRunMeleeAttack) == 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackEndDelay) == 1 and calls(battle_aiRunMeleeAttack) == 0
+    round: 1
 open_questions:
 - Which hit element value maps to the melee attack and which to the end delay.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -60,5 +76,9 @@ changes:
   what: rename sub_80EE192 -> aiAttack_dispatchMeleeOrEndDelay_80EE192
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EE192

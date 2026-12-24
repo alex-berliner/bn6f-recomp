@@ -1,53 +1,63 @@
 name: sub_80E9164
 address: '0x080E9164'
 kind: function
-status: probable
-summary: 'Proposed name: battle_timeFreezeSpawnObjectInFront_80E9164. Time-freeze step: on first entry, if the panel
-  in front has none of flags 0xF800010, spawns a linked sub-type 0x32 object there and waits. It sets CurAction
-  to 0xC (undim) and clears the phase bytes if a flag is set, or later once the word at ExtraVars+4 is zero.'
+status: confirmed
+summary: 'Proposed name: battle_timeFreezeSpawnObjectInFront_80E9164. On first entry, if the panel in
+  front has none of flags 0xF800010, spawns a linked sub-type 0x32 object there and waits. It sets CurAction
+  to 0xC and clears the phase bytes if a flag is set, or later once the word at ExtraVars+4 is zero.'
+details: 'Earlier reading by a model, judged not quite right: On its first phase, checks the panel in
+  front of the object and, if no blocking panel flags are set, spawns a linked sub-type 0x32 object there;
+  otherwise or later it ends the action.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: Time-freeze step; (undim).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from sub_80E9140, which is a referrer with no description, so the caller gives little extra context.
+  detail: Called from sub_80E9140, which is a referrer with no description, so the caller gives little
+    extra context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9164|battleObject_spawnFrontPanelLinkedIfClear_80E9164'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: On the first phase it looks up the front panel with object_getFrontDirection and object_getPanelParameters,
-    tests the flags against mask 0xF800010, and when clear calls battle_spawnLinkedSubType32Object and sets PhaseInitialized
-    to 4.
+    tests the flags against mask 0xF800010, and when clear calls battle_spawnLinkedSubType32Object and
+    sets PhaseInitialized to 4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the flags are set, or on a later phase when ExtraVars+4 is zero, it sets CurAction to 0xC and resets
-    the phase word, which ends the action.
+  detail: When the flags are set, or on a later phase when ExtraVars+4 is zero, it sets CurAction to 0xC
+    and resets the phase word, which ends the action.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The x coordinate is object_getFrontDirection plus PanelX. The result of object_getPanelParameters is ANDed
-    with 0xF800010, and a nonzero result branches to loc_80E91AE. After battle_spawnLinkedSubType32Object, 4 is
-    stored in PhaseInitialized. Later calls return while the word at ExtraVars+4 is nonzero, otherwise store 0xC
-    in CurAction and clear the phase halfword. r7 = r5 + 0x64 is passed to the spawn call. Entry 0xC of off_80E9154
-    is object_undimScreen.
+  detail: The x coordinate is object_getFrontDirection plus PanelX. The result of object_getPanelParameters
+    is ANDed with 0xF800010, and a nonzero result branches to loc_80E91AE. After battle_spawnLinkedSubType32Object,
+    4 is stored in PhaseInitialized. Later calls return while the word at ExtraVars+4 is nonzero, otherwise
+    store 0xC in CurAction and clear the phase halfword. r7 = r5 + 0x64 is passed to the spawn call. Entry
+    0xC of off_80E9154 is object_undimScreen.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When PhaseInitialized is 0, the code adds the front direction to PanelX, reads that panel's flags and
-    tests them against 0xF800010. If none are set, it spawns at the same front panel and writes 4 to PhaseInitialized.
+  detail: When PhaseInitialized is 0, the code adds the front direction to PanelX, reads that panel's
+    flags and tests them against 0xF800010. If none are set, it spawns at the same front panel and writes
+    4 to PhaseInitialized.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9164' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On later entries it returns while the word at ExtraVars+4 is non-zero. Otherwise, as on a blocked panel,
-    it writes 0xC to CurAction and 0 to the phase halfword.
+  detail: On later entries it returns while the word at ExtraVars+4 is non-zero. Otherwise, as on a blocked
+    panel, it writes 0xC to CurAction and 0 to the phase halfword.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The spawn receives r7 = r5+0x64, which looks like the address of the waited-on word. The context does
-    not show what clears it.
+  detail: The spawn receives r7 = r5+0x64, which looks like the address of the waited-on word. The context
+    does not show what clears it.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
@@ -55,6 +65,47 @@ evidence:
   detail: In the table used by sub_80E9140 this is the step at offset 8, and offset 0xC is object_undimScreen.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80E9164
+  result: 8 predictions held on every call that met their condition (9 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1; scn_c11_5 1; scn_pa_r9_2 1; scn_sb_r11_1 4 6 207 209 317; scn_w4b_r9_c122 1
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0 and calls(object_getPanelParameters) == 1 and result(object_getPanelParameters,
+      0) & 0xF800010 == 0
+    then: after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction and after(BattleObject(r5).PhaseInitialized)
+      != 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and calls(object_getPanelParameters) == 1
+    then: arg(object_getPanelParameters, 1) == BattleObject(r5).PanelY
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and calls(object_getPanelParameters) == 1 and result(object_getPanelParameters,
+      0) & 0xF800010 != 0
+    then: after(BattleObject(r5).CurAction) == 0xC and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and after(BattleObject(r5).CurAction) != BattleObject(r5).CurAction
+    then: after(BattleObject(r5).CurAction) == 0xC and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and calls(object_getPanelParameters) == 1 and result(object_getPanelParameters,
+      0) & 0xF800010 == 0
+    then: any_arg(object_spawnType1, 0, 0x32) or any_arg(object_spawnType3, 0, 0x32) or any_arg(object_spawnType4,
+      0, 0x32)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and calls(object_getPanelParameters) == 1
+    then: abs(signed(arg(object_getPanelParameters, 0), 32) - BattleObject(r5).PanelX) == 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).ExtraWord64 == 0
+    then: after(BattleObject(r5).CurAction) == 0xC and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).ExtraWord64 != 0
+    then: after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
+    round: 1
 open_questions:
 - The code that sets or clears the word at ExtraVars+4 is not shown. The spawn receives the address object+0x64,
   but what the spawned object does with it is not shown.
@@ -77,6 +128,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: On its first phase, checks the panel in front of the
-  object and, if no blocking panel flags are set, spawns a linked sub-type 0x32 object there; otherwise or later
-  it ends the action.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_timeFreezeSpawnObjectInFront_80E9164. Time-freeze step: on first
+    entry, if the panel in front has none of flags 0xF800010, spawns a linked sub-type 0x32 object there
+    and waits. It sets CurAction to 0xC (undim) and clears the phase bytes if a flag is set, or later
+    once the word at ExtraVars+4 is zero.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,7 +1,7 @@
 name: battle_phaseWaitAnim8ThenNext
 address: '0x080C3E00'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle-object AI phase handler: plays animation 8 once, then when it finishes switches to animation
   0xD, plays sound 0xFD, starts a 30-frame timer and advances the object to phase 4.'
 interface: (r0 = scratch, r5 = battle object) -> r0 = sprite_getFrameParameters result clobbered; updates
@@ -28,6 +28,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C3E00
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_phaseWaitAnim8ThenNext
+  result: 7 predictions held on every call that met their condition (9 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3; scn_n_r11_ai3 2; scn_n_r11_ai4 1 3; scn_n_r11_aie 1 2 3
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 8 and after(BattleObject(r5).PhaseInitialized) != 0
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0xFD)
+    then: after(BattleObject(r5).CurAnim) == 0xD
+    round: 1
+  - when: after(BattleObject(r5).CurPhase) == 4 and BattleObject(r5).CurPhase != 4
+    then: any_arg(PlaySoundEffect, 0, 0xFD)
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0xFD)
+    then: after(BattleObject(r5).Timer) == 30
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0xFD)
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).CurPhase != 4 and calls(sprite_getFrameParameters)
+      == 1
+    then: any_arg(PlaySoundEffect, 0, 0xFD) == ((result(sprite_getFrameParameters, 0) & 0x80) != 0)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and not any_arg(PlaySoundEffect, 0, 0xFD)
+    then: unchanged(BattleObject(r5).CurAnim) and calls(object_setAnimation) == 0
+    round: 1
 open_questions:
 - No caller is known, so the owning object (which enemy/character this phase belongs to) and the in-game
   meaning of anims 8/0xD and sound 0xFD are unidentified
@@ -44,5 +76,9 @@ changes:
   what: rename sub_80C3E00 -> battle_phaseWaitAnim8ThenNext
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C3E00

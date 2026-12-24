@@ -1,18 +1,25 @@
 name: object_playAnimAndState
 address: '0x080A7EF8'
 kind: function
-status: probable
-summary: Sets the object's sprite to animation index [obj+3]+12, loads that animation's frames, plays
-  sound effect 0x17D, and writes state 4 to byte 9 of another object record.
+status: confirmed
+summary: Sets the sprite of the object in r5 to animation index [r7+3]+12, loads that animation's frames,
+  plays sound effect 0x17D and writes 4 to byte 9 (CurAction) of r5. r0 is 4 on return.
 interface: (r7 = object ptr, reads [obj+3] as anim index base; r5 = object ptr) -> r0 = 0; writes state
   4 to [r5+9]
-details: Reads a byte at [r7,#3], adds 0xC, and passes it to sprite_setAnimation, so the animation chosen
-  is animIndex+12 — a fixed extra animation bank beyond the object's base set. It then calls sprite_loadAnimationData
-  to load that animation's frames, and plays sound effect 0x17D (0x7E + 0xFF) via PlaySoundEffect, a large-ID
-  effect consistent with a special transformation jingle. Finally it stores 4 into byte 9 of another object
-  record (r5), likely advancing that object's state/substate machine into a 'transforming' phase. Called
-  during the beastsp route (beast transformation sequence); no callers captured, so r7/r5 are presumed
-  object pointers set up by the caller.
+details: 'Reads a byte at [r7,#3], adds 0xC, and passes it to sprite_setAnimation, so the animation chosen
+  is animIndex+12 — a fixed extra animation bank beyond the object''s base set. It then calls sprite_loadAnimationData
+  to load that animation''s frames, and plays sound effect 0x17D (0x7E + 0xFF) via PlaySoundEffect, a
+  large-ID effect consistent with a special transformation jingle. Finally it stores 4 into byte 9 of
+  another object record (r5), likely advancing that object''s state/substate machine into a ''transforming''
+  phase. Called during the beastsp route (beast transformation sequence); no callers captured, so r7/r5
+  are presumed object pointers set up by the caller.
+
+
+  The summary before the check on recorded calls (2026-12-24): Sets the object''s sprite to animation
+  index [obj+3]+12, loads that animation''s frames, plays sound effect 0x17D, and writes state 4 to byte
+  9 of another object record.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +42,32 @@ evidence:
     name reflecting actual behavior is warranted.; run wf investigate investigate-20261018-182231; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_playAnimAndState
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == u8(r7 + 3) + 12
+    round: 2
+  - when: '1'
+    then: calls(sprite_loadAnimationData) == 1
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x17D)
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 9)) == 4
+    round: 2
+  - when: '1'
+    then: out(r0) == 4
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -57,5 +90,11 @@ changes:
   what: rename sub_80A7EF8 -> object_playAnimAndState
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets the object''s sprite to animation index [obj+3]+12, loads that animation''s frames,
+    plays sound effect 0x17D, and writes state 4 to byte 9 of another object record.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A7EF8

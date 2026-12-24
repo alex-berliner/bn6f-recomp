@@ -1,7 +1,7 @@
 name: aiAttack_telegraphWindupThenArmHit_8106014
 address: '0x08106014'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_telegraphWindupThenArmHit_8106014. Opening windup step: on first call
   it marks the element as set, sets animation 0x19, plays sound 0x193, clears target panel X and Y, copies
   TimerOrCycles into SubStepIndex and sets a 30 frame timer. Later calls count the timer down and set
@@ -42,6 +42,41 @@ evidence:
     with a per-step handler.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_telegraphWindupThenArmHit_8106014
+  result: 8 predictions held on every call that met their condition (15 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bx_dust 1 2 31; scn_c11_1 1 2 31; scn_w4b_bxa_dustf3 1 2 31; scn_w4p_cs2 1 2 31; scn_w4p_cs4
+    2; scn_w4p_cs5 1 31
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0x19
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0x193)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).TargetPanelX) == 0 and after(AIAttackVars(r7).TargetPanelY) == 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).SubStepIndex) == AIAttackVars(r7).TimerOrCycles
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [30, 29]
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 1
 open_questions:
 - The anim 0x19 and sound 0x193 are not identified in the context, so the windup interpretation is a guess
   from the flow.
@@ -65,5 +100,9 @@ changes:
   what: rename sub_8106014 -> aiAttack_telegraphWindupThenArmHit_8106014
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8106014

@@ -3,7 +3,7 @@ address: '0x080897E8'
 kind: function
 previous_names:
 - sub_80897E8
-status: probable
+status: confirmed
 summary: 'Per-frame handler: if eFlags2009F38 bit 0x80 is unset, tick chip lockout via sub_8089CB4 and
   on its non-zero return trigger a screen fade (0x4 / 0xff) and write 0x24 to the r5-pointed state''s
   byte; always returns 1'
@@ -46,6 +46,31 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_tickChipLockoutAndFade_80897E8
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 11 22; beastsp_r2b 1 2 11 22
+  predictions:
+  - when: '1'
+    then: calls(sub_8089CB4) == ((u8(eFlags2009F38) & 0x80) == 0)
+    round: 1
+  - when: (u8(eFlags2009F38) & 0x80) == 0 and result(sub_8089CB4, 0) != 0
+    then: calls(SetScreenFade) == 1 and arg(SetScreenFade, 0) == 4 and arg(SetScreenFade, 1) == 0xFF
+    round: 1
+  - when: (u8(eFlags2009F38) & 0x80) == 0 and result(sub_8089CB4, 0) != 0
+    then: after(u8(r5)) == 0x24
+    round: 1
+  - when: (u8(eFlags2009F38) & 0x80) != 0 or result(sub_8089CB4, 0) == 0
+    then: calls(SetScreenFade) == 0
+    round: 1
+  - when: '1'
+    then: out(r0) == 1
+    round: 1
 open_questions:
 - Exact semantics of the 0x24 byte written to [r5] (likely a sub-state such as "fade started" rather than
   chip-lockout data, since it lives in r5, not the AIData pointed-to by the inner callee). Settle by reading
@@ -61,3 +86,7 @@ changes:
   what: rename sub_80897E8 -> battle_tickChipLockoutAndFade_80897E8
   where: bn6f 82358707
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

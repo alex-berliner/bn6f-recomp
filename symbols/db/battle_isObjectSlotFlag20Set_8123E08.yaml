@@ -1,7 +1,7 @@
 name: battle_isObjectSlotFlag20Set_8123E08
 address: '0x08123E08'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_isObjectSlotFlag20Set_8123E08. Returns 1 if bit 0x20 of the status byte
   at unk_20018EC[object slot] is set, and 0 otherwise. The slot index is read from the object at r5 offset
   +0xC.'
@@ -88,6 +88,28 @@ evidence:
     function also clobbers r1 with the 0x20 mask, which the proposed interface notes correctly.
   refs:
   - cport/src/game/asm33.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_isObjectSlotFlag20Set_8123E08
+  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 76 77; beastsp_r6 1; beastsp_r8 1; story9 1
+  predictions:
+  - when: '1'
+    then: out(r0) == (1 if u8(0x20018EC + u8(r5 + 0xC)) & 0x20 else 0)
+    round: 1
+  - when: '1'
+    then: out(r2) == out(r0)
+    round: 1
+  - when: '1'
+    then: out(Z) == (out(r0) == 0)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -118,6 +140,10 @@ changes:
   what: rename sub_8123E08 -> battle_isObjectSlotFlag20Set_8123E08
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm33.c
 coverage:
 - battles1

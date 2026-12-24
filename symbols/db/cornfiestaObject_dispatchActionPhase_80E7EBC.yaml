@@ -1,10 +1,14 @@
 name: cornfiestaObject_dispatchActionPhase_80E7EBC
 address: '0x080E7EBC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: cornfiestaObject_dispatchActionPhase_80E7EBC. Dispatches the current action of
-  the object to one of four screen-dim phase handlers (object_dimScreen, object_drawChipName, battleObject_runInitPhaseOrAdvance,
+  the battle object to one of four screen-dim phase handlers (object_dimScreen, object_drawChipName, battleObject_runInitPhaseOrAdvance,
   object_undimScreen), picked by the CurAction byte.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: cornfiesta (in the
+  proposed name).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -39,6 +43,28 @@ evidence:
     look wrong or use a different scale, so the caller should be checked before relying on its description.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cornfiestaObject_dispatchActionPhase_80E7EBC
+  result: 4 predictions held on every call that met their condition (16 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c12_1 1 2 18 19 78 79 251 252; scn_w4b_r9_c121 1 2 18 19 78 79 251 252
+  predictions:
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_dimScreen) == 1
+    round: 1
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1
+    round: 1
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(battleObject_runInitPhaseOrAdvance) == 1
+    round: 1
+  - when: BattleObject(r5).CurAction == 12
+    then: calls(object_undimScreen) == 1
+    round: 1
 open_questions:
 - The meaning of the Cornfiesta object itself and why it reuses the dim and undim phases is not shown
   in the context.
@@ -62,5 +88,12 @@ changes:
   what: rename sub_80E7EBC -> cornfiestaObject_dispatchActionPhase_80E7EBC
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: cornfiestaObject_dispatchActionPhase_80E7EBC. Dispatches the current action
+    of the object to one of four screen-dim phase handlers (object_dimScreen, object_drawChipName, battleObject_runInitPhaseOrAdvance,
+    object_undimScreen), picked by the CurAction byte.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E7EBC
