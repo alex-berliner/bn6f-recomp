@@ -131,13 +131,10 @@ static inline call_initGfx_80386CC_result call_initGfx_80386CC(void) {
     return (call_initGfx_80386CC_result){ R2, R5 };
 }
 
-typedef struct { u32 r2, r5, r7, r10; } call_music_80005F2_result;
-/* register form: generated wrapper: music_80005F2 has no typed C interface yet */
-static inline call_music_80005F2_result call_music_80005F2_init_battleScene(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(music_80005F2);
-    return (call_music_80005F2_result){ R2, R5, R7, R10 };
+SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg);
+/* generated wrapper: music_80005F2 calls its typed function set_bg_music directly (C values, no guest registers) */
+static inline void call_music_80005F2_init_battleScene(u32 indicator, u32 request_arg) {
+    set_bg_music(indicator, request_arg);
 }
 
 typedef struct { u32 r1, r2, r3; SubMenu *r5; bool c, v; } call_SetScreenFade_result_init_battleScene;
@@ -7332,7 +7329,7 @@ u32 step_split_strip_scroll(Rec_draw_split_strip_scroll_obj *task);
 u32 battle_splitScrollDrawAndQueueOam(SubMenu *r5);
 
 /* Run the handler for the current transition phase and return its result. */
-static u32 dispatch_transition_phase(SubMenu *state) {
+u32 dispatch_transition_phase(SubMenu *state) {
     u32 result = 0;
 
     switch (state->JumpOffset02) {
@@ -15339,11 +15336,12 @@ static inline call_mem_fillZeroSharedStateBlock_8146CFC_result_rfu_maintainLink 
     return (call_mem_fillZeroSharedStateBlock_8146CFC_result_rfu_maintainLink){ R2, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_rfu_clearLinkPacketQueue_result;
-/* register form: generated wrapper: rfu_clearLinkPacketQueue has no typed C interface yet */
+void clear_link_packet_queue(void);
+typedef struct { bool c; bool v; } call_rfu_clearLinkPacketQueue_result;
+/* generated wrapper: rfu_clearLinkPacketQueue calls its typed function clear_link_packet_queue directly (C values, no guest registers) */
 static inline call_rfu_clearLinkPacketQueue_result call_rfu_clearLinkPacketQueue(void) {
-    GUEST_CALL(rfu_clearLinkPacketQueue);
-    return (call_rfu_clearLinkPacketQueue_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    clear_link_packet_queue();
+    return (call_rfu_clearLinkPacketQueue_result){ false, false };
 }
 
 
@@ -16533,13 +16531,10 @@ static inline call_copyData_803CC60_result call_copyData_803CC60(void) {
     return (call_copyData_803CC60_result){ R2, R5 };
 }
 
-typedef struct { u32 r2, r5, r7, r10; } call_music_80005F2_result_sub_803CBD0;
-/* register form: generated wrapper: music_80005F2 has no typed C interface yet */
-static inline call_music_80005F2_result_sub_803CBD0 call_music_80005F2_sub_803CBD0(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(music_80005F2);
-    return (call_music_80005F2_result_sub_803CBD0){ R2, R5, R7, R10 };
+SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg);
+/* generated wrapper: music_80005F2 calls its typed function set_bg_music directly (C values, no guest registers) */
+static inline void call_music_80005F2_sub_803CBD0(u32 indicator, u32 request_arg) {
+    set_bg_music(indicator, request_arg);
 }
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_803CBD0;
@@ -16886,13 +16881,10 @@ static inline void call_clearVramAndTilemap(void) {
     clear_vram_and_tilemap();
 }
 
-typedef struct { u32 r2, r5, r7, r10; } call_music_80005F2_result_start_initBattleScene;
-/* register form: generated wrapper: music_80005F2 has no typed C interface yet */
-static inline call_music_80005F2_result_start_initBattleScene call_music_80005F2_start_initBattleScene(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(music_80005F2);
-    return (call_music_80005F2_result_start_initBattleScene){ R2, R5, R7, R10 };
+SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg);
+/* generated wrapper: music_80005F2 calls its typed function set_bg_music directly (C values, no guest registers) */
+static inline void call_music_80005F2_start_initBattleScene(u32 indicator, u32 request_arg) {
+    set_bg_music(indicator, request_arg);
 }
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_start_initBattleScene;
@@ -23752,7 +23744,7 @@ enum {
 
 /* Returns 1 and copies nothing when the head and tail indices are equal. Otherwise copies
  * `size` bytes from the slot at the tail index into the caller's block and returns 0. */
-static u32 rfu_queue_push_entry(u32 block, u32 size) {
+u32 rfu_queue_push_entry(u32 block, u32 size) {
     u32 head = byte_200AC20.unk_00;
     u32 tail = byte_200AC20.unk_02;
 

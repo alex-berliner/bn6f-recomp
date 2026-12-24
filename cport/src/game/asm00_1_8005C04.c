@@ -7951,9 +7951,10 @@ static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_s
     return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_showCommError){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: battle_clearSubstateFlag_801FE64 has no typed C interface yet */
+u32 clear_substate_flag(void);
+/* generated wrapper: battle_clearSubstateFlag_801FE64 calls its typed function clear_substate_flag directly (C values, no guest registers) */
 static inline void call_battle_clearSubstateFlag_801FE64_battle_showCommError(void) {
-    GUEST_CALL(battle_clearSubstateFlag_801FE64);
+    clear_substate_flag();
 }
 
 typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result;

@@ -2136,7 +2136,7 @@ ShopFrameEnd shop_buy_menu_update_frame(u32 menu);
 
 /* Runs the battle menu's input frame, then one shop buy-menu frame on the same
  * menu. The two extra values only go to the input handler. */
-static void battle_menu_then_shop_frame(Rec_battle_menu_navigate_menu *menu, u32 menu_address,
+void battle_menu_then_shop_frame(Rec_battle_menu_navigate_menu *menu, u32 menu_address,
                                         u32 navigate_data, u32 navigate_value) {
     battle_menu_navigate(menu, navigate_data, navigate_value);
     shop_buy_menu_update_frame(menu_address);
@@ -3108,7 +3108,6 @@ static ShopFrameEnd shop_frame_end(u32 r1, u32 cmp_a, u32 cmp_b) {
     return end;
 }
 
-/* End the frame with the C and V flags that the last arrow draw returned. */
 static ShopFrameEnd shop_frame_end_with_flags(u32 r1, bool carry, bool overflow) {
     if (overflow)
         return carry ? shop_frame_end(r1, 0x80000000u, 1)
@@ -3185,12 +3184,9 @@ ShopFrameEnd shop_buy_menu_update_frame(u32 menu) {
     return shop_frame_end_with_flags(arrow.r1, arrow.c, arrow.v);
 }
 
-/* shopBuyMenu_updateFrame_8047134(r5 = menu work area, r10 = toolkit) -> r1, c, v */
 Next shopBuyMenu_updateFrame_8047134(void) {
     u32 saved_r4 = R4, menu = R5, saved_r6 = R6, saved_r7 = R7;
     ShopFrameEnd end = shop_buy_menu_update_frame(menu);
-    R1 = end.r1;
-    SET_FLAGS_CMP(end.cmp_a, end.cmp_b);
     R4 = saved_r4, R5 = menu, R6 = saved_r6, R7 = saved_r7;   /* r4-r7 are preserved */
     RETURN_TO_CALLER();
 }
@@ -9226,14 +9222,11 @@ static inline call_chatbox_mask_eFlags2009F38_result_battle_preInitSetupState ca
     return (call_chatbox_mask_eFlags2009F38_result_battle_preInitSetupState){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6; } call_chatbox_reclaimFreeListTail_803C0BE_result;
-/* register form: generated wrapper: chatbox_reclaimFreeListTail_803C0BE has no typed C interface yet */
-static inline call_chatbox_reclaimFreeListTail_803C0BE_result call_chatbox_reclaimFreeListTail_803C0BE(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chatbox_reclaimFreeListTail_803C0BE);
-    return (call_chatbox_reclaimFreeListTail_803C0BE_result){ R4, R5, R6 };
+ChatboxTailResult reclaim_free_list_tail(const u8 *chatbox, u32 count_index, u8 *list, u32 list_address, u32 list_offset);
+/* generated wrapper: chatbox_reclaimFreeListTail_803C0BE calls its typed function reclaim_free_list_tail directly (C values, no guest registers) */
+static inline u32 call_chatbox_reclaimFreeListTail_803C0BE(u32 count_index, u32 list_offset, u32 chatbox) {
+    reclaim_free_list_tail(G(u8, chatbox), count_index, G(u8, chatbox + list_offset), chatbox + list_offset, list_offset);
+    return chatbox;
 }
 
 typedef struct { u32 r0, r5; } call_list_countEntriesToEndMarker_803C132_result;
@@ -9260,9 +9253,9 @@ static void battle_pre_init_setup(u8 *state) {
     if (call_chatbox_mask_eFlags2009F38_battle_preInitSetupState(0x80).z) {
         state[19] = 0;
 
-        call_chatbox_reclaimFreeListTail_803C0BE_result reclaimed =
+        u32 reclaimed =
             call_chatbox_reclaimFreeListTail_803C0BE(0x10, 0x30, (u32)(uintptr_t)state);
-        state = G(u8, reclaimed.r5);
+        state = G(u8, reclaimed);
 
         call_list_countEntriesToEndMarker_803C132_result counted =
             call_list_countEntriesToEndMarker_803C132(0x10, 0x30, (u32)(uintptr_t)state);
@@ -9289,15 +9282,15 @@ enum {
 
 /* battle_workInit_80498D4: reset a battle work area (initialize state, init marker),
  * then let the battle module initializer fill in the rest. */
-static u32 init_battle_work_area(BattleObject *work)
+static void init_battle_work_area(BattleObject *work)
 {
     work->CurState = CUR_STATE_INITIALIZE;
     work->Index = BATTLE_WORK_INIT_MARKER;
-    return battle_module_init((SubMenu *)work);
+    battle_module_init((SubMenu *)work);
 }
 
 Next battle_workInit_80498D4(void) {
-    R0 = init_battle_work_area(G(BattleObject, R5));
+    init_battle_work_area(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9605,14 +9598,11 @@ static inline call_chatbox_mask_eFlags2009F38_result_battle_setupBegin call_chat
     return (call_chatbox_mask_eFlags2009F38_result_battle_setupBegin){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6; } call_chatbox_reclaimFreeListTail_803C0BE_result_battle_setupBegin;
-/* register form: generated wrapper: chatbox_reclaimFreeListTail_803C0BE has no typed C interface yet */
-static inline call_chatbox_reclaimFreeListTail_803C0BE_result_battle_setupBegin call_chatbox_reclaimFreeListTail_803C0BE_battle_setupBegin(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chatbox_reclaimFreeListTail_803C0BE);
-    return (call_chatbox_reclaimFreeListTail_803C0BE_result_battle_setupBegin){ R4, R5, R6 };
+ChatboxTailResult reclaim_free_list_tail(const u8 *chatbox, u32 count_index, u8 *list, u32 list_address, u32 list_offset);
+/* generated wrapper: chatbox_reclaimFreeListTail_803C0BE calls its typed function reclaim_free_list_tail directly (C values, no guest registers) */
+static inline u32 call_chatbox_reclaimFreeListTail_803C0BE_battle_setupBegin(u32 count_index, u32 list_offset, u32 chatbox) {
+    reclaim_free_list_tail(G(u8, chatbox), count_index, G(u8, chatbox + list_offset), chatbox + list_offset, list_offset);
+    return chatbox;
 }
 
 u32 battle_module_init(SubMenu *module_state);
@@ -9628,7 +9618,7 @@ static inline void call_battle_moduleInit_803A820_battle_setupBegin(u32 module_s
 static void battle_setupBegin_body(u8 *r5) {
     if (call_chatbox_mask_eFlags2009F38_battle_setupBegin(0x80).z) {
         r5[19] = 0;
-        r5 = G(u8, call_chatbox_reclaimFreeListTail_803C0BE_battle_setupBegin(0x11, 0x90, (u32)(uintptr_t)r5).r5);
+        r5 = G(u8, call_chatbox_reclaimFreeListTail_803C0BE_battle_setupBegin(0x11, 0x90, (u32)(uintptr_t)r5));
         r5[1] = 0x28;
     }
     call_battle_moduleInit_803A820_battle_setupBegin((u32)(uintptr_t)r5);
@@ -12496,7 +12486,7 @@ typedef struct {
 
 /* Looks up this object's sprite-table entry, configures the three sprite parts it describes, and marks
  * the object as using the triple-sprite layout. */
-static void setup_triple_sprites_from_table(Rec_setup_triple_sprites_from_table_obj *obj, u32 object_address) {
+void setup_triple_sprites_from_table(Rec_setup_triple_sprites_from_table_obj *obj, u32 object_address) {
     /* Entry index is the sum of two halfword fields of the object. */
     u32 index = obj->unk_2A + obj->unk_2E;
     TripleSpriteEntry *entry = &((TripleSpriteEntry *)unk_202A3E0)[index];
@@ -12533,7 +12523,7 @@ enum {
 /* Slides the submenu's three-sprite group right by one step, stopping at the end
  * position. When the step would pass the end, the submenu moves to its next
  * state. The sprites are then repositioned at the new x. */
-static void advance_group_step_clamped(SubMenu *menu, u32 preservedValue) {
+void advance_group_step_clamped(SubMenu *menu, u32 preservedValue) {
     s32 x = menu->ScrollX + SLIDE_STEP_X;
 
     if (x > SLIDE_END_X) {
@@ -16491,11 +16481,12 @@ Next e_queueHandshakeAndDispatch(void) {
 
 /* ── e_queuePacketEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_zeroFill_e2009740_result;
-/* register form: generated wrapper: zeroFill_e2009740 has no typed C interface yet */
+u32 zero_fill_toolkit_buffer(void);
+typedef struct { u32 value; u32 result; bool z; bool n; bool c; bool v; } call_zeroFill_e2009740_result;
+/* generated wrapper: zeroFill_e2009740 calls its typed function zero_fill_toolkit_buffer directly (C values, no guest registers) */
 static inline call_zeroFill_e2009740_result call_zeroFill_e2009740_e_queuePacketEntry(void) {
-    GUEST_CALL(zeroFill_e2009740);
-    return (call_zeroFill_e2009740_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    u32 result = zero_fill_toolkit_buffer();
+    return (call_zeroFill_e2009740_result){ 8, result, true, false, false, false };
 }
 
 #define PACKET_HEADER_0      0x48
@@ -16566,7 +16557,7 @@ static QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_en
     sender->unk_0D = 0;
     call_zeroFill_e2009740_result fill = call_zeroFill_e2009740_e_queuePacketEntry();
     /* The fill preserves r3, so it still holds the table offset. */
-    return (QueuePacketResult){ fill.r1, fill.r2, tableOffset,
+    return (QueuePacketResult){ fill.value, fill.result, tableOffset,
                                 operands_for_flags_e_queuePacketEntry(fill.n, fill.z, fill.c, fill.v) };
 }
 
@@ -17371,7 +17362,7 @@ static inline void call_TerminateGFXAnim(u32 anim_index) {
 
 /* Stop the beast GFX animation, then set two state bytes in the object
  * that the toolkit pointer refers to. */
-static void end_gfx_anim_and_set_state(void) {
+void end_gfx_anim_and_set_state(void) {
     call_TerminateGFXAnim(BEAST_GFX_ANIM_SLOT);
     S2009740 *state = eToolkit.Unk2009740_Ptr;
     state->Unk_02 = ANIM_STOPPED_UNK_02;
@@ -17393,7 +17384,7 @@ enum {
 
 /* Sets the pair of state/counter bytes of the struct behind the toolkit's Unk2009740 pointer
  * to their initial values. */
-static void set_unk2009740_state_bytes(void) {
+void set_unk2009740_state_bytes(void) {
     S2009740 *ptr = eToolkit.Unk2009740_Ptr;
     ptr->Unk_02 = UNK2009740_UNK_02_INIT;
     ptr->Unk_03 = UNK2009740_UNK_03_INIT;
@@ -17412,7 +17403,7 @@ enum {
 };
 
 /* Set the two bytes at +2 and +3 of the toolkit's 2009740 object. */
-static void set_unk2009740_settings(void) {
+void set_unk2009740_settings(void) {
     S2009740 *obj = eToolkit.Unk2009740_Ptr;
 
     obj->Unk_02 = UNK2009740_SETTING_02;
@@ -17441,7 +17432,7 @@ enum {
 
 /* Reads the spawn index (AIState Unk_0c byte) from the beast and runs the
  * matching handler. Handler outputs are left as the callee leaves them. */
-static void beast_spawn_dispatch(AIState *beast) {
+void beast_spawn_dispatch(AIState *beast) {
     u8 spawn_index = beast->Unk_0c;
     switch (spawn_index) {
     case RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC:
@@ -17514,7 +17505,7 @@ enum {
  * fill the screen-sized tile rectangle of tile block 3 from
  * beastSpBackgroundTilemap_86A39D0. Returns the offset of the last cell the
  * tile copy visited. */
-static u32 load_screen_background_tiles(void) {
+u32 load_screen_background_tiles(void) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     render_info->LCDControl |= LCD_CONTROL_BG3_ENABLE;

@@ -3051,10 +3051,6 @@ enum {
 };
 
 /* What the last remainder calculation left behind, or the values passed in if none changed them */
-typedef struct {
-    u32 quotient;
-    u32 mark;
-} ScrollWrapResult;
 
 /* Advance the wrapping scroll state at eStruct200FE00 by one step.
  * `position` is only used on the START step, where it is split into the
@@ -5323,19 +5319,17 @@ static inline void call_link_RequestDisconnect_813D8C4(void) {
     link_request_disconnect();
 }
 
-typedef struct { u32 r2, r3, r5, r6, r7; bool c, v; } call_eLinkState_ResetForNewUse_803DE88_result;
-/* register form: generated wrapper: eLinkState_ResetForNewUse_803DE88 has no typed C interface yet */
-static inline call_eLinkState_ResetForNewUse_803DE88_result call_eLinkState_ResetForNewUse_803DE88(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eLinkState_ResetForNewUse_803DE88);
-    return (call_eLinkState_ResetForNewUse_803DE88_result){ R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void reset_link_state_for_new_use(u32 state_ptr);
+typedef struct { bool c; bool v; } call_eLinkState_ResetForNewUse_803DE88_result;
+/* generated wrapper: eLinkState_ResetForNewUse_803DE88 calls its typed function reset_link_state_for_new_use directly (C values, no guest registers) */
+static inline call_eLinkState_ResetForNewUse_803DE88_result call_eLinkState_ResetForNewUse_803DE88(u32 state_ptr) {
+    reset_link_state_for_new_use(state_ptr);
+    return (call_eLinkState_ResetForNewUse_803DE88_result){ false, false };
 }
 
-/* rfu_initLinkSession: 081465BC-081465FC THUMB, bn6f libs.s:5268.
- * Brings up the RFU link session. Returns r0 = 1 on success, 0 if the API
- * initialization reported an error. r1 ends up holding the saved LR, which
- * the original pops before returning. The final C and V flags come from
- * the last flag-setting step on each path. */
+/* rfu_initLinkSession: 081465BC-081465FC THUMB, bn6f libs.s:5268. Brings up the RFU link session.
+ * Returns r0 = 1 on success, 0 if the API initialization reported an error. The final C and V flags
+ * come from the last flag-setting step on each path. */
 
 
 /* Pick CMP operands a, b so that CMP a, b sets C = c and V = v. */
@@ -5356,7 +5350,6 @@ link_init_result init_link_session(u32 saved_lr) {
     call_rfu_initializeAPI_result init =
         call_rfu_initializeAPI(A_unk_3000000, 0xE64, session_block, 1);
 
-    /* The original pops its saved LR into r1 on every path. */
     res.r1 = saved_lr;
 
     /* Only the low 16 bits of the API result are checked. */
@@ -5379,12 +5372,10 @@ link_init_result init_link_session(u32 saved_lr) {
     return res;
 }
 
-/* Thin adapter: rfu_initLinkSession has no register arguments.
- * Results go to r0, r1, and the flags. */
+/* Thin adapter: rfu_initLinkSession has no register arguments. */
 Next rfu_initLinkSession(void) {
     link_init_result res = init_link_session(LR);
     R0 = res.r0;
-    R1 = res.r1;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
     RETURN_TO_CALLER();
 }
@@ -5852,11 +5843,9 @@ RfuModeRequestResult latch_mode_request(u8 request) {
     return result;
 }
 
-/* sub_8146888(r0 = request byte, lr = return address) -> r0 = status, r1 = return address, r2 = request byte */
 Next sub_8146888(void) {
     RfuModeRequestResult result = latch_mode_request(R0);
     R0 = result.status;
-    R1 = LR;
     R2 = result.request;
     SET_FLAGS_CMP(result.mode_index, RFU_LAST_ACCEPTING_MODE_INDEX);
     RETURN_TO_CALLER();
@@ -10060,13 +10049,10 @@ static inline void call_rfu_queueMarkedBlockToRing_803ECFC_rfu_startLinkTransfer
     queue_marked_block_to_ring();
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_rfu_queuePushEntry_result_rfu_startLinkTransfer;
-/* register form: generated wrapper: rfu_queuePushEntry has no typed C interface yet */
-static inline call_rfu_queuePushEntry_result_rfu_startLinkTransfer call_rfu_queuePushEntry_rfu_startLinkTransfer(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_queuePushEntry);
-    return (call_rfu_queuePushEntry_result_rfu_startLinkTransfer){ R3, R4, R5, R6, R7 };
+u32 rfu_queue_push_entry(u32 block, u32 size);
+/* generated wrapper: rfu_queuePushEntry calls its typed function rfu_queue_push_entry directly (C values, no guest registers) */
+static inline void call_rfu_queuePushEntry_rfu_startLinkTransfer(u32 block, u32 size) {
+    rfu_queue_push_entry(block, size);
 }
 
 void store_rfu_callback_arg(u32 callbackArg);

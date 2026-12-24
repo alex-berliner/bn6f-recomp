@@ -5503,78 +5503,77 @@ Next ow_warpTableSpawnAndTeleport(void) {
 }
 
 /* ── cutscene_stepMoveByPhaseTableUntilEnd_809BEC0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0;
-/* register form: generated wrapper: cutscene_addPhaseTableStepToXY_809B9EC has no typed C interface yet */
-static inline call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0 call_cutscene_addPhaseTableStepToXY_809B9EC_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(u32 r3, u32 r4, u32 r6) {
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(cutscene_addPhaseTableStepToXY_809B9EC);
-    return (call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0){ R1, R2, R3 };
-}
+StepResult_cutscene_addPhaseTableStepToXY_809B9EC add_phase_table_step(const Rec_add_phase_table_step_entry *table, u32 step_index, Rec_add_phase_table_step_obj *obj);
 
-/* cutscene_stepMoveByPhaseTableUntilEnd_809BEC0: 0809BEC0-0809BFE8 THUMB, bn6f asm28_0.s:4053
- *   inputs:  r5 (object)   lr
- *   outputs: nz r1 r2 r3 r4 r5 r7
- *   clobbers (unused by callers): c v r0 lr
- *   preserved: r4 r5 r6 r7 (the original pops them back from its push) */
+enum {
+    PHASE_COUNT = 3   /* movement phases described by one phase table */
+};
 
-#define PHASE_BLOCK_OFF      0x70   /* phase state block inside the object */
-#define PHASE_TABLE_PTR_OFF  0x1C   /* block + 0x1C: pointer to the phase table */
-#define PHASE_TIMER_OFF      0x14   /* block + 0x14: countdown, stops at 0 */
-#define STEP_COUNTER_OFF     0x14   /* object + 0x14: frame step counter */
-#define TABLE_THRESHOLD_OFF  0x08   /* table + 8/0xA/0xC: u16 end frame of each phase */
-#define PHASE_COUNT          3
+/* layout as this function uses it: the frame at which each movement phase ends */
+typedef struct {
+    u8 pad_00[0x8];
+    u16 PhaseEndFrame[PHASE_COUNT];
+} MovePhaseTable;
+
+/* layout as this function uses it: the mover record that the phase step moves */
+typedef struct {
+    u8 pad_00[0x14];
+    s32 Timer;                     /* countdown, stops at 0 */
+    u8 pad_18[0x4];
+    const MovePhaseTable *PhaseTable;
+} PhaseMover;
+
+/* layout as this function uses it: the cutscene state that owns the mover record */
+typedef struct {
+    u8 pad_00[0x14];
+    u32 StepCounter;               /* frames stepped so far */
+    u8 pad_18[0x58];
+    PhaseMover Mover;
+} PhaseMoveState;
 
 typedef struct {
-    u32 queued;   /* 1: a phase move step was queued, 0: the table has run out */
-    u32 counter;  /* step counter to hand back in r3 */
+    u32 queued;          /* 1: a phase step was applied, 0: the table has run out */
+    u32 x;               /* new X position after a step, else the incoming value */
+    u32 y_delta;         /* scaled Y delta of a step, else the incoming value */
+    u32 y_or_counter;    /* new Y position after a step, else the step counter */
 } PhaseStepResult;
 
-static PhaseStepResult step_phase_table_until_end(Rec_step_phase_table_until_end_obj *obj) {
-    PhaseStepResult out;
-    u32 phase = (u32)(uintptr_t)obj + PHASE_BLOCK_OFF;
-    u16 *table = G(u16, LD32(phase + PHASE_TABLE_PTR_OFF));
+/* Count one frame and move the mover by the step of the current phase,
+ * until the step counter is past the last phase's end frame. */
+static PhaseStepResult step_phase_table_until_end(PhaseMoveState *state, const Rec_add_phase_table_step_entry *steps,
+                                                  u32 incoming_x, u32 incoming_y_delta) {
+    PhaseMover *mover = &state->Mover;
+    const MovePhaseTable *table = mover->PhaseTable;
 
     /* Advance the step counter once per call. */
-    u32 counter = obj->unk_14 + 1;
-    obj->unk_14 = counter;
+    state->StepCounter++;
 
     /* Count the timer down, but never below zero. */
-    s32 timer = LD32(phase + PHASE_TIMER_OFF);
+    s32 timer = mover->Timer;
     if (timer >= 1)
-        ST32(phase + PHASE_TIMER_OFF, timer - 1);
+        mover->Timer = timer - 1;
 
     /* Find the first phase whose end frame is still ahead. */
-    for (u32 index = 0; index < PHASE_COUNT; index++) {
-        u32 end_frame = table[index + 4];
-        if ((s32)counter < (s32)end_frame) {
-            call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0 step =
-                call_cutscene_addPhaseTableStepToXY_809B9EC_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(A_byte_809BF04, index, phase);
-            out.queued = 1;
-            out.counter = step.r3;
-            return out;
+    u32 counter = state->StepCounter;
+    for (u32 phase = 0; phase < PHASE_COUNT; phase++) {
+        if ((s32)counter < table->PhaseEndFrame[phase]) {
+            StepResult_cutscene_addPhaseTableStepToXY_809B9EC step =
+                add_phase_table_step(steps, phase, (Rec_add_phase_table_step_obj *)mover);
+            return (PhaseStepResult){ 1, step.x, step.dy, step.y };
         }
     }
 
     /* Past the last phase: the table is finished. */
-    out.queued = 0;
-    out.counter = counter;
-    return out;
+    return (PhaseStepResult){ 0, incoming_x, incoming_y_delta, counter };
 }
 
 Next cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(void) {
-    /* The wrapper call overwrites guest r4 and r6 with its arguments; the original
-     * restores them from its push. Read the entry values now, write them back below. */
-    u32 entry_r4 = R4, entry_r6 = R6;   /* register form: r6 is preserved, not an output, and the
-                                           callee's argument setup clobbers it; only a guest write
-                                           can hand the entry value back, as the original's pop does */
-    PhaseStepResult res = step_phase_table_until_end(G(Rec_step_phase_table_until_end_obj, R5));
+    PhaseStepResult res = step_phase_table_until_end(G(PhaseMoveState, R5),
+                                                     G(Rec_add_phase_table_step_entry, A_byte_809BF04), R1, R2);
     R0 = res.queued;
-    R3 = res.counter;
-    R4 = entry_r4;
-    R6 = entry_r6;
+    R1 = res.x;
+    R2 = res.y_delta;
+    R3 = res.y_or_counter;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5751,11 +5750,10 @@ Next start_resetProgressAndPetNavi(void) {
 
 /* ── bbs_grantPostMailAndMarkRead_809C09C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_reqBBS_8140974_result;
-/* register form: generated wrapper: reqBBS_8140974 has no typed C interface yet */
-static inline call_reqBBS_8140974_result call_reqBBS_8140974(void) {
-    GUEST_CALL(reqBBS_8140974);
-    return (call_reqBBS_8140974_result){ R0, R5 };
+u32 reqBBS_read_state(void);
+/* generated wrapper: reqBBS_8140974 calls its typed function reqBBS_read_state directly (C values, no guest registers) */
+static inline u32 call_reqBBS_8140974(void) {
+    return reqBBS_read_state();
 }
 
 typedef struct { u32 r1, r2, r3, r4, r6, r7; } call_addMail_802f238_result_sub_809C09C;
@@ -5793,7 +5791,7 @@ typedef struct {
 /* Flag/mail id for this post: base + post number (byte 6 of the script
  * entry) + the current board's offset. */
 static u32 bbs_post_id(u32 base, CutsceneState *entry) {
-    u32 board_offset = call_reqBBS_8140974().r0;
+    u32 board_offset = call_reqBBS_8140974();
     return base + entry->Unk_06 + board_offset;
 }
 
@@ -5802,7 +5800,7 @@ static u32 bbs_post_id(u32 base, CutsceneState *entry) {
 static BbsMailResult send_bbs_post_mail(CutsceneState *entry) {
     BbsMailResult out;
 
-    u32 board_offset = call_reqBBS_8140974().r0;
+    u32 board_offset = call_reqBBS_8140974();
     u32 mail_id = BBS_MAIL_BASE + entry->Unk_06 + board_offset;
     call_addMail_802f238_result_sub_809C09C mail = call_addMail_802f238_sub_809C09C(mail_id);
 
@@ -5815,7 +5813,7 @@ static BbsMailResult send_bbs_post_mail(CutsceneState *entry) {
 
     call_ClearEventFlag_sub_809C09C(bbs_post_id(BBS_POST_FLAG_CLEAR, entry));
 
-    board_offset = call_reqBBS_8140974().r0;
+    board_offset = call_reqBBS_8140974();
     u32 set_id = BBS_POST_FLAG_SET + entry->Unk_06 + board_offset;
     call_SetEventFlag_result_sub_809C09C set = call_SetEventFlag_sub_809C09C(set_id);
 

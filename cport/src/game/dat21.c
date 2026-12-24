@@ -1942,13 +1942,10 @@ static inline call_sound_dispatchSmashHandler_8000672_result call_sound_dispatch
     return (call_sound_dispatchSmashHandler_8000672_result){ R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sound_queueSfxWithVolume_result;
-/* register form: generated wrapper: sound_queueSfxWithVolume has no typed C interface yet */
-static inline call_sound_queueSfxWithVolume_result call_sound_queueSfxWithVolume(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(sound_queueSfxWithVolume);
-    return (call_sound_queueSfxWithVolume_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags push_sfx_request(u32 sfx_id, u32 request_arg);
+/* generated wrapper: sound_queueSfxWithVolume calls its typed function push_sfx_request directly (C values, no guest registers) */
+static inline void call_sound_queueSfxWithVolume(u32 sfx_id, u32 request_arg) {
+    push_sfx_request(sfx_id, request_arg);
 }
 
 /* Offsets are local names: the original uses bare numbers here. */
@@ -2022,13 +2019,12 @@ Next sub_8086D9C(void) {
 
 /* ── sub_8086DBC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r6, r7; bool c, v; } call_sound_queueSfxWithVolume_result_sub_8086DBC;
-/* register form: generated wrapper: sound_queueSfxWithVolume has no typed C interface yet */
-static inline call_sound_queueSfxWithVolume_result_sub_8086DBC call_sound_queueSfxWithVolume_sub_8086DBC(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(sound_queueSfxWithVolume);
-    return (call_sound_queueSfxWithVolume_result_sub_8086DBC){ R1, R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags push_sfx_request(u32 sfx_id, u32 request_arg);
+typedef struct { bool c; bool v; } call_sound_queueSfxWithVolume_result_sub_8086DBC;
+/* generated wrapper: sound_queueSfxWithVolume calls its typed function push_sfx_request directly (C values, no guest registers) */
+static inline call_sound_queueSfxWithVolume_result_sub_8086DBC call_sound_queueSfxWithVolume_sub_8086DBC(u32 sfx_id, u32 request_arg) {
+    SoundQueueFlags result = push_sfx_request(sfx_id, request_arg);
+    return (call_sound_queueSfxWithVolume_result_sub_8086DBC){ (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
 }
 
 enum {
@@ -2365,13 +2361,10 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
     return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r5; } call_battle_beastSpStartCutscene_result;
 u32 battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_cutscene_obj *obj);
-/* register form: generated wrapper: battle_beastSpStartCutscene runs its typed function battle_beast_sp_start_cutscene directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_beastSpStartCutscene_result call_battle_beastSpStartCutscene(u32 r5) {
-    R5 = r5;
-    R5 = battle_beast_sp_start_cutscene(G(Rec_battle_beast_sp_start_cutscene_obj, R5));
-    return (call_battle_beastSpStartCutscene_result){ R5 };
+/* generated wrapper: battle_beastSpStartCutscene calls its typed function battle_beast_sp_start_cutscene directly (C values, no guest registers) */
+static inline u32 call_battle_beastSpStartCutscene(u32 obj) {
+    return battle_beast_sp_start_cutscene(G(Rec_battle_beast_sp_start_cutscene_obj, obj));
 }
 
 typedef struct { u32 r1, r2, r3; } call_sub_80871F4_result;
@@ -2398,7 +2391,7 @@ static void battle_beast_sp_update_step(u32 r2) {
     data = call_startScreen_runBeastCutscene_8086FD8(r2, G(Rec_beast_cutscene_transition_state, data)).r5;
 
     if (!call_TestEventFlagFromImmediate(EVENT_5ED >> 8, EVENT_5ED & 0xFF).z)
-        data = call_battle_beastSpStartCutscene(data).r5;
+        data = call_battle_beastSpStartCutscene(data);
 
     call_sub_80871F4(data);
 }

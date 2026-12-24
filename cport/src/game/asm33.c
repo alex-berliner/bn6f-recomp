@@ -24,12 +24,8 @@ static CounterAdd add_to_counter_200DCF0(u32 delta) {
     return result;
 }
 
-/* sub_8123198(r0 = delta) -> r1 = sum, r2 = counter address; sets NZCV from old + delta */
 Next sub_8123198(void) {
     CounterAdd result = add_to_counter_200DCF0(R0);
-    R1 = result.sum;
-    R2 = A_word_200DCF0;
-    SET_FLAGS_ADD(result.old_value, R0);
     RETURN_TO_CALLER();
 }
 
@@ -59,8 +55,7 @@ enum {
     COUNTER_INDEX = 2 /* halfword of word_200DCF0 that holds the counter */
 };
 
-/* Adds delta to the 16-bit counter in word_200DCF0 (the stored value keeps only the low 16 bits).
- * Returns the full 32-bit sum and the old counter value (for the ADDS flags). */
+/* Adds delta to the 16-bit counter in word_200DCF0 (the stored value keeps only the low 16 bits). */
 typedef struct {
     u32 old_value;
     u32 sum;
@@ -74,12 +69,8 @@ static CounterAddResult add_to_word_200DCF0_counter_sub_81231B0(u32 delta) {
     return result;
 }
 
-/* sub_81231B0(r0 = delta) -> r1 = new 32-bit sum, r2 = counter table address; flags from the ADDS */
 Next sub_81231B0(void) {
     CounterAddResult result = add_to_word_200DCF0_counter_sub_81231B0(R0);
-    R1 = result.sum;
-    R2 = A_word_200DCF0;
-    SET_FLAGS_ADD(result.old_value, R0);
     RETURN_TO_CALLER();
 }
 
@@ -104,13 +95,9 @@ static CounterAdd_sub_81231BC add_to_counter_6(u32 delta) {
     return result;
 }
 
-/* sub_81231BC(r0 = delta) -> r1 = sum, r2 = array base; flags from the add */
 Next sub_81231BC(void) {
     u32 delta = R0;
     CounterAdd_sub_81231BC result = add_to_counter_6(delta);
-    R1 = result.sum;
-    R2 = A_word_200DCF0;
-    SET_FLAGS_ADD(result.old_value, delta);
     RETURN_TO_CALLER();
 }
 
@@ -138,12 +125,8 @@ static TimerSum timer_accumulate(u32 delta) {
     return result;
 }
 
-/* timerAccumulate: r0 = delta -> r1 = 32-bit sum, r2 = timer block address, flags from ADDS. */
 Next timerAccumulate(void) {
     TimerSum t = timer_accumulate(R0);
-    R1 = t.sum;
-    R2 = A_word_200DCF0;
-    SET_FLAGS_ADD(t.old, R0);
     RETURN_TO_CALLER();
 }
 
@@ -155,31 +138,18 @@ enum { COUNTER_INDEX_sub_81231D4 = 5 };
 /* Result of adding a delta to the halfword counter.
  * sum: the full 32-bit sum (the stored value is its low halfword);
  * old_value: the halfword before the add. */
-typedef struct {
-    u32 sum;
-    u32 old_value;
-} CounterAddResult_sub_81231D4;
 
 /* Adds delta to the halfword counter in word_200DCF0 and stores it back. */
-static CounterAddResult_sub_81231D4 add_to_word_200DCF0_counter_sub_81231D4(u32 delta) {
+static void add_to_word_200DCF0_counter_sub_81231D4(u32 delta) {
     u16 *counter = &word_200DCF0[COUNTER_INDEX_sub_81231D4];
     u32 old_value = *counter;
     u32 sum = old_value + delta;
 
     *counter = sum;
-
-    CounterAddResult_sub_81231D4 result;
-    result.sum = sum;
-    result.old_value = old_value;
-    return result;
 }
 
-/* sub_81231D4(r0 = delta) -> r1 = new counter value, r2 = &word_200DCF0; flags from ADDS */
 Next sub_81231D4(void) {
-    CounterAddResult_sub_81231D4 result = add_to_word_200DCF0_counter_sub_81231D4(R0);
-    R1 = result.sum;
-    R2 = A_word_200DCF0;
-    SET_FLAGS_ADD(result.old_value, R0);
+    add_to_word_200DCF0_counter_sub_81231D4(R0);
     RETURN_TO_CALLER();
 }
 
@@ -188,19 +158,14 @@ enum {
     FLAG_HALFWORD_INDEX = 6 /* halfword at byte offset 0xC of word_200DCF0 */
 };
 
-/* Set the flag halfword at word_200DCF0 + 0xC to 1.
- * Returns the base address of word_200DCF0, which the original leaves behind. */
-static u32 set_flag_word_200DCF0(void) {
+/* Set the flag halfword at word_200DCF0 + 0xC to 1. */
+static void set_flag_word_200DCF0(void) {
     u16 *base = word_200DCF0;
     base[FLAG_HALFWORD_INDEX] = 1;
-    return (uintptr_t)base;
 }
 
-/* sub_81231E0(lr) -> nz, r1 = 1, r2 = &word_200DCF0 */
 Next sub_81231E0(void) {
-    R2 = set_flag_word_200DCF0();
-    R1 = 1;
-    SET_FLAGS_NZ(R1);
+    set_flag_word_200DCF0();
     RETURN_TO_CALLER();
 }
 
@@ -209,18 +174,13 @@ enum {
     SHARED_STATE_FLAG_INDEX = 7  /* halfword at byte offset 0xE of the shared state block */
 };
 
-/* Sets the flag halfword in the shared state block word_200DCF0.
- * Returns the value stored. */
-static u32 set_state_flag_e(void) {
+/* Sets the flag halfword in the shared state block word_200DCF0. */
+static void set_state_flag_e(void) {
     word_200DCF0[SHARED_STATE_FLAG_INDEX] = 1;
-    return 1;
 }
 
-/* sub_81231E8: sets the flag, then returns r1 = 1 and r2 = &word_200DCF0 with flags from r1. */
 Next sub_81231E8(void) {
-    R1 = set_state_flag_e();
-    R2 = A_word_200DCF0;
-    SET_FLAGS_NZ(R1);
+    set_state_flag_e();
     RETURN_TO_CALLER();
 }
 
@@ -229,18 +189,13 @@ Next sub_81231E8(void) {
  * what the flag stands for in the game is not known from this code. */
 enum { SET_FLAG_HALFWORD_INDEX = 0x10 / sizeof(u16) };
 
-/* Set the flag halfword of word_200DCF0 to 1. The original leaves the value 1 and
- * the address of word_200DCF0 behind, and its MOV sets N/Z from the value 1. */
-static u32 set_word_200DCF0_halfword_flag(void) {
+/* Set the flag halfword of word_200DCF0 to 1. */
+static void set_word_200DCF0_halfword_flag(void) {
     word_200DCF0[SET_FLAG_HALFWORD_INDEX] = 1;
-    return 1;
 }
 
-/* sub_81231F0(lr) -> r1, r2, nz */
 Next sub_81231F0(void) {
-    R1 = set_word_200DCF0_halfword_flag();
-    R2 = A_word_200DCF0;
-    SET_FLAGS_NZ(R1);
+    set_word_200DCF0_halfword_flag();
     RETURN_TO_CALLER();
 }
 
@@ -252,25 +207,16 @@ enum {
 
 /* Sets the block's flag halfword to 1.
  * Returns the value written and the block address. */
-typedef struct {
-    u32 flagValue;
-    u32 blockAddress;
-} SetBlockFlagResult;
 
-static SetBlockFlagResult set_block_flag_halfword(void) {
+static void set_block_flag_halfword(void) {
     u16 *block = word_200DCF0;
     block[BLOCK_FLAG_INDEX] = 1;
-    SetBlockFlagResult result = { 1, (uintptr_t)block };
-    return result;
 }
 
 /* sub_81231F8: sets the flag halfword; also leaves the value written and the block address
  * behind, with the flags set from the value. */
 Next sub_81231F8(void) {
-    SetBlockFlagResult result = set_block_flag_halfword();
-    R1 = result.flagValue;
-    R2 = result.blockAddress;
-    SET_FLAGS_NZ(R1);
+    set_block_flag_halfword();
     RETURN_TO_CALLER();
 }
 
@@ -280,19 +226,13 @@ enum {
     WORD_200DCF0_FLAG_INDEX = 10
 };
 
-/* Raises the flag halfword in word_200DCF0 and returns the array's address,
- * which the original also leaves behind for its caller. */
-static u32 set_word_200DCF0_flag(void) {
+static void set_word_200DCF0_flag(void) {
     u16 *base = word_200DCF0;
     base[WORD_200DCF0_FLAG_INDEX] = 1;
-    return (uintptr_t)base;
 }
 
-/* sub_8123200(lr) -> r1 = 1, r2 = &word_200DCF0, flags from r1 */
 Next sub_8123200(void) {
-    R2 = set_word_200DCF0_flag();
-    R1 = 1;
-    SET_FLAGS_NZ(R1);
+    set_word_200DCF0_flag();
     RETURN_TO_CALLER();
 }
 

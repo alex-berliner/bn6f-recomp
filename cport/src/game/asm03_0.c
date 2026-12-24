@@ -861,14 +861,12 @@ static inline call_battle_findTargetablePanelInOffsets_8026450_result call_battl
     return (call_battle_findTargetablePanelInOffsets_8026450_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_validateFacingPanelAlliance_80265FE_result;
-/* register form: generated wrapper: battle_validateFacingPanelAlliance_80265FE has no typed C interface yet */
-static inline call_battle_validateFacingPanelAlliance_80265FE_result call_battle_validateFacingPanelAlliance_80265FE(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_validateFacingPanelAlliance_80265FE);
-    return (call_battle_validateFacingPanelAlliance_80265FE_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, u32 battle_object);
+typedef struct { u32 facing_panel; u32 second_value; } call_battle_validateFacingPanelAlliance_80265FE_result;
+/* generated wrapper: battle_validateFacingPanelAlliance_80265FE calls its typed function check_enemy_or_ally_panel directly (C values, no guest registers) */
+static inline call_battle_validateFacingPanelAlliance_80265FE_result call_battle_validateFacingPanelAlliance_80265FE(u32 facing_panel, u32 second_value, u32 battle_object) {
+    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE result = check_enemy_or_ally_panel(facing_panel, second_value, battle_object);
+    return (call_battle_validateFacingPanelAlliance_80265FE_result){ result.facing_panel, result.second_value };
 }
 
 /* Finds the panel a jump lock-on targets (search from the panel in r6/r7 using the
@@ -888,8 +886,8 @@ static JumpLockOnResult find_jump_lock_on_target(u32 r5, u32 r6, u32 r7) {
         call_battle_validateFacingPanelAlliance_80265FE(found.r0, found.r1, found.r5);
 
     JumpLockOnResult result;
-    result.r0 = checked.r0;
-    result.r1 = checked.r1;
+    result.r0 = checked.facing_panel;
+    result.r1 = checked.second_value;
     return result;
 }
 
@@ -9674,14 +9672,10 @@ static inline call_sprite_CopyObjTilesToVramSlot_80281D4_result_customScreen_con
     return (call_sprite_CopyObjTilesToVramSlot_80281D4_result_customScreen_confirmPlaceChip){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6; } call_customScreen_redrawChipSlot_8029CD4_result_customScreen_confirmPlaceChip;
-/* register form: generated wrapper: customScreen_redrawChipSlot_8029CD4 has no typed C interface yet */
-static inline call_customScreen_redrawChipSlot_8029CD4_result_customScreen_confirmPlaceChip call_customScreen_redrawChipSlot_8029CD4_customScreen_confirmPlaceChip(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(customScreen_redrawChipSlot_8029CD4);
-    return (call_customScreen_redrawChipSlot_8029CD4_result_customScreen_confirmPlaceChip){ R2, R3, R4, R5, R6 };
+ChipSlotRedraw redraw_chip_slot(u32 slot, u32 graphic, u32 skip_upload);
+/* generated wrapper: customScreen_redrawChipSlot_8029CD4 calls its typed function redraw_chip_slot directly (C values, no guest registers) */
+static inline void call_customScreen_redrawChipSlot_8029CD4_customScreen_confirmPlaceChip(u32 slot, u32 graphic, u32 skip_upload) {
+    redraw_chip_slot(slot, graphic, skip_upload);
 }
 
 void clear_obj_vram_entry(u32 index);

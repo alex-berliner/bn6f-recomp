@@ -4456,7 +4456,6 @@ SpawnedBattleObject spawn_type4_object(u32 x, u32 y, u32 z, u32 params) {
  * object, along with what the spawn left in the other result registers. */
 Next sub_80E1D7A(void) {
     SpawnedBattleObject spawned = spawn_type4_object(R1, R2, R3, R4);
-    R0 = (u32)(uintptr_t)spawned.object;
     R1 = spawned.r1;
     R2 = spawned.r2;
     R3 = spawned.r3;
@@ -8761,8 +8760,6 @@ static inline call_battle_scanFieldPanelsEffect_result call_battle_scanFieldPane
 #define PANEL_EFFECT_PERIOD 0x1E  /* frames between panel scans */
 #define PANEL_EFFECT_END_PHASE 8  /* CurPhaseAndPhaseInitialized value that ends the effect */
 
-/* Final r0 of the tick, plus two addends whose ADDS leaves the original's C and V flags. */
-
 static PanelTickResult_battle_panelEffectTickHandler panel_tick_result(u32 value, bool carry, bool overflow) {
     PanelTickResult_battle_panelEffectTickHandler result;
 
@@ -8808,12 +8805,8 @@ PanelTickResult_battle_panelEffectTickHandler tick_panel_effect(BattleObject *ob
     return panel_tick_result(PANEL_EFFECT_END_PHASE, carry, overflow);
 }
 
-/* battle_panelEffectTickHandler(r5 = battle object) -> r0, flags */
 Next battle_panelEffectTickHandler(void) {
     PanelTickResult_battle_panelEffectTickHandler result = tick_panel_effect(G(BattleObject, R5));
-    R0 = result.value;
-    SET_FLAGS_ADD(result.flag_a, result.flag_b);  /* C and V */
-    SET_FLAGS_NZ(result.value);                   /* N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -11988,15 +11981,10 @@ static inline call_object_getCoordinatesForPanels_result_battle_damageLinkedObje
     return (call_object_getCoordinatesForPanels_result_battle_damageLinkedObjectStep){ result.x, result.y };
 }
 
-typedef struct { u32 r2, r5, r6, r7; } call_sub_80E1D7A_result_battle_damageLinkedObjectStep;
-/* register form: generated wrapper: sub_80E1D7A has no typed C interface yet */
-static inline call_sub_80E1D7A_result_battle_damageLinkedObjectStep call_sub_80E1D7A_battle_damageLinkedObjectStep(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(sub_80E1D7A);
-    return (call_sub_80E1D7A_result_battle_damageLinkedObjectStep){ R2, R5, R6, R7 };
+SpawnedBattleObject spawn_type4_object(u32 x, u32 y, u32 z, u32 params);
+/* generated wrapper: sub_80E1D7A calls its typed function spawn_type4_object directly (C values, no guest registers) */
+static inline u32 call_sub_80E1D7A_battle_damageLinkedObjectStep(u32 x, u32 y, u32 z, u32 params) {
+    return spawn_type4_object(x, y, z, params).r2;
 }
 
 typedef struct { u32 r1, r2, r3, r5, r7; bool c, v; } call_sub_80E2ACA_result;
@@ -12037,7 +12025,7 @@ static void damage_linked_object_step(u32 obj) {
         /* Spawn one hit effect on each side of the panel. The second call's r2 feeds
          * the panel effect call, as the original leaves it in r2. */
         call_sub_80E1D7A_battle_damageLinkedObjectStep(x + LINKED_X_OFFSET, y, 0, 1);
-        u32 effectR2 = call_sub_80E1D7A_battle_damageLinkedObjectStep(x - LINKED_X_OFFSET, y, 0, 1).r2;
+        u32 effectR2 = call_sub_80E1D7A_battle_damageLinkedObjectStep(x - LINKED_X_OFFSET, y, 0, 1);
 
         /* Run the panel effect and start the effect countdown. */
         call_sub_80E2ACA_battle_damageLinkedObjectStep(LD8(obj + oBattleObject_PanelX),
@@ -15228,12 +15216,10 @@ static inline u32 call_object_isCurrentPanelValid_object_initWithParamTable(Batt
     return check_current_panel(battleObject).resultX;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r7; bool z, n, c, v; } call_sub_80E43A8_result;
-/* register form: generated wrapper: sub_80E43A8 has no typed C interface yet */
-static inline call_sub_80E43A8_result call_sub_80E43A8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_80E43A8);
-    return (call_sub_80E43A8_result){ R0, R1, R2, R3, R4, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void tick_battle_object_sub_80E43A8(BattleObject *obj);
+/* generated wrapper: sub_80E43A8 calls its typed function tick_battle_object_sub_80E43A8 directly (C values, no guest registers) */
+static inline void call_sub_80E43A8(u32 obj) {
+    tick_battle_object_sub_80E43A8(G(BattleObject, obj));
 }
 
 UnscalableResult release_battle_object_memory(BattleObject *obj);
@@ -15299,22 +15285,17 @@ static inline call_battle_isBattleOver_result_sub_80E43A8 call_battle_isBattleOv
     return (call_battle_isBattleOver_result_sub_80E43A8){ result.result, result.lastByte };
 }
 
-typedef struct { u32 r1, r2, r3, r4; } call_object_highlightPanelRegion_result;
-/* register form: generated wrapper: object_highlightPanelRegion has no typed C interface yet */
-static inline call_object_highlightPanelRegion_result call_object_highlightPanelRegion(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_highlightPanelRegion);
-    return (call_object_highlightPanelRegion_result){ R1, R2, R3, R4 };
+HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY, u32 shape, u32 flipArgs);
+/* generated wrapper: object_highlightPanelRegion calls its typed function highlight_panel_region directly (C values, no guest registers) */
+static inline void call_object_highlightPanelRegion(u32 panelX, u32 panelY, u32 shape, u32 flipArgs) {
+    highlight_panel_region(panelX, panelY, shape, flipArgs);
 }
 
 /* Ticks one battle object. Its life timer counts down unless the battle is over,
  * in which case it goes straight to the destroy state. When the timer runs out,
  * it is destroyed too. Then its highlight countdown runs, and when that ends the
  * next phase is loaded from its extra vars. */
-static void tick_battle_object(BattleObject *obj) {
+void tick_battle_object_sub_80E43A8(BattleObject *obj) {
     bool battle_over = false;
 
     call_battle_isTimeStop_result_sub_80E43A8 stop = call_battle_isTimeStop_sub_80E43A8();
@@ -15361,7 +15342,7 @@ static void tick_battle_object(BattleObject *obj) {
 }
 
 Next sub_80E43A8(void) {
-    tick_battle_object(G(BattleObject, R5));
+    tick_battle_object_sub_80E43A8(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -33441,9 +33422,6 @@ static inline call_object_freeMemory_result_battle_updateTimedDespawn call_objec
     return (call_object_freeMemory_result_battle_updateTimedDespawn){ result.value, (u32)result.flags_a + (u32)result.flags_b == 0, (s32)((u32)result.flags_a + (u32)result.flags_b) < 0, (u32)result.flags_a + (u32)result.flags_b < (u32)result.flags_a, ((~((u32)result.flags_a ^ (u32)result.flags_b) & ((u32)result.flags_a ^ ((u32)result.flags_a + (u32)result.flags_b))) >> 31) != 0 };
 }
 
-/* r0 plus the exit flags, encoded so the adapter can set them without branching:
- * C and V are those of (addA + addB), N and Z are those of nzValue. */
-
 /* Operand values used to build the carry and overflow flags. */
 static const u32 U32_SIGN_BIT = 0x80000000;
 static const u32 U32_ALL_ONES_battle_updateTimedDespawn = 0xFFFFFFFF;
@@ -33484,7 +33462,6 @@ TimedDespawnResult update_timed_despawn(BattleObject *object, u32 object_addr) {
         }
     }
 
-    /* Despawn: the value and flags are whatever freeing the object left behind. */
     call_object_freeMemory_result_battle_updateTimedDespawn freed = call_object_freeMemory_battle_updateTimedDespawn(object_addr);
     result.value = freed.value;
     if (freed.z)
@@ -33497,12 +33474,8 @@ TimedDespawnResult update_timed_despawn(BattleObject *object, u32 object_addr) {
     return result;
 }
 
-/* battle_updateTimedDespawn(r5 = battle object) -> r0, nz, c, v */
 Next battle_updateTimedDespawn(void) {
     TimedDespawnResult result = update_timed_despawn(G(BattleObject, R5), R5);
-    R0 = result.value;
-    SET_FLAGS_ADD(result.addA, result.addB);
-    SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
 }
 
@@ -35876,7 +35849,7 @@ static inline call_battle_spawnObject45WithState_result call_battle_spawnObject4
 
 /* Spawn the object's sub-object once (PhaseInitialized latches to 4). Then, when Param2 is clear,
  * reset CurAction to 0x10 and clear the phase word. */
-static void battle_object_spawn_once(BattleObject *obj) {
+void battle_object_spawn_once(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         call_battle_spawnObject45WithState(
             obj->PanelX,
@@ -36191,7 +36164,7 @@ enum {
 /* Sets up a battle object's sprite: loads it, starts the animation given by
  * Param1, copies the position into the velocity fields, switches the object to
  * its update state and runs the first attached-sprite update. */
-static void init_sprite_obj(BattleObject *obj) {
+void init_sprite_obj(BattleObject *obj) {
     ObjectHeader *header = (ObjectHeader *)obj;
 
     call_sprite_load_battle_initSpriteObj(INIT_SPRITE_LOAD_FLAGS, INIT_SPRITE_CATEGORY, INIT_SPRITE_INDEX, header);
@@ -37222,10 +37195,6 @@ static inline call_clearEntryOfBattleStateBattleObjectList_800F656_result call_c
  * nearest enemy each time the first timer runs out. Retire the actor when the
  * battle is over, its HP is gone, or it has no target left. */
 
-/* What one tick leaves behind: the value for r0, plus the CMP operands that
- * set carry and overflow as the original does. N and Z always follow r0. */
-
-/* Build a result whose final C and V equal the given values. */
 static DamageTickResult make_result(u32 r0, bool carry, bool overflow) {
     DamageTickResult res;
     res.r0 = r0;
@@ -37242,9 +37211,7 @@ static DamageTickResult make_result(u32 r0, bool carry, bool overflow) {
     return res;
 }
 
-/* Optionally clear the element counter, then destroy the actor.
- * The last flag-setting instruction is the MOV of CUR_STATE_DESTROY, and
- * carry and overflow come from clearEntry. */
+/* Optionally clear the element counter, then destroy the actor. */
 static DamageTickResult retire_actor(BattleObject *actor, bool reset_counter) {
     if (reset_counter) {
         ST32(actor->ExtraWord60, 0);
@@ -37265,8 +37232,7 @@ DamageTickResult periodic_element_damage_tick(BattleObject *actor) {
         return retire_actor(actor, 0);
     }
 
-    /* First timer: count down. Its flags come from timer - 1, so carry is set
-     * when timer >= 1 and overflow is never set. */
+    /* First timer: count down. */
     u32 timer = actor->Timer;
     u32 timer_left = timer - 1u;
     actor->Timer = timer_left;
@@ -37296,8 +37262,7 @@ DamageTickResult periodic_element_damage_tick(BattleObject *actor) {
             target.r0, target.r1, element, target.r3, 1, (u32)(uintptr_t)target.r5, disabler);
     call_PlaySoundEffect_result_battle_statePeriodicElementDamage sound = call_PlaySoundEffect_battle_statePeriodicElementDamage(0xB7, spawned.r2);
 
-    /* Restart the first timer. Its MOV sets N and Z, and carry and overflow
-     * come from PlaySoundEffect. */
+    /* Restart the first timer. */
     sound.r5->Timer = BATTLE_OBJECT_TIMER_ATTACK_DELAY;
     return make_result(0x14, sound.c, sound.v);
 }
@@ -37305,11 +37270,8 @@ DamageTickResult periodic_element_damage_tick(BattleObject *actor) {
 Next battle_statePeriodicElementDamage(void) {
     u32 entry_r4 = R4, entry_r6 = R6;
     DamageTickResult tick = periodic_element_damage_tick(G(BattleObject, R5));
-    R0 = tick.r0;
     R4 = entry_r4;
     R6 = entry_r6;
-    SET_FLAGS_CMP(tick.cmp_a, tick.cmp_b);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -37498,7 +37460,6 @@ Next sub_80E8396(void) {
     SpawnResult80E8396 result = spawn_owned_object_6e(R1, R2, R3, R4, G(BattleObject, R5), R6);
     R2 = result.r2;
     R5 = result.owner;
-    SET_FLAGS_ADD(result.flagLhs, result.flagRhs);
     RETURN_TO_CALLER();
 }
 
@@ -42448,7 +42409,7 @@ enum {
     NEXT_PHASE_object_phaseWaitRelatedThenAdvance = 4               /* phase number the object moves to */
 };
 
-static void phase_wait_related_then_advance(BattleObject *obj, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4) {
+void phase_wait_related_then_advance(BattleObject *obj, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4) {
     if (obj->PhaseInitialized == 0) {
         if (obj->Param1 == PARAM1_SKIP_WAIT) {
             /* No wait, advance immediately. */
@@ -42494,7 +42455,7 @@ enum {
 
 /* On the first tick, run the spawner selected by Param1. When Param2 is zero, move the object to phase
  * 8. The spawned object is linked to the Param2 byte of this object. */
-static void update_spawner_object(Rec_update_spawner_object_obj *obj, u32 y, u32 z) {
+void update_spawner_object(Rec_update_spawner_object_obj *obj, u32 y, u32 z) {
     if (obj->PhaseInitialized == 0) {
         /* the spawners get the address of their jump table as the x argument */
         u32 x = A_off_80E90A4;
@@ -42540,7 +42501,7 @@ enum {
 
 /* First call: start a 30-frame timer and mark the phase as initialized.
  * Every call: count the timer down. Once it has run out, move the object to the action phase. */
-static void tick_wait_timer_then_phase12(BattleObject *obj) {
+void tick_wait_timer_then_phase12(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
         obj->PhaseInitialized = WAIT_PHASE_INITIALIZED_battle_objectWait30FramesThenPhase12;
@@ -42578,7 +42539,7 @@ enum {
 };
 
 /* The three spawn arguments are handed on unchanged from the caller of this phase. */
-static void wait_then_advance_action(BattleObject *obj, u32 spawn_arg_a, u32 spawn_arg_b, u32 spawn_arg_c) {
+void wait_then_advance_action(BattleObject *obj, u32 spawn_arg_a, u32 spawn_arg_b, u32 spawn_arg_c) {
     /* First frame of this phase: set up the wait. */
     if (obj->PhaseInitialized == 0) {
         if (obj->Param1 != PARAM1_SKIP_SPAWN) {
@@ -43666,73 +43627,55 @@ Next object_phaseSignalRelatedAndWait(void) {
 }
 
 /* ── battle_obj33UpdateSpawnElementPair ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; } call_battle_spawnObj33WithElement_result;
-/* register form: generated wrapper: battle_spawnObj33WithElement has no typed C interface yet */
-static inline call_battle_spawnObj33WithElement_result call_battle_spawnObj33WithElement(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnObj33WithElement);
-    return (call_battle_spawnObj33WithElement_result){ R1, R3 };
-}
-
+u32 spawn_obj33_with_element(u32 fallback, u32 x, u32 y, u32 z, u32 params, BattleObject *parent);
 u32 spawn_child_with_collision(u32 first_arg, u32 x, u32 element, u32 y_arg, u32 z_arg, u32 params, BattleObject *parent, u32 extra_vars, CollisionData *collision_data);
-/* generated wrapper: battleObject_spawnCollisionChild_80C24D2 calls its typed function spawn_child_with_collision directly (C values, no guest registers) */
-static inline void call_battleObject_spawnCollisionChild_80C24D2(u32 first_arg, u32 x, u32 r2, u32 z_arg, u32 params, u32 parent, u32 extra_vars, u32 collision_data) {
-    spawn_child_with_collision(first_arg, x, r2, r2, z_arg, params, G(BattleObject, parent), extra_vars, G(CollisionData, collision_data));
-}
 
-/* battle_obj33UpdateSpawnElementPair: 080E93A0-080E93F2 THUMB, bn6f asm31.s:114870. Once per object:
- * when its phase is not yet initialized, spawn the two element child objects (slots +4 and +5) and
- * mark the phase initialized. Then, if neither Param1 nor Param2 is set, advance the phase to 8. The
- * spawn calls leave r1/r3 set by the callees. */
-static void update_spawn_element_pair(BattleObject *object, u32 r1, u32 r3) {
+enum {
+    ELEMENT_PAIR_SPAWNED = 4, /* PhaseInitialized value once both element children exist */
+};
+
+/* battle_obj33UpdateSpawnElementPair: 080E93A0-080E93F2 THUMB, bn6f asm31.s:114870. On the object's
+ * first tick, spawn its two element child objects (linked to Param1 and Param2) and mark it
+ * initialized. Then, once both Param1 and Param2 are clear, advance the phase to vanish. */
+static void update_spawn_element_pair(BattleObject *object, u32 x, u32 z) {
     if (object->PhaseInitialized == 0) {
-        object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        object->PhaseInitialized = ELEMENT_PAIR_SPAWNED;
 
-        /* First child: slot +4 with the element and Z16 flags. */
+        /* First child, with the element; it also gets the Z16 and counter-disabler values and
+         * the address of Param1. */
+        u8 first_element = object->Element;
         u32 disabler_shift = object->StaminaDamageCounterDisabler << 16;
-        u32 z16_flags = object->Z16Save | disabler_shift;
         BattleObject *related = object->RelatedObject1Ptr;
-        call_battle_spawnObj33WithElement_result first_child =
-            call_battle_spawnObj33WithElement(disabler_shift, r1,
-                                              object->Element, r3,
-                                              0, (uintptr_t)related, z16_flags, (uintptr_t)object + 4);
-        r1 = first_child.r1;
-        r3 = first_child.r3;
+        u32 first_child = spawn_obj33_with_element(disabler_shift, x, first_element, z, 0, related);
 
-        /* Second child: slot +5, re-reading the object fields as the original does. */
+        /* Second child, linked to Param2; the object fields are read again. It takes the first
+         * spawn's result as its x and the first child's element as its z. */
+        u8 second_element = object->Element;
+        u32 z16 = object->Z16Save;
         disabler_shift = object->StaminaDamageCounterDisabler << 16;
-        z16_flags = object->Z16Save | disabler_shift;
+        u32 z16_flags = z16 | disabler_shift;
         related = object->RelatedObject1Ptr;
-        call_battleObject_spawnCollisionChild_80C24D2(disabler_shift, r1,
-                                                      object->Element, r3,
-                                                      0, (uintptr_t)related, z16_flags, (uintptr_t)object + 5);
+        spawn_child_with_collision(disabler_shift, first_child, second_element, second_element,
+                                   first_element, 0, related, z16_flags,
+                                   (CollisionData *)&object->Param2);
     }
 
     /* Advance the phase once both parameters are clear. */
-    u32 param1 = object->Param1;
-    if (param1 != 0)
+    if (object->Param1 != 0)
         return;
-    u32 param2 = object->Param2;
-    if (param2 != 0)
+    if (object->Param2 != 0)
         return;
     object->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_VANISH;
 }
 
 Next battle_obj33UpdateSpawnElementPair(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, object = R5;
-    update_spawn_element_pair(G(BattleObject, object), R1, R3);
-    R4 = saved_r4;
-    R5 = object;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    BattleObject *obj = G(BattleObject, object);
+    /* The first child's spawn still takes its parent, extra vars and Param1 address from registers. */
+    R4 = 0, R5 = (uintptr_t)obj->RelatedObject1Ptr,
+    R6 = obj->Z16Save | (obj->StaminaDamageCounterDisabler << 16), R7 = object + oBattleObject_Param1;
+    update_spawn_element_pair(obj, R1, R3);
+    R4 = saved_r4, R5 = object, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -43866,28 +43809,43 @@ Next sub_80E943E(void) {
 }
 
 /* ── t4_0x80_80E9460 ── */
-/* Call a state handler through its code address. The handler also sees the
- * state offset in r0 and its own address in r1, as the original leaves them. */
-static void call_state_handler_t4_0x80_80E9460(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+void set_start_panel_x_by_alliance(BattleObject *object, u32 *alliance_out);
+void run_update_if_battle_active(BattleObject *object);
+void free_battle_object_object_freeMemoryWrapper_8016C9C(u32 object);
+
+/* CurState values: byte offsets of the entries in the state handler table. */
+enum {
+    STATE_PLACE_ON_START_PANEL = 0,
+    STATE_UPDATE_t4_0x80_80E9460 = 4,
+    STATE_FREE_t4_0x80_80E9460 = 8
+};
 
 /* Run the battle object's current state:
  *   set the start panel X by alliance, then update while the battle is active,
  *   then free the object.
- * CurState is a byte offset into the handler table (0, 4, 8). */
-static void run_battle_object_state(BattleObject *object) {
-    u32 state = object->CurState;
-    u32 handler = off_80E9474[state / sizeof(*off_80E9474)];
+ * The free routine takes the object by its address. */
+static void run_battle_object_state(BattleObject *object, u32 object_address) {
+    switch (object->CurState) {
+    case STATE_PLACE_ON_START_PANEL: {
+        u32 alliance; /* not used by this dispatcher */
 
-    call_state_handler_t4_0x80_80E9460(state, handler);
+        set_start_panel_x_by_alliance(object, &alliance);
+        break;
+    }
+    case STATE_UPDATE_t4_0x80_80E9460:
+        run_update_if_battle_active(object);
+        break;
+    case STATE_FREE_t4_0x80_80E9460:
+        free_battle_object_object_freeMemoryWrapper_8016C9C(object_address);
+        break;
+    default:
+        break; /* past the handler table: out of domain */
+    }
 }
 
-/* t4_0x80_80E9460(r5 = battle object); registers and flags are left as the state handler leaves them */
+/* t4_0x80_80E9460(r5 = battle object) */
 Next t4_0x80_80E9460(void) {
-    run_battle_object_state(G(BattleObject, R5));
+    run_battle_object_state(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -44519,9 +44477,7 @@ static inline void call_battle_setRelatedObject1AttackPower(u32 power, u32 battl
     set_related_object1_attack_power((u8)power, G(BattleObject, battle_object));
 }
 
-/* Navi-form state, one tick per call.
- * Returns the value the original leaves in r0, plus the operands of the
- * ADDS whose flags the original leaves behind (see the adapter). */
+/* Navi-form state, one tick per call. */
 
 /* First tick of the form change: switch to phase 1, start the timer, spawn the
  * effect, play the sound, and apply the form to the navi's stats. */
@@ -44546,10 +44502,7 @@ static void begin_navi_form(BattleObject *obj) {
     call_battle_setRelatedObject1AttackPower(form, (uintptr_t)obj);
 }
 
-/* Count the timer down. When it runs out, move the action on and end the phase.
- * Flags: on a normal tick they come from old - 1 (ADDS old, 0xFFFFFFFF gives the
- * same NZCV). On expiry the MOV #0 sets N and Z, and C and V keep the flags of
- * 0 - 1, which is ADDS 0, 0 (Z set, C and V clear). */
+/* Count the timer down. When it runs out, move the action on and end the phase. */
 static NaviFormResult tick_navi_form_timer(BattleObject *obj) {
     NaviFormResult res;
     u32 old = obj->Timer;
@@ -44577,14 +44530,11 @@ NaviFormResult update_navi_form(BattleObject *obj) {
     return tick_navi_form_timer(obj);
 }
 
-/* battle_updateNaviForm(r5 = battle object) -> r0, NZCV.
- * The original pushes and pops r4, so r4 is restored on the way out. */
+/* The original pushes and pops r4, so r4 is restored on the way out. */
 Next battle_updateNaviForm(void) {
     u32 saved_r4 = R4;
     NaviFormResult res = update_navi_form(G(BattleObject, R5));
-    R0 = res.r0;
     R4 = saved_r4;
-    SET_FLAGS_ADD(res.flag_lhs, res.flag_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -47179,31 +47129,9 @@ Next battle_spawnDimRegionFromParams(void) {
 }
 
 /* ── spawn_jitteredEffectAtPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
-typedef struct { u32 x; u32 y; } call_object_getCoordinatesForPanels_result_spawn_jitteredEffectAtPanel;
-/* generated wrapper: object_getCoordinatesForPanels calls its typed function panel_to_screen_coords directly (C values, no guest registers) */
-static inline call_object_getCoordinatesForPanels_result_spawn_jitteredEffectAtPanel call_object_getCoordinatesForPanels_spawn_jitteredEffectAtPanel(u32 column, u32 row) {
-    PanelPos_object_getCoordinatesForPanels result = panel_to_screen_coords(column, row);
-    return (call_object_getCoordinatesForPanels_result_spawn_jitteredEffectAtPanel){ result.x, result.y };
-}
-
 PositiveRngResult step_positive_rng(void);
-/* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
-static inline u32 call_GetPositiveSignedRNG_spawn_jitteredEffectAtPanel(void) {
-    return step_positive_rng().value;
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_spawn_t1_0x0_EffectObject_result_spawn_jitteredEffectAtPanel;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_spawn_jitteredEffectAtPanel call_spawn_t1_0x0_EffectObject_spawn_jitteredEffectAtPanel(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_spawn_jitteredEffectAtPanel){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 #define JITTER_X_MASK      0x1F      /* up to 31 pixels left or right */
 #define JITTER_Z_MASK      0x0F      /* up to 15 pixels up or down */
@@ -47214,11 +47142,11 @@ static inline call_spawn_t1_0x0_EffectObject_result_spawn_jitteredEffectAtPanel 
 /* Random whole-pixel offset (16.16 fixed point) with a magnitude of at most `mask`.
  * The lowest bit of the same roll picks the sign: set is positive, clear is negative. */
 static u32 random_jitter(u32 mask) {
-    u32 roll = call_GetPositiveSignedRNG_spawn_jitteredEffectAtPanel();
+    u32 roll = step_positive_rng().value;
     u32 offset = (roll & mask) << 16;
 
     if (!(roll & 1))
-        offset = 0 - offset;
+        offset = -offset;
     return offset;
 }
 
@@ -47227,21 +47155,21 @@ static u32 random_jitter(u32 mask) {
 void spawn_jittered_effect_at_panel(BattleObject *object) {
     u32 panelX = object->Param1;
     u32 panelY = object->Param2;
-    call_object_getCoordinatesForPanels_result_spawn_jitteredEffectAtPanel coords =
-        call_object_getCoordinatesForPanels_spawn_jitteredEffectAtPanel(panelX, panelY);
+    PanelPos_object_getCoordinatesForPanels coords = panel_to_screen_coords(panelX, panelY);
 
     u32 x = coords.x + random_jitter(JITTER_X_MASK);
     u32 z = EFFECT_BASE_HEIGHT + random_jitter(JITTER_Z_MASK);
 
-    call_spawn_t1_0x0_EffectObject_spawn_jitteredEffectAtPanel(x, coords.y + EFFECT_YZ_OFFSET,
-                                   z + EFFECT_YZ_OFFSET, JITTERED_EFFECT_ID);
+    spawn_effect_object_0(x, coords.y + EFFECT_YZ_OFFSET, z + EFFECT_YZ_OFFSET, JITTERED_EFFECT_ID);
 }
 
-/* spawn_jitteredEffectAtPanel(r5 = battle object); r0-r3 and flags are left by the spawn call */
+/* spawn_jitteredEffectAtPanel(r5 = battle object) */
 Next spawn_jitteredEffectAtPanel(void) {
-    u32 savedR4 = R4;  /* the spawn call takes its effect id in r4; the caller's r4 is kept */
+    u32 savedR4 = R4;  /* the caller's r4 and object pointer are kept across the spawn */
+    u32 savedR5 = R5;
     spawn_jittered_effect_at_panel(G(BattleObject, R5));
     R4 = savedR4;
+    R5 = savedR5;
     RETURN_TO_CALLER();
 }
 
@@ -48535,13 +48463,12 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80EA3A4 call_spawn_t1_0x
     return (call_spawn_t1_0x0_EffectObject_result_sub_80EA3A4){ G(ObjectHeader, R0), R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r10; bool z, n, c, v; } call_PlaySoundEffect_result_sub_80EA3A4;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_80EA3A4 call_PlaySoundEffect_sub_80EA3A4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_80EA3A4){ R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+typedef struct { bool c; bool v; } call_PlaySoundEffect_result_sub_80EA3A4;
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline call_PlaySoundEffect_result_sub_80EA3A4 call_PlaySoundEffect_sub_80EA3A4(u32 sound_id, u32 sound_param) {
+    SoundQueueFlags result = play_sound_effect(sound_id, sound_param);
+    return (call_PlaySoundEffect_result_sub_80EA3A4){ (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
 }
 
 /* sub_80EA3A4: one frame of a burst-effect object (object pointer in r5).
@@ -52364,12 +52291,10 @@ static inline call_battleObject_findPanelTwoAhead_8015B00_result call_battleObje
     return (call_battleObject_findPanelTwoAhead_8015B00_result){ R0, R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0; } call_object_getFlip_result_aiAttackVars_updateIllusionSpawnState_80EB79C;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result_aiAttackVars_updateIllusionSpawnState_80EB79C call_object_getFlip_aiAttackVars_updateIllusionSpawnState_80EB79C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result_aiAttackVars_updateIllusionSpawnState_80EB79C){ R0 };
+ObjectFlip read_object_flip(BattleObject *obj);
+/* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
+static inline u32 call_object_getFlip_aiAttackVars_updateIllusionSpawnState_80EB79C(u32 obj) {
+    return read_object_flip(G(BattleObject, obj)).flipped;
 }
 
 void run_name_id_hook(void);
@@ -52464,7 +52389,7 @@ void update_illusion_spawn_state(BattleObject *object, AIAttackVars *attackVars)
     }
 
     /* Spawn the illusion before moving the battle object. */
-    u32 flip = call_object_getFlip_aiAttackVars_updateIllusionSpawnState_80EB79C((uintptr_t)object).r0;
+    u32 flip = call_object_getFlip_aiAttackVars_updateIllusionSpawnState_80EB79C((uintptr_t)object);
     call_battleObject_runEmptyNameHook_800F2AA((uintptr_t)object);
     u32 illusionParams = (flip << 24) | 0xFF;
     u32 x = object->XCoord;
@@ -53296,12 +53221,10 @@ static inline call_object_setFlag1_result_battleAi_chargeThenFireAttackStep_80EB
     return (call_object_setFlag1_result_battleAi_chargeThenFireAttackStep_80EBC28){ R1, R2 };
 }
 
-typedef struct { u32 r0; } call_object_getFlip_result;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result){ R0 };
+ObjectFlip read_object_flip(BattleObject *obj);
+/* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
+static inline u32 call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28(u32 obj) {
+    return read_object_flip(G(BattleObject, obj)).flipped;
 }
 
 typedef struct { u32 r0, r1; } call_getSpawnTablePos_result;
@@ -53415,7 +53338,7 @@ static u32 spawn_charge_flashes(BattleObject *obj, const AIAttackVars *vars, u32
     BattleObject *user = obj;
 
     /* arm flash: packed flip and spawn-table position */
-    u32 flip = call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28((u32)(uintptr_t)user).r0;
+    u32 flip = call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28((u32)(uintptr_t)user);
     u32 tier = vars->AiDifficultyTier;
     call_getSpawnTablePos_result tablePos =
         call_getSpawnTablePos(byte_80EBD2C[tier]);
@@ -53433,7 +53356,7 @@ static u32 spawn_charge_flashes(BattleObject *obj, const AIAttackVars *vars, u32
     call_spawnIllusionObject_80E33FA_battleAi_chargeThenFireAttackStep_80EBC28(x, y, z, arm.r4, (u32)(uintptr_t)user, FLASH_SPRITE, FLASH_PARAMS_ARM);
 
     /* body flash */
-    flip = call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28((u32)(uintptr_t)user).r0;
+    flip = call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28((u32)(uintptr_t)user);
     call_battleObject_runEmptyNameHook_800F2AA_battleAi_chargeThenFireAttackStep_80EBC28((u32)(uintptr_t)user);
     *objOut = (u32)(uintptr_t)user;
     u32 bodyParam = (((flip << 8) + 8) << 16) + 0xFF;

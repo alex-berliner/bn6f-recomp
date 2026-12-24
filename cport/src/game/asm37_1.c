@@ -209,16 +209,10 @@ FlagGroupTally tally_flag_group(u32 table_index, u32 last_flag_address);
 
 /* Result of totalling the three flag groups: two of the counts, the sum before
  * the last add (for the final flags) and the last flag byte tested. */
-typedef struct {
-    u32 second_count;
-    u32 first_count;
-    u32 partial;            /* third group + second group, before the last add */
-    u32 last_flag_address;
-} FlagSumResult;
 
 /* Count the set event flags of the three groups and store the low byte of the
  * total at eStruct2001010 + 0x16. */
-static FlagSumResult sum_flag_counts_and_store(u32 last_flag_address) {
+FlagSumResult sum_flag_counts_and_store(u32 last_flag_address) {
     FlagGroupTally first = tally_flag_group(BEAST_SP_FLAG_GROUP_FIRST, last_flag_address);
     FlagGroupTally second = tally_flag_group(BEAST_SP_FLAG_GROUP_SECOND, first.last_flag_address);
     FlagGroupTally third = tally_flag_group(BEAST_SP_FLAG_GROUP_THIRD, second.last_flag_address);
@@ -492,13 +486,11 @@ Next battle_performBeastOutBattleAiTick_81419A0(void) {
 
 /* ── battle_beastSpEvolveStep_8141A10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool z, n; } call_StartCutscene_result;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline bool call_StartCutscene(u32 script, u32 param) {
+    start_cutscene_StartCutscene(script, param);
+    return true;
 }
 
 /*
@@ -568,8 +560,8 @@ static s32 beast_sp_evolve_step(Rec_beast_sp_evolve_step_obj *obj) {
     }
 
     /* Start the cutscene. A Z-clear result sends the original to loc_8141ABC. */
-    call_StartCutscene_result started = call_StartCutscene(A_beastSpEvolveCutscene_808A128, cutscene);
-    return started.z ? SPEVO_RETURN : SPEVO_TAIL_ABC;
+    bool started = call_StartCutscene(A_beastSpEvolveCutscene_808A128, cutscene);
+    return started ? SPEVO_RETURN : SPEVO_TAIL_ABC;
 }
 
 /* Adapter. Takes the object from r5 and returns with no register outputs.
@@ -766,12 +758,10 @@ static inline call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnOb
     return (call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C){ R0, R4, R5 };
 }
 
-typedef struct { u32 r0, r4, r5, r7; } call_beast_getMapGroupIdBase_result;
-/* register form: generated wrapper: beast_getMapGroupIdBase has no typed C interface yet */
-static inline call_beast_getMapGroupIdBase_result call_beast_getMapGroupIdBase(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(beast_getMapGroupIdBase);
-    return (call_beast_getMapGroupIdBase_result){ R0, R4, R5, R7 };
+u32 map_group_id_base(u32 local_index);
+/* generated wrapper: beast_getMapGroupIdBase calls its typed function map_group_id_base directly (C values, no guest registers) */
+static inline u32 call_beast_getMapGroupIdBase(u32 local_index) {
+    return map_group_id_base(local_index);
 }
 
 typedef struct { u32 r1, r3; bool z, n, v; } call_TestEventFlag_result;
@@ -878,7 +868,7 @@ static void beast_spawnObjectsAndSetup(void) {
     u32 entry = off_8141B18[group_index];
     u32 carried_r2 = saved_a;
     for (u32 group = 0; LD32(entry) != 0; group++, entry += 4) {
-        u32 map_group_base = call_beast_getMapGroupIdBase(group).r0;
+        u32 map_group_base = call_beast_getMapGroupIdBase(group);
         call_TestEventFlag_result flag = call_TestEventFlag(map_group_base);
         if (flag.z) {
             call_SpawnOverworldMapObject_result spawn =
@@ -2941,16 +2931,10 @@ enum {
     NO_LOOKUP_DETAIL = 1            /* second result when the player position was never read */
 };
 
-typedef struct {
-    u32 chip;          /* panel chip, or 0 when nothing matched */
-    u32 detail;        /* second result: depends on how far the lookup got */
-    u32 playerZ;       /* player's Z, once the position was read */
-    u32 playerObject;  /* address of the player object, once the position was read */
-} PlayerPanelSearch;
 
 /* Returns the panel chip of an active panel chip object at the player's height,
  * or chip 0. The player values passed in are kept when the position is not read. */
-static PlayerPanelSearch search_player_panel(OverworldMapObject *obj, u32 playerZ, u32 playerObject) {
+PlayerPanelSearch search_player_panel(OverworldMapObject *obj, u32 playerZ, u32 playerObject) {
     PlayerPanelSearch search = { 0, NO_LOOKUP_DETAIL, playerZ, playerObject };
 
     if (obj->Flags == 0)
@@ -4620,12 +4604,10 @@ static inline call_init_setRandomTimer_result call_init_setRandomTimer(u32 r0) {
     return (call_init_setRandomTimer_result){ R4, R5, R7 };
 }
 
-typedef struct { u32 r4, r5, r7; } call_ow_cybercrowRearmRandomCountdown_8143220_result;
-/* register form: generated wrapper: ow_cybercrowRearmRandomCountdown_8143220 has no typed C interface yet */
-static inline call_ow_cybercrowRearmRandomCountdown_8143220_result call_ow_cybercrowRearmRandomCountdown_8143220(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_cybercrowRearmRandomCountdown_8143220);
-    return (call_ow_cybercrowRearmRandomCountdown_8143220_result){ R4, R5, R7 };
+void reseed_crow_record(u32 crowId);
+/* generated wrapper: ow_cybercrowRearmRandomCountdown_8143220 calls its typed function reseed_crow_record directly (C values, no guest registers) */
+static inline void call_ow_cybercrowRearmRandomCountdown_8143220(u32 crowId) {
+    reseed_crow_record(crowId);
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SpawnOverworldMapObject_result_sub_8143314;
@@ -5703,15 +5685,7 @@ static inline void call_ClearEventFlagRange_ow_resetGroundmanMinigameProgress(u3
     clear_event_flag_range_ClearEventFlagRange(flag, count);
 }
 
-typedef struct { u32 unusedA, unusedB, unusedC, unusedD, unusedE; } call_ClearEventFlagRangeFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagRangeFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagRangeFromImmediate_result call_ClearEventFlagRangeFromImmediate(u32 flagGroup, u32 firstFlag, u32 flagCount) {
-    R0 = flagGroup;
-    R1 = firstFlag;
-    R2 = flagCount;
-    GUEST_CALL(ClearEventFlagRangeFromImmediate);
-    return (call_ClearEventFlagRangeFromImmediate_result){ R1, R2, R3, R4, R5 };
-}
+ClearedFlags clear_event_flag_range_from_immediate(u32 flag_high, u32 flag_low, u32 flag_count);
 
 u32 groundman_countdown_start(void);
 /* generated wrapper: groundmanMinigame_getCountdownStart_8143BFC calls its typed function groundman_countdown_start directly (C values, no guest registers) */
@@ -5742,8 +5716,8 @@ void reset_groundman_minigame_progress(void) {
     call_ClearEventFlagRange_ow_resetGroundmanMinigameProgress(entryFlag, GROUNDMAN_ENTRY_RANGE_BITS);
 
     /* clear the two blocks of minigame entry flags */
-    call_ClearEventFlagRangeFromImmediate(GROUNDMAN_FLAG_GROUP, GROUNDMAN_FLAG_BLOCK_A, GROUNDMAN_BLOCK_ENTRIES);
-    call_ClearEventFlagRangeFromImmediate(GROUNDMAN_FLAG_GROUP, GROUNDMAN_FLAG_BLOCK_B, GROUNDMAN_BLOCK_ENTRIES);
+    clear_event_flag_range_from_immediate(GROUNDMAN_FLAG_GROUP, GROUNDMAN_FLAG_BLOCK_A, GROUNDMAN_BLOCK_ENTRIES);
+    clear_event_flag_range_from_immediate(GROUNDMAN_FLAG_GROUP, GROUNDMAN_FLAG_BLOCK_B, GROUNDMAN_BLOCK_ENTRIES);
 
     /* reset the field state to the countdown start of the current minigame map */
     u32 countdownStart = call_groundmanMinigame_getCountdownStart_8143BFC();
@@ -6637,68 +6611,53 @@ Next e_resetStateFields(void) {
 }
 
 /* ── e_bounceValue ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r10; } call_PlaySoundEffect_result_e_bounceValue;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_e_bounceValue call_PlaySoundEffect_e_bounceValue(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_e_bounceValue){ R3, R5, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* e_bounceValue: 08143FC4-08144010 THUMB, bn6f asm37_1.s:4630.
  * Advances a 16.16 fixed-point position by its velocity, clamps it to 0..100.0,
  * and reverses the velocity when it hits either edge. */
-#define SFX_BOUNCE        0x1B8                              /* 0xB9 + 0xFF: played when the position rests at zero */
-#define BOUNCE_TOP        0x640000                           /* 100.0 in 16.16 */
-#define BOUNCE_POS_OFF    (A_dword_2001024 - A_eStruct2001010)
-#define BOUNCE_VEL_OFF    (A_dword_2001028 - A_eStruct2001010)
-#define BOUNCE_ACCEL_OFF  (A_dword_200102C - A_eStruct2001010)
+#define SFX_BOUNCE        0x1B8      /* played when the position rests at zero */
+#define BOUNCE_TOP        0x640000   /* 100.0 in 16.16 */
 
 typedef struct {
-    u32 r1, r2, r3;      /* registers the original leaves behind */
-    u32 flag_a, flag_b;  /* SET_FLAGS_ADD operands giving the original's C and V */
+    u32 velocity;
+    u32 acceleration;
+    u32 limit;           /* the top bound, or the incoming value if the position fell below zero */
+    u32 flag_a, flag_b;  /* operands of the addition that gives the final carry and overflow */
 } BounceResult;
 
-static BounceResult bounce_value(u32 entry_r2, u32 entry_r3) {
-    Struct2001010 *base = &eStruct2001010;
-    u32 out_r3 = entry_r3;
+static BounceResult bounce_value(u32 sound_param, u32 limit) {
     u32 pos, vel, accel, next, new_pos, new_vel, reversed;
     BounceResult out;
 
-    /* Play the bounce sound when the position is at rest at zero.
-     * The sound call leaves its own r5 behind, and the struct is read from there. */
-    if (LD32((u32)(uintptr_t)base + BOUNCE_POS_OFF) == 0) {
-        call_PlaySoundEffect_result_e_bounceValue snd = call_PlaySoundEffect_e_bounceValue(SFX_BOUNCE, entry_r2);
-        out_r3 = snd.r3;
-        base = G(Struct2001010, snd.r5);
-    }
+    /* Play the bounce sound when the position is at rest at zero. */
+    if (dword_2001024.unk_00 == 0)
+        play_sound_effect(SFX_BOUNCE, sound_param);
 
-    pos   = LD32((u32)(uintptr_t)base + BOUNCE_POS_OFF);
-    vel   = LD32((u32)(uintptr_t)base + BOUNCE_VEL_OFF);
-    accel = LD32((u32)(uintptr_t)base + BOUNCE_ACCEL_OFF);
+    pos   = dword_2001024.unk_00;
+    vel   = dword_2001028;
+    accel = dword_200102C;
     next    = pos + vel;
     new_vel = vel + accel;
 
     if ((s32)next < 0) {
         /* Below zero: clamp to 0 and reverse the velocity.
-         * The last flag-setter is ADDS(reversed, accel). */
+         * The flags come from adding the acceleration to the reversed velocity. */
         new_pos  = 0;
         reversed = 0u - new_vel;
         new_vel  = reversed + accel;
         out.flag_a = reversed;
         out.flag_b = accel;
     } else {
-        out_r3 = BOUNCE_TOP;   /* the original loads the top bound into r3 here */
+        limit = BOUNCE_TOP;
         if ((s32)next < BOUNCE_TOP) {
-            /* Inside the range: the last flag-setter is CMP next, TOP.
-             * ADDS next, -TOP sets the same C and V. */
+            /* Inside the range: the flags come from comparing with the top,
+             * expressed as adding its negation. */
             new_pos = next;
             out.flag_a = next;
             out.flag_b = 0u - BOUNCE_TOP;
         } else {
-            /* At or above the top: clamp to TOP and reverse the velocity. */
+            /* At or above the top: clamp to the top and reverse the velocity. */
             new_pos  = BOUNCE_TOP;
             reversed = 0u - new_vel;
             new_vel  = reversed + accel;
@@ -6707,24 +6666,20 @@ static BounceResult bounce_value(u32 entry_r2, u32 entry_r3) {
         }
     }
 
-    ST32((u32)(uintptr_t)base + BOUNCE_POS_OFF, new_pos);
-    ST32((u32)(uintptr_t)base + BOUNCE_VEL_OFF, new_vel);
-    ST32((u32)(uintptr_t)base + BOUNCE_ACCEL_OFF, accel);
+    dword_2001024.unk_00 = new_pos;
+    dword_2001028 = new_vel;
+    dword_200102C = accel;
 
-    out.r1 = new_vel;
-    out.r2 = accel;
-    out.r3 = out_r3;
+    out.velocity = new_vel;
+    out.acceleration = accel;
+    out.limit = limit;
     return out;
 }
 
-/* e_bounceValue(r2 = entry r2, r3 = entry r3) -> r1 r2 r3, flags C V */
+/* e_bounceValue(r2 = sound parameter, r3 = entry r3) -> r1 r2 r3, flags C V */
 Next e_bounceValue(void) {
-    u32 entry_r5 = R5;
-    /* register form: the PlaySoundEffect wrapper takes only r0 and r2 as parameters
-     * and runs with the guest r5 as the struct base, so r5 must hold eStruct when it is called. */
-    R5 = A_eStruct2001010;
     BounceResult out = bounce_value(R2, R3);
-    R1 = out.r1, R2 = out.r2, R3 = out.r3, R5 = entry_r5;   /* the original pops r5 back to its entry value */
+    R1 = out.velocity, R2 = out.acceleration, R3 = out.limit;
     SET_FLAGS_ADD(out.flag_a, out.flag_b);
     RETURN_TO_CALLER();
 }

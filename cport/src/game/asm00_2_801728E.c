@@ -7546,15 +7546,11 @@ enum {
     TRIGGER_DIGIT        = 4       /* HP digit that keeps the state active */
 };
 
-typedef struct {
-    u32 active;            /* 1 when the digit-4 state applies, else 0 */
-    u32 converter_value;   /* third value of the BCD conversion; the incoming one when HP is not converted */
-} HpDigit4Check;
 
 /* Active if the state is already set, or if it is being checked and HP has a 4 digit.
  * When the check finds no 4 digit, the state byte is cleared to 0.
  * Otherwise inactive. */
-static HpDigit4Check check_hp_digit4_state(Rec_check_hp_digit4_state_obj_state_base *obj_state_base,
+HpDigit4Check check_hp_digit4_state(Rec_check_hp_digit4_state_obj_state_base *obj_state_base,
                                            BattleObject *battle_obj,
                                            u32 passthrough_a) {
     HpDigit4Check check = { 0, passthrough_a };

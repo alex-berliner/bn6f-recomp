@@ -3185,11 +3185,11 @@ Next IsNotSlipRunningAndNotInCutscene(void) {
 
 /* ── cutscene_tryJackInOrJackOut_8034CB6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result;
-/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
-static inline call_IsNotSlipRunningAndNotInCutscene_result call_IsNotSlipRunningAndNotInCutscene(void) {
-    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
-    return (call_IsNotSlipRunningAndNotInCutscene_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+SlipRunCutsceneCheck check_slip_run_and_cutscene(void);
+/* generated wrapper: IsNotSlipRunningAndNotInCutscene calls its typed function check_slip_run_and_cutscene directly (C values, no guest registers) */
+static inline bool call_IsNotSlipRunningAndNotInCutscene(void) {
+    SlipRunCutsceneCheck result = check_slip_run_and_cutscene();
+    return result.allowed == 0;
 }
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -3292,7 +3292,7 @@ static jack_in_result refuse_jack_in(u32 r2) {
 
 static jack_in_result try_jack_in_or_jack_out(u32 r2_entry) {
     /* Nothing happens while a slip is running or a cutscene is playing. */
-    if (call_IsNotSlipRunningAndNotInCutscene().z)
+    if (call_IsNotSlipRunningAndNotInCutscene())
         return (jack_in_result){ 1, r2_entry };
 
     /* Bit 0x100 of the joypad halfword (offset 2) must be set. */
@@ -3360,12 +3360,7 @@ Next cutscene_tryJackInOrJackOut_8034CB6(void) {
 
 /* ── cutscene_tryStartLMessageCutscene_8034D7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C;
-/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
-static inline call_IsNotSlipRunningAndNotInCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C call_IsNotSlipRunningAndNotInCutscene_cutscene_tryStartLMessageCutscene_8034D7C(void) {
-    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
-    return (call_IsNotSlipRunningAndNotInCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+SlipRunCutsceneCheck check_slip_run_and_cutscene(void);
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 typedef struct { u32 mask; bool z; } call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C;
@@ -3381,56 +3376,60 @@ static inline void call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(
     start_cutscene_StartCutscene(script, param);
 }
 
+enum {
+    L_MESSAGE_BUTTON_MASK = 0x200,      /* L shoulder button in the joypad halfword */
+    L_MESSAGE_EVENT_FLAG_HIGH = 0x17,   /* EVENT_L_MESSAGE_ACTIVE, as the two bytes */
+    L_MESSAGE_EVENT_FLAG_LOW = 0x28,    /* the flag test takes */
+};
+
 /* cutscene_tryStartLMessageCutscene_8034D7C (08034D7C-08034DB0 THUMB, bn6f asm03_1_0.s:2298)
  *
  * Starts the L-message cutscene when the player may start one: not slipping and not
- * already in a cutscene, L (0x200) held on the joypad, and the L-message event flag clear.
+ * already in a cutscene, L held on the joypad, and the L-message event flag clear.
  *
- * Returns the value of r2 the original leaves behind: the incoming r2 if IsNotSlip says no,
- * otherwise the joypad halfword (StartCutscene preserves r2). The r0
- * result (0 = started, 1 = not) is clobbered for every caller, so it is not returned.
+ * Returns the joypad halfword once it has been read; if slip-running or a cutscene
+ * blocks the check before that, returns the value passed in unchanged. Whether the
+ * cutscene started is not returned: no caller uses it.
  */
-static u32 try_start_l_message_cutscene_keeping_r2(u32 r2) {
-    /* beq: IsNotSlip reported slipping or in a cutscene */
-    if (call_IsNotSlipRunningAndNotInCutscene_cutscene_tryStartLMessageCutscene_8034D7C().z)
-        return r2;
+static u32 try_start_l_message_cutscene_keeping_held(u32 previous_held) {
+    if (!check_slip_run_and_cutscene().allowed)
+        return previous_held;
 
-    /* Read the joypad's held-buttons halfword and check for L */
+    /* Read the joypad's buttons halfword and check for L */
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 held = joypad->Pressed;
-    if ((held & 0x200) == 0)
+    if ((held & L_MESSAGE_BUTTON_MASK) == 0)
         return held;
 
-    /* EVENT_L_MESSAGE_ACTIVE (movflag expands to r0 = 0x17, r1 = 0x28).
-     * bne: the flag is already set, so do not start the cutscene. */
-    call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C flag = call_TestEventFlagFromImmediate_cutscene_tryStartLMessageCutscene_8034D7C(0x17, 0x28);
+    /* If the L-message flag is already set, do not start the cutscene. */
+    call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C flag = call_TestEventFlagFromImmediate_cutscene_tryStartLMessageCutscene_8034D7C(L_MESSAGE_EVENT_FLAG_HIGH, L_MESSAGE_EVENT_FLAG_LOW);
     if (!flag.z)
         return held;
 
-    /* Start the L-message cutscene script; r1 is passed through from the flag test.
-     * StartCutscene preserves r2, so it still holds the joypad halfword. */
+    /* Start the L-message cutscene script; its param is the mask left by the flag test. */
     call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(A_CutsceneScriptLMessage_80991F4, flag.mask);
     return held;
 }
 
-/* Entry for direct C callers, which have no incoming r2 to keep. */
+/* Entry for direct C callers, which have no earlier joypad value to keep. */
 u32 try_start_l_message_cutscene(void) {
-    return try_start_l_message_cutscene_keeping_r2(0);
+    return try_start_l_message_cutscene_keeping_held(0);
 }
 
 /* 08034D7C: entry point. Inputs: r10 (toolkit), r2 (kept on the first early exit). Outputs: r2. */
 Next cutscene_tryStartLMessageCutscene_8034D7C(void) {
-    R2 = try_start_l_message_cutscene_keeping_r2(R2);
+    R2 = try_start_l_message_cutscene_keeping_held(R2);
     RETURN_TO_CALLER();
 }
 
 /* ── cutscene_runTriggeredOverworldCutscene_8034DB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0;
-/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
+SlipRunCutsceneCheck check_slip_run_and_cutscene(void);
+typedef struct { u32 sliprun_mask; bool z; } call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0;
+/* generated wrapper: IsNotSlipRunningAndNotInCutscene calls its typed function check_slip_run_and_cutscene directly (C values, no guest registers) */
 static inline call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0 call_IsNotSlipRunningAndNotInCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(void) {
-    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
-    return (call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+    SlipRunCutsceneCheck result = check_slip_run_and_cutscene();
+    return (call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0){ result.sliprun_mask, result.allowed == 0 };
 }
 
 u32 start_cutscene_StartCutscene(u32 script, u32 param);
@@ -3477,7 +3476,7 @@ static void start_due_overworld_cutscene(void) {
         return;
 
     if (LD16(A_eS200AC80 + (A_word_200AC84 - 0x200AC80)) != 0) {
-        call_StartCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(A_byte_809A8A8, gate.r1);
+        call_StartCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(A_byte_809A8A8, gate.sliprun_mask);
         return;
     }
 
@@ -3932,12 +3931,7 @@ Next map_dispatchInternetGroupHook(void) {
 
 /* ── tryStartNotificationCutscene_8035054 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result_tryStartNotificationCutscene_8035054;
-/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
-static inline call_IsNotSlipRunningAndNotInCutscene_result_tryStartNotificationCutscene_8035054 call_IsNotSlipRunningAndNotInCutscene_tryStartNotificationCutscene_8035054(void) {
-    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
-    return (call_IsNotSlipRunningAndNotInCutscene_result_tryStartNotificationCutscene_8035054){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+SlipRunCutsceneCheck check_slip_run_and_cutscene(void);
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 typedef struct { u32 cutscene_param; bool z; } call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054;
@@ -3964,7 +3958,7 @@ static inline void call_StartCutscene_tryStartNotificationCutscene_8035054(u32 s
  * since the last check, and the notification event flag is set. */
 void try_start_notification_cutscene(void) {
     /* Bail out if a slip is running or a cutscene is already active. */
-    if (call_IsNotSlipRunningAndNotInCutscene_tryStartNotificationCutscene_8035054().z)
+    if (!check_slip_run_and_cutscene().allowed)
         return;
 
     /* Bail out if the map-change counter is MAP_CHANGE_COUNTER_NONE (no map change pending). */
@@ -4080,12 +4074,7 @@ Next owPlayer_80350a8(void) {
 
 /* ── npc_80350BC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result_npc_80350BC;
-/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
-static inline call_IsNotSlipRunningAndNotInCutscene_result_npc_80350BC call_IsNotSlipRunningAndNotInCutscene_npc_80350BC(void) {
-    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
-    return (call_IsNotSlipRunningAndNotInCutscene_result_npc_80350BC){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+SlipRunCutsceneCheck check_slip_run_and_cutscene(void);
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 typedef struct { u32 mask; bool z; } call_TestEventFlagFromImmediate_result_npc_80350BC;
@@ -4107,42 +4096,59 @@ static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
     story_flag_clear_from_immediate(high, low);
 }
 
-/* Starts a cutscene for the NPC on the current map, based on event flags 170A and 170B.
- * Only runs on map groups >= 0x80, and only when the slip/cutscene check passes.
- * Returns nothing: the original's r0 result is clobbered and not part of the contract. */
+enum {
+    FIRST_INTERNET_MAP_GROUP = 0x80,
+
+    /* event flags, as bank and index within the bank */
+    ITEM_EVENT_BANK = 0x17,
+    FORCED_CUTSCENE_EVENT = 0x08,
+    SNEAKRUN_ACTIVE_EVENT = 0x0A,
+    LOCENEMY_ACTIVE_EVENT = 0x0B,
+
+    /* params of the "item just expired" cutscene: which item ran out */
+    EXPIRED_SNEAKRUN = 1,
+    EXPIRED_LOCENEMY = 0
+};
+
+/* Runs the "item just expired" cutscene when SneakRun or LocEnemy is on and has no steps left,
+ * or the forced cutscene when its event flag is set.
+ * Only acts on Internet maps while no slip-run or cutscene is running. */
 void npc_trigger_cutscenes(void) {
     u8 map_group = eToolkit.GameStatePtr->MapGroup;
-    if (map_group < 0x80)
+    if (map_group < FIRST_INTERNET_MAP_GROUP)
         return;
-    if (call_IsNotSlipRunningAndNotInCutscene_npc_80350BC().z)
+    if (!check_slip_run_and_cutscene().allowed)
         return;
 
-    /* EVENT_1708: if set, play the first cutscene (its param is the flag call's r1) */
-    call_TestEventFlagFromImmediate_result_npc_80350BC first = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x08);
-    if (!first.z) {
-        call_StartCutscene_npc_80350BC(A_byte_8099E04, first.mask);
+    /* forced cutscene: its param is the flag's bit mask, as left by the flag test */
+    call_TestEventFlagFromImmediate_result_npc_80350BC forced =
+        call_TestEventFlagFromImmediate_npc_80350BC(ITEM_EVENT_BANK, FORCED_CUTSCENE_EVENT);
+    if (!forced.z) {
+        call_StartCutscene_npc_80350BC(A_byte_8099E04, forced.mask);
         return;
     }
 
-    /* EVENT_170A: if set and the object's field at +0x24 is zero, consume it and play cutscene 1 */
+    /* SneakRun: once its steps are used up, turn it off and announce it */
     S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
-    call_TestEventFlagFromImmediate_result_npc_80350BC ev170a = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x0A);
-    if (!ev170a.z) {
+    call_TestEventFlagFromImmediate_result_npc_80350BC sneakrun =
+        call_TestEventFlagFromImmediate_npc_80350BC(ITEM_EVENT_BANK, SNEAKRUN_ACTIVE_EVENT);
+    if (!sneakrun.z) {
         if (s2001c04->EncounterGate == 0) {
-            call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x0A);
-            call_StartCutscene_npc_80350BC(A_byte_8099DC0, 1);
+            call_ClearEventFlagFromImmediate(ITEM_EVENT_BANK, SNEAKRUN_ACTIVE_EVENT);
+            call_StartCutscene_npc_80350BC(A_byte_8099DC0, EXPIRED_SNEAKRUN);
             return;
         }
     }
 
-    /* EVENT_170B: same pattern with field +0x28 and cutscene 2 (param 0) */
-    call_TestEventFlagFromImmediate_result_npc_80350BC ev170b = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x0B);
-    if (ev170b.z)
+    /* LocEnemy: same pattern with its own step count */
+    call_TestEventFlagFromImmediate_result_npc_80350BC locenemy =
+        call_TestEventFlagFromImmediate_npc_80350BC(ITEM_EVENT_BANK, LOCENEMY_ACTIVE_EVENT);
+    if (locenemy.z)
         return;
     if (s2001c04->EncounterGateFlag != 0)
         return;
-    call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x0B);
-    call_StartCutscene_npc_80350BC(A_byte_8099DC0, 0);
+    call_ClearEventFlagFromImmediate(ITEM_EVENT_BANK, LOCENEMY_ACTIVE_EVENT);
+    call_StartCutscene_npc_80350BC(A_byte_8099DC0, EXPIRED_LOCENEMY);
 }
 
 /* npc_80350BC(r10 = toolkit) -> r2 (r2 is left as StartCutscene leaves it, if called) */

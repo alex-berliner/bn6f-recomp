@@ -10015,4 +10015,180 @@ typedef struct {
     u32 nz_value;  /* N and Z are set from this value */
 } PlayerBoxResult;
 
+/* customScreen_redrawChipSlot_8029CD4 */
+typedef struct {
+    u32 offset_or_flag;
+    u32 data_addr;
+} ChipSlotRedraw;
+
+/* cutsceneCamera_focusCameraOnPlayerMaybe_8036faa */
+typedef struct {
+    u32 coords;     /* address of the overworld player's coordinates */
+    Camera *camera; /* the camera that now follows them */
+} CameraFocus;
+
+/* snakearm_pickAdjacentPanel */
+typedef struct { u32 result_bits; u32 picked_y; } SnakeArmPanelPick;
+
+/* MapScriptSubCmd_free_all_spawned_ow_map_objects */
+typedef struct {
+    FreeMapObjectsResult loop;
+    u32 mask_or_addr;
+    u32 pass_or_after;
+    u32 offset_or_mask;
+} FreeMapObjectsLeftovers;
+
+/* MapScriptSubCmd_free_ow_map_object */
+typedef struct {
+    u32 slot_offset;   /* byte offset of the chosen slot in the cutscene state */
+    u32 script_pos;    /* script cursor after this sub-command */
+    u32 free_mask;     /* second output of the free; the slot mask when the slot is empty */
+    u32 free_pass;     /* third output of the free; unchanged when the slot is empty */
+    u32 free_offset;   /* fourth output of the free; unchanged when the slot is empty */
+} FreedMapObjectSlot;
+
+/* ai_clearAllianceState */
+typedef struct {
+    u32 last_entry_offset; /* offset of the last state byte cleared */
+    u32 ai_data;           /* AI data whose flags were cleared */
+} ClearAllianceStateResult;
+
+/* ai_syncPanelHighlight */
+typedef struct {
+    u32 row_or_collision_data; /* panel row if unmoved, else what the region update returned */
+    u32 row_or_panel_update;   /* highlighted row if unmoved, else the dive panel update's result */
+} PanelSyncResult;
+
+/* ai_tryEnterAttackFinishState */
+typedef struct {
+    u32 entered;    /* which sub-state was entered, if any */
+    u32 leftover;   /* second value the original leaves for its caller */
+} AttackFinishResult;
+
+/* battleObject_getPanelChipByIndexAtPlayerPos_8142B28 */
+typedef struct {
+    u32 chip;          /* panel chip, or 0 when nothing matched */
+    u32 detail;        /* second result: depends on how far the lookup got */
+    u32 playerZ;       /* player's Z, once the position was read */
+    u32 playerObject;  /* address of the player object, once the position was read */
+} PlayerPanelSearch;
+
+/* battleObject_runTimedAppearAction_80D10B8 */
+typedef struct {
+    u32 flag_a, flag_b;
+} sub_80D10B8_result;
+
+/* battle_checkHPDigit4State_801A6E8 */
+typedef struct {
+    u32 active;            /* 1 when the digit-4 state applies, else 0 */
+    u32 converter_value;   /* third value of the BCD conversion; the incoming one when HP is not converted */
+} HpDigit4Check;
+
+/* battle_moveOffscreenAndDestroy */
+typedef struct {
+    u32 r0, r1;
+    u32 addA, addB;
+    u32 nzValue;
+} MoveOffscreenResult;
+
+/* battle_spawnEffectWaitPanelCheck */
+typedef struct {
+    u32 cmp_a, cmp_b; /* a comparison that yields the final C/V flags */
+} SpawnWaitResult_battle_spawnEffectWaitPanelCheck;
+
+/* battle_sumBeastSpFlagGroups_81418F0 */
+typedef struct {
+    u32 second_count;
+    u32 first_count;
+    u32 partial;            /* third group + second group, before the last add */
+    u32 last_flag_address;
+} FlagSumResult;
+
+/* battle_timerWaitStep */
+typedef struct {
+    u32 timerBefore; /* Timer before the decrement, for the C/V flags. */
+    u32 timerAfter;  /* Returned countdown value, clamped to zero. */
+} TimerWaitStep;
+
+/* battle_updateRiseWhileTimerEndsAction */
+typedef struct {
+    u32 remaining_timer; /* timer after the countdown, or 0 once it has expired */
+    u32 old_timer;       /* timer before the countdown (decides the carry flag) */
+} RiseResult_battle_updateRiseWhileTimerEndsAction;
+
+/* chatbox_80411E8 */
+typedef struct {
+    u32 next_command;             /* script address just past this command */
+    SetFlagRangeResult flag_range; /* what setting the flag run left behind */
+} ChatboxFlagRangeResult;
+
+/* chatbox_8041FB4 */
+typedef struct {
+    ChatboxOpenResult open;
+    u8 last_copied_byte;
+} OpenScriptOutcome;
+
+/* cutscene_setWarpTriggerFromEntry_8089F5E */
+typedef struct {
+    u32 status;        /* always 0 */
+    u32 trigger_value; /* what set_warp_trigger returned */
+    u32 z;             /* the entry's Z, as passed to set_warp_trigger */
+    u32 index;         /* the entry's trigger index, as passed to set_warp_trigger */
+} WarpTriggerFromEntryResult;
+
+/* e_advanceScrollWrap */
+typedef struct {
+    u32 quotient;
+    u32 mark;
+} ScrollWrapResult;
+
+/* enemy_getArmPosition_800F26C */
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 unk_02;
+    u32 unk_03;
+    u32 unk_04;
+} ArmPositionValues;
+
+/* navicust_checkPartPlacement */
+typedef struct {
+    u32 value;                                                     /* part id, or the entry's address */
+    PartPlacementResult_navicust_validatePartPlacement validation; /* validator's verdict and detail */
+} PartCheck;
+
+/* ow_cybercrowInitObject_80A8AF4 */
+typedef struct {
+    u32 callerContext;
+    u32 behaviorAddr;
+} CybercrowInitResult;
+
+/* ow_wipeBg2Columns */
+typedef struct {
+    WipeBg2Result wipe;
+    CopyTilesResult last_copy;  /* what the last column copy left behind */
+} WipeBg2Frame;
+
+/* stepBattleObjectWobble_8016BFC */
+typedef struct {
+    u32 x_or_damage;   /* jittered X while wobbling, else the pending damage */
+    u32 z;             /* jittered Z while wobbling, else the value passed in */
+} WobbleResult;
+
+/* sub_810A0EE */
+typedef struct {
+    u32 value;          /* 0 after an immediate attack, else the frames left to wait */
+    u32 roll_mask;      /* set when a roll is made, else as passed in */
+    u32 rng_seed_shl1;  /* from the RNG when a roll is made, else as passed in */
+    u32 rng_seed_sign;  /* from the RNG when a roll is made, else as passed in */
+    u32 flag_lhs;       /* operands of the addition that gives the final flags */
+    u32 flag_rhs;
+} AttackDecisionResult;
+
+/* sub_811A768 */
+typedef struct {
+    u32 on_screen;                        /* 1 while the sprite is in range, else 0 */
+    Rec_SpriteCoords_base *coords_base;   /* position block of the sprite */
+} SpriteStepLeftResult;
+
 #endif

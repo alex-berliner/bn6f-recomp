@@ -1959,12 +1959,11 @@ static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_
     return (call_weatherComp_checkRingCapture_809019C_result){ weather_comp_ptr, result == 0 };
 }
 
-typedef struct { bool z, n; } call_weatherComp_layOrbTrail_809005C_result;
-/* register form: generated wrapper: weatherComp_layOrbTrail_809005C has no typed C interface yet */
-static inline call_weatherComp_layOrbTrail_809005C_result call_weatherComp_layOrbTrail_809005C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(weatherComp_layOrbTrail_809005C);
-    return (call_weatherComp_layOrbTrail_809005C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 orb_trail_logic(BattleObject *battle_ptr);
+/* generated wrapper: weatherComp_layOrbTrail_809005C calls its typed function orb_trail_logic directly (C values, no guest registers) */
+static inline bool call_weatherComp_layOrbTrail_809005C(u32 battle_ptr) {
+    u32 result = orb_trail_logic(G(BattleObject, battle_ptr));
+    return result == 0;
 }
 
 void spawn_object_near_player(Rec_spawn_object_near_player_weather *weather);
@@ -2009,7 +2008,7 @@ static void update_cutscene_weather(void) {
 
     if (capture.z) {
         /* No ring captured: lay the trail, then maybe spawn the object */
-        if (!call_weatherComp_layOrbTrail_809005C((u32)(uintptr_t)weather_component).z)
+        if (!call_weatherComp_layOrbTrail_809005C((u32)(uintptr_t)weather_component))
             weather_component = call_weatherComp_spawnObject1DNearPlayer_80900C8(weather_component);
     }
 

@@ -70,13 +70,12 @@ Next PlaySoundEffect(void) {
 
 /* ── PlayMusic ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, toolkit; bool c, v; } call_sound_dispatchTask_8000630_result;
-/* register form: generated wrapper: sound_dispatchTask_8000630 has no typed C interface yet */
-static inline call_sound_dispatchTask_8000630_result call_sound_dispatchTask_8000630(u32 song, u32 callee_arg) {
-    R0 = song;
-    R2 = callee_arg;
-    GUEST_CALL(sound_dispatchTask_8000630);
-    return (call_sound_dispatchTask_8000630_result){ R0, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags sound_dispatchTask(u32 song, u32 request_arg);
+typedef struct { u32 result; bool c; bool v; } call_sound_dispatchTask_8000630_result;
+/* generated wrapper: sound_dispatchTask_8000630 calls its typed function sound_dispatchTask directly (C values, no guest registers) */
+static inline call_sound_dispatchTask_8000630_result call_sound_dispatchTask_8000630(u32 song, u32 request_arg) {
+    SoundQueueFlags result = sound_dispatchTask(song, request_arg);
+    return (call_sound_dispatchTask_8000630_result){ song, (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
 }
 
 typedef struct {
@@ -173,7 +172,7 @@ enum {
 /* Record the background music indicator in the game state, then start the matching
  * track: one id goes through the sound task dispatcher, any other through the m4a driver.
  * Returns the flag operands left by whichever one ran. */
-static SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg) {
+SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg) {
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->BGMusicIndicator = indicator;
 
@@ -6412,9 +6411,10 @@ static void copy_8002668_(void) {
     GUEST_CALL(copy_8002668);
 }
 
-/* register form: calls InitializeOWPlayerObjectStruct outside this file, which has no typed C interface yet */
-static void init_ow_player_obj(void) {
-    GUEST_CALL(InitializeOWPlayerObjectStruct);
+InitStructsResult init_ow_player_object_struct(void);
+/* generated wrapper: InitializeOWPlayerObjectStruct calls its typed function init_ow_player_object_struct directly (C values, no guest registers) */
+static inline void call_init_ow_player_obj(void) {
+    init_ow_player_object_struct();
 }
 
 void init_overworld_npc_object_structs(void);
@@ -6446,7 +6446,7 @@ void copy_800260C_impl(void) {
     call_zero_fill_eight_words(0x06010000u, 0x8000u);
 
     copy_8002668_();
-    init_ow_player_obj();
+    call_init_ow_player_obj();
     call_init_ow_npc_objs();
     call_init_ow_map_objs();
     call_sprite_reset_obj_vars();

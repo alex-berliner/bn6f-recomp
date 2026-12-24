@@ -186,12 +186,11 @@ static inline u32 call_SetEventFlagFromImmediate_startScreen_runBeastCutscene_80
     return story_flag_set_from_immediate(high, low).mask;
 }
 
-typedef struct { bool z, n; } call_sub_80871C0_result;
-/* register form: generated wrapper: npc_checkStateEventFlag_80871C0 has no typed C interface yet */
-static inline call_sub_80871C0_result call_sub_80871C0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_checkStateEventFlag_80871C0);
-    return (call_sub_80871C0_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 check_state_event_flag(const Rec_beast_cutscene_transition_state *state);
+/* generated wrapper: npc_checkStateEventFlag_80871C0 calls its typed function check_state_event_flag directly (C values, no guest registers) */
+static inline bool call_sub_80871C0(u32 state) {
+    u32 result = check_state_event_flag(G(Rec_beast_cutscene_transition_state, state));
+    return result == 0;
 }
 
 void queue_sfx_with_volume(u32 sfx_id, u32 request_arg);
@@ -241,9 +240,9 @@ void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, u32 r
             u32 variant = bbs - 0xB0;
             state->unk_0C = variant;
 
-            call_sub_80871C0_result sc = call_sub_80871C0((u32)(uintptr_t)state);
+            bool sc = call_sub_80871C0((u32)(uintptr_t)state);
             u32 script;
-            if (!sc.z) {
+            if (!sc) {
                 script = A_beastStartScreenAltCutscene_8086D5C;
             } else {
                 call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 t =
@@ -495,7 +494,7 @@ EventFlagByte story_flag_test(u32 flag);
 /* Test the story flag that belongs to the NPC's current state: the state index
  * selects a flag id from npcStateEventFlagTable. Returns the flag's bit within
  * its byte, which is nonzero when the flag is set. */
-static u32 check_state_event_flag(const Rec_beast_cutscene_transition_state *state) {
+u32 check_state_event_flag(const Rec_beast_cutscene_transition_state *state) {
     EventFlagByte flag = story_flag_test(npcStateEventFlagTable[state->unk_0C]);
     return flag.value & flag.mask;
 }

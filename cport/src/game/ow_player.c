@@ -2326,7 +2326,7 @@ InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32
 /* Clear the caller's output handle, then create an interaction area at the player's
  * world position shifted by the template's offsets. Returns the template's first flag
  * word, which the caller still sees afterwards. */
-static u32 setup_ow_player_interaction_area(const Rec_setup_ow_player_interaction_area_area_ptr *area,
+u32 setup_ow_player_interaction_area(const Rec_setup_ow_player_interaction_area_area_ptr *area,
                                             u32 *output_handle,
                                             const OWPlayerObject *player) {
     *output_handle = 0;
@@ -3652,7 +3652,6 @@ static SpriteNoShadowResult give_ow_player_attached_shadow(void) {
 /* GiveOWPlayerAttachedShadow: no arguments. */
 Next GiveOWPlayerAttachedShadow(void) {
     SpriteNoShadowResult result = give_ow_player_attached_shadow();
-    R0 = result.flags;
     R1 = result.resultFlag;
     R3 = (u32)result.sprite;
     RETURN_TO_CALLER();

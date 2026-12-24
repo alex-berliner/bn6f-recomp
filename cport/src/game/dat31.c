@@ -3775,13 +3775,12 @@ Next sub_810D4BA(void) {
 
 /* ── object_clearAiAttackInvulnerables ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_getAttackTargetCountByNameRange_result;
-/* register form: generated wrapper: battle_getAttackTargetCountByNameRange has no typed C interface yet */
-static inline call_battle_getAttackTargetCountByNameRange_result call_battle_getAttackTargetCountByNameRange(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_getAttackTargetCountByNameRange);
-    return (call_battle_getAttackTargetCountByNameRange_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+u32 count_attack_targets(u32 outList, BattleObject *attacker);
+typedef struct { u32 result; u32 value; u32 value2; } call_battle_getAttackTargetCountByNameRange_result;
+/* generated wrapper: battle_getAttackTargetCountByNameRange calls its typed function count_attack_targets directly (C values, no guest registers) */
+static inline call_battle_getAttackTargetCountByNameRange_result call_battle_getAttackTargetCountByNameRange(u32 outList, u32 attacker) {
+    u32 result = count_attack_targets(outList, G(BattleObject, attacker));
+    return (call_battle_getAttackTargetCountByNameRange_result){ result, 0x184, 4 };
 }
 
 void clear_invulnerable_time(BattleObject *object);
@@ -3827,9 +3826,9 @@ static ClearAiAttackResult clear_ai_attack_invulnerables(Rec_clear_ai_attack_inv
 
     /* The battle call fills targetBuf with target ids and returns how many. */
     battle = call_battle_getAttackTargetCountByNameRange(targetBuf, nameRange);
-    count = battle.r0;
-    result.r2 = battle.r2;
-    result.r3 = battle.r3;
+    count = battle.result;
+    result.r2 = battle.value;
+    result.r3 = battle.value2;
     if (count == 0)
         return result;
 

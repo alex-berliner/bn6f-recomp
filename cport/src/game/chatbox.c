@@ -3097,15 +3097,7 @@ Next chatbox_stepOpenAnimation_804103E(void) {
 }
 
 /* ── chatbox_8041090 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_maskFlags_3e_result_chatbox_8041090;
-/* register form: generated wrapper: chatbox_maskFlags_3e has no typed C interface yet */
-static inline call_chatbox_maskFlags_3e_result_chatbox_8041090 call_chatbox_maskFlags_3e_chatbox_8041090(u32 r0, Chatbox *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(chatbox_maskFlags_3e);
-    return (call_chatbox_maskFlags_3e_result_chatbox_8041090){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 mask_chatbox_flags_3e(u32 bits, const Chatbox *chatbox);
 
 u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
 /* generated wrapper: chatbox_setflags_3e calls its typed function chatbox_set_flags directly (C values, no guest registers) */
@@ -3126,22 +3118,21 @@ static inline void call_chatbox_clearFlags_3e(u32 bits, Chatbox *chatbox) {
 }
 
 /* chatbox_8041090: per-frame step that hides the chatbox.
- * Returns 1 once the box is fully hidden, else 0.
- * chatbox is the box at chatbox_addr; the address is still needed for the flag helpers. */
-static u32 chatbox_hide_step(Chatbox *chatbox, Chatbox *chatbox_addr) {
+ * Returns 1 on the step that finds the box fully closed, else 0. */
+static u32 chatbox_hide_step(Chatbox *chatbox) {
     u8 boxY;
     u8 openState;
 
-    /* Nothing to do unless the chatbox is flagged to hide */
-    if (!call_chatbox_maskFlags_3e_chatbox_8041090(FLAGS_3E_HIDE_CHATBOX, chatbox_addr).z)
+    /* Nothing to do once the hide flag is set */
+    if (mask_chatbox_flags_3e(FLAGS_3E_HIDE_CHATBOX, chatbox) != 0)
         return 0;
 
-    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0001, chatbox_addr);
-    call_chatbox_resetAndClearBuffers_8045F60(chatbox_addr);
-    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0008, chatbox_addr);
+    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0001, chatbox);
+    call_chatbox_resetAndClearBuffers_8045F60(chatbox);
+    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0008, chatbox);
 
-    /* Wait for the mugshot-active flag test to pass before closing */
-    if (!call_chatbox_maskFlags_3e_chatbox_8041090(FLAGS_3E_MUGSHOT_ACTIVE, chatbox_addr).z)
+    /* Wait while the mugshot is still active before closing */
+    if (mask_chatbox_flags_3e(FLAGS_3E_MUGSHOT_ACTIVE, chatbox) != 0)
         return 0;
 
     /* Close the box: first shrink BoxY, then step OpenState down */
@@ -3151,8 +3142,6 @@ static u32 chatbox_hide_step(Chatbox *chatbox, Chatbox *chatbox_addr) {
         return 0;
     }
 
-    /* The original re-reads this byte when it equals 3; that is a no-op,
-     * so a single read is enough. */
     openState = chatbox->OpenState_10;
     if (openState != 0) {
         chatbox->OpenState_10 = openState - 1;
@@ -3160,15 +3149,15 @@ static u32 chatbox_hide_step(Chatbox *chatbox, Chatbox *chatbox_addr) {
         return 0;
     }
 
-    /* Fully closed: clear the transition flags and re-arm the hide flag */
+    /* Fully closed: clear the transition flags and set the hide flag */
     chatbox->BoxY = 0;
-    call_chatbox_clearFlags_3e(FLAGS_3E_UNK_0008 | FLAGS_3E_UNK_0001, chatbox_addr);
-    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_HIDE_CHATBOX, chatbox_addr);
+    call_chatbox_clearFlags_3e(FLAGS_3E_UNK_0008 | FLAGS_3E_UNK_0001, chatbox);
+    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_HIDE_CHATBOX, chatbox);
     return 1;
 }
 
 Next chatbox_8041090(void) {
-    R0 = chatbox_hide_step(G(Chatbox, R5), G(Chatbox, R5));
+    R0 = chatbox_hide_step(G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3461,10 +3450,6 @@ enum {
     FLAG_RANGE_COMMAND_SIZE = 5,  /* bytes of this command in the script stream */
 };
 
-typedef struct {
-    u32 next_command;             /* script address just past this command */
-    SetFlagRangeResult flag_range; /* what setting the flag run left behind */
-} ChatboxFlagRangeResult;
 
 /* chatbox_80411E8: read the 16-bit first flag index (little-endian) and the flag
  * count byte from the script command, set that run of event flags, and advance
@@ -3503,7 +3488,7 @@ enum {
 /* Reads a 16-bit event flag index (little-endian, at entry+2) and a count byte (entry+4)
  * from the chatbox script, and clears that run of event flags. Returns what the clear
  * left behind for its last flag. */
-static ClearedFlags clear_flag_range_from_entry(Rec_clear_flag_range_from_entry_entry *entry) {
+ClearedFlags clear_flag_range_from_entry(Rec_clear_flag_range_from_entry_entry *entry) {
     u32 firstFlag = entry->unk_02 | (entry->unk_03 << 8);
     u32 flagCount = entry->unk_04;
     return clear_event_flag_range_ClearEventFlagRange(firstFlag, flagCount);
@@ -3606,7 +3591,6 @@ static ChatboxRequestResult add_request_and_advance(u32 request, u32 keptValue, 
 Next chatbox_8041238(void) {
     u32 cursor = R4;
     ChatboxRequestResult r = add_request_and_advance(R0, R3, G(u8, R7), cursor);
-    R0 = r.append.newCount;
     R1 = r.append.counterAddr;
     R2 = r.append.blockAddr;
     R4 = r.nextCursor;
@@ -7245,12 +7229,8 @@ typedef struct {
 } ChatboxReturnStack;
 
 /* what opening a script yields, plus the last byte the text copy moved */
-typedef struct {
-    ChatboxOpenResult open;
-    u8 last_copied_byte;
-} OpenScriptOutcome;
 
-static OpenScriptOutcome open_text_script(Rec_chatbox_open_text_script_cmd *cmd, Chatbox *chatbox,
+OpenScriptOutcome open_text_script(Rec_chatbox_open_text_script_cmd *cmd, Chatbox *chatbox,
                                           u32 table_offset) {
     OpenScriptOutcome out;
     u32 text_index, source_code, param_level, source, slot_address, next_cmd;
@@ -9776,51 +9756,51 @@ Next sub_8042910(void) {
 }
 
 /* ── chatbox_placeCenteredTextRun_804293C ── */
-/* register form: calls chatbox_maskFlags_3e outside this file, which has no typed C interface yet */
-static bool chatbox_layout_flag_set(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(chatbox_maskFlags_3e);
-    return !ZERO_FLAG();          /* chatbox_maskFlags_3e: Z set when no masked flag is set */
-}
+u32 mask_chatbox_flags_3e(u32 bits, const Chatbox *chatbox);
+
+enum {
+    CHATBOX_FLAG_NARROW_TEXT = 2,   /* chatbox flag bit: alternate, narrower text layout */
+    TEXT_TILE_WIDTH = 11,           /* pixels per tile of a text run */
+    TEXT_RUN_MARGIN = 16,           /* pixels added to the run width */
+    TEXT_RIGHT_EDGE = 240,          /* right edge of the normal text area */
+    TEXT_RIGHT_EDGE_NARROW = 176    /* right edge of the narrow text area */
+};
 
 /* Outputs of the chatbox "place next text run" script command. */
 typedef struct {
-    u32 result;         /* r0: always 1 (command consumed) */
-    u32 nextDrawPos;    /* r1: new oChatbox_Unk_7C */
-    u32 alignedOffset;  /* r2: start offset rounded down to a multiple of 8 pixels */
-    u32 nextCharX;      /* r3: byte stored to chatbox+0x94 */
-    u32 scriptPtr;      /* r4: command pointer before the caller steps over it */
+    u32 result;         /* always 1 (command consumed) */
+    u32 nextDrawPos;    /* new draw position of the chatbox */
+    u32 alignedOffset;  /* start offset scaled to a multiple of 8 */
+    u32 nextCharX;      /* start X plus the current character index */
 } ChatboxPlaceText;
 
 /* Text script command that horizontally places the next run of chatbox text.
- * r4 points at the 3-byte command (byte 2 = run length in tiles), r5 at the
- * chatbox object. Computes the centered start X, records it in the chatbox,
- * and leaves the script pointer for the caller to step past the command. */
-static ChatboxPlaceText chatbox_place_text(Rec_chatbox_place_text_scriptPtr *scriptPtr, Chatbox *chatbox)
+ * scriptPtr points at the 3-byte command (byte 2 = run length in tiles).
+ * Computes the centered start X and records it in the chatbox. */
+static ChatboxPlaceText chatbox_place_text(const Rec_chatbox_place_text_scriptPtr *scriptPtr, Chatbox *chatbox)
 {
     ChatboxPlaceText out;
 
-    /* Pixel width of the run: 11 per tile except the last, plus 16 margin. */
-    u32 width = 11u * ((u32)scriptPtr->unk_02 - 1u) + 16u;
+    /* Pixel width of the run: a full tile width for all tiles but the last, plus the margin. */
+    u32 width = TEXT_TILE_WIDTH * (scriptPtr->unk_02 - 1) + TEXT_RUN_MARGIN;
 
-    /* Right edge of the text area: 176 with the alternate layout flag, else 240. */
-    u32 rightEdge = chatbox_layout_flag_set(2) ? 0xB0u : 0xF0u;
+    u32 rightEdge = mask_chatbox_flags_3e(CHATBOX_FLAG_NARROW_TEXT, chatbox) != 0
+                        ? TEXT_RIGHT_EDGE_NARROW
+                        : TEXT_RIGHT_EDGE;
 
     /* Centered start offset: half of the free space... */
     u32 startX = (rightEdge - width) >> 1;
 
     /* ...shifted back by the characters already printed on the current line
-     * when the layout flag is clear. */
-    if (!chatbox_layout_flag_set(2))
+     * when the narrow layout flag is clear. */
+    if (mask_chatbox_flags_3e(CHATBOX_FLAG_NARROW_TEXT, chatbox) == 0)
         startX -= chatbox->TextScriptCharIdx;
 
-    u32 charIdx = chatbox->TextScriptCharIdx;
-    u32 nextCharX = startX + charIdx;
+    u32 nextCharX = startX + chatbox->TextScriptCharIdx;
     chatbox->Unk_94 = nextCharX;
 
-    /* Round the start offset down to a multiple of 8 pixels
-     * ((x >> 1) << 1 drops the low bit, << 2 scales to pixels/4)
-     * and record it as the position the text renderer draws from next. */
+    /* Drop the low bit of the start offset and scale it (a multiple of 8),
+     * then advance the position the text renderer draws from next. */
     u32 alignedOffset = (startX >> 1) << 3;
     u32 nextDrawPos = chatbox->Unk_7C + alignedOffset;
     chatbox->Unk_7C = nextDrawPos;
@@ -9829,7 +9809,6 @@ static ChatboxPlaceText chatbox_place_text(Rec_chatbox_place_text_scriptPtr *scr
     out.nextDrawPos = nextDrawPos;
     out.alignedOffset = alignedOffset;
     out.nextCharX = nextCharX;
-    out.scriptPtr = (u32)(uintptr_t)scriptPtr;
     return out;
 }
 
@@ -9846,76 +9825,69 @@ Next chatbox_placeCenteredTextRun_804293C(void) {
     R1 = out.nextDrawPos;
     R2 = out.alignedOffset;
     R3 = out.nextCharX;
-    R4 = out.scriptPtr + 3;
-    SET_FLAGS_ADD(out.scriptPtr, 3);
+    SET_FLAGS_ADD(R4, 3);
+    R4 += 3;
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_centerTextX ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_maskFlags_3e_result_chatbox_centerTextX;
-/* register form: generated wrapper: chatbox_maskFlags_3e has no typed C interface yet */
-static inline call_chatbox_maskFlags_3e_result_chatbox_centerTextX call_chatbox_maskFlags_3e_chatbox_centerTextX(u32 r0, Chatbox *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(chatbox_maskFlags_3e);
-    return (call_chatbox_maskFlags_3e_result_chatbox_centerTextX){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 mask_chatbox_flags_3e(u32 bits, const Chatbox *chatbox);
 
-struct chatbox_center_text_result {
-    u32 r0, r2, r3, r4;
+enum {
+    CHATBOX_FLAG_NARROW_TEXT_chatbox_centerTextX = 2,   /* chatbox flag bit: text uses the reduced width */
+    FULL_TEXT_WIDTH = 0xF0,         /* in pixels */
+    NARROW_TEXT_WIDTH = 0xB0,       /* in pixels */
+    GLYPH_WIDTH = 11,               /* in pixels, per character */
+    TEXT_PADDING_chatbox_centerTextX = 8                /* in pixels, added to the text's width */
 };
 
-/* Center the next text-script character's horizontal offset within the chatbox.
- * Selects body-width (0xF0) or reduced-width (0xB0) based on mask flag, subtracts
- * the cell offset for the active line, halves, optionally shifts by char index,
- * then writes the x-position byte and advances the script record pointer. */
-static struct chatbox_center_text_result chatbox_center_text_x(Rec_chatbox_center_text_x_text_script_ptr *text_script_ptr,
-                                                               Chatbox *chatbox_ptr) {
-    const u32 body_width = 0xF0;
-    const u32 reduced_width = 0xB0;
+struct chatbox_center_text_result {
+    u32 handled;
+    u32 entry_step;
+    u32 x;
+    const Rec_chatbox_center_text_x_text_script_ptr *next_command;
+};
 
-    /* Each text-script entry occupies an 11-byte slot; offset 8 is the first char cell */
-    u32 line_index = text_script_ptr->unk_02;
-    u32 cell_offset = 11 * line_index + 8;
+/* Center a line of text in the chatbox: take half of the width left over beside
+ * the text (full or narrow width, by chatbox flag), store the x position and
+ * move the chatbox's entry pointer on by 4 bytes per unit of offset. */
+static struct chatbox_center_text_result chatbox_center_text_x(
+        const Rec_chatbox_center_text_x_text_script_ptr *command, Chatbox *chatbox) {
+    /* the command's third byte is the number of characters to center */
+    u32 text_width = GLYPH_WIDTH * command->unk_02 + TEXT_PADDING_chatbox_centerTextX;
 
-    /* First mask check: Z set → full body width; Z clear → reduced width */
-    call_chatbox_maskFlags_3e_result_chatbox_centerTextX mask1 = call_chatbox_maskFlags_3e_chatbox_centerTextX(2, chatbox_ptr);
-    u32 base = mask1.z ? body_width : reduced_width;
+    u32 box_width = FULL_TEXT_WIDTH;
+    if (mask_chatbox_flags_3e(CHATBOX_FLAG_NARROW_TEXT_chatbox_centerTextX, chatbox) != 0)
+        box_width = NARROW_TEXT_WIDTH;
 
-    /* Half the remaining horizontal space after the cell offset */
-    u32 offset = (base - cell_offset) >> 1;
+    u32 offset = (box_width - text_width) >> 1;
 
-    /* Second mask check: Z set → shift left by the active character index */
-    call_chatbox_maskFlags_3e_result_chatbox_centerTextX mask2 = call_chatbox_maskFlags_3e_chatbox_centerTextX(2, chatbox_ptr);
-    u32 text_char_idx = chatbox_ptr->TextScriptCharIdx;
-    if (mask2.z)
-        offset = offset - text_char_idx;
+    /* without the narrow flag, the current character index is taken off the offset */
+    if (mask_chatbox_flags_3e(CHATBOX_FLAG_NARROW_TEXT_chatbox_centerTextX, chatbox) == 0)
+        offset -= chatbox->TextScriptCharIdx;
 
-    /* Store centered x-position (offset + char index) as a byte at chatbox+0x94 */
-    u32 r3 = offset + text_char_idx;
-    chatbox_ptr->Unk_94 = r3;
+    u32 x = offset + chatbox->TextScriptCharIdx;
+    chatbox->Unk_94 = x;
 
-    /* Advance the per-line record pointer at chatbox+0x7C by 4 × offset */
-    u32 r2 = offset << 2;
-    u32 record_ptr = chatbox_ptr->Unk_7C;
-    chatbox_ptr->Unk_7C = record_ptr + r2;
+    u32 entry_step = offset << 2;
+    chatbox->Unk_7C += entry_step;
 
-    struct chatbox_center_text_result res;
-    res.r0 = 1;
-    res.r2 = r2;
-    res.r3 = r3;
-    res.r4 = (u32)(uintptr_t)text_script_ptr + 3;
-    return res;
+    struct chatbox_center_text_result result;
+    result.handled = 1;
+    result.entry_step = entry_step;
+    result.x = x;
+    result.next_command = command + 1;
+    return result;
 }
 
-/* chatbox_centerTextX: r4=r5=inputs → r0=1, r2=byte-step, r3=x-offset byte, r4=next entry */
+/* chatbox_centerTextX(r4 = text script command, r5 = chatbox)
+ * -> r0 = 1, r2 = entry pointer step, r3 = x position, r4 = next command */
 Next chatbox_centerTextX(void) {
     struct chatbox_center_text_result res = chatbox_center_text_x(G(Rec_chatbox_center_text_x_text_script_ptr, R4), G(Chatbox, R5));
-    R0 = res.r0;
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
+    R0 = res.handled;
+    R2 = res.entry_step;
+    R3 = res.x;
+    R4 = (u32)(uintptr_t)res.next_command;
     RETURN_TO_CALLER();
 }
 

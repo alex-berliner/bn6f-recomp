@@ -979,17 +979,10 @@ enum {
 
 /* Five values describing an arm position: the table entry, or the first two
  * bytes of the enemy struct with the rest filled in. */
-typedef struct {
-    u32 x;
-    u32 y;
-    u32 unk_02;
-    u32 unk_03;
-    u32 unk_04;
-} ArmPositionValues;
 
 /* Looks up the position record for an arm id. Ids outside the table range
  * go through enemy_getStruct1 instead; the last value is then passed through unchanged. */
-static ArmPositionValues lookup_arm_position(u32 arm_id, u32 unchanged_unk_04) {
+ArmPositionValues lookup_arm_position(u32 arm_id, u32 unchanged_unk_04) {
     ArmPositionValues position;
     u32 table_index = arm_id - ARM_ID_FIRST;
 
@@ -1136,12 +1129,10 @@ Next object_setAnimation(void) {
 
 /* ── battleObject_refreshSpriteAndArm_800F2C6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 effectiveFacing; } call_object_getFlip_result;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result call_object_getFlip(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result){ R0 };
+ObjectFlip read_object_flip(BattleObject *obj);
+/* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
+static inline u32 call_object_getFlip(u32 obj) {
+    return read_object_flip(G(BattleObject, obj)).flipped;
 }
 
 typedef struct { u32 scratch1, scratch2, scratch3; bool carry, overflow; } call_sprite_setFlip_result;
@@ -1195,7 +1186,7 @@ static void refresh_tracked_arm(u32 actorType, u32 object) {
  * takes the step argument and the object). The tracked-arm call goes through
  * refresh_tracked_arm so that r1 holds the actor type, as in the original. */
 void refresh_sprite_and_arm(BattleObject *object) {
-    u32 facing = call_object_getFlip((uintptr_t)object).effectiveFacing;
+    u32 facing = call_object_getFlip((uintptr_t)object);
     call_sprite_setFlip(facing, (uintptr_t)object);
 
     AIData *aiData = object->AIDataPtr;
@@ -3130,12 +3121,10 @@ static inline u32 call_sprite_getPalette(ObjectHeader *object) {
     return sprite_palette_of_object(object);
 }
 
-typedef struct { u32 r0; } call_sprite_getUnk0x2c_result;
-/* register form: generated wrapper: sprite_getUnk0x2c has no typed C interface yet */
-static inline call_sprite_getUnk0x2c_result call_sprite_getUnk0x2c(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_getUnk0x2c);
-    return (call_sprite_getUnk0x2c_result){ R0 };
+SpriteScriptParam get_sprite_script_param(ObjectHeader *header);
+/* generated wrapper: sprite_getUnk0x2c calls its typed function get_sprite_script_param directly (C values, no guest registers) */
+static inline u32 call_sprite_getUnk0x2c(u32 header) {
+    return get_sprite_script_param(G(ObjectHeader, header)).scriptParam;
 }
 
 typedef struct { u32 r2, r3, r5, r7; bool c, v; } call_sub_80E996E_result;
@@ -3171,7 +3160,7 @@ void build_spawn_attrs_from_object(u32 attrs, BattleObject *object_addr) {
     attrs |= call_sprite_getPalette(((ObjectHeader *)object_addr)) << SPAWN_ATTR_PALETTE_SHIFT;
 
     /* Its result is r0 for the next call; the original reads the parameter words only afterwards. */
-    u32 unk = call_sprite_getUnk0x2c((u32)(uintptr_t)object_addr).r0;
+    u32 unk = call_sprite_getUnk0x2c((u32)(uintptr_t)object_addr);
     u32 param0 = object->XCoord;
     u32 param1 = object->YCoord;
     u32 param2 = object->ZCoord;
@@ -6663,15 +6652,12 @@ static inline u32 call_object_getEnemyDirection_battle_onHit(u32 object) {
     return get_alliance_direction_object_getEnemyDirection(G(BattleObject, object)).direction;
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_80E1D7A_result_battle_onHit;
-/* register form: generated wrapper: sub_80E1D7A has no typed C interface yet */
-static inline call_sub_80E1D7A_result_battle_onHit call_sub_80E1D7A_battle_onHit(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(sub_80E1D7A);
-    return (call_sub_80E1D7A_result_battle_onHit){ R1, R2, R3, R4, R5, R6, R7 };
+SpawnedBattleObject spawn_type4_object(u32 x, u32 y, u32 z, u32 params);
+typedef struct { u32 value; u32 value2; u32 value3; } call_sub_80E1D7A_result_battle_onHit;
+/* generated wrapper: sub_80E1D7A calls its typed function spawn_type4_object directly (C values, no guest registers) */
+static inline call_sub_80E1D7A_result_battle_onHit call_sub_80E1D7A_battle_onHit(u32 x, u32 y, u32 z, u32 params) {
+    SpawnedBattleObject result = spawn_type4_object(x, y, z, params);
+    return (call_sub_80E1D7A_result_battle_onHit){ result.r1, result.r2, result.r3 };
 }
 
 typedef struct { u32 r1, r3; } battle_hit_result;
@@ -6705,9 +6691,9 @@ static battle_hit_result handle_battle_hit(BattleObject *object) {
     call_sub_80E1D7A_result_battle_onHit effect =
         call_sub_80E1D7A_battle_onHit(hitX, position.y, 48u << 16, 0);
 
-    call_PlaySoundEffect_battle_onHit(0x90, effect.r2);
+    call_PlaySoundEffect_battle_onHit(0x90, effect.value2);
     /* The sound call preserves r1 and r3, so they keep what the effect spawn left there. */
-    return (battle_hit_result){ effect.r1, effect.r3 };
+    return (battle_hit_result){ effect.value, effect.value3 };
 }
 
 Next battle_onHit(void) {
@@ -7134,9 +7120,8 @@ static inline call_object_setAttack0_result_ai_beginAttack call_object_setAttack
     return (call_object_setAttack0_result_ai_beginAttack){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Attack-setup pass for an AI object: clears its temp attack pointers, resets the
- * AI attack variables from the arguments, and starts the attack animation.
- * Returns the final object_setAttack0 result (r0-r2). */
+/* Attack-setup pass for an AI object: clears its temp attack pointers, resets the AI attack variables
+ * from the arguments, and starts the attack animation. */
 #define AI_ATTACK_VARS_OFFSET_ai_beginAttack   0xA0    /* attack vars sit inside the AI data block */
 #define AI_CLEAR_UNK48_MASK     0x810
 #define ATTACK_SETUP_FLAGS      0x40
@@ -7181,15 +7166,11 @@ call_object_setAttack0_result_ai_beginAttack begin_ai_attack(u32 attackFlags, u3
     return call_object_setAttack0_ai_beginAttack(ATTACK_ID_DEFAULT, (u32)(uintptr_t)obj);
 }
 
-/* ai_beginAttack: r0 = attack flags, r1 = chip use delay, r2 = AI difficulty tier,
- * r3 = damage, r5 = battle object. Outputs r0-r2 from object_setAttack0.
- * Note: the callee's N/Z/C/V are not carried over here. The SET_FLAGS_* macros take
- * a value, not the callee's flag booleans, so the flag outputs are not reproduced. */
+/* Note: the callee's N/Z/C/V are not carried over here. The SET_FLAGS_* macros take a value, not the
+ * callee's flag booleans, so the flag outputs are not reproduced. */
 Next ai_beginAttack(void) {
     call_object_setAttack0_result_ai_beginAttack res = begin_ai_attack(R0, R1, R2, R3, G(BattleObject, R5));
-    R0 = res.r0;
     R1 = res.r1;
-    R2 = res.r2;
     RETURN_TO_CALLER();
 }
 
@@ -8317,8 +8298,6 @@ enum { MISSING_HP_CAP = 500 };
 
 typedef struct {
     u32 missingHp;        /* at most the cap; 0 if there is no player object */
-    u32 capOrSearchValue; /* the cap, or the value the player search left if there is no player */
-    u32 flagValue;        /* value that produces the final N and Z */
     bool carry;
     bool overflow;
 } MissingHpResult;
@@ -8331,8 +8310,6 @@ static MissingHpResult get_missing_hp_capped(u32 alliance) {
 
     if (player == NULL) {
         result.missingHp = 0;
-        result.capOrSearchValue = found.value;
-        result.flagValue = 0;
         result.carry = found.c;
         result.overflow = found.v;
         return result;
@@ -8341,28 +8318,22 @@ static MissingHpResult get_missing_hp_capped(u32 alliance) {
     u32 hp = player->HP;
     u32 missing = player->MaxHP - hp;
 
-    result.capOrSearchValue = MISSING_HP_CAP;
     if ((s32)missing > MISSING_HP_CAP) {
         result.missingHp = MISSING_HP_CAP;
-        result.flagValue = MISSING_HP_CAP;
         result.carry = false;
         result.overflow = false;
     } else {
         /* flags of the comparison with the cap; it cannot overflow */
         result.missingHp = missing;
-        result.flagValue = missing - MISSING_HP_CAP;
         result.carry = missing >= MISSING_HP_CAP;
         result.overflow = false;
     }
     return result;
 }
 
-/* battle_getMissingHpCapped(r1 = alliance) -> r0 = missing HP (max 500), r1, flags */
 Next battle_getMissingHpCapped(void) {
     MissingHpResult result = get_missing_hp_capped(R1);
     R0 = result.missingHp;
-    R1 = result.capOrSearchValue;
-    SET_FLAGS_NZ(result.flagValue);
     cpu.c = result.carry;
     cpu.v = result.overflow;
     RETURN_TO_CALLER();
@@ -11221,7 +11192,7 @@ enum {
 
 /* Start a type 3 attack: set the action, reset its phase and hit element, then clear the
  * power attack state. Returns the second value handed back by that clear. */
-static u32 set_attack3(u8 action, BattleObject *object) {
+u32 set_attack3(u8 action, BattleObject *object) {
     object->CurAction = action;
     object->CurPhaseAndPhaseInitialized = 0;
 
@@ -15534,7 +15505,6 @@ Next battle_aiAttackSetBeastPwrDamage(void) {
     SET_FLAGS_ADD(setup.base_damage, setup.added_damage);
     R0 = setup.next_state;
     R1 = setup.added_damage;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

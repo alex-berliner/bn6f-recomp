@@ -670,7 +670,7 @@ static void snake_arm_resolve(BattleObject *obj) {
     }
 }
 
-static void snake_arm_step(BattleObject *obj) {
+void snake_arm_step(BattleObject *obj) {
     if (obj->PhaseInitialized == 0)
         snake_arm_start(obj);
     else
@@ -919,10 +919,9 @@ Next object_undimScreen(void) {
 }
 
 /* ── battleObject_fadeScreenWaitDestroy ── */
-/* Fade id and second argument for the end-of-battle screen fade (names from the
- * game's SetScreenFade usage; the second argument's meaning is not yet known). */
-#define FADE_END_OF_BATTLE_ID   0x74
-#define FADE_END_OF_BATTLE_ARG  0x80
+/* End-of-battle screen fade: the fade id and its timer. */
+#define FADE_END_OF_BATTLE_ID     0x74
+#define FADE_END_OF_BATTLE_TIMER  0x80
 
 /* Opponent object kinds that start the end-of-battle fade (the values come from the game's data). */
 enum {
@@ -930,27 +929,9 @@ enum {
     FADE_TRIGGER_KIND_B = 5
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battleObject_getIndex(u32 object);
-/* generated wrapper: battleObject_getIndex_800B892 calls its typed function battleObject_getIndex directly (C values, no guest registers) */
-static inline u32 call_battleObject_getIndex_800B892_battleObject_fadeScreenWaitDestroy(u32 object) {
-    return battleObject_getIndex(object);
-}
-
-typedef struct { u32 fadeIdOut, fadeParamsOut; } call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy call_SetScreenFade_battleObject_fadeScreenWaitDestroy(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy){ R2, R5 };
-}
-
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 u32 screen_fade_active_flag(void);
-/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline u32 call_IsScreenFadeActive_battleObject_fadeScreenWaitDestroy(void) {
-    return screen_fade_active_flag();
-}
 
 /* Wait for the end-of-battle screen fade, then move the object to its destroy state.
  * The fade is only started when the opposing side's index is one of the trigger kinds;
@@ -958,19 +939,20 @@ static inline u32 call_IsScreenFadeActive_battleObject_fadeScreenWaitDestroy(voi
 void fade_screen_wait_destroy(BattleObject *obj) {
     if (!obj->PhaseInitialized) {
         u32 opponent = obj->Alliance ^ 1;
-        u32 opponentKind = call_battleObject_getIndex_800B892_battleObject_fadeScreenWaitDestroy(opponent);
+        u32 opponentKind = battleObject_getIndex(opponent);
 
         if (opponentKind != FADE_TRIGGER_KIND_B && opponentKind != FADE_TRIGGER_KIND_A) {
             obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
             return;
         }
 
-        call_SetScreenFade_battleObject_fadeScreenWaitDestroy(FADE_END_OF_BATTLE_ID, FADE_END_OF_BATTLE_ARG);
+        /* The fade's pass-through values and result are not used here. */
+        set_screen_fade(FADE_END_OF_BATTLE_ID, FADE_END_OF_BATTLE_TIMER, 0, 0, 0);
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
     /* Destroy once the fade has finished. */
-    if (!call_IsScreenFadeActive_battleObject_fadeScreenWaitDestroy())
+    if (!screen_fade_active_flag())
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
@@ -1173,7 +1155,7 @@ enum {
 };
 
 /* The three caller values are only handed on to the cross-network sync handler. */
-static void dispatch_object_phase(BattleObject *object, u32 caller_value_a, u32 caller_value_b,
+void dispatch_object_phase_battleObject_dispatchPhaseHandler_800BDB2(BattleObject *object, u32 caller_value_a, u32 caller_value_b,
                                   u32 caller_value_c) {
     switch (object->CurPhase) {
     case PHASE_ATTACK_SETUP:
@@ -1191,7 +1173,7 @@ static void dispatch_object_phase(BattleObject *object, u32 caller_value_a, u32 
 }
 
 Next battleObject_dispatchPhaseHandler_800BDB2(void) {
-    dispatch_object_phase(G(BattleObject, R5), R4, R6, R7);
+    dispatch_object_phase_battleObject_dispatchPhaseHandler_800BDB2(G(BattleObject, R5), R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -6755,11 +6737,9 @@ FinalDamageResult calc_final_damage(BattleObject *battleObject) {
     return res;
 }
 
-/* object_calculateFinalDamage2(r5 = battle object, lr) -> r2, r3, V */
 Next object_calculateFinalDamage2(void) {
     FinalDamageResult res = calc_final_damage(G(BattleObject, R5));
     R2 = res.lastValue;
-    R3 = (u32)(uintptr_t)res.statsAddr;
     SET_FLAGS_ADD(res.statsBase, 0x80);
     RETURN_TO_CALLER();
 }

@@ -2702,9 +2702,7 @@ static inline call_CopyByEightWords_result_LoadBGAnimData call_CopyByEightWords_
     return (call_CopyByEightWords_result_LoadBGAnimData){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
 }
 
-/* Final register and flag values of LoadBGAnimData.
- * C and V are given as the operands of an addition that produces them,
- * N and Z as a value that has them. */
+/* Final register and flag values of LoadBGAnimData. */
 
 /* Pick addition operands that leave exactly this carry and overflow. */
 static void set_carry_overflow(BGAnimLoadResult *result, bool carry, bool overflow) {
@@ -2787,12 +2785,9 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 /* LoadBGAnimData(r0 = BGAnimData pointer, r10 = toolkit) */
 Next LoadBGAnimData(void) {
     BGAnimLoadResult result = load_bg_anim_data_LoadBGAnimData(G(Rec_load_bg_anim_data_anim, R0), R1, R2, R3);
-    R0 = result.r0;
     R1 = result.r1;
     R2 = result.r2;
     R3 = result.r3;
-    SET_FLAGS_ADD(result.cv_lhs, result.cv_rhs);
-    SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -8316,75 +8311,39 @@ Next sub_8031B94(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return (u32)(uintptr_t)calc_rel_pos_to_target(source, target).r0;
+static inline const u32 *call_battle_calcRelPosToTarget_803172E(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+    return calc_rel_pos_to_target(source, target).r0;
 }
 
-/* The first output is the half-plane side flag; the others are scratch values the caller ignores. */
-typedef struct {
-    u32 onNegativeSide;
-    u32 edgeScratchA;
-    u32 edgeScratchB;
-    u32 pointScratchA;
-    u32 pointScratchB;
-    u32 pointScratchC;
-} call_math_pointCrossHalfPlaneTest_8031594_result;
-/* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
-static inline call_math_pointCrossHalfPlaneTest_8031594_result call_math_pointCrossHalfPlaneTest_8031594(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(math_pointCrossHalfPlaneTest_8031594);
-    return (call_math_pointCrossHalfPlaneTest_8031594_result){ R0, R2, R3, R4, R6, R7 };
-}
-
-/* The first output is the blink state; the second is an auxiliary value left by the callee. */
+struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
-typedef struct { u32 cursorBlinkState; u32 auxState; } call_chatbox_getCursorBlinkState_8031B7C_result;
-/* generated wrapper: chatbox_getCursorBlinkState_8031B7C calls its typed function chatbox_getCursorBlinkState directly (C values, no guest registers) */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result call_chatbox_getCursorBlinkState_8031B7C(u32 mode) {
-    ChatboxBlinkResult result = chatbox_getCursorBlinkState(mode);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result){ result.blink_state, result.state_base };
-}
 
-/* Half-plane test constants passed to math_pointCrossHalfPlaneTest_8031594
- * (values from the original's mov instructions; meanings not yet known). */
-#define COLLISION_HALF_PLANE_R2  4
-#define COLLISION_HALF_PLANE_R3  4
-#define COLLISION_HALF_PLANE_R4  0
-#define COLLISION_HALF_PLANE_R5  0x10
+/* The directed edge the relative position is tested against. */
+enum {
+    HIT_EDGE_LINE_P = 4,
+    HIT_EDGE_LINE_Q = 4,
+    HIT_EDGE_LINE_R = 0,
+    HIT_EDGE_LINE_S = 0x10
+};
 
-typedef struct {
-    u32 cursorBlinkState;
-    u32 auxState;
-} CollisionResult;
+/* Compute the object's position relative to the target, test it against the hit edge,
+ * then pass the side flag on as the mode of the cursor blink state query. */
+static ChatboxBlinkResult battleObject_checkCollisionWithTarget(u32 object, Rec_calc_rel_pos_to_target_target *target) {
+    const u32 *relativePoint = call_battle_calcRelPosToTarget_803172E(object, target);
+    struct HalfPlaneTest sideTest = half_plane_test(relativePoint,
+                                                    HIT_EDGE_LINE_P,
+                                                    HIT_EDGE_LINE_Q,
+                                                    HIT_EDGE_LINE_R,
+                                                    HIT_EDGE_LINE_S);
 
-/* Compute the target's relative position, test it against the half-plane,
- * then read the cursor blink state from the result. */
-static CollisionResult battleObject_checkCollisionWithTarget(u32 object, Rec_calc_rel_pos_to_target_target *target) {
-    u32 relPos = call_battle_calcRelPosToTarget_803172E(object, target);
-    u32 halfPlaneResult = call_math_pointCrossHalfPlaneTest_8031594(
-        relPos,
-        COLLISION_HALF_PLANE_R2,
-        COLLISION_HALF_PLANE_R3,
-        COLLISION_HALF_PLANE_R4,
-        COLLISION_HALF_PLANE_R5).onNegativeSide;
-    call_chatbox_getCursorBlinkState_8031B7C_result blink =
-        call_chatbox_getCursorBlinkState_8031B7C(halfPlaneResult);
-
-    CollisionResult result;
-    result.cursorBlinkState = blink.cursorBlinkState;
-    result.auxState = blink.auxState;
-    return result;
+    return chatbox_getCursorBlinkState(sideTest.inside);
 }
 
 /* battleObject_checkCollisionWithTarget_8031B9A: r0 r5 -> r0 r5 */
 Next battleObject_checkCollisionWithTarget_8031B9A(void) {
-    CollisionResult result = battleObject_checkCollisionWithTarget(R0, G(Rec_calc_rel_pos_to_target_target, R5));
-    R0 = result.cursorBlinkState;
-    R5 = result.auxState;
+    ChatboxBlinkResult result = battleObject_checkCollisionWithTarget(R0, G(Rec_calc_rel_pos_to_target_target, R5));
+    R0 = result.blink_state;
+    R5 = result.state_base;
     RETURN_TO_CALLER();
 }
 

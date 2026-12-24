@@ -6610,7 +6610,6 @@ RfuResetResult reset_rfu_and_read_id(u32 resetArgA, u32 resetArgB) {
  * r2 and r3 are left as the reset routine leaves them. */
 Next rfu_checkIdMatch(void) {
     RfuResetResult reset = reset_rfu_and_read_id(R2, R3);
-    R0 = reset.status;
     R2 = reset.r2;
     R3 = reset.r3;
     SET_FLAGS_CMP(reset.status, RFU_ADAPTER_ID);

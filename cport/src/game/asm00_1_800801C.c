@@ -2842,12 +2842,10 @@ static inline call_battle_customGaugeResetForNewTurn_result_battle_startCrossNet
     return (call_battle_customGaugeResetForNewTurn_result_battle_startCrossNet_800898C){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { bool v; } call_SetCustGauge_result_battle_startCrossNet_800898C;
-/* register form: generated wrapper: SetCustGauge has no typed C interface yet */
-static inline call_SetCustGauge_result_battle_startCrossNet_800898C call_SetCustGauge_battle_startCrossNet_800898C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCustGauge);
-    return (call_SetCustGauge_result_battle_startCrossNet_800898C){ OVERFLOW_FLAG() };
+SetCustGaugeResult set_cust_gauge(u32 requested);
+/* generated wrapper: SetCustGauge calls its typed function set_cust_gauge directly (C values, no guest registers) */
+static inline void call_SetCustGauge_battle_startCrossNet_800898C(u32 requested) {
+    set_cust_gauge(requested);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_battle_startCrossNet_800898C;
@@ -2979,12 +2977,10 @@ static inline call_battle_getPhaseMode_800A152_result_battle_advancePostMovePhas
     return (call_battle_getPhaseMode_800A152_result_battle_advancePostMovePhase_80089CC){ R0, R1, R2 };
 }
 
-typedef struct { u32 r1; bool c, v; } call_SetCustGauge_result_battle_advancePostMovePhase_80089CC;
-/* register form: generated wrapper: SetCustGauge has no typed C interface yet */
-static inline call_SetCustGauge_result_battle_advancePostMovePhase_80089CC call_SetCustGauge_battle_advancePostMovePhase_80089CC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCustGauge);
-    return (call_SetCustGauge_result_battle_advancePostMovePhase_80089CC){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+SetCustGaugeResult set_cust_gauge(u32 requested);
+/* generated wrapper: SetCustGauge calls its typed function set_cust_gauge directly (C values, no guest registers) */
+static inline void call_SetCustGauge_battle_advancePostMovePhase_80089CC(u32 requested) {
+    set_cust_gauge(requested);
 }
 
 typedef struct { u32 r0, r2, r3; } call_battle_checkFlowAdvanceFlags_800A046_result;
@@ -4027,12 +4023,10 @@ static inline call_battle_customGaugeResetForNewTurn_result_battle_startIntro ca
     return (call_battle_customGaugeResetForNewTurn_result_battle_startIntro){ R1, R2, R3, R4, G(Rec_winner_countdown_obj, R5), R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { bool v; } call_SetCustGauge_result_battle_startIntro;
-/* register form: generated wrapper: SetCustGauge has no typed C interface yet */
-static inline call_SetCustGauge_result_battle_startIntro call_SetCustGauge_battle_startIntro(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCustGauge);
-    return (call_SetCustGauge_result_battle_startIntro){ OVERFLOW_FLAG() };
+SetCustGaugeResult set_cust_gauge(u32 requested);
+/* generated wrapper: SetCustGauge calls its typed function set_cust_gauge directly (C values, no guest registers) */
+static inline void call_SetCustGauge_battle_startIntro(u32 requested) {
+    set_cust_gauge(requested);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_battle_startIntro;
@@ -8464,8 +8458,6 @@ static inline call_battle_restoreLinkResultRecords_800B444_result_battle_waitLin
     return (call_battle_restoreLinkResultRecords_800B444_result_battle_waitLinkResultSyncTick_8009BC8){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* CMP operands for the adapter. Its SET_FLAGS_CMP sets C and V from these
- * operands and N and Z from their difference; SET_FLAGS_NZ then fixes N and Z. */
 typedef struct {
     u32 left;
     u32 right;
@@ -8479,10 +8471,6 @@ static CmpOperands_battle_waitLinkResultSyncTick_8009BC8 operands_for_cv(bool ca
     return ops;
 }
 
-/* What the adapter needs to finish the flags: r0 result, the compare operands
- * that give the final C and V, and the value whose N and Z are final. */
-
-/* Result for paths that leave C and V as set by a callee and N and Z as set by MOV. */
 static WaitSyncResult keep_cv_return(u32 result, u32 nzValue, bool c, bool v) {
     CmpOperands_battle_waitLinkResultSyncTick_8009BC8 ops = operands_for_cv(c, v);
     WaitSyncResult res;
@@ -8532,12 +8520,8 @@ WaitSyncResult battle_wait_link_sync_tick(Rec_battle_wait_link_sync_tick_battle 
     };
 }
 
-/* battle_waitLinkResultSyncTick_8009BC8(r5 = battle state) -> r0, flags */
 Next battle_waitLinkResultSyncTick_8009BC8(void) {
     WaitSyncResult res = battle_wait_link_sync_tick(G(Rec_battle_wait_link_sync_tick_battle, R5));
-    R0 = res.result;
-    SET_FLAGS_CMP(res.cmpLeft, res.cmpRight);
-    SET_FLAGS_NZ(res.nzValue);
     RETURN_TO_CALLER();
 }
 
@@ -13895,12 +13879,10 @@ static inline u32 call_battle_testFlag0x40_800A8F8(void) {
     return is_battle_flag_0x40_set();
 }
 
-typedef struct { u32 stored_gauge; bool carry, overflow; } call_SetCustGauge_result;
-/* register form: generated wrapper: SetCustGauge has no typed C interface yet */
-static inline call_SetCustGauge_result call_SetCustGauge(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCustGauge);
-    return (call_SetCustGauge_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+SetCustGaugeResult set_cust_gauge(u32 requested);
+/* generated wrapper: SetCustGauge calls its typed function set_cust_gauge directly (C values, no guest registers) */
+static inline void call_SetCustGauge(u32 requested) {
+    set_cust_gauge(requested);
 }
 
 typedef struct { u32 counter, scratch; } call_battle_addCappedCounter_result;

@@ -922,7 +922,7 @@ enum {
 
 /* Start an overworld NPC's diagonal leap: set its Z and Y velocities,
  * lock interaction with it and switch its movement flag. */
-static void init_diagonal_leap_movement(OverworldNPCObject *npc) {
+void init_diagonal_leap_movement(OverworldNPCObject *npc) {
     s32 distance;
 
     npc->DeltaZ = npc->MovementSpeed << 12;

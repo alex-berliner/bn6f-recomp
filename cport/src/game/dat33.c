@@ -3191,10 +3191,10 @@ static inline void call_eStruct200BC30_setJumpOffset00(u32 offset) {
     eStruct200BC30_store_jump_offset00((u8)offset);
 }
 
-/* register form: generated wrapper: eStruct200BC30_setByte01 has no typed C interface yet */
-static inline void call_eStruct200BC30_setByte01(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct200BC30_setByte01);
+u32 set_struct_byte_01(u8 value);
+/* generated wrapper: eStruct200BC30_setByte01 calls its typed function set_struct_byte_01 directly (C values, no guest registers) */
+static inline void call_eStruct200BC30_setByte01(u32 value) {
+    set_struct_byte_01((u8)value);
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetScreenFade_result_sub_812CDF4;

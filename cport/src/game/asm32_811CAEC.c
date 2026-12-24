@@ -16,15 +16,11 @@ static inline Rec_update_battle_object_state_record *call_battleObject_getUnk_0c
     return G(Rec_update_battle_object_state_record, battleObject_getUnk0cPtr(battleObject));
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_setScaleParameters_result_battleObject_runFloatingAnim_811CAEC;
-/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
-static inline call_sprite_setScaleParameters_result_battleObject_runFloatingAnim_811CAEC call_sprite_setScaleParameters_battleObject_runFloatingAnim_811CAEC(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_setScaleParameters);
-    return (call_sprite_setScaleParameters_result_battleObject_runFloatingAnim_811CAEC){ R4, R5, R6, R7 };
+ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
+/* generated wrapper: sprite_setScaleParameters calls its typed function apply_scale_parameters directly (C values, no guest registers) */
+static inline u32 call_sprite_setScaleParameters_battleObject_runFloatingAnim_811CAEC(u32 affine_tag, u32 raw_x, u32 raw_y, u32 object) {
+    apply_scale_parameters(affine_tag, raw_x, raw_y, G(ObjectHeader, object));
+    return object;
 }
 
 SpriteCoords sprite_get_coordinates(BattleObject *sprite);
@@ -116,7 +112,7 @@ FloatingAnimResult battle_object_run_floating_anim(S2008450 *obj) {
     radius = radius_diff;
     obj->Radius = radius;
     scale = radius >> 8;
-    obj = G(S2008450, call_sprite_setScaleParameters_battleObject_runFloatingAnim_811CAEC(0, scale, scale, (u32)(uintptr_t)obj).r5);
+    obj = G(S2008450, call_sprite_setScaleParameters_battleObject_runFloatingAnim_811CAEC(0, scale, scale, (u32)(uintptr_t)obj));
 
     /* Accelerate the speed and the radius step. */
     obj->TargetPos = (u32)(u16)obj->TargetPos + (u32)obj->SpeedStep;
@@ -767,107 +763,41 @@ Next sub_811CDC8(void) {
 }
 
 /* ── object_timerSfxTick ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnCenteredSprite_result;
-/* register form: generated wrapper: object_spawnCenteredSprite has no typed C interface yet */
-static inline call_object_spawnCenteredSprite_result call_object_spawnCenteredSprite(Rec_timer_sfx_tick_obj *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_spawnCenteredSprite);
-    return (call_object_spawnCenteredSprite_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
+void spawn_centered_sprite(u32 objectRef);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-typedef struct { u32 sound_param; bool z; bool n; bool c; bool v; } call_PlaySoundEffect_result_object_timerSfxTick;
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline call_PlaySoundEffect_result_object_timerSfxTick call_PlaySoundEffect_object_timerSfxTick(u32 sound_id, u32 sound_param) {
-    SoundQueueFlags result = play_sound_effect(sound_id, sound_param);
-    return (call_PlaySoundEffect_result_object_timerSfxTick){ sound_param, (u32)result.lhs + (u32)result.rhs == 0, (s32)((u32)result.lhs + (u32)result.rhs) < 0, (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
-}
 
 enum {
     TIMER_SFX_PERIOD = 0xF,
     TIMER_SFX_COUNT = 8,
     TIMER_SFX_FIRST = 0x1CD,
-    TIMER_SFX_SECOND = 0xF7
+    TIMER_SFX_SECOND = 0xF7,
+    EXPIRY_MODE_SPAWN_SPRITE = 1,
+    EXPIRY_CLEARED_FLAG = 0x2,
+    EXPIRY_COUNTER_STEP = 5
 };
 
-typedef struct {
-    u32 r2;
-    u32 flagA, flagB;
-} TimerSfxResult;
+/* Count down the object's timer. When it expires, either spawn a centered sprite or clear one of the
+ * object's flags and advance its counter, then restart the timer and play two sound effects. */
+static void timer_sfx_tick(Rec_timer_sfx_tick_obj *obj, u32 objectRef, u32 soundParam) {
+    if (--obj->unk_0C != 0)
+        return;
 
-static void addends_for_flags_object_timerSfxTick(bool n, bool z, bool c, bool v, u32 *a, u32 *b) {
-    if (z) {
-        if (!c) {
-            *a = 0;
-            *b = 0;
-        } else if (v) {
-            *a = 0x80000000;
-            *b = 0x80000000;
-        } else {
-            *a = 1;
-            *b = 0xFFFFFFFF;
-        }
-    } else if (n) {
-        if (v) {
-            *a = 0x7FFFFFFF;
-            *b = 1;
-        } else {
-            *a = 0xFFFFFFFF;
-            *b = c ? 0xFFFFFFFF : 0;
-        }
-    } else if (v) {
-        *a = 0x80000000;
-        *b = 0x80000001;
-    } else if (c) {
-        *a = 2;
-        *b = 0xFFFFFFFF;
+    if (obj->unk_04 == EXPIRY_MODE_SPAWN_SPRITE) {
+        spawn_centered_sprite(objectRef);
     } else {
-        *a = 1;
-        *b = 0;
-    }
-}
-
-/* Count down the object's timer. When it expires, either spawn a centered sprite (if the byte at +4 is
- * 1) or clear flag bit 1 and advance the byte at +5 by 5, then restart the timer and play two sound
- * effects. */
-static TimerSfxResult timer_sfx_tick(Rec_timer_sfx_tick_obj *obj, u32 r1, u32 r2) {
-    TimerSfxResult result;
-    u32 oldTimer = obj->unk_0C;
-    u32 timer = oldTimer - 1;
-
-    obj->unk_0C = timer;
-    if (timer != 0) {
-        result.r2 = r2;
-        result.flagA = oldTimer;
-        result.flagB = 0xFFFFFFFF;
-        return result;
-    }
-
-    if (obj->unk_04 == 1) {
-        call_object_spawnCenteredSprite_result sprite = call_object_spawnCenteredSprite(obj);
-        r1 = sprite.r1;
-        r2 = sprite.r2;
-    } else {
-        r1 = 2;
-        obj->unk_00 = obj->unk_00 & ~r1;
-        obj->unk_05 = (u32)obj->unk_05 + 5;
+        obj->unk_00 &= ~EXPIRY_CLEARED_FLAG;
+        obj->unk_05 += EXPIRY_COUNTER_STEP;
     }
 
     obj->unk_0C = TIMER_SFX_PERIOD;
     obj->unk_09 = TIMER_SFX_COUNT;
 
-    call_PlaySoundEffect_result_object_timerSfxTick first = call_PlaySoundEffect_object_timerSfxTick(TIMER_SFX_FIRST, r2);
-    call_PlaySoundEffect_result_object_timerSfxTick second = call_PlaySoundEffect_object_timerSfxTick(TIMER_SFX_SECOND, first.sound_param);
-
-    result.r2 = second.sound_param;
-    addends_for_flags_object_timerSfxTick(second.n, second.z, second.c, second.v, &result.flagA, &result.flagB);
-    return result;
+    play_sound_effect(TIMER_SFX_FIRST, soundParam);
+    play_sound_effect(TIMER_SFX_SECOND, soundParam);
 }
 
 Next object_timerSfxTick(void) {
-    TimerSfxResult result = timer_sfx_tick(G(Rec_timer_sfx_tick_obj, R5), R1, R2);
-    R2 = result.r2;
+    timer_sfx_tick(G(Rec_timer_sfx_tick_obj, R5), R5, R2);
     RETURN_TO_CALLER();
 }
 
@@ -1448,71 +1378,27 @@ Next object_advanceOnTimerExpired(void) {
 }
 
 /* ── sprite_updateWhiteFlash ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setColorShader_result_sprite_updateWhiteFlash;
-/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
-static inline call_sprite_setColorShader_result_sprite_updateWhiteFlash call_sprite_setColorShader_sprite_updateWhiteFlash(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setColorShader);
-    return (call_sprite_setColorShader_result_sprite_updateWhiteFlash){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 set_color_shader(u32 color_shader, ObjectHeader *header);
 
-/* White flash effect fields of the object in r5 */
-#define FLASH_TIMER      0x0C  /* u16: frames until the next step */
-#define FLASH_LEVEL      0x0E  /* u16: brightness, counts down to 0 */
-#define FLASH_DONE_STATE 0x09  /* u8: set when the flash has faded out */
-
-#define FLASH_STEP_FRAMES 3
-#define FLASH_END_FRAMES  0x3C
-#define FLASH_END_STATE   0x0C
-#define SHADER_ENABLE     0x8000
-
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 flags_lhs;  /* lhs + rhs yields the N/Z/C/V left on return */
-    u32 flags_rhs;
-} WhiteFlashResult;
-
-/* Choose two operands whose ADDS produces the given N/Z/C/V flags. */
-static void flags_as_addition(WhiteFlashResult *out, bool n, bool z, bool c, bool v) {
-    if (v) {
-        if (c) {
-            out->flags_lhs = 0x80000000;
-            out->flags_rhs = z ? 0x80000000 : 0x80000001;
-        } else {
-            out->flags_lhs = 0x40000000;
-            out->flags_rhs = 0x40000000;
-        }
-    } else if (c) {
-        out->flags_lhs = 0xFFFFFFFF;
-        out->flags_rhs = z ? 1 : n ? 0xFFFFFFFF : 2;
-    } else {
-        out->flags_lhs = 0;
-        out->flags_rhs = z ? 0 : n ? 0x80000000 : 1;
-    }
-}
+enum {
+    FLASH_STEP_FRAMES = 3,        /* frames each brightness level is shown */
+    FLASH_END_FRAMES = 0x3C,      /* timer of the state that follows the flash */
+    FLASH_END_STATE = 0x0C,       /* action entered once the flash has faded out */
+    SHADER_ENABLE = 0x8000,
+    SHADER_GREEN_SHIFT = 5,
+    SHADER_BLUE_SHIFT = 10
+};
 
 /* Advance the sprite's white flash by one frame. When the step timer expires,
- * dim the flash one level and apply it as a gray colour shader. */
-static WhiteFlashResult update_white_flash(S2008450 *sprite, u32 r1) {
-    WhiteFlashResult result;
-    u32 old_timer = sprite->ItemCount;
-    u32 timer = old_timer - 1;
+ * dim the flash one level and apply it as a gray colour shader.
+ * ItemCount is the step timer and ChipIndex the brightness level.
+ * Returns the address the colour shader was stored through, or
+ * previous_shader_dest unchanged if no step happened. */
+static u32 update_white_flash(S2008450 *sprite, u32 previous_shader_dest) {
+    if (--sprite->ItemCount != 0)
+        return previous_shader_dest;
 
-    sprite->ItemCount = timer;
-    if (timer != 0) {
-        result.r0 = timer;
-        result.r1 = r1;
-        /* flags of the timer decrement: borrow only if the timer was already 0 */
-        flags_as_addition(&result, (timer >> 31) != 0, false, old_timer >= 1, false);
-        return result;
-    }
-
-    u32 level = (u32)sprite->ChipIndex - 1;
-    sprite->ChipIndex = level;
-    if (level == 0) {
+    if (--sprite->ChipIndex == 0) {
         sprite->CurAction = FLASH_END_STATE;
         sprite->ItemCount = FLASH_END_FRAMES;
     } else {
@@ -1521,21 +1407,15 @@ static WhiteFlashResult update_white_flash(S2008450 *sprite, u32 r1) {
 
     /* same intensity in all three 5-bit colour channels */
     u32 intensity = sprite->PaletteBase;
-    u32 color = intensity | (intensity << 5) | (intensity << 10) | SHADER_ENABLE;
-    call_sprite_setColorShader_result_sprite_updateWhiteFlash shader = call_sprite_setColorShader_sprite_updateWhiteFlash(color, (u32)(uintptr_t)sprite);
+    u32 color = intensity | (intensity << SHADER_GREEN_SHIFT) | (intensity << SHADER_BLUE_SHIFT) | SHADER_ENABLE;
+    u32 sprite_offset = set_color_shader(color, (ObjectHeader *)sprite);
 
-    result.r0 = color;
-    result.r1 = SHADER_ENABLE;
-    flags_as_addition(&result, shader.n, shader.z, shader.c, shader.v);
-    return result;
+    return (uintptr_t)sprite + sprite_offset;
 }
 
-/* sprite_updateWhiteFlash(r5 = sprite) -> r0, r1, flags (r3 and lr come from the shader call) */
+/* sprite_updateWhiteFlash(r5 = sprite) -> r3 */
 Next sprite_updateWhiteFlash(void) {
-    WhiteFlashResult result = update_white_flash(G(S2008450, R5), R1);
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_ADD(result.flags_lhs, result.flags_rhs);
+    R3 = update_white_flash(G(S2008450, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -2664,13 +2544,10 @@ static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811D410(
     slot_store_halfword_and_clear_field((u16)value, (u32)(uintptr_t)slot);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D410;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D410 call_sprite_setSubEntryPaletteBank_800304A_sub_811D410(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D410){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_sub_811D410(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 /* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
@@ -3504,13 +3381,10 @@ static inline void call_sprite_noShadow_object_setupVariantSprite(u32 r5) {
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_object_setupVariantSprite;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_object_setupVariantSprite call_sprite_setSubEntryPaletteBank_800304A_object_setupVariantSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_object_setupVariantSprite){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_object_setupVariantSprite(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
@@ -3698,13 +3572,10 @@ static inline void call_sprite_noShadow_gui_initIndexedSprite(u32 r5) {
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_gui_initIndexedSprite;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_gui_initIndexedSprite call_sprite_setSubEntryPaletteBank_800304A_gui_initIndexedSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_gui_initIndexedSprite){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_gui_initIndexedSprite(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
@@ -3851,13 +3722,10 @@ static inline void call_sprite_noShadow_initObjectGuiSpriteVariant(u32 r5) {
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_initObjectGuiSpriteVariant;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_initObjectGuiSpriteVariant call_sprite_setSubEntryPaletteBank_800304A_initObjectGuiSpriteVariant(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_initObjectGuiSpriteVariant){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_initObjectGuiSpriteVariant(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
@@ -4128,13 +3996,10 @@ static inline void call_sprite_noShadow_sprite_spawnEffect(ObjectHeader *object)
     set_sprite_no_shadow(object);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_sprite_spawnEffect;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_sprite_spawnEffect call_sprite_setSubEntryPaletteBank_800304A_sprite_spawnEffect(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_sprite_spawnEffect){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_sprite_spawnEffect(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
@@ -5250,13 +5115,10 @@ static inline void call_sprite_noShadow_battle_beastOutInitSprite_811E048(u32 r5
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_battle_beastOutInitSprite_811E048;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_battle_beastOutInitSprite_811E048 call_sprite_setSubEntryPaletteBank_800304A_battle_beastOutInitSprite_811E048(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_battle_beastOutInitSprite_811E048){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_battle_beastOutInitSprite_811E048(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 void slot_store_halfword_and_clear_field(u16 value, u32 slot);
@@ -5584,13 +5446,10 @@ static inline void call_sprite_noShadow_battleObject_beastSpInit_811E18C(u32 r5)
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSpInit_811E18C;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSpInit_811E18C call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSpInit_811E18C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSpInit_811E18C){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSpInit_811E18C(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 void slot_store_halfword_and_clear_field(u16 value, u32 slot);
@@ -5993,11 +5852,11 @@ static inline call_sprite_setCoordinates_result_battleObject_beastSp_update_811E
 }
 
 typedef struct { u32 r5; } call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_result;
-/* register form: generated wrapper: battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314 has no typed C interface yet */
+void update_sprite_unk_0x2c_from_scenario_flags(BattleObject *obj, u8 *effect_slots);
+/* generated wrapper: battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314 calls its typed function update_sprite_unk_0x2c_from_scenario_flags directly (C values, no guest registers) */
 static inline call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_result call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314);
-    return (call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_result){ R5 };
+    update_sprite_unk_0x2c_from_scenario_flags(r5, G(u8, A_eScenarioEffectState2000780 + 0x10));
+    return (call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_result){ ((u32)(uintptr_t)r5) };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_beastSp_update_811E2B4;
@@ -6200,13 +6059,10 @@ static inline void call_sprite_noShadow_battleObject_initCutsceneSprite_811E384(
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 scratch; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initCutsceneSprite_811E384;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initCutsceneSprite_811E384 call_sprite_setSubEntryPaletteBank_800304A_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initCutsceneSprite_811E384){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_battleObject_initCutsceneSprite_811E384(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 void slot_store_halfword_and_clear_field(u16 value, u32 slot);
@@ -6854,13 +6710,10 @@ static inline void call_slotList_storeHalfwordAndClearField_800306C_initGuiTopRi
     slot_store_halfword_and_clear_field((u16)value, slot);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_initGuiTopRightSprite;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_initGuiTopRightSprite call_sprite_setSubEntryPaletteBank_800304A_initGuiTopRightSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_initGuiTopRightSprite){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_initGuiTopRightSprite(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
@@ -6931,12 +6784,11 @@ Next initGuiTopRightSprite(void) {
 
 /* ── gui_tickTopRightSprite_811E5EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 spriteState; } call_sub_811E600_result;
-/* register form: generated wrapper: sub_811E600 has no typed C interface yet */
-static inline call_sub_811E600_result call_sub_811E600(u32 spriteState) {
-    R5 = spriteState;
-    GUEST_CALL(sub_811E600);
-    return (call_sub_811E600_result){ R5 };
+void update_sprite_mask_from_event_flags(ObjectHeader *sprite_object);
+/* generated wrapper: sub_811E600 calls its typed function update_sprite_mask_from_event_flags directly (C values, no guest registers) */
+static inline u32 call_sub_811E600(u32 sprite_object) {
+    update_sprite_mask_from_event_flags(G(ObjectHeader, sprite_object));
+    return sprite_object;
 }
 
 typedef struct {
@@ -6953,7 +6805,7 @@ static inline call_sprite_update_result_gui_tickTopRightSprite_811E5EC call_spri
 /* Advance the top-right GUI sprite: refresh its flag mask, then run the
  * sprite update. Returns the sprite state that sprite_update leaves behind. */
 u32 tick_top_right_sprite(u32 spriteState) {
-    spriteState = call_sub_811E600(spriteState).spriteState;
+    spriteState = call_sub_811E600(spriteState);
     return call_sprite_update_gui_tickTopRightSprite_811E5EC(spriteState).spriteState;
 }
 
@@ -7012,7 +6864,7 @@ static u32 lsr_by_register(u32 value, u32 amount) {
 
 /* Clear one bit of the top-right sprite's mask, chosen by the number of set event flags,
  * and store the mask in the sprite. */
-static void update_sprite_mask_from_event_flags(ObjectHeader *sprite_object) {
+void update_sprite_mask_from_event_flags(ObjectHeader *sprite_object) {
     u32 last_flag_address;
     FlagCount flags = count_flags_from_first_id(&last_flag_address);
 
@@ -7099,13 +6951,10 @@ static inline void call_slotList_storeHalfwordAndClearField_800306C_object_initS
     slot_store_halfword_and_clear_field((u16)value, slot);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_object_initSpriteType23;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_object_initSpriteType23 call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteType23(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_object_initSpriteType23){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteType23(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
@@ -7187,12 +7036,11 @@ Next object_initSpriteType23(void) {
 
 /* ── object_initSpriteType23Tail ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 object_addr; } call_sprite_setMaskFromCrowLessonFlag_811E6A0_result;
-/* register form: generated wrapper: sprite_setMaskFromCrowLessonFlag_811E6A0 has no typed C interface yet */
-static inline call_sprite_setMaskFromCrowLessonFlag_811E6A0_result call_sprite_setMaskFromCrowLessonFlag_811E6A0(u32 object_addr) {
-    R5 = object_addr;
-    GUEST_CALL(sprite_setMaskFromCrowLessonFlag_811E6A0);
-    return (call_sprite_setMaskFromCrowLessonFlag_811E6A0_result){ R5 };
+void set_mask_from_crow_lesson_flag(ObjectHeader *object);
+/* generated wrapper: sprite_setMaskFromCrowLessonFlag_811E6A0 calls its typed function set_mask_from_crow_lesson_flag directly (C values, no guest registers) */
+static inline u32 call_sprite_setMaskFromCrowLessonFlag_811E6A0(u32 object) {
+    set_mask_from_crow_lesson_flag(G(ObjectHeader, object));
+    return object;
 }
 
 typedef struct { u32 out0, out1, out2, out3, out4, object_addr; bool zero, negative, carry, overflow; } call_sprite_update_result_object_initSpriteType23Tail;
@@ -7208,7 +7056,7 @@ static inline call_sprite_update_result_object_initSpriteType23Tail call_sprite_
  * Returns the object pointer that sprite_update leaves behind. The extra results
  * from sprite_update stay in the registers from the wrapper call. */
 u32 init_sprite_type23_tail(u32 object_addr) {
-    u32 masked_object = call_sprite_setMaskFromCrowLessonFlag_811E6A0(object_addr).object_addr;
+    u32 masked_object = call_sprite_setMaskFromCrowLessonFlag_811E6A0(object_addr);
     return call_sprite_update_object_initSpriteType23Tail(masked_object).object_addr;
 }
 
@@ -8728,7 +8576,6 @@ void build_and_queue_gfx_list(void) {
 Next queueGFXTransfersFromTable_811EC68(void) {
     build_and_queue_gfx_list();
     /* The original's last flag-setting instruction tests the NULL terminator. */
-    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -8853,12 +8700,10 @@ static inline u32 call_CopyBackgroundTiles_PET_811EF70_startScreen_naviSelectTic
     return pet_state;
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_onNaviSelect_811F54C_result;
-/* register form: generated wrapper: CopyBackgroundTiles_onNaviSelect_811F54C has no typed C interface yet */
-static inline call_CopyBackgroundTiles_onNaviSelect_811F54C_result call_CopyBackgroundTiles_onNaviSelect_811F54C_startScreen_naviSelectTick_811ED58(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles_onNaviSelect_811F54C);
-    return (call_CopyBackgroundTiles_onNaviSelect_811F54C_result){ R4, R5, R6, R7 };
+u32 navi_select_scroll_background(Rec_navi_select_scroll_background_work *work);
+/* generated wrapper: CopyBackgroundTiles_onNaviSelect_811F54C calls its typed function navi_select_scroll_background directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_onNaviSelect_811F54C_startScreen_naviSelectTick_811ED58(u32 work) {
+    navi_select_scroll_background(G(Rec_navi_select_scroll_background_work, work));
 }
 
 /* Screen struct offsets used by the navi select screen (relative to r5). */

@@ -647,14 +647,12 @@ static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDep
 
 /* panel_x and panel_y are the packed panel coordinates; extra_a..extra_c are
  * values sub_8015C94 leaves in registers that this part does not use. */
-typedef struct { u32 panel_x, panel_y, extra_a, extra_b, extra_c; } call_sub_8015C94_result;
-/* register form: generated wrapper: sub_8015C94 has no typed C interface yet */
-static inline call_sub_8015C94_result call_sub_8015C94(u32 r2, u32 r3, u32 r5) {
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(sub_8015C94);
-    return (call_sub_8015C94_result){ R0, R1, R4, R6, R7 };
+PanelPick_sub_8015C94 pick_random_other_panel_sub_8015C94(u32 required, u32 forbidden, BattleObject *obj);
+typedef struct { u32 panel_x; u32 panel_y; } call_sub_8015C94_result;
+/* generated wrapper: sub_8015C94 calls its typed function pick_random_other_panel_sub_8015C94 directly (C values, no guest registers) */
+static inline call_sub_8015C94_result call_sub_8015C94(u32 required, u32 forbidden, u32 obj) {
+    PanelPick_sub_8015C94 result = pick_random_other_panel_sub_8015C94(required, forbidden, G(BattleObject, obj));
+    return (call_sub_8015C94_result){ result.panel_x, result.panel_y };
 }
 
 /* Run the random panel picker with the panel parameters that suit this object's
@@ -17945,10 +17943,6 @@ enum {
     WOBBLE_JITTER_MASK = 3     /* range of the random X/Z offset */
 };
 
-typedef struct {
-    u32 x_or_damage;   /* jittered X while wobbling, else the pending damage */
-    u32 z;             /* jittered Z while wobbling, else the value passed in */
-} WobbleResult;
 
 /* Battle-object wobble tick.
  * - If no wobble is in progress, save the X/Z rest pose and mark the object busy.

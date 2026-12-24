@@ -717,10 +717,6 @@ enum {
 
 /* What the redraw leaves for its caller. If the upload is skipped, these are the skip flag
  * and the address of the slot's tile layout table; otherwise they come from the upload. */
-typedef struct {
-    u32 offset_or_flag;
-    u32 data_addr;
-} ChipSlotRedraw;
 
 /* Writes one chip slot's four tiles into the tile-id table, using the graphic picked by
  * `graphic`. When skip_upload is 0, also copies the table to its background tile block. */
@@ -3658,13 +3654,7 @@ static inline BattleObject *call_battle_getEnemySpriteBySlot_ow_chatboxWaitStep(
     return get_enemy_sprite_by_slot(object);
 }
 
-typedef struct { u32 r1, r2, r5; bool c, v; } call_object_setFlag80000_result_ow_chatboxWaitStep;
-/* register form: generated wrapper: object_setFlag80000 has no typed C interface yet */
-static inline call_object_setFlag80000_result_ow_chatboxWaitStep call_object_setFlag80000_ow_chatboxWaitStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(object_setFlag80000);
-    return (call_object_setFlag80000_result_ow_chatboxWaitStep){ R1, R2, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void object_set_flag_80000(u32 object);
 
 u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
@@ -3672,40 +3662,40 @@ static inline void call_chatbox_8040818(void) {
     hide_chatbox_visible();
 }
 
-/* Fields of the object (r5) that is waiting on the chatbox. */
 enum {
-    WAIT_STATE_WORD = 0x0, /* whole state word: state, step and timer */
-    WAIT_STEP       = 0x1,
-    WAIT_TIMER      = 0x2,
-    WAIT_ENEMY_SLOT = 0x5,
-    WAIT_SAVED_12   = 0x8, /* saved copy of the enemy sprite's byte 0x12 */
-    WAIT_SAVED_13   = 0x9  /* saved copy of the enemy sprite's byte 0x13 */
+    CHATBOX_WAIT_FLAG          = 0x20, /* chatbox event flag that gates this step */
+    WAITER_STEP_PREPARE_ENEMY  = 0x10, /* step held while the enemy sprite is set up */
+    WAITER_STEP_AFTER_SETUP    = 0xC,  /* step once the enemy sprite is set up */
+    WAITER_SUBSTEP_AFTER_SETUP = 4,
+    WAITER_STATE_WORD_NO_CHAT  = 8     /* whole state word: new state, step and timer cleared */
 };
 
-/* Wait for the chatbox (flag 0x20). If the chatbox state is nonzero, step back one
- * enemy slot, save and clear two bytes of that enemy's sprite, and set its 0x80000
- * flag. Otherwise switch the object to state 8. */
+/* Wait for the chatbox flag. If the chatbox state is nonzero, step back one
+ * enemy slot, save and clear the panel position of that enemy's sprite, and set
+ * its 0x80000 flag. Otherwise switch the waiting object to its next state.
+ * Either way, hide the chatbox. */
 static void wait_for_chatbox(S20364C0 *waiter) {
-    if (call_chatbox_mask_eFlags2009F38_ow_chatboxWaitStep(0x20))
+    if (call_chatbox_mask_eFlags2009F38_ow_chatboxWaitStep(CHATBOX_WAIT_FLAG))
         return;
 
     if (call_chatbox_GetState_8045F4C_ow_chatboxWaitStep() != 0) {
         BattleObject *sprite;
 
-        waiter->JumpOffset01 = 0x10;
+        waiter->JumpOffset01 = WAITER_STEP_PREPARE_ENEMY;
         waiter->StateHandledAndCustMenuStep = 0;
-        waiter->Unk_05 = (u32)waiter->Unk_05 - 1;
+        waiter->Unk_05--; /* enemy slot */
 
         sprite = call_battle_getEnemySpriteBySlot_ow_chatboxWaitStep(waiter);
-        waiter->NumChipsSelected = sprite->PanelX;
-        waiter->Unk_09 = sprite->PanelY;
-        sprite->PanelXY = 0; /* clears both saved bytes */
-        call_object_setFlag80000_ow_chatboxWaitStep((u32)(uintptr_t)sprite);
+        waiter->NumChipsSelected = sprite->PanelX; /* saved panel column */
+        waiter->Unk_09 = sprite->PanelY;           /* saved panel row */
+        sprite->PanelXY = 0;
+        object_set_flag_80000((uintptr_t)sprite);
 
-        waiter->JumpOffset01 = 0xC;
-        waiter->StateHandledAndCustMenuStep = 4;
+        waiter->JumpOffset01 = WAITER_STEP_AFTER_SETUP;
+        waiter->StateHandledAndCustMenuStep = WAITER_SUBSTEP_AFTER_SETUP;
     } else {
-        ST32((u32)(uintptr_t)waiter + WAIT_STATE_WORD, 8);
+        /* one word-wide store over the state, step and timer fields */
+        *(u32 *)waiter = WAITER_STATE_WORD_NO_CHAT;
     }
 
     call_chatbox_8040818();
@@ -3713,7 +3703,9 @@ static void wait_for_chatbox(S20364C0 *waiter) {
 
 /* ow_chatboxWaitStep(r5 = waiting object); r0-r2 and flags are as the last callee leaves them */
 Next ow_chatboxWaitStep(void) {
+    u32 waiter = R5;
     wait_for_chatbox(G(S20364C0, R5));
+    R5 = waiter;
     RETURN_TO_CALLER();
 }
 
@@ -4293,15 +4285,11 @@ enum {
     WIPE_COLUMN_HEIGHT = 20     /* tiles: the full screen height */
 };
 
-typedef struct {
-    WipeBg2Result wipe;
-    CopyTilesResult last_copy;  /* what the last column copy left behind */
-} WipeBg2Frame;
 
 
 /* Advance the BG2 column wipe by one frame: blank the next one or two tile
  * columns and scroll BG2 along by 12 pixels. */
-static WipeBg2Frame wipe_bg2_frame(Rec_wipe_bg2_columns_wipe *wipe) {
+WipeBg2Frame wipe_bg2_frame(Rec_wipe_bg2_columns_wipe *wipe) {
     WipeBg2Frame frame;
 
     if (wipe->unk_02 == 0) {
@@ -9213,7 +9201,7 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_spawnKindEffe
 /* Spawn kind effect 0x40 at the object's position. On the player's side the
  * two position fields are swapped before the effect is dispatched. Afterwards
  * the object is marked as an effect with type 4 and its second field is cleared. */
-static void spawn_kindEffect40_at_object_pos(u32 obj, u32 r4, u32 r6, u32 r7) {
+void spawn_kindEffect40_at_object_pos(u32 obj, u32 r4, u32 r6, u32 r7) {
     u32 fieldA = LD16(obj + 8);
     u32 fieldB = LD16(obj + 0xA);
     u32 playerSide = eToolkit.BattleStatePtr->PlayerSide;
@@ -9253,7 +9241,7 @@ enum {
 
 /* Runs the handler selected by the object's state byte. Only the digit-rolling
  * handler updates the carried value; the other states return it unchanged. */
-static u32 dispatch_state_handler(Rec_dispatch_state_handler_obj *obj, u32 object_addr, u32 carried_value) {
+u32 dispatch_state_handler_sub_802CBF2(Rec_dispatch_state_handler_obj *obj, u32 object_addr, u32 carried_value) {
     switch (obj->unk_02) {
     case STATE_START_TIMER:
         set_object_fields((Rec_set_object_fields_obj *)obj);
@@ -9273,7 +9261,7 @@ static u32 dispatch_state_handler(Rec_dispatch_state_handler_obj *obj, u32 objec
 
 /* sub_802CBF2(r5 = object, r4 = carried value) -> r4 */
 Next sub_802CBF2(void) {
-    R4 = dispatch_state_handler(G(Rec_dispatch_state_handler_obj, R5), R5, R4);
+    R4 = dispatch_state_handler_sub_802CBF2(G(Rec_dispatch_state_handler_obj, R5), R5, R4);
     RETURN_TO_CALLER();
 }
 
@@ -9414,7 +9402,7 @@ enum {
 
 /* Returns the address of the state-marker block if the setup ran on this tick,
  * else the value passed in, unchanged. */
-static u32 object_state_delay_tick(Rec_object_state_delay_tick_object *object,
+u32 object_state_delay_tick(Rec_object_state_delay_tick_object *object,
                                    Rec_set_byte_2036847_for_state_block *marker_block,
                                    u32 marker_block_address) {
     /* First tick of this phase: set up the state marker and start the delay. */
@@ -11871,7 +11859,6 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_80
 #define CHIP_DAMAGE          0x1A
 
 
-/* Pick CMP operands that produce the given carry and overflow flags. */
 static void encode_carry_overflow(bool carry, bool overflow, AiChipChoice *out) {
     if (overflow) {
         out->cmp_a = carry ? 0x80000000 : 0x7FFFFFFF;
@@ -11964,8 +11951,6 @@ Next sub_802D4F0(void) {
     AiChipChoice choice = ai_decide_chip_attack(R2, G(BattleObject, R5), G(Rec_ai_decide_chip_attack_ai_state, R6), G(Rec_set_up_random_chip_attack_vars, R7));
     R0 = choice.used_chip;
     R1 = choice.r1;
-    SET_FLAGS_CMP(choice.cmp_a, choice.cmp_b);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -15284,12 +15269,10 @@ static inline Rec_update_cust_gauge_from_ai_entry *call_getEntryPtr_2036120_1D0_
     return G(Rec_update_cust_gauge_from_ai_entry, entry_slot_address(index, A_unk_2036120).sum);
 }
 
-typedef struct { bool c, v; } call_SetCustGauge_result;
-/* register form: generated wrapper: SetCustGauge has no typed C interface yet */
-static inline call_SetCustGauge_result call_SetCustGauge(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCustGauge);
-    return (call_SetCustGauge_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+SetCustGaugeResult set_cust_gauge(u32 requested);
+/* generated wrapper: SetCustGauge calls its typed function set_cust_gauge directly (C values, no guest registers) */
+static inline void call_SetCustGauge(u32 requested) {
+    set_cust_gauge(requested);
 }
 
 /* battle_updateCustGaugeFromAI_802E156: 0802E156-0802E1B4 THUMB
@@ -15432,10 +15415,6 @@ typedef struct {
     u8 unk_41;
 } AllianceAiState;
 
-typedef struct {
-    u32 last_entry_offset; /* offset of the last state byte cleared */
-    u32 ai_data;           /* AI data whose flags were cleared */
-} ClearAllianceStateResult;
 
 /* Reset the shared state of the battle object's alliance, then clear the
  * matching flags in the object's AI data. */

@@ -269,12 +269,6 @@ Next cutscene_stepPlayerSpinUntilTarget_8089F40(void) {
 /* ── cutscene_setWarpTriggerFromEntry_8089F5E ── */
 u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index);
 
-typedef struct {
-    u32 status;        /* always 0 */
-    u32 trigger_value; /* what set_warp_trigger returned */
-    u32 z;             /* the entry's Z, as passed to set_warp_trigger */
-    u32 index;         /* the entry's trigger index, as passed to set_warp_trigger */
-} WarpTriggerFromEntryResult;
 
 /* Register the warp trigger described by this overworld script/object entry:
  * its position and its ObjectID, used as the trigger index. */

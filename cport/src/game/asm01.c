@@ -413,12 +413,12 @@ static inline call_input_recordStateChangeForEntry_800A0D6_result_sub_801FFD6 ca
     return (call_input_recordStateChangeForEntry_800A0D6_result_sub_801FFD6){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r2, r4, r5; bool c, v; } call_link_getSlotState_803F740_result_sub_801FFD6;
-/* register form: generated wrapper: link_getSlotState_803F740 has no typed C interface yet */
-static inline call_link_getSlotState_803F740_result_sub_801FFD6 call_link_getSlotState_803F740_sub_801FFD6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(link_getSlotState_803F740);
-    return (call_link_getSlotState_803F740_result_sub_801FFD6){ R0, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+ModeLookupResult mode_table_lookup(u32 index);
+typedef struct { u32 value; u32 value2; bool c; bool v; } call_link_getSlotState_803F740_result_sub_801FFD6;
+/* generated wrapper: link_getSlotState_803F740 calls its typed function mode_table_lookup directly (C values, no guest registers) */
+static inline call_link_getSlotState_803F740_result_sub_801FFD6 call_link_getSlotState_803F740_sub_801FFD6(u32 index) {
+    ModeLookupResult result = mode_table_lookup(index);
+    return (call_link_getSlotState_803F740_result_sub_801FFD6){ result.r0, result.r2, (u32)result.entry >= (u32)0xFF, ((((u32)result.entry ^ (u32)0xFF) & ((u32)result.entry ^ ((u32)result.entry - (u32)0xFF))) >> 31) != 0 };
 }
 
 
@@ -503,8 +503,8 @@ BattleLinkUpdateResult update_battle_link(u32 mode, Struct203F7D8 *link,
 
     call_link_getSlotState_803F740_result_sub_801FFD6 slot =
         call_link_getSlotState_803F740_sub_801FFD6(4);
-    ST16((u32)(uintptr_t)packet + 0xC, slot.r0);
-    result.slot = slot.r2;
+    ST16((u32)(uintptr_t)packet + 0xC, slot.value);
+    result.slot = slot.value2;
     result.compareLeft = slot.v ? (slot.c ? 0x80000000u : 0x7FFFFFFFu)
                                 : (slot.c ? 1u : 0u);
     result.compareRight = slot.v && !slot.c ? 0xFFFFFFFFu : 1u;

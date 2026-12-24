@@ -557,12 +557,11 @@ static inline call_chipPanel_renderChipGfxAndText_8119438_result call_chipPanel_
     return (call_chipPanel_renderChipGfxAndText_8119438_result){ R5, R10, R11 };
 }
 
-typedef struct { u32 obj; } call_sprite_stepZoomShrinkOut_811976C_result;
-/* register form: generated wrapper: sprite_stepZoomShrinkOut_811976C has no typed C interface yet */
-static inline call_sprite_stepZoomShrinkOut_811976C_result call_sprite_stepZoomShrinkOut_811976C(u32 obj) {
-    R5 = obj;
-    GUEST_CALL(sprite_stepZoomShrinkOut_811976C);
-    return (call_sprite_stepZoomShrinkOut_811976C_result){ R5 };
+void sprite_zoom_shrink_step(S2008450 *sprite);
+/* generated wrapper: sprite_stepZoomShrinkOut_811976C calls its typed function sprite_zoom_shrink_step directly (C values, no guest registers) */
+static inline u32 call_sprite_stepZoomShrinkOut_811976C(u32 sprite) {
+    sprite_zoom_shrink_step(G(S2008450, sprite));
+    return sprite;
 }
 
 /* Action ID the chain step writes into the NPC's CurAction. */
@@ -575,7 +574,7 @@ static u32 npc_stepChainSetState0x10(OverworldNPCObject *npc) {
 
     npc_addr = call_chipPanel_renderChipGfxAndText_8119438((uintptr_t)npc).obj;
     npc->CurAction = NPC_CHAIN_STEP_ACTION;
-    npc_addr = call_sprite_stepZoomShrinkOut_811976C(npc_addr).obj;
+    npc_addr = call_sprite_stepZoomShrinkOut_811976C(npc_addr);
 
     return npc_addr;
 }
@@ -655,12 +654,11 @@ Next npc_dispatchStateHandler_811979C(void) {
 
 /* ── submenu_updateChipPalette_81197B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_submenu_isStateChanged_81198B0_result;
-/* register form: generated wrapper: submenu_isStateChanged_81198B0 has no typed C interface yet */
-static inline call_submenu_isStateChanged_81198B0_result call_submenu_isStateChanged_81198B0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_isStateChanged_81198B0);
-    return (call_submenu_isStateChanged_81198B0_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+SubmenuCheckResult check_submenu_state(S2008450 *submenu);
+/* generated wrapper: submenu_isStateChanged_81198B0 calls its typed function check_submenu_state directly (C values, no guest registers) */
+static inline bool call_submenu_isStateChanged_81198B0(u32 submenu) {
+    SubmenuCheckResult result = check_submenu_state(G(S2008450, submenu));
+    return (u32)result.palette_step == (u32)result.frame_counter;
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -676,7 +674,7 @@ static inline void call_sprite_setPalette_submenu_updateChipPalette_81197B4(u32 
 }
 
 u32 update_chip_palette(ObjectHeader *sprite) {
-    if (call_submenu_isStateChanged_81198B0((uintptr_t)sprite).z &&
+    if (call_submenu_isStateChanged_81198B0((uintptr_t)sprite) &&
         (LD8(LD32((uintptr_t)sprite + 0x14)) & 0x02))
         return (uintptr_t)sprite;
 
@@ -2730,15 +2728,11 @@ static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r
     return (call_sprite_makeUnscalable_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sprite_setScaleParameters_result_sprite_scaleShrinkStep_811A160;
-/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
-static inline call_sprite_setScaleParameters_result_sprite_scaleShrinkStep_811A160 call_sprite_setScaleParameters_sprite_scaleShrinkStep_811A160(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_setScaleParameters);
-    return (call_sprite_setScaleParameters_result_sprite_scaleShrinkStep_811A160){ R1, R2, R3, R4, R5, R6, R7 };
+ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
+/* generated wrapper: sprite_setScaleParameters calls its typed function apply_scale_parameters directly (C values, no guest registers) */
+static inline u32 call_sprite_setScaleParameters_sprite_scaleShrinkStep_811A160(u32 affine_tag, u32 raw_x, u32 raw_y, u32 object) {
+    apply_scale_parameters(affine_tag, raw_x, raw_y, G(ObjectHeader, object));
+    return object;
 }
 
 /* Shrink step of a sprite's scale-out animation. Sets the flag bit 0x02 in the
@@ -2753,7 +2747,7 @@ ObjectHeader *sprite_scaleShrinkStep(S2008450 *sprite) {
     sprite->Scale = scale;
 
     if ((s32)scale > 0x40)
-        return G(ObjectHeader, call_sprite_setScaleParameters_sprite_scaleShrinkStep_811A160(0, scale, 0x40, (u32)(uintptr_t)sprite).r5);
+        return G(ObjectHeader, call_sprite_setScaleParameters_sprite_scaleShrinkStep_811A160(0, scale, 0x40, (u32)(uintptr_t)sprite));
 
     sprite->Scale = 0xC0;
     sprite->CurAction = 0;
@@ -3693,13 +3687,10 @@ static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811A434(
     slot_store_halfword_and_clear_field((u16)value, slot);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_sub_811A434;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_sub_811A434 call_sprite_setSubEntryPaletteBank_800304A_sub_811A434(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_sub_811A434){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_sub_811A434(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 /* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
@@ -4420,10 +4411,6 @@ enum {
     STATE_OFFSCREEN = 8
 };
 
-typedef struct {
-    u32 on_screen;                        /* 1 while the sprite is in range, else 0 */
-    Rec_SpriteCoords_base *coords_base;   /* position block of the sprite */
-} SpriteStepLeftResult;
 
 SpriteStepLeftResult step_sprite_left_and_check_offscreen(u32 dx, BattleObject *object) {
     SpriteStepLeftResult result;
@@ -8694,61 +8681,37 @@ Next sub_811BA88(void) {
 }
 
 /* ── battleObject_selectStateAndLoadAnimation_811BAC4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_palette_from_battle_object(S2008450 *entity);
-/* generated wrapper: sprite_setPaletteFromBattleObject calls its typed function set_palette_from_battle_object directly (C values, no guest registers) */
-static inline void call_sprite_setPaletteFromBattleObject(S2008450 *entity) {
-    set_palette_from_battle_object(entity);
-}
-
-typedef struct { u32 r4; S2008450 *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_sub_811BBB8_result;
-/* register form: generated wrapper: sub_811BBB8 has no typed C interface yet */
-static inline call_sub_811BBB8_result call_sub_811BBB8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_811BBB8);
-    return (call_sub_811BBB8_result){ R4, G(S2008450, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
-
+void refresh_sprite_flags(S2008450 *battle_object);
 u32 adjusted_count_from_object(S2008450 *obj);
-/* generated wrapper: battle_getAdjustedCountFromObject calls its typed function adjusted_count_from_object directly (C values, no guest registers) */
-static inline u32 call_battle_getAdjustedCountFromObject(u32 obj) {
-    return adjusted_count_from_object(G(S2008450, obj));
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_selectStateAndLoadAnimation_811BAC4(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
-}
-
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline void call_sprite_loadAnimationData_battleObject_selectStateAndLoadAnimation_811BAC4(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-}
+
+enum {
+    FIRST_TABLE_CHIP_INDEX = 0x90,    /* the chip index that gets the plain state */
+    FIRST_CHIP_STATE_FLAGS = 1,       /* state byte for that chip */
+    OTHER_CHIP_STATE_FLAGS = 0x23     /* state byte for every other chip */
+};
 
 /* battleObject_selectStateAndLoadAnimation_811BAC4 (0811BAC4-0811BAEC, THUMB)
- * Sets the object's state byte to 1 if the halfword at +0xE equals 0x90, else 0x23.
- * Then refreshes its palette, sub-state and animation. */
+ * Picks the object's state byte from its chip index, then refreshes its palette,
+ * sprite flags and animation. */
 void select_state_and_load_animation(S2008450 *battleObject) {
-    u32 state = 0x23;
-    if (battleObject->ChipIndex == 0x90)
-        state = 1;
+    u8 state = OTHER_CHIP_STATE_FLAGS;
+    if (battleObject->ChipIndex == FIRST_TABLE_CHIP_INDEX)
+        state = FIRST_CHIP_STATE_FLAGS;
     battleObject->Flags = state;
 
-    call_sprite_setPaletteFromBattleObject(battleObject);
+    set_palette_from_battle_object(battleObject);
+    refresh_sprite_flags(battleObject);
 
-    /* The sub-state call may change r5, so take the value it returns. */
-    battleObject = call_sub_811BBB8((u32)(uintptr_t)battleObject).r5;
-
-    u32 animation = call_battle_getAdjustedCountFromObject((u32)(uintptr_t)battleObject);
-    call_sprite_setAnimation_battleObject_selectStateAndLoadAnimation_811BAC4(animation, (u32)(uintptr_t)battleObject);
-
-    /* Its flags and r0..r5 are left in place by the wrapper; nothing to return. */
-    call_sprite_loadAnimationData_battleObject_selectStateAndLoadAnimation_811BAC4((u32)(uintptr_t)battleObject);
+    /* The adjusted count is the animation to play. */
+    u32 animation = adjusted_count_from_object(battleObject);
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)battleObject, animation);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)battleObject);
 }
 
-/* battleObject_selectStateAndLoadAnimation_811BAC4: r5 = battle object -> (flags and r0-r5 from the last callee) */
+/* battleObject_selectStateAndLoadAnimation_811BAC4: r5 = battle object */
 Next battleObject_selectStateAndLoadAnimation_811BAC4(void) {
     select_state_and_load_animation(G(S2008450, R5));
     RETURN_TO_CALLER();
@@ -10231,13 +10194,10 @@ static inline void call_slotList_storeHalfwordAndClearField_800306C_object_initC
     slot_store_halfword_and_clear_field((u16)r0, (u32)(uintptr_t)r5);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_object_initCenteredSprite;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_object_initCenteredSprite call_sprite_setSubEntryPaletteBank_800304A_object_initCenteredSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_object_initCenteredSprite){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_object_initCenteredSprite(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 /* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
@@ -10411,13 +10371,10 @@ static inline void call_sprite_noShadow_battleObject_initBeastOutOverworldGui_81
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 sub_entry; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastOutOverworldGui_811C13C;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastOutOverworldGui_811C13C call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastOutOverworldGui_811C13C){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOutOverworldGui_811C13C(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */

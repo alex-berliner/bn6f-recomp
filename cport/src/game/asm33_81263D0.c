@@ -2967,14 +2967,7 @@ static inline u32 call_GetCurPETNavi(void) {
     return read_cur_pet_navi().navi;
 }
 
-typedef struct { u32 r5; } call_SetScreenFade_result_battle_menuOpenScreenFade;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_menuOpenScreenFade call_SetScreenFade_battle_menuOpenScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_menuOpenScreenFade){ R5 };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
 u32 chatbox_get_state(void);
 /* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
@@ -2982,39 +2975,58 @@ static inline u32 call_chatbox_GetState_8045F4C(void) {
     return chatbox_get_state();
 }
 
-/* TestEventFlagFromImmediate with r0 = 0 (the movflag macro): true when the flag is set. */
+enum {
+    CHATBOX_MENU_FADE_FLAG = 0x20,  /* chatbox event flag bit required to open the fade */
+
+    STORY_F2_SET = 1,
+    STORY_F7_SET = 2,
+    STORY_BOTH_SET = STORY_F2_SET | STORY_F7_SET,
+
+    MENU_FADE_ID = 0xC,
+    MENU_FADE_TIMER = 0xC,
+
+    MENU_JUMP_FIRST_VARIANT = 8,
+    MENU_JUMP_DEFAULT = 0xC
+};
+
+/* TestEventFlagFromImmediate with a zero high byte (the movflag macro): true when the flag is set. */
 static bool event_flag_set_battle_menuOpenScreenFade(u32 flag) {
     return !call_TestEventFlagFromImmediate(0, flag);
 }
 
-/* Sets up the battle menu screen fade and writes the fade mode byte at status_ptr + 2.
+/* Starts the battle menu's screen fade. The fade parameters come from the fade id alone here,
+ * so the pass-through values of the fade routine are given as 0. */
+static void start_menu_fade(SubMenu *menu) {
+    set_screen_fade(MENU_FADE_ID, MENU_FADE_TIMER, 0, (uintptr_t)menu, 0);
+}
+
+/* Sets up the battle menu screen fade and picks the menu's next jump offset.
  * Returns 1 when the fade was set up, 0 when the chatbox check fails (nothing is written). */
-u32 battle_menu_open_fade(SubMenu *status_ptr) {
-    if (call_chatbox_mask_eFlags2009F38_battle_menuOpenScreenFade(0x20))
+u32 battle_menu_open_fade(SubMenu *menu) {
+    if (call_chatbox_mask_eFlags2009F38_battle_menuOpenScreenFade(CHATBOX_MENU_FADE_FLAG))
         return 0;
 
-    /* Bit 0: EVENT_F2 is set. Bit 1: EVENT_F7 is set. */
-    u32 fade_flags = 0;
-    if (event_flag_set_battle_menuOpenScreenFade(0xF2))
-        fade_flags |= 1;
-    if (event_flag_set_battle_menuOpenScreenFade(0xF7))
-        fade_flags |= 2;
+    u32 variant = 0;
+    if (event_flag_set_battle_menuOpenScreenFade(EVENT_F2))
+        variant |= STORY_F2_SET;
+    if (event_flag_set_battle_menuOpenScreenFade(EVENT_F7))
+        variant |= STORY_F7_SET;
 
-    if (fade_flags == 3) {
-        /* Both events set: the fade mode depends on the current PET navi. */
+    if (variant == STORY_BOTH_SET) {
+        /* Both events set: the choice depends on the current PET navi. */
         if (call_GetCurPETNavi() != 0) {
-            call_SetScreenFade_battle_menuOpenScreenFade(0xC, 0xC);
-            status_ptr->JumpOffset02 = 0xC;
+            start_menu_fade(menu);
+            menu->JumpOffset02 = MENU_JUMP_DEFAULT;
             return 1;
         }
-        fade_flags = call_chatbox_GetState_8045F4C() + 1;
+        variant = call_chatbox_GetState_8045F4C() + 1;
     }
 
-    call_SetScreenFade_battle_menuOpenScreenFade(0xC, 0xC);
-    if (fade_flags == 1)
-        status_ptr->JumpOffset02 = 8;
+    start_menu_fade(menu);
+    if (variant == STORY_F2_SET)
+        menu->JumpOffset02 = MENU_JUMP_FIRST_VARIANT;
     else
-        status_ptr->JumpOffset02 = 0xC;
+        menu->JumpOffset02 = MENU_JUMP_DEFAULT;
     return 1;
 }
 
@@ -3864,7 +3876,7 @@ enum {
     FIRST_VALUE_GLYPH = 0x40        /* glyphs from here on have a table value stored in the box first */
 };
 
-static void draw_chatbox_rows(SubMenu *box) {
+void draw_chatbox_rows(SubMenu *box) {
     u32 row = box->CursorB;     /* first row index */
     s32 offset = 0;             /* VRAM offset of the current row */
 
@@ -5800,7 +5812,7 @@ enum {
  * at unk_2026700, only when the submenu's entry count is non-zero.
  * Returns the offset of the last cell the copy visited, or last_cell_offset
  * unchanged when there is nothing to redraw. */
-static u32 redraw_submenu_region(const SubMenu *submenu, u32 last_cell_offset) {
+u32 redraw_submenu_region(const SubMenu *submenu, u32 last_cell_offset) {
     if (submenu->EntryCount == 0)   /* nothing to reload */
         return last_cell_offset;
 
@@ -16861,8 +16873,6 @@ PackedValueParts unpack_object_field(Rec_unpack_object_field_object *object) {
 
 Next sub_812B758(void) {
     PackedValueParts parts = unpack_object_field(G(Rec_unpack_object_field_object, R5));
-    R0 = parts.low_byte;
-    R1 = parts.upper_bits;
     RETURN_TO_CALLER();
 }
 

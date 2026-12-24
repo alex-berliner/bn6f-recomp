@@ -6763,44 +6763,29 @@ Next reqBBS_clearFlag_8140A0C(void) {
 #define BBS_RANGE_B_FIRST_FLAG 0xC0
 #define BBS_RANGE_B_ENTRY_COUNT 0x10
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* The callee leaves these values in its argument and scratch registers; this part does not use them. */
-typedef struct { u32 flag_word, flag_mask, flag_count, flag_cursor, flag_end; } call_SetEventFlagRangeFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagRangeFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagRangeFromImmediate_result call_SetEventFlagRangeFromImmediate(u32 event_word, u32 first_flag, u32 entry_count) {
-    R0 = event_word;
-    R1 = first_flag;
-    R2 = entry_count;
-    GUEST_CALL(SetEventFlagRangeFromImmediate);
-    return (call_SetEventFlagRangeFromImmediate_result){ R1, R2, R3, R4, R5 };
-}
+SetFlagRangeResult set_event_flag_range_from_immediate(u32 flag_group, u32 flag_index, u32 count);
 
-/* Sets the two event-flag ranges used by the BBS request (EVENT_1640 and EVENT_16C0). */
-static void set_reqbbs_event_flags(void) {
+/* Sets the two event-flag ranges used by the BBS request (EVENT_1640 and EVENT_16C0).
+ * Returns what the flag setter reports for the second range. */
+static SetFlagRangeResult set_reqbbs_event_flags(void) {
     /* EVENT_1640 */
-    call_SetEventFlagRangeFromImmediate(BBS_EVENT_WORD, BBS_RANGE_A_FIRST_FLAG, BBS_RANGE_A_ENTRY_COUNT);
+    set_event_flag_range_from_immediate(BBS_EVENT_WORD, BBS_RANGE_A_FIRST_FLAG, BBS_RANGE_A_ENTRY_COUNT);
     /* EVENT_16C0 */
-    call_SetEventFlagRangeFromImmediate(BBS_EVENT_WORD, BBS_RANGE_B_FIRST_FLAG, BBS_RANGE_B_ENTRY_COUNT);
+    return set_event_flag_range_from_immediate(BBS_EVENT_WORD, BBS_RANGE_B_FIRST_FLAG, BBS_RANGE_B_ENTRY_COUNT);
 }
 
-/* reqBBS_setFlags_8140A24: no result in r0 beyond 0; r1 r2 r3 r5 are left by the callee. */
+/* reqBBS_setFlags_8140A24: always returns 0 (success); the flag setter's results are passed on. */
 Next reqBBS_setFlags_8140A24(void) {
-    set_reqbbs_event_flags();
+    SetFlagRangeResult r = set_reqbbs_event_flags();
     R0 = 0;
+    R1 = r.last_mask;
+    R2 = r.remaining;
+    R3 = r.last_byte;
     RETURN_TO_CALLER();
 }
 
 /* ── reqBBS_setFlags_8140A40 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 entry_idx_after, byte_idx_after, count_after, temp_a, temp_b; } call_SetEventFlagRangeFromImmediate_result_reqBBS_setFlags_8140A40;
-/* register form: generated wrapper: SetEventFlagRangeFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagRangeFromImmediate_result_reqBBS_setFlags_8140A40 call_SetEventFlagRangeFromImmediate_reqBBS_setFlags_8140A40(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetEventFlagRangeFromImmediate);
-    return (call_SetEventFlagRangeFromImmediate_result_reqBBS_setFlags_8140A40){ R1, R2, R3, R4, R5 };
-}
+SetFlagRangeResult set_event_flag_range_from_immediate(u32 flag_group, u32 flag_index, u32 count);
 
 /* Event flag ranges that the request BBS sets on entry (bn6f reqBBS.s). */
 #define EVENT_16F3_ENTRY_IDX 0x16
@@ -6810,16 +6795,20 @@ static inline call_SetEventFlagRangeFromImmediate_result_reqBBS_setFlags_8140A40
 #define EVENT_16C0_BYTE_IDX  0xC0
 #define EVENT_16C0_FLAG_COUNT 0x10
 
-/* Sets the EVENT_16F3 range (13 entries) and the EVENT_16C0 range (16 entries). */
-static void set_reqbbs_event_flags_reqBBS_setFlags_8140A40(void) {
-    call_SetEventFlagRangeFromImmediate_reqBBS_setFlags_8140A40(EVENT_16F3_ENTRY_IDX, EVENT_16F3_BYTE_IDX, EVENT_16F3_FLAG_COUNT);
-    call_SetEventFlagRangeFromImmediate_reqBBS_setFlags_8140A40(EVENT_16C0_ENTRY_IDX, EVENT_16C0_BYTE_IDX, EVENT_16C0_FLAG_COUNT);
+/* Sets the EVENT_16F3 range (13 flags) and then the EVENT_16C0 range (16 flags).
+ * Returns what the flag setter reports for the second range. */
+static SetFlagRangeResult set_reqbbs_event_flags_reqBBS_setFlags_8140A40(void) {
+    set_event_flag_range_from_immediate(EVENT_16F3_ENTRY_IDX, EVENT_16F3_BYTE_IDX, EVENT_16F3_FLAG_COUNT);
+    return set_event_flag_range_from_immediate(EVENT_16C0_ENTRY_IDX, EVENT_16C0_BYTE_IDX, EVENT_16C0_FLAG_COUNT);
 }
 
-/* reqBBS_setFlags_8140A40: returns 0 in r0. The callee leaves r1 r2 r3 r5 as they are. */
+/* reqBBS_setFlags_8140A40: returns 0 in r0; r1 r2 r3 hold the results of the last flag range set. */
 Next reqBBS_setFlags_8140A40(void) {
-    set_reqbbs_event_flags_reqBBS_setFlags_8140A40();
+    SetFlagRangeResult last_range = set_reqbbs_event_flags_reqBBS_setFlags_8140A40();
     R0 = 0;
+    R1 = last_range.last_mask;
+    R2 = last_range.remaining;
+    R3 = last_range.last_byte;
     RETURN_TO_CALLER();
 }
 

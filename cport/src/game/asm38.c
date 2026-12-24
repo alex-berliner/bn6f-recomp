@@ -2904,13 +2904,10 @@ static inline u32 call_applyElecOnBubbleMultipler_30074a2(u32 objData, u32 attac
     return elecOnBubbleMultiplier(G(CollisionData, objData), G(CollisionData, attackData));
 }
 
-typedef struct { u32 r0; } call_applyHeatOnGrassDamage_300766c_result_battle_processCollisionHit;
-/* register form: generated wrapper: applyHeatOnGrassDamage_300766c has no typed C interface yet */
-static inline call_applyHeatOnGrassDamage_300766c_result_battle_processCollisionHit call_applyHeatOnGrassDamage_300766c_battle_processCollisionHit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(applyHeatOnGrassDamage_300766c);
-    return (call_applyHeatOnGrassDamage_300766c_result_battle_processCollisionHit){ R0 };
+HeatOnGrassDamage heat_on_grass_self_damage(CollisionData *collision, CollisionData *attack);
+/* generated wrapper: applyHeatOnGrassDamage_300766c calls its typed function heat_on_grass_self_damage directly (C values, no guest registers) */
+static inline u32 call_applyHeatOnGrassDamage_300766c_battle_processCollisionHit(u32 collision, u32 attack) {
+    return heat_on_grass_self_damage(G(CollisionData, collision), G(CollisionData, attack)).damage;
 }
 
 u32 battle_time_stop_flag(void);
@@ -3081,7 +3078,7 @@ u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, Collis
     }
 
     {
-        u32 heat_damage = call_applyHeatOnGrassDamage_300766c_battle_processCollisionHit((uintptr_t)self, (uintptr_t)other).r0;
+        u32 heat_damage = call_applyHeatOnGrassDamage_300766c_battle_processCollisionHit((uintptr_t)self, (uintptr_t)other);
         self->PanelDamage1 = self->PanelDamage1 + heat_damage;
     }
 
@@ -3581,13 +3578,12 @@ Next applyHeatOnGrassDamage_300766c(void) {
 
 /* ── sub_3007692 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_applyHeatOnGrassDamage_300766c_result;
-/* register form: generated wrapper: applyHeatOnGrassDamage_300766c has no typed C interface yet */
-static inline call_applyHeatOnGrassDamage_300766c_result call_applyHeatOnGrassDamage_300766c(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(applyHeatOnGrassDamage_300766c);
-    return (call_applyHeatOnGrassDamage_300766c_result){ R0, R3 };
+HeatOnGrassDamage heat_on_grass_self_damage(CollisionData *collision, CollisionData *attack);
+typedef struct { u32 damage; u32 checkedIndex; } call_applyHeatOnGrassDamage_300766c_result;
+/* generated wrapper: applyHeatOnGrassDamage_300766c calls its typed function heat_on_grass_self_damage directly (C values, no guest registers) */
+static inline call_applyHeatOnGrassDamage_300766c_result call_applyHeatOnGrassDamage_300766c(u32 collision, u32 attack) {
+    HeatOnGrassDamage result = heat_on_grass_self_damage(G(CollisionData, collision), G(CollisionData, attack));
+    return (call_applyHeatOnGrassDamage_300766c_result){ result.damage, result.checkedIndex };
 }
 
 /* Probe the time-stop check. The caller branches on the Z flag the callee leaves behind
@@ -3644,8 +3640,8 @@ static u32 collide_heat_on_grass(CollisionData *self, CollisionData *other) {
     /* Apply the grass heat damage and add it to the primary-element damage slot. */
     call_applyHeatOnGrassDamage_300766c_result heat =
         call_applyHeatOnGrassDamage_300766c((u32)(uintptr_t)self, (u32)(uintptr_t)other);
-    self->PrimaryElementDamages = self->PrimaryElementDamages + heat.r0;
-    return heat.r3;
+    self->PrimaryElementDamages = self->PrimaryElementDamages + heat.damage;
+    return heat.checkedIndex;
 }
 
 /* sub_3007692(r0 = self, r1 = other) -> r3 */

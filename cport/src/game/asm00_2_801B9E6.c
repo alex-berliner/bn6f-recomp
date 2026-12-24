@@ -953,12 +953,10 @@ static inline u32 call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801B
     return load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object)).palette_row;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result call_sprite_update(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
+static inline u32 call_sprite_update(u32 header) {
+    return sprite_update_frame(G(ObjectHeader, header)).r1;
 }
 
 #define OBJ_FLAG_ACTIVE            0x01  /* object animates only when this bit is set */
@@ -997,7 +995,7 @@ u32 tick_battle_object_sprite_anim(u32 obj) {
     }
 
     /* Same animation: advance it. */
-    return call_sprite_update(obj).r1;
+    return call_sprite_update(obj);
 }
 
 /* battleObject_tickSpriteAnim_801BC24(r5 = battle object) -> r1 */
@@ -4410,65 +4408,55 @@ static inline void call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastO
     queue_eight_word_transfer(src, dest, size);
 }
 
-typedef struct { u32 r0; Rec_load_beast_outform_gfx_new_r5 *r5; u32 r6; } call_battleObject_resolveEmotionPalette_801E6A8_result;
-/* register form: generated wrapper: battleObject_resolveEmotionPalette_801E6A8 has no typed C interface yet */
-static inline call_battleObject_resolveEmotionPalette_801E6A8_result call_battleObject_resolveEmotionPalette_801E6A8(u32 r4, u32 r5, u32 r6) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_resolveEmotionPalette_801E6A8);
-    return (call_battleObject_resolveEmotionPalette_801E6A8_result){ R0, G(Rec_load_beast_outform_gfx_new_r5, R5), R6 };
-}
+EmotionPaletteResult resolve_emotion_palette_for_object(Rec_load_beast_outform_gfx_r5 *battleObject);
 
-/* Load a Beast Out Form's tile and emotion-palette GFX into the DMA queue.
- * object_id indexes a u8 palette-table at byte_801CDDC; r5 points at the
- * object struct (fields: 0x10 anim-refresh flag, 0x15 current form, 0x17 emotion-pending).
- * The original saves the object_id on the stack and restores it via pop, so
- * the return value is always the input object_id unchanged. */
-u32 load_beast_outform_gfx(u32 object_id, u32 r4, Rec_load_beast_outform_gfx_r5 *r5, u32 r6) {
-    /* Look up palette index from the per-object table (byte_801CDDC) */
-    u32 palette_idx = byte_801CDDC[(object_id - 1)];
+enum {
+    FORM_TILE_BYTES = 0x100,          /* tile data of one Beast Out form */
+    FORM_TILE_VRAM = 0x6017680,       /* where the form's tiles go; its sprite palette follows them */
+    FORM_SPRITE_PALETTE_BYTES = 0x80,
+    ANIM_REFRESH_REQUEST = 0xFF,      /* marks the object's GFX as needing a refresh */
+    STATUS_GFX_PENDING = 0xFF,
+    ALTERNATE_PALETTE_EMOTION = 3,    /* emotion that can select the second sub-palette */
+    EMOTION_PALETTE_BYTES = 0x20,
+    EMOTION_PALETTES_PER_FORM = 2
+};
 
-    /* Queue tile and palette GFX only if the form index differs from object_id */
-    u32 current_form = r5->unk_15;
-    if (object_id != current_form) {
-        u32 tile_src = A_beastOutFormTiles_872D094 + palette_idx * 0x100;
-        /* 0x100 bytes of tile data -> VRAM 0x6017680 */
-        (void)call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(tile_src, 0x6017680, 0x100);
-        /* 0x80 bytes of sprite palette -> VRAM just past the tile block */
-        (void)call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(A_byte_872D014, 0x6017780, 0x80);
-        /* Mark the object's GFX as needing a refresh */
-        r5->unk_10 = 0xFF;
+/* Queue the tile, sprite-palette and emotion-palette GFX of a Beast Out form.
+ * The tiles and sprite palette are only queued when the object does not show this form yet.
+ * Returns the form unchanged. */
+u32 load_beast_outform_gfx(u32 form, Rec_load_beast_outform_gfx_r5 *obj) {
+    u32 gfx_index = byte_801CDDC[form - 1];
+
+    if (form != obj->unk_15) {
+        u32 tile_src = A_beastOutFormTiles_872D094 + gfx_index * FORM_TILE_BYTES;
+        call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(tile_src, FORM_TILE_VRAM, FORM_TILE_BYTES);
+        call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(A_byte_872D014, FORM_TILE_VRAM + FORM_TILE_BYTES, FORM_SPRITE_PALETTE_BYTES);
+        obj->unk_10 = ANIM_REFRESH_REQUEST;
     }
 
-    /* Resolve the emotion palette (updates r5, r6 in place) */
-    call_battleObject_resolveEmotionPalette_801E6A8_result emo =
-        call_battleObject_resolveEmotionPalette_801E6A8(r4, (uintptr_t)r5, r6);
-    Rec_load_beast_outform_gfx_new_r5 *new_r5 = emo.r5;
-    u32 emotion_state = emo.r0;
+    EmotionPaletteResult emotion = resolve_emotion_palette_for_object(obj);
 
-    /* If the emotion-pending flag is set and the state is 3, select sub-palette 1 */
-    u32 anim_sub = 0;
-    if (new_r5->unk_17 == 0xFF && emotion_state == 3)
-        anim_sub = 1;
+    /* A pending status GFX together with that emotion selects the second sub-palette */
+    u32 sub_palette = 0;
+    if (((Struct2035280 *)obj)->NaviStatusGfxIdx == STATUS_GFX_PENDING && emotion.palette == ALTERNATE_PALETTE_EMOTION)
+        sub_palette = 1;
 
-    /* Old flag is read (discarded) then replaced – mirrors the ldrb / strb pair */
-    u32 old_flag = new_r5->unk_10;
-    (void)old_flag;
-    new_r5->unk_10 = anim_sub;
+    /* The old value is loaded and not used before it is replaced */
+    (void)obj->unk_10;
+    obj->unk_10 = sub_palette;
 
-    /* Queue the emotion palette GFX: 0x20 bytes at beastOutEmotionPaletteGfx_872D694 + idx*0x40 + sub*0x20 */
-    u32 pal_src = A_beastOutEmotionPaletteGfx_872D694 + palette_idx * 0x40 + anim_sub * 0x20;
-    (void)call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(pal_src, A_byte_30016D0, 0x20);
+    u32 palette_src = A_beastOutEmotionPaletteGfx_872D694
+        + gfx_index * (EMOTION_PALETTES_PER_FORM * EMOTION_PALETTE_BYTES)
+        + sub_palette * EMOTION_PALETTE_BYTES;
+    call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(palette_src, A_byte_30016D0, EMOTION_PALETTE_BYTES);
 
-    /* Return the original object_id (the pop {r0,…} restored it from the stack) */
-    return object_id;
+    return form;
 }
 
 /* battleObject_loadBeastOutFormGfx_801CC34:
  *   in: r0 r4 r5 r6 r10   out: r0 r4 r5 r6 r7 */
 Next battleObject_loadBeastOutFormGfx_801CC34(void) {
-    R0 = load_beast_outform_gfx(R0, R4, G(Rec_load_beast_outform_gfx_r5, R5), R6);
+    R0 = load_beast_outform_gfx(R0, G(Rec_load_beast_outform_gfx_r5, R5));
     RETURN_TO_CALLER();
 }
 

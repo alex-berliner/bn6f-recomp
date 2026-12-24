@@ -783,11 +783,10 @@ static inline call_jackIn_attemptJackInCheck_808CFB8_result call_jackIn_attemptJ
     return (call_jackIn_attemptJackInCheck_808CFB8_result){ R0, R2, R5, R10 };
 }
 
-typedef struct { u32 r2, r5, r8, r9, r12; } call_ow_setupMapTiles_808D108_result;
-/* register form: generated wrapper: ow_setupMapTiles_808D108 has no typed C interface yet */
-static inline call_ow_setupMapTiles_808D108_result call_ow_setupMapTiles_808D108(void) {
-    GUEST_CALL(ow_setupMapTiles_808D108);
-    return (call_ow_setupMapTiles_808D108_result){ R2, R5, R8, R9, R12 };
+void ow_setup_map_tiles(void);
+/* generated wrapper: ow_setupMapTiles_808D108 calls its typed function ow_setup_map_tiles directly (C values, no guest registers) */
+static inline void call_ow_setupMapTiles_808D108(void) {
+    ow_setup_map_tiles();
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r10; } call_battle_pickBattleStateInitPtr_808CC34_result;
