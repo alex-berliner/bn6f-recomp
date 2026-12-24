@@ -32,7 +32,7 @@ SpriteFlip set_sprite_flip(u32 flipMode, ObjectHeader *header) {
     u8 *mirror = (u8 *)&sprite->CurFrame;        /* its low byte only */
     u32 frame = (*mirror & ~FLIP_BITS) | (flags & FLIP_BITS);
     *mirror = frame;
-    return (SpriteFlip){ frame, flags & FLIP_BITS, (u32)(uintptr_t)sprite, (u32)(uintptr_t)sprite - (u32)(uintptr_t)header };
+    return (SpriteFlip){ frame, flags & FLIP_BITS, (uintptr_t)sprite, (uintptr_t)sprite - (uintptr_t)header };
 }
 
 /* sprite_setPalette(r0 = palette index, r5 = object header):
@@ -43,7 +43,7 @@ SpriteFlip set_sprite_flip(u32 flipMode, ObjectHeader *header) {
 u32 set_sprite_palette(u32 palette, ObjectHeader *header) {
     ObjectSprite *sprite = object_sprite(header);
     sprite->PaletteIndex = palette;
-    return (u32)(uintptr_t)sprite - (u32)(uintptr_t)header;
+    return (uintptr_t)sprite - (uintptr_t)header;
 }
 
 Next sprite_setPalette(void) {

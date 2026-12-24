@@ -483,7 +483,7 @@ static void finish_after_fade(SubMenu *menu) {
 /* Compare the two partners' records and advance the menu accordingly. */
 static void check_partner_records(SubMenu *menu) {
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812DBE0();
-    u32 records = call_sub_81323B0_sub_812DBE0(call_get_eLinkStateUnk38_sub_812DBE0(), (u32)(uintptr_t)menu).r0;
+    u32 records = call_sub_81323B0_sub_812DBE0(call_get_eLinkStateUnk38_sub_812DBE0(), (uintptr_t)menu).r0;
     u32 lastRecord;
     u32 comparison;
 
@@ -502,14 +502,14 @@ static void check_partner_records(SubMenu *menu) {
     comparison = call_e_compareLinkStates_sub_812DBE0(records).r0;
 
     if ((s32)comparison <= 2) {
-        u32 result = call_sub_812F014_sub_812DBE0((u32)(uintptr_t)menu, lastRecord).r0;
+        u32 result = call_sub_812F014_sub_812DBE0((uintptr_t)menu, lastRecord).r0;
 
         menu->Unk_16 = 1;
         menu->TextParam = 4;
         if (result != 2) {
             u32 nextState = 3;
 
-            menu = G(SubMenu, call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812DBE0(0x40, records, (u32)(uintptr_t)menu).r5);
+            menu = G(SubMenu, call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812DBE0(0x40, records, (uintptr_t)menu).r5);
             if (menu->CursorBPrev == 8)
                 nextState = 4;
             menu->TextParam = nextState;
@@ -3183,7 +3183,7 @@ static u32 transfer_navi_cust_programs(NaviRegs regs) {
         NaviCustTarget target = resolve_navi_cust_target(give_id);
         call_GiveNaviCustPrograms_result given =
             call_GiveNaviCustPrograms(target.slot, target.amount, 1,
-                                      (u32)(uintptr_t)regs.r5, (u32)(uintptr_t)target.object,
+                                      (uintptr_t)regs.r5, (uintptr_t)target.object,
                                       regs.r9, regs.r11, regs.r12);
         regs.r1 = given.r1;
         regs.r2 = given.r2;
@@ -3200,7 +3200,7 @@ static u32 transfer_navi_cust_programs(NaviRegs regs) {
 
     /* Hook call takes the full register set; then show text script 0x3D and play the sound. */
     call_sub_803F798_result_sub_812E5A8 hook = call_sub_803F798_sub_812E5A8(regs.r1, regs.r2, regs.r3, regs.r4,
-                                                    (u32)(uintptr_t)regs.r5, regs.r6, regs.r7, regs.r8,
+                                                    (uintptr_t)regs.r5, regs.r6, regs.r7, regs.r8,
                                                     regs.r9, regs.r11, regs.r12);
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812E5A8 text =
         call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812E5A8(0x3D, hook.r4, hook.r5);
@@ -3544,9 +3544,9 @@ static void battle_initSceneAfterFade(SubMenu *scene, u32 r6, u32 r7, u32 r8, u3
         call_rfu_waitREQComplete_sub_812E6CC();
     }
 
-    scene = G(SubMenu, call_battle_initScene_8129248_sub_812E6CC((u32)(uintptr_t)scene).r5);
-    scene = G(SubMenu, call_loadEntityJumpOffset00Gfx_812B530_sub_812E6CC((u32)(uintptr_t)scene).r5);
-    scene = G(SubMenu, call_sub_8132614_sub_812E6CC((u32)(uintptr_t)scene).r5);
+    scene = G(SubMenu, call_battle_initScene_8129248_sub_812E6CC((uintptr_t)scene).r5);
+    scene = G(SubMenu, call_loadEntityJumpOffset00Gfx_812B530_sub_812E6CC((uintptr_t)scene).r5);
+    scene = G(SubMenu, call_sub_8132614_sub_812E6CC((uintptr_t)scene).r5);
 
     /* Reset the scene state bytes at +3 and +0x1E of the scene object */
     scene->JumpOffset03 = 0x10;

@@ -306,17 +306,17 @@ static CutsceneJumpResult cutscene_jump_if_flag_clear(MapScriptState *script_bas
         flag_id = flag_imm.halfword;
         cursor = flag_imm.value;
     } else {
-        flag_id = LD16((u32)(uintptr_t)script_base + flag_byte.result);
+        flag_id = LD16((uintptr_t)script_base + flag_byte.result);
     }
 
     flag_state = call_TestEventFlag(flag_id);
     if (!flag_state.z) {
         /* Flag is set: skip the jump operand and continue with the next command. */
         out.r4 = flag_id;
-        out.cursor = (u32)(uintptr_t)cursor + 8;
+        out.cursor = (uintptr_t)cursor + 8;
     } else {
         /* Flag is clear: jump to the target address in the script. */
-        target = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_flag_clear(4, (u32)(uintptr_t)cursor);
+        target = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_flag_clear(4, (uintptr_t)cursor);
         out.r4 = target;
         out.cursor = target;
     }
@@ -997,29 +997,39 @@ static inline u32 call_ReadMapScriptWord_MapScriptCmd_jump_if_coord_interaction_
     return map_script_word_at(offset, script).word;
 }
 
+/* Operand layout of the command: the comparison byte and the jump-target word
+ * are read at these offsets from the script position. */
+enum {
+    COORD_VALUE_BYTE_OFFSET = 1,
+    JUMP_TARGET_WORD_OFFSET = 2,
+    /* bytes skipped when the values match: the jump operand is not taken */
+    COORD_MATCH_SKIP_BYTES = 6
+};
+
 /* MapScriptCmd_jump_if_coord_interaction_value_not_equal: 08035BB2-08035BD6 THUMB, bn6f map_script_cutscene.s:561
  *
- * Reads a byte and a word from the map script at r7. If the byte equals the
- * current coord interaction value, skip past the word (advance by 6 bytes).
+ * Reads a byte and a word from the map script at the script position. If the byte equals the
+ * current coord interaction value, skip past the operands (advance by 6 bytes).
  * Otherwise the word is the jump target, and the script position moves to it.
- * Returns the new script position. Always leaves r0 = 1 and flags set from it. */
+ * Returns the new script position. */
 static u32 jump_if_coord_interaction_value_not_equal(u8 *scriptPos) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 interactionValue = gameState->CoordInteractionValue;
 
     /* Read the comparison byte; the script pointer moves past it. */
-    call_ReadMapScriptByte_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal byteRead = call_ReadMapScriptByte_MapScriptCmd_jump_if_coord_interaction_value_not_equal(1, scriptPos);
+    call_ReadMapScriptByte_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal byteRead =
+        call_ReadMapScriptByte_MapScriptCmd_jump_if_coord_interaction_value_not_equal(COORD_VALUE_BYTE_OFFSET, scriptPos);
     u32 compareValue = byteRead.result;
     u32 afterByte = byteRead.base;
 
     if (interactionValue == compareValue) {
-        /* Matching value: skip the 6-byte jump operand. */
-        return afterByte + 6;
+        /* Matching value: skip the jump operand. */
+        return afterByte + COORD_MATCH_SKIP_BYTES;
     }
 
     /* Not matching: read the jump target and go there. */
-    u32 wordRead = call_ReadMapScriptWord_MapScriptCmd_jump_if_coord_interaction_value_not_equal(2, afterByte);
-    return wordRead;
+    u32 jumpTarget = call_ReadMapScriptWord_MapScriptCmd_jump_if_coord_interaction_value_not_equal(JUMP_TARGET_WORD_OFFSET, afterByte);
+    return jumpTarget;
 }
 
 /* MapScriptCmd_jump_if_coord_interaction_value_not_equal(r7 = script pos, r10 = toolkit) -> r7, nz */
@@ -1737,7 +1747,7 @@ static ScreenFadeCmdResult run_screen_fade_cmd(const u8 *scriptVars, u32 cursor)
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade selector =
         call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(SCREEN_FADE_ARG_VAR_INDEX, G(u8, cursor));
     lastByte = selector.value;
-    cursor = (u32)(uintptr_t)selector.cursor;
+    cursor = (uintptr_t)selector.cursor;
 
     if (lastByte != SCREEN_FADE_IMMEDIATE) {
         /* Fade id and speed come from two consecutive script variables. */
@@ -1749,12 +1759,12 @@ static ScreenFadeCmdResult run_screen_fade_cmd(const u8 *scriptVars, u32 cursor)
         call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade idRead =
             call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(SCREEN_FADE_ARG_FADE_ID, G(u8, cursor));
         fadeId = idRead.value;
-        cursor = (u32)(uintptr_t)idRead.cursor;
+        cursor = (uintptr_t)idRead.cursor;
 
         call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade speedRead =
             call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(SCREEN_FADE_ARG_SPEED, G(u8, cursor));
         fadeSpeed = speedRead.value;
-        cursor = (u32)(uintptr_t)speedRead.cursor;
+        cursor = (uintptr_t)speedRead.cursor;
         lastByte = fadeSpeed;  /* the last literal read is left as the result */
     }
 
@@ -8409,7 +8419,7 @@ static u32 run_spawn_or_free_command(u32 script_cursor, u32 list_arg) {
         /* A word pointer to an NPC script, then free and respawn NPCs from it. */
         call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects ptr_read = call_ReadMapScriptWord_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects(2, script_cursor);
         call_npc_freeAllObjectsThenSpawnObjectsFromList_result spawned =
-            call_npc_freeAllObjectsThenSpawnObjectsFromList((u32)(uintptr_t)ptr_read.r4);
+            call_npc_freeAllObjectsThenSpawnObjectsFromList((uintptr_t)ptr_read.r4);
         return spawned.r7 + 6;
     }
 
@@ -8434,7 +8444,7 @@ static u32 run_spawn_or_free_command(u32 script_cursor, u32 list_arg) {
     /* Default: a word pointer to an object spawn list. */
     call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects list_read = call_ReadMapScriptWord_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects(2, script_cursor);
     call_SpawnObjectsFromList_result spawned =
-        call_SpawnObjectsFromList((u32)(uintptr_t)list_read.r4, list_arg);
+        call_SpawnObjectsFromList((uintptr_t)list_read.r4, list_arg);
     return spawned.r7 + 6;
 }
 

@@ -484,22 +484,26 @@ static inline bool call_StartCutscene(u32 script, u32 param) {
  * tail-branch targets of battle_beastSpEvolveStep_8141A10. The adapter below drops those
  * tail branches, so this does not yet reproduce the original's behavior. Convert those
  * two bodies, then branch to them from the adapter.
- *
- * Field offsets are local names (no struct declarations exist for this object). Their
- * game meanings are inferred from how the code uses them.
  */
 
-#define SPEVO_OFS_MODE     0x0B   /* set to 2 on every step */
-#define SPEVO_OFS_TIMER    0x0C   /* frames until the next stage action */
-#define SPEVO_OFS_LOCK     0x0D   /* nonzero: step is paused */
-#define SPEVO_OFS_STAGE    0x10   /* evolution stage; 0x27, 0x13 and 0 start cutscenes */
-#define SPEVO_OFS_DONE_27  0x13   /* set once the stage 0x27 cutscene has been started */
-#define SPEVO_OFS_DONE_13  0x17   /* set once the stage 0x13 cutscene has been started */
+enum {
+    SPEVO_MODE_STEPPING = 2,        /* value written to the mode byte on every step */
+    SPEVO_STAGE_WAIT_FRAMES = 30,   /* frames until the next stage check after a stage step */
+    SPEVO_STAGE_FIRST_SPECIAL = 0x27,   /* first special evolution stage (plays its cutscene once) */
+    SPEVO_STAGE_SECOND_SPECIAL = 0x13,  /* second special evolution stage (plays its cutscene once) */
+    SPEVO_STAGE_NONE = 0,           /* final stage: plays its cutscene on every visit */
+};
+
+enum {
+    SPEVO_CUTSCENE_FIRST_SPECIAL = 5,   /* cutscene played at SPEVO_STAGE_FIRST_SPECIAL */
+    SPEVO_CUTSCENE_SECOND_SPECIAL = 6,  /* cutscene played at SPEVO_STAGE_SECOND_SPECIAL */
+    SPEVO_CUTSCENE_FINAL = 7,           /* cutscene played at SPEVO_STAGE_NONE */
+};
 
 enum {
     SPEVO_RETURN,     /* fall out to the caller */
     SPEVO_TAIL_ABC,   /* StartCutscene left Z clear: original tail-branches to loc_8141ABC */
-    SPEVO_TAIL_ACA,   /* stage is none of 0x27, 0x13, 0: original tail-branches to loc_8141ACA */
+    SPEVO_TAIL_ACA,   /* stage is none of the handled stages: original tail-branches to loc_8141ACA */
 };
 
 /* Advances one step of the Beast SP-evolve sequence on the object at obj (r5).
@@ -509,7 +513,7 @@ static s32 beast_sp_evolve_step(Rec_beast_sp_evolve_step_obj *obj) {
     if (obj->unk_0D != 0)
         return SPEVO_RETURN;
 
-    obj->unk_0B = 2;
+    obj->unk_0B = SPEVO_MODE_STEPPING;
 
     /* Count the timer down; act only when it has run out. */
     s32 timer = (s32)obj->unk_0C - 1;
@@ -518,29 +522,29 @@ static s32 beast_sp_evolve_step(Rec_beast_sp_evolve_step_obj *obj) {
         return SPEVO_RETURN;
     obj->unk_0C = 0;
 
-    /* Step the stage counter down and wait 30 frames before the next stage check. */
+    /* Step the stage counter down and wait before the next stage check. */
     u8 stage = obj->unk_10;
-    if (stage != 0) {
+    if (stage != SPEVO_STAGE_NONE) {
         stage = stage - 1;
         obj->unk_10 = stage;
-        obj->unk_0C = 30;
+        obj->unk_0C = SPEVO_STAGE_WAIT_FRAMES;
     }
 
     /* Pick the cutscene for the current stage. Each special stage plays once. */
     stage = obj->unk_10;
     u32 cutscene;
-    if (stage == 0x27) {
+    if (stage == SPEVO_STAGE_FIRST_SPECIAL) {
         if (obj->unk_13 != 0)
             return SPEVO_RETURN;
         obj->unk_13 = 1;
-        cutscene = 5;
-    } else if (stage == 0x13) {
+        cutscene = SPEVO_CUTSCENE_FIRST_SPECIAL;
+    } else if (stage == SPEVO_STAGE_SECOND_SPECIAL) {
         if (obj->unk_17 != 0)
             return SPEVO_RETURN;
         obj->unk_17 = 1;
-        cutscene = 6;
-    } else if (stage == 0) {
-        cutscene = 7;
+        cutscene = SPEVO_CUTSCENE_SECOND_SPECIAL;
+    } else if (stage == SPEVO_STAGE_NONE) {
+        cutscene = SPEVO_CUTSCENE_FINAL;
     } else {
         return SPEVO_TAIL_ACA;
     }

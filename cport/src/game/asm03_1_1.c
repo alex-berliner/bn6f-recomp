@@ -8734,9 +8734,9 @@ static void battle_setup_sequence(BattleObject *r5) {
     call_sub_803BAE2_result sAe2;
     call_sub_803B674_result_sub_803A7B8 s674a, s674b;
 
-    r5 = G(BattleObject, call_sub_803BA64_sub_803A7B8((u32)(uintptr_t)r5).r5);
+    r5 = G(BattleObject, call_sub_803BA64_sub_803A7B8((uintptr_t)r5).r5);
 
-    s74 = call_sub_803BA74_sub_803A7B8((u32)(uintptr_t)r5);
+    s74 = call_sub_803BA74_sub_803A7B8((uintptr_t)r5);
     r5 = G(BattleObject, s74.r5);
 
     sAe2 = call_sub_803BAE2(0, r5);
@@ -8752,8 +8752,8 @@ static void battle_setup_sequence(BattleObject *r5) {
     s674b = call_sub_803B674_sub_803A7B8(0x27);
     r5 = G(BattleObject, s674b.r5);
 
-    r5 = G(BattleObject, call_sub_803A8B4_sub_803A7B8(0, (u32)(uintptr_t)r5).r5);
-    call_sub_803A8E2_sub_803A7B8((u32)(uintptr_t)r5);
+    r5 = G(BattleObject, call_sub_803A8B4_sub_803A7B8(0, (uintptr_t)r5).r5);
+    call_sub_803A8E2_sub_803A7B8((uintptr_t)r5);
 }
 
 /* sub_803A7B8(r5 = arg) -> none; r5 and r8-r12 are left as the last callees set them. */
@@ -8844,9 +8844,9 @@ static sub_803A7EC_result run_sub_803A7EC(BattleObject *state) {
     call_sub_803B522_result_sub_803A7EC tutorialResult;
     sub_803A7EC_result out;
 
-    state = G(BattleObject, call_sub_803BA64_sub_803A7EC((u32)(uintptr_t)state));
+    state = G(BattleObject, call_sub_803BA64_sub_803A7EC((uintptr_t)state));
 
-    endMarkers = call_sub_803BA74_sub_803A7EC((u32)(uintptr_t)state);   /* also yields the marker position for the next call */
+    endMarkers = call_sub_803BA74_sub_803A7EC((uintptr_t)state);   /* also yields the marker position for the next call */
     state = G(BattleObject, endMarkers.state);
 
     animStep = call_sub_803BAE2_sub_803A7EC(1, state);  /* yields the anim phase for the next call */
@@ -8863,9 +8863,9 @@ static sub_803A7EC_result run_sub_803A7EC(BattleObject *state) {
 
     secondBlock = call_sub_803B674_sub_803A7EC(TILE_BLOCK_SECOND);
     state = G(BattleObject, call_sub_803A8B4_sub_803A7EC(0, secondBlock.state).state);
-    call_sub_803A8E2_sub_803A7EC((u32)(uintptr_t)state);
+    call_sub_803A8E2_sub_803A7EC((uintptr_t)state);
 
-    out.state = (u32)(uintptr_t)state;
+    out.state = (uintptr_t)state;
     out.scriptA = tutorialResult.scriptA;
     out.scriptB = tutorialResult.scriptB;
     out.scriptC = tutorialResult.scriptC;
@@ -10828,16 +10828,20 @@ static inline void call_PlaySoundEffect_sub_803AED8(u32 sound_id, u32 sound_para
     play_sound_effect(sound_id, sound_param);
 }
 
-/* playCurMoveSfxAndMarkObject_803AED8: play the cursor-move sound effect, then store 0x3F at byte +8 of the object in r5.
- * r2 is forwarded to PlaySoundEffect. r5 and r10 are unchanged on return. */
-static void play_cursor_move_and_mark(u32 sound_arg, Rec_play_cursor_move_and_mark_object *object) {
+/* Value written to the object's byte flag: the cursor-move SFX has already played for this step. */
+#define CURSOR_MOVE_SFX_PLAYED_MARK 0x3F
+
+/* playCurMoveSfxAndMarkObject_803AED8: play the cursor-move sound effect, then mark the object
+ * so the sound is not repeated this step. sound_arg is forwarded to PlaySoundEffect. */
+static void play_cursor_move_and_mark(u32 sound_arg, BattleObject *object) {
     call_PlaySoundEffect_sub_803AED8(SOUND_CUR_MOVE_80, sound_arg);
-    ST8((u32)(uintptr_t)object + 8, 0x3F);
+    /* Single byte at +8 only: the field is written as one byte so the neighbouring bytes stay untouched. */
+    object->CurState = CURSOR_MOVE_SFX_PLAYED_MARK;
 }
 
 /* playCurMoveSfxAndMarkObject_803AED8(r2 = sound arg, r5 = object) */
 Next playCurMoveSfxAndMarkObject_803AED8(void) {
-    play_cursor_move_and_mark(R2, G(Rec_play_cursor_move_and_mark_object, R5));
+    play_cursor_move_and_mark(R2, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -17668,18 +17672,16 @@ enum {
     ZENNY_CHECK_FAILED = 1,
 };
 
-/* What GiveZenny leaves in r0-r3. */
-
 /* Add `amount` zenny to the player's wallet, capped at MAX_ZENNY.
  * Nothing is changed if the wallet fails its integrity check: the caller gets
- * its other three values back. */
+ * the three other values back unchanged. */
 GiveZennyResult give_zenny(u32 amount, u32 kept1, u32 kept2, u32 kept3) {
-    /* Z is clear if the protected zenny value does not check out. */
+    /* The check fails when the protected zenny value does not verify. */
     if (!call_encryption_zenny_8006f78_GiveZenny())
         return (GiveZennyResult){ ZENNY_CHECK_FAILED, kept1, kept2, kept3 };
 
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 zenny = LD32(game_state + oGameState_ProtectedZenny);
+    GameState *game_state = eToolkit.GameStatePtr;
+    u32 zenny = game_state->ProtectedZenny;
     u32 status;
 
     if (zenny == MAX_ZENNY) {
@@ -17692,12 +17694,13 @@ GiveZennyResult give_zenny(u32 amount, u32 kept1, u32 kept2, u32 kept3) {
             zenny = MAX_ZENNY;
         }
     }
-    ST32(game_state + oGameState_ProtectedZenny, zenny);
+    game_state->ProtectedZenny = zenny;
 
-    /* Re-encrypt the new balance; this call keeps r0-r3 intact. */
+    /* Re-encrypt the new balance; this call leaves the returned values intact. */
     call_encryption_zenny_8006f54();
 
-    return (GiveZennyResult){ status, zenny, game_state, status };
+    /* The game state pointer is returned as its address. */
+    return (GiveZennyResult){ status, zenny, (u32)(uintptr_t)game_state, status };
 }
 
 /* GiveZenny(r0 = amount) -> r0 = status, r1-r3; r5-r7 are preserved for the caller. */
@@ -25970,7 +25973,7 @@ static inline call_ZeroFillByWord_result_sub_803FB28 call_ZeroFillByWord_sub_803
 static void trigger_s200f348_state(void) {
     call_ZeroFillByWord_sub_803FB28(A_eS200F348, 8);
     u8 *jumptable_index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
-    ST8((u32)(uintptr_t)jumptable_index_ptr, 0x14);
+    ST8(jumptable_index_ptr, 0x14);
 }
 
 /* battle_resetS200F348StateAndDispatch_803FB28: no register results. The caller's r10 is the toolkit pointer. */

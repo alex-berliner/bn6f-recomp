@@ -674,7 +674,7 @@ static MysteryDataResult_mysteryData_lookupForNavi_809FC96 extract_gold_output(R
 static Rec_extract_gold_output_entry_addr *scan_gold_cyclic(Rec_extract_gold_output_entry_addr *base, u32 remaining_count) {
     u32 idx = 0;
     for (;;) {
-        Rec_extract_gold_output_entry_addr *pos = G(Rec_extract_gold_output_entry_addr, (u32)(uintptr_t)base + idx * 8);
+        Rec_extract_gold_output_entry_addr *pos = G(Rec_extract_gold_output_entry_addr, (uintptr_t)base + idx * 8);
         u32 t = pos->unk_00;
         if (t == 3 || t == 7) {
             if ((s32)remaining_count - 1 < 0)
@@ -705,7 +705,7 @@ MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryD
         map_group -= MAP_GROUP_REAL_WORLD_START;
         table = G(Rec_RealWorldMysteryDataMapGroupEntries, A_InternetMysteryDataMapGroupEntries);
     } else {
-        table = (Rec_RealWorldMysteryDataMapGroupEntries *)RealWorldMysteryDataMapGroupEntries;
+        table = RealWorldMysteryDataMapGroupEntries;
     }
 
     /* Two-level index: group table (8-byte entries, word at +4 = sub-list ptr)
@@ -732,7 +732,7 @@ MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryD
     Rec_extract_gold_output_entry_addr *data_ptr     = G(Rec_extract_gold_output_entry_addr, LD32(entry_addr + 8));
 
     Rec_extract_gold_output_entry_addr *resolved = call_resolve_map_group_entry(mystery_type, data_ptr, entry_addr,
-                                           special, navi_id, (u32)(uintptr_t)pet_info);
+                                           special, navi_id, (uintptr_t)pet_info);
 
     u32 skip_index = pet_info->unk_01;
 
@@ -745,7 +745,7 @@ MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryD
 
     /* Normal path: direct index into the gold-entry array. */
     GoldEntryPair gp = call_gold_get_entry(navi_id, skip_index, resolved);
-    Rec_extract_gold_output_entry_addr *target = G(Rec_extract_gold_output_entry_addr, (u32)(uintptr_t)gp.out_base + gp.out_index * 8);
+    Rec_extract_gold_output_entry_addr *target = G(Rec_extract_gold_output_entry_addr, (uintptr_t)gp.out_base + gp.out_index * 8);
     return extract_gold_output(target, mystery_type);
 }
 

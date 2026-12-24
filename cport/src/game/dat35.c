@@ -629,7 +629,7 @@ static bool entry_pair_matches(u32 entry, Rec_entry_pair_matches_linkState *link
 /* Look up the link partner's entry pair and act on how the link states compare. */
 static void handle_link_entries(SubMenu *menu) {
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812F190();
-    u32 entry = call_sub_81323B0_sub_812F190(call_get_eLinkStateUnk38_sub_812F190(), (u32)(uintptr_t)menu).r0;
+    u32 entry = call_sub_81323B0_sub_812F190(call_get_eLinkStateUnk38_sub_812F190(), (uintptr_t)menu).r0;
 
     if (entry == ENTRY_NOT_FOUND)
         return;
@@ -637,7 +637,7 @@ static void handle_link_entries(SubMenu *menu) {
         return;
 
     if (LD16(entry + 0xA) > ENTRY_ID_LIMIT || LD16(entry + ENTRY_SIZE + 0xA) > ENTRY_ID_LIMIT) {
-        finish_after_fade_sub_812F190(entry, menu, (u32)(uintptr_t)linkState);
+        finish_after_fade_sub_812F190(entry, menu, (uintptr_t)linkState);
         return;
     }
 
@@ -651,14 +651,14 @@ static void handle_link_entries(SubMenu *menu) {
             return;
 
         /* show text script 0x40; the chatbox call may hand back a different r5 */
-        Rec_handle_link_entries_menuAfter *menuAfter = call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812F190(0x40, entry, (u32)(uintptr_t)menu).r5;
+        Rec_handle_link_entries_menuAfter *menuAfter = call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812F190(0x40, entry, (uintptr_t)menu).r5;
         u32 nextState = 3;
         if (menuAfter->unk_26 == 8)
             nextState = 4;
         menuAfter->unk_10 = nextState;
         menuAfter->unk_26 = 0x10;
     } else if (comparison == 0xFF) {
-        finish_after_fade_sub_812F190(entry, menu, (u32)(uintptr_t)linkState);
+        finish_after_fade_sub_812F190(entry, menu, (uintptr_t)linkState);
     } else {
         if (call_sub_803DD60_sub_812F190().r0 != 0)
             entry += ENTRY_SIZE;
@@ -1146,7 +1146,7 @@ LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32
 
     LinkState *link = call_link_getELinkStateAddress_803E8F8();
     u32 linkIndex = call_get_eLinkStateUnk38();
-    call_sub_81323B0_result lookup = call_sub_81323B0(linkIndex, (u32)(uintptr_t)state);
+    call_sub_81323B0_result lookup = call_sub_81323B0(linkIndex, (uintptr_t)state);
     u32 records = lookup.r0;
 
     if (records == 0xFFFFFFFFu)
@@ -1203,7 +1203,7 @@ LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32
             return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, comparison.r3,
                                      outcome, 0xFF);
 
-        call_sub_812FFA0_result next = call_sub_812FFA0(records, (u32)(uintptr_t)state);
+        call_sub_812FFA0_result next = call_sub_812FFA0(records, (uintptr_t)state);
         return link_operation_result(next.r0, next.r1, next.r2, next.r3,
                                      next.z, next.n, next.c, next.v);
     }
@@ -1211,7 +1211,7 @@ LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32
     /* Save the current dialog state while the link message is displayed. */
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result message =
         call_chatbox_runScript_803FD9C_on_eTextScript201BA20(
-            0x40, records, (u32)(uintptr_t)state);
+            0x40, records, (uintptr_t)state);
     state = G(SubMenu, message.r5);
 
     state->FolderSlotBPrev = state->JumpOffset02;
@@ -1958,7 +1958,7 @@ static LinkMenuInputRegs handle_menu_input(u32 r2, u32 r3, u32 r4, SubMenu *stat
     u32 pressed = eToolkit.JoypadPtr->Pressed;
     u32 cursor = state->ByteTimer;
     call_menu_moveCursorLeftRight_811FA0C_result_sub_812F628 move =
-        call_menu_moveCursorLeftRight_811FA0C_sub_812F628(pressed, 2, 1, cursor, cursor, (u32)(uintptr_t)state, r6, r7);
+        call_menu_moveCursorLeftRight_811FA0C_sub_812F628(pressed, 2, 1, cursor, cursor, (uintptr_t)state, r6, r7);
     regs.r3 = move.r3;
     regs.r4 = move.r4;
     regs.r6 = move.r6;
@@ -2092,14 +2092,14 @@ static LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812F628();
     u32 key = call_get_eLinkStateUnk38_sub_812F628();
-    call_sub_81323B0_result_sub_812F628 search = call_sub_81323B0_sub_812F628(key, (u32)(uintptr_t)state);
+    call_sub_81323B0_result_sub_812F628 search = call_sub_81323B0_sub_812F628(key, (uintptr_t)state);
     Rec_slot_type_slot *found = search.r0;
-    if ((u32)(uintptr_t)found == 0xFFFFFFFF)
-        return compare_result((u32)(uintptr_t)found, 0xFFFFFFFF, search.r2, search.r3, (u32)(uintptr_t)found, 0xFFFFFFFF);
+    if (found == 0xFFFFFFFF)
+        return compare_result((uintptr_t)found, 0xFFFFFFFF, search.r2, search.r3, (uintptr_t)found, 0xFFFFFFFF);
 
     /* both 0x10-byte entries must match this frame and still be unset */
-    u32 entry = (u32)(uintptr_t)found;
-    u32 lastEntry = (u32)(uintptr_t)found + 0x10;
+    u32 entry = (uintptr_t)found;
+    u32 lastEntry = (uintptr_t)found + 0x10;
     u32 pending = 8;
     u32 value;
     do {
@@ -2127,7 +2127,7 @@ static LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 
         return make_result(entry, value, 0xFEDB, pending, pending, entry >= lastEntry, loopOverflow);
     }
 
-    return apply_link_outcome((u32)(uintptr_t)found, state, 0xFEDB);
+    return apply_link_outcome((uintptr_t)found, state, 0xFEDB);
 }
 
 Next sub_812F628(void) {
@@ -3785,9 +3785,9 @@ static void choice_state_reset(SubMenu *obj, u32 r6, u32 r7, u32 r8, u32 r9, u32
     call_sub_8130850();
 
     /* Each of these returns the (possibly updated) object pointer in r5. */
-    obj = G(SubMenu, call_battle_initScene_8129248_sub_812FDC0((u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_loadEntityJumpOffset00Gfx_812B530_sub_812FDC0((u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_sub_8132614_sub_812FDC0((u32)(uintptr_t)obj).r5);
+    obj = G(SubMenu, call_battle_initScene_8129248_sub_812FDC0((uintptr_t)obj).r5);
+    obj = G(SubMenu, call_loadEntityJumpOffset00Gfx_812B530_sub_812FDC0((uintptr_t)obj).r5);
+    obj = G(SubMenu, call_sub_8132614_sub_812FDC0((uintptr_t)obj).r5);
 
     obj->JumpOffset03 = 0x10;
     obj->NextIndex = 0;

@@ -783,7 +783,7 @@ enum {
  * first other action whose condition holds. */
 static void update_player_action(OWPlayerObject *player) {
     call_owMapObject_handlePlayerInteract_809D9E0_result_ow_player_perFrameSubstateDispatcher_809D470 interact =
-        call_owMapObject_handlePlayerInteract_809D9E0_ow_player_perFrameSubstateDispatcher_809D470((u32)(uintptr_t)player);
+        call_owMapObject_handlePlayerInteract_809D9E0_ow_player_perFrameSubstateDispatcher_809D470((uintptr_t)player);
     player = interact.r5;
 
     /* first frame: face the current direction */
@@ -793,28 +793,28 @@ static void update_player_action(OWPlayerObject *player) {
     }
 
     if (!call_event_TestPlayerAdvanceForward_809DB50_ow_player_perFrameSubstateDispatcher_809D470()) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_ADVANCE_FORWARD, (u32)(uintptr_t)player);
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_ADVANCE_FORWARD, (uintptr_t)player);
         return;
     }
 
-    if (call_overworldObj_testStateBit10_809DAF8_ow_player_perFrameSubstateDispatcher_809D470((u32)(uintptr_t)player) != 0) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_STATE_BIT10, (u32)(uintptr_t)player);
+    if (call_overworldObj_testStateBit10_809DAF8_ow_player_perFrameSubstateDispatcher_809D470((uintptr_t)player) != 0) {
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_STATE_BIT10, (uintptr_t)player);
         return;
     }
 
     call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_ow_player_perFrameSubstateDispatcher_809D470 sliprun =
-        call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_ow_player_perFrameSubstateDispatcher_809D470(interact.r2, (u32)(uintptr_t)player);
+        call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_ow_player_perFrameSubstateDispatcher_809D470(interact.r2, (uintptr_t)player);
     player = sliprun.r5;
     if (sliprun.r0 != 0) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_SLIPRUN, (u32)(uintptr_t)player);
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_SLIPRUN, (uintptr_t)player);
         return;
     }
 
     call_ow_gatePendingTileInteraction_809DED4_result_ow_player_perFrameSubstateDispatcher_809D470 tile =
-        call_ow_gatePendingTileInteraction_809DED4_ow_player_perFrameSubstateDispatcher_809D470((u32)(uintptr_t)player);
+        call_ow_gatePendingTileInteraction_809DED4_ow_player_perFrameSubstateDispatcher_809D470((uintptr_t)player);
     player = tile.r5;
     if (tile.r0 != 0) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_TILE_INTERACTION, (u32)(uintptr_t)player);
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_TILE_INTERACTION, (uintptr_t)player);
         return;
     }
 
@@ -822,7 +822,7 @@ static void update_player_action(OWPlayerObject *player) {
         call_owPlayer_isJumptableIndex09At0x10_0809DF28_ow_player_perFrameSubstateDispatcher_809D470(player);
     if (check.r0 != 0) {
         check.r7[1] = 0; /* clear a byte in the record the check points to */
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_10, (u32)(uintptr_t)player);
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_10, (uintptr_t)player);
     }
 }
 
@@ -915,7 +915,7 @@ static OWPlayerObject *run_substate_handler(u32 substate, u32 previousDirection,
  * the next action if something calls for a change. */
 static void tick_ow_player(OWPlayerObject *player) {
     call_owMapObject_handlePlayerInteract_809D9E0_result interact =
-        call_owMapObject_handlePlayerInteract_809D9E0((u32)(uintptr_t)player);
+        call_owMapObject_handlePlayerInteract_809D9E0((uintptr_t)player);
     player = interact.r5;
 
     if (interact.r0 != 0) {
@@ -929,35 +929,35 @@ static void tick_ow_player(OWPlayerObject *player) {
         /* sub-state is a byte offset into the handler table */
         u32 substate = player->ActionSubState;
         u32 handler = off_809D554[substate / sizeof(*off_809D554)];
-        player = run_substate_handler(substate, previousDirection, (u32)(uintptr_t)player, handler);
+        player = run_substate_handler(substate, previousDirection, (uintptr_t)player, handler);
     }
 
     call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_owPlayer_tickPerFrame_809D4DC pending =
         call_owPlayer_isJumptableIndex09At0x10_0809DF28_owPlayer_tickPerFrame_809D4DC(player);
     if (pending.r0 != 0) {
         pending.r7[1] = 0;
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_tickPerFrame_809D4DC(OW_PLAYER_ACTION_10, (u32)(uintptr_t)player);
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_tickPerFrame_809D4DC(OW_PLAYER_ACTION_10, (uintptr_t)player);
         return;
     }
 
     call_ow_gatePendingTileInteraction_809DED4_result tile =
-        call_ow_gatePendingTileInteraction_809DED4((u32)(uintptr_t)player);
+        call_ow_gatePendingTileInteraction_809DED4((uintptr_t)player);
     player = tile.r5;
     if (tile.r0 != 0) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_tickPerFrame_809D4DC(OW_PLAYER_ACTION_TILE_INTERACTION, (u32)(uintptr_t)player);
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_tickPerFrame_809D4DC(OW_PLAYER_ACTION_TILE_INTERACTION, (uintptr_t)player);
         return;
     }
 
     call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result sliprun =
-        call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(tile.r2, (u32)(uintptr_t)player);
+        call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(tile.r2, (uintptr_t)player);
     player = sliprun.r5;
     if (sliprun.r0 != 0) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_tickPerFrame_809D4DC(OW_PLAYER_ACTION_SLIPRUN, (u32)(uintptr_t)player);
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_tickPerFrame_809D4DC(OW_PLAYER_ACTION_SLIPRUN, (uintptr_t)player);
     } else if (!call_event_TestPlayerAdvanceForward_809DB50().z) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_tickPerFrame_809D4DC(OW_PLAYER_ACTION_ADVANCE_FORWARD, (u32)(uintptr_t)player);
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_tickPerFrame_809D4DC(OW_PLAYER_ACTION_ADVANCE_FORWARD, (uintptr_t)player);
         return;
-    } else if (call_overworldObj_testStateBit10_809DAF8((u32)(uintptr_t)player) == 0) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_tickPerFrame_809D4DC(OW_PLAYER_ACTION_0, (u32)(uintptr_t)player);
+    } else if (call_overworldObj_testStateBit10_809DAF8((uintptr_t)player) == 0) {
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_tickPerFrame_809D4DC(OW_PLAYER_ACTION_0, (uintptr_t)player);
         return;
     }
 

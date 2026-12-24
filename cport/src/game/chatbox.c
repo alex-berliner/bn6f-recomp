@@ -10033,32 +10033,32 @@ static chatbox_cmd_result chatbox_run_command(u8 *script, Chatbox *chatbox,
             item_id = chatbox->TextParam3;  /* item id from chatbox state */
 
         call_GiveItem_result give =
-            call_GiveItem(item_id, script[3], (u32)(uintptr_t)chatbox, r7, r9, r11, r12);
+            call_GiveItem(item_id, script[3], (uintptr_t)chatbox, r7, r9, r11, r12);
 
         if (give.r0 != 1) {  /* not granted: play the sound effect */
             call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_UNK_73, give.r2);
             script = snd.r4;   /* the sound call leaves r4/r5 changed */
             chatbox = snd.r5;
         }
-        return chatbox_finish(script[give.r0 + 4], (u32)(uintptr_t)script, (u32)(uintptr_t)chatbox);
+        return chatbox_finish(script[give.r0 + 4], (uintptr_t)script, (uintptr_t)chatbox);
     }
 
     if (kind == 11) {
         call_TakeItem_result take = call_TakeItem(script[2], script[3]);
-        return chatbox_finish(script[take.r0 + 4], (u32)(uintptr_t)script, (u32)(uintptr_t)chatbox);
+        return chatbox_finish(script[take.r0 + 4], (uintptr_t)script, (uintptr_t)chatbox);
     }
 
     if (kind == 12) {
         call_keyItems_RemoveFromInventoryAndGive_803CDF8_result key =
             call_keyItems_RemoveFromInventoryAndGive_803CDF8(script[2], script[3],
-                                                             (u32)(uintptr_t)chatbox, r7, r9, r11, r12);
+                                                             (uintptr_t)chatbox, r7, r9, r11, r12);
         chatbox_cmd_result out;
         if (key.r0 != 1) {  /* not granted: play the sound effect */
             call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_UNK_73, key.r2);
             script = snd.r4;
         }
         out.r0 = 1;
-        out.script = (u32)(uintptr_t)script + 4;
+        out.script = (uintptr_t)script + 4;
         return out;
     }
 
@@ -10069,7 +10069,7 @@ static chatbox_cmd_result chatbox_run_command(u8 *script, Chatbox *chatbox,
         u32 slot = 0;
         if (check != target)
             slot = ((s32)check > (s32)target) ? 1 : 2;
-        return chatbox_finish(script[slot + 4], (u32)(uintptr_t)script, (u32)(uintptr_t)chatbox);
+        return chatbox_finish(script[slot + 4], (uintptr_t)script, (uintptr_t)chatbox);
     }
 }
 

@@ -2174,15 +2174,15 @@ static u32 handle_chip_lockout_transition(u32 state_ptr) {
 
     /* Lockout over. Callees return r5/r7 too; later code uses the latest values. */
     call_battle_getSoulWeaponBase_81427CE_result soulWeapon = call_battle_getSoulWeaponBase_81427CE();
-    state_ptr = (u32)(uintptr_t)soulWeapon.r5;
+    state_ptr = (uintptr_t)soulWeapon.r5;
     call_ClearEventFlag(soulWeapon.r0);
 
     call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60 counters = call_e_scenarioEffectStateCountersAnySet_battle_handleChipLockoutTransition_8089A60();
-    state_ptr = (u32)(uintptr_t)counters.r5;
+    state_ptr = (uintptr_t)counters.r5;
     counters.r7->unk_10 = counters.r0;
 
     call_e_clearScenarioEffectValue_result clearedValue = call_e_clearScenarioEffectValue();
-    state_ptr = (u32)(uintptr_t)clearedValue.r5;
+    state_ptr = (uintptr_t)clearedValue.r5;
 
     /* Event flags EVENT_740 and EVENT_225, passed as the original's r0/r1 pairs. */
     call_SetEventFlagFromImmediate(7, 0x40);
@@ -2197,21 +2197,21 @@ static u32 handle_chip_lockout_transition(u32 state_ptr) {
     bool event28Set = !eventFlag.z;
     if (!event28Set) {
         call_GetSoulWeaponsMapIndex_result soulWeaponMap = call_GetSoulWeaponsMapIndex();
-        state_ptr = (u32)(uintptr_t)soulWeaponMap.r5;
+        state_ptr = (uintptr_t)soulWeaponMap.r5;
         if ((s32)soulWeaponMap.r0 < 6) {
             call_sprite_loadBeastSpAnims_result beast = call_sprite_loadBeastSpAnims();
-            state_ptr = (u32)(uintptr_t)beast.r5;
+            state_ptr = (uintptr_t)beast.r5;
 
             /* 0x164 = 0x65 + 0xFF; PlaySoundEffect takes r2 from the beast call. */
             call_PlaySoundEffect_result sound = call_PlaySoundEffect(0x164, beast.r2);
-            state_ptr = (u32)(uintptr_t)sound.r5;
+            state_ptr = (uintptr_t)sound.r5;
 
             call_playCertainMapMusicBasedOnEventByte_8036e44_result music =
                 call_playCertainMapMusicBasedOnEventByte_8036e44();
-            state_ptr = (u32)(uintptr_t)music.r5;
+            state_ptr = (uintptr_t)music.r5;
 
             call_PlayMapMusic_result map = call_PlayMapMusic(music.r2);
-            state_ptr = (u32)(uintptr_t)map.r5;
+            state_ptr = (uintptr_t)map.r5;
         }
     }
 

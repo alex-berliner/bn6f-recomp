@@ -1521,37 +1521,29 @@ static inline void call_PlaySoundEffect_ow_startBeastOutHit(u32 sound_id, u32 so
     play_sound_effect(sound_id, sound_param);
 }
 
+/* How long the overworld "seized by a hit" reaction lasts. */
+enum { BEAST_OUT_HIT_TIMER_FRAMES = 15 };
+
 /* ow_startBeastOutHit -- overworld "Beast Out seized by a hit" kickoff.
  *
- * Writes two bytes into the overworld player object (the pointer at
- * owPlayerStatePtr_808F5D4, object base 0x2000310): the hit direction, looked up from the
- * direction the player is facing, and a 15-frame timer.  Then plays the hit
- * sound effect.  r2 is untouched by the original before the sound call, so it
- * goes straight through as PlaySoundEffect's second argument; r5 is saved and
- * restored, so it leaves as it entered. */
-
-/* Field offsets in the overworld player object. */
-#define PLAYER_HIT_DIR     0x18   /* byte_2000328: direction/pose for the hit */
-#define PLAYER_HIT_TIMER   0x17   /* dword_2000324+3: countdown, 15 frames */
-
-static u32 start_beast_out_hit(u32 soundArg2, u32 savedR5) {
-    Rec_start_beast_out_hit_player *player = G(Rec_start_beast_out_hit_player, owPlayerStatePtr_808F5D4);
-
-    /* byte_808FD14 maps facing direction -> hit direction (5,5,7,7,1,1,3,3). */
+ * Sets the hit direction (from the direction the player is facing) and the
+ * reaction timer in the overworld player object, then plays the hit sound.
+ * The sound parameter is passed through unchanged from the caller. */
+static void start_beast_out_hit(Rec_start_beast_out_hit_player *player, u32 sound_param) {
+    /* The table maps facing direction -> hit direction (5,5,7,7,1,1,3,3). */
     u32 facing = call_GetOWPlayerFacingDirection();
-    u32 hitDir = byte_808FD14[facing];
+    u32 hit_direction = byte_808FD14[facing];
 
-    player->unk_18 = hitDir;
-    player->unk_17 = 0xF;
+    player->unk_18 = hit_direction;
+    player->unk_17 = BEAST_OUT_HIT_TIMER_FRAMES;
 
-    call_PlaySoundEffect_ow_startBeastOutHit(SOUND_HIT_6B, soundArg2);
-
-    return savedR5;   /* r5 is only scratch here; the original pops it back */
+    call_PlaySoundEffect_ow_startBeastOutHit(SOUND_HIT_6B, sound_param);
 }
 
 Next ow_startBeastOutHit(void) {
     R1 = A_byte_808FD14;      /* the original leaves the table address in r1 going into the sound call */
-    R5 = start_beast_out_hit(R2, R5);
+    /* the overworld player object is at a fixed address */
+    start_beast_out_hit(G(Rec_start_beast_out_hit_player, owPlayerStatePtr_808F5D4), R2);
     SET_FLAGS_NZ(0);          /* movs r0, #0 before the return */
     RETURN_TO_CALLER();
 }
@@ -1676,10 +1668,10 @@ void request_map_params(void)
         index = gameState->MapNumber;
 
     Rec_byte_808FD98 *entry = G(Rec_byte_808FD98, MAP_PARAM_TABLE + index * MAP_PARAM_STRIDE);
-    call_req_setFourParams((u32)entry->unk_00     << 16,
-                           (u32)entry->unk_02 << 16,
-                           (u32)entry->unk_04 << 16,
-                           (u32)entry->unk_06 << 16);
+    call_req_setFourParams(entry->unk_00     << 16,
+                           entry->unk_02 << 16,
+                           entry->unk_04 << 16,
+                           entry->unk_06 << 16);
 }
 
 /* weather_requestMapParams_808FD64(r10 = toolkit) -> r2 r3 left by req_setFourParams */

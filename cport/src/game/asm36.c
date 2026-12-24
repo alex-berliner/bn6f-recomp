@@ -1227,9 +1227,9 @@ static inline call_battle_fillChipPackEntries_81204C4_result_battle_drawFolderSc
 /* Reads the halfword selected by the folder's panel state: the table at
  * dword_8130618 maps state 1..3 to an offset inside the folder struct. */
 static u32 folder_selected_field(Rec_unk_2037780 *folder) {
-    u32 table_index = (u32)folder->unk_0C - 1;   /* panel state byte, always nonzero here */
+    u32 table_index = folder->unk_0C - 1;   /* panel state byte, always nonzero here */
     u32 field_offset = dword_8130618[table_index];
-    return LD16((u32)(uintptr_t)folder + field_offset);
+    return LD16((uintptr_t)folder + field_offset);
 }
 
 /* Draws the folder screen panels for the current panel state. */
@@ -3236,8 +3236,8 @@ static bool link_entry_matches(Rec_link_entry_matches_entry *entry, Rec_link_ent
 /* Checks the two entries starting at `first`. Each matching entry shifts the mask
  * right twice (8 -> 0), so the check passes only when both entries match. */
 static bool link_table_has_entries(Rec_link_entry_matches_entry *first, Rec_link_entry_matches_link *link) {
-    u32 entry = (u32)(uintptr_t)first;
-    u32 last = (u32)(uintptr_t)first + 0x10;
+    u32 entry = (uintptr_t)first;
+    u32 last = (uintptr_t)first + 0x10;
     u32 mask = 8;
     do {
         if (!link_entry_matches(G(Rec_link_entry_matches_entry, entry), link))
@@ -3255,7 +3255,7 @@ static void start_message_when_link_ready(u32 rec) {
     u32 unk = call_get_eLinkStateUnk38_link_stateTickWaitFadeThenMessage_8130D40();
     /* The original keeps the link pointer in r6 across this call, so it is reused here. */
     Rec_link_entry_matches_entry *found = call_sub_81323B0_link_stateTickWaitFadeThenMessage_8130D40(unk, rec).r0;
-    if ((u32)(uintptr_t)found == LINK_ENTRY_NONE)
+    if (found == LINK_ENTRY_NONE)
         return;
     if (!link_table_has_entries(found, G(Rec_link_entry_matches_link, link)))
         return;
@@ -3293,7 +3293,7 @@ static void link_stateTickWaitFadeThenMessage(u32 r3, u32 r4, SubMenu *rec, u32 
         if ((mode & 0x10) == 0)
             copy_record_position_to_camera(G(Rec_copy_record_position_to_camera_rec, rec));
         if ((mode & 0x8) == 0)
-            start_message_when_link_ready((u32)(uintptr_t)rec);
+            start_message_when_link_ready((uintptr_t)rec);
     }
 
     call_e_copyBgTileBlock11x3_link_stateTickWaitFadeThenMessage_8130D40();
@@ -5161,11 +5161,11 @@ static StepAnimResult step_anim_and_queue_oam(Rec_unk_2037780 *obj, u32 attr0_hi
                                               u32 index_offset, u32 state_offset,
                                               u32 list_pos, u32 gate, u32 attr2) {
     /* Table row: a halfword at obj + index_offset (0 if the offset is 0), 19 bytes per row. */
-    u32 row_index = (index_offset != 0) ? LD16((u32)(uintptr_t)obj + index_offset) : 0;
+    u32 row_index = (index_offset != 0) ? LD16((uintptr_t)obj + index_offset) : 0;
     u32 attr01 = (attr0_hi << 16) | (attr1_base + row_index * 0x13);
 
     /* Read the state byte before queueing: the queue call may change memory. */
-    u32 state_before = LD8((u32)(uintptr_t)obj + state_offset);
+    u32 state_before = LD8((uintptr_t)obj + state_offset);
     u32 ticks = state_before >> 4;
 
     call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_stepAnimAndQueueOam_8131480 queued =
@@ -9254,7 +9254,7 @@ u32 open_save_menu(u32 menuState) {
     ST8(menuState + 2, 0);
 
     /* Fade the screen and reset the e-structure records. */
-    menuState = (u32)(uintptr_t)call_SetScreenFade(8, 0x10).r5;
+    menuState = (uintptr_t)call_SetScreenFade(8, 0x10).r5;
     menuState = call_battle_resetEStructRecords_8046664_OpenSaveMenu8132BA8().r5;
 
     /* Chip counts for event flags 0, 1 and 2. */
@@ -9275,14 +9275,14 @@ u32 open_save_menu(u32 menuState) {
     ST32(menuState + 0x14, validSlots.r0);
 
     /* Build the menu text, tilemaps and tile blocks. */
-    menuState = (u32)(uintptr_t)call_saveMenu_config_textscript_8132CB8().r5;
+    menuState = (uintptr_t)call_saveMenu_config_textscript_8132CB8().r5;
     menuState = call_saveMenu_8132D9C().r5;
     menuState = call_gfx_fillAllBandedTilemaps_81330AC().r5;
-    menuState = (u32)(uintptr_t)call_saveMenu_8132EF4(G(SubMenu, menuState)).r5;
+    menuState = (uintptr_t)call_saveMenu_8132EF4(G(SubMenu, menuState)).r5;
     menuState = call_saveMenuTextGfx_8132F4C().r5;
 
     tiles = call_decomposeTileBlock_8132FD0(G(SubMenu, menuState));
-    menuState = (u32)(uintptr_t)tiles.r5;
+    menuState = (uintptr_t)tiles.r5;
 
     /* Run text script 0xA in the chat box, then set the e-flags for the menu. */
     menuState = call_chatbox_runScript_803FD9C_OpenSaveMenu8132BA8(A_eTextScript201BF00, 0xA, tiles.r4, menuState).r5;
@@ -10432,11 +10432,11 @@ static FlagSource dispatch_object_update_or_effect(SubMenu *object) {
     call_sub_81345FC_result sub;
     call_battleObject_queueOamPanelGrid_8134610_result grid;
 
-    call_handler_through_address(handler, (u32)(uintptr_t)object);
+    call_handler_through_address(handler, (uintptr_t)object);
 
     /* Several wrappers return r5 as well, so the object pointer is carried forward. */
-    object = G(SubMenu, call_battle_setFieldsFromObj_81340FC((u32)(uintptr_t)object).r5);
-    object = G(SubMenu, call_menu_drawSubmenuBox_8134490((u32)(uintptr_t)object).r5);
+    object = G(SubMenu, call_battle_setFieldsFromObj_81340FC((uintptr_t)object).r5);
+    object = G(SubMenu, call_menu_drawSubmenuBox_8134490((uintptr_t)object).r5);
     object = G(SubMenu, call_entity_runAllUpdateHandlers_80465BC().r5);
     update = call_battle_updateEStructSprites_80465F8();
     object = G(SubMenu, update.r5);
@@ -10448,7 +10448,7 @@ static FlagSource dispatch_object_update_or_effect(SubMenu *object) {
             out = flags_from_cmp(sub_flag, 0);
             return out;
         }
-        sub = call_sub_81345FC((u32)(uintptr_t)object);
+        sub = call_sub_81345FC((uintptr_t)object);
         out = flags_from_bits(sub.n, sub.z, sub.c, sub.v);
         return out;
     }
@@ -10462,9 +10462,9 @@ static FlagSource dispatch_object_update_or_effect(SubMenu *object) {
     }
 
     /* Shield/status effect, fixed-arg effect, then the panel grid. */
-    object = G(SubMenu, call_battleObject_runActionShieldOrStatusEffect_81345D4((u32)(uintptr_t)object).r5);
-    object = G(SubMenu, call_battle_spawnFixedArgEffect_wrapper_81345E8((u32)(uintptr_t)object).r5);
-    grid = call_battleObject_queueOamPanelGrid_8134610((u32)(uintptr_t)object);
+    object = G(SubMenu, call_battleObject_runActionShieldOrStatusEffect_81345D4((uintptr_t)object).r5);
+    object = G(SubMenu, call_battle_spawnFixedArgEffect_wrapper_81345E8((uintptr_t)object).r5);
+    grid = call_battleObject_queueOamPanelGrid_8134610((uintptr_t)object);
     out = flags_from_bits(grid.n, grid.z, grid.c, grid.v);
     return out;
 }
@@ -10607,9 +10607,9 @@ static inline call_submenu_ConfirmExitAndFade_811FB64_result call_submenu_Confir
 static u32 submenu_handleSelectAFromList(SubMenu *menu) {
     call_object_resolveTableEntryWrapper_8134548_result_submenu_handleSelectAFromList_8133434 resolved;
 
-    menu = call_submenu_clearBgIfClosed_8134594_submenu_handleSelectAFromList_8133434((u32)(uintptr_t)menu).r5;
+    menu = call_submenu_clearBgIfClosed_8134594_submenu_handleSelectAFromList_8133434((uintptr_t)menu).r5;
     menu = call_object_resolveTableEntryByIndex_8134538_submenu_handleSelectAFromList_8133434(menu);
-    menu = call_battleObject_runBeastStatusEffect_81345B0_submenu_handleSelectAFromList_8133434((u32)(uintptr_t)menu).r5;
+    menu = call_battleObject_runBeastStatusEffect_81345B0_submenu_handleSelectAFromList_8133434((uintptr_t)menu).r5;
     resolved = call_object_resolveTableEntryWrapper_8134548_submenu_handleSelectAFromList_8133434(menu);
     menu = resolved.r5;
 
@@ -10617,12 +10617,12 @@ static u32 submenu_handleSelectAFromList(SubMenu *menu) {
     if (call_chatbox_mask_eFlags2009F38_submenu_handleSelectAFromList_8133434(0x80)) {
         menu->JumpOffset02 = 4;
         menu->JumpOffset03 = menu->YesNoCursor;
-        return (u32)(uintptr_t)menu;
+        return (uintptr_t)menu;
     }
 
     /* Flag 0x20 clear: nothing to do. */
     if (call_chatbox_mask_eFlags2009F38_submenu_handleSelectAFromList_8133434(0x20))
-        return (u32)(uintptr_t)menu;
+        return (uintptr_t)menu;
 
     /* Chatbox has a state: play the select sound and close the list. r2 is the value
      * left by the resolve wrapper, which the sound and confirm calls read. */
@@ -10630,13 +10630,13 @@ static u32 submenu_handleSelectAFromList(SubMenu *menu) {
         call_PlaySoundEffect_submenu_handleSelectAFromList_8133434(SOUND_MENU_SELECT, resolved.r2);
         menu->JumpOffset02 = 4;
         menu->JumpOffset03 = menu->YesNoCursor;
-        return (u32)(uintptr_t)menu;
+        return (uintptr_t)menu;
     }
 
     /* Otherwise confirm the exit and fade out. */
-    menu = call_submenu_ConfirmExitAndFade_811FB64(8, resolved.r2, (u32)(uintptr_t)menu).r5;
+    menu = call_submenu_ConfirmExitAndFade_811FB64(8, resolved.r2, (uintptr_t)menu).r5;
     menu->JumpOffset02 = 4;
-    return (u32)(uintptr_t)menu;
+    return (uintptr_t)menu;
 }
 
 /* submenu_handleSelectAFromList_8133434: r5 = menu -> r5 */
@@ -10707,18 +10707,18 @@ static HandlerRegs call_submenu_handler(u32 handler, u32 battle_object) { /* reg
 static u32 battleObject_submenuDispatch(SubMenu *battle_object) {
     /* Table of handler code addresses, indexed by the byte at +3 (unscaled byte offset) */
     u32 handler = off_81334B8[(battle_object->JumpOffset03) / sizeof(*off_81334B8)];
-    HandlerRegs after_handler = call_submenu_handler(handler, (u32)(uintptr_t)battle_object);
+    HandlerRegs after_handler = call_submenu_handler(handler, (uintptr_t)battle_object);
     battle_object = G(SubMenu, after_handler.r5);
 
     battle_object = call_battleObject_submenuRenderFolderAndChips_81341A0_battleObject_submenuDispatchByBeastSpIndex_8133484(battle_object).r5;
-    battle_object = G(SubMenu, call_submenu_clearBgIfClosed_8134594_battleObject_submenuDispatchByBeastSpIndex_8133484((u32)(uintptr_t)battle_object).r5);
+    battle_object = G(SubMenu, call_submenu_clearBgIfClosed_8134594_battleObject_submenuDispatchByBeastSpIndex_8133484((uintptr_t)battle_object).r5);
     battle_object = G(SubMenu, call_object_resolveTableEntryByIndex_8134538_battleObject_submenuDispatchByBeastSpIndex_8133484(battle_object).r5);
     battle_object = G(SubMenu, call_battleObject_alignRowOffsetCheckSN3_81353DC_battleObject_submenuDispatchByBeastSpIndex_8133484(battle_object).r5);
 
     /* AI turn handlers for slot 5 (flag 0) and slot 6 (flag 1) */
     battle_object = G(SubMenu, call_battle_aiRunTurnHandler_81353F0_battleObject_submenuDispatchByBeastSpIndex_8133484(5, 0, battle_object).r5);
     battle_object = G(SubMenu, call_battle_aiRunTurnHandler_81353F0_battleObject_submenuDispatchByBeastSpIndex_8133484(6, 1, battle_object).r5);
-    return (u32)(uintptr_t)battle_object;
+    return (uintptr_t)battle_object;
 }
 
 /* battleObject_submenuDispatchByBeastSpIndex_8133484: r5 -> r5 */
@@ -11326,23 +11326,23 @@ u32 react_to_jack_in_check(SubMenu *battleObj) {
 
     if (check.r0 == 0) {
         /* Jack-in allowed: run the hook, play the select sound, start the jack-in script. */
-        call_sub_8135404_result hook = call_sub_8135404((u32)(uintptr_t)check.r5);
+        call_sub_8135404_result hook = call_sub_8135404((uintptr_t)check.r5);
         call_PlaySoundEffect_result_sub_8133648 sound = call_PlaySoundEffect_sub_8133648(SOUND_SELECT_82, hook.r2);
         sound.r5->unk_68 = 0x14;
         call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_sub_8133648 script =
-            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_sub_8133648(0x1A, sound.r4, (u32)(uintptr_t)sound.r5);
+            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_sub_8133648(0x1A, sound.r4, (uintptr_t)sound.r5);
         return script.r5;
     }
 
     if (check.r0 == 0x10) {
         /* Special case: set the state field to 0xC and leave. */
         check.r5->SpawnState = 0xC;
-        return (u32)(uintptr_t)check.r5;
+        return (uintptr_t)check.r5;
     }
 
     /* Blocked: show the "can't jack in" message and set the state field to 8. */
     call_chatbox_showCantJackInMsg_result_sub_8133648 msg =
-        call_chatbox_showCantJackInMsg_sub_8133648(check.r0, check.r4, (u32)(uintptr_t)check.r5);
+        call_chatbox_showCantJackInMsg_sub_8133648(check.r0, check.r4, (uintptr_t)check.r5);
     ST32(msg.r5 + 0x68, 8);
     return msg.r5;
 }
@@ -11446,15 +11446,15 @@ static inline bool call_submenu_isOpen_81355D8_submenu_chatboxInputHandler(void)
 u32 submenu_chatbox_input(SubMenu *obj) {
     /* Chatbox is busy (flag 0x80 set): do nothing. */
     if (!call_chatbox_mask_eFlags2009F38_submenu_chatboxInputHandler(0x80))
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     /* Read the held d-pad/buttons and move the cursor. Stop if it reports a change. */
     u32 joy_held = eToolkit.JoypadPtr->LowSensitivityHeld;
     call_menu_adjustCursorOrValue_811F7F8_result_submenu_chatboxInputHandler cursor =
-        call_menu_adjustCursorOrValue_811F7F8_submenu_chatboxInputHandler(joy_held, 7, 0, 0, (u32)(uintptr_t)obj);
+        call_menu_adjustCursorOrValue_811F7F8_submenu_chatboxInputHandler(joy_held, 7, 0, 0, (uintptr_t)obj);
     obj = G(SubMenu, cursor.r5);
     if (cursor.r0 != 0)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     /* A pressed: store 0 if the state is the 0xFFFF sentinel, otherwise 4. */
     if (!call_IsButtonPressed_submenu_chatboxInputHandler(JOYPAD_A)) {
@@ -11464,12 +11464,12 @@ u32 submenu_chatbox_input(SubMenu *obj) {
         else
             state = 4;
         obj->SpawnState = state;
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
     }
 
     /* Neither A nor B pressed: nothing to do. */
     if (call_IsButtonPressed_submenu_chatboxInputHandler(JOYPAD_B))
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     /* B pressed: play the exit sound and close the submenu. */
     call_PlaySoundEffect_result_submenu_chatboxInputHandler sound = call_PlaySoundEffect_submenu_chatboxInputHandler(SOUND_EXIT_SUBMENU, cursor.r2);
@@ -11481,20 +11481,20 @@ u32 submenu_chatbox_input(SubMenu *obj) {
         if (!call_submenu_isOpen_81355D8_submenu_chatboxInputHandler())
             text = 0x1B;
         call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_chatboxInputHandler script =
-            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_chatboxInputHandler(text, text, (u32)(uintptr_t)obj);
+            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_chatboxInputHandler(text, text, (uintptr_t)obj);
         obj = G(SubMenu, script.r5);
         obj->JumpOffset03 = 0;
         obj->SpawnState = 0;
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
     }
 
     /* Normal state: run the exit script, reset the slot, and move to state 8. */
     call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_chatboxInputHandler exit_script =
-        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_chatboxInputHandler(0x0D, sound.r4, (u32)(uintptr_t)obj);
+        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_chatboxInputHandler(0x0D, sound.r4, (uintptr_t)obj);
     obj = G(SubMenu, exit_script.r5);
     call_battleObject_resetSlotFieldsAndFlags_8134FE0(obj);
     obj->SpawnState = 8;
-    return (u32)(uintptr_t)obj;
+    return (uintptr_t)obj;
 }
 
 /* Thin adapter: r5 in, r5 out. The callees may change r4, but the original
@@ -11708,14 +11708,14 @@ static void beast_out_menu_update(u32 r4, SubMenu *r5) {
             r5->JumpOffset01 = BEAST_OUT_PROMPT_STATE;
             r5->JumpOffset02 = 0;
             r5 = G(SubMenu, call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_beastOutMenuStateUpdate(
-                     BEAST_OUT_SCRIPT_ID, r4, (u32)(uintptr_t)r5).r5);
+                     BEAST_OUT_SCRIPT_ID, r4, (uintptr_t)r5).r5);
         }
     }
 
     /* Refresh the battle objects in order; each returns the (possibly updated) r5. */
-    r5 = G(SubMenu, call_submenu_clearBgIfClosed_8134594_battle_beastOutMenuStateUpdate((u32)(uintptr_t)r5).r5);
+    r5 = G(SubMenu, call_submenu_clearBgIfClosed_8134594_battle_beastOutMenuStateUpdate((uintptr_t)r5).r5);
     r5 = G(SubMenu, call_object_resolveTableEntryByIndex_8134538_battle_beastOutMenuStateUpdate(r5).r5);
-    r5 = G(SubMenu, call_battleObject_runBeastStatusEffect_81345B0_battle_beastOutMenuStateUpdate((u32)(uintptr_t)r5).r5);
+    r5 = G(SubMenu, call_battleObject_runBeastStatusEffect_81345B0_battle_beastOutMenuStateUpdate((uintptr_t)r5).r5);
     call_object_resolveTableEntryWrapper_8134548_battle_beastOutMenuStateUpdate(r5);
 }
 
@@ -12817,7 +12817,7 @@ void tick_beast_sp_text_sequence(SubMenu *obj, u32 scratch4, u32 arg8, u32 arg9,
                 obj = G(SubMenu, petRes.r5);
 
                 call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_tickBeastSpTextSequence_8133A68 scriptRes =
-                    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_tickBeastSpTextSequence_8133A68(BEAST_SP_SCRIPT_APPLY, scratch4, (u32)(uintptr_t)obj);
+                    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_tickBeastSpTextSequence_8133A68(BEAST_SP_SCRIPT_APPLY, scratch4, (uintptr_t)obj);
                 scratch4 = scriptRes.r4;
                 obj = G(SubMenu, scriptRes.r5);
 
@@ -12826,7 +12826,7 @@ void tick_beast_sp_text_sequence(SubMenu *obj, u32 scratch4, u32 arg8, u32 arg9,
             } else if (chatState == 2) {
                 /* Confirmation dialog. */
                 call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_tickBeastSpTextSequence_8133A68 scriptRes =
-                    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_tickBeastSpTextSequence_8133A68(BEAST_SP_SCRIPT_CONFIRM, scratch4, (u32)(uintptr_t)obj);
+                    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_tickBeastSpTextSequence_8133A68(BEAST_SP_SCRIPT_CONFIRM, scratch4, (uintptr_t)obj);
                 scratch4 = scriptRes.r4;
                 obj = G(SubMenu, scriptRes.r5);
 
@@ -12839,7 +12839,7 @@ void tick_beast_sp_text_sequence(SubMenu *obj, u32 scratch4, u32 arg8, u32 arg9,
         } else {
             /* Intro text, then move to the text step. */
             call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_tickBeastSpTextSequence_8133A68 scriptRes =
-                call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_tickBeastSpTextSequence_8133A68(BEAST_SP_SCRIPT_INTRO, scratch4, (u32)(uintptr_t)obj);
+                call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_tickBeastSpTextSequence_8133A68(BEAST_SP_SCRIPT_INTRO, scratch4, (uintptr_t)obj);
             scratch4 = scriptRes.r4;
             obj = G(SubMenu, scriptRes.r5);
 
@@ -12851,15 +12851,15 @@ void tick_beast_sp_text_sequence(SubMenu *obj, u32 scratch4, u32 arg8, u32 arg9,
 
     /* Common tail: run every per-frame object update. Each callee returns r5,
      * which is the object pointer for the next one. */
-    obj = G(SubMenu, call_battle_setFieldsFromObj_81340FC_submenu_tickBeastSpTextSequence_8133A68((u32)(uintptr_t)obj).r5);
+    obj = G(SubMenu, call_battle_setFieldsFromObj_81340FC_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
     obj = G(SubMenu, call_entity_runAllUpdateHandlers_80465BC_submenu_tickBeastSpTextSequence_8133A68().r5);
     obj = G(SubMenu, call_battle_updateEStructSprites_80465F8_submenu_tickBeastSpTextSequence_8133A68().r5);
-    obj = G(SubMenu, call_battleObject_runActionShieldOrStatusEffect_81345D4_submenu_tickBeastSpTextSequence_8133A68((u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_battle_spawnFixedArgEffect_wrapper_81345E8_submenu_tickBeastSpTextSequence_8133A68((u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_submenu_clearBgIfClosed_8134594_submenu_tickBeastSpTextSequence_8133A68((u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_object_resolveTableEntryByIndex_8134538_submenu_tickBeastSpTextSequence_8133A68((u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_battleObject_runBeastStatusEffect_81345B0_submenu_tickBeastSpTextSequence_8133A68((u32)(uintptr_t)obj).r5);
-    call_object_resolveTableEntryWrapper_8134548_submenu_tickBeastSpTextSequence_8133A68((u32)(uintptr_t)obj);
+    obj = G(SubMenu, call_battleObject_runActionShieldOrStatusEffect_81345D4_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
+    obj = G(SubMenu, call_battle_spawnFixedArgEffect_wrapper_81345E8_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
+    obj = G(SubMenu, call_submenu_clearBgIfClosed_8134594_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
+    obj = G(SubMenu, call_object_resolveTableEntryByIndex_8134538_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
+    obj = G(SubMenu, call_battleObject_runBeastStatusEffect_81345B0_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
+    call_object_resolveTableEntryWrapper_8134548_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj);
 }
 
 /* submenu_tickBeastSpTextSequence_8133A68 (r5 = object, r4/r8/r9/r11/r12 passed to callees) */
@@ -16327,32 +16327,36 @@ static inline void call_ZeroFillByEightWords_e_recountChipCopies(u32 dest, u32 s
 /* e_recountChipCopies: 08134EA8-08134F40 THUMB, bn6f asm36.s:10423 */
 
 #define CHIP_ROW_SIZE          0x20   /* one chip slot is a 0x20-byte row */
-#define CHIP_ROW_ID            0x00   /* u16 chip id in the row, first pass */
-#define CHIP_ROW_TAG           0x14   /* u16 chip id in the row, second pass; the word here gets the copy count */
 #define CHIP_TABLE_ENTRY_SIZE  4      /* table entry: u16 chip id, u16 copy count */
 #define CHIP_TABLE_CLEAR_WORDS 0x78   /* second argument of ZeroFillByEightWords */
 
-/* Offset of the entry for chip_id, or of the first empty entry if chip_id is not in the table. */
+/* Byte offset (from the table start) of the entry for chip_id, or of the first empty
+ * entry if chip_id is not in the table. */
 static u32 find_chip_entry(Rec_unk_20343E0 *table, u32 chip_id) {
     u32 off = 0;
-    while (LD16((u32)(uintptr_t)table + off) != 0 && LD16((u32)(uintptr_t)table + off) != chip_id)
+    for (;;) {
+        Rec_tally_chip_row_entry *entry = (Rec_tally_chip_row_entry *)((u8 *)table + off);
+        if (entry->unk_00 == 0 || entry->unk_00 == chip_id)
+            return off;
         off += CHIP_TABLE_ENTRY_SIZE;
-    return off;
+    }
 }
 
-/* First pass for one row: count one copy of its chip. Returns false for empty rows. */
-static bool tally_chip_row(u16 *row, Rec_unk_20343E0 *table) {
-    u32 chip_id = *row;
+/* First pass for one row: count one copy of its chip. Returns false for empty rows.
+ * The chip id is the row's first u16, the same offset as the table entry's unk_00. */
+static bool tally_chip_row(Rec_tally_chip_row_entry *row, Rec_unk_20343E0 *table) {
+    u32 chip_id = row->unk_00;
     if (chip_id == 0)
         return false;
 
-    Rec_tally_chip_row_entry *entry = G(Rec_tally_chip_row_entry, (u32)(uintptr_t)table + find_chip_entry(table, chip_id));
+    u32 off = find_chip_entry(table, chip_id);
+    Rec_tally_chip_row_entry *entry = (Rec_tally_chip_row_entry *)((u8 *)table + off);
     if (entry->unk_00 == 0) {
         /* New chip: store its id and a copy count of 1 (low byte only). */
         entry->unk_00 = chip_id;
         entry->unk_02_u8 = 1;
     } else {
-        entry->unk_02 = (u32)entry->unk_02 + 1;
+        entry->unk_02++;
     }
     return true;
 }
@@ -16363,7 +16367,8 @@ static void stamp_row_copies(Rec_stamp_row_copies_row *row, Rec_unk_20343E0 *tab
     if (chip_id == 0)
         return;
 
-    Rec_stamp_row_copies_entry *entry = G(Rec_stamp_row_copies_entry, (u32)(uintptr_t)table + find_chip_entry(table, chip_id));
+    u32 off = find_chip_entry(table, chip_id);
+    Rec_stamp_row_copies_entry *entry = (Rec_stamp_row_copies_entry *)((u8 *)table + off);
     u32 copies = entry->unk_02;
     u32 old_word = row->unk_14;
     row->unk_14 = (copies << 16) | (old_word & 0xFFFF);
@@ -16382,7 +16387,7 @@ u32 recount_chip_copies(u32 chip_slot) {
     /* Pass 1: tally every row from the first slot up to the chip slot (at least one row). */
     row = first;
     do {
-        if (tally_chip_row(G(u16, row), table))
+        if (tally_chip_row((Rec_tally_chip_row_entry *)(uintptr_t)row, table))
             copies++;
         row += CHIP_ROW_SIZE;
     } while ((s32)row < (s32)end);
@@ -16390,7 +16395,7 @@ u32 recount_chip_copies(u32 chip_slot) {
     /* Pass 2: write each row's copy count. */
     row = first;
     do {
-        stamp_row_copies(G(Rec_stamp_row_copies_row, row), table);
+        stamp_row_copies((Rec_stamp_row_copies_row *)(uintptr_t)row, table);
         row += CHIP_ROW_SIZE;
     } while ((s32)row < (s32)end);
 
@@ -19290,39 +19295,52 @@ Next battle_collectKeyItemSurplus(void) {
 }
 
 /* ── navicust_getMoveDir ── */
-/* Direction code for a move from the position at +0x24 to the one at +0x26.
- * Returns 0xC when the flag argument is set (the object is not read in that case),
- * 0xC when the move is exactly 4 units, 0 when the positions are equal,
- * 8 when the first is greater, else 4. */
-u32 navicust_moveDirCode(u32 flagArg, u32 obj_addr) {
-    SubMenu *obj = G(SubMenu, obj_addr);
-    u32 from, to, distance;
-    u16 *fromAddr; u16 *toAddr;
+/* Direction codes returned by navicust_moveDirCode. */
+enum {
+    MOVE_CODE_NONE = 0,         /* start and destination are equal */
+    MOVE_CODE_INCREASING = 4,   /* destination is after the start */
+    MOVE_CODE_DECREASING = 8,   /* destination is before the start */
+    MOVE_CODE_SKIP = 0xC,       /* flag argument set, or a move of exactly one cursor step */
+};
+
+/* Offsets of the cursor's start and destination coordinates (halfwords) in the object. */
+#define CURSOR_START_COORD_OFFSET 0x24
+#define CURSOR_DEST_COORD_OFFSET  0x26
+
+/* Distance, in coordinate units, of one cursor step. */
+#define CURSOR_STEP_UNITS 4
+
+/* Direction code for a move from the start coordinate to the destination coordinate.
+ * Returns MOVE_CODE_SKIP when the flag argument is set (the object is not read in that case),
+ * MOVE_CODE_SKIP when the move is exactly one cursor step, MOVE_CODE_NONE when the
+ * positions are equal, MOVE_CODE_DECREASING when the start is greater, else MOVE_CODE_INCREASING.
+ *
+ * Note for the idiomatic check: the two coordinate loads stay as LD16 because no
+ * bn6f_structs.h struct with halfwords at 0x24/0x26 is identified for this object.
+ * Adding one would be an invented type, so the check keeps flagging these two lines. */
+u32 navicust_moveDirCode(u32 flagArg, u32 obj) {
+    u32 startCoord, destCoord, distance;
 
     /* A nonzero flag argument short-circuits before the object is read. */
     if (flagArg != 0)
-        return 0xC;
+        return MOVE_CODE_SKIP;
 
-    /* Addresses of the cursor's start and destination coordinates (halfwords).
-     * The struct type of the object is not identified in this part, so the
-     * field offsets stay as plain numbers. */
-    fromAddr = &obj->CursorB;      /* start coordinate */
-    toAddr = &obj->CursorBPrev;        /* destination coordinate */
-    from = *fromAddr;
-    to = *toAddr;
+    /* no struct: cursor start and destination coordinates (halfwords) */
+    startCoord = LD16(obj + CURSOR_START_COORD_OFFSET);
+    destCoord = LD16(obj + CURSOR_DEST_COORD_OFFSET);
 
-    if (from >= to)
-        distance = from - to;
+    if (startCoord >= destCoord)
+        distance = startCoord - destCoord;
     else
-        distance = to - from;
+        distance = destCoord - startCoord;
 
-    if (distance == 4)
-        return 0xC;
-    if (from == to)
-        return 0;
-    if (from > to)
-        return 8;
-    return 4;
+    if (distance == CURSOR_STEP_UNITS)
+        return MOVE_CODE_SKIP;
+    if (startCoord == destCoord)
+        return MOVE_CODE_NONE;
+    if (startCoord > destCoord)
+        return MOVE_CODE_DECREASING;
+    return MOVE_CODE_INCREASING;
 }
 
 /* navicust_getMoveDir(r1 = flag argument, r5 = object) -> r0 */
@@ -23625,7 +23643,7 @@ static void finalize_piece_drop(u32 state_ptr, SubMenu *piece_ptr) {
     piece_ptr = G(SubMenu, overlap.r7);
     if (!overlap.z) {
         dialog = call_RunTextScriptNaviCustDialog_navicust_finalizePieceDrop(DROP_DIALOG_OVERLAP);
-        state_ptr = (u32)(uintptr_t)dialog.r5;
+        state_ptr = (uintptr_t)dialog.r5;
         ST8(state_ptr, DROP_STATE_REJECTED);
         return;
     }
@@ -23638,7 +23656,7 @@ static void finalize_piece_drop(u32 state_ptr, SubMenu *piece_ptr) {
     piece_ptr = G(SubMenu, fit.r7);
     if (!fit.z) {
         dialog = call_RunTextScriptNaviCustDialog_navicust_finalizePieceDrop(DROP_DIALOG_NO_FIT);
-        state_ptr = (u32)(uintptr_t)dialog.r5;
+        state_ptr = (uintptr_t)dialog.r5;
     } else {
         /* Fits: check that the target row is free. */
         row = call_navicust_checkRowOccupied_navicust_finalizePieceDrop(DROP_BOARD_ARG,
@@ -23654,7 +23672,7 @@ static void finalize_piece_drop(u32 state_ptr, SubMenu *piece_ptr) {
             return;
         }
         dialog = call_RunTextScriptNaviCustDialog_navicust_finalizePieceDrop(DROP_DIALOG_ROW_OCCUPIED);
-        state_ptr = (u32)(uintptr_t)dialog.r5;
+        state_ptr = (uintptr_t)dialog.r5;
     }
 
     /* Shared rejection tail for the no-fit and row-occupied cases. */
@@ -28300,7 +28318,7 @@ u32 ow_spawn_npc_group(Rec_ow_spawn_npc_group_script *script) {
     u32 fadeR5;
 
     if (group == NPC_GROUP_NONE) {
-        fadeR5 = (u32)(uintptr_t)call_SetScreenFade_ow_scriptOpSpawnNpcGroup(0x80, 8).r5;
+        fadeR5 = (uintptr_t)call_SetScreenFade_ow_scriptOpSpawnNpcGroup(0x80, 8).r5;
     } else {
         u32 offset = group << 2;
         u32 spriteState;
@@ -28315,11 +28333,11 @@ u32 ow_spawn_npc_group(Rec_ow_spawn_npc_group_script *script) {
         spawned = call_npc_freeAllObjectsThenSpawnObjectsFromList(
             off_813866C[offset / sizeof(*off_813866C)], sprites.r5, sprites.r6, sprites.r7);
         (void)spawned;
-        fadeR5 = (u32)(uintptr_t)call_SetScreenFade_ow_scriptOpSpawnNpcGroup(0x7C, 8).r5;
+        fadeR5 = (uintptr_t)call_SetScreenFade_ow_scriptOpSpawnNpcGroup(0x7C, 8).r5;
     }
 
     /* Store the advanced script pointer */
-    ST32(fadeR5 + 0x1C, (u32)(uintptr_t)script + 2);
+    ST32(fadeR5 + 0x1C, (uintptr_t)script + 2);
     return 0;
 }
 

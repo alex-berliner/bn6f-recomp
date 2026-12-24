@@ -3269,12 +3269,16 @@ Next rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
 }
 
 /* ── encryption_copyByteXor6fToToolkitBuffer_8006e3c ── */
-/* Copy one byte of the table at byte_20004E0 into the toolkit buffer at offset
- * `index`, XORed with 0x6F. The toolkit is always A_eToolkit. */
-void copy_byte_xor6f_to_toolkit_buffer(u32 index) {
-    u8 *toolkit_buffer = G(u8, eToolkit.Unk2004a8c_Ptr);
+/* XOR key applied to each table byte before it is stored in the toolkit buffer. */
+enum { TABLE_XOR_KEY = 0x6F };
+
+/* Copy one byte of the table byte_20004E0 into the toolkit's scratch buffer at
+ * offset `index`, XORed with TABLE_XOR_KEY. */
+static void copy_byte_xor6f_to_toolkit_buffer(u32 index) {
+    /* no struct: toolkit scratch buffer (raw bytes, pointer field is still untyped) */
+    u32 toolkit_buffer = eToolkit.Unk2004a8c_Ptr;
     u8 table_byte = byte_20004E0[index];
-    ST8((u32)(uintptr_t)toolkit_buffer + index, table_byte ^ 0x6F);
+    ST8(toolkit_buffer + index, table_byte ^ TABLE_XOR_KEY);
 }
 
 /* Entry point: the byte index arrives in the first argument register. The toolkit
@@ -3286,30 +3290,41 @@ Next encryption_copyByteXor6fToToolkitBuffer_8006e3c(void) {
 }
 
 /* ── encryption_navicustMaybe_8006e50 ── */
-/* encryption_navicustMaybe_8006e50: compares a navicust table byte (XORed with 0x6F)
+/* Navicust table bytes are stored XORed with this key. */
+#define NAVICUST_BYTE_XOR_KEY 0x6F
+
+/* encryption_navicustMaybe_8006e50: compares a navicust table byte (XORed with NAVICUST_BYTE_XOR_KEY)
  * with the toolkit table byte at the same index.
  * Match: the index is returned unchanged and the flags come from an equal compare (Z set, N clear).
  * Mismatch: 1 is returned, and the flags are those of a MOVS of 1
  * (N clear, Z clear), which overwrites the compare flags. */
+typedef struct {
+    u32 value;        /* returned value: the index on match, 1 on mismatch */
+    u32 flag_result;  /* value whose N/Z the adapter sets: 0 on match, 1 on mismatch */
+} NavicustByteCheck;
 
-u32 navicust_check_byte(u32 index) {
-    u32 check;
-    u32 navicust_byte = byte_20004E0[index] ^ 0x6F;
-    u8 *toolkit_table = G(u8, eToolkit.Unk2004a8c_Ptr);
-    u32 toolkit_byte = toolkit_table[index];
+static NavicustByteCheck navicust_check_byte(u32 index) {
+    NavicustByteCheck check;
+    u32 navicust_byte = byte_20004E0[index] ^ NAVICUST_BYTE_XOR_KEY;
+    u32 toolkit_table = eToolkit.Unk2004a8c_Ptr;
+    /* no struct: byte table behind Unk2004a8c_Ptr, element type not typed yet */
+    u32 toolkit_byte = LD8(toolkit_table + index);
 
     if (navicust_byte == toolkit_byte) {
-        check = 0;   /* equal bytes: difference is 0, so N clear and Z set */
+        check.value = index;
+        check.flag_result = 0;   /* equal bytes: difference is 0, so N clear and Z set */
     } else {
-        check = 1;   /* result 1: N clear and Z clear */
+        check.value = 1;
+        check.flag_result = 1;   /* result 1: N clear and Z clear */
     }
     return check;
 }
 
 /* encryption_navicustMaybe_8006e50(index) -> index or 1, N/Z from flag_result */
 Next encryption_navicustMaybe_8006e50(void) {
-    u32 check = navicust_check_byte(R0);
-    SET_FLAGS_NZ(check);
+    NavicustByteCheck check = navicust_check_byte(R0);
+    R0 = check.value;
+    SET_FLAGS_NZ(check.flag_result);
     RETURN_TO_CALLER();
 }
 
@@ -3614,22 +3629,26 @@ Next encryption_zenny_8006f78(void) {
 }
 
 /* ── encryption_bugfrags_8006fac ── */
+/* Anti-tamper flag bit that keeps the obfuscated copy from being refreshed. */
+#define ANTI_TAMPER_KEEP_OBFUSCATED_BIT (1u << 1)
+
 /* Re-encrypt the protected bugfrags counter into the toolkit's output slot.
- * Refreshes the obfuscated copy (~value) unless bit 1 of the anti-tamper flags is set.
- * Then writes (protected bugfrags XOR the key at dword_20018B8) to the pointer
- * stored at the toolkit's output pointer field. */
+ * Refreshes the obfuscated copy (~value) unless the keep-obfuscated bit of the
+ * anti-tamper flags is set. Then writes (protected bugfrags XOR the key at
+ * dword_20018B8) to the address stored in the toolkit's output pointer field. */
 void encryption_bugfrags(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 protected_bugfrags = game_state->ProtectedBugfrags;
     u32 anti_tamper_flags = game_state->AntiTamperFlags;
 
-    /* Bit 1 of the anti-tamper flags suppresses refreshing the obfuscated copy. */
-    if ((anti_tamper_flags & 2) == 0)
+    /* Refresh the obfuscated copy unless the anti-tamper bit is set. */
+    if ((anti_tamper_flags & ANTI_TAMPER_KEEP_OBFUSCATED_BIT) == 0)
         game_state->ProtectedBugfragsObfuscated = ~protected_bugfrags;
 
     u32 key = dword_20018B8;
-    u32 *output_ptr = G(u32, eToolkit.Unk2005030_Ptr);
-    *output_ptr = protected_bugfrags ^ key;
+    u32 output_ptr = eToolkit.Unk2005030_Ptr;
+    /* no struct: output slot at the address held by Unk2005030_Ptr */
+    ST32(output_ptr, protected_bugfrags ^ key);
 }
 
 /* encryption_bugfrags_8006fac(lr = return address). The toolkit is always A_eToolkit.
@@ -3864,11 +3883,11 @@ void init_mod_cards_anticheat(void) {
 
         /* Reroll the one random byte that would make the entry zero. */
         do {
-            entry = (u8)(call_GetRNG_anticheat_modCardsInit_8007036() ^ MOD_CARDS_FORBIDDEN_BYTE);
+            entry = call_GetRNG_anticheat_modCardsInit_8007036() ^ MOD_CARDS_FORBIDDEN_BYTE;
         } while (entry == 0);
 
         ST8(A_byte_2000670 + i, entry);
-        ST8(shadow_table + i, (u8)~entry);
+        ST8(shadow_table + i, ~entry);
     }
 }
 
@@ -4821,15 +4840,15 @@ typedef struct {
 } MetalCubeRegs;
 
 static MetalCubeRegs spawn_metal_cube(u32 entry_r4, u32 r5, Rec_spawn_metal_cube_r6 *r6, u32 entry_r7) {
-    MetalCubeRegs out = { entry_r4, r5, (u32)(uintptr_t)r6, entry_r7 };
+    MetalCubeRegs out = { entry_r4, r5, (uintptr_t)r6, entry_r7 };
     Rec_spawn_metal_cube_slot_base *slot_base = G(Rec_spawn_metal_cube_slot_base, r5 + METAL_CUBE_SLOT_BASE_OFFSET);
     u32 free_slot;
 
     /* Use slot 0 if free, else slot 1 if free, else leave everything alone. */
     if (slot_base->unk_00 == 0) {
-        free_slot = (u32)(uintptr_t)slot_base;
+        free_slot = (uintptr_t)slot_base;
     } else if (slot_base->unk_04 == 0) {
-        free_slot = (u32)(uintptr_t)slot_base + 4;
+        free_slot = (uintptr_t)slot_base + 4;
     } else {
         return out;
     }

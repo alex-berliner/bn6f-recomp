@@ -1800,9 +1800,7 @@ static inline call_PlaySoundEffect_result_reqBBS_updateBobbingCameraAndPlayChime
  * pointers in r5/r6, so every use below reads the most recent values. */
 void update_bobbing_camera_and_play_chime(OverworldMapObject *cam, GameState *bbs) {
     /* Count the bob timer down; when it runs out, reload it and restart the bob phase. */
-    u32 timer = cam->ExtraWord2c - 1;
-    cam->ExtraWord2c = timer;
-    if (timer == 0) {
+    if (--cam->ExtraWord2c == 0) {
         cam->ExtraWord2c = BOBBING_TIMER_RELOAD;
         cam->Param3 = 0;
     }
@@ -1817,21 +1815,21 @@ void update_bobbing_camera_and_play_chime(OverworldMapObject *cam, GameState *bb
 
     u8 axis = cam->Param4;
     if (axis == 0)
-        cam->X = (u32)(u32)cam->X + step;
+        cam->X = cam->X + step;
     else if (axis == 1)
-        cam->Y = (u32)(u32)cam->Y + step;
+        cam->Y = cam->Y + step;
     else if (axis == 2)
-        cam->X = (u32)(u32)cam->X - step;
+        cam->X = cam->X - step;
     else
-        cam->Y = (u32)(u32)cam->Y - step;
+        cam->Y = cam->Y - step;
 
     /* Check whether the camera has reached its position. */
-    call_sub_80A5690_result pos = call_sub_80A5690(cam, (u32)(uintptr_t)bbs);
+    call_sub_80A5690_result pos = call_sub_80A5690(cam, (uintptr_t)bbs);
     cam = G(OverworldMapObject, pos.r5);
     bbs = pos.r6;
     u32 r2 = pos.r2;
     if (pos.r0 != 1) {
-        call_sub_8003694_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4 helper = call_sub_8003694_reqBBS_updateBobbingCameraAndPlayChime_80A55D4((u32)(uintptr_t)cam + BOBBING_X_OFS);
+        call_sub_8003694_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4 helper = call_sub_8003694_reqBBS_updateBobbingCameraAndPlayChime_80A55D4((uintptr_t)cam + BOBBING_X_OFS);
         cam = G(OverworldMapObject, helper.r5);
         bbs = helper.r6;
         r2 = helper.r2;
@@ -2199,13 +2197,13 @@ BeastOutInitResult initPlayerBeastOutShrine(OverworldMapObject *obj) {
 
     obj->Flags = 1;                                    /* mark the object active */
 
-    call_sprite_load_result_battleObject_initPlayerBeastOutShrine_80A57D0 loaded = call_sprite_load_battleObject_initPlayerBeastOutShrine_80A57D0(0x80, 0x18, 0x3C, (u32)(uintptr_t)obj);
+    call_sprite_load_result_battleObject_initPlayerBeastOutShrine_80A57D0 loaded = call_sprite_load_battleObject_initPlayerBeastOutShrine_80A57D0(0x80, 0x18, 0x3C, (uintptr_t)obj);
     ctx4 = loaded.r4;
     obj = G(OverworldMapObject, loaded.r5);
 
     call_sprite_setAnimation_battleObject_initPlayerBeastOutShrine_80A57D0(0, ((ObjectHeader *)obj));
 
-    call_sprite_loadAnimationData_result_battleObject_initPlayerBeastOutShrine_80A57D0 anim = call_sprite_loadAnimationData_battleObject_initPlayerBeastOutShrine_80A57D0((u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_result_battleObject_initPlayerBeastOutShrine_80A57D0 anim = call_sprite_loadAnimationData_battleObject_initPlayerBeastOutShrine_80A57D0((uintptr_t)obj);
     ctx4 = anim.r4;
     obj = G(OverworldMapObject, anim.r5);
 
@@ -2213,17 +2211,17 @@ BeastOutInitResult initPlayerBeastOutShrine(OverworldMapObject *obj) {
 
     /* applies to the object's sub-part at offset 0xC */
     call_applyLayerEffectToOWObject_8035694_result_battleObject_initPlayerBeastOutShrine_80A57D0 layer =
-        call_applyLayerEffectToOWObject_8035694_battleObject_initPlayerBeastOutShrine_80A57D0((u32)(uintptr_t)obj + 0xC);
+        call_applyLayerEffectToOWObject_8035694_battleObject_initPlayerBeastOutShrine_80A57D0((uintptr_t)obj + 0xC);
     ctx4 = layer.r4;
     obj = G(OverworldMapObject, layer.r5);
     ctx6 = layer.r6;
     ctx7 = layer.r7;
 
-    call_sprite_setPriority_8002E14_battleObject_initPlayerBeastOutShrine_80A57D0(layer.r0, (u32)(uintptr_t)obj);
-    call_sprite_setPalette_battleObject_initPlayerBeastOutShrine_80A57D0(0, (u32)(uintptr_t)obj);
+    call_sprite_setPriority_8002E14_battleObject_initPlayerBeastOutShrine_80A57D0(layer.r0, (uintptr_t)obj);
+    call_sprite_setPalette_battleObject_initPlayerBeastOutShrine_80A57D0(0, (uintptr_t)obj);
 
     call_battle_setPlayerDirectionAndAnimFromAIState_80A5890_result_battleObject_initPlayerBeastOutShrine_80A57D0 dir =
-        call_battle_setPlayerDirectionAndAnimFromAIState_80A5890_battleObject_initPlayerBeastOutShrine_80A57D0(ctx4, (u32)(uintptr_t)obj, ctx6);
+        call_battle_setPlayerDirectionAndAnimFromAIState_80A5890_battleObject_initPlayerBeastOutShrine_80A57D0(ctx4, (uintptr_t)obj, ctx6);
     ctx4 = dir.r4;
     obj = G(OverworldMapObject, dir.r5);
 
@@ -2235,7 +2233,7 @@ BeastOutInitResult initPlayerBeastOutShrine(OverworldMapObject *obj) {
     bool flagTest =
         call_TestEventFlagFromImmediate_battleObject_initPlayerBeastOutShrine_80A57D0(0x5, 0xF2);
     if (!flagTest) {                              /* flag set: Z is clear */
-        call_sub_80A5A1C_result beastOut = call_sub_80A5A1C((u32)(uintptr_t)obj);
+        call_sub_80A5A1C_result beastOut = call_sub_80A5A1C((uintptr_t)obj);
         ctx4 = beastOut.r4;
         obj = G(OverworldMapObject, beastOut.r5);
         ctx6 = beastOut.r6;
@@ -2245,9 +2243,9 @@ BeastOutInitResult initPlayerBeastOutShrine(OverworldMapObject *obj) {
     obj->CurState = 4;
 
     call_battleObject_updateBeastOutPwrAtk_80A5828_result pwr =
-        call_battleObject_updateBeastOutPwrAtk_80A5828(ctx4, (u32)(uintptr_t)obj, ctx6, ctx7);
+        call_battleObject_updateBeastOutPwrAtk_80A5828(ctx4, (uintptr_t)obj, ctx6, ctx7);
 
-    BeastOutInitResult out = { pwr.r2, ctx4, (u32)(uintptr_t)obj, ctx6, pwr.r10, pwr.r11 };
+    BeastOutInitResult out = { pwr.r2, ctx4, (uintptr_t)obj, ctx6, pwr.r10, pwr.r11 };
     return out;
 }
 
@@ -3257,7 +3255,7 @@ static beast_out_regs beast_out_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
         if (run_page_step) {
             call_battle_aiBeastSPageStep_80A5C9C_result page =
                 call_battle_aiBeastSPageStep_80A5C9C(beast);
-            beast = (u32)(uintptr_t)page.r5;
+            beast = (uintptr_t)page.r5;
             ai = page.r6;
 
             if (page.r0 == 1) {
@@ -3291,7 +3289,7 @@ static beast_out_regs beast_out_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
         }
     }
 
-    beast = (u32)(uintptr_t)call_battleObject_loadAIDataEntry_80A6014(G(OverworldMapObject, beast), G(Rec_load_ai_data_entry_aiData, ai));
+    beast = (uintptr_t)call_battleObject_loadAIDataEntry_80A6014(G(OverworldMapObject, beast), G(Rec_load_ai_data_entry_aiData, ai));
     call_sprite_update_battle_beastOutTick_80A5B70(beast);
 
     return (beast_out_regs){ entry_r4, entry_r5, entry_r6 };
@@ -4408,18 +4406,18 @@ static void battleObject_loadSprite(OverworldMapObject *obj) {
     obj->Flags = 3;                                        /* state = 3 */
 
     call_sprite_load_result_battleObject_subactionLoadSprite loaded =
-        call_sprite_load_battleObject_subactionLoadSprite(0x80, obj->Param2, obj->Param3, (u32)(uintptr_t)obj);
+        call_sprite_load_battleObject_subactionLoadSprite(0x80, obj->Param2, obj->Param3, (uintptr_t)obj);
     obj = G(OverworldMapObject, loaded.r5);
 
-    call_sprite_setAnimation_battleObject_subactionLoadSprite(obj->Param4, (u32)(uintptr_t)obj);
-    call_sprite_loadAnimationData_result_battleObject_subactionLoadSprite anim = call_sprite_loadAnimationData_battleObject_subactionLoadSprite((u32)(uintptr_t)obj);
+    call_sprite_setAnimation_battleObject_subactionLoadSprite(obj->Param4, (uintptr_t)obj);
+    call_sprite_loadAnimationData_result_battleObject_subactionLoadSprite anim = call_sprite_loadAnimationData_battleObject_subactionLoadSprite((uintptr_t)obj);
     obj = G(OverworldMapObject, anim.r5);
 
-    call_sprite_noShadow_battleObject_subactionLoadSprite((u32)(uintptr_t)obj);
+    call_sprite_noShadow_battleObject_subactionLoadSprite((uintptr_t)obj);
     obj->CurState = 4;                                    /* second state byte = 4 */
 
-    call_sprite_setAnimPtrFromId((u32)(uintptr_t)obj, 0x24);
-    call_battleObject_runActionSubroutineDispatch_80A6A62((u32)(uintptr_t)obj);
+    call_sprite_setAnimPtrFromId((uintptr_t)obj, 0x24);
+    call_battleObject_runActionSubroutineDispatch_80A6A62((uintptr_t)obj);
 }
 
 /* sub_80A6A34(r5 = battle object) */
@@ -4777,28 +4775,28 @@ static void start_hop(OverworldMapObject *obj, u32 list, u32 timerOffset) {
     s32 frames, step, remainder;
 
     entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, list);
-    obj->TargetX = (u32)entry->unk_02 << 16;   /* target x */
-    obj->TargetY = (u32)entry->unk_04 << 16;   /* target y */
-    obj->TargetZ = (u32)entry->unk_06 << 14;   /* z acceleration */
+    obj->TargetX = entry->unk_02 << 16;   /* target x */
+    obj->TargetY = entry->unk_04 << 16;   /* target y */
+    obj->TargetZ = entry->unk_06 << 14;   /* z acceleration */
 
     /* countdown step per frame; the start value is trimmed by the division remainder */
     frames = entry->unk_08;
-    ST16((u32)(uintptr_t)obj + timerOffset, frames);
+    ST16((uintptr_t)obj + timerOffset, frames);
     step = bios_div_sub_80A6BD8(HOP_TIMER_FULL, frames);
     obj->ExtraWord38 = step;
     remainder = HOP_TIMER_FULL - step * frames;
-    ST16((u32)(uintptr_t)obj + timerOffset, HOP_TIMER_FULL - remainder);
+    ST16((uintptr_t)obj + timerOffset, HOP_TIMER_FULL - remainder);
     obj->ExtraWord34 = 0;                             /* z velocity */
 
     /* x velocity */
     entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, list);
     frames = entry->unk_08;
-    obj->ExtraWord2c = bios_div_sub_80A6BD8((u32)(u32)obj->TargetX - (u32)(u32)obj->X, frames);
+    obj->ExtraWord2c = bios_div_sub_80A6BD8(obj->TargetX - obj->X, frames);
 
     /* y velocity */
     entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, list);
     frames = entry->unk_08;
-    obj->ExtraWord30 = bios_div_sub_80A6BD8((u32)(u32)obj->TargetY - (u32)(u32)obj->Y, frames);
+    obj->ExtraWord30 = bios_div_sub_80A6BD8(obj->TargetY - obj->Y, frames);
 }
 
 /* Advance the object's hop by one frame, starting it first if needed.
@@ -4806,35 +4804,35 @@ static void start_hop(OverworldMapObject *obj, u32 list, u32 timerOffset) {
 static bool update_hop(OverworldMapObject *obj, u32 list, u32 stateOffset, u32 timerOffset) {
     s32 timer, step;
 
-    if (LD8((u32)(uintptr_t)obj + stateOffset) == 0) {
-        ST8((u32)(uintptr_t)obj + stateOffset, 1);
+    if (LD8((uintptr_t)obj + stateOffset) == 0) {
+        ST8((uintptr_t)obj + stateOffset, 1);
         start_hop(obj, list, timerOffset);
     }
 
-    timer = LD16((u32)(uintptr_t)obj + timerOffset);
+    timer = LD16((uintptr_t)obj + timerOffset);
     step = obj->ExtraWord38;
 
     if (timer > step) {
         /* still in the air (the original also does an unused sine table lookup here) */
-        ST16((u32)(uintptr_t)obj + timerOffset, timer - step);
-        obj->X = (u32)(u32)obj->X + obj->ExtraWord2c;      /* x */
-        obj->Y = (u32)(u32)obj->Y + obj->ExtraWord30;    /* y */
-        obj->Z = obj->ExtraWord34 + (u32)(u32)obj->Z;    /* z */
-        obj->ExtraWord34 = obj->ExtraWord34 + (u32)(u32)obj->TargetZ;    /* z velocity */
+        ST16((uintptr_t)obj + timerOffset, timer - step);
+        obj->X = obj->X + obj->ExtraWord2c;      /* x */
+        obj->Y = obj->Y + obj->ExtraWord30;    /* y */
+        obj->Z = obj->ExtraWord34 + obj->Z;    /* z */
+        obj->ExtraWord34 = obj->ExtraWord34 + obj->TargetZ;    /* z velocity */
         return false;
     }
 
     /* landing: snap x/y to the target and apply the last z step */
     {
-        u32 targetX = (u32)obj->TargetX;
-        u32 targetY = (u32)obj->TargetY;
+        u32 targetX = obj->TargetX;
+        u32 targetY = obj->TargetY;
         obj->X = targetX;
         obj->Y = targetY;
     }
-    obj->Z = obj->ExtraWord34 + (u32)(u32)obj->Z;
-    ST8((u32)(uintptr_t)obj + stateOffset, 0);
-    ST16((u32)(uintptr_t)obj + timerOffset, 0);
-    call_addToWordAt_80A6E70_sub_80A6BD8(0xA, (u32)(uintptr_t)obj, list);   /* step past this 10-byte list entry */
+    obj->Z = obj->ExtraWord34 + obj->Z;
+    ST8((uintptr_t)obj + stateOffset, 0);
+    ST16((uintptr_t)obj + timerOffset, 0);
+    call_addToWordAt_80A6E70_sub_80A6BD8(0xA, (uintptr_t)obj, list);   /* step past this 10-byte list entry */
     return true;
 }
 
@@ -8028,17 +8026,17 @@ BeastOutFalzarResult setup_beast_out_falzar(OverworldMapObject *sprite) {
     call_sprite_setAnimation_sprite_setupBeastOutFalzar(anim_id, ((ObjectHeader *)sprite));
 
     /* Load animation data and turn off the shadow. */
-    call_sprite_loadAnimationData_result_sprite_setupBeastOutFalzar anim = call_sprite_loadAnimationData_sprite_setupBeastOutFalzar((u32)(uintptr_t)sprite);
+    call_sprite_loadAnimationData_result_sprite_setupBeastOutFalzar anim = call_sprite_loadAnimationData_sprite_setupBeastOutFalzar((uintptr_t)sprite);
     sprite = anim.r5;
     call_sprite_noShadow_sprite_setupBeastOutFalzar(((ObjectHeader *)sprite));
 
     /* Use palette 0, then mark the sprite state as 4 at +8. */
-    call_sprite_setPalette_sprite_setupBeastOutFalzar(0, (u32)(uintptr_t)sprite);
+    call_sprite_setPalette_sprite_setupBeastOutFalzar(0, (uintptr_t)sprite);
     sprite->CurState = 4;
 
     /* Finish the Beast Out sprite setup and return its registers. */
     call_sprite_setupBeastOutSprite_80A786C_result beast =
-        call_sprite_setupBeastOutSprite_80A786C((u32)(uintptr_t)sprite);
+        call_sprite_setupBeastOutSprite_80A786C((uintptr_t)sprite);
     BeastOutFalzarResult result = { beast.r2, beast.r4, beast.r5, beast.r6 };
     return result;
 }
@@ -9368,7 +9366,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* Beast SP encounter tick for an overworld map object.
  * First checks the trigger box and starts the encounter if the conditions hold,
  * then runs the standard sprite update on the object that check hands back. */
-static SpriteUpdateResult update_beast_sp_encounter(OverworldMapObject *object) {
+SpriteUpdateResult update_beast_sp_encounter(OverworldMapObject *object) {
     OverworldMapObject *checked_object = check_bounds_and_start_beast_sp_encounter(object);
     return sprite_update_frame((ObjectHeader *)checked_object);
 }
@@ -11489,25 +11487,26 @@ Next sprite_setAnimFromArgs(void) {
 }
 
 /* ── obj_decrementFixedCounterBy4_80A856C ── */
-/* Decrement the 32-bit counter at [r5+0x14] by 4<<16, store the raw result back,
- * and return the value clamped at 0 so N/Z reflect the clamped counter
- * (r0 itself is a clobber; only the flags are observed by callers). */
-u32 sub_80A856C_decrement(u32 obj_addr) {
-    OverworldMapObject *obj = G(OverworldMapObject, obj_addr);
-    u32 *counter_addr = (u32 *)&obj->Z;
-    s32 counter = *counter_addr;
+enum { FIXED_COUNTER_STEP = 4 << 16 };
 
-    counter -= 4 << 16;
-    *counter_addr = counter;
+/* Store the raw counter and report zero once the countdown expires. */
+static u32 decrement_fixed_counter(OverworldMapObject *obj) {
+    u32 counter = obj->Z;
+    counter -= FIXED_COUNTER_STEP;
+    obj->Z = counter;
 
-    if (counter > 0)
+    if ((s32)counter > 0)
         return counter;
     return 0;
 }
 
-/* obj_decrementFixedCounterBy4_80A856C(r5 = object, lr = return address) -> flags nz */
+/* Preserve the address-based interface used by other parts. */
+u32 sub_80A856C_decrement(u32 obj_addr) {
+    return decrement_fixed_counter((OverworldMapObject *)(uintptr_t)obj_addr);
+}
+
 Next obj_decrementFixedCounterBy4_80A856C(void) {
-    R0 = sub_80A856C_decrement(R5);
+    R0 = decrement_fixed_counter(G(OverworldMapObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -14414,7 +14413,7 @@ static void tornado_active_logic(OverworldMapObject *obj, u32 data) {
     if (!flag) {
         obj->CurState = TORNADO_CAUGHT_STATE;
         call_owMapObject_weatherTornado_caught_80A8FA0_result caught =
-            call_owMapObject_weatherTornado_caught_80A8FA0((u32)(uintptr_t)cur_r5, (u32)(uintptr_t)cur_r6);
+            call_owMapObject_weatherTornado_caught_80A8FA0((uintptr_t)cur_r5, (uintptr_t)cur_r6);
         cur_r5 = G(OverworldMapObject, caught.r5);
         cur_r6 = G(u8, caught.r6);
     } else {
@@ -14433,7 +14432,7 @@ static void tornado_active_logic(OverworldMapObject *obj, u32 data) {
                         call_owMapObject_weatherTornado_moveOrPause_80A8F48(cur_r5, cur_r6);
                     cur_r5 = mp.r5;
                     cur_r6 = G(u8, mp.r6);
-                    call_owMapObject_weatherTornado_checkHitPlayer_80A91A4((u32)(uintptr_t)cur_r5);
+                    call_owMapObject_weatherTornado_checkHitPlayer_80A91A4((uintptr_t)cur_r5);
                 }
             }
         }
@@ -18110,7 +18109,7 @@ static inline void call_sprite_noShadow_beastsp_updateMotion(ObjectHeader *objec
 
 beastsp_updateMotion_result beastsp_updateMotion_body(u32 r2, OverworldMapObject *sprite, u32 r10) {
     /* Accumulate time delta into position, subtract duration from time offset */
-    sprite->Z = (u32)(u32)sprite->Z + sprite->ExtraWord28;
+    sprite->Z = sprite->Z + sprite->ExtraWord28;
     sprite->ExtraWord28 = sprite->ExtraWord28 - sprite->ExtraWord2c;
 
     /* Advance the 16-bit tick counter */
@@ -18125,7 +18124,7 @@ beastsp_updateMotion_result beastsp_updateMotion_body(u32 r2, OverworldMapObject
             r10 = snd.r10;
         }
         call_sprite_setAnimation_beastsp_updateMotion(BEASTSP_NEW_ANIM_INDEX, ((ObjectHeader *)sprite));
-        call_sprite_loadAnimationData_result_beastsp_updateMotion anim = call_sprite_loadAnimationData_beastsp_updateMotion((u32)(uintptr_t)sprite);
+        call_sprite_loadAnimationData_result_beastsp_updateMotion anim = call_sprite_loadAnimationData_beastsp_updateMotion((uintptr_t)sprite);
         sprite = (OverworldMapObject *)anim.r5;
         call_sprite_noShadow_beastsp_updateMotion(((ObjectHeader *)sprite));
     } else if (tick >= BEASTSP_TIMER_RESET_TICK) {
@@ -18134,7 +18133,7 @@ beastsp_updateMotion_result beastsp_updateMotion_body(u32 r2, OverworldMapObject
         sprite->CurAction = BEASTSP_NEW_STATE_BYTE;
     }
 
-    beastsp_updateMotion_result res = { (u32)(uintptr_t)sprite, r10 };
+    beastsp_updateMotion_result res = { (uintptr_t)sprite, r10 };
     return res;
 }
 

@@ -833,9 +833,9 @@ static inline call_ZeroFillByWord_result_battle_initEStructArr_804657C call_Zero
 void init_eStructArr(void) {
     Rec_eStructArr2008450 *base = G(Rec_eStructArr2008450, A_eStructArr2008450);
 
-    call_ZeroFillByWord_battle_initEStructArr_804657C((u32)(uintptr_t)base, ESTRUCT_ARRAY_BYTES);
+    call_ZeroFillByWord_battle_initEStructArr_804657C((uintptr_t)base, ESTRUCT_ARRAY_BYTES);
 
-    u32 entry = (u32)(uintptr_t)base;
+    u32 entry = (uintptr_t)base;
     for (u32 index = 0; index < ESTRUCT_ENTRY_COUNT; index++) {
         ST8(entry + 2, ESTRUCT_INIT_MARK);
         ST8(entry + 3, index);
@@ -4910,6 +4910,7 @@ static inline void call_CopyBytes_shop_resetStockTable_8048C68(u8 *src, u8 *dst,
  * entry should be filled from the ROM stock template at byte_8047DA0. */
 #define SHOP_STOCK_ENTRY_SIZE 8
 #define SHOP_STOCK_TABLE_SIZE 0xE80
+#define SHOP_STOCK_ENTRY_COUNT (SHOP_STOCK_TABLE_SIZE / SHOP_STOCK_ENTRY_SIZE)
 
 /* Clear the shop's stock table, then copy each entry whose flag byte is set
  * from the ROM template. */
@@ -4919,13 +4920,12 @@ void shop_reset_stock_table(void) {
 
     /* Reload the table pointer after the clear, as the original does. */
     const Rec_byte_8047DA0 *src = byte_8047DA0;
-    u32 dest = eToolkit.ShopDataPtr;
+    /* ShopDataPtr holds the shop's stock table address; the table is byte-addressed here. */
+    u8 *dest = (u8 *)eToolkit.ShopDataPtr;
 
-    for (s32 remaining = SHOP_STOCK_TABLE_SIZE;
-         remaining >= SHOP_STOCK_ENTRY_SIZE;
-         remaining -= SHOP_STOCK_ENTRY_SIZE) {
+    for (u32 entry = 0; entry < SHOP_STOCK_ENTRY_COUNT; entry++) {
         if (src->unk_01 != 0)
-            call_CopyBytes_shop_resetStockTable_8048C68((u8 *)src, G(u8, dest), SHOP_STOCK_ENTRY_SIZE);
+            call_CopyBytes_shop_resetStockTable_8048C68((u8 *)src, dest, SHOP_STOCK_ENTRY_SIZE);
         src += 1;
         dest += SHOP_STOCK_ENTRY_SIZE;
     }
@@ -13106,10 +13106,10 @@ void queue_animated_oam(SubMenu *obj, u32 high, u32 base, u32 variantOffset,
                                u32 animOffset, u32 arg3, u32 arg4) {
     u32 variant = 0;
     if (variantOffset != 0)
-        variant = LD16((u32)(uintptr_t)obj + variantOffset);
+        variant = LD16((uintptr_t)obj + variantOffset);
 
     u32 packed = (high << 16) | (base + variant * VARIANT_STRIDE);
-    u32 anim = LD8((u32)(uintptr_t)obj + animOffset);
+    u32 anim = LD8((uintptr_t)obj + animOffset);
     u32 queued = call_battleObject_queueOamFromTableRow_811FAF4(
                      packed, 0x20002, anim & ANIM_FRAME_MASK, arg3, arg4).r0;
 
@@ -13117,12 +13117,12 @@ void queue_animated_oam(SubMenu *obj, u32 high, u32 base, u32 variantOffset,
     if (timer == 0) {
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_804A9F0 next =
             call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_804A9F0(queued, dword_804A2AC);
-        ST8((u32)(uintptr_t)obj + animOffset, next.index);   /* new frame */
+        ST8((uintptr_t)obj + animOffset, next.index);   /* new frame */
         timer = next.byte;                  /* its duration */
     }
 
-    u32 frame = LD8((u32)(uintptr_t)obj + animOffset) & ANIM_FRAME_MASK;
-    ST8((u32)(uintptr_t)obj + animOffset, frame | (timer << ANIM_TIMER_SHIFT));
+    u32 frame = LD8((uintptr_t)obj + animOffset) & ANIM_FRAME_MASK;
+    ST8((uintptr_t)obj + animOffset, frame | (timer << ANIM_TIMER_SHIFT));
 }
 
 /* battleObject_queueAnimatedOamStep_804A9F0(r0 = high half, r1 = base, r2 = variant field offset,
@@ -14252,12 +14252,12 @@ u32 spin_menu_cursor(s32 position, SubMenu *menu) {
     call_sub_804AB4C(stage, MENU_STAGE_SLOT, menu);
 
     menu->FolderSlotAPrev = menu->MarkedChipList;
-    call_submenu_stageEntry_result entry = call_submenu_stageEntry((u32)(uintptr_t)menu);
+    call_submenu_stageEntry_result entry = call_submenu_stageEntry((uintptr_t)menu);
     menu = entry.r5;
 
-    menu->EntryCount = (u32)menu->EntryCount - 1;
+    menu->EntryCount = menu->EntryCount - 1;
     if (scrolled)
-        menu->CursorB = (u32)menu->CursorB - 1;
+        menu->CursorB = menu->CursorB - 1;
 
     u32 target = eS200AC80.unk_30 - 1;
     if (target == menu->EntryCount)
@@ -15340,30 +15340,30 @@ ChatboxGateResult chatbox_stepIfGatesOpen(Rec_chatbox_setup_chatbox *naviArg) {
     call_TestPETMenuDataFlag_result petMenu =
         call_TestPETMenuDataFlag(CHATBOX_PET_MENU_FLAG);
     if (!petMenu.z)
-        return (ChatboxGateResult){ petMenu.flagValue, (u32)(uintptr_t)naviArg };
+        return (ChatboxGateResult){ petMenu.flagValue, (uintptr_t)naviArg };
 
     call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result cutsceneA =
         call_cutscene_checkOriginalCutsceneScriptPos_8036F40();
     if (!cutsceneA.z)
-        return (ChatboxGateResult){ cutsceneA.scriptPos, (u32)(uintptr_t)naviArg };
+        return (ChatboxGateResult){ cutsceneA.scriptPos, (uintptr_t)naviArg };
 
     call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result cutsceneB =
         call_cutscene_checkOriginalCutsceneScriptPos_8036F58();
     if (!cutsceneB.z)
-        return (ChatboxGateResult){ cutsceneB.scriptPos, (u32)(uintptr_t)naviArg };
+        return (ChatboxGateResult){ cutsceneB.scriptPos, (uintptr_t)naviArg };
 
     /* The mask call does not change the value from cutsceneB, so that value still stands. */
     bool eventMask =
         call_chatbox_mask_eFlags2009F38_chatbox_stepIfGatesOpen_804C11C(CHATBOX_MASK_EVENT);
     if (!eventMask)
-        return (ChatboxGateResult){ cutsceneB.scriptPos, (u32)(uintptr_t)naviArg };
+        return (ChatboxGateResult){ cutsceneB.scriptPos, (uintptr_t)naviArg };
 
     /* The copy uses the navi state that battle_runScreenFlashEffect_804C144 returns,
      * and it leaves that state unchanged. */
-    naviArg = call_sub_804C144((u32)(uintptr_t)naviArg).navi;
+    naviArg = call_sub_804C144((uintptr_t)naviArg).navi;
     u32 copied =
         call_chatbox_copyNaviSpriteState_804C298(G(Rec_copy_navi_sprite_state_navi, naviArg));
-    return (ChatboxGateResult){ copied, (u32)(uintptr_t)naviArg };
+    return (ChatboxGateResult){ copied, (uintptr_t)naviArg };
 }
 
 Next chatbox_stepIfGatesOpen_804C11C(void) {

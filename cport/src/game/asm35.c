@@ -476,7 +476,7 @@ static void set_live_registers(u32 scroll_step, u32 item, u32 state) {
 /* input_r2 is the caller's r2 and item is the caller's r5. The render and scroll-step calls
  * return r5 and r7, and the original keeps using those values, so the code does too. */
 void submenu_tick_sub_812ECAC(u32 input_r2, SubMenu *item) {
-    u32 state = (u32)(uintptr_t)call_submenu_getStatePtr();
+    u32 state = (uintptr_t)call_submenu_getStatePtr();
     u32 r2 = input_r2;
     u32 result = 0;   /* written to item+0x26; selects the sound */
 
@@ -493,9 +493,9 @@ void submenu_tick_sub_812ECAC(u32 input_r2, SubMenu *item) {
         r2 = menu.r2;
         scroll_step = menu.r4;
         if (menu.r0 != 0) {
-            set_live_registers(menu.r1, (u32)(uintptr_t)item, state);
+            set_live_registers(menu.r1, (uintptr_t)item, state);
             call_submenu_renderSelectedWindow_result render =
-                call_submenu_renderSelectedWindow((u32)(uintptr_t)item);
+                call_submenu_renderSelectedWindow((uintptr_t)item);
             scroll_step = render.r4;
             r2 = render.r2;
             item = G(SubMenu, render.r5);
@@ -504,7 +504,7 @@ void submenu_tick_sub_812ECAC(u32 input_r2, SubMenu *item) {
 
         /* Advance the scroll step unless it is already at its limit (0x0C). */
         if (LD8(state + 0x0C) != 0x0C) {
-            set_live_registers(scroll_step, (u32)(uintptr_t)item, state);
+            set_live_registers(scroll_step, (uintptr_t)item, state);
             call_submenu_getScrollStep_result scroll = call_submenu_getScrollStep(scroll_step);
             r2 = scroll.r2;
             item = G(SubMenu, scroll.r5);

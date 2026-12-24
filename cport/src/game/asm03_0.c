@@ -8087,17 +8087,17 @@ static void run_active_chip(S20364C0 *object) {
         activate_chip(get_chip_id_sub_8028476(LD16(rec->unk_08), kind));
         break;
     case 1:
-        active_kind_1((u32)(uintptr_t)rec, kind);
+        active_kind_1((uintptr_t)rec, kind);
         break;
     case 2:
-        active_kind_2((u32)(uintptr_t)rec, kind);
+        active_kind_2((uintptr_t)rec, kind);
         break;
     case 3:
-        active_kind_3((u32)(uintptr_t)rec, kind);
+        active_kind_3((uintptr_t)rec, kind);
         break;
     case 4:
     case 5:
-        active_kind_4_or_5((u32)(uintptr_t)rec, kind);
+        active_kind_4_or_5((uintptr_t)rec, kind);
         break;
     case 6:
     case 7:
@@ -8105,7 +8105,7 @@ static void run_active_chip(S20364C0 *object) {
         break;
     case 8:
     case 9:
-        active_kind_8_or_9((u32)(uintptr_t)rec, kind);
+        active_kind_8_or_9((uintptr_t)rec, kind);
         break;
     default:
         /* Unknown kind: nothing runs and r1 keeps the kind byte that

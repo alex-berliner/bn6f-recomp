@@ -1589,7 +1589,7 @@ RestoredRegs_t4_restoreBgTilemapAfterBattle restore_bg_tilemap_after_battle(u32 
     /* Spawn the first effect group at group_base. The original passes the same
      * value in r5 and r7. */
     call_battle_spawnEStructGroupSlot0_812D52E_result group0 =
-        call_battle_spawnEStructGroupSlot0_812D52E(tiles.r4, group_base, tiles.r6, (u32)(uintptr_t)group_base);
+        call_battle_spawnEStructGroupSlot0_812D52E(tiles.r4, group_base, tiles.r6, (uintptr_t)group_base);
 
     /* Read a halfword from the group record at offset 0x2A and use it as the first argument. */
     u16 record_field = group0.r5->ListRow;
@@ -1599,11 +1599,11 @@ RestoredRegs_t4_restoreBgTilemapAfterBattle restore_bg_tilemap_after_battle(u32 
     call_sub_812D934_result step2 = call_sub_812D934(step1.r0, 0);
     call_sub_812D954_result step3 = call_sub_812D954(0, step2.r5);
 
-    call_battle_spawnEStructGroupSlot3_812D54C((u32)(uintptr_t)group_base);
+    call_battle_spawnEStructGroupSlot3_812D54C((uintptr_t)group_base);
     call_sub_812D5D0(0, 3, 0);
     call_battle_spawnEStructsFromTablePair();
 
-    return (RestoredRegs_t4_restoreBgTilemapAfterBattle){ entry_r4, (u32)(uintptr_t)entry_r5, entry_r6, entry_r7 };
+    return (RestoredRegs_t4_restoreBgTilemapAfterBattle){ entry_r4, (uintptr_t)entry_r5, entry_r6, entry_r7 };
 }
 
 Next t4_restoreBgTilemapAfterBattle(void) {

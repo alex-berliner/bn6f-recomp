@@ -2048,19 +2048,19 @@ static inline void call_copy_tiles(u32 j, u32 i, u32 tile_ids, u32 j_size, u32 i
  * Each region: read tileset ID → call a prep routine (decompresses tile data
  * into a staging buffer) → call CopyBackgroundTiles to blit into tile block 2. */
 void draw_battle_background(SubMenu *battle_obj) {
-    call_prep_wide(get_tileset_id((u32)(uintptr_t)battle_obj), (u32)(uintptr_t)battle_obj);
+    call_prep_wide(get_tileset_id((uintptr_t)battle_obj), (uintptr_t)battle_obj);
     call_copy_tiles(0xE, 8, A_unk_201D6E0, 8, 0xA);
 
-    call_prep_narrow(get_tileset_id((u32)(uintptr_t)battle_obj), (u32)(uintptr_t)battle_obj);
+    call_prep_narrow(get_tileset_id((uintptr_t)battle_obj), (uintptr_t)battle_obj);
     call_copy_tiles(0xC, 8, A_unk_201D7C0, 2, 0xA);
 
-    call_prep_left_panel(get_tileset_id((u32)(uintptr_t)battle_obj), (u32)(uintptr_t)battle_obj);
+    call_prep_left_panel(get_tileset_id((uintptr_t)battle_obj), (uintptr_t)battle_obj);
     call_copy_tiles(0x16, 8, A_unk_201D7F8, 2, 0xA);
 
-    call_prep_mid_strip(get_tileset_id((u32)(uintptr_t)battle_obj), (u32)(uintptr_t)battle_obj);
+    call_prep_mid_strip(get_tileset_id((uintptr_t)battle_obj), (uintptr_t)battle_obj);
     call_copy_tiles(0x18, 8, A_unk_201D830, 1, 0xA);
 
-    call_prep_right_edge(get_tileset_id((u32)(uintptr_t)battle_obj), (u32)(uintptr_t)battle_obj);
+    call_prep_right_edge(get_tileset_id((uintptr_t)battle_obj), (uintptr_t)battle_obj);
     call_copy_tiles(0x19, 8, A_unk_201D84C, 2, 0xA);
 }
 
@@ -3090,12 +3090,12 @@ static u32 submenu_subchip_init(SubMenu *state) {
     store_navi_hp(G(Rec_store_navi_hp_state, state));
 
     state = G(SubMenu, call_gfx_fillTilemapConsecutiveBanded_8120C94(submenuSubchipTileIds, 0xB, 3, 0x30B380).r5);
-    state = G(SubMenu, call_chatbox_renderNextChar_812453C((u32)(uintptr_t)state).r5);
+    state = G(SubMenu, call_chatbox_renderNextChar_812453C((uintptr_t)state).r5);
 
     state = G(SubMenu, call_gfx_fillTilemapConsecutiveBanded_8120C94(unk_201EC8C, 8, 1, 0x306220).r5);
     state = G(SubMenu, call_gfx_fillTilemapConsecutiveBanded_8120C94(middleStripTilemap, 8, 1, 0x306230).r5);
     state = G(SubMenu, call_gfx_fillTilemapConsecutiveBanded_8120C94(unk_201ECCC, 8, 1, 0x306240).r5);
-    state = G(SubMenu, call_sub_8124870_submenu_subchip_init_8123F7C((u32)(uintptr_t)state).r5);
+    state = G(SubMenu, call_sub_8124870_submenu_subchip_init_8123F7C((uintptr_t)state).r5);
 
     state = G(SubMenu, call_battle_spawnEStructRecordsFromTable_80465A0_submenu_subchip_init_8123F7C(A_byte_8123F40).r5);
 
@@ -3106,7 +3106,7 @@ static u32 submenu_subchip_init(SubMenu *state) {
         state->RowIndex = anim.byte;
     }
 
-    return (u32)(uintptr_t)state;
+    return (uintptr_t)state;
 }
 
 Next submenu_subchip_init_8123F7C(void) {
@@ -5232,7 +5232,7 @@ static BattleFrameResult battle_frame_update(SubMenu *obj) {
 
     /* Reset the battle-object sprite slot buffer. */
     call_battleObject_initChipSpriteSlotBuffer_8126818_result init =
-        call_battleObject_initChipSpriteSlotBuffer_8126818(0, (u32)(uintptr_t)obj);
+        call_battleObject_initChipSpriteSlotBuffer_8126818(0, (uintptr_t)obj);
     obj = G(SubMenu, init.r5);
 
     /* Set field 13 to 1. r2 from this call is passed on to the menu handler. */
@@ -5242,26 +5242,26 @@ static BattleFrameResult battle_frame_update(SubMenu *obj) {
     /* Clear the flag byte at +0xD and copy two halfword pairs. */
     obj->YesNoCursor = 0;
     obj->HealAmountLeft = obj->SelectedIndex;
-    obj->ScrollXPrev = (u16)obj->ScrollX;
+    obj->ScrollXPrev = obj->ScrollX;
 
     /* If the screen fade is active (Z clear), run the start/D-pad menu handler. */
     bool fade = call_IsScreenFadeActive();
     if (!fade) {
         call_menu_handleStartAndDpad_8125594_result menu =
-            call_menu_handleStartAndDpad_8125594(0, field.r2, (u32)(uintptr_t)obj);
+            call_menu_handleStartAndDpad_8125594(0, field.r2, (uintptr_t)obj);
         obj = G(SubMenu, menu.r5);
     }
 
     /* Transition and folder slot drawing. */
     call_battle_runTransition_8125444_result trans =
-        call_battle_runTransition_8125444((u32)(uintptr_t)obj);
+        call_battle_runTransition_8125444((uintptr_t)obj);
     obj = G(SubMenu, trans.r5);
 
     call_battle_drawCustFolderSlots_8125D10_result slots =
-        call_battle_drawCustFolderSlots_8125D10((u32)(uintptr_t)obj);
+        call_battle_drawCustFolderSlots_8125D10((uintptr_t)obj);
     obj = G(SubMenu, slots.r5);
 
-    call_sub_81264F4_result folder = call_sub_81264F4_sub_8124C94((u32)(uintptr_t)obj);
+    call_sub_81264F4_result folder = call_sub_81264F4_sub_8124C94((uintptr_t)obj);
     obj = G(SubMenu, folder.r5);
 
     /* Set up the two sprite structs from the object's pointers and halfwords. */
@@ -5276,11 +5276,11 @@ static BattleFrameResult battle_frame_update(SubMenu *obj) {
     obj = G(SubMenu, second.r5);
 
     /* Layout step, then queue the battle OAM entry (last call, leaves C/V). */
-    call_sub_812674C_result_sub_8124C94 layout = call_sub_812674C_sub_8124C94((u32)(uintptr_t)obj);
+    call_sub_812674C_result_sub_8124C94 layout = call_sub_812674C_sub_8124C94((uintptr_t)obj);
     obj = G(SubMenu, layout.r5);
 
     call_sprite_queueBattleOamEntry_result queued =
-        call_sprite_queueBattleOamEntry((u32)(uintptr_t)obj);
+        call_sprite_queueBattleOamEntry((uintptr_t)obj);
 
     /* r8/r9 last written by the folder slot draw, r10-r12 by the transition.
      * Later calls do not write these registers. r1-r3, r5 and r7 come from
@@ -5364,7 +5364,7 @@ static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124CE
  * and queues the two sprite entries. Calls can move the object pointer (r5),
  * so it is threaded through every call. Flags are left by the final call. */
 static void update_folder_transition(SubMenu *obj) {
-    obj = G(SubMenu, call_battleObject_initChipSpriteSlotBuffer_8126818_sub_8124CE8(0, (u32)(uintptr_t)obj).r5);
+    obj = G(SubMenu, call_battleObject_initChipSpriteSlotBuffer_8126818_sub_8124CE8(0, (uintptr_t)obj).r5);
 
     /* Count down by 2. Once the timer is at or below 0x8E, clamp it there
      * and switch the object's state to 0x0C. */
@@ -5377,9 +5377,9 @@ static void update_folder_transition(SubMenu *obj) {
 
     obj->CursorMoved = 0xFF;
 
-    obj = G(SubMenu, call_battle_runTransition_8125444_sub_8124CE8((u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_battle_drawCustFolderSlots_8125D10_sub_8124CE8((u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_submenu_redrawFolderScreen((u32)(uintptr_t)obj).r5);
+    obj = G(SubMenu, call_battle_runTransition_8125444_sub_8124CE8((uintptr_t)obj).r5);
+    obj = G(SubMenu, call_battle_drawCustFolderSlots_8125D10_sub_8124CE8((uintptr_t)obj).r5);
+    obj = G(SubMenu, call_submenu_redrawFolderScreen((uintptr_t)obj).r5);
 
     /* First sprite entry, list position 4. */
     u32 spriteSource = obj->SpriteSource;
@@ -5915,7 +5915,7 @@ static inline call_sprite_queueBattleOamEntry_result_sprite_stage2InitBattleStat
 
 static void init_stage2_battle_state(SubMenu *obj) {
     /* Reset the chip sprite slot buffer, then set up field 13 with (2, 1). */
-    obj = G(SubMenu, call_battleObject_initChipSpriteSlotBuffer_8126818_sprite_stage2InitBattleState_8124E7C(0, (u32)(uintptr_t)obj).r5);
+    obj = G(SubMenu, call_battleObject_initChipSpriteSlotBuffer_8126818_sprite_stage2InitBattleState_8124E7C(0, (uintptr_t)obj).r5);
     call_e_setField13_result_sprite_stage2InitBattleState_8124E7C field13 = call_e_setField13_sprite_stage2InitBattleState_8124E7C(2, 1);
     obj = G(SubMenu, field13.r5);
 
@@ -5925,10 +5925,10 @@ static void init_stage2_battle_state(SubMenu *obj) {
     obj->ListTop = obj->PieceY;
 
     /* Run the submenu input handler, transition, arena tiles, and the next setup step. */
-    obj = G(SubMenu, call_sprite_stage2SubmenuHandleInput(0x14, field13.r2, (u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_battle_runTransition_8125444_sprite_stage2InitBattleState_8124E7C((u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_bg_drawArenaTiles_8125E78((u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_sub_8126524((u32)(uintptr_t)obj).r5);
+    obj = G(SubMenu, call_sprite_stage2SubmenuHandleInput(0x14, field13.r2, (uintptr_t)obj).r5);
+    obj = G(SubMenu, call_battle_runTransition_8125444_sprite_stage2InitBattleState_8124E7C((uintptr_t)obj).r5);
+    obj = G(SubMenu, call_bg_drawArenaTiles_8125E78((uintptr_t)obj).r5);
+    obj = G(SubMenu, call_sub_8126524((uintptr_t)obj).r5);
 
     /* The halfword at +0x26 is used only when the word at +0x60 equals 5. */
     u32 kind60 = obj->HistoryCursor;
@@ -5945,8 +5945,8 @@ static void init_stage2_battle_state(SubMenu *obj) {
     obj = G(SubMenu, call_sprite_setStructHalfwordPairOnThree_8117084_sprite_stage2InitBattleState_8124E7C(kind5C, hw1C, 7).r5);
 
     /* Final setup step, then queue the battle OAM entry. */
-    obj = G(SubMenu, call_sub_812674C_sprite_stage2InitBattleState_8124E7C((u32)(uintptr_t)obj).r5);
-    call_sprite_queueBattleOamEntry_sprite_stage2InitBattleState_8124E7C((u32)(uintptr_t)obj);
+    obj = G(SubMenu, call_sub_812674C_sprite_stage2InitBattleState_8124E7C((uintptr_t)obj).r5);
+    call_sprite_queueBattleOamEntry_sprite_stage2InitBattleState_8124E7C((uintptr_t)obj);
 }
 
 Next sprite_stage2InitBattleState_8124E7C(void) {
@@ -8256,14 +8256,29 @@ Next buildChipAvailabilityTable_81258F8(void) {
 /* ── buildChipCatalogByType_8125994 ── */
 /* Collect available chips into a category-indexed buffer, then compact it.
  *
- * Scans chip IDs 1..0x13F. A chip qualifies if its kind (field 7) is 1,
- * it carries attribute bit 0x40 (field 9), is not hidden (field 0x16 bit 0),
- * and one of three event-flag ranges is unlocked for it. The chip ID and a
- * category byte (0, 1, or 2) are written into a per-type slot in the buffer
- * at dword_201E420. After the scan, empty (zero) slots are compacted away
- * by pulling subsequent entries forward.
+ * Scans chip IDs 1..CHIP_ID_MAX. A chip qualifies if its kind (field 7) is
+ * CHIP_KIND_NORMAL, it carries attribute CHIP_ATTR_AVAILABLE (field 9), is not
+ * hidden (field 0x16 bit 0), and one of three event-flag ranges is unlocked for
+ * it. The chip ID and a category (CATEGORY_EARLY, CATEGORY_MID or CATEGORY_LATE)
+ * are written into a per-type slot in dword_201E420. After the scan, empty (zero)
+ * slots are compacted away by pulling subsequent entries forward.
  *
  * Returns the number of chips that passed the qualification tests. */
+
+enum {
+    CHIP_SLOT_BYTES          = 0x578,                       /* 350 four-byte slots, one per possible chip type */
+    CHIP_SLOT_COUNT          = CHIP_SLOT_BYTES / sizeof(u32),
+    CHIP_ID_MAX              = 0x13F,                       /* highest chip ID scanned */
+    CHIP_ATTR_AVAILABLE      = 0x40,                        /* bit in chip attribute field 9 */
+    CHIP_KIND_NORMAL         = 1,                           /* chip kind in field 7 */
+    CHIP_HIDDEN_BIT          = 1,                           /* bit 0 of field 0x16 */
+    EVENT_FLAG_EARLY_BASE    = 0x1E20,                      /* early availability flags, plus chip ID */
+    EVENT_FLAG_MID_BASE      = 0x2220,                      /* mid-game flags, plus chip ID */
+    EVENT_FLAG_LATE_BASE     = 0x2020,                      /* late flags, plus chip ID */
+    CATEGORY_EARLY           = 0,
+    CATEGORY_MID             = 1,
+    CATEGORY_LATE            = 2,
+};
 
 void zero_fill_by_word(u32 dest, u32 size);
 /* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
@@ -8291,74 +8306,74 @@ static inline bool call_flag_1711_set(void) {
     return !((result.value & result.mask) == 0);
 }
 
-s32 scan_chips_into_buffer(void) {
-    const u32 buf_base = A_dword_201E420;
-    const u32 buf_end  = A_unk_201E998;
-    const s32 MAX_CHIPS = 0x13F;
+/* Write one catalogue entry: the chip ID and its category, into the slot. */
+static void record_chip_slot(u32 slot, s32 chip_id, u32 category) {
+    Rec_scan_chips_into_buffer_write_addr *write_addr =
+        (Rec_scan_chips_into_buffer_write_addr *)&dword_201E420[slot];
+    write_addr->unk_00 = chip_id;
+    write_addr->unk_02 = category;
+}
 
-    /* 0x578 bytes = 350 four-byte slots, one per possible chip type */
-    call_zero_fill_sub_8125994(buf_base, 0x578);
+s32 scan_chips_into_buffer(void) {
+    call_zero_fill_sub_8125994(A_dword_201E420, CHIP_SLOT_BYTES);
 
     s32 count = 0;
 
-    for (s32 id = 1; id <= MAX_CHIPS; id++) {
-        Rec_scan_chips_into_buffer_data *data = call_chip_data_ptr(id);
+    for (s32 chip_id = 1; chip_id <= CHIP_ID_MAX; chip_id++) {
+        Rec_scan_chips_into_buffer_data *data = call_chip_data_ptr(chip_id);
 
-        /* Slot offset in the buffer is determined by chip usage-type (field 0x15). */
-        u32 slot_off   = ((u32)data->unk_15 - 1) << 2;
-        Rec_scan_chips_into_buffer_write_addr *write_addr = G(Rec_scan_chips_into_buffer_write_addr, buf_base + slot_off);
+        /* Slot is determined by chip usage-type (field 0x15), 1-based. */
+        u32 slot = data->unk_15 - 1;
 
-        /* Chip must have "available" attribute (bit 0x40 in field 9). */
-        if ((data->unk_09 & 0x40) == 0)
+        /* Chip must have the "available" attribute. */
+        if ((data->unk_09 & CHIP_ATTR_AVAILABLE) == 0)
             continue;
 
-        /* Chip must not be hidden (bit 0 in field 0x16). */
-        if ((data->unk_16 & 1) != 0)
+        /* Chip must not be hidden. */
+        if ((data->unk_16 & CHIP_HIDDEN_BIT) != 0)
             continue;
 
-        /* Chip kind (field 7) must equal 1 (normal chip). */
-        if (data->unk_07 != 1)
+        /* Chip kind must be the normal kind. */
+        if (data->unk_07 != CHIP_KIND_NORMAL)
             continue;
 
         /* Three-tier event-flag gate, checked in priority order. */
-        if (call_event_flag_set_sub_8125994(0x1E20 + id)) {
-            /* Category 0: early availability flag unlocked. */
+        if (call_event_flag_set_sub_8125994(EVENT_FLAG_EARLY_BASE + chip_id)) {
+            /* Early availability flag unlocked. */
             count++;
-            write_addr->unk_00 = id;
-            write_addr->unk_02 = 0;
-        } else if (call_event_flag_set_sub_8125994(0x2220 + id)) {
-            /* Category 1: mid-game flag unlocked. */
+            record_chip_slot(slot, chip_id, CATEGORY_EARLY);
+        } else if (call_event_flag_set_sub_8125994(EVENT_FLAG_MID_BASE + chip_id)) {
+            /* Mid-game flag unlocked. */
             count++;
-            write_addr->unk_00 = id;
-            write_addr->unk_02 = 1;
-        } else if (call_event_flag_set_sub_8125994(0x2020 + id)) {
-            /* Category 1 or 2 depending on special flag 0x1711. */
+            record_chip_slot(slot, chip_id, CATEGORY_MID);
+        } else if (call_event_flag_set_sub_8125994(EVENT_FLAG_LATE_BASE + chip_id)) {
+            /* Late flag unlocked: category is late if special flag 0x1711 is set, else mid. */
             count++;
-            write_addr->unk_00 = id;
-            write_addr->unk_02 = call_flag_1711_set() ? 2 : 1;
+            u32 category = call_flag_1711_set() ? CATEGORY_LATE : CATEGORY_MID;
+            record_chip_slot(slot, chip_id, category);
         }
     }
 
-    /* Compact: for each zero slot, pull subsequent non-zero entries forward. */
-    for (s32 i = 0; i < MAX_CHIPS; i++) {
-        u32 pos = buf_base + (i * 4);
-        if (LD32(pos) != 0)
+    /* Compact: for each empty slot, pull subsequent non-zero entries forward. */
+    for (u32 slot = 0; slot < CHIP_ID_MAX; slot++) {
+        if (dword_201E420[slot] != 0)
             continue;
 
-        u32 dst = pos;
-        for (u32 src = pos + 4; src < buf_end; src += 4) {
-            u32 val = LD32(src);
-            if (val == 0)
+        u32 dst = slot;
+        for (u32 src = slot + 1; src < CHIP_SLOT_COUNT; src++) {
+            u32 value = dword_201E420[src];
+            if (value == 0)
                 continue;
-            ST32(dst, val);
-            ST32(src, 0);
-            dst += 4;
+            dword_201E420[dst] = value;
+            dword_201E420[src] = 0;
+            dst++;
         }
     }
 
     return count;
 }
 
+/* buildChipCatalogByType_8125994(void) -> r0 = number of chips catalogued */
 Next buildChipCatalogByType_8125994(void) {
     R0 = (u32)scan_chips_into_buffer();
     RETURN_TO_CALLER();
@@ -8625,87 +8640,100 @@ static inline bool call_event_flag_immediate(u32 page, u32 idx, u32 *out_r3) {
     return !((result.value & result.mask) == 0);
 }
 
+/* Sizes, chip IDs, event flags and statuses of the COM-chip scan. */
+enum {
+    SLOT_WORD_SIZE = 4,                  /* each slot is one 32-bit word */
+    FILTER_TABLE_BYTES = 0x578,          /* size of the slot table cleared on each run */
+    FILTER_TABLE_WORDS = FILTER_TABLE_BYTES / SLOT_WORD_SIZE,
+    COMPACT_WORD_COUNT = 0x13F,          /* slots visited by the compaction pass */
 
-/* Build the COM-chip availability filter. Scans chips 0x140..0x15E; for each COM-type chip whose event
- * flag is set, records the chip ID and a status byte in a packed slot. Then compacts the word array by
- * shifting non-zero entries toward the front. */
-FilterResult build_chip_filter(void) {
-    const u32 base = A_dword_201FC20;
-    call_zero_fill_sub_8125C08(base, 0x578);
+    COM_CHIP_FIRST_ID = 0x140,           /* the scan starts at this chip ID */
+    COM_CHIP_COUNT = 0x1F,               /* 31 chips scanned */
+    CHIP_TYPE_COM = 4,                   /* chip type value for COM chips */
 
-    u32 count = 0;
-    Rec_build_chip_filter_r2 *r2 = 0;
-    u32 r3 = 0x140;
+    COM_FLAG_PRIMARY = 0x1F60,           /* event flag base: COM chip primary */
+    COM_FLAG_SECONDARY = 0x2360,         /* event flag base: COM chip secondary */
+    COM_FLAG_TERTIARY = 0x2160,          /* event flag base: COM chip tertiary */
 
-    /* Main pass: scan 31 chips (0x140..0x15E) */
-    for (s32 i = 0; i <= 0x1E; i++) {
-        u32 chip_id = 0x140 + i;
-        r3 = 0x140;
+    STORY_FLAG_PAGE = 0x17,              /* story flag checked for the tertiary status */
+    STORY_FLAG_INDEX = 0x11,
 
-        Rec_build_chip_filter_data *data = call_get_chip_data_sub_8125C08(chip_id);
+    STATUS_PRIMARY = 0,                  /* status stored for a primary-flag chip */
+    STATUS_SECONDARY = 1,                /* status stored for a secondary-flag chip */
+    STATUS_TERTIARY = 1,                 /* status stored for a tertiary-flag chip without the story flag */
+    STATUS_TERTIARY_STORY = 2,           /* status stored for a tertiary-flag chip with the story flag */
+    SLOT_STATUS_SHIFT = 16               /* the status sits in the high half of the slot word */
+};
 
-        u32 kind = data->unk_15;
-        r2 = G(Rec_build_chip_filter_r2, ((kind - 1) << 2) + base);
+/* Stores one listed chip in its kind's slot: chip ID in the low half, status in the high half.
+ * The slot table is 350 words, wider than the 64 declared entries of dword_201FC20. */
+static void list_com_chip(u32 kind, u32 chip_id, u32 status) {
+    dword_201FC20[kind - 1].unk_00 = chip_id | (status << SLOT_STATUS_SHIFT);
+}
 
-        if (data->unk_07 != 4)
+/* Build the COM-chip availability list. Clears the slot table, then for each COM-type chip in the
+ * scan range whose event flag is set, stores the chip ID and a status byte in its slot. Afterwards
+ * the non-empty slots are packed to the front of the table. Returns how many chips were listed. */
+static u32 build_chip_filter(void) {
+    call_zero_fill_sub_8125C08(A_dword_201FC20, FILTER_TABLE_BYTES);
+
+    u32 listed_count = 0;
+    u32 flag_address = 0;   /* address reported by the flag test wrapper; not used here */
+
+    /* Main pass: check each chip in the scan range */
+    for (u32 i = 0; i < COM_CHIP_COUNT; i++) {
+        const u32 chip_id = COM_CHIP_FIRST_ID + i;
+        Rec_build_chip_filter_data *chip = call_get_chip_data_sub_8125C08(chip_id);
+
+        const u32 kind = chip->unk_15;
+        if (chip->unk_07 != CHIP_TYPE_COM)
             continue;
 
-        /* COM chip: check three flag ranges */
-        if (call_event_flag_test(0x1F60 + i, &r3)) {
-            count++;
-            r3 = chip_id;
-            r2->unk_00 = r3;
-            r2->unk_02 = 0;
+        /* primary event flag set */
+        if (call_event_flag_test(COM_FLAG_PRIMARY + i, &flag_address)) {
+            listed_count++;
+            list_com_chip(kind, chip_id, STATUS_PRIMARY);
             continue;
         }
 
-        u32 flag_a = 0x2220 + i + (0x1F60 - 0x1E20);
-        if (call_event_flag_test(flag_a, &r3)) {
-            count++;
-            r3 = chip_id;
-            r2->unk_00 = r3;
-            r2->unk_02 = 1;
+        /* secondary event flag set */
+        if (call_event_flag_test(COM_FLAG_SECONDARY + i, &flag_address)) {
+            listed_count++;
+            list_com_chip(kind, chip_id, STATUS_SECONDARY);
             continue;
         }
 
-        u32 flag_b = 0x2020 + i + (0x1F60 - 0x1E20);
-        if (!call_event_flag_test(flag_b, &r3))
+        /* tertiary event flag: status depends on the story flag */
+        if (!call_event_flag_test(COM_FLAG_TERTIARY + i, &flag_address))
             continue;
 
-        count++;
-        r3 = chip_id;
-        r2->unk_00 = r3;
-
-        u32 status = call_event_flag_immediate(0x17, 0x11, &r3) ? 2 : 1;
-        r2->unk_02 = status;
+        listed_count++;
+        const bool story_flag_set =
+            call_event_flag_immediate(STORY_FLAG_PAGE, STORY_FLAG_INDEX, &flag_address);
+        list_com_chip(kind, chip_id, story_flag_set ? STATUS_TERTIARY_STORY : STATUS_TERTIARY);
     }
 
-    /* Compaction pass: shift non-zero words forward, zero the tail */
-    const u32 end = A_unk_2020198;
-    for (s32 i = 0; i < 0x13F; i++) {
-        u32 pos = base + i * 4;
-        if (LD32(pos) != 0)
+    /* Compaction pass: shift non-zero slots forward and clear the slots they leave behind */
+    for (u32 i = 0; i < COMPACT_WORD_COUNT; i++) {
+        if (dword_201FC20[i].unk_00 != 0)
             continue;
 
-        u32 dest = pos;
-        for (u32 src = pos + 4; (s32)src < (s32)end; src += 4) {
-            r2 = G(Rec_build_chip_filter_r2, LD32(src));
-            if (r2 == 0)
+        u32 dest = i;
+        for (u32 src = i + 1; src < FILTER_TABLE_WORDS; src++) {
+            const u32 entry = dword_201FC20[src].unk_00;
+            if (entry == 0)
                 continue;
-            ST32(dest, (u32)(uintptr_t)r2);
-            ST32(src, 0);
-            dest += 4;
-            r2 = 0;
+            dword_201FC20[dest].unk_00 = entry;
+            dword_201FC20[src].unk_00 = 0;
+            dest++;
         }
     }
 
-    FilterResult res = { count, (u32)(uintptr_t)r2, r3 };
-    return res;
+    return listed_count;
 }
 
 Next buildComChipFilter_8125C08(void) {
-    FilterResult res = build_chip_filter();
-    R0 = res.count;
+    R0 = build_chip_filter();
     RETURN_TO_CALLER();
 }
 

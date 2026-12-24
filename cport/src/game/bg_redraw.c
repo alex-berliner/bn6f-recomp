@@ -76,8 +76,8 @@ static WindowCell put_tile_ids(u32 callback, u32 tiles, u32 cell_x, u32 cell_y) 
  * loops run out: cell_x is the row-start x popped one last time, cell_y is
  * 32 rows past the origin. */
 static WindowCell redraw_window(u32 camera, u32 tiles) {
-    u32 window_x = (u32)((s32)LDS16(camera + CAMERA_X) >> 3);
-    u32 window_y = (u32)((s32)LDS16(camera + CAMERA_Y) >> 3);
+    u32 window_x = (s32)LDS16(camera + CAMERA_X) >> 3;
+    u32 window_y = (s32)LDS16(camera + CAMERA_Y) >> 3;
     ST16(tiles + TILES_WINDOW_X, window_x);
     ST16(tiles + TILES_WINDOW_Y, window_y);
 
@@ -150,13 +150,13 @@ void copy_layer_rows(u32 layer_data, u32 layer, u32 map_width, u32 map_height,
 
     set_row_callee_context(layer, layer_data, window_x, window_y);
     for (u32 row = 0; row < WINDOW_TILES; row++) {
-        s32 map_y = (s32)(window_y + row) - 10 + (s32)half_height;
+        s32 map_y = (window_y + row) - 10 + half_height;
         u32 window_row = (window_y + row) & 31;
         if (map_y < 0 || map_y >= (s32)map_height) {
             fill_window_row(window_row, layer);
         } else {
-            s32 map_x = (s32)window_x - 15 + (s32)half_width;
-            u32 row_start = layer_data + ((u32)map_x << 1) + (map_width << 1) * (u32)map_y;
+            s32 map_x = window_x - 15 + half_width;
+            u32 row_start = layer_data + (map_x << 1) + (map_width << 1) * map_y;
             copy_tilemap_row(window_x, window_row, layer, row_start, row);
         }
     }

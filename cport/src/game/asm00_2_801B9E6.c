@@ -3543,25 +3543,41 @@ static inline void call_PlaySoundEffect_battle_tickLowHpWarning_801C840(u32 soun
     play_sound_effect(sound_id, sound_param);
 }
 
+enum {
+    /* battle mode in which the gauge follows the alive player actor */
+    BATTLE_MODE_TRACK_ALIVE_PLAYER = 6,
+    LOW_HP_WARNING_PERIOD_TICKS = 45,
+    HP_CHANGE_INDICATOR_TICKS = 15,
+    HP_COUNT_MIN_STEP = 4,
+    HP_NO_OVERRIDE = 0xFFFF
+};
+
+/* appearance of the HP gauge */
+enum {
+    HP_INDICATOR_NORMAL = 0,
+    HP_INDICATOR_RISING = 1,
+    HP_INDICATOR_FALLING_OR_LOW = 2
+};
+
 static void tick_low_hp_warning(Rec_tick_low_hp_warning_hpDisplay *hpDisplay) {
     Rec_tick_low_hp_warning_actor *actor = hpDisplay->unk_48;
 
-    if (call_GetBattleMode_battle_tickLowHpWarning_801C840() == 6) {
+    if (call_GetBattleMode_battle_tickLowHpWarning_801C840() == BATTLE_MODE_TRACK_ALIVE_PLAYER) {
         BattleState *battleState = eToolkit.BattleStatePtr;
-        actor = G(Rec_tick_low_hp_warning_actor, LD32((uintptr_t)battleState + oBattleState_AlivePlayerActors));
+        actor = *(Rec_tick_low_hp_warning_actor **)battleState->AlivePlayerActors;
         if (!actor)
             return;
     }
 
-    /* Sound the warning every 45 active ticks at or below one-quarter HP. */
+    /* Sound the warning periodically during active ticks at or below one-quarter HP. */
     if (!call_battle_isBattleOver_battle_tickLowHpWarning_801C840() && call_battle_isPaused_battle_tickLowHpWarning_801C840()) {
         u32 hp = actor->unk_24;
         u32 lowHpThreshold = actor->unk_26 >> 2;
 
         if (hp <= lowHpThreshold) {
-            u32 warningTimer = (u32)hpDisplay->unk_06 + 1;
+            u32 warningTimer = hpDisplay->unk_06 + 1;
             hpDisplay->unk_06 = warningTimer;
-            if (warningTimer >= 45) {
+            if (warningTimer >= LOW_HP_WARNING_PERIOD_TICKS) {
                 hpDisplay->unk_06 = 0;
                 call_PlaySoundEffect_battle_tickLowHpWarning_801C840(SOUND_LOW_HP, lowHpThreshold);
             }
@@ -3576,7 +3592,7 @@ static void tick_low_hp_warning(Rec_tick_low_hp_warning_hpDisplay *hpDisplay) {
     /* An explicit HP override bypasses the counting animation. */
     s32 targetHp = hpDisplay->unk_26;
     s32 displayedHp;
-    if (targetHp != 0xFFFF) {
+    if (targetHp != HP_NO_OVERRIDE) {
         displayedHp = hpDisplay->unk_26;
         hpDisplay->unk_24 = displayedHp;
     } else {
@@ -3587,23 +3603,23 @@ static void tick_low_hp_warning(Rec_tick_low_hp_warning_hpDisplay *hpDisplay) {
     /* Count toward the target faster when the HP difference is larger. */
     if (targetHp != displayedHp) {
         if (targetHp < displayedHp) {
-            hpDisplay->unk_03 = 2;
-            displayedHp -= ((displayedHp - targetHp) >> 3) + 4;
+            hpDisplay->unk_03 = HP_INDICATOR_FALLING_OR_LOW;
+            displayedHp -= ((displayedHp - targetHp) >> 3) + HP_COUNT_MIN_STEP;
             if (displayedHp < targetHp)
                 displayedHp = targetHp;
         } else {
-            hpDisplay->unk_03 = 1;
-            displayedHp += ((targetHp - displayedHp) >> 3) + 4;
+            hpDisplay->unk_03 = HP_INDICATOR_RISING;
+            displayedHp += ((targetHp - displayedHp) >> 3) + HP_COUNT_MIN_STEP;
             if (displayedHp > targetHp)
                 displayedHp = targetHp;
         }
 
         hpDisplay->unk_24 = displayedHp;
-        hpDisplay->unk_05 = 15;
+        hpDisplay->unk_05 = HP_CHANGE_INDICATOR_TICKS;
         return;
     }
 
-    /* Keep the HP change indicator for 15 ticks after counting stops. */
+    /* Keep the HP change indicator for a while after counting stops. */
     u32 changeTimer = hpDisplay->unk_05;
     if (changeTimer) {
         --changeTimer;
@@ -3613,11 +3629,11 @@ static void tick_low_hp_warning(Rec_tick_low_hp_warning_hpDisplay *hpDisplay) {
     }
 
     /* Keep the low-HP indicator active unless HP is overridden. */
-    if (hpDisplay->unk_26 == 0xFFFF &&
-        targetHp <= (s32)(actor->unk_26 >> 2)) {
-        hpDisplay->unk_03 = 2;
+    if (hpDisplay->unk_26 == HP_NO_OVERRIDE &&
+        targetHp <= actor->unk_26 >> 2) {
+        hpDisplay->unk_03 = HP_INDICATOR_FALLING_OR_LOW;
     } else {
-        hpDisplay->unk_03 = 0;
+        hpDisplay->unk_03 = HP_INDICATOR_NORMAL;
     }
 }
 
@@ -6623,9 +6639,8 @@ Next battle_applyNaviStatsXYOffset(void) {
 }
 
 /* ── battle_stepOpponentHpReadout_801D71A ── */
-/* Fields of the HP readout object (r5). */
+/* Fields of the HP readout object, as reported in the N and Z flags. */
 enum {
-    HP_READOUT_SHOWN = 0x50,  /* u16: HP value currently displayed */
     HP_READOUT_COLOR = 0x52,  /* u8:  colour of the number */
     HP_READOUT_HOLD  = 0x54   /* u8:  frames left before the colour settles */
 };
@@ -6634,30 +6649,38 @@ enum {
     HP_COLOR_NORMAL  = 0,
     HP_COLOR_RISING  = 1,
     HP_COLOR_FALLING = 2,     /* also used for low HP */
-    HP_HOLD_FRAMES   = 15
+    HP_HOLD_FRAMES   = 15,
+    HP_STEP_SHIFT    = 3,     /* each frame covers an eighth of the gap... */
+    HP_MIN_STEP      = 4      /* ...plus this much */
 };
 
 typedef struct {
-    u32 r0, r1, r2, r3;
+    u32 value;                 /* last value worked out: list offset, hold frames or colour */
+    u32 opponentHp;
+    u32 change;                /* roll step, or the low HP threshold */
+    u32 shownHp;
     u32 flagValue;             /* value that determines the N and Z flags */
     u32 compareLeft;           /* comparison that determines the C and V flags */
     u32 compareRight;
 } HpReadoutResult;
 
 /* Roll the displayed HP of the first living opponent toward its real HP, and
- * pick the colour of the number. r1-r3 are returned unchanged where unused. */
+ * pick the colour of the number. The incoming opponentHp, change and shownHp
+ * are handed back unchanged on paths that do not compute them. */
 static HpReadoutResult update_opponent_hp_readout(Rec_update_opponent_hp_readout_readout *readout,
-                                                  u32 r1, u32 r2, u32 r3) {
+                                                  u32 opponentHp, u32 change, u32 shownHp) {
     HpReadoutResult res;
     BattleState *battleState = eToolkit.BattleStatePtr;
-    BattleObject *opponent = G(BattleObject, LD32((uintptr_t)battleState + oBattleState_AliveOpponentActors));
+    /* The list of living opponents holds object pointers. */
+    BattleObject **aliveOpponents = (BattleObject **)battleState->AliveOpponentActors;
+    BattleObject *opponent = aliveOpponents[0];
 
-    res.r1 = r1;
-    res.r2 = r2;
-    res.r3 = r3;
+    res.opponentHp = opponentHp;
+    res.change = change;
+    res.shownHp = shownHp;
 
-    if (opponent == 0) {
-        res.r0 = oBattleState_AliveOpponentActors;
+    if (opponent == NULL) {
+        res.value = offsetof(BattleState, AliveOpponentActors);
         res.flagValue = 0;
         res.compareLeft = 0;      /* C and V clear */
         res.compareRight = 1;
@@ -6666,8 +6689,8 @@ static HpReadoutResult update_opponent_hp_readout(Rec_update_opponent_hp_readout
 
     u32 hp = opponent->HP;
     u32 shown = readout->unk_50;
-    res.r1 = hp;
-    res.r3 = shown;
+    res.opponentHp = hp;
+    res.shownHp = shown;
 
     if (hp != shown) {
         u32 step, next;
@@ -6675,12 +6698,12 @@ static HpReadoutResult update_opponent_hp_readout(Rec_update_opponent_hp_readout
 
         if (hp < shown) {
             readout->unk_52 = HP_COLOR_FALLING;
-            step = ((s32)(shown - hp) >> 3) + 4;
+            step = ((s32)(shown - hp) >> HP_STEP_SHIFT) + HP_MIN_STEP;
             next = shown - step;
             overshot = (s32)next < (s32)hp;
         } else {
             readout->unk_52 = HP_COLOR_RISING;
-            step = ((s32)(hp - shown) >> 3) + 4;
+            step = ((s32)(hp - shown) >> HP_STEP_SHIFT) + HP_MIN_STEP;
             next = shown + step;
             overshot = (s32)next > (s32)hp;
         }
@@ -6696,9 +6719,9 @@ static HpReadoutResult update_opponent_hp_readout(Rec_update_opponent_hp_readout
 
         readout->unk_50 = next;
         readout->unk_54 = HP_HOLD_FRAMES;
-        res.r0 = HP_HOLD_FRAMES;
-        res.r2 = step;
-        res.r3 = next;
+        res.value = HP_HOLD_FRAMES;
+        res.change = step;
+        res.shownHp = next;
         res.flagValue = HP_READOUT_HOLD;
         return res;
     }
@@ -6707,7 +6730,7 @@ static HpReadoutResult update_opponent_hp_readout(Rec_update_opponent_hp_readout
     if (hold != 0) {
         /* Only count down; the colour settles on a later frame. */
         readout->unk_54 = hold - 1;
-        res.r0 = hold - 1;
+        res.value = hold - 1;
         res.flagValue = HP_READOUT_HOLD;
         res.compareLeft = hold;
         res.compareRight = 1;
@@ -6718,8 +6741,8 @@ static HpReadoutResult update_opponent_hp_readout(Rec_update_opponent_hp_readout
     u32 color = hp <= lowHp ? HP_COLOR_FALLING : HP_COLOR_NORMAL;
     readout->unk_52 = color;
 
-    res.r0 = color;
-    res.r2 = lowHp;
+    res.value = color;
+    res.change = lowHp;
     res.flagValue = HP_READOUT_COLOR;
     res.compareLeft = hp;
     res.compareRight = lowHp;
@@ -6729,10 +6752,10 @@ static HpReadoutResult update_opponent_hp_readout(Rec_update_opponent_hp_readout
 /* battle_stepOpponentHpReadout_801D71A(r5 = HP readout object, r10 = toolkit) -> r0-r3, flags */
 Next battle_stepOpponentHpReadout_801D71A(void) {
     HpReadoutResult res = update_opponent_hp_readout(G(Rec_update_opponent_hp_readout_readout, R5), R1, R2, R3);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R0 = res.value;
+    R1 = res.opponentHp;
+    R2 = res.change;
+    R3 = res.shownHp;
     SET_FLAGS_CMP(res.compareLeft, res.compareRight);
     SET_FLAGS_NZ(res.flagValue);
     RETURN_TO_CALLER();

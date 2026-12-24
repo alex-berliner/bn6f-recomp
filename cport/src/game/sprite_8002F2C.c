@@ -452,24 +452,27 @@ Next sprite_setSubRecordFieldA_8003060(void) {
 }
 
 /* ── slotList_storeHalfwordAndClearField_800306C ── */
-/* Header byte at slot+2 holds the slot's pool index in its high nibble.
- * Returns the entry base: slot plus that nibble with the low 4 bits cleared. */
+enum {
+    SLOT_SELECTOR_MASK = 0xF0
+};
+
+/* The selector's high nibble gives the byte offset of the selected slot. */
 static Rec_slot_store_halfword_and_clear_field_entry *slot_entry_base(Rec_slot_entry_base_slot *slot) {
-    u8 header = slot->unk_02;
-    return G(Rec_slot_store_halfword_and_clear_field_entry, (u32)(uintptr_t)slot + (header & 0xF0));
+    u8 offset = slot->unk_02 & SLOT_SELECTOR_MASK;
+    return (Rec_slot_store_halfword_and_clear_field_entry *)((u8 *)slot + offset);
 }
 
-/* Store a halfword at entry+8 and zero the 32-bit field at entry+0x24. */
+/* Store the selected slot's halfword and clear the wider field beyond it. */
 void slot_store_halfword_and_clear_field(u16 value, u32 slot) {
-    Rec_slot_store_halfword_and_clear_field_entry *entry = slot_entry_base(G(Rec_slot_entry_base_slot, slot));
+    Rec_slot_entry_base_slot *header = (Rec_slot_entry_base_slot *)(uintptr_t)slot;
+    Rec_slot_store_halfword_and_clear_field_entry *entry = slot_entry_base(header);
+
     entry->unk_08 = value;
     entry->unk_24 = 0;
 }
 
-/* slotList_storeHalfwordAndClearField_800306C (0800306C): r0 = halfword value, r5 = slot.
- * Clobbers r0 and r3; no outputs and no flags. */
 Next slotList_storeHalfwordAndClearField_800306C(void) {
-    slot_store_halfword_and_clear_field((u16)R0, R5);
+    slot_store_halfword_and_clear_field(R0, R5);
     RETURN_TO_CALLER();
 }
 

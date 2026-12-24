@@ -578,10 +578,15 @@ Next getOffsetToQuantityOfChipCodeMaybe_8021c7c(void) {
 #define NUM_CHIPS           0x140
 #define SLOTS_PER_CHIP      4
 #define CHIP_TABLE_STRIDE   0xC
-#define CHIP_FLAGS_OFFSET   9
-#define CHIP_TYPE_OFFSET    7
 #define CHIP_EMPTY          0xFF
 #define CHIP_FLAGS_EXCLUDE  0x20
+#define CHIP_TYPE_SUBTOTAL  2   /* chip type whose entries also feed a subtotal */
+
+/* Byte positions inside the 44-byte chip data record. */
+enum {
+    CHIP_RECORD_TYPE_BYTE  = 7,  /* chip type */
+    CHIP_RECORD_FLAGS_BYTE = 9,  /* chip flags; bit 5 excludes the chip */
+};
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
@@ -597,32 +602,32 @@ static inline bool call_chip_pack_eligible(s32 chip_index) {
 }
 
 /* Iterate all 320 chips; for each eligible one, sum the per-slot entry from the
- * toolkit chip-count table (stride 12). Also accumulate a type-2 subtotal,
- * but the original discards that (it lands in clobbered r1). Returns the grand total. */
+ * toolkit chip-count table (stride 12). Also accumulate a subtotal for chips of
+ * the subtotal type, but the original discards that (it lands in clobbered r1).
+ * Returns the grand total. */
 s32 count_valid_chip_slots(void) {
-    u32 chip_table_base = eToolkit.Unk2002230_Ptr;
+    u32 chip_count_table = eToolkit.Unk2002230_Ptr;
     s32 total = 0;
-    s32 type2_total = 0;
+    s32 type_subtotal = 0;
 
-    for (s32 idx = 0; idx < NUM_CHIPS; idx++) {
-        u8 *chip = call_get_chip_data(idx);
-        if (!call_chip_pack_eligible(idx))
+    for (s32 chip_index = 0; chip_index < NUM_CHIPS; chip_index++) {
+        u8 *chip = call_get_chip_data(chip_index);
+        if (!call_chip_pack_eligible(chip_index))
             continue;
 
         for (s32 slot = 0; slot < SLOTS_PER_CHIP; slot++) {
-            u8 slot_val = chip[slot];
-            if (slot_val == CHIP_EMPTY)
+            if (chip[slot] == CHIP_EMPTY)
                 continue;
-            if (chip[9] & CHIP_FLAGS_EXCLUDE)
+            if (chip[CHIP_RECORD_FLAGS_BYTE] & CHIP_FLAGS_EXCLUDE)
                 continue;
 
-            u8 entry = *(u8 *)(chip_table_base + CHIP_TABLE_STRIDE * idx + slot);
+            u8 entry = *(u8 *)(chip_count_table + CHIP_TABLE_STRIDE * chip_index + slot);
             total += entry;
-            if (chip[7] == 2)
-                type2_total += entry;
+            if (chip[CHIP_RECORD_TYPE_BYTE] == CHIP_TYPE_SUBTOTAL)
+                type_subtotal += entry;
         }
     }
-    (void)type2_total;
+    (void)type_subtotal;
     return total;
 }
 

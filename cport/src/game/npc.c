@@ -463,9 +463,9 @@ void start_npc_walk_step(u32 npc) {
     u32 step = A_NPCMovementIterationDeltas
              + LD8(npc + oOverworldNPCObject_MovementDirection) * 4;
     ST32(npc + oOverworldNPCObject_NextYBackup,
-         LD32(npc + oOverworldNPCObject_X) + ((u32)LDS16(step) << 16));
+         LD32(npc + oOverworldNPCObject_X) + (LDS16(step) << 16));
     ST32(npc + oOverworldNPCObject_Unk_74,
-         LD32(npc + oOverworldNPCObject_Y) + ((u32)LDS16(step + 2) << 16));
+         LD32(npc + oOverworldNPCObject_Y) + (LDS16(step + 2) << 16));
 
     /* frames = ceil((0x80000 / speed) / 0x1000) */
     u32 quotient = call_SWI_Div(0x80000, LD8(npc + oOverworldNPCObject_MovementSpeed)).r0;
@@ -475,8 +475,8 @@ void start_npc_walk_step(u32 npc) {
     u32 unit = A_NPCMovementSubiterationDeltas
              + LD8(npc + oOverworldNPCObject_MovementDirection) * 2;
     u32 speed = LD8(npc + oOverworldNPCObject_MovementSpeed);
-    ST32(npc + oOverworldNPCObject_DeltaX, ((u32)LDS8(unit) * speed) << 12);
-    ST32(npc + oOverworldNPCObject_DeltaY, ((u32)LDS8(unit + 1) * speed) << 12);
+    ST32(npc + oOverworldNPCObject_DeltaX, (LDS8(unit) * speed) << 12);
+    ST32(npc + oOverworldNPCObject_DeltaY, (LDS8(unit + 1) * speed) << 12);
     ST32(npc + oOverworldNPCObject_DeltaZ, 0);
 
     ST8(npc + oOverworldNPCObject_ActionStep, 4);
@@ -4816,9 +4816,9 @@ struct NPCScriptWord read_npc_script_word_ReadNPCScriptWord(u32 script) {
     struct NPCScriptWord word;
 
     word.byte0 = LD8(script);
-    word.byte1 = (u32)LD8(script + 1) << 8;
-    word.byte2 = (u32)LD8(script + 2) << 16;
-    u32 byte3 = (u32)LD8(script + 3) << 24;
+    word.byte1 = LD8(script + 1) << 8;
+    word.byte2 = LD8(script + 2) << 16;
+    u32 byte3 = LD8(script + 3) << 24;
 
     word.value = byte3 | word.byte0 | word.byte1 | word.byte2;
     return word;

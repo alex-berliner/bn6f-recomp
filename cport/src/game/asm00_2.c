@@ -3574,21 +3574,21 @@ static inline BattleObject *call_battle_findPlayer_battle_snapshotPlayerHP_800FA
 }
 
 /* Copy the player's current HP into the battle state's snapshot slot.
- * Returns entry_r4 unchanged (the original restores r4 from the stack). */
-u32 snapshot_player_hp(u32 entry_r4) {
+ * Returns preserved_value unchanged (the caller's value is kept for the adapter). */
+u32 snapshot_player_hp(u32 preserved_value) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 alliance = battle_state->PlayerSide;
     BattleObject *player = call_battle_findPlayer_battle_snapshotPlayerHP_800FAE0(alliance);
 
-    if (player != 0) {
+    if (player != NULL) {
         u16 hp = player->HP;
         battle_state->PlayerHPSnapshot = hp;
     }
-    return entry_r4;
+    return preserved_value;
 }
 
-/* battle_snapshotPlayerHP_800FAE0: r4 is preserved, r10 is the toolkit pointer.
- * r5 and r6 come from the battle_findPlayer call and are not set here. */
+/* battle_snapshotPlayerHP_800FAE0: the preserved value passes through unchanged;
+ * the player lookup's results are not set here. */
 Next battle_snapshotPlayerHP_800FAE0(void) {
     R4 = snapshot_player_hp(R4);
     RETURN_TO_CALLER();
@@ -3981,7 +3981,7 @@ ai_tryUseChipAttack_calc(u32 r4, BattleObject *r5, AIState *r6, AIAttackVars *r7
 
     /* Retrieve the battle object's current state and related registers. */
     call_getBattleObjectStateInfo_800EDD0_result state =
-        call_getBattleObjectStateInfo_800EDD0((u32)(uintptr_t)r5, 0);
+        call_getBattleObjectStateInfo_800EDD0((uintptr_t)r5, 0);
     out.r5 = state.r5;
     u32 state_val = state.r0;
 
@@ -3997,7 +3997,7 @@ ai_tryUseChipAttack_calc(u32 r4, BattleObject *r5, AIState *r6, AIAttackVars *r7
         return out;
 
     /* Locate the AI attack-variables block via the object's AI data pointer. */
-    u32 ai_vars = (u32)(uintptr_t)state.r5->AIDataPtr + AI_ATTACK_VARS_OFFSET;
+    u32 ai_vars = (uintptr_t)state.r5->AIDataPtr + AI_ATTACK_VARS_OFFSET;
 
     /* Attempt to use the chip (r0 = 0 signals "first try"). */
     call_useChipRelated_80127C0_result use =
@@ -4016,7 +4016,7 @@ ai_tryUseChipAttack_calc(u32 r4, BattleObject *r5, AIState *r6, AIAttackVars *r7
         return out;
 
     /* Chip accepted: configure the attack and mark it active. */
-    call_object_setAttack2(use.r0, (u32)(uintptr_t)use.r5);
+    call_object_setAttack2(use.r0, (uintptr_t)use.r5);
     use.r7->PwrAtkState = 1;
     out.r0 = use.r7->ChipID;
 
@@ -8997,13 +8997,13 @@ static sub_8010F7A_result spawn_linked_and_store(u32 arg_r1, u32 arg_r2, u32 arg
     call_object_spawnType55Linked_result spawned =
         call_object_spawnType55Linked(arg_r1, arg_r2, arg_r3, 0, owner);
 
-    ST32((u32)(uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
+    ST32((uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
 
     sub_8010F7A_result result;
     result.r0 = spawned.r0;
     result.r3 = spawned.r3;
     result.r4 = saved_r4;
-    result.r5 = (u32)(uintptr_t)spawned.r5;
+    result.r5 = (uintptr_t)spawned.r5;
     result.r6 = spawned.r6;
     result.r7 = spawned.r7;
     return result;
@@ -9208,7 +9208,7 @@ static SpawnPairResult spawn_paired_objects(u32 arg1, u32 tag, u32 arg3, u32 r4,
         call_battle_spawnObject56LinkedToOwner_80C44A8(
             arg1, 0x14000000u, arg3,
             0x14000000u + (tag << 16) + 6, owner);
-    ST32((u32)(uintptr_t)related.r5 + oBattleObject_RelatedObject2Ptr, related.r0);
+    ST32((uintptr_t)related.r5 + oBattleObject_RelatedObject2Ptr, related.r0);
 
     /* Kind 0x28, slot 7 -> owner->ExtraVars. */
     call_battle_spawnObject56LinkedToOwner_80C44A8_result extra =
@@ -9221,7 +9221,7 @@ static SpawnPairResult spawn_paired_objects(u32 arg1, u32 tag, u32 arg3, u32 r4,
     out.r0 = extra.r0;
     out.r3 = extra.r3;
     out.r4 = r4; /* preserved across both spawns by the original */
-    out.r5 = (u32)(uintptr_t)extra.r5;
+    out.r5 = (uintptr_t)extra.r5;
     out.r6 = extra.r6;
     out.r7 = extra.r7;
     return out;
@@ -10530,31 +10530,31 @@ u32 battle_object_init_body(u32 packed_anim, u32 packed_collision, BattleObject 
     u32 has_shadow = packed_anim >> 24;
 
     /* Load the sprite and its animation data. Each call may hand back the object pointer. */
-    object = G(BattleObject, call_sprite_load(0x80, sprite_bank, sprite_index, (u32)(uintptr_t)object).r5);
-    object = G(BattleObject, call_sprite_loadAnimationData((u32)(uintptr_t)object).r5);
+    object = G(BattleObject, call_sprite_load(0x80, sprite_bank, sprite_index, (uintptr_t)object).r5);
+    object = G(BattleObject, call_sprite_loadAnimationData((uintptr_t)object).r5);
 
     if (has_shadow != 0)
-        call_sprite_hasShadow((u32)(uintptr_t)object);
+        call_sprite_hasShadow((uintptr_t)object);
     else
-        call_sprite_noShadow_battleObject_initSpriteAndCollision_8011504((u32)(uintptr_t)object);
+        call_sprite_noShadow_battleObject_initSpriteAndCollision_8011504((uintptr_t)object);
 
     /* Current animation is set; the animation copy is reset to 0xFF (no animation). */
     object->CurAnim = anim;
     object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
 
     /* Create the collision data. Without it, the init stops and returns 0. */
-    u32 collision = call_object_createCollisionData_battleObject_initSpriteAndCollision_8011504((u32)(uintptr_t)object).r0;
+    u32 collision = call_object_createCollisionData_battleObject_initSpriteAndCollision_8011504((uintptr_t)object).r0;
     if (collision == 0)
         return 0;
 
     u32 collision_arg1 = packed_collision >> 24;
     u32 collision_arg2 = (packed_collision >> 16) & 0xFF;
     u32 collision_arg3 = (packed_collision >> 8) & 0xFF;
-    call_object_setupCollisionData_battleObject_initSpriteAndCollision_8011504(collision, collision_arg1, collision_arg2, collision_arg3, (u32)(uintptr_t)object);
+    call_object_setupCollisionData_battleObject_initSpriteAndCollision_8011504(collision, collision_arg1, collision_arg2, collision_arg3, (uintptr_t)object);
 
     /* Apply the object's current flip to its sprite. */
-    u32 flip = call_object_getFlip_battleObject_initSpriteAndCollision_8011504((u32)(uintptr_t)object).r0;
-    call_sprite_setFlip_battleObject_initSpriteAndCollision_8011504(flip, (u32)(uintptr_t)object);
+    u32 flip = call_object_getFlip_battleObject_initSpriteAndCollision_8011504((uintptr_t)object).r0;
+    call_sprite_setFlip_battleObject_initSpriteAndCollision_8011504(flip, (uintptr_t)object);
     return 1;
 }
 

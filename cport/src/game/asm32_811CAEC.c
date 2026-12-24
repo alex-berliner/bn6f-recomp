@@ -4660,20 +4660,20 @@ static call_sub_811DF94_result battleObject_initNaviRosterEntry_body(u32 param1,
     obj->Flags = 0x23;                                   /* object kind: navi */
 
     call_spriteHelper_8002774(0x3B, param1);          /* attach sprite sheet 0x3B */
-    call_sprite_setAnimation_battleObject_initNaviRosterEntry_811DF40(0, (u32)(uintptr_t)obj);                 /* animation 0 */
-    call_sprite_loadAnimationData_battleObject_initNaviRosterEntry_811DF40((u32)(uintptr_t)obj);
-    call_sprite_noShadow_battleObject_initNaviRosterEntry_811DF40((u32)(uintptr_t)obj);
-    call_sprite_setSubEntryPaletteBank_800304A(0xB, (u32)(uintptr_t)obj);  /* palette bank 11 */
-    call_sprite_setPalette_battleObject_initNaviRosterEntry_811DF40(0, (u32)(uintptr_t)obj);                   /* palette 0 */
-    call_sprite_setSubRecordFieldA_8003060(0, (u32)(uintptr_t)obj);
-    call_slotList_storeHalfwordAndClearField_800306C(0x270, (u32)(uintptr_t)obj);  /* max value 624 */
-    call_sprite_setPriority_8002E14(1, (u32)(uintptr_t)obj);          /* priority 1 */
-    call_sprite_setCoordinates(0xD2, 0xA, (u32)(uintptr_t)obj);       /* x = 210, y = 10 */
+    call_sprite_setAnimation_battleObject_initNaviRosterEntry_811DF40(0, (uintptr_t)obj);                 /* animation 0 */
+    call_sprite_loadAnimationData_battleObject_initNaviRosterEntry_811DF40((uintptr_t)obj);
+    call_sprite_noShadow_battleObject_initNaviRosterEntry_811DF40((uintptr_t)obj);
+    call_sprite_setSubEntryPaletteBank_800304A(0xB, (uintptr_t)obj);  /* palette bank 11 */
+    call_sprite_setPalette_battleObject_initNaviRosterEntry_811DF40(0, (uintptr_t)obj);                   /* palette 0 */
+    call_sprite_setSubRecordFieldA_8003060(0, (uintptr_t)obj);
+    call_slotList_storeHalfwordAndClearField_800306C(0x270, (uintptr_t)obj);  /* max value 624 */
+    call_sprite_setPriority_8002E14(1, (uintptr_t)obj);          /* priority 1 */
+    call_sprite_setCoordinates(0xD2, 0xA, (uintptr_t)obj);       /* x = 210, y = 10 */
 
     obj->CurAction = 0;                                  /* clear flag byte at +9 */
     obj->CurState = 4;                                  /* state byte at +8 = 4 */
 
-    return call_sub_811DF94((u32)(uintptr_t)obj, owner);
+    return call_sub_811DF94((uintptr_t)obj, owner);
 }
 
 Next battleObject_initNaviRosterEntry_811DF40(void) {
@@ -5151,90 +5151,115 @@ static inline void call_QueueEightWordAlignedGFXTransfer_battle_gfx_renderLattic
     queue_eight_word_transfer(src, dest, size);
 }
 
+/* Layout and palette constants for the lattice/spinner strip. */
+enum {
+    STAGING_BUFFER_BYTES = 0xA << 5,      /* 0x140-byte GFX staging buffer */
+    LATTICE_VRAM_DEST = 0x6015580,        /* VRAM address the strip is uploaded to */
+
+    GFX_ROW_BYTES = 0x20,                 /* one strip row in the staging buffer */
+    TILE_COLUMN_PIXELS = 8,               /* entries written per tile column */
+    TILE_COLUMN_STRIDE = 4,               /* byte distance between those entries */
+    GFX_ROW_COLUMNS = 8,                  /* columns per row before moving to the next row */
+    COLUMNS_PER_ENTRY = 2,                /* each loop step covers two adjacent columns */
+
+    TILE_COUNT_HIGH = 0x28,               /* tile count at or above which the high palette is used */
+    TILE_COUNT_MID = 0x14,                /* tile count at or above which the mid palette is used */
+    PAL_BASE_HIGH = 0xC0,
+    PAL_BASE_MID = 0xD0,
+    PAL_BASE_LOW = 0xE0,
+
+    FLASH_TICK_SHIFT = 16,                /* the flash tick is byte 2 of dword_2001020 */
+    FLASH_TICK_MASK = 0xFF << FLASH_TICK_SHIFT, /* bits of dword_2001020 that hold the flash tick */
+    FLASH_PERIOD_MASK = 0x3F,             /* flash period within the tick counter */
+    FLASH_ON_TICK = 0x20,                 /* tick from which the flash strip is drawn */
+    FLASH_FILL_COLOR = 0xEE,
+    FLASH_STRIP_SPAN = 0x50,              /* columns covered by the flash strip */
+};
+
+/* Write one tile column: TILE_COLUMN_PIXELS entries at TILE_COLUMN_STRIDE. */
+static void write_tile_column(u8 *column, u8 value) {
+    for (u32 i = 0; i < TILE_COLUMN_PIXELS; i++)
+        column[i * TILE_COLUMN_STRIDE] = value;
+}
+
+/* dword_2001020 holds the tile count in byte 0 and the flash tick in byte 2. */
+static u8 get_flash_tick(void) {
+    return (u8)(dword_2001020 >> FLASH_TICK_SHIFT);
+}
+
+/* Replace only byte 2 of dword_2001020 with the flash tick. */
+static void set_flash_tick(u8 tick) {
+    dword_2001020 = (dword_2001020 & ~FLASH_TICK_MASK) | (tick << FLASH_TICK_SHIFT);
+}
+
 /* Fill the 0x140-byte GFX staging buffer at byte_2027200 with either a
  * coloured lattice/spinner strip or a solid "0" flash strip, then queue
- * a DMA transfer to VRAM at 0x6015580.
+ * a DMA transfer to VRAM at LATTICE_VRAM_DEST.
  *
- * When field_0x10 (tile count) is non-zero, the strip is a sprite made of
- * tile-column entries.  A base palette index is selected by row count
- * (0xC0 / 0xD0 / 0xE0); each iteration covers two adjacent columns and
- * writes the combined nibble (base|alt) when both are in range, or only
- * alt for the trailing odd column.  Entries are laid out with 4-byte
- * stride inside a 0x20-byte row, advancing to the next row every 4 entries.
+ * When the tile count (byte 0 of dword_2001020) is non-zero, the strip is a
+ * sprite made of tile-column entries. A base palette index is selected by
+ * tile count; each step covers two adjacent columns and writes the combined
+ * nibble (base|alt) when both are in range, or only alt for the trailing odd
+ * column. Entries use a 4-byte stride inside a 0x20-byte row, moving to the
+ * next row every 8 columns.
  *
- * When field_0x10 is zero the strip is a flashing placeholder: field_0x12
- * ticks and from tick 0x20 onward the buffer is filled with 0xEE. */
+ * When the tile count is zero the strip is a flashing placeholder: the tick
+ * (byte 2 of dword_2001020) advances and from tick FLASH_ON_TICK onward the
+ * buffer is filled with FLASH_FILL_COLOR. */
 void render_lattice_or_spinner(void) {
-    /* Zero the staging buffer: 0xA << 5 = 0x140 bytes. */
-    call_ZeroFillByWord_battle_gfx_renderLatticeOrSpinner_811E0BA(A_byte_2027200, 0xA << 5);
+    /* Clear the staging buffer before building the strip. */
+    call_ZeroFillByWord_battle_gfx_renderLatticeOrSpinner_811E0BA(A_byte_2027200, STAGING_BUFFER_BYTES);
 
-    u32 tile_count = LD8(A_eStruct2001010 + (A_dword_2001020 - 0x2001010));
+    u32 tile_count = dword_2001020 & 0xFF;
     u8 *dst = byte_2027200;
 
     if (tile_count != 0) {
-        /* Sprite / lattice path */
-        ST8(A_eStruct2001010 + (A_dword_2001020 + 2 - 0x2001010), 0);
+        /* Sprite / lattice path: clear the flash tick. */
+        set_flash_tick(0);
 
-        u32 base_pal;
-        if (tile_count >= 0x28)
-            base_pal = 0xC0;
-        else if (tile_count >= 0x14)
-            base_pal = 0xD0;
+        u8 base_pal;
+        if (tile_count >= TILE_COUNT_HIGH)
+            base_pal = PAL_BASE_HIGH;
+        else if (tile_count >= TILE_COUNT_MID)
+            base_pal = PAL_BASE_MID;
         else
-            base_pal = 0xE0;
+            base_pal = PAL_BASE_LOW;
 
-        u32 alt_pal = base_pal >> 4;
+        u8 alt_pal = base_pal >> 4;
 
-        /* r6 in the assembly advances by 2 per outer iteration. */
         u32 col = 0;
         while (col < tile_count) {
-            u32 color = alt_pal;
+            u8 color = alt_pal;
             if (col + 1 < tile_count)
                 color |= base_pal;
 
-            /* One 8x8 tile column: 8 pixels at stride 4 in the 0x20 row. */
-            *dst = color;
-            dst[4] = color;
-            dst[8] = color;
-            dst[12] = color;
-            dst[16] = color;
-            dst[20] = color;
-            dst[24] = color;
-            dst[28] = color;
+            write_tile_column(dst, color);
 
-            dst += 1;
-            col += 2;
-            if ((col & 7) == 0)
-                dst += 28;
+            dst++;
+            col += COLUMNS_PER_ENTRY;
+            if (col % GFX_ROW_COLUMNS == 0)
+                dst += GFX_ROW_BYTES - TILE_COLUMN_STRIDE;
         }
     } else {
-        /* Flash "0" path */
-        u32 tick = (LD8(A_eStruct2001010 + (A_dword_2001020 + 2 - 0x2001010)) + 1) & 0xFF;
-        ST8(A_eStruct2001010 + (A_dword_2001020 + 2 - 0x2001010), tick);
+        /* Flash "0" path: advance the tick and draw from FLASH_ON_TICK on. */
+        u8 tick = (u8)(get_flash_tick() + 1);
+        set_flash_tick(tick);
 
-        if ((tick & 0x3F) >= 0x20) {
-            const u32 color = 0xEE;
+        if ((tick & FLASH_PERIOD_MASK) >= FLASH_ON_TICK) {
             u32 row = 0;
-            while (row < 0x50) {
-                *dst = color;
-                dst[4] = color;
-                dst[8] = color;
-                dst[12] = color;
-                dst[16] = color;
-                dst[20] = color;
-                dst[24] = color;
-                dst[28] = color;
+            while (row < FLASH_STRIP_SPAN) {
+                write_tile_column(dst, FLASH_FILL_COLOR);
 
-                dst += 1;
-                row += 2;
-                if ((row & 7) == 0)
-                    dst += 28;
+                dst++;
+                row += COLUMNS_PER_ENTRY;
+                if (row % GFX_ROW_COLUMNS == 0)
+                    dst += GFX_ROW_BYTES - TILE_COLUMN_STRIDE;
             }
         }
     }
 
     /* DMA the staging buffer to VRAM. */
-    call_QueueEightWordAlignedGFXTransfer_battle_gfx_renderLatticeOrSpinner_811E0BA(A_byte_2027200, 0x6015580, 0xA << 5);
+    call_QueueEightWordAlignedGFXTransfer_battle_gfx_renderLatticeOrSpinner_811E0BA(A_byte_2027200, LATTICE_VRAM_DEST, STAGING_BUFFER_BYTES);
 }
 
 /* battle_gfx_renderLatticeOrSpinner_811E0BA(r4 r5 r6 r7 -> r4 r5 r6 r7) */
@@ -5763,7 +5788,7 @@ static void beast_sp_update(BattleObject *obj, Rec_beast_sp_update_owner *owner)
         if (anim != obj->Param2) {
             obj->Param2 = anim;
             call_sprite_setAnimation_battleObject_beastSp_update_811E2B4(anim, ((ObjectHeader *)obj));
-            obj = G(BattleObject, call_sprite_loadAnimationData_battleObject_beastSp_update_811E2B4((u32)(uintptr_t)obj).r5);
+            obj = G(BattleObject, call_sprite_loadAnimationData_battleObject_beastSp_update_811E2B4((uintptr_t)obj).r5);
         }
     }
 
@@ -5777,7 +5802,7 @@ static void beast_sp_update(BattleObject *obj, Rec_beast_sp_update_owner *owner)
         y += 8;
     }
 
-    call_sprite_setCoordinates_battleObject_beastSp_update_811E2B4(x, y, (u32)(uintptr_t)obj);
+    call_sprite_setCoordinates_battleObject_beastSp_update_811E2B4(x, y, (uintptr_t)obj);
     obj = G(BattleObject, call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(obj).r5);
     call_sprite_update_battleObject_beastSp_update_811E2B4(obj);
 }
@@ -5983,26 +6008,26 @@ u32 init_cutscene_sprite(u32 sprite_param, BattleObject *object, u32 owner) {
     object->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
 
     /* Load GUI sprite 0x36; the object and owner it hands back are used from here on. */
-    call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384 gui = call_initGuiSprite_8002770_battleObject_initCutsceneSprite_811E384(0x36, sprite_param, (u32)(uintptr_t)object);
+    call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384 gui = call_initGuiSprite_8002770_battleObject_initCutsceneSprite_811E384(0x36, sprite_param, (uintptr_t)object);
     object = G(BattleObject, gui.object);
     owner = gui.owner;
 
     call_sprite_setAnimation_battleObject_initCutsceneSprite_811E384(0, ((ObjectHeader *)object));
 
-    call_sprite_loadAnimationData_result_battleObject_initCutsceneSprite_811E384 anim = call_sprite_loadAnimationData_battleObject_initCutsceneSprite_811E384((u32)(uintptr_t)object);
+    call_sprite_loadAnimationData_result_battleObject_initCutsceneSprite_811E384 anim = call_sprite_loadAnimationData_battleObject_initCutsceneSprite_811E384((uintptr_t)object);
     object = G(BattleObject, anim.object);
 
-    call_sprite_noShadow_battleObject_initCutsceneSprite_811E384((u32)(uintptr_t)object);
-    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initCutsceneSprite_811E384(10, (u32)(uintptr_t)object);
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initCutsceneSprite_811E384(0x280, (u32)(uintptr_t)object);
-    call_sprite_setSubRecordFieldA_8003060_battleObject_initCutsceneSprite_811E384(0, (u32)(uintptr_t)object);
-    call_sprite_setPriority_8002E14_battleObject_initCutsceneSprite_811E384(0, (u32)(uintptr_t)object);
-    call_sprite_setPalette_battleObject_initCutsceneSprite_811E384(0, (u32)(uintptr_t)object);
+    call_sprite_noShadow_battleObject_initCutsceneSprite_811E384((uintptr_t)object);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initCutsceneSprite_811E384(10, (uintptr_t)object);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initCutsceneSprite_811E384(0x280, (uintptr_t)object);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_initCutsceneSprite_811E384(0, (uintptr_t)object);
+    call_sprite_setPriority_8002E14_battleObject_initCutsceneSprite_811E384(0, (uintptr_t)object);
+    call_sprite_setPalette_battleObject_initCutsceneSprite_811E384(0, (uintptr_t)object);
 
     object->CurState = CUR_STATE_UPDATE;
 
     /* Set the sprite's coordinates from the active cutscene script. */
-    call_battleObject_setCoordsFromCutsceneScript_811E3CC_result placed = call_battleObject_setCoordsFromCutsceneScript_811E3CC((u32)(uintptr_t)object, owner);
+    call_battleObject_setCoordsFromCutsceneScript_811E3CC_result placed = call_battleObject_setCoordsFromCutsceneScript_811E3CC((uintptr_t)object, owner);
     return placed.object;
 }
 
@@ -6079,8 +6104,8 @@ void set_object_coords_from_cutscene(u8 *object, Rec_set_object_coords_from_cuts
         y += SPRITE_ALT_Y_SHIFT;
     }
 
-    call_sprite_setCoordinates_battleObject_setCoordsFromCutsceneScript_811E3CC(x, y, (u32)(uintptr_t)spriteObj);
-    call_sprite_update_battleObject_setCoordsFromCutsceneScript_811E3CC((u32)(uintptr_t)spriteObj);
+    call_sprite_setCoordinates_battleObject_setCoordsFromCutsceneScript_811E3CC(x, y, (uintptr_t)spriteObj);
+    call_sprite_update_battleObject_setCoordsFromCutsceneScript_811E3CC((uintptr_t)spriteObj);
 }
 
 Next battleObject_setCoordsFromCutsceneScript_811E3CC(void) {
@@ -6628,24 +6653,24 @@ static inline void call_gui_tickTopRightSprite_811E5EC(u32 spriteState) {
 
 void init_gui_top_right_sprite(u32 initArg, BattleObject *sprite) {
     sprite->Flags = 0x23;
-    sprite = G(BattleObject, call_initGuiSprite_8002770_initGuiTopRightSprite(0x3A, initArg, (u32)(uintptr_t)sprite));
+    sprite = G(BattleObject, call_initGuiSprite_8002770_initGuiTopRightSprite(0x3A, initArg, (uintptr_t)sprite));
 
     /* Load the initial animation without a shadow. */
-    call_sprite_setAnimation_initGuiTopRightSprite(0, (u32)(uintptr_t)sprite);
-    sprite = G(BattleObject, call_sprite_loadAnimationData_initGuiTopRightSprite((u32)(uintptr_t)sprite).r5);
-    call_sprite_noShadow_initGuiTopRightSprite((u32)(uintptr_t)sprite);
+    call_sprite_setAnimation_initGuiTopRightSprite(0, (uintptr_t)sprite);
+    sprite = G(BattleObject, call_sprite_loadAnimationData_initGuiTopRightSprite((uintptr_t)sprite).r5);
+    call_sprite_noShadow_initGuiTopRightSprite((uintptr_t)sprite);
 
     /* Set up the sprite's graphics, palette and display priority. */
-    call_slotList_storeHalfwordAndClearField_800306C_initGuiTopRightSprite(0x280, (u32)(uintptr_t)sprite);
-    call_sprite_setSubEntryPaletteBank_800304A_initGuiTopRightSprite(10, (u32)(uintptr_t)sprite);
-    call_sprite_setPalette_initGuiTopRightSprite(0, (u32)(uintptr_t)sprite);
-    call_sprite_setSubRecordFieldA_8003060_initGuiTopRightSprite(0, (u32)(uintptr_t)sprite);
-    call_sprite_setPriority_8002E14_initGuiTopRightSprite(0, (u32)(uintptr_t)sprite);
-    call_sprite_setCoordinates_initGuiTopRightSprite(216, 14, (u32)(uintptr_t)sprite);
+    call_slotList_storeHalfwordAndClearField_800306C_initGuiTopRightSprite(0x280, (uintptr_t)sprite);
+    call_sprite_setSubEntryPaletteBank_800304A_initGuiTopRightSprite(10, (uintptr_t)sprite);
+    call_sprite_setPalette_initGuiTopRightSprite(0, (uintptr_t)sprite);
+    call_sprite_setSubRecordFieldA_8003060_initGuiTopRightSprite(0, (uintptr_t)sprite);
+    call_sprite_setPriority_8002E14_initGuiTopRightSprite(0, (uintptr_t)sprite);
+    call_sprite_setCoordinates_initGuiTopRightSprite(216, 14, (uintptr_t)sprite);
 
     /* Enter the active state and run the first update. */
     sprite->CurState = 4;
-    call_gui_tickTopRightSprite_811E5EC((u32)(uintptr_t)sprite);
+    call_gui_tickTopRightSprite_811E5EC((uintptr_t)sprite);
 }
 
 Next initGuiTopRightSprite(void) {
@@ -6885,18 +6910,18 @@ static inline void call_object_initSpriteType23Tail(u32 object_addr) {
 void init_sprite_type23(u32 gui_arg, BattleObject *object) {
     object->Flags = OBJECT_TYPE_SPRITE23;
 
-    object = G(BattleObject, call_initGuiSprite_8002770_object_initSpriteType23(SPRITE23_GUI_ID, gui_arg, (u32)(uintptr_t)object));
-    call_sprite_setAnimation_object_initSpriteType23(0, (u32)(uintptr_t)object);
-    object = G(BattleObject, call_sprite_loadAnimationData_object_initSpriteType23((u32)(uintptr_t)object).r5);
-    call_sprite_noShadow_object_initSpriteType23((u32)(uintptr_t)object);
-    call_slotList_storeHalfwordAndClearField_800306C_object_initSpriteType23(SPRITE23_SLOT_HALFWORD, (u32)(uintptr_t)object);
-    call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteType23(SPRITE23_PALETTE_BANK, (u32)(uintptr_t)object);
-    call_sprite_setPalette_object_initSpriteType23(0, (u32)(uintptr_t)object);
-    call_sprite_setSubRecordFieldA_8003060_object_initSpriteType23(0, (u32)(uintptr_t)object);
-    call_sprite_setPriority_8002E14_object_initSpriteType23(0, (u32)(uintptr_t)object);
-    call_sprite_setCoordinates_object_initSpriteType23(SPRITE23_X, SPRITE23_Y, (u32)(uintptr_t)object);
+    object = G(BattleObject, call_initGuiSprite_8002770_object_initSpriteType23(SPRITE23_GUI_ID, gui_arg, (uintptr_t)object));
+    call_sprite_setAnimation_object_initSpriteType23(0, (uintptr_t)object);
+    object = G(BattleObject, call_sprite_loadAnimationData_object_initSpriteType23((uintptr_t)object).r5);
+    call_sprite_noShadow_object_initSpriteType23((uintptr_t)object);
+    call_slotList_storeHalfwordAndClearField_800306C_object_initSpriteType23(SPRITE23_SLOT_HALFWORD, (uintptr_t)object);
+    call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteType23(SPRITE23_PALETTE_BANK, (uintptr_t)object);
+    call_sprite_setPalette_object_initSpriteType23(0, (uintptr_t)object);
+    call_sprite_setSubRecordFieldA_8003060_object_initSpriteType23(0, (uintptr_t)object);
+    call_sprite_setPriority_8002E14_object_initSpriteType23(0, (uintptr_t)object);
+    call_sprite_setCoordinates_object_initSpriteType23(SPRITE23_X, SPRITE23_Y, (uintptr_t)object);
     object->CurState = 4;
-    call_object_initSpriteType23Tail((u32)(uintptr_t)object);
+    call_object_initSpriteType23Tail((uintptr_t)object);
 }
 
 /* object_initSpriteType23(r1 = gui arg, r5 = object) */
@@ -9509,28 +9534,30 @@ static inline void call_sub_811F184(u8 out[2], u8 in6, u8 in7) {
     out[1] = (u8)result.r1;
 }
 
-/* battle_updateCursorPulsate_811F0C8: dispatch on the entity sub-state at r5+4.
- * If sub-state == 8, call sub_811F184 with the bytes at r5+6 / r5+7 and store the
- * results back. Otherwise read the halfword at offset +4 from the constant pool
- * entry pointed to by off_811F0F8[0] and store it into word_3001B2C. */
-static void sub_811F0C8_impl(Rec_sub_811F0C8_impl_r5 *r5, u8 *out_bytes) {
-    u8 sub_state = r5->unk_04;
-    if (sub_state == 8) {
-        u8 in6 = r5->unk_06;
-        u8 in7 = r5->unk_07;
-        call_sub_811F184(out_bytes, in6, in7);
-        r5->unk_07 = out_bytes[0];
-        r5->unk_06 = out_bytes[1];
+enum {
+    CURSOR_PULSE_ACTIVE_STATE = 8,
+    CURSOR_PULSE_RESULT_BYTES = 2
+};
+
+/* Advance the active cursor pulse or restore its default palette index. */
+static void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor,
+                                const Rec_sub_811F0C8_impl_table *default_table) {
+    if (cursor->unk_04 == CURSOR_PULSE_ACTIVE_STATE) {
+        u8 entry_index = cursor->unk_06;
+        u8 frames_left = cursor->unk_07;
+        u8 pulse_state[CURSOR_PULSE_RESULT_BYTES];
+
+        call_sub_811F184(pulse_state, entry_index, frames_left);
+        cursor->unk_07 = pulse_state[0];
+        cursor->unk_06 = pulse_state[1];
     } else {
-        Rec_sub_811F0C8_impl_table *table = G(Rec_sub_811F0C8_impl_table, off_811F0F8);
-        u16 value = table->unk_04;
-        word_3001B2C = value;
+        word_3001B2C = default_table->unk_04;
     }
 }
 
 Next battle_updateCursorPulsate_811F0C8(void) {
-    u8 out_bytes[2];
-    sub_811F0C8_impl(G(Rec_sub_811F0C8_impl_r5, (u32)R5), out_bytes);
+    update_cursor_pulse(G(Rec_sub_811F0C8_impl_r5, R5),
+                        G(Rec_sub_811F0C8_impl_table, off_811F0F8));
     RETURN_TO_CALLER();
 }
 
@@ -11086,7 +11113,7 @@ static u32 build_pack_from_folder(u32 pack_base, u32 pack_cursor, u32 folder_cur
     sync_guest_regs(guest_r4, pack_cursor, guest_r6, folder_cursor);
     call_battle_ClearBuffer_811FE34(pack_cursor);
     sync_guest_regs(guest_r4, pack_cursor, guest_r6, folder_cursor);
-    call_ZeroFillByEightWords_battle_buildChipPackFromFolderEntries_811FCB8((u32)(uintptr_t)hit_list, PACK_CLEAR_BYTES);
+    call_ZeroFillByEightWords_battle_buildChipPackFromFolderEntries_811FCB8((uintptr_t)hit_list, PACK_CLEAR_BYTES);
 
     /* First pass: one pack entry per folder entry (do-while, as in the original). */
     do {
@@ -11105,7 +11132,7 @@ static u32 build_pack_from_folder(u32 pack_base, u32 pack_cursor, u32 folder_cur
             return 1;
 
         sync_guest_regs(guest_r4, pack_cursor, guest_r6, folder_cursor);
-        u32 chip = (u32)(uintptr_t)call_getChip8021DA8_battle_buildChipPackFromFolderEntries_811FCB8(idx).r0;
+        u32 chip = (uintptr_t)call_getChip8021DA8_battle_buildChipPackFromFolderEntries_811FCB8(idx).r0;
         guest_r6 = chip;
         if (!chip_has_code(G(u8, chip), code))
             return 1;
@@ -11148,7 +11175,7 @@ static u32 build_pack_from_folder(u32 pack_base, u32 pack_cursor, u32 folder_cur
     /* Second pass: copy each entry's list value into the high half of its +0x14 word. */
     u32 entry = pack_base;
     for (u32 n = 0; n < PACK_ENTRY_COUNT; n++) {
-        u32 record = (u32)(uintptr_t)hit_list;
+        u32 record = (uintptr_t)hit_list;
         while (LD16(entry + 0x1C) != LD16(record))
             record += 4;
 
@@ -11316,15 +11343,15 @@ static u32 register_counter_hit(Rec_unk_20343E0 *counter_array, Rec_register_cou
     u16 new_id = source->unk_1C;
     u32 offset = 0;
     while (offset < 0x78) {
-        u16 slot_id = LD16((u32)(uintptr_t)counter_array + offset);
+        u16 slot_id = LD16((uintptr_t)counter_array + offset);
         if (slot_id == 0) {
-            ST16((u32)(uintptr_t)counter_array + offset, new_id);
-            ST16((u32)(uintptr_t)counter_array + offset + 2, 1);
+            ST16((uintptr_t)counter_array + offset, new_id);
+            ST16((uintptr_t)counter_array + offset + 2, 1);
             return offset + 2;
         }
         if (slot_id == new_id) {
-            u16 count = LD16((u32)(uintptr_t)counter_array + offset + 2);
-            ST16((u32)(uintptr_t)counter_array + offset + 2, count + 1);
+            u16 count = LD16((uintptr_t)counter_array + offset + 2);
+            ST16((uintptr_t)counter_array + offset + 2, count + 1);
             return offset + 2;
         }
         offset += 4;
@@ -11777,7 +11804,7 @@ static u32 chip_name_string(u32 chip_id) {
     /* Two text script banks of 256 names, each starting with a table of
      * 16-bit offsets to its strings. */
     u16 *script = off_8120178[(chip_id >> 8)];
-    return (u32)(uintptr_t)script + (u32)script[(chip_id & 0xFF)];
+    return (uintptr_t)script + script[(chip_id & 0xFF)];
 }
 
 /* Draw the names for `count` consecutive entries (at least one is processed),
@@ -11862,7 +11889,7 @@ static inline call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194 
  * tileDest is the graphics destination of the first row. */
 void draw_chip_list_names(u32 firstEntry, Rec_word_2023FA0 *chipList, u32 tileDest, u32 palette, s32 rowCount) {
     u32 tileAttr = (palette << 12) | NAME_TILE_BASE;
-    u32 entry = firstEntry * CHIP_ENTRY_SIZE + (u32)(uintptr_t)chipList;
+    u32 entry = firstEntry * CHIP_ENTRY_SIZE + (uintptr_t)chipList;
     u32 topDest = tileDest;
     u32 bottomDest = tileDest + 0x10;
     bool endTextDrawn = false;
@@ -11890,7 +11917,7 @@ void draw_chip_list_names(u32 firstEntry, Rec_word_2023FA0 *chipList, u32 tileDe
                 textId = chipId & 0xFF;
             }
 
-            u32 text = (u32)(uintptr_t)script + (u32)script[textId];
+            u32 text = (uintptr_t)script + script[textId];
             call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194 next =
                 call_text_encodeStringToTileIndexPairs_81202B4_sub_8120194(text, topDest, bottomDest,
                                                                tileAttr, CHIP_NAME_LENGTH);
@@ -12808,60 +12835,71 @@ Next sprite_queueTwoOamEntries_81205C0(void) {
 }
 
 /* ── battle_decodePanelTiles_8120618 ── */
-/* Store two consecutive 32-bit words at dst, first word at dst, second at dst + 4. */
+/* Layout and tilemap constants for this part. */
+#define PANEL_STRIDE_BYTES     0x20  /* size of one battle-grid panel entry */
+#define PANEL_OUTPUT_STRIDE    8     /* two u32 tilemap words per panel */
+#define PANEL_ACTIVE_SHIFT     7     /* activity flag: any bit 7 and up of the contact halfword */
+#define PANEL_MAX_VALUE        0x63  /* clamp for the panel value */
+#define DECIMAL_RADIX          10    /* splits the value into tens and ones */
+#define TILE_WORD_STEP         2     /* each tile index advances by two */
+#define HALFWORD_SHIFT         16    /* position of the high halfword */
+
+/* Store two consecutive 32-bit words at dst: first at dst, second at dst + 4. */
 static void store_word_pair(u32 *dst, u32 first_word, u32 second_word) {
-    u32 words[2] = { first_word, second_word };
-    for (u32 i = 0; i < 2; i++)
-        dst[i] = words[i];
+    dst[0] = first_word;
+    dst[1] = second_word;
 }
 
-/* Decode one 0x20-byte panel: if the activity flag (bits 7+ of the u16 at the contact
- * offset) is set and the low halfword of the future panel field is nonzero, clamp the
- * high halfword to 0x63, divide by 10 to get tens/ones, offset each by src_base, and pack
- * into two consecutive words at dst.  Otherwise store two zeros.
- * The struct is assumed to be oBattleObject, the closest match for the panel fields. */
+/* Decode one panel. If the panel is active (bit 7 or higher of its contact halfword is
+ * set) and the low halfword of its future panel field is nonzero, clamp the high halfword
+ * to PANEL_MAX_VALUE, split it into tens and ones, offset each by src_base, and pack the
+ * two results into two consecutive words at dst. Otherwise store two zeros.
+ * The struct is assumed to be BattleObject, the closest match for the panel fields.
+ * The contact halfword and the future panel field are read at their original widths:
+ * the header declares ContactPanelOffsetX as u8, so it is read with LD16 to keep bits 8 and up,
+ * and the high halfword of the future field has no member, so it is read with LD32. */
 static void convert_panel(BattleObject *panel_addr, u32 src_base, u32 *dst) {
-    u16 flags = LD16((u32)(uintptr_t)panel_addr + oBattleObject_ContactPanelOffsetX);
-    if (flags >> 7 == 0) {
+    u16 contact_flags = LD16((u32)(uintptr_t)panel_addr + oBattleObject_ContactPanelOffsetX);
+    if ((contact_flags >> PANEL_ACTIVE_SHIFT) == 0) {
         store_word_pair(dst, 0, 0);
         return;
     }
 
-    u32 field = LD32((u32)(uintptr_t)panel_addr + oBattleObject_FuturePanelXY);
-    if ((u16)field == 0) {
+    u32 future_xy = LD32((u32)(uintptr_t)panel_addr + oBattleObject_FuturePanelXY);
+    if ((u16)future_xy == 0) {
         store_word_pair(dst, 0, 0);
         return;
     }
 
-    u32 high = field >> 16;
-    if (high > 0x63)
-        high = 0x63;
+    u32 value = future_xy >> HALFWORD_SHIFT;
+    if (value > PANEL_MAX_VALUE)
+        value = PANEL_MAX_VALUE;
 
-    /* Equivalent to SVC 6 (unsigned div by 10): quotient = tens digit, remainder = ones */
-    u32 quotient  = high / 10;
-    u32 remainder = high % 10;
+    /* Unsigned division by 10: quotient is the tens digit, remainder the ones digit. */
+    u32 tens = value / DECIMAL_RADIX;
+    u32 ones = value % DECIMAL_RADIX;
 
-    /* Low 16 bits: src_base when quotient==0, else src_base + (quotient+1)*2 */
-    u32 low_bits  = (quotient == 0) ? src_base
-                                    : src_base + (quotient + 1) * 2;
-    /* High 16 bits: src_base + (remainder+1)*2 */
-    u32 high_bits = src_base + (remainder + 1) * 2;
+    /* Low halfword: src_base for tens == 0, otherwise src_base + (tens + 1) * 2. */
+    u32 low_bits = (tens == 0) ? src_base
+                               : src_base + (tens + 1) * TILE_WORD_STEP;
+    /* High halfword: src_base + (ones + 1) * 2. */
+    u32 high_bits = src_base + (ones + 1) * TILE_WORD_STEP;
 
-    u32 packed = (high_bits << 16) | low_bits;
-    store_word_pair(dst, packed, packed + 0x10001);
+    u32 packed = (high_bits << HALFWORD_SHIFT) | low_bits;
+    store_word_pair(dst, packed, packed + (1u << HALFWORD_SHIFT) + 1);
 }
 
 /* Decode `count` 0x20-byte panels starting at index `first` in the table at `table_base`.
- * Output is two u32 words per panel at `dst` (stride 8).  The loop is do-while: it
+ * Output is two u32 words per panel at `dst` (stride 8). The loop is do-while: it
  * executes at least once even when count is zero or negative (as signed). */
-void decode_panels(u32 first, Rec_word_2023FA0 *table_base, u32 dst,
-                          u32 src_base, u32 count) {
-    u32 panel = first * 0x20 + (u32)(uintptr_t)table_base;
+void decode_panels(u32 first, u32 table_base, u32 dst,
+                   u32 src_base, u32 count) {
+    u32 panel = first * PANEL_STRIDE_BYTES + table_base;
     u32 i = 0;
     do {
         convert_panel(G(BattleObject, panel), src_base, G(u32, dst));
-        panel += 0x20;
-        dst   += 8;
+        panel += PANEL_STRIDE_BYTES;
+        dst   += PANEL_OUTPUT_STRIDE;
         i++;
     } while ((s32)i < (s32)count);
 }
@@ -12869,7 +12907,7 @@ void decode_panels(u32 first, Rec_word_2023FA0 *table_base, u32 dst,
 /* battle_decodePanelTiles_8120618(r0 = first panel index, r1 = table base, r2 = output buffer,
  *             r3 = tile source base, r5 = panel count) */
 Next battle_decodePanelTiles_8120618(void) {
-    decode_panels(R0, G(Rec_word_2023FA0, R1), R2, R3, R5);
+    decode_panels(R0, R1, R2, R3, R5);
     RETURN_TO_CALLER();
 }
 

@@ -510,32 +510,32 @@ static void update_link_records(SubMenu *screen, u32 mode) {
     }
 
     LinkState *link = call_link_getELinkStateAddress_803E8F8_sub_812C3BC();
-    Rec_update_link_records_records *records = call_sub_81323B0_sub_812C3BC(call_get_eLinkStateUnk38_sub_812C3BC(), (u32)(uintptr_t)screen).r0;
-    if ((u32)(uintptr_t)records == 0xFFFFFFFFu)
+    Rec_update_link_records_records *records = call_sub_81323B0_sub_812C3BC(call_get_eLinkStateUnk38_sub_812C3BC(), (uintptr_t)screen).r0;
+    if (records == 0xFFFFFFFFu)
         return;
 
     /* Both player records must match the current link session. */
     for (u32 i = 0; i < 2; ++i) {
-        Rec_update_link_records_record *record = G(Rec_update_link_records_record, (u32)(uintptr_t)records + i * RECORD_SIZE);
+        Rec_update_link_records_record *record = G(Rec_update_link_records_record, (uintptr_t)records + i * RECORD_SIZE);
         if (record->unk_04 != link->Unk_1c)
             return;
         if (record->unk_02 != link->LinkModeId)
             return;
     }
 
-    u32 second = (u32)(uintptr_t)records + RECORD_SIZE;
-    if ((u32)records->unk_0A <= VALUE_LIMIT &&
+    u32 second = (uintptr_t)records + RECORD_SIZE;
+    if (records->unk_0A <= VALUE_LIMIT &&
         LD16(second + 0xA) <= VALUE_LIMIT) {
         u32 comparison = call_e_compareLinkStates(records).r0;
 
         if ((s32)comparison <= 2) {
-            call_rfu_finishCommScreenStep_sub_812C3BC((u32)(uintptr_t)screen, second);
+            call_rfu_finishCommScreenStep_sub_812C3BC((uintptr_t)screen, second);
             screen->MenuFlags = screen->MenuFlags | 0x10;
             screen->TextParam = 4;
 
             if (comparison != 2) {
                 screen = G(SubMenu, call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812C3BC(
-                    0x40, (u32)(uintptr_t)records, (u32)(uintptr_t)screen).r5);
+                    0x40, (uintptr_t)records, (uintptr_t)screen).r5);
                 screen->TextParam = screen->CursorBPrev == 8 ? 4 : 3;
                 screen->CursorBPrev = 0x10;
             }
@@ -559,7 +559,7 @@ static void update_link_records(SubMenu *screen, u32 mode) {
     }
 
     if (!call_IsScreenFadeActive_sub_812C3BC().z)
-        call_submenu_processConfirmCancelInput(VALUE_LIMIT, (u32)(uintptr_t)screen);
+        call_submenu_processConfirmCancelInput(VALUE_LIMIT, (uintptr_t)screen);
 }
 
 static void update_link_screen(u32 dispatchArg, u32 context, SubMenu *screen,
@@ -1929,7 +1929,7 @@ static CommStepResult update_comm_menu(SubMenu *state, u32 r2, u32 r3, u32 r4, u
         u32 pressed = eToolkit.JoypadPtr->Pressed;
         u32 cursor = state->ByteTimer;
         call_menu_moveCursorLeftRight_811FA0C_result move =
-            call_menu_moveCursorLeftRight_811FA0C(pressed, 2, 1, cursor, cursor, (u32)(uintptr_t)state, r6, r7);
+            call_menu_moveCursorLeftRight_811FA0C(pressed, 2, 1, cursor, cursor, (uintptr_t)state, r6, r7);
 
         r2 = move.r2;
         r3 = move.r3;
@@ -1992,15 +1992,15 @@ static CommStepResult update_comm_menu(SubMenu *state, u32 r2, u32 r3, u32 r4, u
     }
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812C884();
-    call_sub_81323B0_result_sub_812C884 found = call_sub_81323B0_sub_812C884(call_get_eLinkStateUnk38_sub_812C884(), (u32)(uintptr_t)state);
+    call_sub_81323B0_result_sub_812C884 found = call_sub_81323B0_sub_812C884(call_get_eLinkStateUnk38_sub_812C884(), (uintptr_t)state);
     Rec_slot_type_slot *records = found.r0;
 
-    if ((u32)(uintptr_t)records == 0xFFFFFFFF)
-        return comm_result_cmp((u32)(uintptr_t)records, 0xFFFFFFFF, found.r2, found.r3, (u32)(uintptr_t)records, 0xFFFFFFFF);
+    if (records == 0xFFFFFFFF)
+        return comm_result_cmp((uintptr_t)records, 0xFFFFFFFF, found.r2, found.r3, (uintptr_t)records, 0xFFFFFFFF);
 
     /* check both 0x10-byte records against the link state */
-    u32 record = (u32)(uintptr_t)records;
-    u32 lastRecord = (u32)(uintptr_t)records + 0x10;
+    u32 record = (uintptr_t)records;
+    u32 lastRecord = (uintptr_t)records + 0x10;
     u32 remaining = 8;          /* reaches 0 after two records */
     u32 value, expected;
 
@@ -2029,11 +2029,11 @@ static CommStepResult update_comm_menu(SubMenu *state, u32 r2, u32 r3, u32 r4, u
                 u32 frames = (u32)state->PieceXOrCount + 1;
 
                 state->PieceXOrCount = frames;
-                if ((s32)frames < 0xB4)
+                if (frames < 0xB4)
                     return comm_result_cmp(frames, value, expected, remaining, frames, 0xB4);
 
                 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result chat =
-                    call_chatbox_runScript_803FD9C_on_eTextScript201BA20(0x40, (u32)(uintptr_t)records, (u32)(uintptr_t)state);
+                    call_chatbox_runScript_803FD9C_on_eTextScript201BA20(0x40, (uintptr_t)records, (uintptr_t)state);
                 call_rfu_finishCommScreenStep_result finish =
                     call_rfu_finishCommScreenStep(chat.r5, lastRecord);
 
@@ -2053,7 +2053,7 @@ static CommStepResult update_comm_menu(SubMenu *state, u32 r2, u32 r3, u32 r4, u
         return early;
     }
 
-    call_sub_81324A8_result check = call_sub_81324A8((u32)(uintptr_t)records);
+    call_sub_81324A8_result check = call_sub_81324A8((uintptr_t)records);
     u32 outcome = check.r0;
 
     if (outcome == 8 || outcome == 2) {
@@ -3531,9 +3531,9 @@ static void battle_scene_setup(SubMenu *entity, u32 r6, u32 r7, u32 r8, u32 r9, 
     }
 
     /* Set up the battle scene and entity graphics; each call may hand back the entity pointer. */
-    entity = G(SubMenu, call_battle_initScene_8129248((u32)(uintptr_t)entity).r5);
-    entity = G(SubMenu, call_loadEntityJumpOffset00Gfx_812B530((u32)(uintptr_t)entity).r5);
-    entity = G(SubMenu, call_sub_8132614((u32)(uintptr_t)entity).r5);
+    entity = G(SubMenu, call_battle_initScene_8129248((uintptr_t)entity).r5);
+    entity = G(SubMenu, call_loadEntityJumpOffset00Gfx_812B530((uintptr_t)entity).r5);
+    entity = G(SubMenu, call_sub_8132614((uintptr_t)entity).r5);
 
     /* Per-entity state bytes: [entity+3] = 0x10, [entity+0x1E] = 0. */
     entity->JumpOffset03 = 0x10;
@@ -4573,14 +4573,14 @@ static SetupResult setup_camera_move(Rec_setup_camera_move_records *records, Sub
 
     u32 found = call_sub_812D5D0_sub_812D204(me->PieceY, 3, 1).r0;
     me->PageScroll = call_sub_812D934_sub_812D204(found, 1).r0;
-    call_sub_812D954_sub_812D204(1, (u32)(uintptr_t)me);
+    call_sub_812D954_sub_812D204(1, (uintptr_t)me);
 
     u32 from = me->ListRow;
     u32 to = me->PieceY;
     if (from == to && from == 0) {
         me->JumpOffset02 = 0x28;
         me->JumpOffset03 = 0;
-        me = call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812D204(0x3C, (u32)(uintptr_t)records, (u32)(uintptr_t)me).r5;
+        me = call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812D204(0x3C, (uintptr_t)records, (uintptr_t)me).r5;
         me->PetSlot = 0;
 
         camera = call_camera_copyLinkStateToEnd_sub_812D204().r0;

@@ -1635,10 +1635,10 @@ static LinkedChild spawn_linked_child(u32 x, u32 y, u32 z, u32 params, BattleObj
     child->RelatedObject1Ptr = parent;
     child->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
 
-    u32 header_flags = ((ObjectHeader *)child)->Flags | LINKED_CHILD_HEADER_FLAG;
-    ((ObjectHeader *)child)->Flags = header_flags;
+    u32 header_flags = (child)->Flags | LINKED_CHILD_HEADER_FLAG;
+    (child)->Flags = header_flags;
 
-    return (LinkedChild){ .child = (u32)(uintptr_t)child, .r1 = header_flags,
+    return (LinkedChild){ .child = (uintptr_t)child, .r1 = header_flags,
                           .r2 = LINKED_CHILD_HEADER_FLAG, .flag_value = header_flags };
 }
 
@@ -2889,10 +2889,10 @@ TimerExpireResult tick_expiry_timer(BattleObject *self, u8 *r1) {
     BattleObject *related = G(BattleObject, G(BattleObject, self)->RelatedObject1Ptr);
     call_unpackVerActorTyAndAIIdx_800F29C_result_battle_timerExpireKillSelfAndRelated actor =
         call_unpackVerActorTyAndAIIdx_800F29C_battle_timerExpireKillSelfAndRelated(related->NameID);
-    self = call_battle_runObjectTeardownByNameID_battle_timerExpireKillSelfAndRelated(actor.r0, actor.r1, (u32)(uintptr_t)self).r5;
+    self = call_battle_runObjectTeardownByNameID_battle_timerExpireKillSelfAndRelated(actor.r0, actor.r1, (uintptr_t)self).r5;
 
-    u32 headerFlags = ((ObjectHeader *)self)->Flags;
-    ((ObjectHeader *)self)->Flags = headerFlags & ~2u;
+    u32 headerFlags = (self)->Flags;
+    (self)->Flags = headerFlags & ~2u;
     self->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     call_battle_killObjectWithDependents_result_battle_timerExpireKillSelfAndRelated killed =
@@ -2956,8 +2956,8 @@ void spawn_panel_object_battleObject_spawnChildAtPanel_80B8BA0(u32 panel_x, u32 
     object->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
     object->NameID = parent->NameID;
 
-    u32 flags = ((ObjectHeader *)object)->Flags | SPAWNED_OBJECT_FLAG_sub_80B8BA0;
-    ((ObjectHeader *)object)->Flags = flags;
+    u32 flags = (object)->Flags | SPAWNED_OBJECT_FLAG_sub_80B8BA0;
+    (object)->Flags = flags;
 }
 
 Next battleObject_spawnChildAtPanel_80B8BA0(void) {
@@ -4147,23 +4147,23 @@ static inline call_sub_8010DF6_result_sub_80B909C call_sub_8010DF6_sub_80B909C(u
 
 /* Object init: snap to its panel, set up the sprite and its shadow, then advance to the update state. */
 static void init_object_sprite(BattleObject *obj) {
-    call_object_setCoordinatesFromPanels_sub_80B909C((u32)(uintptr_t)obj);
+    call_object_setCoordinatesFromPanels_sub_80B909C((uintptr_t)obj);
     obj->Z16 = 0;               /* on the ground */
 
     /* Load the sprite (category 0x80, index 8) with its shadow */
-    obj = G(BattleObject, call_sprite_load_sub_80B909C(0x80, 8, 1, (u32)(uintptr_t)obj).r5);
-    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80B909C((u32)(uintptr_t)obj).r5);
-    call_sprite_hasShadow_sub_80B909C((u32)(uintptr_t)obj);
+    obj = G(BattleObject, call_sprite_load_sub_80B909C(0x80, 8, 1, (uintptr_t)obj).r5);
+    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80B909C((uintptr_t)obj).r5);
+    call_sprite_hasShadow_sub_80B909C((uintptr_t)obj);
 
     /* Start on animation 0, palette 0, flipped to match the object */
     obj->CurAnim = 0;
     obj->CurAnimCopy = 0;
-    call_sprite_setAnimation_sub_80B909C(0, (u32)(uintptr_t)obj);
-    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80B909C((u32)(uintptr_t)obj).r5);
-    call_sprite_setPalette_sub_80B909C(0, (u32)(uintptr_t)obj);
-    call_sprite_setFlip_sub_80B909C(call_object_getFlip_sub_80B909C((u32)(uintptr_t)obj).r0, (u32)(uintptr_t)obj);
+    call_sprite_setAnimation_sub_80B909C(0, (uintptr_t)obj);
+    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80B909C((uintptr_t)obj).r5);
+    call_sprite_setPalette_sub_80B909C(0, (uintptr_t)obj);
+    call_sprite_setFlip_sub_80B909C(call_object_getFlip_sub_80B909C((uintptr_t)obj).r0, (uintptr_t)obj);
 
-    obj = G(BattleObject, call_sub_8010DF6_sub_80B909C(2, 1, 1, (u32)(uintptr_t)obj).r5);
+    obj = G(BattleObject, call_sub_8010DF6_sub_80B909C(2, 1, 1, (uintptr_t)obj).r5);
 
     u32 state = CUR_STATE_UPDATE;
     obj->CurStateActionPhaseAndPhaseInitialized = state;
@@ -6809,27 +6809,27 @@ static inline call_sub_8010DF6_result_sub_80B99E4 call_sub_8010DF6_sub_80B99E4(u
 /* Set up a battle object's sprite (category 8, index 0xD) on its panel,
  * then move the object on to its update state. */
 void init_object_sprite_sub_80B99E4(BattleObject *obj) {
-    call_object_setCoordinatesFromPanels_sub_80B99E4((u32)(uintptr_t)obj);
+    call_object_setCoordinatesFromPanels_sub_80B99E4((uintptr_t)obj);
     obj->Z16 = 0;
 
     /* Load the sprite. Calls that hand back r5 supply the object pointer used afterwards. */
     obj = call_sprite_decompressTemp_sub_80B99E4(8, 0xD).r5;
-    obj = G(BattleObject, call_sprite_load_sub_80B99E4(0x80, 8, 0xD, (u32)(uintptr_t)obj).r5);
-    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80B99E4((u32)(uintptr_t)obj).r5);
-    call_sprite_hasShadow_sub_80B99E4((u32)(uintptr_t)obj);
+    obj = G(BattleObject, call_sprite_load_sub_80B99E4(0x80, 8, 0xD, (uintptr_t)obj).r5);
+    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80B99E4((uintptr_t)obj).r5);
+    call_sprite_hasShadow_sub_80B99E4((uintptr_t)obj);
 
     /* Start on animation 0 */
     obj->CurAnim = 0;
     obj->CurAnimCopy = 0;
-    call_sprite_setAnimation_sub_80B99E4(0, (u32)(uintptr_t)obj);
-    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80B99E4((u32)(uintptr_t)obj).r5);
+    call_sprite_setAnimation_sub_80B99E4(0, (uintptr_t)obj);
+    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80B99E4((uintptr_t)obj).r5);
 
     /* Palette 0, flipped to match the object's facing */
-    call_sprite_setPalette_sub_80B99E4(0, (u32)(uintptr_t)obj);
-    u32 flip = call_object_getFlip_sub_80B99E4((u32)(uintptr_t)obj).r0;
-    call_sprite_setFlip_sub_80B99E4(flip, (u32)(uintptr_t)obj);
+    call_sprite_setPalette_sub_80B99E4(0, (uintptr_t)obj);
+    u32 flip = call_object_getFlip_sub_80B99E4((uintptr_t)obj).r0;
+    call_sprite_setFlip_sub_80B99E4(flip, (uintptr_t)obj);
 
-    obj = G(BattleObject, call_sub_8010DF6_sub_80B99E4(2, 0xD, 1, (u32)(uintptr_t)obj).r5);
+    obj = G(BattleObject, call_sub_8010DF6_sub_80B99E4(2, 0xD, 1, (uintptr_t)obj).r5);
 
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 }
@@ -8240,20 +8240,20 @@ static void init_object_sprite_sub_80B9F68(BattleObject *object) {
     object->ZCoord = 0;
 
     /* load sprite 0x80 (category 8, index 3) and its animation data */
-    object = G(BattleObject, call_sprite_load_sub_80B9F68(0x80, 8, 3, (u32)(uintptr_t)object));
-    object = G(BattleObject, call_sprite_loadAnimationData_sub_80B9F68((u32)(uintptr_t)object));
+    object = G(BattleObject, call_sprite_load_sub_80B9F68(0x80, 8, 3, (uintptr_t)object));
+    object = G(BattleObject, call_sprite_loadAnimationData_sub_80B9F68((uintptr_t)object));
     call_sprite_hasShadow_sub_80B9F68(((ObjectHeader *)object));
 
     /* start on animation 0 */
     object->CurAnim = 0;
     object->CurAnimCopy = 0;
     call_sprite_setAnimation_sub_80B9F68(0, ((ObjectHeader *)object));
-    object = G(BattleObject, call_sprite_loadAnimationData_sub_80B9F68((u32)(uintptr_t)object));
+    object = G(BattleObject, call_sprite_loadAnimationData_sub_80B9F68((uintptr_t)object));
 
     /* default palette, facing the same way as the object */
     call_sprite_setPalette_sub_80B9F68(0, ((ObjectHeader *)object));
     u32 flip = call_object_getFlip_sub_80B9F68(object);
-    call_sprite_setFlip_sub_80B9F68(flip, (u32)(uintptr_t)object);
+    call_sprite_setFlip_sub_80B9F68(flip, (uintptr_t)object);
 
     u32 state = CUR_STATE_UPDATE;
     object->CurStateActionPhaseAndPhaseInitialized = state;
@@ -13145,10 +13145,10 @@ static void tick_spawn_timer(BattleObject *self) {
     call_unpackVerActorTyAndAIIdx_800F29C_result_battle_spawnEnemyFromRelatedAfterTimer actor =
         call_unpackVerActorTyAndAIIdx_800F29C_battle_spawnEnemyFromRelatedAfterTimer(related->NameID);
     call_battle_runObjectTeardownByNameID_result_battle_spawnEnemyFromRelatedAfterTimer teardown =
-        call_battle_runObjectTeardownByNameID_battle_spawnEnemyFromRelatedAfterTimer(actor.r0, actor.r1, (u32)(uintptr_t)self);
+        call_battle_runObjectTeardownByNameID_battle_spawnEnemyFromRelatedAfterTimer(actor.r0, actor.r1, (uintptr_t)self);
     self = teardown.r5;
 
-    ((ObjectHeader *)self)->Flags = ((ObjectHeader *)self)->Flags & ~2u;
+    (self)->Flags = (self)->Flags & ~2u;
     self->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     call_battle_killObjectWithDependents_result_battle_spawnEnemyFromRelatedAfterTimer kill =
@@ -13206,15 +13206,15 @@ LinkedCopyRegs spawn_linked_copy_battle_spawnType13LinkedCopy(u32 panelX, u32 pa
     copy->Element = element;
     copy->DamageAndStaminaDamageCounterDisabler = damage;
     copy->RelatedObject1Ptr = parent;
-    copy->ExtraWord60 = (u32)(uintptr_t)copyAlivePtr_addr;
+    copy->ExtraWord60 = (uintptr_t)copyAlivePtr_addr;
     *copyAlivePtr = 1;
 
     /* Inherit the parent's side, facing and identity. */
     copy->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
     copy->NameID = parent->NameID;
 
-    u32 flags = ((ObjectHeader *)copy)->Flags | LINKED_COPY_FLAG;
-    ((ObjectHeader *)copy)->Flags = flags;
+    u32 flags = (copy)->Flags | LINKED_COPY_FLAG;
+    (copy)->Flags = flags;
 
     regs.r1 = LINKED_COPY_FLAG;
     regs.r2 = flags;
@@ -16203,24 +16203,24 @@ static inline call_sub_8010DF6_result_sub_80BBBBC call_sub_8010DF6_sub_80BBBBC(u
 /* Init state of a battle object: put it on its panel, set up its sprite (with shadow, animation 0,
  * palette 0, facing its side), run the common object setup and switch to the update state. */
 static void init_battle_object_sub_80BBBBC(BattleObject *obj) {
-    call_object_setCoordinatesFromPanels_sub_80BBBBC((u32)(uintptr_t)obj);
+    call_object_setCoordinatesFromPanels_sub_80BBBBC((uintptr_t)obj);
     obj->ZCoord = 0;
 
     /* load the object's sprite */
-    obj = G(BattleObject, call_sprite_load_sub_80BBBBC(0x80, 8, 9, (u32)(uintptr_t)obj).r5);
-    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80BBBBC((u32)(uintptr_t)obj).r5);
-    call_sprite_hasShadow_sub_80BBBBC((u32)(uintptr_t)obj);
+    obj = G(BattleObject, call_sprite_load_sub_80BBBBC(0x80, 8, 9, (uintptr_t)obj).r5);
+    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80BBBBC((uintptr_t)obj).r5);
+    call_sprite_hasShadow_sub_80BBBBC((uintptr_t)obj);
 
     /* start on animation 0 */
     obj->CurAnim = 0;
     obj->CurAnimCopy = 0;
-    call_sprite_setAnimation_sub_80BBBBC(0, (u32)(uintptr_t)obj);
-    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80BBBBC((u32)(uintptr_t)obj).r5);
+    call_sprite_setAnimation_sub_80BBBBC(0, (uintptr_t)obj);
+    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80BBBBC((uintptr_t)obj).r5);
 
-    call_sprite_setPalette_sub_80BBBBC(0, (u32)(uintptr_t)obj);
-    call_sprite_setFlip_sub_80BBBBC(call_object_getFlip_sub_80BBBBC((u32)(uintptr_t)obj).r0, (u32)(uintptr_t)obj);
+    call_sprite_setPalette_sub_80BBBBC(0, (uintptr_t)obj);
+    call_sprite_setFlip_sub_80BBBBC(call_object_getFlip_sub_80BBBBC((uintptr_t)obj).r0, (uintptr_t)obj);
 
-    obj = G(BattleObject, call_sub_8010DF6_sub_80BBBBC(2, 9, 1, (u32)(uintptr_t)obj).r5);
+    obj = G(BattleObject, call_sub_8010DF6_sub_80BBBBC(2, 9, 1, (uintptr_t)obj).r5);
 
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 }
@@ -21137,7 +21137,7 @@ DelayedSwapResult delayed_swap_related_actor(BattleObject *self, u32 r1) {
     BattleObject *related = self->RelatedObject1Ptr;
     call_unpackVerActorTyAndAIIdx_800F29C_result_battle_delayedSwapRelatedActor actor =
         call_unpackVerActorTyAndAIIdx_800F29C_battle_delayedSwapRelatedActor(related->NameID);
-    call_battle_runObjectTeardownByNameID_battle_delayedSwapRelatedActor(actor.r0, actor.r1, (u32)(uintptr_t)self);
+    call_battle_runObjectTeardownByNameID_battle_delayedSwapRelatedActor(actor.r0, actor.r1, (uintptr_t)self);
     call_battle_resetObjectPhaseCounter_80B8E58_battle_delayedSwapRelatedActor(self->ExtraWord64);
 
     self->Flags = self->Flags & ~2u;
@@ -21151,7 +21151,7 @@ DelayedSwapResult delayed_swap_related_actor(BattleObject *self, u32 r1) {
     *doneFlagPtr = 0;
 
     result.r0 = 0;
-    result.r1 = (u32)(uintptr_t)doneFlagPtr;
+    result.r1 = (uintptr_t)doneFlagPtr;
     result.nzValue = 0;
     encode_carry_overflow_battle_delayedSwapRelatedActor(&result, killed.c, killed.v);
     return result;
@@ -25072,15 +25072,15 @@ static void init_object_and_dispatch(BattleObject *obj, u32 reg4, u32 reg6, u32 
     }
 
     call_sprite_load_sub_80BDBC8(0x80, spriteCategory, spriteIndex, obj);
-    reg4 = call_sprite_loadAnimationData_sub_80BDBC8((u32)(uintptr_t)obj).r4;
-    call_sprite_hasShadow_sub_80BDBC8((u32)(uintptr_t)obj);
+    reg4 = call_sprite_loadAnimationData_sub_80BDBC8((uintptr_t)obj).r4;
+    call_sprite_hasShadow_sub_80BDBC8((uintptr_t)obj);
     obj->CurAnim = 0;
     obj->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
-    call_object_setCoordinatesFromPanels_sub_80BDBC8((u32)(uintptr_t)obj);
+    call_object_setCoordinatesFromPanels_sub_80BDBC8((uintptr_t)obj);
 
     if (obj->Param1 == 0) {
         /* start where the source object is */
-        reg4 = call_object_getFrontDirection_sub_80BDBC8((u32)(uintptr_t)obj).r0;
+        reg4 = call_object_getFrontDirection_sub_80BDBC8((uintptr_t)obj).r0;
 
         BattleObject *source = obj->RelatedObject1Ptr;
         u32 x = source->XCoord;
@@ -25089,19 +25089,19 @@ static void init_object_and_dispatch(BattleObject *obj, u32 reg4, u32 reg6, u32 
         obj->XCoord = x;
         obj->YCoord = y;
         obj->ZCoord = z;
-        call_object_setPanelsFromCoordinates_sub_80BDBC8((u32)(uintptr_t)obj);
+        call_object_setPanelsFromCoordinates_sub_80BDBC8((uintptr_t)obj);
     }
 
     /* set object header flag 0x02 and face the right way */
     obj->Flags = obj->Flags | 2;
-    call_sprite_setFlip_result_sub_80BDBC8 flip = call_sprite_setFlip_sub_80BDBC8(call_object_getFlip_sub_80BDBC8((u32)(uintptr_t)obj).r0, (u32)(uintptr_t)obj);
+    call_sprite_setFlip_result_sub_80BDBC8 flip = call_sprite_setFlip_sub_80BDBC8(call_object_getFlip_sub_80BDBC8((uintptr_t)obj).r0, (uintptr_t)obj);
     reg2 = flip.r2;
     reg3 = flip.r3;
 
     if (obj->Param1 == 0) {
         call_unpackVerActorTyAndAIIdx_800F29C_result_sub_80BDBC8 actor =
             call_unpackVerActorTyAndAIIdx_800F29C_sub_80BDBC8(obj->NameID);
-        call_sub_8010DF6_result_sub_80BDBC8 setup = call_sub_8010DF6_sub_80BDBC8(actor.r0, actor.r1, 1, (u32)(uintptr_t)obj);
+        call_sub_8010DF6_result_sub_80BDBC8 setup = call_sub_8010DF6_sub_80BDBC8(actor.r0, actor.r1, 1, (uintptr_t)obj);
         reg2 = setup.r2;
         reg3 = setup.r3;
         obj = G(BattleObject, setup.r5);
@@ -25115,14 +25115,14 @@ static void init_object_and_dispatch(BattleObject *obj, u32 reg4, u32 reg6, u32 
         /* use the navi's palette */
         u32 naviIndex =
             call_GetBattleNaviStatsByte_sub_80BDBC8(obj->Alliance, 0x2C);
-        reg3 = call_sprite_setPalette_sub_80BDBC8(naviPaletteIndexTable_80203EA[naviIndex], (u32)(uintptr_t)obj).r3;
+        reg3 = call_sprite_setPalette_sub_80BDBC8(naviPaletteIndexTable_80203EA[naviIndex], (uintptr_t)obj).r3;
     }
 
     if (obj->Param1 == 0) {
         obj->ExtraWord64 = 0;
 
         call_object_findPlacementPanelAhead_result panel =
-            call_object_findPlacementPanelAhead((u32)(uintptr_t)obj);
+            call_object_findPlacementPanelAhead((uintptr_t)obj);
         reg2 = panel.r2;
         reg3 = panel.r3;
         obj->FuturePanelX = panel.r2;
@@ -25141,8 +25141,8 @@ static void init_object_and_dispatch(BattleObject *obj, u32 reg4, u32 reg6, u32 
             BattleObject *partner = spawned.r0;
             reg3 = spawned.r3;
 
-            partner->ExtraWord64 = (u32)(uintptr_t)obj;
-            obj->ExtraWord64 = (u32)(uintptr_t)partner;
+            partner->ExtraWord64 = (uintptr_t)obj;
+            obj->ExtraWord64 = (uintptr_t)partner;
             reg2 = obj->FuturePanelXY;
             partner->FuturePanelXY = reg2;
             partner->DirectionFlip = 1;
@@ -25151,7 +25151,7 @@ static void init_object_and_dispatch(BattleObject *obj, u32 reg4, u32 reg6, u32 
 
     obj->Param4 = 0;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
-    call_battle_dispatchActionPhase(reg2, reg3, reg4, (u32)(uintptr_t)obj, reg6, reg7, reg8, reg9, reg11, reg12);
+    call_battle_dispatchActionPhase(reg2, reg3, reg4, (uintptr_t)obj, reg6, reg7, reg8, reg9, reg11, reg12);
 }
 
 /* battleObject_setupActorFromRelated_80BDBC8(r5 = battle object); r4, r6 and r7 are preserved */
@@ -26257,11 +26257,11 @@ SpawnEnemyResult spawn_enemy_and_destroy(BattleObject *object, u32 r1) {
     call_unpackVerActorTyAndAIIdx_800F29C_result_battle_spawnEnemyAndDestroy actor =
         call_unpackVerActorTyAndAIIdx_800F29C_battle_spawnEnemyAndDestroy(object->NameID);
     call_battle_runObjectTeardownByNameID_result_battle_spawnEnemyAndDestroy teardown =
-        call_battle_runObjectTeardownByNameID_battle_spawnEnemyAndDestroy(actor.r0, actor.r1, (u32)(uintptr_t)object);
+        call_battle_runObjectTeardownByNameID_battle_spawnEnemyAndDestroy(actor.r0, actor.r1, (uintptr_t)object);
 
     /* the teardown routine may hand back a different r5 */
     object = teardown.r5;
-    ((ObjectHeader *)object)->Flags = ((ObjectHeader *)object)->Flags & ~OBJECT_FLAG_BIT1;
+    (object)->Flags = (object)->Flags & ~OBJECT_FLAG_BIT1;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     result.r0 = CUR_STATE_DESTROY;
@@ -28370,7 +28370,7 @@ static void continue_with_current_action(u32 position, u32 r2, u32 r3, u32 spawn
  * panel, move on to the next entry and run the current action. At the end of the script, go to the next phase. */
 static void step_object_spawn_script(BattleObject *object, u32 saved_r4, u32 saved_r6, u32 saved_r7, u32 saved_lr) {
     /* the script depends on the game version of the object's side */
-    u32 version = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_stepObjectSpawnScript(NAVI_STATS_GAME_VERSION, (u32)(uintptr_t)object).r0;
+    u32 version = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_stepObjectSpawnScript(NAVI_STATS_GAME_VERSION, (uintptr_t)object).r0;
     u32 script = version == 0 ? A_byte_80BE9D8 : A_byte_80BE9F3;
 
     u32 position = object->Timer2;
@@ -28389,13 +28389,13 @@ static void step_object_spawn_script(BattleObject *object, u32 saved_r4, u32 sav
     props = (props << 8) + LD8(entry);
 
     call_battle_spawnType23ObjectWithProps_result_battle_stepObjectSpawnScript spawned = call_battle_spawnType23ObjectWithProps_battle_stepObjectSpawnScript(
-        object->PanelX, object->PanelY, LD8(entry + 4), 0, props, (u32)(uintptr_t)object,
-        object->DamageAndStaminaDamageCounterDisabler, (u32)(uintptr_t)object + 0x6C + position);
+        object->PanelX, object->PanelY, LD8(entry + 4), 0, props, (uintptr_t)object,
+        object->DamageAndStaminaDamageCounterDisabler, (uintptr_t)object + 0x6C + position);
     G(BattleObject, spawned.r0)->FuturePanelXY = object->PanelXY;
 
     u32 next = object->Timer2 + 1;
     object->Timer2 = next;
-    continue_with_current_action(next, spawned.r2, spawned.r3, spawned.r0, (u32)(uintptr_t)object, spawned.r6, entry,
+    continue_with_current_action(next, spawned.r2, spawned.r3, spawned.r0, (uintptr_t)object, spawned.r6, entry,
                                  saved_r4, saved_r6, saved_r7, saved_lr);
 }
 
@@ -30749,22 +30749,22 @@ static void init_battle_object_sub_80BF284(u32 object, u32 r11) {
     call_sprite_loadAnimationData_result_sub_80BF284 anim = call_sprite_loadAnimationData_sub_80BF284(loaded.r5);
     BattleObject *self = anim.r5;
 
-    call_sprite_hasShadow_sub_80BF284((u32)(uintptr_t)self);
+    call_sprite_hasShadow_sub_80BF284((uintptr_t)self);
 
     /* Start animation 0; the mismatched copy makes the animation get reloaded. */
     self->CurAnim = 0;
     self->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
 
-    u32 flip = call_object_getFlip_sub_80BF284((u32)(uintptr_t)self).r0;
-    u32 flip_r3 = call_sprite_setFlip_sub_80BF284(flip, (u32)(uintptr_t)self).r3;
-    u32 coords_r2 = call_object_setCoordinatesFromPanels_sub_80BF284((u32)(uintptr_t)self).r2;
+    u32 flip = call_object_getFlip_sub_80BF284((uintptr_t)self).r0;
+    u32 flip_r3 = call_sprite_setFlip_sub_80BF284(flip, (uintptr_t)self).r3;
+    u32 coords_r2 = call_object_setCoordinatesFromPanels_sub_80BF284((uintptr_t)self).r2;
 
     self->ZCoord = SPAWN_Z;
-    ((ObjectHeader *)self)->Flags = ((ObjectHeader *)self)->Flags | OBJECT_FLAG_VISIBLE;
+    (self)->Flags = (self)->Flags | OBJECT_FLAG_VISIBLE;
     self->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
     /* The dispatcher's results and flags are this function's results. */
-    call_battle_dispatchObjectActionUpdate(coords_r2, flip_r3, anim.r4, (u32)(uintptr_t)self, temp.r6,
+    call_battle_dispatchObjectActionUpdate(coords_r2, flip_r3, anim.r4, (uintptr_t)self, temp.r6,
                                            temp.r7, temp.r8, temp.r9, r11, temp.r12);
 }
 
@@ -32395,7 +32395,7 @@ DelayPhaseResult_battle_spawnTempAttackDelayPhase spawn_temp_attack_delay_phase(
 
         call_spawn_t1_0x5_tempAttackObject_80B8E30_result_battle_spawnTempAttackDelayPhase spawned =
             call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_spawnTempAttackDelayPhase(
-                TEMP_ATTACK_DELAY_FRAMES, r1, r2, r3, 0x10032, (u32)(uintptr_t)obj, (u32)(uintptr_t)obj + 0x60);
+                TEMP_ATTACK_DELAY_FRAMES, r1, r2, r3, 0x10032, (uintptr_t)obj, (uintptr_t)obj + 0x60);
         call_PlaySoundEffect_result_battle_spawnTempAttackDelayPhase sound = call_PlaySoundEffect_battle_spawnTempAttackDelayPhase(0x94, spawned.r2);
 
         obj = sound.r5;
@@ -34480,14 +34480,14 @@ u32 update_object_with_extras(u32 arg1, u32 arg2, u32 arg3, BattleObject *object
         call_battle_spawnOnRelatedDeath(arg1, arg2, arg3, object);
     object = spawn.r5;
     if (spawn.r0 == 0)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
 
     call_battle_syncFromRelatedAndAdvanceYZ_object_updateWithExtras(object);
 
     if (object->ExtraWord60 != 0)
-        object = call_sub_80C0144((u32)(uintptr_t)object).r5;
+        object = call_sub_80C0144((uintptr_t)object).r5;
 
-    return call_sprite_updateRelatedObjectIfActive_object_updateWithExtras((u32)(uintptr_t)object).r5;
+    return call_sprite_updateRelatedObjectIfActive_object_updateWithExtras((uintptr_t)object).r5;
 }
 
 /* object_updateWithExtras(r1, r2, r3, r5 = battle object) -> r5 */
@@ -34952,26 +34952,26 @@ static inline call_battleObject_mirrorRelatedSpriteState_80C01D8_result call_bat
  * taken from the related object), start its animation, switch to the update
  * state and mirror the related object's sprite state. */
 static void setup_object_sprite_enter_update(BattleObject *object) {
-    u32 flags = ((ObjectHeader *)object)->Flags;
-    ((ObjectHeader *)object)->Flags = flags & ~SETUP_CLEARED_OBJECT_FLAG;
+    u32 flags = (object)->Flags;
+    (object)->Flags = flags & ~SETUP_CLEARED_OBJECT_FLAG;
 
     /* the sprite routines hand back the object pointer (r5) */
     object = G(BattleObject, call_sprite_load_battle_setupObjectSpriteEnterUpdate(SETUP_SPRITE_LOAD_MODE, SETUP_SPRITE_CATEGORY,
-                              SETUP_SPRITE_INDEX, (u32)(uintptr_t)object).r5);
-    object = G(BattleObject, call_sprite_loadAnimationData_battle_setupObjectSpriteEnterUpdate((u32)(uintptr_t)object).r5);
-    call_sprite_noShadow_battle_setupObjectSpriteEnterUpdate((u32)(uintptr_t)object);
+                              SETUP_SPRITE_INDEX, (uintptr_t)object).r5);
+    object = G(BattleObject, call_sprite_loadAnimationData_battle_setupObjectSpriteEnterUpdate((uintptr_t)object).r5);
+    call_sprite_noShadow_battle_setupObjectSpriteEnterUpdate((uintptr_t)object);
 
     u32 palette = call_sprite_getPalette_battle_setupObjectSpriteEnterUpdate(G(ObjectHeader, G(BattleObject, object)->RelatedObject1Ptr));
-    call_sprite_setPalette_battle_setupObjectSpriteEnterUpdate(palette, (u32)(uintptr_t)object);
+    call_sprite_setPalette_battle_setupObjectSpriteEnterUpdate(palette, (uintptr_t)object);
 
-    call_sprite_setAnimation_battle_setupObjectSpriteEnterUpdate(SETUP_SPRITE_ANIMATION, (u32)(uintptr_t)object);
-    object = G(BattleObject, call_sprite_loadAnimationData_battle_setupObjectSpriteEnterUpdate((u32)(uintptr_t)object).r5);
-    object = G(BattleObject, call_sprite_update_battle_setupObjectSpriteEnterUpdate((u32)(uintptr_t)object).r5);
+    call_sprite_setAnimation_battle_setupObjectSpriteEnterUpdate(SETUP_SPRITE_ANIMATION, (uintptr_t)object);
+    object = G(BattleObject, call_sprite_loadAnimationData_battle_setupObjectSpriteEnterUpdate((uintptr_t)object).r5);
+    object = G(BattleObject, call_sprite_update_battle_setupObjectSpriteEnterUpdate((uintptr_t)object).r5);
 
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
     /* leaves r5 and r8-r12 as the caller expects them */
-    call_battleObject_mirrorRelatedSpriteState_80C01D8((u32)(uintptr_t)object);
+    call_battleObject_mirrorRelatedSpriteState_80C01D8((uintptr_t)object);
 }
 
 /* battle_setupObjectSpriteEnterUpdate(r5 = battle object) */
@@ -37872,7 +37872,7 @@ static u32 battle_object_init(u32 anim_data, BattleObject *object, u32 saved_sta
     object = loaded;
 
     /* Fetch animation script for the sprite. */
-    call_sprite_loadAnimationData_result_sub_80C07DC first_anim = call_sprite_loadAnimationData_sub_80C07DC((u32)(uintptr_t)object);
+    call_sprite_loadAnimationData_result_sub_80C07DC first_anim = call_sprite_loadAnimationData_sub_80C07DC((uintptr_t)object);
     object = first_anim.object;
 
     /* Turn on the shadow for the sprite. */
@@ -37886,7 +37886,7 @@ static u32 battle_object_init(u32 anim_data, BattleObject *object, u32 saved_sta
     call_sprite_setAnimation_sub_80C07DC(INIT_ANIM_FRAME_FIRST, ((ObjectHeader *)object));
 
     /* Reload animation data after the reset. */
-    call_sprite_loadAnimationData_result_sub_80C07DC second_anim = call_sprite_loadAnimationData_sub_80C07DC((u32)(uintptr_t)object);
+    call_sprite_loadAnimationData_result_sub_80C07DC second_anim = call_sprite_loadAnimationData_sub_80C07DC((uintptr_t)object);
     object = second_anim.object;
     anim_data = second_anim.anim_data;
 
@@ -37898,7 +37898,7 @@ static u32 battle_object_init(u32 anim_data, BattleObject *object, u32 saved_sta
 
     /* Mirror sprite to match the object's facing direction. */
     u32 facing = call_object_getFlip_sub_80C07DC(object);
-    call_sprite_setFlip_result_sub_80C07DC flipped = call_sprite_setFlip_sub_80C07DC(facing, (u32)(uintptr_t)object);
+    call_sprite_setFlip_result_sub_80C07DC flipped = call_sprite_setFlip_sub_80C07DC(facing, (uintptr_t)object);
     u32 sprite_state = flipped.sprite_state;
 
     /* Alternate palette when Param1 selects it. */
@@ -37914,7 +37914,7 @@ static u32 battle_object_init(u32 anim_data, BattleObject *object, u32 saved_sta
     object->CurStateActionPhaseAndPhaseInitialized = INIT_STATE_UPDATE;
 
     /* Run the state-specific post-init routine. */
-    return call_sub_80C0840(sprite_state, sprite_block, anim_data, (u32)(uintptr_t)object, saved_state);
+    return call_sub_80C0840(sprite_state, sprite_block, anim_data, (uintptr_t)object, saved_state);
 }
 
 /* battleObject_init_80C07DC(r4, r5, r7, r10) -> r5, r8, r9, r10, r11, r12 */
@@ -40592,23 +40592,23 @@ static inline call_sub_80C1204_result call_sub_80C1204(u32 r5) {
 /* Set up the sprite of an object spawned from another one: load it without a shadow,
  * take the related object's palette, start its animation and enter the update state. */
 static void init_sprite_from_related_object(BattleObject *object) {
-    call_sprite_load_result_battle_initSpriteFromRelatedObject loaded = call_sprite_load_battle_initSpriteFromRelatedObject(0x80, 4, 0x10, (u32)(uintptr_t)object);
+    call_sprite_load_result_battle_initSpriteFromRelatedObject loaded = call_sprite_load_battle_initSpriteFromRelatedObject(0x80, 4, 0x10, (uintptr_t)object);
     call_sprite_loadAnimationData_result_battle_initSpriteFromRelatedObject anim = call_sprite_loadAnimationData_battle_initSpriteFromRelatedObject(loaded.r5);
     object = G(BattleObject, anim.r5);
-    call_sprite_noShadow_battle_initSpriteFromRelatedObject((u32)(uintptr_t)object);
+    call_sprite_noShadow_battle_initSpriteFromRelatedObject((uintptr_t)object);
 
     /* use the same palette as the related object */
     u32 palette = call_sprite_getPalette_battle_initSpriteFromRelatedObject(G(ObjectHeader, G(BattleObject, object)->RelatedObject1Ptr));
-    call_sprite_setPalette_battle_initSpriteFromRelatedObject(palette, (u32)(uintptr_t)object);
+    call_sprite_setPalette_battle_initSpriteFromRelatedObject(palette, (uintptr_t)object);
 
-    call_sprite_setAnimation_battle_initSpriteFromRelatedObject(7, (u32)(uintptr_t)object);
-    anim = call_sprite_loadAnimationData_battle_initSpriteFromRelatedObject((u32)(uintptr_t)object);
+    call_sprite_setAnimation_battle_initSpriteFromRelatedObject(7, (uintptr_t)object);
+    anim = call_sprite_loadAnimationData_battle_initSpriteFromRelatedObject((uintptr_t)object);
     call_sprite_update_result_battle_initSpriteFromRelatedObject updated = call_sprite_update_battle_initSpriteFromRelatedObject(anim.r5);
     object = G(BattleObject, updated.r5);
 
     /* sets state = update and clears action, phase and phase-initialized */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
-    call_sub_80C1204((u32)(uintptr_t)object);
+    call_sub_80C1204((uintptr_t)object);
 }
 
 /* battle_initSpriteFromRelatedObject(r5 = battle object); r5 and r8-r12 are left as
@@ -40860,29 +40860,29 @@ u32 object_stepVerticalMove(u32 r1, u32 r2, u32 r3, BattleObject *obj) {
         call_battle_spawnOnLinkedObjectDefeat_sub_80C12A6(r1, r2, r3, obj);
     obj = spawn.r5;
     if (spawn.r0 == 0)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     call_battle_updateSpriteIfRelatedActive_80C1466_result sprite =
-        call_battle_updateSpriteIfRelatedActive_80C1466((u32)(uintptr_t)obj);
+        call_battle_updateSpriteIfRelatedActive_80C1466((uintptr_t)obj);
     obj = sprite.r5;
     if (sprite.r0 == 0)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     if (call_battle_canObjectAct_sub_80C12A6(obj) == 0)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     /* Move vertically by the current velocity */
     u32 yVelocity = obj->YVelocity;
     u32 y = obj->YCoord;
     obj->YCoord = y + yVelocity;
 
-    obj = call_object_setPanelsFromCoordinates_sub_80C12A6((u32)(uintptr_t)obj).r5;
-    call_object_updateCollisionPanels_sub_80C12A6((u32)(uintptr_t)obj);
+    obj = call_object_setPanelsFromCoordinates_sub_80C12A6((uintptr_t)obj).r5;
+    call_object_updateCollisionPanels_sub_80C12A6((uintptr_t)obj);
 
     /* Only continue once the object has reached its target row */
     u32 targetRow = (obj->ExtraByte64 ^ 1) * 3;
     if (targetRow != obj->PanelY)
-        return (u32)(uintptr_t)obj;
+        return (uintptr_t)obj;
 
     if (obj->ExtraByte63 != 0) {
         u32 targetColumn = (obj->Alliance ^ 1) * 5 + 1;
@@ -40892,14 +40892,14 @@ u32 object_stepVerticalMove(u32 r1, u32 r2, u32 r3, BattleObject *obj) {
             obj->ExtraWord68 = obj->YCoord;
             obj->CurAction = ACTION_TURN_AROUND;
             obj->CurPhase = 0;
-            return (u32)(uintptr_t)obj;
+            return (uintptr_t)obj;
         }
     }
 
-    obj = call_battle_getScaledAbsYVelocity((u32)(uintptr_t)obj).r5;
+    obj = call_battle_getScaledAbsYVelocity((uintptr_t)obj).r5;
     obj->CurAction = ACTION_LAND;
     obj->CurPhase = 0;
-    return (u32)(uintptr_t)obj;
+    return (uintptr_t)obj;
 }
 
 /* sub_80C12A6(r1, r2, r3, r5 = object) -> r5 */
@@ -40972,17 +40972,17 @@ u32 sweep_update_motion(u32 r1, u32 r2, u32 r3, BattleObject *object) {
         call_battle_spawnOnLinkedObjectDefeat_battle_sweepUpdateMotion(r1, r2, r3, object);
     object = linked.r5;
     if (linked.r0 == 0)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
 
-    call_sub_80C1466_result_battle_sweepUpdateMotion check = call_sub_80C1466_battle_sweepUpdateMotion((u32)(uintptr_t)object);
+    call_sub_80C1466_result_battle_sweepUpdateMotion check = call_sub_80C1466_battle_sweepUpdateMotion((uintptr_t)object);
     object = check.r5;
     if (check.r0 == 0)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
 
     if (call_battle_canObjectAct(object) == 0)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
 
-    u32 timer = (u32)object->ExtraByte61 + 1;
+    u32 timer = object->ExtraByte61 + 1;
     object->ExtraByte61 = timer;
 
     if (timer != object->ExtraByte65) {
@@ -40991,12 +40991,12 @@ u32 sweep_update_motion(u32 r1, u32 r2, u32 r3, BattleObject *object) {
         u32 x = object->XCoord;
         object->XCoord = x + velocity;
         object = call_battle_updateSineHoverY(object);
-        object = call_object_setPanelsFromCoordinates_battle_sweepUpdateMotion((u32)(uintptr_t)object).r5;
-        return (u32)(uintptr_t)object;
+        object = call_object_setPanelsFromCoordinates_battle_sweepUpdateMotion((uintptr_t)object).r5;
+        return (uintptr_t)object;
     }
 
     /* end of the pass */
-    object->ExtraByte63 = (u32)object->ExtraByte63 - 1;
+    object->ExtraByte63 = object->ExtraByte63 - 1;
     object->ExtraByte64 = object->ExtraByte64 ^ 1;
     object->YVelocity = 0 - object->YVelocity;
 
@@ -41009,7 +41009,7 @@ u32 sweep_update_motion(u32 r1, u32 r2, u32 r3, BattleObject *object) {
     object->ExtraByte61 = 0;
     object->CurAction = CUR_ACTION_WAIT_ANIM;
     object->CurPhase = 0;
-    return (u32)(uintptr_t)object;
+    return (uintptr_t)object;
 }
 
 /* battle_sweepUpdateMotion(r1, r2, r3, r5 = battle object) -> r5 */
@@ -41622,29 +41622,29 @@ static void reset_object_sprite_state(u32 r11) {
         call_sprite_load_battle_resetObjectSpriteState(RESET_SPRITE_LOAD_MODE, RESET_SPRITE_CATEGORY, RESET_SPRITE_INDEX, temp.r5);
     call_sprite_loadAnimationData_result_battle_resetObjectSpriteState anim = call_sprite_loadAnimationData_battle_resetObjectSpriteState(loaded.r5);
     BattleObject *object = anim.r5;
-    call_sprite_hasShadow_battle_resetObjectSpriteState((u32)(uintptr_t)object);
+    call_sprite_hasShadow_battle_resetObjectSpriteState((uintptr_t)object);
 
     /* restart from animation 0 */
     object->CurAnim = 0;
     object->CurAnimCopy = 0;
-    call_sprite_setAnimation_battle_resetObjectSpriteState(0, (u32)(uintptr_t)object);
-    anim = call_sprite_loadAnimationData_battle_resetObjectSpriteState((u32)(uintptr_t)object);
+    call_sprite_setAnimation_battle_resetObjectSpriteState(0, (uintptr_t)object);
+    anim = call_sprite_loadAnimationData_battle_resetObjectSpriteState((uintptr_t)object);
     object = anim.r5;
 
     /* snap to its panel, on the ground */
-    call_object_setCoordinatesFromPanels_battle_resetObjectSpriteState((u32)(uintptr_t)object);
+    call_object_setCoordinatesFromPanels_battle_resetObjectSpriteState((uintptr_t)object);
     object->ZCoord = 0;
 
-    u32 flip = call_object_getFlip_battle_resetObjectSpriteState((u32)(uintptr_t)object).r0;
-    call_sprite_setFlip_result_battle_resetObjectSpriteState flipped = call_sprite_setFlip_battle_resetObjectSpriteState(flip, (u32)(uintptr_t)object);
+    u32 flip = call_object_getFlip_battle_resetObjectSpriteState((uintptr_t)object).r0;
+    call_sprite_setFlip_result_battle_resetObjectSpriteState flipped = call_sprite_setFlip_battle_resetObjectSpriteState(flip, (uintptr_t)object);
 
-    u32 palette = (u32)object->ExtraByte64 * PALETTES_PER_GROUP;
-    call_sprite_setPalette_result_battle_resetObjectSpriteState paletted = call_sprite_setPalette_battle_resetObjectSpriteState(palette, (u32)(uintptr_t)object);
+    u32 palette = object->ExtraByte64 * PALETTES_PER_GROUP;
+    call_sprite_setPalette_result_battle_resetObjectSpriteState paletted = call_sprite_setPalette_battle_resetObjectSpriteState(palette, (uintptr_t)object);
 
-    ((ObjectHeader *)object)->Flags = ((ObjectHeader *)object)->Flags & ~OBJECT_FLAG_BIT_1_battle_resetObjectSpriteState;
+    (object)->Flags = (object)->Flags & ~OBJECT_FLAG_BIT_1_battle_resetObjectSpriteState;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    call_battle_updateObjectSpriteByAction(flipped.r2, paletted.r3, anim.r4, (u32)(uintptr_t)object,
+    call_battle_updateObjectSpriteByAction(flipped.r2, paletted.r3, anim.r4, (uintptr_t)object,
                                            temp.r6, temp.r7, temp.r8, temp.r9, r11, temp.r12);
 }
 
@@ -44496,21 +44496,21 @@ static inline call_sub_8010DF6_result_battle_initR5ObjectSpriteAndState call_sub
  * sprite (0x80, 0, 0xC) without a shadow, start animation 0 with palette 0 and the object's facing,
  * then move it to the update state. `object` is the battle object in r5. */
 static void init_object_sprite_and_state(BattleObject *object) {
-    call_battle_snapToRelatedObjectPanel((u32)(uintptr_t)object);
+    call_battle_snapToRelatedObjectPanel((uintptr_t)object);
 
-    object = G(BattleObject, call_sprite_load_battle_initR5ObjectSpriteAndState(0x80, 0, 0xC, (u32)(uintptr_t)object).r5);
-    object = G(BattleObject, call_sprite_loadAnimationData_battle_initR5ObjectSpriteAndState((u32)(uintptr_t)object).r5);
-    call_sprite_noShadow_battle_initR5ObjectSpriteAndState((u32)(uintptr_t)object);
+    object = G(BattleObject, call_sprite_load_battle_initR5ObjectSpriteAndState(0x80, 0, 0xC, (uintptr_t)object).r5);
+    object = G(BattleObject, call_sprite_loadAnimationData_battle_initR5ObjectSpriteAndState((uintptr_t)object).r5);
+    call_sprite_noShadow_battle_initR5ObjectSpriteAndState((uintptr_t)object);
 
     object->CurAnim = 0;
     object->CurAnimCopy = 0;
-    call_sprite_setAnimation_battle_initR5ObjectSpriteAndState(0, (u32)(uintptr_t)object);
-    object = G(BattleObject, call_sprite_loadAnimationData_battle_initR5ObjectSpriteAndState((u32)(uintptr_t)object).r5);
+    call_sprite_setAnimation_battle_initR5ObjectSpriteAndState(0, (uintptr_t)object);
+    object = G(BattleObject, call_sprite_loadAnimationData_battle_initR5ObjectSpriteAndState((uintptr_t)object).r5);
 
-    call_sprite_setPalette_battle_initR5ObjectSpriteAndState(0, (u32)(uintptr_t)object);
-    call_sprite_setFlip_battle_initR5ObjectSpriteAndState(call_object_getFlip_battle_initR5ObjectSpriteAndState((u32)(uintptr_t)object).r0, (u32)(uintptr_t)object);
+    call_sprite_setPalette_battle_initR5ObjectSpriteAndState(0, (uintptr_t)object);
+    call_sprite_setFlip_battle_initR5ObjectSpriteAndState(call_object_getFlip_battle_initR5ObjectSpriteAndState((uintptr_t)object).r0, (uintptr_t)object);
 
-    object = G(BattleObject, call_sub_8010DF6_battle_initR5ObjectSpriteAndState(2, 0x24, 1, (u32)(uintptr_t)object).r5);
+    object = G(BattleObject, call_sub_8010DF6_battle_initR5ObjectSpriteAndState(2, 0x24, 1, (uintptr_t)object).r5);
 
     object->NameID = 0x1B7;
     object->Param3 = 0;
@@ -48730,10 +48730,10 @@ u32 update_timer_and_destroy(BattleObject *self, u32 r4) {
     call_unpackVerActorTyAndAIIdx_800F29C_result_sub_80C31B0 actor =
         call_unpackVerActorTyAndAIIdx_800F29C_sub_80C31B0(related->NameID);
     call_battle_runObjectTeardownByNameID_result_sub_80C31B0 teardown =
-        call_battle_runObjectTeardownByNameID_sub_80C31B0(actor.r0, actor.r1, (u32)(uintptr_t)self);
+        call_battle_runObjectTeardownByNameID_sub_80C31B0(actor.r0, actor.r1, (uintptr_t)self);
     self = teardown.r5;
 
-    ((ObjectHeader *)self)->Flags = ((ObjectHeader *)self)->Flags & ~2u;
+    (self)->Flags = (self)->Flags & ~2u;
     self->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     call_battle_killObjectWithDependents_result_sub_80C31B0 kill =
@@ -51557,24 +51557,24 @@ static void init_object_sprite_and_spawn_companion(BattleObject *obj, u32 r11) {
     call_sprite_decompressTemp_result_battle_initObjectSpriteAndSpawnCompanion decompressed = call_sprite_decompressTemp_battle_initObjectSpriteAndSpawnCompanion(8, 0x13);
     obj = decompressed.r5;
 
-    obj = G(BattleObject, call_sprite_load_battle_initObjectSpriteAndSpawnCompanion(0x80, 8, 0x13, (u32)(uintptr_t)obj).r5);
-    call_sprite_hasShadow_battle_initObjectSpriteAndSpawnCompanion((u32)(uintptr_t)obj);
-    ((ObjectHeader *)obj)->Flags = ((ObjectHeader *)obj)->Flags | OBJECT_FLAG_VISIBLE;
+    obj = G(BattleObject, call_sprite_load_battle_initObjectSpriteAndSpawnCompanion(0x80, 8, 0x13, (uintptr_t)obj).r5);
+    call_sprite_hasShadow_battle_initObjectSpriteAndSpawnCompanion((uintptr_t)obj);
+    (obj)->Flags = (obj)->Flags | OBJECT_FLAG_VISIBLE;
 
     obj->CurAnim = 0;
     obj->CurAnimCopy = 0;
-    call_sprite_setAnimation_battle_initObjectSpriteAndSpawnCompanion(0, (u32)(uintptr_t)obj);
-    obj = G(BattleObject, call_sprite_loadAnimationData_battle_initObjectSpriteAndSpawnCompanion((u32)(uintptr_t)obj).r5);
-    call_sprite_setPalette_battle_initObjectSpriteAndSpawnCompanion(0, (u32)(uintptr_t)obj);
+    call_sprite_setAnimation_battle_initObjectSpriteAndSpawnCompanion(0, (uintptr_t)obj);
+    obj = G(BattleObject, call_sprite_loadAnimationData_battle_initObjectSpriteAndSpawnCompanion((uintptr_t)obj).r5);
+    call_sprite_setPalette_battle_initObjectSpriteAndSpawnCompanion(0, (uintptr_t)obj);
 
-    u32 flip = call_object_getFlip_battle_initObjectSpriteAndSpawnCompanion((u32)(uintptr_t)obj).r0;
-    call_sprite_setFlip_battle_initObjectSpriteAndSpawnCompanion(flip, (u32)(uintptr_t)obj);
+    u32 flip = call_object_getFlip_battle_initObjectSpriteAndSpawnCompanion((uintptr_t)obj).r0;
+    call_sprite_setFlip_battle_initObjectSpriteAndSpawnCompanion(flip, (uintptr_t)obj);
 
-    u32 coords_r1 = call_object_setCoordinatesFromPanels_battle_initObjectSpriteAndSpawnCompanion((u32)(uintptr_t)obj).r1;
+    u32 coords_r1 = call_object_setCoordinatesFromPanels_battle_initObjectSpriteAndSpawnCompanion((uintptr_t)obj).r1;
     obj->ZCoord = 0;
 
     call_spawn_t1_0x47_probablyGeneric_80C468C_result_battle_initObjectSpriteAndSpawnCompanion companion =
-        call_spawn_t1_0x47_probablyGeneric_80C468C_battle_initObjectSpriteAndSpawnCompanion(coords_r1, 0, 0, SPAWN_COMPANION_PARAMS, (u32)(uintptr_t)obj);
+        call_spawn_t1_0x47_probablyGeneric_80C468C_battle_initObjectSpriteAndSpawnCompanion(coords_r1, 0, 0, SPAWN_COMPANION_PARAMS, (uintptr_t)obj);
     obj = companion.r5;
     obj->RelatedObject1Ptr = companion.r0;
 
@@ -51584,7 +51584,7 @@ static void init_object_sprite_and_spawn_companion(BattleObject *obj, u32 r11) {
     obj->Timer = SPAWN_STATE_TIMER;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    call_battle_runCurActionAndValidatePanel(sound.r2, sound.r3, sound.r4, (u32)(uintptr_t)obj, sound.r7,
+    call_battle_runCurActionAndValidatePanel(sound.r2, sound.r3, sound.r4, (uintptr_t)obj, sound.r7,
                                              decompressed.r8, decompressed.r9, r11,
                                              decompressed.r12);
 }
@@ -52543,24 +52543,24 @@ static void init_state_load_and_spawn(BattleObject *obj, u32 r11) {
     /* load the sprite (category 8, index 0x13) with a shadow */
     call_sprite_load_result_battle_objectInitStateLoadAndSpawn loaded = call_sprite_load_battle_objectInitStateLoadAndSpawn(0x80, 8, 0x13, temp.r5);
     obj = loaded.r5;
-    call_sprite_hasShadow_battle_objectInitStateLoadAndSpawn((u32)(uintptr_t)obj);
+    call_sprite_hasShadow_battle_objectInitStateLoadAndSpawn((uintptr_t)obj);
 
-    ((ObjectHeader *)obj)->Flags = ((ObjectHeader *)obj)->Flags | OBJECT_FLAG_VISIBLE;
+    (obj)->Flags = (obj)->Flags | OBJECT_FLAG_VISIBLE;
 
     /* start on animation 0, palette 0, facing the object's side */
     obj->CurAnim = 0;
     obj->CurAnimCopy = 0;
-    call_sprite_setAnimation_battle_objectInitStateLoadAndSpawn(0, (u32)(uintptr_t)obj);
-    obj = call_sprite_loadAnimationData_battle_objectInitStateLoadAndSpawn((u32)(uintptr_t)obj).r5;
-    call_sprite_setPalette_battle_objectInitStateLoadAndSpawn(0, (u32)(uintptr_t)obj);
-    call_sprite_setFlip_battle_objectInitStateLoadAndSpawn(call_object_getFlip_battle_objectInitStateLoadAndSpawn((u32)(uintptr_t)obj).r0, (u32)(uintptr_t)obj);
+    call_sprite_setAnimation_battle_objectInitStateLoadAndSpawn(0, (uintptr_t)obj);
+    obj = call_sprite_loadAnimationData_battle_objectInitStateLoadAndSpawn((uintptr_t)obj).r5;
+    call_sprite_setPalette_battle_objectInitStateLoadAndSpawn(0, (uintptr_t)obj);
+    call_sprite_setFlip_battle_objectInitStateLoadAndSpawn(call_object_getFlip_battle_objectInitStateLoadAndSpawn((uintptr_t)obj).r0, (uintptr_t)obj);
 
     /* place it on its panel, at ground height */
-    u32 coord_r1 = call_object_setCoordinatesFromPanels_battle_objectInitStateLoadAndSpawn((u32)(uintptr_t)obj).r1;
+    u32 coord_r1 = call_object_setCoordinatesFromPanels_battle_objectInitStateLoadAndSpawn((uintptr_t)obj).r1;
     obj->ZCoord = 0;
 
     call_spawn_t1_0x47_probablyGeneric_80C468C_result_battle_objectInitStateLoadAndSpawn spawned =
-        call_spawn_t1_0x47_probablyGeneric_80C468C_battle_objectInitStateLoadAndSpawn(coord_r1, 0, 0, 0x14011308, (u32)(uintptr_t)obj);
+        call_spawn_t1_0x47_probablyGeneric_80C468C_battle_objectInitStateLoadAndSpawn(coord_r1, 0, 0, 0x14011308, (uintptr_t)obj);
     obj = spawned.r5;
     obj->RelatedObject1Ptr = spawned.r0;
 
@@ -52570,7 +52570,7 @@ static void init_state_load_and_spawn(BattleObject *obj, u32 r11) {
     /* switch to the update state for 0x32 frames and run it right away */
     obj->Timer = 0x32;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
-    call_sub_80C3D9C(sound.r2, sound.r3, sound.r4, (u32)(uintptr_t)obj, sound.r7,
+    call_sub_80C3D9C(sound.r2, sound.r3, sound.r4, (uintptr_t)obj, sound.r7,
                      temp.r8, temp.r9, r11, temp.r12);
 }
 
@@ -53625,7 +53625,7 @@ static u32 spawn_beast_object(BattleObject *object) {
     Rec_dword_80C40D4 *table_entry; u32 palette, flip;
 
     /* Place the object on its panel before loading its sprite. */
-    object = call_object_setPanelsFromCoordinates_battle_object_spawnBeast_80C40F8((u32)(uintptr_t)object).r5;
+    object = call_object_setPanelsFromCoordinates_battle_object_spawnBeast_80C40F8((uintptr_t)object).r5;
 
     /* Param1 indexes a table of 2-byte entries: sprite id and variant. */
     table_entry = G(Rec_dword_80C40D4, A_dword_80C40D4 + 2 * (u32)object->Param1);
@@ -53633,26 +53633,26 @@ static u32 spawn_beast_object(BattleObject *object) {
                               table_entry->unk_00,
                               table_entry->unk_01,
                               ((ObjectHeader *)object));
-    object = call_sprite_loadAnimationData_battle_object_spawnBeast_80C40F8((u32)(uintptr_t)object).r5;
+    object = call_sprite_loadAnimationData_battle_object_spawnBeast_80C40F8((uintptr_t)object).r5;
     call_sprite_noShadow_battle_object_spawnBeast_80C40F8(((ObjectHeader *)object));
 
     /* Set the sprite-active bit in the header flags and reset the animation. */
-    ((ObjectHeader *)object)->Flags = ((ObjectHeader *)object)->Flags | OBJECT_FLAG_VISIBLE;
+    (object)->Flags = (object)->Flags | OBJECT_FLAG_VISIBLE;
     object->CurAnim = 0;
     object->CurAnimCopy = 0;
 
     call_sprite_setAnimation_battle_object_spawnBeast_80C40F8(0, ((ObjectHeader *)object));
-    object = call_sprite_loadAnimationData_battle_object_spawnBeast_80C40F8((u32)(uintptr_t)object).r5;
+    object = call_sprite_loadAnimationData_battle_object_spawnBeast_80C40F8((uintptr_t)object).r5;
 
     /* Copy palette and flip from the related object. */
     palette = call_sprite_getPalette_battle_object_spawnBeast_80C40F8(G(ObjectHeader, G(BattleObject, object)->RelatedObject1Ptr));
     call_sprite_setPalette_battle_object_spawnBeast_80C40F8(palette, ((ObjectHeader *)object));
     flip = call_object_getFlip_battle_object_spawnBeast_80C40F8(object);
-    call_sprite_setFlip_battle_object_spawnBeast_80C40F8(flip, (u32)(uintptr_t)object);
+    call_sprite_setFlip_battle_object_spawnBeast_80C40F8(flip, (uintptr_t)object);
 
     /* Hand the object to the update state. */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
-    return (u32)(uintptr_t)object;
+    return (uintptr_t)object;
 }
 
 /* battle_object_spawnBeast_80C40F8: 080C40F8-080C4146 THUMB
@@ -54408,7 +54408,7 @@ static EndAnimFlags end_object_current_anim(u32 object, bool carry, bool overflo
     EndAnimFlags flags = { object, carry, overflow };   /* NULL: N/Z from the object test */
 
     if (object != 0) {
-        ST8(object + oBattleObject_CurAnimCopy, 0xFF);
+        ST8(object + oBattleObject_CurAnimCopy, BATTLE_OBJ_ANIM_NONE);
 
         call_battleObject_updateSpriteAnimIfChanged_801BCD0_result update =
             call_battleObject_updateSpriteAnimIfChanged_801BCD0_battle_EndObjectCurrentAnim_80C44D2(object);
@@ -57229,15 +57229,15 @@ AttackInitResult init_attack_from_def_table(BattleObject *object, u32 context) {
     BattleObject *attack = object;
 
     const Rec_off_80C4C78 *def_address = &off_80C4C78[attack->Param1];
-    attack->RelatedObject1Ptr = G(BattleObject, (u32)(uintptr_t)def_address);
+    attack->RelatedObject1Ptr = G(BattleObject, def_address);
     const u8 *def = (u8 *)def_address;
 
     u32 sprite_category = def[ATTACK_DEF_SPRITE_CATEGORY];
     if (sprite_category != NO_SPRITE) {
         call_sprite_load_battleObject_initAttackFromDefTable_80C4E7C(0x80, sprite_category, def[ATTACK_DEF_SPRITE_INDEX], ((ObjectHeader *)object));
-        call_sprite_loadAnimationData_battleObject_initAttackFromDefTable_80C4E7C((u32)(uintptr_t)object);
+        call_sprite_loadAnimationData_battleObject_initAttackFromDefTable_80C4E7C((uintptr_t)object);
         call_sprite_noShadow_battleObject_initAttackFromDefTable_80C4E7C(((ObjectHeader *)object));
-        ((ObjectHeader *)object)->Flags |= OBJECT_FLAG_VISIBLE;
+        (object)->Flags |= OBJECT_FLAG_VISIBLE;
         attack->CurAnim = def[ATTACK_DEF_ANIMATION];
         /* differs from CurAnim, so the animation gets (re)started */
         attack->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
@@ -57249,9 +57249,9 @@ AttackInitResult init_attack_from_def_table(BattleObject *object, u32 context) {
     attack->Timer2 = 1;
 
     call_object_createCollisionData_result_battleObject_initAttackFromDefTable_80C4E7C created =
-        call_object_createCollisionData_battleObject_initAttackFromDefTable_80C4E7C((u32)(uintptr_t)object);
+        call_object_createCollisionData_battleObject_initAttackFromDefTable_80C4E7C((uintptr_t)object);
     if (created.collision_data == 0) {
-        u32 freed_object = call_object_freeMemory_battleObject_initAttackFromDefTable_80C4E7C((u32)(uintptr_t)object);
+        u32 freed_object = call_object_freeMemory_battleObject_initAttackFromDefTable_80C4E7C((uintptr_t)object);
         AttackInitResult freed = { freed_object, context, created.leftover };
         return freed;
     }
@@ -57273,12 +57273,12 @@ AttackInitResult init_attack_from_def_table(BattleObject *object, u32 context) {
         present_arg = call_battle_collisionSetPackedParam(packed_param, present_arg, object);
 
     call_object_presentCollisionData_result_battleObject_initAttackFromDefTable_80C4E7C presented =
-        call_object_presentCollisionData_battleObject_initAttackFromDefTable_80C4E7C(present_arg, (u32)(uintptr_t)object, context);
+        call_object_presentCollisionData_battleObject_initAttackFromDefTable_80C4E7C(present_arg, (uintptr_t)object, context);
 
     attack->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
     call_battle_object_collisionPhase_80C4F02_result phase =
-        call_battle_object_collisionPhase_80C4F02(presented.phase_input, (u32)(uintptr_t)object, (u32)(uintptr_t)def_address, presented.context);
+        call_battle_object_collisionPhase_80C4F02(presented.phase_input, (uintptr_t)object, (uintptr_t)def_address, presented.context);
 
     AttackInitResult result = { phase.object, phase.context, phase.leftover };
     return result;
@@ -59804,24 +59804,24 @@ static BeastOutInitRegs init_beast_out(BattleObject *obj, u32 r8, u32 r9, u32 r1
     call_sprite_noShadow_battleObject_initBeastOut_80C55E4(((ObjectHeader *)obj));
 
     /* Mark the object as active and start it on animation 0. */
-    ((ObjectHeader *)obj)->Flags = ((ObjectHeader *)obj)->Flags | OBJECT_FLAG_VISIBLE;
+    (obj)->Flags = (obj)->Flags | OBJECT_FLAG_VISIBLE;
     obj->CurAnim = 0;
     obj->CurAnimCopy = 0;
     call_sprite_setAnimation_battleObject_initBeastOut_80C55E4(0, ((ObjectHeader *)obj));
-    obj = call_sprite_loadAnimationData_battleObject_initBeastOut_80C55E4((u32)(uintptr_t)obj).r5;
+    obj = call_sprite_loadAnimationData_battleObject_initBeastOut_80C55E4((uintptr_t)obj).r5;
     call_sprite_setPalette_battleObject_initBeastOut_80C55E4(0, ((ObjectHeader *)obj));
 
     /* Match the sprite's flip to the object's facing and place it on the panels. */
     flip = call_object_getFlip_battleObject_initBeastOut_80C55E4(obj);
-    call_sprite_setFlip_battleObject_initBeastOut_80C55E4(flip, (u32)(uintptr_t)obj);
-    obj = call_object_setPanelsFromCoordinates_battleObject_initBeastOut_80C55E4((u32)(uintptr_t)obj).r5;
+    call_sprite_setFlip_battleObject_initBeastOut_80C55E4(flip, (uintptr_t)obj);
+    obj = call_object_setPanelsFromCoordinates_battleObject_initBeastOut_80C55E4((uintptr_t)obj).r5;
 
     collisionResult = call_object_createCollisionData_battleObject_initBeastOut_80C55E4(obj);
     if (collisionResult == 0) {
         /* No collision data could be built: release the object's memory and
          * leave r8-r12 as the caller passed them. */
-        obj = call_object_freeMemory_battleObject_initBeastOut_80C55E4((u32)(uintptr_t)obj).r5;
-        out.r5 = (u32)(uintptr_t)obj;
+        obj = call_object_freeMemory_battleObject_initBeastOut_80C55E4((uintptr_t)obj).r5;
+        out.r5 = (uintptr_t)obj;
         out.r8 = r8;
         out.r9 = r9;
         out.r10 = r10;
@@ -59834,7 +59834,7 @@ static BeastOutInitRegs init_beast_out(BattleObject *obj, u32 r8, u32 r9, u32 r1
     call_object_setupCollisionData_battleObject_initBeastOut_80C55E4(collisionResult, 4, 5, 3, obj);
     call_object_setCollisionHitEffect_battleObject_initBeastOut_80C55E4(0xFF, obj);
     region = call_object_clearCollisionRegion_battleObject_initBeastOut_80C55E4(obj);
-    present = call_object_presentCollisionData_battleObject_initBeastOut_80C55E4(region, (u32)(uintptr_t)obj, r8);
+    present = call_object_presentCollisionData_battleObject_initBeastOut_80C55E4(region, (uintptr_t)obj, r8);
     obj = present.r5;
     r8 = present.r8;
 
@@ -59957,7 +59957,7 @@ typedef struct { u32 r5, r8; } beast_out_result;
 static beast_out_result beast_out_update(u32 r4, BattleObject *r5, u32 r7, u32 r8) {
     /* Drop last frame's collision data and show the hit flash. */
     call_object_removeCollisionData_result_battleObject_beastOutUpdate_80C5654 removed =
-        call_object_removeCollisionData_battleObject_beastOutUpdate_80C5654(r4, (u32)(uintptr_t)r5, r7);
+        call_object_removeCollisionData_battleObject_beastOutUpdate_80C5654(r4, (uintptr_t)r5, r7);
     r5 = removed.r5;
 
     call_object_spawnCollisionEffect_result_battleObject_beastOutUpdate_80C5654 flash =
@@ -59975,13 +59975,13 @@ static beast_out_result beast_out_update(u32 r4, BattleObject *r5, u32 r7, u32 r
         r5 = boom.r5;
 
         /* Clear the "active" bit in the object flags. */
-        ((ObjectHeader *)r5)->Flags = ((ObjectHeader *)r5)->Flags & ~2u;
+        (r5)->Flags = (r5)->Flags & ~2u;
 
-        call_object_clearCollisionRegion_battleObject_beastOutUpdate_80C5654((u32)(uintptr_t)r5);
+        call_object_clearCollisionRegion_battleObject_beastOutUpdate_80C5654((uintptr_t)r5);
 
         /* Switch the object to the destroy state. */
         r5->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-        return (beast_out_result){ (u32)(uintptr_t)r5, r8 };
+        return (beast_out_result){ (uintptr_t)r5, r8 };
     }
 
     call_battle_isTimeStop_result timestop = call_battle_isTimeStop();
@@ -59991,12 +59991,12 @@ static beast_out_result beast_out_update(u32 r4, BattleObject *r5, u32 r7, u32 r
         /* A pending hit clears the collision region before the update. */
         CollisionData *collision = G(CollisionData, G(BattleObject, r5)->CollisionDataPtr);
         if (collision->FlagsFromCollision != 0)
-            call_object_clearCollisionRegion_battleObject_beastOutUpdate_80C5654((u32)(uintptr_t)r5);
+            call_object_clearCollisionRegion_battleObject_beastOutUpdate_80C5654((uintptr_t)r5);
 
         /* Run the handler for the current action (toss / bomb fuse). */
         u32 action = r5->CurAction;
         u32 entry  = off_80C56AC[action / sizeof(*off_80C56AC)];
-        action_dispatch_result ran = dispatch_action_update(action, entry, (u32)(uintptr_t)r5);
+        action_dispatch_result ran = dispatch_action_update(action, entry, (uintptr_t)r5);
         present_r1 = ran.r1;
         r5 = ran.r5;
         r8 = ran.r8;
@@ -60004,7 +60004,7 @@ static beast_out_result beast_out_update(u32 r4, BattleObject *r5, u32 r7, u32 r
 
     /* Publish this frame's collision region data. */
     call_object_presentCollisionData_result_battleObject_beastOutUpdate_80C5654 present =
-        call_object_presentCollisionData_battleObject_beastOutUpdate_80C5654(present_r1, (u32)(uintptr_t)r5, r8);
+        call_object_presentCollisionData_battleObject_beastOutUpdate_80C5654(present_r1, (uintptr_t)r5, r8);
     return (beast_out_result){ present.r5, present.r8 };
 }
 
@@ -60696,7 +60696,7 @@ static AuraActionResult run_aura_action(u32 address, u32 action,
 
 static void update_or_destroy_aura(u32 collisionArg, BattleObject *object,
                                    u32 collisionList, u32 collisionContext) {
-    object = call_object_removeCollisionData_battleObject_auraUpdateOrDestroy_80C5886(collisionArg, (u32)(uintptr_t)object, collisionList).r5;
+    object = call_object_removeCollisionData_battleObject_auraUpdateOrDestroy_80C5886(collisionArg, (uintptr_t)object, collisionList).r5;
     object = call_object_spawnCollisionEffect_battleObject_auraUpdateOrDestroy_80C5886(object).r5;
 
     if (call_battle_isBattleOver_battleObject_auraUpdateOrDestroy_80C5886().r0 != 0) {
@@ -60710,7 +60710,7 @@ static void update_or_destroy_aura(u32 collisionArg, BattleObject *object,
 
         /* Keep the aura registered during time stop without advancing it. */
         if (!timeStop.z) {
-            call_object_presentCollisionData_battleObject_auraUpdateOrDestroy_80C5886(timeStop.r1, (u32)(uintptr_t)object, collisionContext);
+            call_object_presentCollisionData_battleObject_auraUpdateOrDestroy_80C5886(timeStop.r1, (uintptr_t)object, collisionContext);
             return;
         }
 
@@ -60720,7 +60720,7 @@ static void update_or_destroy_aura(u32 collisionArg, BattleObject *object,
             u32 action = object->CurAction;
             u32 handler = off_80C58D8[action / sizeof(*off_80C58D8)];
             AuraActionResult result =
-                run_aura_action(handler, action, (u32)(uintptr_t)object, collisionContext);
+                run_aura_action(handler, action, (uintptr_t)object, collisionContext);
 
             call_object_presentCollisionData_battleObject_auraUpdateOrDestroy_80C5886(result.collisionArg, result.object,
                                              result.collisionContext);
@@ -60729,9 +60729,9 @@ static void update_or_destroy_aura(u32 collisionArg, BattleObject *object,
     }
 
     /* Hide the aura and remove its collision region before destruction. */
-    u32 flags = ((ObjectHeader *)object)->Flags;
-    ((ObjectHeader *)object)->Flags = flags & ~2u;
-    call_object_clearCollisionRegion_battleObject_auraUpdateOrDestroy_80C5886((u32)(uintptr_t)object);
+    u32 flags = (object)->Flags;
+    (object)->Flags = flags & ~2u;
+    call_object_clearCollisionRegion_battleObject_auraUpdateOrDestroy_80C5886((uintptr_t)object);
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
@@ -62277,7 +62277,7 @@ static CollisionRegs resolve_battle_object_collision(u32 removeArgFirst, BattleO
     bool battleOver;
 
     /* Drop the old collision data and spawn the hit effect. */
-    call_object_removeCollisionData_sub_80C5E44(removeArgFirst, (u32)(uintptr_t)objAddr, removeArgLast);
+    call_object_removeCollisionData_sub_80C5E44(removeArgFirst, (uintptr_t)objAddr, removeArgLast);
     call_object_spawnCollisionEffect_sub_80C5E44(objAddr);
 
     /* Only a battle object without the exempt flag is checked for the battle ending. */
@@ -62287,9 +62287,9 @@ static CollisionRegs resolve_battle_object_collision(u32 removeArgFirst, BattleO
 
     if (battleOver) {
         /* Clear the collision region and switch the object to the destroy state. */
-        call_object_clearCollisionRegion_sub_80C5E44((u32)(uintptr_t)objAddr);
+        call_object_clearCollisionRegion_sub_80C5E44((uintptr_t)objAddr);
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-        out.obj = (u32)(uintptr_t)objAddr;
+        out.obj = (uintptr_t)objAddr;
         out.sharedArg = sharedArg;
         return out;
     }
@@ -62298,7 +62298,7 @@ static CollisionRegs resolve_battle_object_collision(u32 removeArgFirst, BattleO
     {
         u32 action = object->CurAction;
         u32 handler = off_80C5E7C[action / sizeof(*off_80C5E7C)];
-        HandlerRegs h = call_action_handler_sub_80C5E44(action, handler, (u32)(uintptr_t)objAddr, sharedArg);
+        HandlerRegs h = call_action_handler_sub_80C5E44(action, handler, (uintptr_t)objAddr, sharedArg);
         call_object_presentCollisionData_result_sub_80C5E44 presented =
             call_object_presentCollisionData_sub_80C5E44(h.presentFirstArg, h.obj, h.sharedArg);
         out.obj = presented.obj;
@@ -65145,7 +65145,7 @@ static inline void call_battle_updateTimedCollisionSpawner(BattleObject *r5) {
 void init_timed_collision_spawner(BattleObject *object_addr, BattleObject *object) {
     call_sprite_load_sub_80C681C(SPAWNER_SPRITE_LOAD_FLAGS, SPAWNER_SPRITE_CATEGORY,
                      SPAWNER_SPRITE_INDEX, object_addr);
-    call_sprite_loadAnimationData_sub_80C681C((u32)(uintptr_t)object_addr);
+    call_sprite_loadAnimationData_sub_80C681C((uintptr_t)object_addr);
     call_sprite_noShadow_sub_80C681C(((ObjectHeader *)object_addr));
 
     u8 flags = object->Flags;
@@ -65156,7 +65156,7 @@ void init_timed_collision_spawner(BattleObject *object_addr, BattleObject *objec
 
     /* the sound call's second argument is the pixel Y left by the coordinate setup */
     call_object_setCoordinatesFromPanels_result_sub_80C681C coords =
-        call_object_setCoordinatesFromPanels_sub_80C681C((u32)(uintptr_t)object_addr);
+        call_object_setCoordinatesFromPanels_sub_80C681C((uintptr_t)object_addr);
     call_PlaySoundEffect_sub_80C681C(SPAWNER_SPAWN_SOUND, coords.pixel_y);
 
     /* also resets the action, phase and phase-initialized bytes */

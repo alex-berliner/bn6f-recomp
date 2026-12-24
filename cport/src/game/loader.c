@@ -5130,7 +5130,7 @@ enum {
  * callbacks, enable its LCD control bits and load its BG tile animation. */
 void load_underground_bg_anim(void) {
     GameState *game_state = eToolkit.GameStatePtr;
-    Rec_off_8079420 *bg_entry = (Rec_off_8079420 *)&off_8079420[(u32)game_state->MapNumber];
+    Rec_off_8079420 *bg_entry = &off_8079420[game_state->MapNumber];
 
     call_SetBGScrollCallbacks_Underground_LoadBGAnim(bg_entry->unk_00, bg_entry->unk_04, bg_entry->unk_08);
 

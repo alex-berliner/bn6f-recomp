@@ -290,14 +290,14 @@ static LinkStepResult link_runStateMachineStep(u8 *requestAddr, u32 sendArg, u16
         break;
 
     case LINK_STEP_WAIT_FOR_START:
-        if (LD8((u32)(uintptr_t)requestAddr) == LINK_REQUEST_START) {
+        if (LD8(requestAddr) == LINK_REQUEST_START) {
             call_link_initAndClear_8144158_link_stateMachineRunStep_8144250();
             ST8(A_byte_200F461, LINK_STEP_HANDSHAKE);
         }
         break;
 
     case LINK_STEP_HANDSHAKE: {
-        u32 request = LD8((u32)(uintptr_t)requestAddr);
+        u32 request = LD8(requestAddr);
 
         if (request == LINK_REQUEST_START) {
             if (LD8(A_eTimerEnable200F460) != 0 && LD8(A_byte_200F463) > 1)
@@ -326,7 +326,7 @@ static LinkStepResult link_runStateMachineStep(u8 *requestAddr, u32 sendArg, u16
         break;
     }
 
-    ST8((u32)(uintptr_t)requestAddr, 0);
+    ST8(requestAddr, 0);
     return link_packStatus();
 }
 

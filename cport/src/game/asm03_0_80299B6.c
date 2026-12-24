@@ -2695,7 +2695,7 @@ static void init_chip_select(S20364C0 *state) {
     call_sprite_initSequentialIndices(A_unk_2035000, 0x9070, 0x6008E00);
     call_sub_802B51C(unk_2035000, 0x90D4);
 
-    ST16((u32)(uintptr_t)state + CHIP_SELECT_FLAG_LIST, call_getEventFlagList(G(u8, A_unk_2031000)));
+    ST16((uintptr_t)state + CHIP_SELECT_FLAG_LIST, call_getEventFlagList(G(u8, A_unk_2031000)));
 
     call_battleObject_advanceAnimTableBy0xFF_8120CC8_result anim =
         call_battleObject_advanceAnimTableBy0xFF_8120CC8(0, A_dword_8129180);
@@ -2710,7 +2710,7 @@ static void init_chip_select(S20364C0 *state) {
     call_battle_renderChipSelectNames_sub_802A8A4(A_unk_2031000, A_decomp_2032000, state);
     call_queueBcdDigitTiles_sub_802A8A4(A_unk_2030E60, unk_2031000, state);
 
-    ST32((u32)(uintptr_t)state + CHIP_SELECT_STATE, 4);
+    ST32(state + CHIP_SELECT_STATE, 4);
     call_dispatch_801DACC_sub_802A8A4(0x20000);
 }
 
@@ -3309,13 +3309,13 @@ u32 spawn_enemy_step(S20364C0 *spawner, u32 r4, u32 r2) {
             return result;
         }
 
-        u32 spawnIndex = ((u32)spawner->ChipSelectCursorPos - 1) * 6 + 1;
+        u32 spawnIndex = (spawner->ChipSelectCursorPos - 1) * 6 + 1;
         call_battle_spawnEnemyDecompressSprite_result spawned =
             call_battle_spawnEnemyDecompressSprite(spawnIndex, r4);
 
-        ST32((u32)(uintptr_t)spawner + ((u32)spawner->Unk_05 << 2) + SPAWNER_SLOT_WORDS, spawned.r0);
-        r2 = (u32)spawner->Unk_05 + SPAWNER_SLOT_BYTES;
-        ST8((u32)(uintptr_t)spawner + r2, spawned.r1);
+        ST32((uintptr_t)spawner + (spawner->Unk_05 << 2) + SPAWNER_SLOT_WORDS, spawned.r0);
+        r2 = spawner->Unk_05 + SPAWNER_SLOT_BYTES;
+        ST8((uintptr_t)spawner + r2, spawned.r1);
 
         spawner->NumChipsSelected = 2;
         spawner->Unk_09 = 2;
@@ -3331,7 +3331,7 @@ u32 spawn_enemy_step(S20364C0 *spawner, u32 r4, u32 r2) {
     }
 
     sprite->PanelXY = 0;
-    call_object_setFlag80000_result_sub_802AC10 flagged = call_object_setFlag80000_sub_802AC10((u32)(uintptr_t)sprite);
+    call_object_setFlag80000_result_sub_802AC10 flagged = call_object_setFlag80000_sub_802AC10((uintptr_t)sprite);
 
     spawner->CustMenuState = 0x28;
     spawner->StateHandledAndCustMenuStep = 4;
@@ -4479,10 +4479,10 @@ void draw_and_tick_table_anim(u32 highCoord, u32 lowCoord, u32 shiftOffset, u32 
                                      u32 oamArg3, S20364C0 *object, u32 oamArg4, u32 oamArg1) {
     u32 shift = 0;
     if (shiftOffset != 0)
-        shift = LD16((u32)(uintptr_t)object + shiftOffset);
+        shift = LD16((uintptr_t)object + shiftOffset);
     u32 position = (highCoord << 16) | (lowCoord + shift * 16);
 
-    u32 state = LD8((u32)(uintptr_t)object + stateOffset);
+    u32 state = LD8((uintptr_t)object + stateOffset);
     call_battleObject_queueOamFromTableRow_811FAF4_result_sub_802B20C queued =
         call_battleObject_queueOamFromTableRow_811FAF4_sub_802B20C(position, oamArg1, state & 0xF, oamArg3, oamArg4);
 
@@ -4889,13 +4889,10 @@ static inline call_queueBcdDigitTiles_result_submenu_cancelEntryOnB call_queueBc
     return (call_queueBcdDigitTiles_result_submenu_cancelEntryOnB){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_submenu_cancelEntryOnB;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_submenu_cancelEntryOnB call_PlaySoundEffect_submenu_cancelEntryOnB(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_submenu_cancelEntryOnB){ R4, R5, R6, R7, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_submenu_cancelEntryOnB(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* B button bit in the joypad's held-keys halfword. */
@@ -5191,15 +5188,15 @@ static void call_state_handler_sub_802B734(u32 state, u32 handler, u32 block) {
 /* Per-frame update: count the frame, then run the handler for the current state. */
 static void update_state_machine(void) {
     Rec_word_2036660 *block = &word_2036660;
-    u32 frame_count = LD32((u32)(uintptr_t)block + STATE_BLOCK_FRAME_COUNT);
+    u32 frame_count = LD32((uintptr_t)block + STATE_BLOCK_FRAME_COUNT);
     u32 state;
     u32 handler;
 
-    ST32((u32)(uintptr_t)block + STATE_BLOCK_FRAME_COUNT, frame_count + 1);
+    ST32((uintptr_t)block + STATE_BLOCK_FRAME_COUNT, frame_count + 1);
 
-    state = LD8((u32)(uintptr_t)block + STATE_BLOCK_STATE);
+    state = LD8(block + STATE_BLOCK_STATE);
     handler = off_802B750[state / sizeof(*off_802B750)];
-    call_state_handler_sub_802B734(state, handler, (u32)(uintptr_t)block);
+    call_state_handler_sub_802B734(state, handler, (uintptr_t)block);
 }
 
 /* stateMachine_updateAndDispatch_802B734(): the output registers are whatever the state handler leaves. */
@@ -5320,8 +5317,8 @@ static inline call_battle_dispatchKindEffect_801E792_result call_battle_dispatch
 /* Start a screen fade on the first frame; once it has finished, fire the
  * follow-up kind effect and move the sub-effect to state 4. */
 static void sub_effect_fade_out(Rec_winner_countdown_obj *effect, u32 r2, u32 r4, u32 r6, u32 r7) {
-    if (LD8((u32)(uintptr_t)effect + SUBEFFECT_STEP) == 0) {
-        ST8((u32)(uintptr_t)effect + SUBEFFECT_STEP, 1);
+    if (LD8((uintptr_t)effect + SUBEFFECT_STEP) == 0) {
+        ST8((uintptr_t)effect + SUBEFFECT_STEP, 1);
         call_copy_queue8Bytes(0);
         call_SetScreenFade(0x14, 8);
         return;
@@ -5331,7 +5328,7 @@ static void sub_effect_fade_out(Rec_winner_countdown_obj *effect, u32 r2, u32 r4
     if (fade.r0 != 0)
         return;
 
-    u32 kind_flag = LD8((u32)(uintptr_t)effect + SUBEFFECT_KIND_FLAG);
+    u32 kind_flag = LD8((uintptr_t)effect + SUBEFFECT_KIND_FLAG);
     u32 effect_id = 0x24;
     if (kind_flag == 0)
         effect_id = 0x34;
@@ -5340,9 +5337,9 @@ static void sub_effect_fade_out(Rec_winner_countdown_obj *effect, u32 r2, u32 r4
     call_battle_dispatchKindEffect_801E792(effect_id, kind_flag, r2, fade.r3,
                                            r4, effect, r6, r7);
 
-    ST8((u32)(uintptr_t)effect + SUBEFFECT_STATE, 4);
+    ST8((uintptr_t)effect + SUBEFFECT_STATE, 4);
     effect->unk_02 = 0;
-    ST32((u32)(uintptr_t)effect + SUBEFFECT_TIMER, 0);
+    ST32((uintptr_t)effect + SUBEFFECT_TIMER, 0);
 }
 
 Next battle_subEffectFadeOutDispatch(void) {
@@ -6934,13 +6931,10 @@ static inline void call_object_addHP(u32 r0, BattleObject *object) {
     object_add_hp(object, (s32)r0);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_updateHealEffect;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_updateHealEffect call_PlaySoundEffect_battle_updateHealEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_updateHealEffect){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_battle_updateHealEffect(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* Heal effect object fields */
@@ -8492,8 +8486,8 @@ busting_result busting_update(Rec_busting_update_base *base) {
         u32 alliance = player->Alliance;
         u32 opposing = alliance ^ 1;
         BattleState *battle_state = eToolkit.BattleStatePtr;
-        u16 *slot_base = G(u16, (u32)(uintptr_t)battle_state + (opposing << 3) + 0x4C);
-        u32 slot_byte = LD8((u32)(uintptr_t)battle_state + opposing + 8);
+        u16 *slot_base = G(u16, (uintptr_t)battle_state + (opposing << 3) + 0x4C);
+        u32 slot_byte = LD8((uintptr_t)battle_state + opposing + 8);
         u32 hp = player->HP;
         u32 max_hp = player->MaxHP;
         call_sub_80AA8E0_result sub =
@@ -9663,13 +9657,10 @@ static inline u32 call_GetAIDataUnk0x48Flag(BattleObject *battle_object) {
     return read_ai_data_flags_GetAIDataUnk0x48Flag(battle_object).flags;
 }
 
-typedef struct { u32 r2, r3, r4, r5, r10; } call_PlaySoundEffect_result_hiveBlockHappensHere_802CEF4;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_hiveBlockHappensHere_802CEF4 call_PlaySoundEffect_hiveBlockHappensHere_802CEF4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_hiveBlockHappensHere_802CEF4){ R2, R3, R4, R5, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_hiveBlockHappensHere_802CEF4(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 TableEntryFields read_table_entry(u32 index);
@@ -11464,7 +11455,7 @@ static inline call_aiAttack_initVarsAndStart_80116AE_result call_aiAttack_initVa
 /* Pick a random target panel and start attack 5 against it.
  * Returns the AI step counter as it was before being advanced (for the flags). */
 u16 pick_target_panel_and_start_attack(BattleObject *user) {
-    u32 object_flags = call_object_getFlag((u32)(uintptr_t)user);
+    u32 object_flags = call_object_getFlag((uintptr_t)user);
 
     /* Panel requirements for the random pick; they depend on the object's flags and alliance. */
     u32 panel_params = A_byte_802D410;
@@ -11472,7 +11463,7 @@ u16 pick_target_panel_and_start_attack(BattleObject *user) {
         panel_params = A_byte_802D420;
 
     call_GetAllianceDependentPanelParamArgs_result args =
-        call_GetAllianceDependentPanelParamArgs(panel_params, (u32)(uintptr_t)user);
+        call_GetAllianceDependentPanelParamArgs(panel_params, (uintptr_t)user);
     call_battle_pickRandomTargetPanel_result target =
         call_battle_pickRandomTargetPanel(args.r2, args.r3, user);
 

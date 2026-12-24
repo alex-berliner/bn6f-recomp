@@ -518,10 +518,10 @@ static inline call_sprite_setScaleParameters_result_sub_8119730 call_sprite_setS
  * Returns the sprite pointer as the last callee left it. */
 static u32 init_scaled_sprite(S2008450 *sprite) {
     sprite->Scale = 0x90;
-    sprite = (S2008450 *)call_sprite_makeScalable_sub_8119730((u32)(uintptr_t)sprite).r5;
-    sprite = (S2008450 *)call_sprite_setScaleParameters_sub_8119730(0, 0x90, 0x40, (u32)(uintptr_t)sprite).r5;
+    sprite = (S2008450 *)call_sprite_makeScalable_sub_8119730((uintptr_t)sprite).r5;
+    sprite = (S2008450 *)call_sprite_setScaleParameters_sub_8119730(0, 0x90, 0x40, (uintptr_t)sprite).r5;
     sprite->CurAction = 8;
-    return (u32)(uintptr_t)sprite;
+    return (uintptr_t)sprite;
 }
 
 /* sprite_setupScaledSprite_8119730(r5 = sprite) -> r5 */
@@ -2300,7 +2300,7 @@ static void setup_object_sprite_sub_8119E60(S2008450 *obj) {
     obj->Flags = state;
 
     if (variant == 0)
-        call_sub_8119F88_sub_8119E60((u32)(uintptr_t)obj);
+        call_sub_8119F88_sub_8119E60((uintptr_t)obj);
 
     /* Base sprite and its initial position/gfx setup. */
     spriteId = dword_8119FC8[variant];
@@ -2308,10 +2308,10 @@ static void setup_object_sprite_sub_8119E60(S2008450 *obj) {
     call_initGuiSprite_8002770_sub_8119E60(spriteId, bankTable, obj);
 
     animId = dword_811A01C[variant];
-    call_sprite_setAnimation_sub_8119E60(animId, (u32)(uintptr_t)obj);
-    call_sprite_loadAnimationData_sub_8119E60((u32)(uintptr_t)obj);
-    call_sprite_noShadow_sub_8119E60((u32)(uintptr_t)obj);
-    call_sprite_setPalette_sub_8119E60(0, (u32)(uintptr_t)obj);
+    call_sprite_setAnimation_sub_8119E60(animId, (uintptr_t)obj);
+    call_sprite_loadAnimationData_sub_8119E60((uintptr_t)obj);
+    call_sprite_noShadow_sub_8119E60((uintptr_t)obj);
+    call_sprite_setPalette_sub_8119E60(0, (uintptr_t)obj);
 
     /* Priority, slot list entry, and palette settings from the layout tables. */
     call_sprite_setPriority_8002E14_sub_8119E60(dword_811A024[layout * 4], obj);
@@ -2320,18 +2320,18 @@ static void setup_object_sprite_sub_8119E60(S2008450 *obj) {
     call_slotList_storeHalfwordAndClearField_800306C_sub_8119E60(slotValue, obj);
 
     call_sprite_setSubEntryPaletteBank_800304A_sub_8119E60(
-        off_811A010[layout][variant], (u32)(uintptr_t)obj);
+        off_811A010[layout][variant], (uintptr_t)obj);
 
     call_sprite_setSubRecordFieldA_8003060_sub_8119E60(
-        off_811A02C[layout][variant], (u32)(uintptr_t)obj);
+        off_811A02C[layout][variant], (uintptr_t)obj);
 
     /* Reset the object's runtime fields. */
     obj->CurState = 4;
-    ST16((u32)(uintptr_t)obj + 0x10, 0xFF);
+    ST16((uintptr_t)obj + 0x10, 0xFF);
     obj->AnimationLoaded = 0xFF;
     obj->Radius = 0xFF;
 
-    call_object_runTypeUpdateThenSpriteUpdate_811A0A4((u32)(uintptr_t)obj);
+    call_object_runTypeUpdateThenSpriteUpdate_811A0A4((uintptr_t)obj);
 }
 
 /* entity_initSpriteForState_8119E60(r5 = object) -> r2 r3 r5 r10 r11 (left by the final callee) */
@@ -2616,8 +2616,8 @@ static inline call_sprite_setScaleParameters_result call_sprite_setScaleParamete
  * then store 8 at +9. Returns the object pointer in r5. */
 static S2008450 *battle_initScalableSpriteObject(S2008450 *object) {
     object->Scale = 0x90;
-    object = (S2008450 *)call_sprite_makeScalable((u32)(uintptr_t)object).r5;
-    object = (S2008450 *)call_sprite_setScaleParameters(0, 0x90, 0x40, (u32)(uintptr_t)object).r5;
+    object = (S2008450 *)call_sprite_makeScalable((uintptr_t)object).r5;
+    object = (S2008450 *)call_sprite_setScaleParameters(0, 0x90, 0x40, (uintptr_t)object).r5;
     object->CurAction = 8;
     return object;
 }
@@ -2784,10 +2784,10 @@ static u32 object_runUpdateDispatch(S2008450 *obj) {
     u32 handler_index = obj->CurAction;
     u32 handler = off_811A1AC[handler_index / sizeof(*off_811A1AC)];
 
-    obj = (S2008450 *)call_submenu_handler(handler, (u32)(uintptr_t)obj);
-    obj = (S2008450 *)call_object_updateSpriteUnk0x2cFromMenuState_811A29C((u32)(uintptr_t)obj).r5;
-    obj = (S2008450 *)call_sub_811A2EC((u32)(uintptr_t)obj).r5;
-    return (u32)(uintptr_t)obj;
+    obj = (S2008450 *)call_submenu_handler(handler, (uintptr_t)obj);
+    obj = (S2008450 *)call_object_updateSpriteUnk0x2cFromMenuState_811A29C((uintptr_t)obj).r5;
+    obj = (S2008450 *)call_sub_811A2EC((uintptr_t)obj).r5;
+    return (uintptr_t)obj;
 }
 
 Next object_runUpdateDispatch_811A190(void) {
@@ -5718,23 +5718,23 @@ static void init_sprite_resource8(S2008450 *obj, u32 r6, u32 r7, u32 r8, u32 r9,
     obj->Flags = 0x23;                                   /* object type tag */
     guest_loc_8002774(8, A_unk_2024E8C);
 
-    call_sprite_setAnimation_object_initSpriteResource8(0, (u32)(uintptr_t)obj);
-    call_sprite_loadAnimationData_result_object_initSpriteResource8 anim = call_sprite_loadAnimationData_object_initSpriteResource8((u32)(uintptr_t)obj);
+    call_sprite_setAnimation_object_initSpriteResource8(0, (uintptr_t)obj);
+    call_sprite_loadAnimationData_result_object_initSpriteResource8 anim = call_sprite_loadAnimationData_object_initSpriteResource8((uintptr_t)obj);
     obj = anim.r5;
 
-    call_sprite_noShadow_object_initSpriteResource8((u32)(uintptr_t)obj);
-    call_sprite_setPalette_object_initSpriteResource8(0, (u32)(uintptr_t)obj);
+    call_sprite_noShadow_object_initSpriteResource8((uintptr_t)obj);
+    call_sprite_setPalette_object_initSpriteResource8(0, (uintptr_t)obj);
     call_sprite_setPriority_8002E14_object_initSpriteResource8(2, obj);
     call_slotList_storeHalfwordAndClearField_800306C_object_initSpriteResource8(0, obj);
 
     call_sprite_setSubEntryPaletteBank_800304A_result_object_initSpriteResource8 bank =
-        call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteResource8(0, (u32)(uintptr_t)obj);
+        call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteResource8(0, (uintptr_t)obj);
     call_sprite_setSubRecordFieldA_8003060_result_object_initSpriteResource8 field =
-        call_sprite_setSubRecordFieldA_8003060_object_initSpriteResource8(2, (u32)(uintptr_t)obj);
+        call_sprite_setSubRecordFieldA_8003060_object_initSpriteResource8(2, (uintptr_t)obj);
 
     obj->CurState = 4;                                  /* set the resource's status field */
 
-    call_object_stepSpriteResource8(bank.r2, field.r3, anim.r4, (u32)(uintptr_t)obj,
+    call_object_stepSpriteResource8(bank.r2, field.r3, anim.r4, (uintptr_t)obj,
                                     r6, r7, r8, r9, r11, r12);
 }
 
@@ -7125,28 +7125,28 @@ static void init_variant_row_sprite(S2008450 *obj, u32 r7_in, u32 r8_in,
     /* Mark the object as a variant row sprite. */
     obj->Flags = 0x23;
 
-    gui = call_initGuiSprite_8002770_object_initVariantRowSprite(0x25, A_unk_2024290, (u32)(uintptr_t)obj);
+    gui = call_initGuiSprite_8002770_object_initVariantRowSprite(0x25, A_unk_2024290, (uintptr_t)obj);
     obj = G(S2008450, gui.r5);
     r6 = gui.r6;
 
-    call_sprite_setAnimation_object_initVariantRowSprite(1, (u32)(uintptr_t)obj);
+    call_sprite_setAnimation_object_initVariantRowSprite(1, (uintptr_t)obj);
 
-    anim = call_sprite_loadAnimationData_object_initVariantRowSprite((u32)(uintptr_t)obj);
+    anim = call_sprite_loadAnimationData_object_initVariantRowSprite((uintptr_t)obj);
     obj = G(S2008450, anim.r5);
     r4 = anim.r4;
 
-    call_sprite_noShadow_object_initVariantRowSprite((u32)(uintptr_t)obj);
-    call_sprite_setPriority_8002E14_object_initVariantRowSprite(3, (u32)(uintptr_t)obj);
+    call_sprite_noShadow_object_initVariantRowSprite((uintptr_t)obj);
+    call_sprite_setPriority_8002E14_object_initVariantRowSprite(3, (uintptr_t)obj);
 
     /* Slot list entry chosen by the row index at +4 (word table, 4 bytes each). */
     row_index = obj->Param1;
     slot_list_entry = off_811B530[row_index];
-    call_slotList_storeHalfwordAndClearField_800306C_object_initVariantRowSprite(slot_list_entry, (u32)(uintptr_t)obj);
+    call_slotList_storeHalfwordAndClearField_800306C_object_initVariantRowSprite(slot_list_entry, (uintptr_t)obj);
 
     /* Palette bank for this row. */
     row_index = obj->Param1;
-    call_sprite_setSubEntryPaletteBank_800304A_object_initVariantRowSprite(row_index, (u32)(uintptr_t)obj);
-    call_sprite_setSubRecordFieldA_8003060_object_initVariantRowSprite(3, (u32)(uintptr_t)obj);
+    call_sprite_setSubEntryPaletteBank_800304A_object_initVariantRowSprite(row_index, (uintptr_t)obj);
+    call_sprite_setSubRecordFieldA_8003060_object_initVariantRowSprite(3, (uintptr_t)obj);
 
     /* Reset the animation/state bytes. */
     obj->CurState = 4;
@@ -7159,12 +7159,12 @@ static void init_variant_row_sprite(S2008450 *obj, u32 r7_in, u32 r8_in,
     x_offset = byte_811B55C[halfword_offset / sizeof(*byte_811B55C)];
     obj->PosY = x_offset;
 
-    coords = call_sprite_setCoordinates_object_initVariantRowSprite(0xB0, x_offset, (u32)(uintptr_t)obj);
+    coords = call_sprite_setCoordinates_object_initVariantRowSprite(0xB0, x_offset, (uintptr_t)obj);
     r3 = coords.r3;
 
     /* Final state update. r2 is the halfword offset, r3 the coordinate result,
      * r4 and r6 are the values the earlier calls returned. */
-    call_sprite_updateStateDispatch(halfword_offset, r3, r4, (u32)(uintptr_t)obj, r6,
+    call_sprite_updateStateDispatch(halfword_offset, r3, r4, (uintptr_t)obj, r6,
                                     r7_in, r8_in, r9_in, r11_in, r12_in);
 }
 
@@ -8408,34 +8408,34 @@ static u32 init_gui_sprite(u32 entry_r4, S2008450 *obj,
     u32 flag_value;
 
     obj->Flags = 0x23;                                     /* object type marker */
-    gui = call_initGuiSprite_8002770_object_initGuiSprite(0x12, A_unk_2025AE8, (u32)(uintptr_t)obj);
+    gui = call_initGuiSprite_8002770_object_initGuiSprite(0x12, A_unk_2025AE8, (uintptr_t)obj);
     obj = G(S2008450, gui.r5);
 
-    call_sprite_setAnimation_object_initGuiSprite(6, (u32)(uintptr_t)obj);
-    anim = call_sprite_loadAnimationData_object_initGuiSprite((u32)(uintptr_t)obj);
+    call_sprite_setAnimation_object_initGuiSprite(6, (uintptr_t)obj);
+    anim = call_sprite_loadAnimationData_object_initGuiSprite((uintptr_t)obj);
     obj = G(S2008450, anim.r5);
-    call_sprite_noShadow_object_initGuiSprite((u32)(uintptr_t)obj);
-    call_sprite_setPriority_8002E14_object_initGuiSprite(3, (u32)(uintptr_t)obj);
-    call_sprite_setSubRecordFieldA_8003060_object_initGuiSprite(1, (u32)(uintptr_t)obj);
+    call_sprite_noShadow_object_initGuiSprite((uintptr_t)obj);
+    call_sprite_setPriority_8002E14_object_initGuiSprite(3, (uintptr_t)obj);
+    call_sprite_setSubRecordFieldA_8003060_object_initGuiSprite(1, (uintptr_t)obj);
 
     /* Byte +4 selects the slot-list path; in that path the slot index comes from byte +3. */
     if (obj->Param1 != 0) {
         slot_index = obj->ListIndex;
         call_slotList_storeHalfwordAndClearField_800306C_object_initGuiSprite(
-            off_811BA4C[slot_index], (u32)(uintptr_t)obj);
+            off_811BA4C[slot_index], (uintptr_t)obj);
         palette_bank = slot_index + 0xB;
     } else {
-        call_slotList_storeHalfwordAndClearField_800306C_object_initGuiSprite(off_811BA4C[0], (u32)(uintptr_t)obj);
+        call_slotList_storeHalfwordAndClearField_800306C_object_initGuiSprite(off_811BA4C[0], (uintptr_t)obj);
         palette_bank = 0xB;
     }
-    palette = call_sprite_setSubEntryPaletteBank_800304A_object_initGuiSprite(palette_bank, (u32)(uintptr_t)obj);
+    palette = call_sprite_setSubEntryPaletteBank_800304A_object_initGuiSprite(palette_bank, (uintptr_t)obj);
 
     obj->CurState = 4;
     flag_value = (obj->Param1 != 0) ? 4 : 0;
     obj->CurAction = flag_value;
     obj->Animation = 6;
 
-    call_object_updateStateAndSprite(palette.r2, palette.r3, flag_value, (u32)(uintptr_t)obj,
+    call_object_updateStateAndSprite(palette.r2, palette.r3, flag_value, (uintptr_t)obj,
                                      gui.r6, caller_r7, caller_r8, caller_r9,
                                      caller_r11, caller_r12);
     return entry_r4;
@@ -8503,19 +8503,19 @@ static void update_object_sprite_object_updateStateAndSprite(S2008450 *obj, u32 
     /* Look up and run the handler for the object's current state. */
     u32 state = obj->CurAction;
     u32 handler = off_811BA80[state / sizeof(*off_811BA80)];
-    call_state_handler_object_updateStateAndSprite(handler, state, (u32)(uintptr_t)obj);
+    call_state_handler_object_updateStateAndSprite(handler, state, (uintptr_t)obj);
 
     /* The handler may change the state, so read it again. */
     state = obj->CurAction;
     if (state != STATE_SKIP_ANIMATION) {
-        u32 animation = call_sub_811BAF4((u32)(uintptr_t)obj, sub_arg);
-        call_sprite_setAnimation_object_updateStateAndSprite(animation, (u32)(uintptr_t)obj);
+        u32 animation = call_sub_811BAF4((uintptr_t)obj, sub_arg);
+        call_sprite_setAnimation_object_updateStateAndSprite(animation, (uintptr_t)obj);
         /* sprite_loadAnimationData returns the r5 it leaves behind,
          * and sprite_update must receive that value. */
-        obj = G(S2008450, call_sprite_loadAnimationData_object_updateStateAndSprite((u32)(uintptr_t)obj).r5);
+        obj = G(S2008450, call_sprite_loadAnimationData_object_updateStateAndSprite((uintptr_t)obj).r5);
     }
 
-    call_sprite_update_object_updateStateAndSprite((u32)(uintptr_t)obj);
+    call_sprite_update_object_updateStateAndSprite((uintptr_t)obj);
 }
 
 Next object_updateStateAndSprite(void) {
@@ -10310,18 +10310,18 @@ u32 init_beast_out_overworld_gui(u32 gui_arg, S2008450 *battle_object) {
     S2008450 *object = battle_object;
 
     G(BattleObject, object)->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
-    object = G(S2008450, call_initGuiSprite_8002770_battleObject_initBeastOutOverworldGui_811C13C(0x3E, gui_arg, (u32)(uintptr_t)object));
-    call_sprite_setAnimation_battleObject_initBeastOutOverworldGui_811C13C(0, (u32)(uintptr_t)object);
-    object = G(S2008450, call_sprite_loadAnimationData_battleObject_initBeastOutOverworldGui_811C13C((u32)(uintptr_t)object).object);
-    call_sprite_noShadow_battleObject_initBeastOutOverworldGui_811C13C((u32)(uintptr_t)object);
-    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOutOverworldGui_811C13C(0, (u32)(uintptr_t)object);
-    call_sprite_setPalette_battleObject_initBeastOutOverworldGui_811C13C(0, (u32)(uintptr_t)object);
-    call_sprite_setPriority_8002E14_battleObject_initBeastOutOverworldGui_811C13C(3, (u32)(uintptr_t)object);
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastOutOverworldGui_811C13C(0x390, (u32)(uintptr_t)object);
-    call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastOutOverworldGui_811C13C(0, (u32)(uintptr_t)object);
+    object = G(S2008450, call_initGuiSprite_8002770_battleObject_initBeastOutOverworldGui_811C13C(0x3E, gui_arg, (uintptr_t)object));
+    call_sprite_setAnimation_battleObject_initBeastOutOverworldGui_811C13C(0, (uintptr_t)object);
+    object = G(S2008450, call_sprite_loadAnimationData_battleObject_initBeastOutOverworldGui_811C13C((uintptr_t)object).object);
+    call_sprite_noShadow_battleObject_initBeastOutOverworldGui_811C13C((uintptr_t)object);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOutOverworldGui_811C13C(0, (uintptr_t)object);
+    call_sprite_setPalette_battleObject_initBeastOutOverworldGui_811C13C(0, (uintptr_t)object);
+    call_sprite_setPriority_8002E14_battleObject_initBeastOutOverworldGui_811C13C(3, (uintptr_t)object);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastOutOverworldGui_811C13C(0x390, (uintptr_t)object);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastOutOverworldGui_811C13C(0, (uintptr_t)object);
     G(BattleObject, object)->CurState = CUR_STATE_UPDATE;
-    call_sprite_setCoordinates_battleObject_initBeastOutOverworldGui_811C13C(0xD8, 7, (u32)(uintptr_t)object);
-    return call_reqBBS_updateFrame_811C18C((u32)(uintptr_t)object).object;
+    call_sprite_setCoordinates_battleObject_initBeastOutOverworldGui_811C13C(0xD8, 7, (uintptr_t)object);
+    return call_reqBBS_updateFrame_811C18C((uintptr_t)object).object;
 }
 
 /* battleObject_initBeastOutOverworldGui_811C13C: inputs r1 (gui arg), r5 (battle object) -> r5 */
@@ -10830,17 +10830,17 @@ u32 setup_battle_sprite_sub_811C2A8(u32 slot_index, u32 struct_key, u32 r6_in) {
     }
 
     call_initGuiSprite_8002770_result_sub_811C2A8 gui =
-        call_initGuiSprite_8002770_sub_811C2A8(byte_811C324[table_offset / sizeof(*byte_811C324)], gfx_arg, (u32)(uintptr_t)sprite);
+        call_initGuiSprite_8002770_sub_811C2A8(byte_811C324[table_offset / sizeof(*byte_811C324)], gfx_arg, (uintptr_t)sprite);
 
-    call_sprite_setAnimation_sub_811C2A8(off_811C420[slot_index], (u32)(uintptr_t)sprite);
-    call_sprite_loadAnimationData_sub_811C2A8((u32)(uintptr_t)sprite);
-    call_sprite_noShadow_sub_811C2A8((u32)(uintptr_t)sprite);
-    call_sprite_setPalette_sub_811C2A8(0, (u32)(uintptr_t)sprite);
-    call_sprite_setPriority_8002E14_sub_811C2A8(0, (u32)(uintptr_t)sprite);
-    call_slotList_storeHalfwordAndClearField_800306C_sub_811C2A8(0, (u32)(uintptr_t)sprite);
-    call_sprite_setSubEntryPaletteBank_800304A_sub_811C2A8(0, (u32)(uintptr_t)sprite);
-    call_sprite_setSubRecordFieldA_8003060_sub_811C2A8(3, (u32)(uintptr_t)sprite);
-    call_sprite_setCoordinatesFromTable(slot_index, (u32)(uintptr_t)sprite);
+    call_sprite_setAnimation_sub_811C2A8(off_811C420[slot_index], (uintptr_t)sprite);
+    call_sprite_loadAnimationData_sub_811C2A8((uintptr_t)sprite);
+    call_sprite_noShadow_sub_811C2A8((uintptr_t)sprite);
+    call_sprite_setPalette_sub_811C2A8(0, (uintptr_t)sprite);
+    call_sprite_setPriority_8002E14_sub_811C2A8(0, (uintptr_t)sprite);
+    call_slotList_storeHalfwordAndClearField_800306C_sub_811C2A8(0, (uintptr_t)sprite);
+    call_sprite_setSubEntryPaletteBank_800304A_sub_811C2A8(0, (uintptr_t)sprite);
+    call_sprite_setSubRecordFieldA_8003060_sub_811C2A8(3, (uintptr_t)sprite);
+    call_sprite_setCoordinatesFromTable(slot_index, (uintptr_t)sprite);
 
     return gui.r6;
 }

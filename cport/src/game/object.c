@@ -21,7 +21,8 @@ static inline Rec_set_battle_effect_param2_entry *call_byte_203CF00_getEntryPtr_
  * byte_203CF00_getEntryPtr_800BF5C finds for `entryKey`. */
 void set_battle_effect_param2(u32 entryKey, u8 value) {
     Rec_set_battle_effect_param2_entry *entry = call_byte_203CF00_getEntryPtr_800BF5C_object_setBattleEffectParam2_800B884(entryKey);
-    ST8((u32)(uintptr_t)entry + 1, value);
+    u8 *entryBytes = (u8 *)entry;   /* the entry is 0x50 bytes; byte 1 is set */
+    entryBytes[1] = value;
 }
 
 /* object_setBattleEffectParam2_800B884(r0 = entry key, r1 = value).
@@ -7286,44 +7287,47 @@ static inline u32 call_object_checkPanelParameters(u32 object, u32 aux, u32 want
     return check_panel_flags(object, aux, wanted_set, wanted_clear).result;
 }
 
-/* object_checkEnemyOrAllyPanel_800E680
- *
- * Decides which panel-parameter pair applies to an object and hands it, along
- * with the position the caller supplied, to object_checkPanelParameters.
- * If the position is not a valid panel, returns 0 right away.
- *
- * The parameter pair comes from a table indexed by base + alliance * 8, where
- * base is 0x10 for objects carrying flag 0x10 or whose own panel reads as
- * non-solid, and 0 otherwise:
- *   base 0x00: {0x10, 0x07800000}, {0x10, 0x0B800000}   (alliance 0 / 1)
- *   base 0x10: {0x00, 0x07800000}, {0x00, 0x0B800000}   (alliance 0 / 1) */
-u32 check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(u32 x, u32 y, BattleObject *obj) {
-    /* object_isValidPanel sets Z when the position is not a valid panel. */
+enum {
+    OBJECT_FLAG_IGNORE_PANEL_SOLIDITY = 0x10,
+    PANEL_CHECK_ALLIANCE_COUNT = 2
+};
+
+#define PANEL_CHECK_TABLE \
+    G(Rec_check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680_entry, A_byte_800E6C8)
+
+static u32 check_panel_for_object(u32 x, u32 y, BattleObject *obj,
+                                  u32 object_address, u32 *returned_object) {
+    *returned_object = object_address;
+
     if (call_object_isValidPanel(x, y))
         return 0;
 
-    u32 base;
-    if ((call_object_getFlag(obj) & 0x10) != 0) {
-        base = 0x10;
-    } else if (call_object_isPanelSolid(obj->PanelX,
-                                        obj->PanelY)) {
-        /* isPanelSolid returned zero -> use the 0x10 base as well. */
-        base = 0x10;
-    } else {
-        base = 0;
+    /* Objects that ignore solidity or stand on a non-solid panel
+     * can also enter non-solid panels. */
+    u32 first_entry = 0;
+    if (call_object_getFlag(obj) & OBJECT_FLAG_IGNORE_PANEL_SOLIDITY) {
+        first_entry = PANEL_CHECK_ALLIANCE_COUNT;
+    } else if (call_object_isPanelSolid(obj->PanelX, obj->PanelY)) {
+        first_entry = PANEL_CHECK_ALLIANCE_COUNT;
     }
 
-    Rec_check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680_entry *entry = G(Rec_check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680_entry, A_byte_800E6C8 + base + (obj->Alliance << 3));
-    u32 kind = entry->unk_00;
-    u32 attrs = entry->unk_04;
+    /* Select the required and forbidden panel flags for this alliance. */
+    u32 index = first_entry + obj->Alliance;
+    u32 required_flags = PANEL_CHECK_TABLE[index].unk_00;
+    u32 forbidden_flags = PANEL_CHECK_TABLE[index].unk_04;
 
-    return call_object_checkPanelParameters(x, y, kind, attrs);
+    return call_object_checkPanelParameters(x, y, required_flags, forbidden_flags);
 }
 
-/* inputs: r0 r1 r5 lr; outputs: r0 (r2/r3/r4 are the callee's leftovers,
- * r5-r7 pass through untouched; flags are clobbered, not returned). */
+u32 check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(u32 x, u32 y, BattleObject *obj) {
+    u32 unused_object;
+    return check_panel_for_object(x, y, obj, 0, &unused_object);
+}
+
 Next object_checkEnemyOrAllyPanel_800E680(void) {
-    R0 = check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(R0, R1, G(BattleObject, R5));
+    u32 returned_object;
+    R0 = check_panel_for_object(R0, R1, G(BattleObject, R5), R5, &returned_object);
+    R5 = returned_object;
     RETURN_TO_CALLER();
 }
 
@@ -8594,6 +8598,9 @@ static inline Rec_adjust_enemy_index_info *call_enemy_version_and_actor_type(u32
     return result;
 }
 
+/* Base of the encounter cap: the cap for an enemy is this value minus its game version. */
+enum { ENCOUNTER_VERSION_CAP_BASE = 5 };
+
 /* Adjust an enemy chip index based on the current navi stat tier, capped by the
  * enemy's version for enemies whose actor type is 0 (bosses). Other actor types
  * pass the index through unchanged. (The original binary also contains a dead
@@ -8609,7 +8616,7 @@ u32 adjust_enemy_index(u32 enemy_idx) {
     if (actor_type != 0)
         return enemy_idx;
 
-    s32 version_cap = 5 - (u32)info->unk_00;   /* higher version -> smaller cap */
+    s32 version_cap = ENCOUNTER_VERSION_CAP_BASE - (u32)info->unk_00;   /* higher version -> smaller cap */
     if (version_cap <= 0)
         return enemy_idx;
 

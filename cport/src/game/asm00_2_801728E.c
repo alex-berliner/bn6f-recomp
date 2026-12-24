@@ -414,7 +414,7 @@ enable_nonstandard_board_flag(u32 incoming_r1, u32 obj) {
  * take them as arguments. Returns the final object pointer. */
 u32 init_player_object(u32 r4, BattleObject *obj, AIAttackVars *r7, u32 r8) {
     call_battle_dispatchActorHandlerByType_800F35C_result handler =
-        call_battle_dispatchActorHandlerByType_800F35C(r4, (u32)(uintptr_t)obj, (u32)(uintptr_t)r7, r8);
+        call_battle_dispatchActorHandlerByType_800F35C(r4, (uintptr_t)obj, (uintptr_t)r7, r8);
     obj = G(BattleObject, handler.r5);
     r7 = handler.r7;
     r8 = handler.r8;
@@ -422,9 +422,9 @@ u32 init_player_object(u32 r4, BattleObject *obj, AIAttackVars *r7, u32 r8) {
     /* Copy navi stat 0x17 into stat 0x2c. */
     u32 alliance = obj->Alliance;
     u32 stat17 = call_GetBattleNaviStatsByte_playerObject_init_80172F0(alliance, NAVI_STAT_17);
-    r7 = call_SetBattleNaviStatsByte_AllianceFromBattleObject_playerObject_init_80172F0(NAVI_STAT_2C, stat17, (u32)(uintptr_t)obj).r7;
+    r7 = call_SetBattleNaviStatsByte_AllianceFromBattleObject_playerObject_init_80172F0(NAVI_STAT_2C, stat17, (uintptr_t)obj).r7;
 
-    r4 = (u32)(uintptr_t)obj->AIDataPtr;
+    r4 = (uintptr_t)obj->AIDataPtr;
 
     /* Load the sprite chosen by stats 0x29 and 0x2c. */
     u32 stat2c = call_GetBattleNaviStatsByte_AllianceFromBattleObject_playerObject_init_80172F0(NAVI_STAT_2C, obj).r0;
@@ -432,53 +432,53 @@ u32 init_player_object(u32 r4, BattleObject *obj, AIAttackVars *r7, u32 r8) {
     call_chip_class_lookup_800FC9E_result_playerObject_init_80172F0 sprite_id = call_chip_class_lookup_800FC9E_playerObject_init_80172F0(stat29, stat2c);
 
     call_sprite_load_result_playerObject_init_80172F0 loaded =
-        call_sprite_load_playerObject_init_80172F0(PLAYER_SPRITE_LOAD_FLAGS, sprite_id.value, sprite_id.result, (u32)(uintptr_t)obj);
+        call_sprite_load_playerObject_init_80172F0(PLAYER_SPRITE_LOAD_FLAGS, sprite_id.value, sprite_id.result, (uintptr_t)obj);
     r4 = loaded.r4;
     obj = G(BattleObject, loaded.r5);
 
-    call_sprite_loadAnimationData_result_playerObject_init_80172F0 anim = call_sprite_loadAnimationData_playerObject_init_80172F0((u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_result_playerObject_init_80172F0 anim = call_sprite_loadAnimationData_playerObject_init_80172F0((uintptr_t)obj);
     r4 = anim.r4;
     obj = G(BattleObject, anim.r5);
     call_sprite_hasShadow_playerObject_init_80172F0(((ObjectHeader *)obj));
     obj->CurAnim = 0;
     obj->CurAnim = 0;
     call_sprite_setAnimation_playerObject_init_80172F0(0, ((ObjectHeader *)obj));
-    anim = call_sprite_loadAnimationData_playerObject_init_80172F0((u32)(uintptr_t)obj);
+    anim = call_sprite_loadAnimationData_playerObject_init_80172F0((uintptr_t)obj);
     r4 = anim.r4;
     obj = G(BattleObject, anim.r5);
 
     call_battle_pickPaletteIndexForNavi_801002C_result_playerObject_init_80172F0 palette =
-        call_battle_pickPaletteIndexForNavi_801002C_playerObject_init_80172F0((u32)(uintptr_t)obj);
+        call_battle_pickPaletteIndexForNavi_801002C_playerObject_init_80172F0((uintptr_t)obj);
     r4 = palette.r4;
     obj = G(BattleObject, palette.r5);
     r7 = palette.r7;
     call_sprite_setPalette_playerObject_init_80172F0(palette.r0, ((ObjectHeader *)obj));
     u32 flip = call_object_getFlip_playerObject_init_80172F0(obj);
-    call_sprite_setFlip_playerObject_init_80172F0(flip, (u32)(uintptr_t)obj);
+    call_sprite_setFlip_playerObject_init_80172F0(flip, (uintptr_t)obj);
 
     call_battle_applyStatusTickDamage_80142B0(obj);
 
-    call_object_createCollisionData_result_playerObject_init_80172F0 collision = call_object_createCollisionData((u32)(uintptr_t)obj);
+    call_object_createCollisionData_result_playerObject_init_80172F0 collision = call_object_createCollisionData((uintptr_t)obj);
     r4 = collision.r4;
     if (collision.r0 == 0)
-        return call_object_freeMemory((u32)(uintptr_t)obj);
+        return call_object_freeMemory((uintptr_t)obj);
 
     u32 custom_plus = call_battle_IsNoCustomPlusActive_80107C0();
     call_object_setupCollisionData_result_playerObject_init_80172F0 setup =
-        call_object_setupCollisionData(collision.r0, 1, 2, custom_plus, (u32)(uintptr_t)obj);
+        call_object_setupCollisionData(collision.r0, 1, 2, custom_plus, (uintptr_t)obj);
     r4 = setup.r4;
     r7 = setup.r7;
 
     call_battleObject_initPlayerMaxHPFromStats_80141C8_result max_hp =
-        call_battleObject_initPlayerMaxHPFromStats_80141C8((u32)(uintptr_t)obj);
+        call_battleObject_initPlayerMaxHPFromStats_80141C8((uintptr_t)obj);
 
     call_battle_applyNaviStartupState_8013892_result startup =
-        call_battle_applyNaviStartupState_8013892(max_hp.r2, obj, max_hp.r6, (u32)(uintptr_t)r7);
+        call_battle_applyNaviStartupState_8013892(max_hp.r2, obj, max_hp.r6, (uintptr_t)r7);
     r4 = startup.r4;
     obj = G(BattleObject, startup.r5);
     r7 = startup.r7;
 
-    r4 = call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_playerObject_init_80172F0((u32)(uintptr_t)obj).r4;
+    r4 = call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_playerObject_init_80172F0((uintptr_t)obj).r4;
 
     if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_playerObject_init_80172F0(NAVI_STAT_29, obj).r0 == 0) {
         u32 text_id = call_GetBattleNaviStatsByte_AllianceFromBattleObject_playerObject_init_80172F0(NAVI_STAT_2C, obj).r0;
@@ -488,13 +488,13 @@ u32 init_player_object(u32 r4, BattleObject *obj, AIAttackVars *r7, u32 r8) {
     alliance = obj->Alliance;
     u32 mode = call_GetBattleNaviStatsByte_playerObject_init_80172F0(alliance, NAVI_STAT_2C);
     call_dispatchMode_8011268_result_playerObject_init_80172F0 dispatched =
-        call_dispatchMode_8011268_playerObject_init_80172F0(mode, startup.r3, (u32)(uintptr_t)obj);
+        call_dispatchMode_8011268_playerObject_init_80172F0(mode, startup.r3, (uintptr_t)obj);
     r4 = dispatched.r4;
     obj = G(BattleObject, dispatched.r5);
     r7 = dispatched.r7;
 
     call_battle_beginTurnOpenProcess_80144C0_result_playerObject_init_80172F0 turn =
-        call_battle_beginTurnOpenProcess_80144C0_playerObject_init_80172F0(r4, (u32)(uintptr_t)obj, dispatched.r6, r7);
+        call_battle_beginTurnOpenProcess_80144C0_playerObject_init_80172F0(r4, (uintptr_t)obj, dispatched.r6, r7);
     r4 = turn.r4;
     obj = G(BattleObject, turn.r5);
     r7 = turn.r7;
@@ -507,14 +507,14 @@ u32 init_player_object(u32 r4, BattleObject *obj, AIAttackVars *r7, u32 r8) {
     r8 = effect.r8;
 
     call_battleObject_registerCustomArm_801DB84_result arm =
-        call_battleObject_registerCustomArm_801DB84((u32)(uintptr_t)obj);
+        call_battleObject_registerCustomArm_801DB84((uintptr_t)obj);
     r4 = arm.r4;
     obj = G(BattleObject, arm.r5);
 
     call_battleObject_computeAIStepForwardDeltaX_8018856_result step =
         call_battleObject_computeAIStepForwardDeltaX_8018856(3, obj);
     call_battleObject_setCustomGaugeBarAnimate_801DC06_result gauge =
-        call_battleObject_setCustomGaugeBarAnimate_801DC06(step.delta, 0 - step.pairSecond, (u32)(uintptr_t)obj);
+        call_battleObject_setCustomGaugeBarAnimate_801DC06(step.delta, 0 - step.pairSecond, (uintptr_t)obj);
     r4 = gauge.r4;
 
     /* r1 and r2 end up as parameters of the charge object spawned below. */
@@ -526,34 +526,34 @@ u32 init_player_object(u32 r4, BattleObject *obj, AIAttackVars *r7, u32 r8) {
         r1 = inverted.battle_state;
         r2 = inverted.player_side;
         if (inverted.result != 0) {
-            call_releaseSlotByValue_801DC36_result_playerObject_init_80172F0 released = call_releaseSlotByValue_801DC36_playerObject_init_80172F0((u32)(uintptr_t)obj);
+            call_releaseSlotByValue_801DC36_result_playerObject_init_80172F0 released = call_releaseSlotByValue_801DC36_playerObject_init_80172F0((uintptr_t)obj);
             r2 = released.r2;
             r4 = released.r4;
         }
     }
 
     call_battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4_result board =
-        enable_nonstandard_board_flag(r1, (u32)(uintptr_t)obj);
+        enable_nonstandard_board_flag(r1, (uintptr_t)obj);
 
     call_spawnChargeShotChargeObject_80E0F02_result charge =
-        call_spawnChargeShotChargeObject_80E0F02(board.r1, r2, board.r3, r4, (u32)(uintptr_t)obj,
+        call_spawnChargeShotChargeObject_80E0F02(board.r1, r2, board.r3, r4, (uintptr_t)obj,
                                                  r4 + AI_DATA_CHARGE_OBJECT);
     r4 = charge.r4;
     obj = charge.r5;
     r7 = charge.r7;
 
     call_battle_dispatchActorByTypeAndAIIdx_800F378_result actor =
-        call_battle_dispatchActorByTypeAndAIIdx_800F378(r4, (u32)(uintptr_t)obj, (u32)(uintptr_t)r7, r8);
+        call_battle_dispatchActorByTypeAndAIIdx_800F378(r4, (uintptr_t)obj, (uintptr_t)r7, r8);
     obj = G(BattleObject, actor.r5);
 
     alliance = obj->Alliance;
     if (call_GetBattleNaviStatsByte_playerObject_init_80172F0(alliance, NAVI_STAT_2C) == 0)
-        obj = G(BattleObject, call_battle_objectNameIdToPopupHandler_8010DD0_playerObject_init_80172F0(actor.r3, (u32)(uintptr_t)obj).r5);
+        obj = G(BattleObject, call_battle_objectNameIdToPopupHandler_8010DD0_playerObject_init_80172F0(actor.r3, (uintptr_t)obj).r5);
 
     call_battle_setupAllianceEntryKind3_802DFC8(obj);
     call_battle_applyNaviStatDamageTick_8013FF8(obj);
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
-    return (u32)(uintptr_t)obj;
+    return (uintptr_t)obj;
 }
 
 /* playerObject_init_80172F0(r4, r5 = battle object, r7, r8) -> r5; r4 and r7 preserved */
@@ -4661,29 +4661,29 @@ Next getBattleArmPositionMaybe_8018810(void) {
 /* ── getIndexedSignedBytePair_8018842 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_anm_seq_row(u32 tableOffset, u32 rowIndex);
-typedef struct { u32 result; u32 value; } call_getAnmSeqRowIndexTableEntry_8018886_result;
+typedef struct {
+    Rec_get_indexed_signed_byte_pair_addr *row;
+    u32 tableOffset;
+} call_getAnmSeqRowIndexTableEntry_8018886_result;
+
 /* generated wrapper: getAnmSeqRowIndexTableEntry_8018886 calls its typed function get_anm_seq_row directly (C values, no guest registers) */
 static inline call_getAnmSeqRowIndexTableEntry_8018886_result call_getAnmSeqRowIndexTableEntry_8018886(u32 tableOffset, u32 rowIndex) {
     u32 result = get_anm_seq_row(tableOffset, rowIndex);
-    return (call_getAnmSeqRowIndexTableEntry_8018886_result){ result, 0x44 };
+    return (call_getAnmSeqRowIndexTableEntry_8018886_result){
+        G(Rec_get_indexed_signed_byte_pair_addr, result), 0x44
+    };
 }
 
-/* getIndexedSignedBytePair_8018842(r0, r1, r2 = index, r4 preserved) -> r0, r1, r3, r4
- * Looks up a row offset with getAnmSeqRowIndexTableEntry, then reads two signed bytes
- * at (index * 2 + row offset). r3 is whatever the lookup left behind; r4 is restored. */
-
-IndexedBytePair get_indexed_signed_byte_pair(u32 r0, u32 r1, u32 index, u32 saved_r4) {
+/* Read a pair of signed bytes from the selected animation sequence row. */
+IndexedBytePair get_indexed_signed_byte_pair(u32 tableOffset, u32 rowIndex,
+                                             u32 index, u32 preservedValue) {
     call_getAnmSeqRowIndexTableEntry_8018886_result lookup =
-        call_getAnmSeqRowIndexTableEntry_8018886(r0, r1);
+        call_getAnmSeqRowIndexTableEntry_8018886(tableOffset, rowIndex);
 
-    Rec_get_indexed_signed_byte_pair_addr *addr = G(Rec_get_indexed_signed_byte_pair_addr, index + index + lookup.result);
+    s8 first = lookup.row[index].unk_00;
+    s8 second = lookup.row[index].unk_01;
 
-    IndexedBytePair out;
-    out.r0 = addr->unk_00;
-    out.r1 = addr->unk_01;
-    out.r3 = lookup.value;
-    out.r4 = saved_r4;
-    return out;
+    return (IndexedBytePair){ first, second, lookup.tableOffset, preservedValue };
 }
 
 Next getIndexedSignedBytePair_8018842(void) {
@@ -8264,12 +8264,10 @@ static inline void call_battle_tickAiSelfDrain_8010230_battleObject_runPerFrameU
     battle_tickAiSelfDrain(battleObject);
 }
 
-typedef struct { u32 r5, r6, r7, r10; } call_battleObject_handleImpact_802CFF8_result_battleObject_runPerFrameUpdate_801AA48;
-/* register form: generated wrapper: battleObject_handleImpact_802CFF8 has no typed C interface yet */
-static inline call_battleObject_handleImpact_802CFF8_result_battleObject_runPerFrameUpdate_801AA48 call_battleObject_handleImpact_802CFF8_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_handleImpact_802CFF8);
-    return (call_battleObject_handleImpact_802CFF8_result_battleObject_runPerFrameUpdate_801AA48){ R5, R6, R7, R10 };
+void handle_battle_object_impact(BattleObject *battle_object);
+/* generated wrapper: battleObject_handleImpact_802CFF8 calls its typed function handle_battle_object_impact directly (C values, no guest registers) */
+static inline void call_battleObject_handleImpact_802CFF8_battleObject_runPerFrameUpdate_801AA48(u32 battle_object) {
+    handle_battle_object_impact(G(BattleObject, battle_object));
 }
 
 void hive_block(BattleObject *object);
@@ -8714,25 +8712,25 @@ static CollisionResultsRegs process_collision_results(u32 r4, BattleObject *r5) 
     r7 = (uintptr_t)r5->CollisionDataPtr;
 
     if (!(call_battle_getFlags_battleObject_processCollisionResultsByMode_801AAC0() & 1)) {
-        out.r5 = (u32)(uintptr_t)r5;
+        out.r5 = (uintptr_t)r5;
         return out;
     }
 
     {
-        call_object_removeCollisionData_result_battleObject_processCollisionResultsByMode_801AAC0 rm = call_object_removeCollisionData_battleObject_processCollisionResultsByMode_801AAC0(r4, (u32)(uintptr_t)r5, r7);
+        call_object_removeCollisionData_result_battleObject_processCollisionResultsByMode_801AAC0 rm = call_object_removeCollisionData_battleObject_processCollisionResultsByMode_801AAC0(r4, (uintptr_t)r5, r7);
         r5 = rm.r5;
         r7 = rm.r7;
     }
 
     /* Nothing more to do once the battle is over or the object has the 0x100 flag */
     if (call_battle_isBattleOver_battleObject_processCollisionResultsByMode_801AAC0() != 0 || (call_object_getFlag_battleObject_processCollisionResultsByMode_801AAC0(r5) & 0x100)) {
-        out.r5 = (u32)(uintptr_t)r5;
+        out.r5 = (uintptr_t)r5;
         return out;
     }
 
-    call_battleObject_updateBarrierStatus_801A802((u32)(uintptr_t)r5);
-    r7 = call_object_updatePoisonPanelStatus_801A186((u32)(uintptr_t)r5).r7;
-    r7 = call_object_tickIcePanelFreeze_801A36A((u32)(uintptr_t)r5).r7;
+    call_battleObject_updateBarrierStatus_801A802((uintptr_t)r5);
+    r7 = call_object_updatePoisonPanelStatus_801A186((uintptr_t)r5).r7;
+    r7 = call_object_tickIcePanelFreeze_801A36A((uintptr_t)r5).r7;
 
     if (call_GetBattleMode() != 0xA)
         call_battle_tickAiSelfDrain_8010230_battleObject_processCollisionResultsByMode_801AAC0(r5);
@@ -8747,24 +8745,24 @@ static CollisionResultsRegs process_collision_results(u32 r4, BattleObject *r5) 
         r5 = hb.r5;
         r7 = hb.r7;
     }
-    r7 = call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_processCollisionResultsByMode_801AAC0((u32)(uintptr_t)r5).r7;
-    r7 = call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_processCollisionResultsByMode_801AAC0((u32)(uintptr_t)r5).r7;
-    r7 = call_applyChipAllianceEffect_8013AE4((u32)(uintptr_t)r5).r7;
+    r7 = call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_processCollisionResultsByMode_801AAC0((uintptr_t)r5).r7;
+    r7 = call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_processCollisionResultsByMode_801AAC0((uintptr_t)r5).r7;
+    r7 = call_applyChipAllianceEffect_8013AE4((uintptr_t)r5).r7;
 
-    call_battleObject_applyHitModifierFlags_801AEB0((u32)(uintptr_t)r5, r7);
+    call_battleObject_applyHitModifierFlags_801AEB0((uintptr_t)r5, r7);
     call_battle_applyFlattenHitStatus_800EB26_battleObject_processCollisionResultsByMode_801AAC0(r5);
     call_battleObject_applyStatusEffect_801A554_battleObject_processCollisionResultsByMode_801AAC0(r5);
     call_battleObject_clearChipSelectionOnAirShoe_801A2CC(r5);
 
-    r5 = call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308((u32)(uintptr_t)r5).r5;
+    r5 = call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308((uintptr_t)r5).r5;
 
-    r2 = call_object_calculateFinalDamage1_battleObject_processCollisionResultsByMode_801AAC0((u32)(uintptr_t)r5).r2;
-    call_battleObject_tickCounterTimer_801A420((u32)(uintptr_t)r5);
+    r2 = call_object_calculateFinalDamage1_battleObject_processCollisionResultsByMode_801AAC0((uintptr_t)r5).r2;
+    call_battleObject_tickCounterTimer_801A420((uintptr_t)r5);
     call_battle_objectClearPendingHitIfCollisionProcessed_8010198_battleObject_processCollisionResultsByMode_801AAC0(r5);
     call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResultsByMode_801AAC0(r5);
     r5 = call_object_spawnHiteffect_battleObject_processCollisionResultsByMode_801AAC0(r2, r5).r5;
 
-    out.r5 = (u32)(uintptr_t)r5;
+    out.r5 = (uintptr_t)r5;
     return out;
 }
 
@@ -8958,29 +8956,29 @@ static u32 handle_collision_and_status_tick(u32 removal_context, BattleObject *o
     collision = object->CollisionDataPtr;
 
     if (!(call_battle_getFlags_battleObject_handleCollisionAndStatusTick_801AB40() & BATTLE_FLAG_COLLISION_ACTIVE))
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
 
     call_object_removeCollisionData_result_battleObject_handleCollisionAndStatusTick_801AB40 removed =
-        call_object_removeCollisionData_battleObject_handleCollisionAndStatusTick_801AB40(removal_context, (u32)(uintptr_t)object, (u32)(uintptr_t)collision);
+        call_object_removeCollisionData_battleObject_handleCollisionAndStatusTick_801AB40(removal_context, (uintptr_t)object, (uintptr_t)collision);
     object = removed.object;
     collision = G(CollisionData, removed.collision);
 
     if (call_battle_isBattleOver_battleObject_handleCollisionAndStatusTick_801AB40() != 0)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
     if (call_object_getFlag_battleObject_handleCollisionAndStatusTick_801AB40(object) & OBJECT_FLAG_SKIP_TICK)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
 
     /* ongoing statuses */
     update_barrier_status(object, removed.removal_status);
-    collision = call_object_updatePoisonPanelStatus_801A186_battleObject_handleCollisionAndStatusTick_801AB40((u32)(uintptr_t)object).collision;
+    collision = call_object_updatePoisonPanelStatus_801A186_battleObject_handleCollisionAndStatusTick_801AB40((uintptr_t)object).collision;
     ice_panel_freeze_tick(object);
     battle_tickAiSelfDrain(object);
 
     /* reactions to this frame's impact */
     handle_battle_object_impact(object);
     hive_block(object);
-    collision = G(CollisionData, call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_handleCollisionAndStatusTick_801AB40((u32)(uintptr_t)object).collision);
-    collision = G(CollisionData, call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_handleCollisionAndStatusTick_801AB40((u32)(uintptr_t)object).collision);
+    collision = G(CollisionData, call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_handleCollisionAndStatusTick_801AB40((uintptr_t)object).collision);
+    collision = G(CollisionData, call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_handleCollisionAndStatusTick_801AB40((uintptr_t)object).collision);
     apply_chip_alliance_effect(object);
 
     /* hit modifiers and the statuses they inflict */
@@ -8988,16 +8986,16 @@ static u32 handle_collision_and_status_tick(u32 removal_context, BattleObject *o
     call_battle_applyFlattenHitStatus_800EB26_battleObject_handleCollisionAndStatusTick_801AB40(object);
     apply_status_effect_family1(object);
     clear_chip_selection_on_air_shoe(object);
-    object = call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_handleCollisionAndStatusTick_801AB40((u32)(uintptr_t)object).object;
+    object = call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_handleCollisionAndStatusTick_801AB40((uintptr_t)object).object;
 
     /* damage, timers and the hit effect (the effect takes the final damage as its first argument) */
     call_object_calculateFinalDamage1_result_battleObject_handleCollisionAndStatusTick_801AB40 damage =
-        call_object_calculateFinalDamage1_battleObject_handleCollisionAndStatusTick_801AB40((u32)(uintptr_t)object);
-    call_battleObject_tickCounterTimer_801A420_battleObject_handleCollisionAndStatusTick_801AB40((u32)(uintptr_t)object);
+        call_object_calculateFinalDamage1_battleObject_handleCollisionAndStatusTick_801AB40((uintptr_t)object);
+    call_battleObject_tickCounterTimer_801A420_battleObject_handleCollisionAndStatusTick_801AB40((uintptr_t)object);
     battle_object_clear_pending_hit_if_collision_processed(object);
     call_battle_clearInvisFlashTimer_801A648_battleObject_handleCollisionAndStatusTick_801AB40(object);
     object = call_object_spawnHiteffect_battleObject_handleCollisionAndStatusTick_801AB40(damage.final_damage, object).object;
-    return (u32)(uintptr_t)object;
+    return (uintptr_t)object;
 }
 
 /* Entry point: takes the battle object from the object register and hands it back
@@ -10711,45 +10709,45 @@ static u32 process_object_state(struct AttackContext *ctx) {
         return NEXT_UPDATE_SPRITE;
 
     ctx->obj = call_battle_spawnHitEffectAtArm_801A42E_ai_eventuallyRunsAIAttack_801AF44(ctx->obj).r5;
-    ctx->obj = call_battle_spawnArmHitEffect_801A4A6_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj).r5;
+    ctx->obj = call_battle_spawnArmHitEffect_801A4A6_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj).r5;
     call_battle_handleCollisionCrouchSlideReset_801A45C_result_ai_eventuallyRunsAIAttack_801AF44 slide =
-        call_battle_handleCollisionCrouchSlideReset_801A45C_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+        call_battle_handleCollisionCrouchSlideReset_801A45C_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
     ctx->obj = G(BattleObject, slide.r5);
     ctx->r8 = slide.r8;
     ctx->r9 = slide.r9;
     ctx->r11 = slide.r11;
     ctx->r12 = slide.r12;
-    call_battle_ai_markWindBoxReady_801A506((u32)(uintptr_t)ctx->obj);
-    ctx->obj = G(BattleObject, call_applyDamageToPlayer_801ba12((u32)(uintptr_t)ctx->obj, collision).r5);
-    ctx->r2 = call_battleObject_clearCollisionIfHitAction_801BADE_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj, (u32)(uintptr_t)collision).r2;
+    call_battle_ai_markWindBoxReady_801A506((uintptr_t)ctx->obj);
+    ctx->obj = G(BattleObject, call_applyDamageToPlayer_801ba12((uintptr_t)ctx->obj, collision).r5);
+    ctx->r2 = call_battleObject_clearCollisionIfHitAction_801BADE_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj, (uintptr_t)collision).r2;
 
-    if (call_object_getFlag_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj) & 0x100)
+    if (call_object_getFlag_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj) & 0x100)
         return NEXT_UPDATE_SPRITE;
 
-    if (call_object_getFlag2_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj) & 1) {
-        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(1, (u32)(uintptr_t)ctx->obj);
-        call_object_setFlag1_ai_eventuallyRunsAIAttack_801AF44(1 << OBJECT_FLAGS_INVULNERABLE, (u32)(uintptr_t)ctx->obj);
-        call_object_setAttack0_ai_eventuallyRunsAIAttack_801AF44(2, (u32)(uintptr_t)ctx->obj);
+    if (call_object_getFlag2_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj) & 1) {
+        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(1, (uintptr_t)ctx->obj);
+        call_object_setFlag1_ai_eventuallyRunsAIAttack_801AF44(1 << OBJECT_FLAGS_INVULNERABLE, (uintptr_t)ctx->obj);
+        call_object_setAttack0_ai_eventuallyRunsAIAttack_801AF44(2, (uintptr_t)ctx->obj);
         return NEXT_UPDATE_SPRITE;
     }
 
     /* an AI attack already in progress keeps running */
-    call_GetAIDataUnk0x48Flag_result_ai_eventuallyRunsAIAttack_801AF44 running = call_GetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+    call_GetAIDataUnk0x48Flag_result_ai_eventuallyRunsAIAttack_801AF44 running = call_GetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
     ctx->r3 = running.r3;
     if (running.r0 & 0x2000)
         return NEXT_RUN_AI_ATTACK;
-    running = call_GetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+    running = call_GetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
     ctx->r3 = running.r3;
     if (running.r0 & 0x10000)
         return NEXT_RUN_AI_ATTACK;
-    running = call_GetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+    running = call_GetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
     ctx->r3 = running.r3;
     if (running.r0 & 0x20000)
         return NEXT_RUN_AI_ATTACK;
-    running = call_GetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+    running = call_GetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
     ctx->r3 = running.r3;
     if (running.r0 & 0x40000) {
-        call_ai_attackRushForward_result rush = call_ai_attackRushForward((u32)(uintptr_t)ctx->obj);
+        call_ai_attackRushForward_result rush = call_ai_attackRushForward((uintptr_t)ctx->obj);
         ctx->obj = G(BattleObject, rush.r5);
         ctx->r8 = rush.r8;
         ctx->r9 = rush.r9;
@@ -10765,89 +10763,89 @@ static u32 process_object_state(struct AttackContext *ctx) {
     ctx->obj->PreventAnim = 0;
 
     /* start a newly requested attack */
-    call_GetAIData_Unk_44_Flag_result request = call_GetAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+    call_GetAIData_Unk_44_Flag_result request = call_GetAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
     ctx->r3 = request.r3;
     if (request.r0 & 0x8000000) {
-        call_ClearAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44(0x8000000, (u32)(uintptr_t)ctx->obj);
-        ctx->r3 = call_SetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44(0x2000, (u32)(uintptr_t)ctx->obj).r3;
-        ctx->r2 = call_object_setAttack0_ai_eventuallyRunsAIAttack_801AF44(0x4C, (u32)(uintptr_t)ctx->obj).r2;
+        call_ClearAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44(0x8000000, (uintptr_t)ctx->obj);
+        ctx->r3 = call_SetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44(0x2000, (uintptr_t)ctx->obj).r3;
+        ctx->r2 = call_object_setAttack0_ai_eventuallyRunsAIAttack_801AF44(0x4C, (uintptr_t)ctx->obj).r2;
         return NEXT_RUN_AI_ATTACK;
     }
-    request = call_GetAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+    request = call_GetAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
     ctx->r3 = request.r3;
     if (request.r0 & 0x40000000) {
-        call_ClearAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44(0x40000000, (u32)(uintptr_t)ctx->obj);
-        ctx->r3 = call_SetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44(0x10000, (u32)(uintptr_t)ctx->obj).r3;
-        ctx->r2 = call_object_setAttack0_ai_eventuallyRunsAIAttack_801AF44(0x30, (u32)(uintptr_t)ctx->obj).r2;
+        call_ClearAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44(0x40000000, (uintptr_t)ctx->obj);
+        ctx->r3 = call_SetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44(0x10000, (uintptr_t)ctx->obj).r3;
+        ctx->r2 = call_object_setAttack0_ai_eventuallyRunsAIAttack_801AF44(0x30, (uintptr_t)ctx->obj).r2;
         return NEXT_RUN_AI_ATTACK;
     }
-    request = call_GetAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+    request = call_GetAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
     ctx->r3 = request.r3;
     if (request.r0 & 0x80000000) {
-        ctx->r3 = call_ClearAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44(0x80000000, (u32)(uintptr_t)ctx->obj).r3;
+        ctx->r3 = call_ClearAIData_Unk_44_Flag_ai_eventuallyRunsAIAttack_801AF44(0x80000000, (uintptr_t)ctx->obj).r3;
         u32 nameId = ctx->obj->NameID;
         if (nameId >= 0x1AC && nameId <= 0x1C1) {
-            call_SetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44(0x40000, (u32)(uintptr_t)ctx->obj);
-            call_object_exitAttackState((u32)(uintptr_t)ctx->obj, (u32)(uintptr_t)collision, (u32)(uintptr_t)aiData);
-            call_ai_attackRushForward((u32)(uintptr_t)ctx->obj);
+            call_SetAIDataUnk0x48Flag_ai_eventuallyRunsAIAttack_801AF44(0x40000, (uintptr_t)ctx->obj);
+            call_object_exitAttackState((uintptr_t)ctx->obj, (uintptr_t)collision, (uintptr_t)aiData);
+            call_ai_attackRushForward((uintptr_t)ctx->obj);
             return NEXT_DONE;
         }
     }
 
     /* interrupt into action 5 */
-    if (call_object_getFlag2_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj) & 0x100) {
-        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(0x100, (u32)(uintptr_t)ctx->obj);
+    if (call_object_getFlag2_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj) & 0x100) {
+        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(0x100, (uintptr_t)ctx->obj);
         if (ctx->obj->PendingStateAction == 0)
             ctx->obj->PendingStateAction = ctx->obj->CurStateActionPhaseAndPhaseInitialized;
-        call_ai_clearPwrAtkStateFromBattleObject_801011A((u32)(uintptr_t)ctx->obj);
-        call_battleObject_clearHitFlags_801A29A_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
-        call_battleObject_resetCollisionState_801A2B0_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+        call_ai_clearPwrAtkStateFromBattleObject_801011A((uintptr_t)ctx->obj);
+        call_battleObject_clearHitFlags_801A29A_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
+        call_battleObject_resetCollisionState_801A2B0_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
 
-        u32 flags2 = call_object_getFlag2_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+        u32 flags2 = call_object_getFlag2_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
         if (!(flags2 & 0x4000)) {
             if ((flags2 & 2) || ctx->obj->CurAction != CUR_ACTION_WAIT_ANIM)
-                call_battle_object_clearFlagsAndCollisionCounter_801A284_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+                call_battle_object_clearFlagsAndCollisionCounter_801A284_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
         }
-        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(0x4000, (u32)(uintptr_t)ctx->obj);
+        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(0x4000, (uintptr_t)ctx->obj);
         ctx->obj->CurAction = CUR_ACTION_HIT_REACTION;
         ctx->obj->CurPhase = 0;
         ctx->obj->MoveSubState = 0;
         return NEXT_UPDATE_SPRITE;
     }
 
-    if (call_object_getFlag_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj) & 0x100000) {
+    if (call_object_getFlag_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj) & 0x100000) {
         ctx->obj->CurAction = CUR_ACTION_HIT_REACTION;
         return NEXT_UPDATE_SPRITE;
     }
 
     ctx->obj->MoveSubState = 0;
     bool dispatch = false;
-    if (call_object_getFlag2_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj) & 0x10) {
-        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(0x10, (u32)(uintptr_t)ctx->obj);
+    if (call_object_getFlag2_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj) & 0x10) {
+        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(0x10, (uintptr_t)ctx->obj);
         dispatch = true;
-    } else if (call_object_getFlag_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj) & 0x1000) {
+    } else if (call_object_getFlag_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj) & 0x1000) {
         dispatch = true;
     }
     if (dispatch) {
         call_battle_dispatchAIDispatchByType_80166B6_result_ai_eventuallyRunsAIAttack_801AF44 byType =
-            call_battle_dispatchAIDispatchByType_80166B6_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+            call_battle_dispatchAIDispatchByType_80166B6_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
         ctx->obj = G(BattleObject, byType.r5);
         ctx->r3 = byType.r3;
     } else {
         ctx->obj->AIType = 0;
     }
 
-    if (call_object_getFlag2_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj) & 4) {
-        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(4, (u32)(uintptr_t)ctx->obj);
-        call_ai_clearPwrAtkStateFromBattleObject_801011A((u32)(uintptr_t)ctx->obj);
-        u32 postAction4 = call_battle_object_postAction4CheckClearFlags_801BA92_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj).r0;
+    if (call_object_getFlag2_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj) & 4) {
+        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(4, (uintptr_t)ctx->obj);
+        call_ai_clearPwrAtkStateFromBattleObject_801011A((uintptr_t)ctx->obj);
+        u32 postAction4 = call_battle_object_postAction4CheckClearFlags_801BA92_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj).r0;
         call_battle_checkObjectAction6Flag_801BABE_result action6 =
-            call_battle_checkObjectAction6Flag_801BABE((u32)(uintptr_t)ctx->obj);
+            call_battle_checkObjectAction6Flag_801BABE((uintptr_t)ctx->obj);
         ctx->r3 = action6.r3;
         u32 result = action6.r0 | postAction4;
         if (result == 0 || (result & 2))
-            call_object_setAttack0_ai_eventuallyRunsAIAttack_801AF44(3, (u32)(uintptr_t)ctx->obj);
-        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(0x4000, (u32)(uintptr_t)ctx->obj);
+            call_object_setAttack0_ai_eventuallyRunsAIAttack_801AF44(3, (uintptr_t)ctx->obj);
+        call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(0x4000, (uintptr_t)ctx->obj);
     }
 
     /* per-frame status timers */
@@ -10855,25 +10853,25 @@ static u32 process_object_state(struct AttackContext *ctx) {
         call_battleObject_handleFlashingInvisTick_801A5EE(ctx->obj);
     ctx->obj = G(BattleObject, call_object_tickStatusEffectTimers_800E730_ai_eventuallyRunsAIAttack_801AF44(ctx->r3, flashing.r4, flashing.r5).r5);
     ctx->obj = call_battle_tickCollisionTimer_8010162(ctx->obj).r5;
-    ctx->obj = G(BattleObject, call_battle_updatePlayerAngerState_8014326((u32)(uintptr_t)ctx->obj).r5);
+    ctx->obj = G(BattleObject, call_battle_updatePlayerAngerState_8014326((uintptr_t)ctx->obj).r5);
     call_nullsub_6();
-    call_battle_tickPoisonHpLoss_8014498((u32)(uintptr_t)ctx->obj);
-    call_battle_DecrementAllianceTimer_802E1D8((u32)(uintptr_t)ctx->obj);
+    call_battle_tickPoisonHpLoss_8014498((uintptr_t)ctx->obj);
+    call_battle_DecrementAllianceTimer_802E1D8((uintptr_t)ctx->obj);
     return NEXT_UPDATE_SPRITE;
 }
 
 /* Rebuild the object's color shader from its current states. */
 static void update_sprite_shaders(struct AttackContext *ctx) {
-    call_sprite_zeroColorShader_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
-    call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(0x4000, (u32)(uintptr_t)ctx->obj);
-    call_battle_updateAngerTint_80143E4((u32)(uintptr_t)ctx->obj);
-    call_battle_applyStateSpriteColorShader_801690A_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
-    call_battleObject_updateColorShader_8016860_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
-    call_battle_applyStatusSpriteTint_80168C8_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
-    call_object_applyTintIfFlag16_80168F0_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+    call_sprite_zeroColorShader_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
+    call_object_clearFlag2_ai_eventuallyRunsAIAttack_801AF44(0x4000, (uintptr_t)ctx->obj);
+    call_battle_updateAngerTint_80143E4((uintptr_t)ctx->obj);
+    call_battle_applyStateSpriteColorShader_801690A_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
+    call_battleObject_updateColorShader_8016860_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
+    call_battle_applyStatusSpriteTint_80168C8_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
+    call_object_applyTintIfFlag16_80168F0_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
 
     call_blindVisualHandledHere_8016934_result_ai_eventuallyRunsAIAttack_801AF44 blind =
-        call_blindVisualHandledHere_8016934_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx->obj);
+        call_blindVisualHandledHere_8016934_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx->obj);
     ctx->r8 = blind.r8;
     ctx->r9 = blind.r9;
     ctx->r11 = blind.r11;
@@ -10885,7 +10883,7 @@ static void update_sprite_shaders(struct AttackContext *ctx) {
     ctx->r2 = emotion.r2;
 
     call_battle_applyDimmerShaderTo_801728E_result dimmer =
-        call_battle_applyDimmerShaderTo_801728E((u32)(uintptr_t)ctx->obj);
+        call_battle_applyDimmerShaderTo_801728E((uintptr_t)ctx->obj);
     ctx->r3 = dimmer.r3;
     ctx->r4 = dimmer.r4;
 }
@@ -10902,21 +10900,21 @@ void update_ai_object(u32 *extraAttackTable, BattleObject *obj) {
     if (next == NEXT_UPDATE_SPRITE) {
         update_sprite_shaders(&ctx);
 
-        if (!(call_object_getFlag_ai_eventuallyRunsAIAttack_801AF44((u32)(uintptr_t)ctx.obj) & 0x100)) {
+        if (!(call_object_getFlag_ai_eventuallyRunsAIAttack_801AF44((uintptr_t)ctx.obj) & 0x100)) {
             if (!call_battle_isPaused_ai_eventuallyRunsAIAttack_801AF44().z && ctx.obj->CurAction != 0) {
                 call_battle_ai_dispatchQueuedAttacks_8017BC0(
-                    ctx.r2, ctx.r4, (u32)(uintptr_t)ctx.obj, ctx.r8, ctx.r9, ctx.r11, ctx.r12);
+                    ctx.r2, ctx.r4, (uintptr_t)ctx.obj, ctx.r8, ctx.r9, ctx.r11, ctx.r12);
                 return;
             }
             if (!call_battle_isTimeStop_ai_eventuallyRunsAIAttack_801AF44()) {
                 call_battle_aiPlayerUseChipAction_8017AB4(
-                    ctx.r4, (u32)(uintptr_t)ctx.obj, ctx.r8, ctx.r9, ctx.r11, ctx.r12);
+                    ctx.r4, (uintptr_t)ctx.obj, ctx.r8, ctx.r9, ctx.r11, ctx.r12);
                 return;
             }
         }
     }
 
-    call_RunAIAttack_ai_eventuallyRunsAIAttack_801AF44(extraAttackTable, ctx.r2, ctx.r3, (u32)(uintptr_t)ctx.obj,
+    call_RunAIAttack_ai_eventuallyRunsAIAttack_801AF44(extraAttackTable, ctx.r2, ctx.r3, (uintptr_t)ctx.obj,
                      ctx.r8, ctx.r9, ctx.r11, ctx.r12);
 }
 

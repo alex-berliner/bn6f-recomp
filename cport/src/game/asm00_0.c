@@ -1707,7 +1707,7 @@ static void queue_eight_word_aligned_transfer(u32 src, u32 dest, u32 size) {
  * bytes, counting that header word itself.
  */
 void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list) {
-    for (u32 entry = (u32)(uintptr_t)list; ; entry += GFX_TRANSFER_ENTRY_SIZE) {
+    for (u32 entry = (uintptr_t)list; ; entry += GFX_TRANSFER_ENTRY_SIZE) {
         u32 source = LD32(entry);
         if (source == 0)
             break; /* end of the list */
@@ -1717,13 +1717,13 @@ void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list) {
         if (source & GFX_SOURCE_PACKED) {
             /* Unpack the compressed graphics into the scratch buffer. */
             u32 *buffer = G(u32, LD32(entry + 8));
-            lz77_unpack_to_buffer(source & ~GFX_SOURCE_PACKED, (u32)(uintptr_t)buffer);
+            lz77_unpack_to_buffer(source & ~GFX_SOURCE_PACKED, (uintptr_t)buffer);
 
             dest = LD32(entry + 4);
             if (dest == 0)
                 continue; /* unpacked only; nothing to queue */
 
-            src = (u32)(uintptr_t)buffer + 4;                 /* skip the size header, */
+            src = (uintptr_t)buffer + 4;                 /* skip the size header, */
             size = (*buffer >> 8) - 4;   /* which counts itself */
         } else {
             src = source;

@@ -3443,13 +3443,28 @@ static inline bool call_TestEventFlagFromImmediate_sub_8034E88(u32 high, u32 low
     return (result.value & result.mask) == 0;
 }
 
-/* Check if a menu entry (by index and category) is selectable given the current alliance.
- * Returns: result in r1 (1 = selectable, 0 = not, or the raw byte on mismatch),
- *          the byte-table pointer in r2, and a value for flag setting in flags_sub. */
+/* Event flags the menu checks, as the (high, low) pair TestEventFlagFromImmediate takes. */
+enum {
+    FLAG_E00_HIGH = 0xE,
+    FLAG_E00_LOW = 0,
+    FLAG_0084_HIGH = 0,
+    FLAG_0084_LOW = 0x84,
+};
+
+/* Menu entry numbers that have their own flag rules. */
+enum {
+    ENTRY_E00_GATED = 6,      /* category 0: selectable while flag E00 is clear */
+    ENTRY_ALWAYS_OPEN = 0xA,  /* category 0: selectable with no check */
+    ENTRY_FLAG84_GATED = 8,   /* selectable while flag 0084 is clear, if the alliance matches */
+};
+
+/* Result of an entry check: the selectable value (1 = selectable, 0 = not, or the raw
+ * required alliance byte on mismatch), the byte-table pointer, and the value compared
+ * against the result to set the flags. */
 typedef struct {
-    u32 r1;
-    u32 r2;
-    u32 flags_sub;
+    u32 result;
+    u32 table_ptr;
+    u32 compare_value;
 } EntryCheckResult;
 
 static EntryCheckResult check_entry_selectable(u32 entry, u32 category, u32 alliance) {
@@ -3457,23 +3472,23 @@ static EntryCheckResult check_entry_selectable(u32 entry, u32 category, u32 alli
 
     /* Category 0 has special shortcut checks before the byte-table lookup. */
     if (category == 0) {
-        if (entry == 6) {
-            /* Flag EVENT_E00 (0xE00) not set → entry 6 is selectable. */
-            if (call_TestEventFlagFromImmediate_sub_8034E88(0xE, 0))
+        if (entry == ENTRY_E00_GATED) {
+            /* Selectable while flag E00 is not set. */
+            if (call_TestEventFlagFromImmediate_sub_8034E88(FLAG_E00_HIGH, FLAG_E00_LOW))
                 return (EntryCheckResult){ 1, (u32)(uintptr_t)byte_table, 0 };
         }
-        if (entry == 0xA)
+        if (entry == ENTRY_ALWAYS_OPEN)
             return (EntryCheckResult){ 1, (u32)(uintptr_t)byte_table, 0 };
     }
 
     /* General path: look up the required alliance byte for this entry. */
-    u8 table_byte = byte_table[(entry >> 1)];
-    if (table_byte != alliance)
-        return (EntryCheckResult){ table_byte, (u32)(uintptr_t)byte_table, alliance };
+    u8 required_alliance = byte_table[(entry >> 1)];
+    if (required_alliance != alliance)
+        return (EntryCheckResult){ required_alliance, (u32)(uintptr_t)byte_table, alliance };
 
-    /* Alliance matches; entry 8 additionally requires flag 0x0084 NOT set. */
-    if (entry == 8) {
-        if (!call_TestEventFlagFromImmediate_sub_8034E88(0, 0x84))
+    /* Alliance matches; entry 8 additionally requires flag 0084 to be clear. */
+    if (entry == ENTRY_FLAG84_GATED) {
+        if (!call_TestEventFlagFromImmediate_sub_8034E88(FLAG_0084_HIGH, FLAG_0084_LOW))
             return (EntryCheckResult){ 0, (u32)(uintptr_t)byte_table, 0 };
         return (EntryCheckResult){ 1, (u32)(uintptr_t)byte_table, 0 };
     }
@@ -3484,9 +3499,9 @@ static EntryCheckResult check_entry_selectable(u32 entry, u32 category, u32 alli
 /* story_checkEntryAlliance_8034E88(r0 = entry, r1 = category, r4 = alliance) -> r1 = result, r2 = table ptr */
 Next story_checkEntryAlliance_8034E88(void) {
     EntryCheckResult res = check_entry_selectable(R0, R1, R4);
-    R1 = res.r1;
-    R2 = res.r2;
-    SET_FLAGS_CMP(R1, res.flags_sub);
+    R1 = res.result;
+    R2 = res.table_ptr;
+    SET_FLAGS_CMP(res.result, res.compare_value);
     RETURN_TO_CALLER();
 }
 
@@ -4824,24 +4839,24 @@ static inline call_checkLayerPriority_80318b0_result call_checkLayerPriority_803
 /* Is the object inside this region's box? Bounds are inclusive and signed.
  * A region whose X bounds are equal covers any X and Y, so only Z is tested. */
 static bool layer_region_contains(u32 object, u32 region) {
-    s32 xLower = (s32)LD32(region + oStruct8034460_XLowerBound);
-    s32 xUpper = (s32)LD32(region + oStruct8034460_XUpperBound);
+    s32 xLower = LD32(region + oStruct8034460_XLowerBound);
+    s32 xUpper = LD32(region + oStruct8034460_XUpperBound);
 
     if (xLower != xUpper) {
-        s32 x = (s32)LD32(object + oOWObjectCoords_XFull);
+        s32 x = LD32(object + oOWObjectCoords_XFull);
         if (x < xLower || x > xUpper)
             return false;
 
-        s32 y = (s32)LD32(object + oOWObjectCoords_YFull);
-        s32 yLower = (s32)LD32(region + oStruct8034460_YLowerBound);
-        s32 yUpper = (s32)LD32(region + oStruct8034460_YUpperBound);
+        s32 y = LD32(object + oOWObjectCoords_YFull);
+        s32 yLower = LD32(region + oStruct8034460_YLowerBound);
+        s32 yUpper = LD32(region + oStruct8034460_YUpperBound);
         if (y < yLower || y > yUpper)
             return false;
     }
 
-    s32 z = (s32)LD32(object + oOWObjectCoords_ZFull);
-    s32 zLower = (s32)LD32(region + oStruct8034460_ZLowerBound);
-    s32 zUpper = (s32)LD32(region + oStruct8034460_ZUpperBound);
+    s32 z = LD32(object + oOWObjectCoords_ZFull);
+    s32 zLower = LD32(region + oStruct8034460_ZLowerBound);
+    s32 zUpper = LD32(region + oStruct8034460_ZUpperBound);
     return z >= zLower && z <= zUpper;
 }
 

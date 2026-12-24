@@ -807,13 +807,13 @@ BattleObjectLink append_battle_object(u32 linkField) {
     link.sentinel = &eBattleObjectsLinkedListSentinel;
 
     /* The current last element is the sentinel's previous pointer. */
-    link.prev = G(BattleObject, (u32)(uintptr_t)link.sentinel->Prev);
+    link.prev = G(BattleObject, link.sentinel->Prev);
 
     /* Splice the object in: prev <-> object <-> sentinel. */
-    ST32((u32)(uintptr_t)link.prev + oBattleObject_LinkedList_Next, link.object);
-    ST32(link.object + oBattleObject_LinkedList_Prev, (u32)(uintptr_t)link.prev);
-    ST32(link.object + oBattleObject_LinkedList_Next, (u32)(uintptr_t)link.sentinel);
-    ST32((u32)(uintptr_t)link.sentinel + oBattleObjectsLinkedListSentinel_Prev, link.object);
+    ST32((uintptr_t)link.prev + oBattleObject_LinkedList_Next, link.object);
+    ST32(link.object + oBattleObject_LinkedList_Prev, link.prev);
+    ST32(link.object + oBattleObject_LinkedList_Next, link.sentinel);
+    ST32(link.sentinel + oBattleObjectsLinkedListSentinel_Prev, link.object);
 
     return link;
 }
@@ -1599,10 +1599,10 @@ AreaOverlap check_interaction_areas_overlap(u32 areaA, u32 areaB) {
     AreaOverlap result;
 
     /* u32 so that the squares wrap like the original MUL/ADD */
-    u32 dx = (u32)(LDS16(areaA + oOWObjectInteractionArea_X)
-                   - LDS16(areaB + oOWObjectInteractionArea_X));
-    u32 dy = (u32)(LDS16(areaA + oOWObjectInteractionArea_Y)
-                   - LDS16(areaB + oOWObjectInteractionArea_Y));
+    u32 dx = LDS16(areaA + oOWObjectInteractionArea_X)
+                   - LDS16(areaB + oOWObjectInteractionArea_X);
+    u32 dy = LDS16(areaA + oOWObjectInteractionArea_Y)
+                   - LDS16(areaB + oOWObjectInteractionArea_Y);
     u32 distanceSquared = dx * dx + dy * dy;
 
     u32 radiusSum = LD8(areaA + oOWObjectInteractionArea_Radius)
@@ -1621,12 +1621,12 @@ AreaOverlap check_interaction_areas_overlap(u32 areaA, u32 areaB) {
         /* A is lower, so A reaches toward B */
         s32 reachA = zA + (s32)LD8(areaA + oOWObjectInteractionArea_ZReachAmount);
         result.overlap = zB <= reachA;
-        result.scratch = (u32)reachA;
+        result.scratch = reachA;
     } else {
         /* B is lower or level, so B reaches toward A */
-        s32 reachB = zB + (s32)LD8(areaB + oOWObjectInteractionArea_ZReachAmount);
+        s32 reachB = zB + LD8(areaB + oOWObjectInteractionArea_ZReachAmount);
         result.overlap = zA <= reachB;
-        result.scratch = (u32)zA;
+        result.scratch = zA;
     }
     return result;
 }
@@ -2756,18 +2756,18 @@ static void sprite_update_pass(void) {
 
         if (status_flags & 2) {
             /* fully visible: project, load gfx, queue sprite pieces */
-            call_project_and_cull((u32)(uintptr_t)object + 0x34, (u32)(uintptr_t)object);      /* 0x34: transform */
-            call_ensure_gfx_resident((u32)(uintptr_t)object);
-            call_queue_frame_pieces((u32)(uintptr_t)object + 0x90);            /* 0x90: piece list */
+            call_project_and_cull((uintptr_t)object + 0x34, (uintptr_t)object);      /* 0x34: transform */
+            call_ensure_gfx_resident((uintptr_t)object);
+            call_queue_frame_pieces((uintptr_t)object + 0x90);            /* 0x90: piece list */
         } else {
             /* not drawn: clear the queued piece count (piece list + 0x24).
                No oBattleObject_ name for this offset was in the supplied list,
                so it stays a named address; replace with the field name if one exists. */
-            u32 *piece_count_addr = G(u32, (u32)(uintptr_t)object + 0x90 + 0x24);
+            u32 *piece_count_addr = G(u32, object + 0x90 + 0x24);
             *piece_count_addr = 0;
             /* if bit 0 still set, keep its transform projected/culled */
             if (status_flags & 1)
-                call_project_and_cull((u32)(uintptr_t)object + 0x34, (u32)(uintptr_t)object);
+                call_project_and_cull((uintptr_t)object + 0x34, (uintptr_t)object);
         }
     }
 
@@ -2900,13 +2900,13 @@ u32 render_object_sprites(u32 r3) {
         u32 flags = obj->unk_00;
 
         if (flags & OBJ_FLAG_VISIBLE) {
-            r3 = draw_visible_object((u32)(uintptr_t)obj, flags);
+            r3 = draw_visible_object((uintptr_t)obj, flags);
         } else {
             /* not drawn this frame: drop its queued frame pieces */
             obj->unk_B4 = 0;
             r3 = 1;
             if (flags & OBJ_FLAG_PROJECT)
-                r3 = project_and_cull((u32)(uintptr_t)obj, flags, 1);
+                r3 = project_and_cull((uintptr_t)obj, flags, 1);
         }
     }
 
@@ -3285,7 +3285,7 @@ static void update_overworld_npcs(void) {
                                          EVENT_NPC_OBJECTS_DISABLED & 0xFF).z)
         return;
 
-    for (u32 npc = A_eOverworldNPCObjects; (s32)npc < (s32)A_byte_2006530;
+    for (u32 npc = A_eOverworldNPCObjects; npc < A_byte_2006530;
          npc += oOverworldNPCObject_Size) {
         u32 flags = LD8(npc + oObjectHeader_Flags);
         if (!(flags & OBJECT_FLAG_ACTIVE))
@@ -3296,7 +3296,7 @@ static void update_overworld_npcs(void) {
             continue;
 
         /* the byte after the flags is the object's index into the handler table */
-        u32 table_offset = (u32)LD8(npc + 1) << 2;
+        u32 table_offset = LD8(npc + 1) << 2;
         u32 handler = LD32(A_off_80045BC + table_offset);
         run_npc_handler(handler, table_offset, npc, game_state);
     }

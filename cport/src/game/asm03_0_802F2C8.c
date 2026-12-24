@@ -2754,13 +2754,13 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
     }
 
     /* Tile graphics: word 0 gives the size, word 1 the offset of the LZ77 data. */
-    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((u32)(uintptr_t)gfx + gfx->unk_04, A_eDecompressionBuf2034A00);
+    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((uintptr_t)gfx + gfx->unk_04, A_eDecompressionBuf2034A00);
     u32 gfx_dest = anim->GFXDest;
     u32 gfx_size = gfx->unk_00 << 2;
     call_CopyByEightWords_LoadBGAnimData(A_eDecompressionBuf2034A00, gfx_dest, gfx_size);
 
     /* Tilemap: width and height bytes, with the LZ77 data at offset 0xC. */
-    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((u32)(uintptr_t)anim->TilemapSrc + 0xC,
+    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((uintptr_t)anim->TilemapSrc + 0xC,
                                            A_eDecompressionBuf2034A00);
     u32 dest_offset = anim->TilemapDestOffset;
     u32 tilemap_base = eToolkit.iBGTileIdBlocks_Ptr;
@@ -6670,16 +6670,16 @@ static GridCellResult update_ow_object_grid_cell(u32 object, u32 grid) {
     u32 halfHeight = LD8(grid + oUnk_Ex2011a20_Unk_07) >> 1;
     u32 halfWidth = LD8(grid + oUnk_Ex2011a20_Unk_06) >> 1;
 
-    u32 row = (u32)tileY + halfHeight;
-    u32 column = (u32)tileX + halfWidth;
+    u32 row = tileY + halfHeight;
+    u32 column = tileX + halfWidth;
     u32 rowStride = halfWidth << 1; /* width with its low bit cleared */
     ST16(grid + oUnk_Ex2011a20_Unk_08, row * rowStride + column);
 
     /* remember the top-left corner of the object's current tile */
     s32 x = LDS16(object + oOWObjectCoords_X);
     s32 y = LDS16(object + oOWObjectCoords_Y);
-    ST32(grid + oUnk_Ex2011a20_Unk_0c, (u32)x & ~(u32)GRID_TILE_MASK);
-    ST32(grid + oUnk_Ex2011a20_Unk_10, (u32)y & ~(u32)GRID_TILE_MASK);
+    ST32(grid + oUnk_Ex2011a20_Unk_0c, x & ~GRID_TILE_MASK);
+    ST32(grid + oUnk_Ex2011a20_Unk_10, y & ~GRID_TILE_MASK);
 
     GridCellResult result;
     result.cellIndex = LD16(grid + oUnk_Ex2011a20_Unk_08);
@@ -6697,42 +6697,32 @@ Next getOWObjectGridCellIndex_80316F8(void) {
 }
 
 /* ── battle_calcRelPosToTarget_803172E ── */
-/* battle_calcRelPosToTarget_803172E: 0803172E-08031760 THUMB, bn6f asm03_0.s:25764
- * Writes the source object's position relative to the target, doubled, into the
- * block at A_dword_200F3E0: x, y, then the next x and next y (16 bytes apart at
- * offsets 0x0, 0x4, 0xC, 0x10). Each coordinate is the 16.16 fixed-point position
- * shifted down by 15 bits, minus the target's tile coordinate times 2.
- * Returns the block address, the source pointer, and the last value written. */
+enum {
+    POS_X = 0,
+    POS_Y = 1,
+    NEXT_POS_X = 3,
+    NEXT_POS_Y = 4
+};
 
-/* Fixed-point coordinate at addr, converted to whole units. */
-static u32 read_coord_units(u32 *addr) {
-    return (s32)*addr >> 15;
+/* Convert a signed 16.16 coordinate to doubled position units. */
+static u32 read_coord_units(const u32 *coord) {
+    return (s32)*coord >> 15;
 }
 
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    RelPosResult res;
+    const u32 *positions = (const u32 *)(uintptr_t)source;
     u32 *block = dword_200F3E0;
-    /* Target tile coordinates, doubled. */
     u32 target_x2 = target->unk_0C << 1;
     u32 target_y2 = target->unk_10 << 1;
-    u32 value;
 
-    /* Position x and y (offsets 0x0 and 0x4 of the source). */
-    value = read_coord_units(G(u32, source + 0x0)) - target_x2;
-    *block = value;
-    value = read_coord_units(G(u32, source + 0x4)) - target_y2;
-    block[1] = value;
+    /* Store the current and next positions relative to the target. */
+    block[POS_X] = read_coord_units(&positions[POS_X]) - target_x2;
+    block[POS_Y] = read_coord_units(&positions[POS_Y]) - target_y2;
+    block[NEXT_POS_X] = read_coord_units(&positions[NEXT_POS_X]) - target_x2;
+    u32 next_y = read_coord_units(&positions[NEXT_POS_Y]) - target_y2;
+    block[NEXT_POS_Y] = next_y;
 
-    /* Next position x and y (offsets 0xC and 0x10 of the source). */
-    value = read_coord_units(G(u32, source + 0xC)) - target_x2;
-    block[3] = value;
-    value = read_coord_units(G(u32, source + 0x10)) - target_y2;
-    block[4] = value;
-
-    res.r0 = block;
-    res.r6 = source;
-    res.r7 = value;
-    return res;
+    return (RelPosResult){ block, source, next_y };
 }
 
 Next battle_calcRelPosToTarget_803172E(void) {

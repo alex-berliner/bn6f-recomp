@@ -2590,12 +2590,12 @@ static void open_req_bbs_menu(ReqBBSGui *gui) {
     gui->UnkState_0B = 0;
 
     /* Screen bring-up chain */
-    u32 gui_addr = (u32)(uintptr_t)call_reqBBS_813FDA8().gui;
+    u32 gui_addr = (uintptr_t)call_reqBBS_813FDA8().gui;
     gui_addr = call_reqBBS_813FE54(G(ReqBBSGui, gui_addr)).gui;
-    gui_addr = (u32)(uintptr_t)call_reqBBS_813FEB0(gui_addr).gui;
-    gui_addr = (u32)(uintptr_t)call_reqBBS_copyTextDataToRAM(G(Rec_copy_text_data_object, gui_addr));
+    gui_addr = (uintptr_t)call_reqBBS_813FEB0(gui_addr).gui;
+    gui_addr = (uintptr_t)call_reqBBS_copyTextDataToRAM(G(Rec_copy_text_data_object, gui_addr));
     gui_addr = call_reqBBS_renderRequestNames(G(ReqBBSGui, gui_addr)->PagePos, G(Rec_render_request_names_owner, gui_addr)).gui;
-    gui_addr = (u32)(uintptr_t)call_reqBBS_81405C0().gui;
+    gui_addr = (uintptr_t)call_reqBBS_81405C0().gui;
 
     /* Info overlays and screen fade */
     call_renderInfo_8001788();
@@ -3518,7 +3518,7 @@ static bool request_status_visible(Rec_request_status_visible_panel *panel, Rec_
  * finally the panel's OAM entry. Returns the panel pointer unchanged (the original restores
  * r5 from the stack). */
 ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel) {
-    u32 cur = (u32)(uintptr_t)panel;
+    u32 cur = (uintptr_t)panel;
     Rec_request_status_visible_ctx *ctx;
     call_reqBBS_renderRequestNames_result_reqBBS_813F8F0 names;
 
@@ -3529,7 +3529,7 @@ ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel) {
     cur = names.r5;
     ctx = names.r10;
 
-    cur = (u32)(uintptr_t)call_reqBBS_81405E8().r5;
+    cur = (uintptr_t)call_reqBBS_81405E8().r5;
 
     if (request_status_visible(G(Rec_request_status_visible_panel, cur), ctx)) {
         /* The original writes the byte it just read back to the same place; kept as-is. */
@@ -3537,8 +3537,8 @@ ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel) {
             ST8(cur + 9, LD8(cur + 9));
     }
 
-    cur = (u32)(uintptr_t)call_reqBBS_anim_814004C(cur).r5;
-    cur = (u32)(uintptr_t)call_reqBBS_renderRequestStatus(cur).r5;
+    cur = (uintptr_t)call_reqBBS_anim_814004C(cur).r5;
+    cur = (uintptr_t)call_reqBBS_renderRequestStatus(cur).r5;
     cur = call_reqBBS_renderRankStars(G(ReqBBSGui, cur)).r5;
 
     call_object_computeAndQueueOamEntry_811FA98(0xE40010, 0x20002, LD16(cur + 0x1E),
@@ -4216,11 +4216,11 @@ Next reqBBS_813FC30(void) {
 /* ── reqBBS_813FC8C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; ReqBBSGui *r5; } call_reqBBS_81408F0_result;
-/* register form: generated wrapper: reqBBS_81408F0 has no typed C interface yet */
+u32 bbs_request(ReqBBSGui *board_state);
+/* generated wrapper: reqBBS_81408F0 calls its typed function bbs_request directly (C values, no guest registers) */
 static inline call_reqBBS_81408F0_result call_reqBBS_81408F0(ReqBBSGui *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(reqBBS_81408F0);
-    return (call_reqBBS_81408F0_result){ R0, G(ReqBBSGui, R5) };
+    u32 result = bbs_request(r5);
+    return (call_reqBBS_81408F0_result){ result, G(ReqBBSGui, ((u32)(uintptr_t)r5)) };
 }
 
 typedef struct { u32 r2, r3, r4; OverworldNPCObject *r5; u32 r6, r7; bool v; } call_chatbox_runScript_result_reqBBS_813FC8C;

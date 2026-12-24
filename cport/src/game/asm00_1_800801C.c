@@ -1728,21 +1728,28 @@ static inline void call_object_syncField24ToMinOrReset(u32 first_object, u32 sec
     sync_field24_to_min_or_reset(G(BattleObject, first_object), G(BattleObject, second_object), (s32)r2);
 }
 
+/* Sync one side's first two alive actors, passing the side's mode value.
+ * The list holds two 32-bit actor pointers in a row. The header declares the
+ * list as bytes, so it is viewed as an array of 32-bit words, first actor
+ * then second actor. */
+static void sync_alive_side(u8 *alive_list, s32 mode) {
+    const u32 *actor_words = (const u32 *)alive_list;
+    u32 first_actor = actor_words[0];
+    u32 second_actor = actor_words[1];
+    call_object_syncField24ToMinOrReset(first_actor, second_actor, mode);
+}
+
 /* Run object_syncField24ToMinOrReset over both sides' alive actors:
  * first the player's side, passing the current turn index, then the
  * opponent's side, passing the number of opponents still alive. */
 void for_each_alive_actor(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
 
-    call_object_syncField24ToMinOrReset(
-        LD32((uintptr_t)battle_state + oBattleState_AlivePlayerActors),
-        LD32((uintptr_t)battle_state + oBattleState_AlivePlayerActors + 4),
-        battle_state->AliveActorTurnIndex);
+    sync_alive_side(battle_state->AlivePlayerActors,
+                    battle_state->AliveActorTurnIndex);
 
-    call_object_syncField24ToMinOrReset(
-        LD32((uintptr_t)battle_state + oBattleState_AliveOpponentActors),
-        LD32((uintptr_t)battle_state + oBattleState_AliveOpponentActors + 4),
-        battle_state->OpponentAliveCount);
+    sync_alive_side(battle_state->AliveOpponentActors,
+                    battle_state->OpponentAliveCount);
 }
 
 /* battle_forEachAliveActor(r10 = toolkit) */
@@ -7452,7 +7459,7 @@ static ResultPhaseRegs process_battle_result_phase(BattleState *state, u32 r2, u
         if (verdict == RESULT_OUTCOME_7)
             call_setTwoStructs_800A840_battle_processBattleResultPhase(RESULT_OUTCOME_7);
         carry = verdict >= RESULT_OUTCOME_7;
-        overflow = (s32)verdict < 0 && (s32)(verdict - RESULT_OUTCOME_7) >= 0;
+        overflow = verdict < 0 && (verdict - RESULT_OUTCOME_7) >= 0;
     }
 
     state->PhaseIndex = next_index;
@@ -12122,8 +12129,8 @@ Next sub_800A80C(void) {
 
 /* Split the current battle's result byte into its two nibbles. */
 BattleResultNibbles get_battle_result_nibbles(void) {
-    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u32 battle_result = LD8(battle_state + oBattleState_BattleResult);
+    BattleState *battle_state = eToolkit.BattleStatePtr;
+    u8 battle_result = battle_state->BattleResult;
     BattleResultNibbles nibbles;
 
     nibbles.low = battle_result & NIBBLE_MASK;
@@ -12488,44 +12495,51 @@ static inline u32 call_GetBattleEffects_battle_IsBattleEnding_800A97A(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
-/* Battle-ending check. Returns 1 when effect flag 0x8 is set and the battle
- * phase is 0xF or higher, else 0. The original also leaves r1 and r3 holding
- * intermediate values, which callers never read but which are reproduced here. */
-#define BATTLE_EFFECT_FLAG_8_battle_IsBattleEnding_800A97A   0x8u
-#define BATTLE_PHASE_ENDING    0xFu
+/* Battle-ending check. The battle is ending when the end-of-battle effect flag
+ * is set and the battle phase has reached BATTLE_PHASE_ENDING. The original
+ * also leaves two values behind (the flag mask or the phase, and the battle
+ * state address or the caller's value); callers never read them, but they are
+ * reproduced here. */
+#define BATTLE_EFFECT_BATTLE_ENDING   0x8u
+#define BATTLE_PHASE_ENDING           0xFu
 
+typedef struct {
+    u32 is_ending;               /* 1 when the battle is ending, else 0 */
+    u32 flag_or_phase;           /* flag mask when not ending, battle phase when checked */
+    u32 state_or_passthrough;    /* battle state address when checked, else the caller's value */
+} BattleEndingCheck;
 
-BattleEndingResult check_battle_ending(u32 entry_r3) {
-    BattleEndingResult out;
+BattleEndingCheck check_battle_ending(u32 carried_value) {
+    BattleEndingCheck out;
     u32 effects = call_GetBattleEffects_battle_IsBattleEnding_800A97A();
 
-    /* Effect flag 0x8 not set: the battle is not ending. */
-    if ((effects & BATTLE_EFFECT_FLAG_8_battle_IsBattleEnding_800A97A) == 0) {
-        out.r0 = 0;
-        out.r1 = BATTLE_EFFECT_FLAG_8_battle_IsBattleEnding_800A97A;
-        out.r3 = entry_r3;
+    /* End-of-battle effect not set: the battle is not ending. */
+    if ((effects & BATTLE_EFFECT_BATTLE_ENDING) == 0) {
+        out.is_ending = 0;
+        out.flag_or_phase = BATTLE_EFFECT_BATTLE_ENDING;
+        out.state_or_passthrough = carried_value;
         return out;
     }
 
     /* Otherwise check the battle phase from the toolkit's battle state. */
     BattleState *state = eToolkit.BattleStatePtr;
     u32 phase = state->BattlePhase;
-    out.r1 = phase;
-    out.r3 = (uintptr_t)state;
+    out.flag_or_phase = phase;
+    out.state_or_passthrough = (u32)(uintptr_t)state;
     if (phase < BATTLE_PHASE_ENDING) {
-        out.r0 = 0;
+        out.is_ending = 0;
     } else {
-        out.r0 = 1;
+        out.is_ending = 1;
     }
     return out;
 }
 
 /* battle_IsBattleEnding_800A97A(r10 = toolkit) -> r0 (r1, r3 as left by the original) */
 Next battle_IsBattleEnding_800A97A(void) {
-    BattleEndingResult res = check_battle_ending(R3);
-    R0 = res.r0;
-    R1 = res.r1;
-    R3 = res.r3;
+    BattleEndingCheck ending = check_battle_ending(R3);
+    R0 = ending.is_ending;
+    R1 = ending.flag_or_phase;
+    R3 = ending.state_or_passthrough;
     RETURN_TO_CALLER();
 }
 

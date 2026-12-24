@@ -3761,17 +3761,20 @@ Next navicust_NCP_HPPlus200(void) {
 #define NCP_HP_PLUS_300_BONUS 0x12C
 
 typedef struct {
-    u16 *bonusAddr;   /* where the NaviCust HP bonus halfword lives */
+    u32 bonusAddr;   /* where the NaviCust HP bonus halfword lives */
     u32 oldBonus;    /* HP bonus before this program was applied */
 } HPBonusUpdate_navicust_NCP_HPPlus300;
 
-/* NaviCust program "HP+300": add 300 to the accumulated max HP bonus. */
+/* NaviCust program "HP+300": add 300 to the accumulated max HP bonus.
+ * eToolkit.Unk2004334_Ptr is declared void, so no struct describes the halfword it points to.
+ * The halfword is therefore still read and written by address, with no offset added. */
 static HPBonusUpdate_navicust_NCP_HPPlus300 add_hp_plus_300(void) {
     HPBonusUpdate_navicust_NCP_HPPlus300 update;
 
-    update.bonusAddr = G(u16, eToolkit.Unk2004334_Ptr);
-    update.oldBonus = *update.bonusAddr;
-    *update.bonusAddr = update.oldBonus + NCP_HP_PLUS_300_BONUS;
+    update.bonusAddr = eToolkit.Unk2004334_Ptr;
+    /* no struct: NaviCust HP bonus halfword */
+    update.oldBonus = LD16(update.bonusAddr);
+    ST16(update.bonusAddr, update.oldBonus + NCP_HP_PLUS_300_BONUS);
     return update;
 }
 
@@ -3779,20 +3782,28 @@ static HPBonusUpdate_navicust_NCP_HPPlus300 add_hp_plus_300(void) {
  * amount added; flags from the addition */
 Next navicust_NCP_HPPlus300(void) {
     HPBonusUpdate_navicust_NCP_HPPlus300 update = add_hp_plus_300();
+    R0 = update.bonusAddr;
+    R1 = update.oldBonus + NCP_HP_PLUS_300_BONUS;
     R2 = NCP_HP_PLUS_300_BONUS;
+    SET_FLAGS_ADD(update.oldBonus, NCP_HP_PLUS_300_BONUS);
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_NCP_HPPlus400 ── */
+/* Navicust program "HP+400": the HP added to the max-HP bonus, in HP. */
+enum { NCP_HP_PLUS_BONUS = 400 };
+
 /* Navicust program "HP+400": add 400 to the current max-HP bonus.
- * The bonus lives in the halfword pointed to by the toolkit's Unk2004334 field (offset 0). */
+ * The bonus lives in the halfword pointed to by the toolkit's Unk2004334_Ptr field (offset 0).
+ * The pointed-to block has no struct yet, so its halfword stays a raw LD16/ST16. */
 static void ncp_add_hp_plus_400(void)
 {
-    u16 *bonusPtr = G(u16, eToolkit.Unk2004334_Ptr);
-    u16 hpBonus  = *bonusPtr;
+    u32 bonusPtr = eToolkit.Unk2004334_Ptr;
+    /* no struct: halfword at offset 0 of the HP bonus block */
+    u16 hpBonus  = LD16(bonusPtr);
 
-    hpBonus += 0x190;               /* +400 HP */
-    *bonusPtr = hpBonus;
+    hpBonus += NCP_HP_PLUS_BONUS;
+    ST16(bonusPtr, hpBonus);
 }
 
 /* navicust_NCP_HPPlus400() -> nothing */
@@ -3802,10 +3813,14 @@ Next navicust_NCP_HPPlus400(void) {
 }
 
 /* ── navicust_NCP_HPPlus500 ── */
+/* Caveat for the port: the HP bonus lives at the address held in eToolkit.Unk2004334_Ptr,
+ * and no bn6f struct is known for that block, so its 16-bit accesses stay as LD16/ST16
+ * (no struct: NaviCust HP bonus). Until the field is typed, this part stays at level 2. */
+
 #define NCP_HPPLUS500_BONUS 500
 
 typedef struct {
-    u16 *statsAddr;   /* block holding the NaviCust HP bonus */
+    u32 statsAddr;   /* address of the block holding the NaviCust HP bonus */
     u32 oldBonus;    /* HP bonus before this program */
     u32 newBonus;    /* untruncated sum; only the low 16 bits are stored */
 } HPPlusResult_navicust_NCP_HPPlus500;
@@ -3814,17 +3829,21 @@ typedef struct {
 static HPPlusResult_navicust_NCP_HPPlus500 apply_hp_plus_500(void) {
     HPPlusResult_navicust_NCP_HPPlus500 result;
 
-    result.statsAddr = G(u16, eToolkit.Unk2004334_Ptr);
-    result.oldBonus = *result.statsAddr;
+    result.statsAddr = eToolkit.Unk2004334_Ptr;
+    /* no struct: 16-bit NaviCust HP bonus */
+    result.oldBonus = LD16(result.statsAddr);
     result.newBonus = result.oldBonus + NCP_HPPLUS500_BONUS;
-    *result.statsAddr = result.newBonus;
+    ST16(result.statsAddr, result.newBonus);
     return result;
 }
 
 /* navicust_NCP_HPPlus500 -> stats block, new bonus, the 500 bonus constant, flags from the old bonus + 500 */
 Next navicust_NCP_HPPlus500(void) {
     HPPlusResult_navicust_NCP_HPPlus500 result = apply_hp_plus_500();
+    R0 = result.statsAddr;
+    R1 = result.newBonus;
     R2 = NCP_HPPLUS500_BONUS;
+    SET_FLAGS_ADD(result.oldBonus, NCP_HPPLUS500_BONUS);
     RETURN_TO_CALLER();
 }
 
