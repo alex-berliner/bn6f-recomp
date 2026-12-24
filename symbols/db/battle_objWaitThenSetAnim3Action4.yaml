@@ -1,7 +1,7 @@
 name: battle_objWaitThenSetAnim3Action4
 address: '0x080E38C8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle-object behavior step: waits 9 frames on first entry, then switches the object to animation
   3 with action 4.'
 interface: (r5 = battle object pointer, implied) -> mutates oBattleObject_CurPhase/Timer/CurAnim/CurAction;
@@ -25,6 +25,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E38C8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objWaitThenSetAnim3Action4
+  result: 4 predictions held on every call that met their condition (15 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 9; beastsp_r6 1 2 3 6 7 15; scn_c11_6 1 2 9; scn_w4b_r9_c121 1 2 9
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) in [8, 9]
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAnim,
+      BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAnim) == 3
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 4
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -43,5 +66,9 @@ changes:
   what: rename sub_80E38C8 -> battle_objWaitThenSetAnim3Action4
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E38C8

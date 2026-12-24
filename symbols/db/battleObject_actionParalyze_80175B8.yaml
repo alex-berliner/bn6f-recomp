@@ -3,10 +3,9 @@ address: '0x080175B8'
 kind: function
 previous_names:
 - sub_80175B8
-status: probable
-summary: 'Paralyze action handler (CurAction 4, ''on paralyze'' in the action tables): commits the pushed-back
-  position, plays animation 2, then waits out the paralysis counter (shortened by button mashing) before
-  ending the action.'
+status: confirmed
+summary: 'Paralyze action handler (CurAction 4): waits out the paralysis counter, which button presses
+  shorten, and ends the action when the counter reaches zero.'
 details: 'Entry 4 of the per-AIIndex action handler tables (the ''// on paralyze // 0x04'' entries of
   PlayerObjectAIAttackJumptables / off_80EA52C and copies), dispatched through battleObject_dispatchActionHandler_801B394.
   One-time init (oBattleObject_PhaseInitialized == 0): battle_dispatchActorAIByTypeAndAIIdx_800F394, object_setFlag1(0x400000),
@@ -18,6 +17,10 @@ details: 'Entry 4 of the per-AIIndex action handler tables (the ''// on paralyze
   is decremented (and clamped to 0); when it reaches 0 object_clearFlag(0x800) clears PARALYZED. While
   ObjectFlags1 bit 0x800 is still set the handler returns. On recovery: ClearAIData_Unk_44_Flag(0x1000003f),
   object_clearFlag(0x400000), CurAnim=0, CurAction=8, CurPhaseAndPhaseInitialized=0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: commits the pushed-back position;
+  plays animation 2; ''on paralyze'' in the action tables.
 
   '
 evidence:
@@ -41,12 +44,45 @@ evidence:
   result: battlesweep, beastsp, chips, story7
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Any button newly pressed (oAIData_JoypadPressed != 0) takes one frame off the paralysis counter (CollisionData
-    +0x1C): mashing shortens it. Status code for any navi, not a chip.'
+  detail: 'Any button newly pressed (oAIData_JoypadPressed != 0) takes one frame off the paralysis counter
+    (CollisionData +0x1C): mashing shortens it. Status code for any navi, not a chip.'
   refs:
   - docs/reviews/chip-inputs.md
-  reproduce: python3 tools/chip_inputs.py --sites | grep -w battleObject_actionParalyze_80175B8; sed -n '20001,20061p'
-    bn6f/asm/asm00_2.s
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w battleObject_actionParalyze_80175B8; sed -n
+    '20001,20061p' bn6f/asm/asm00_2.s
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_actionParalyze_80175B8
+  result: 5 predictions held on every call that met their condition (23 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 150 639; beastsp_r6 1 2 111 253 503; scn_n_r11_ai17 81; scn_n_r11_ai18 81; scn_n_r11_ai4
+    3; scn_n_r11_aie 5; scn_pa_r9_2 1 2 150; scn_w4b_r11_erase 7; scn_w4b_r9_c122 1 2 90; scn_w4m_cs_ug
+    1 2 87
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0 and after(CollisionData(BattleObject(r5).CollisionDataPtr).ParalyzeTimer)
+      > 0
+    then: unchanged(BattleObject(r5).CurAction)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and CollisionData(BattleObject(r5).CollisionDataPtr).ParalyzeTimer
+      > 8 and AIData(BattleObject(r5).AIDataPtr).JoypadPressed != 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).ParalyzeTimer) == CollisionData(BattleObject(r5).CollisionDataPtr).ParalyzeTimer
+      - 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and CollisionData(BattleObject(r5).CollisionDataPtr).ParalyzeTimer
+      > 1 and AIData(BattleObject(r5).AIDataPtr).JoypadPressed == 0
+    then: unchanged(CollisionData(BattleObject(r5).CollisionDataPtr).ParalyzeTimer)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and after(CollisionData(BattleObject(r5).CollisionDataPtr).ParalyzeTimer)
+      == 0
+    then: changed(BattleObject(r5).CurAction) and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 2
+  - when: '1'
+    then: BattleObject(r5).CurAction == 4
+    round: 2
 related:
 - battleObject_actionFlinch_80174FE
 - battleObject_dispatchActionHandler_801B394
@@ -62,3 +98,10 @@ changes:
   what: rename sub_80175B8 -> battleObject_actionParalyze_80175B8
   where: bn6f 4daef61b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Paralyze action handler (CurAction 4, ''on paralyze'' in the action tables): commits
+    the pushed-back position, plays animation 2, then waits out the paralysis counter (shortened by button
+    mashing) before ending the action.'
+  where: recomp
+  tool: tools/func_claims.py promote

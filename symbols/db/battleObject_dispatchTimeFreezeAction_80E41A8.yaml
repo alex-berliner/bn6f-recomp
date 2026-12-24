@@ -1,10 +1,14 @@
 name: battleObject_dispatchTimeFreezeAction_80E41A8
 address: '0x080E41A8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E41A8. Dispatches to the handler for
-  the current action stage of a time-freeze battle object, chosen by the CurAction byte: dim the screen,
-  draw the chip name, run the middle handler sub_80E41CC, or undim the screen.'
+  the current action stage of a time-freeze battle object, chosen by the CurAction byte: dim the screen
+  at action 0, run sub_80E41CC at action 8, or undim the screen at action 12; action 4 runs none of these
+  three.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: draw the chip name.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +37,31 @@ evidence:
   date: '2026-12-15'
   detail: sub_80E41CC is the same kind of table dispatcher, one level down, and it is listed as the middle-stage
     handler here, so the stage structure is consistent.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchTimeFreezeAction_80E41A8
+  result: 5 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 3 of 24 other functions
+  calls: scn_c11_2 1 2 18 19; scn_dc_5 1 2 18 78; scn_x_r11_2 18 79 472 473
+  predictions:
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_dimScreen) == 1
+    round: 1
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_dimScreen) == 0 and calls(sub_80E41CC) == 0 and calls(object_undimScreen) == 0
+    round: 1
+  - when: '1'
+    then: calls(sub_80E41CC) == (BattleObject(r5).CurAction == 8)
+    round: 1
+  - when: '1'
+    then: calls(object_undimScreen) == (BattleObject(r5).CurAction == 12)
+    round: 1
+  - when: BattleObject(r5).CurAction != 0
+    then: calls(object_dimScreen) == 0
+    round: 1
 open_questions:
 - The meaning of CurAction values beyond the four table entries is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -55,5 +84,12 @@ changes:
   what: rename sub_80E41A8 -> battleObject_dispatchTimeFreezeAction_80E41A8
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_dispatchTimeFreezeAction_80E41A8. Dispatches to the handler
+    for the current action stage of a time-freeze battle object, chosen by the CurAction byte: dim the
+    screen, draw the chip name, run the middle handler sub_80E41CC, or undim the screen.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E41A8

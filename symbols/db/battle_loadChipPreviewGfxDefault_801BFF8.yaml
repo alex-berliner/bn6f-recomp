@@ -3,7 +3,7 @@ address: '0x0801BFF8'
 kind: function
 previous_names:
 - sub_801BFF8
-status: probable
+status: confirmed
 summary: Wrapper that calls sub_801C002 with r0=0 to load chip preview graphics from the hand table using
   default index 0
 interface: '(r0 = ...) -> r0 = ... ; side effects: clobbers r0-r3, may clobber r4-r7 (preserved), branches
@@ -38,6 +38,20 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_loadChipPreviewGfxDefault_801BFF8
+  result: 1 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8
+    1
+  predictions:
+  - when: '1'
+    then: calls(sub_801C002) == 1 and arg(sub_801C002, 0) == 0
+    round: 1
 open_questions:
 - What index 0 selects in sub_801C002's hand table (a chip ID, slot, or palette index); no callers were
   provided to disambiguate. Reading sub_801C002's body would settle it.
@@ -52,6 +66,10 @@ changes:
   what: rename sub_801BFF8 -> battle_loadChipPreviewGfxDefault_801BFF8
   where: bn6f 448690a3
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:2cd9f00d51ba7a96
   range: 0x0801BFF8-0x0801C002

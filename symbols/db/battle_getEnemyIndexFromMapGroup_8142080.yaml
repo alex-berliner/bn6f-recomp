@@ -3,9 +3,9 @@ address: '0x08142080'
 kind: function
 previous_names:
 - sub_8142080
-status: probable
-summary: Looks up an index in a small 3-entry table (byte_81420A8) by matching against the current MapGroup,
-  returning the table index or 0xff.
+status: confirmed
+summary: Looks up the current map (MapGroup and MapNumber) in the table of two-byte map pairs at byte_81420A8
+  and returns the matching entry's index.
 interface: (r10 = ToolkitPtr, lr = return) -> r0 = index (0..n) or 0xff if no match/empty entry
 details: "Reads the global Toolkit via r10 (constant address loaded off-stack via `mov r7, r10; ldr r7,[r7,#oToolkit_GameStatePtr]`),\n\
   \  pulls the current 8-bit MapGroup at oGameState_MapGroup (halfword load used as the value into r7).\n\
@@ -17,7 +17,10 @@ details: "Reads the global Toolkit via r10 (constant address loaded off-stack vi
   \ tag\n  (0x91 = enemy/related). The captured entry r2 = 0x91 across multiple live snapshots matches\
   \ the table's high byte exactly,\n  consistent with callers doing further work on the returned slot\
   \ (often followed by the index being passed to other functions\n  that size things off Toolkit context).\
-  \ r4 holds the table base; r6 the byte offset (0,2,4,6); r7 the MapGroup; r0 the return.\n"
+  \ r4 holds the table base; r6 the byte offset (0,2,4,6); r7 the MapGroup; r0 the return.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-24): Looks up an index in a small 3-entry table (byte_81420A8)\
+  \ by matching against the current MapGroup, returning the table index or 0xff.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-24: or 0xff if there is no match.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +47,29 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getEnemyIndexFromMapGroup_8142080
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 13957 13958
+  predictions:
+  - when: out(r0) != 0xff
+    then: out(r0) < 3 and u16(byte_81420A8 + 2 * out(r0)) == GameState.MapId
+    round: 2
+  - when: u16(byte_81420A8) == GameState.MapId
+    then: out(r0) == 0
+    round: 2
+  - when: u16(byte_81420A8 + 2) == GameState.MapId and u16(byte_81420A8) != GameState.MapId
+    then: out(r0) == 1
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - 'What 0x91 actually encodes: the assembled table values 0x0091/0x0191/0x0291 don''t match the captured
   MapGroup input bytes'
@@ -62,3 +88,10 @@ changes:
   what: rename sub_8142080 -> battle_getEnemyIndexFromMapGroup_8142080
   where: bn6f 438cfa55
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Looks up an index in a small 3-entry table (byte_81420A8) by matching against the current
+    MapGroup, returning the table index or 0xff.; taken out as wrong against the assembly: matching the
+    third table entry'
+  where: recomp
+  tool: tools/func_claims.py promote

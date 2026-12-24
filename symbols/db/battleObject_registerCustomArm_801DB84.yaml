@@ -57,6 +57,12 @@ open_questions:
 - '[slot+2] as screen offsets.'
 - The "no free slot" path silently returns 1; whether callers retry, drop the arm, or rely on
 - the first-pass early-out is not visible from this function alone.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Claims
+  a free slot ... and returns 1'' is not always true: if the object is already in an occupied slot, it
+  exits early with r0 still holding the battle_networkInvert result, not a forced 1. If all 6 slots are
+  occupied, it returns 1 without claiming or linking anything.; The network inversion is not applied to
+  the arm position: battle_networkInvert is run on the object''s Alliance and the result is stored at
+  slot byte 3. getBattleArmPositionMaybe receives the raw Alliance and DirectionFlip.'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:

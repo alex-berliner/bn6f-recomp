@@ -1,10 +1,14 @@
 name: ow_allocateThreeMapObjects_8089CF8
 address: '0x08089CF8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ow_allocateThreeMapObjects_8089CF8. Allocates three overworld map objects of
-  type 0x12 with map_allocObject_8004822 and stores each returned handle in consecutive words starting
-  at r7, then returns the r1 to r3 values from the last call.'
+  type 0x12 with map_allocObject_8004822 and stores the object handles in consecutive words starting at
+  r7.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: then returns the r1
+  to r3 values from the last call.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -50,6 +54,33 @@ evidence:
     not change what this function does.
   refs:
   - cport/src/game/asm23.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_allocateThreeMapObjects_8089CF8
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(map_allocObject_8004822) == 3
+    round: 1
+  - when: '1'
+    then: arg(map_allocObject_8004822, 0) == 0x12
+    round: 1
+  - when: '1'
+    then: after(u32(r7)) == result(map_allocObject_8004822, 5)
+    round: 1
+  - when: after(u32(r7)) != 0 and after(u32(r7+4)) != 0
+    then: after(u32(r7+4)) != after(u32(r7)) and after(u32(r7+4)) >= 0x02000000 and after(u32(r7+4)) <
+      0x04000000
+    round: 1
+  - when: after(u32(r7+4)) != 0 and after(u32(r7+8)) != 0
+    then: after(u32(r7+8)) != after(u32(r7+4)) and after(u32(r7+8)) != after(u32(r7)) and after(u32(r7+8))
+      >= 0x02000000 and after(u32(r7+8)) < 0x04000000
+    round: 1
 readable_c: cport/src/game/asm23.c
 open_questions:
 - What the type 0x12 objects represent in the game, and what sub_80896B0 does with the three handles.
@@ -72,5 +103,12 @@ changes:
   what: rename sub_8089CF8 -> ow_allocateThreeMapObjects_8089CF8
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_allocateThreeMapObjects_8089CF8. Allocates three overworld map objects
+    of type 0x12 with map_allocObject_8004822 and stores each returned handle in consecutive words starting
+    at r7, then returns the r1 to r3 values from the last call.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8089CF8

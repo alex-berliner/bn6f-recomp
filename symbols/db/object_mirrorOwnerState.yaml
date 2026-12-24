@@ -1,19 +1,30 @@
 name: object_mirrorOwnerState
 address: '0x080E3EFC'
 kind: function
-status: probable
-summary: 'Keeps a battle sub-object in sync with its related object: it survives time-stop with HP 1,
-  otherwise clears its HP and destroys itself unless the related object is in action 0xD, and always copies
-  3 words from the related object into itself.'
+status: confirmed
+summary: Keeps a battle sub-object in sync with its related object, copying 3 coordinate words from it.
+  Outside time-stop it clears its HP and changes its CurState unless the related object is in action 0xD,
+  in which case CurState is kept.
 interface: (r5 = battle object with oBattleObject_* fields) -> r0 = clobbered; modifies own HP, CurState/Action/Phase,
   and fields at +0x34..0x3F; flags from battle_isTimeStop and the action comparison
-details: The routine first writes HP=1 into itself, then calls battle_isTimeStop. If time-stop is active
-  it skips the reset and destroy path; otherwise it writes HP=0 and, if the related object's CurAction
+details: 'The routine first writes HP=1 into itself, then calls battle_isTimeStop. If time-stop is active
+  it skips the reset and destroy path; otherwise it writes HP=0 and, if the related object''s CurAction
   (byte at oBattleObject_CurAction) is not 0xD, sets its own state word (oBattleObject_CurStateActionPhaseAndPhaseInitialized)
   to CUR_STATE_DESTROY, killing the object. Unconditionally it then reads 12 bytes at related+0x34 via
   ldmia and stores them into its own +0x34 via stmia, mirroring the related object. The temporary HP=1
   appears to be a marker or probe that only persists during time-stop; the +0x34 block is likely position/sprite/animation
   state copied from the parent.
+
+
+  The summary before the check on recorded calls (2026-12-24): Keeps a battle sub-object in sync with
+  its related object: it survives time-stop with HP 1, otherwise clears its HP and destroys itself unless
+  the related object is in action 0xD, and always copies 3 words from the related object into itself.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: During time-stop it survives
+  with HP 1; destroys itself (only a change of CurState is tested, not the new value).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -28,6 +39,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E3EFC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_mirrorOwnerState
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 213 214 489
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and
+      after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord and after(BattleObject(r5).ZCoord)
+      == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
+    round: 2
+  - when: result(battle_isTimeStop, 0) == 0
+    then: after(BattleObject(r5).HP) == 0
+    round: 2
+  - when: result(battle_isTimeStop, 0) == 0 and BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction
+      != 0x0D
+    then: changed(BattleObject(r5).CurState)
+    round: 2
+  - when: result(battle_isTimeStop, 0) == 0 and BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction
+      == 0x0D
+    then: unchanged(BattleObject(r5).CurState)
+    round: 2
 open_questions:
 - No caller is known, so the object type and why HP=1 matters during time-stop are unconfirmed
 - What battle action 0xD is and which object uses this (invis, aura-like, clone?) is unknown
@@ -43,5 +81,12 @@ changes:
   what: rename sub_80E3EFC -> object_mirrorOwnerState
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Keeps a battle sub-object in sync with its related object: it survives time-stop with
+    HP 1, otherwise clears its HP and destroys itself unless the related object is in action 0xD, and
+    always copies 3 words from the related object into itself.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E3EFC

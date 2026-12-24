@@ -1,7 +1,7 @@
 name: battle_objWaitTimerThenSetAction
 address: '0x080B9188'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle-object phase handler: waits 10 frames (playing anim 15) then switches the object to action
   12'
 interface: (r0 = scratch, r5 = battle object) -> r0 = 0/1 return-ish side effect only; mutates oBattleObject_CurPhase/CurAnim/Timer/CurAction/CurPhaseAndPhaseInitialized
@@ -24,6 +24,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080B9188
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objWaitTimerThenSetAction
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1 2 3 11; scn_w4b_r9_c121 1 2 3 11
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurAnim) == 15
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) in [9, 10] and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 12
+    round: 1
+  - when: changed(BattleObject(r5).CurAction)
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
 open_questions:
 - which battle object(s) register this handler, to say what anim 15 / action 12 mean concretely
 - no callers known; caller setup of r5 and how CurAction 0xC is consumed would confirm the flow
@@ -38,5 +63,9 @@ changes:
   what: rename sub_80B9188 -> battle_objWaitTimerThenSetAction
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B9188

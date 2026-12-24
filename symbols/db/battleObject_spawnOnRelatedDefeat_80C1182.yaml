@@ -1,7 +1,7 @@
 name: battleObject_spawnOnRelatedDefeat_80C1182
 address: '0x080C1182'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnOnRelatedDefeat_80C1182. When the related object''s HP reaches
   zero, spawns a linked object, sets a 0x20 frame timer and switches the object to action 8.'
 evidence:
@@ -29,6 +29,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1182|battleObject_spawnOnRelatedDefeat_80C1182'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnOnRelatedDefeat_80C1182
+  result: 4 predictions held on every call that met their condition (11 different calls from 4 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 119 145; beastsp_r4 1 345; beastsp_r6 1 2 78 257; scn_st2_r11_ed 1 3021
+  predictions:
+  - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) + calls(spawn_t1_0x0_EffectObject)
+      >= 1
+    round: 1
+  - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP != 0
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) + calls(spawn_t1_0x0_EffectObject)
+      == 0 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
+    then: after(BattleObject(r5).Timer) == 0x20
+    round: 1
+  - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - What the spawned linked object is in game terms, and what action 8 does.
@@ -43,5 +67,9 @@ changes:
   what: rename sub_80C1182 -> battleObject_spawnOnRelatedDefeat_80C1182
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C1182

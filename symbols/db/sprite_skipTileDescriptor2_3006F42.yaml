@@ -1,7 +1,7 @@
 name: sprite_skipTileDescriptor2_3006F42
 address: '0x03006F42'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: sprite_skipTileDescriptor2_3006F42. Returns the tile descriptor pointer advanced
   by 2 bytes (r0 + 2).'
 evidence:
@@ -26,6 +26,22 @@ evidence:
   date: '2026-12-15'
   detail: sprite_queueTileGrid is listed as a caller, which fits a helper that steps through a tile descriptor
     table while building a grid of sprites.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_skipTileDescriptor2_3006F42
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_w4m_bc 1; story8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == (r0 + 2) & 0xFFFFFFFF
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - The exact size of a descriptor entry and the meaning of the 2-byte step are not shown in the context.
   The sub_3006A5E caller has no description.
@@ -49,5 +65,9 @@ changes:
   what: rename sub_3006F42 -> sprite_skipTileDescriptor2_3006F42
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3006F42

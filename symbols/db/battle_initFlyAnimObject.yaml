@@ -59,6 +59,9 @@ open_questions:
   object''s properties. The summary''s ''upward Z velocity'' is a plausible but unconfirmed directional
   claim; the code only writes 0x20000 without specifying axis convention, though the callee''s description
   of integrating Z supports vertical motion.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''sprite
+  (id 0x80)'': 0x80 is only the first argument of sprite_load. The sprite is selected by r1 = 0x14 and
+  r2 = 2.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

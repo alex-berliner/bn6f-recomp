@@ -1,19 +1,30 @@
 name: object_stepAccelXWhileTimer
 address: '0x080DD738'
 kind: function
-status: probable
-summary: While the object's Timer2 counts down, each frame adds 0x4000 (or 0x8000 if Param1==3) times
-  its facing direction to its X velocity, accelerating it forward.
+status: confirmed
+summary: While the object's Timer2 counts down, each frame decrements it and adds a step times the object's
+  facing direction to its X velocity (0x8000 when Param1 is 3), accelerating it forward.
 interface: (r5 = battle object) -> r0 = remaining Timer2; modifies oBattleObject_XVelocity and decrements
   oBattleObject_Timer2
-details: Reads the battle object's Timer2 (offset via oBattleObject_Timer2); when it is zero the function
+details: 'Reads the battle object''s Timer2 (offset via oBattleObject_Timer2); when it is zero the function
   returns immediately, otherwise it decrements it by 1. It then calls object_getFrontDirection to get
   the +1/-1 facing multiplier (based on alliance side and DirectionFlip) and builds an acceleration constant
   of 0x4000, doubled to 0x8000 when Param1 == 3. This constant is signed by the facing direction and added
-  to the object's 32-bit XVelocity, so the object speeds up in the direction it faces for the duration
+  to the object''s 32-bit XVelocity, so the object speeds up in the direction it faces for the duration
   of the timer. The trailing dword_80DD760 (0x1E800000) is just data after the routine. Called every frame
   from object_stepMoveX, so this acts as a timed self-acceleration behavior; the front direction rather
   than X velocity sign suggests it always accelerates toward the opposing side.
+
+
+  The summary before the check on recorded calls (2026-12-24): While the object''s Timer2 counts down,
+  each frame adds 0x4000 (or 0x8000 if Param1==3) times its facing direction to its X velocity, accelerating
+  it forward.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: adds 0x4000 when Param1 is
+  not 3; nothing changes once Timer2 is 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -30,6 +41,27 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DD738
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_stepAccelXWhileTimer
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1
+  predictions:
+  - when: BattleObject(r5).Timer2 > 0
+    then: after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2 - 1
+    round: 2
+  - when: BattleObject(r5).Timer2 > 1 and BattleObject(r5).Param1 == 3
+    then: signed(after(BattleObject(r5).XVelocity) - BattleObject(r5).XVelocity, 32) == 0x8000 * signed(result(object_getFrontDirection,
+      0), 32)
+    round: 2
+  - when: '1'
+    then: only(BattleObject(r5), Timer2, XVelocity)
+    round: 2
 open_questions:
 - Which enemy/attack uses this (the meaning of Param1==3 and Timer2 initial values set by the caller)
   is not visible here; a caller that sets Timer2/Param1 would confirm the in-game context
@@ -44,5 +76,11 @@ changes:
   what: rename sub_80DD738 -> object_stepAccelXWhileTimer
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: While the object''s Timer2 counts down, each frame adds 0x4000 (or 0x8000 if Param1==3)
+    times its facing direction to its X velocity, accelerating it forward.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DD738

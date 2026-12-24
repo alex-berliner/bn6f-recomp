@@ -3,9 +3,9 @@ address: '0x081345B0'
 kind: function
 previous_names:
 - sub_81345B0
-status: probable
-summary: Triggers a single beast/transform-style status effect update on the active battle object (id
-  0xF3, param 0x16, 0x11) via battleObject_updateShieldOrStatusEffect_813468C
+status: confirmed
+summary: Makes one call to battleObject_updateShieldOrStatusEffect_813468C with id 0xF3, parameter 0x16
+  and 0x11, passing on the battle object in r5.
 interface: '(r10 = Toolkit) -> void ; side effect: dispatches a status-effect step through the shield/status
   helper'
 details: "This is a thin dispatcher. It loads four constants into r0-r3, a base pointer in r4\n  (= byte_81331EC,\
@@ -16,7 +16,9 @@ details: "This is a thin dispatcher. It loads four constants into r0-r3, a base 
   \  and r5/r10 entry shape as every other per-frame battle-object step in 0x08133xxx\n  (sub_8133434,\
   \ sub_8133788, sub_81338D4, sub_8133A68, sub_8133B18, sub_8133B74,\n  folderEdit_step_813388C, petNavi_perFrameUpdate_81339BC,\
   \ sub_8133944) confirm it is\n  a fixed one-line tail call invoked from the battle scene step. Out registers\
-  \ r4-r7\n  are callee-saved and never observed live after return — pure void step.\n"
+  \ r4-r7\n  are callee-saved and never observed live after return — pure void step.\n\nRead from the\
+  \ code, not shown by the recorded calls tested on 2026-12-24: the effect is a beast/transform-style\
+  \ one.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -39,6 +41,30 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runBeastStatusEffect_81345B0
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(battleObject_updateShieldOrStatusEffect_813468C) == 1
+    round: 2
+  - when: '1'
+    then: arg(battleObject_updateShieldOrStatusEffect_813468C, 0) == 0xF3 and arg(battleObject_updateShieldOrStatusEffect_813468C,
+      1) == 0x16
+    round: 2
+  - when: '1'
+    then: arg(battleObject_updateShieldOrStatusEffect_813468C, 3) == 0x11
+    round: 2
+  - when: '1'
+    then: arg(battleObject_updateShieldOrStatusEffect_813468C, 5) == r5
+    round: 2
 open_questions:
 - Which in-game effect 0xF3 actually represents (e.g. Beast Out vs. an elemental aura);
 - inspecting the dispatch table inside battleObject_updateShieldOrStatusEffect_813468C
@@ -54,6 +80,12 @@ changes:
   what: rename sub_81345B0 -> battleObject_runBeastStatusEffect_81345B0
   where: bn6f 301fb1d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Triggers a single beast/transform-style status effect update on the active battle object
+    (id 0xF3, param 0x16, 0x11) via battleObject_updateShieldOrStatusEffect_813468C'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:81c86b473ccc818b
   range: 0x081345B0-0x081345D4

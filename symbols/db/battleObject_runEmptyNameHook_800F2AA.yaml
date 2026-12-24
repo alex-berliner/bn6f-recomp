@@ -1,7 +1,7 @@
 name: battleObject_runEmptyNameHook_800F2AA
 address: '0x0800F2AA'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_runEmptyNameHook_800F2AA. Loads the battle object''s NameID into
   r1 and calls the empty hook nullsub_3, which does nothing with it.'
 evidence:
@@ -49,6 +49,25 @@ evidence:
     used across attack steps.
   refs:
   - cport/src/game/asm00_2.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runEmptyNameHook_800F2AA
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1 2; scn_bo_r9_1 1 2
+  predictions:
+  - when: '1'
+    then: out(r1) == BattleObject(r5).NameID
+    round: 1
+  - when: '1'
+    then: calls(nullsub_3) == 1 and arg(nullsub_3, 1) == BattleObject(r5).NameID
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
@@ -62,6 +81,10 @@ changes:
   what: rename sub_800F2AA -> battleObject_runEmptyNameHook_800F2AA
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm00_2.c
 open_questions:
 - Whether the hook was once meant to do something per name ID, since nullsub_3 is empty and the loaded

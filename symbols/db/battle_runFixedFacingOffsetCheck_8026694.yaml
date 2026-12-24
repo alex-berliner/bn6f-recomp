@@ -1,18 +1,19 @@
 name: battle_runFixedFacingOffsetCheck_8026694
 address: '0x08026694'
 kind: function
-status: probable
-summary: 'Proposed name: battle_runFixedFacingOffsetCheck_8026694. Runs battle_checkFacingOffsets on the fixed table
-  at byte_8026791, passing r4-r7 through unchanged.'
+status: confirmed
+summary: 'Proposed name: battle_runFixedFacingOffsetCheck_8026694. Runs battle_checkFacingOffsets on the
+  fixed table at byte_8026791, passing r4-r7 through unchanged.'
 interface: void sub_8026694(r4, r5, r6, r7); // returns callee's r0, r1, r5
-details: 'The function does nothing on its own: it loads the address byte_8026791 (0x08026791, inside this same
-  code region) into r0 and tail-calls battle_checkFacingOffsets with r4-r7 forwarded unchanged. Everything the caller
-  sees as outputs (r0, r1, r5) comes from the callee; r4, r6 and r7 are preserved, nz/c/v are clobbered by the callee.
-  Since the argument is a hard-coded address, this is presumably one of several near-identical thunks that run the
-  same facing-offset check against different built-in parameter blocks or dispatch tables, and the value at 0x08026791
-  is likely data consumed by battle_checkFacingOffsets rather than a normal argument. Game-level meaning is inherited
-  entirely from the callee''s behavior (checking tile offsets in an entity''s facing direction during battle), so
-  no stronger name than the thunk description is justified until battle_checkFacingOffsets itself is understood.
+details: 'The function does nothing on its own: it loads the address byte_8026791 (0x08026791, inside
+  this same code region) into r0 and tail-calls battle_checkFacingOffsets with r4-r7 forwarded unchanged.
+  Everything the caller sees as outputs (r0, r1, r5) comes from the callee; r4, r6 and r7 are preserved,
+  nz/c/v are clobbered by the callee. Since the argument is a hard-coded address, this is presumably one
+  of several near-identical thunks that run the same facing-offset check against different built-in parameter
+  blocks or dispatch tables, and the value at 0x08026791 is likely data consumed by battle_checkFacingOffsets
+  rather than a normal argument. Game-level meaning is inherited entirely from the callee''s behavior
+  (checking tile offsets in an entity''s facing direction during battle), so no stronger name than the
+  thunk description is justified until battle_checkFacingOffsets itself is understood.
 
   '
 evidence:
@@ -22,15 +23,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c sub_8026694
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c
+    sub_8026694
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8026694
 
     ./wf verify --function sub_8026694 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 173 out of
-    domain (verify run convert-20261020-133908-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    173 out of domain (verify run convert-20261020-133908-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -57,8 +59,8 @@ evidence:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller battle_beastJumpLockOn_8026554 dispatches Beast Out jump lock-on checks by id, which suggests
-    this wrapper is one of the variants used for that purpose.
+  detail: Its caller battle_beastJumpLockOn_8026554 dispatches Beast Out jump lock-on checks by id, which
+    suggests this wrapper is one of the variants used for that purpose.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026694|battle_runFixedFacingOffsetCheck_8026694'
@@ -74,10 +76,34 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly uses push {lr}, bl, pop {pc}, so it is a call wrapper rather than a true tail branch. The
-    existing summary calls it a tail call, which is a minor wording issue.
+  detail: The assembly uses push {lr}, bl, pop {pc}, so it is a call wrapper rather than a true tail branch.
+    The existing summary calls it a tail call, which is a minor wording issue.
   refs:
   - cport/src/game/asm03_0.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_runFixedFacingOffsetCheck_8026694
+  result: 4 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1; beastsp_r6 1; scn_nc_1 1
+  predictions:
+  - when: '1'
+    then: calls(battle_checkFacingOffsets) == 1
+    round: 1
+  - when: '1'
+    then: arg(battle_checkFacingOffsets, 0) == 0x8026791
+    round: 1
+  - when: '1'
+    then: arg(battle_checkFacingOffsets, 4) == r4 and arg(battle_checkFacingOffsets, 5) == r5 and arg(battle_checkFacingOffsets,
+      6) == r6 and arg(battle_checkFacingOffsets, 7) == r7
+    round: 1
+  - when: '1'
+    then: out(r0) == result(battle_checkFacingOffsets, 0) and out(r1) == result(battle_checkFacingOffsets,
+      1)
+    round: 1
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm03_0.c
@@ -107,14 +133,18 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_0.c
 coverage:
 - beastsp
 open_questions:
-- what battle_checkFacingOffsets actually checks (tile collision? target lookup?) and what the data at byte_8026791/0x08026791
-  means
-- whether byte_8026791 is a byte parameter, a pointer to a table, or just code bytes being treated as an argument
-  by the callee
+- what battle_checkFacingOffsets actually checks (tile collision? target lookup?) and what the data at
+  byte_8026791/0x08026791 means
+- whether byte_8026791 is a byte parameter, a pointer to a table, or just code bytes being treated as
+  an argument by the callee
 - who calls this thunk and why they use it instead of calling battle_checkFacingOffsets directly
 sources:
 - tools/wf run convert-20261020-133908

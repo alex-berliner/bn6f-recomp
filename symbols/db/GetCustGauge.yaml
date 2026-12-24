@@ -1,7 +1,7 @@
 name: GetCustGauge
 address: '0x0801DFE4'
 kind: function
-status: probable
+status: confirmed
 summary: Returns the custom gauge (u16 at eStruct2035280+0x20, 0 to 0x4000).
 interface: () -> r0 = custom gauge
 details: 'Accessor for the custom gauge. The earlier reading took +0x20 for AIData.TotalDamageTaken, but
@@ -54,6 +54,25 @@ evidence:
   - bn6f/asm/asm00_2.s:4544
   reproduce: python3 tools/asmcat.py 0x0801DFE4
   result: 'ldrh r0, [eStruct2035280, #0x20]: the halfword the gauge setters write'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check GetCustGauge
+  result: 3 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_vm_1 1 2; scn_w4b_r2_m7_idle 1
+  predictions:
+  - when: '1'
+    then: out(r0) == u16(0x20352A0)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: out(r0) <= 0x4000
+    round: 1
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm00_2_801B9E6.c
@@ -71,6 +90,10 @@ changes:
   what: rename battle_getTotalDamageTakenForActor_801DFE4 -> GetCustGauge
   where: bn6f abfc4a89
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battlesweep

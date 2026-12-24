@@ -43,6 +43,9 @@ open_questions:
 - Meaning of flag bit 2 set in oObjectHeader_Flags here
 - Why PanelY==3 is excluded from the +0x30 downward offset (which row the game numbers as 'back' vs 'front'
   for this object type)
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''loads
+  sprite resource 0x80'': 0x80 is only the first argument of sprite_load. The sprite is selected by r1
+  = 0x10 and r2 = 0x13.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

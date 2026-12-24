@@ -3,9 +3,9 @@ address: '0x0809E462'
 kind: function
 previous_names:
 - sub_809E462
-status: probable
-summary: Returns NZ if the overworld player is currently busy / a cutscene is running (GameState+0x10
-  != 0), used as a "do not interrupt" guard.
+status: confirmed
+summary: Returns NZ if the overworld player is currently busy or a cutscene is running (GameState+0x10
+  != 0), and changes no memory.
 interface: () -> nz = 1 if busy, 0 if idle (tst r0,r0) ; reads Toolkit->GameStatePtr +0x10, no side effects
 details: "- Loads Toolkit via r10 (r1 <- [r10 + oToolkit_GameStatePtr]) and reads a single byte at offset\n\
   \    oGameState_Unk_10 (= 0x10). The struct field name is Unk_10, used as a generic \"player busy /\
@@ -20,7 +20,8 @@ details: "- Loads Toolkit via r10 (r1 <- [r10 + oToolkit_GameStatePtr]) and read
   \    warp/cutscene interaction while a transition is in flight. `owPlayer_RequestFixedAnimation_809E14C`\n\
   \    blocks new fixed-anim requests while this flag is set, and several cutscene per-frame steppers\n\
   \    (sub_80A5588, sub_80A7C58, sub_80A7CFE, sub_80A8424, sub_80A8DF0, sub_81419A0, sub_8083DF0) use\n\
-  \    it as part of the \"is something scripted happening?\" check.\n"
+  \    it as part of the \"is something scripted happening?\" check.\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-24: used as a \"do not interrupt\" guard.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +46,22 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owPlayer_isBusyOrCutsceneActive_809E462
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: out(Z) == (GameState.OWPlayerBusyOrCutscene == 0)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - The exact semantic of GameState+0x10 (which kind of "busy"/"cutscene" it covers) is not pinned
 - down here; the callers' descriptions (bail on warp, suppress fixed-anim, etc.) all point at the
@@ -60,6 +77,12 @@ changes:
   what: rename sub_809E462 -> owPlayer_isBusyOrCutsceneActive_809E462
   where: bn6f e008e389
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns NZ if the overworld player is currently busy / a cutscene is running (GameState+0x10
+    != 0), used as a "do not interrupt" guard.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:bed2784fbb31273c
   range: 0x0809E462-0x0809E46E

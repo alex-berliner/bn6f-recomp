@@ -1,10 +1,14 @@
 name: battleObject_spawnTypeAndCopyAlliance_80E43F6
 address: '0x080E43F6'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnTypeAndCopyAlliance_80E43F6. Spawns a type 0x35 battle object
   through object_spawnType4 and copies the calling object''s alliance (the object in r5) onto the new
-  object. If the spawn fails, it returns without copying.'
+  object.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: If the spawn fails,
+  it returns without copying.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -40,6 +44,22 @@ evidence:
     and sets up a child.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnTypeAndCopyAlliance_80E43F6
+  result: 2 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2; scn_dc_5 1 2; scn_x_r11_2 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x35
+    round: 1
+  - when: result(object_spawnType4, 5) != 0
+    then: after(BattleObject(result(object_spawnType4, 5)).Alliance) == BattleObject(r5).Alliance
+    round: 1
 open_questions:
 - What object type 0x35 represents in game terms, and what sub_80CF3DC uses the spawned object for.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -62,5 +82,12 @@ changes:
   what: rename sub_80E43F6 -> battleObject_spawnTypeAndCopyAlliance_80E43F6
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnTypeAndCopyAlliance_80E43F6. Spawns a type 0x35 battle
+    object through object_spawnType4 and copies the calling object''s alliance (the object in r5) onto
+    the new object. If the spawn fails, it returns without copying.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E43F6

@@ -1,7 +1,7 @@
 name: copy_queue8Bytes
 address: '0x0802B9FE'
 kind: function
-status: probable
+status: confirmed
 summary: Queues an 8-byte transfer from a ROM table entry (indexed by r0) to the fixed buffer unk_3001AA0
   via QueueEightWordAlignedGFXTransfer.
 interface: (r0 = entry index into table byte_802BA48) -> r0 = clobbered? (r0-r3,lr saved/restore pattern
@@ -34,6 +34,28 @@ evidence:
     is a 4bpp 8x8 tile) or simply reflecting the ''8-byte copy'' nature is more honest.; run wf investigate
     investigate-20261019-015108; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check copy_queue8Bytes
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1; scn_c12_1 1; scn_co_r11_own 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: calls(QueueEightWordAlignedGFXTransfer) == 1
+    round: 1
+  - when: '1'
+    then: arg(QueueEightWordAlignedGFXTransfer, 0) == 0x802BA48 + r0 * 8
+    round: 1
+  - when: '1'
+    then: arg(QueueEightWordAlignedGFXTransfer, 1) == 0x3001AA0
+    round: 1
+  - when: '1'
+    then: arg(QueueEightWordAlignedGFXTransfer, 2) == 8
+    round: 1
 open_questions:
 - What buffer unk_3001AA0 is (VRAM staging, OAM-adjacent GFX slot, or glyph scratch) — callers' handling
   of it would tell
@@ -55,5 +77,9 @@ changes:
   what: rename sub_802B9FE -> copy_queue8Bytes
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802B9FE

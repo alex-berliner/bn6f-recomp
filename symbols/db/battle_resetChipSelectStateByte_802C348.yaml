@@ -1,14 +1,15 @@
 name: battle_resetChipSelectStateByte_802C348
 address: '0x0802C348'
 kind: function
-status: probable
-summary: 'Proposed name: battle_resetChipSelectStateByte_802C348. Clears the byte at offset 5 of the struct pointed
-  to by r5 to zero and returns r0 = 0 with the zero flag set.'
+status: confirmed
+summary: 'Proposed name: battle_resetChipSelectStateByte_802C348. Clears the byte at offset 5 of the struct
+  pointed to by r5 to zero and returns r0 = 0 with the zero flag set.'
 interface: void sub_802C348(void* r5); // clears *(u8*)(r5+5); returns r0 = 0 with NZ flags set
-details: 'Three-instruction helper: writes 0 to the byte at offset 5 of the structure whose pointer arrives in r5,
-  then returns. The final "mov r0,#0" doubles as the return value (always 0) and sets the NZ flags, which callers
-  branch on per the register contract. Without identified callers or a named struct, offset 5 could be a state/counter/flag
-  field; the surrounding subsystem is unknown, so no sprite_/npc_/battle_ prefix can be justified yet.
+details: 'Three-instruction helper: writes 0 to the byte at offset 5 of the structure whose pointer arrives
+  in r5, then returns. The final "mov r0,#0" doubles as the return value (always 0) and sets the NZ flags,
+  which callers branch on per the register contract. Without identified callers or a named struct, offset
+  5 could be a state/counter/flag field; the surrounding subsystem is unknown, so no sprite_/npc_/battle_
+  prefix can be justified yet.
 
   '
 evidence:
@@ -18,15 +19,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_802C348
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
+    sub_802C348
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_802C348
 
     ./wf verify --function sub_802C348 --snapshots build-snapshots'
-  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 175 out of
-    domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    175 out of domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -47,8 +49,8 @@ evidence:
   reproduce: grep -l '^0802c348 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller, battle_initChipSelect_802BD60, initializes the chip-select and custom screen state,
-    so a reset of a state byte fits that setup step.
+  detail: Its only listed caller, battle_initChipSelect_802BD60, initializes the chip-select and custom
+    screen state, so a reset of a state byte fits that setup step.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C348|battle_resetChipSelectStateByte_802C348'
@@ -56,14 +58,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function stores zero to offset 5 of the structure pointed to by r5 and returns zero with the flags
-    set. It does nothing else.
+  detail: The function stores zero to offset 5 of the structure pointed to by r5 and returns zero with
+    the flags set. It does nothing else.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly is three instructions: mov r0, #0, strb r0 to [r5,#5], and mov pc, lr. The C matches this
-    exactly.'
+  detail: 'The assembly is three instructions: mov r0, #0, strb r0 to [r5,#5], and mov pc, lr. The C matches
+    this exactly.'
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C348' bn6f | grep -v '// symdb:'
@@ -75,10 +77,32 @@ evidence:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller battle_initChipSelect_802BD60 is described as initializing chip-select state, which supports
-    a reset helper for that state, but the struct in r5 is not confirmed to be that state.
+  detail: The caller battle_initChipSelect_802BD60 is described as initializing chip-select state, which
+    supports a reset helper for that state, but the struct in r5 is not confirmed to be that state.
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_resetChipSelectStateByte_802C348
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 5)) == 0
+    round: 1
+  - when: '1'
+    then: stores() == (u8(r5 + 5) != 0)
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
+  - when: '1'
+    then: out(Z) == 1
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -89,8 +113,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -113,6 +137,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:
 - battles1
@@ -137,8 +165,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 7 calls, struct eS20364C0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:ea88f59b51d063aa

@@ -1,7 +1,7 @@
 name: battle_objectDelayStep
 address: '0x080B8F8E'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle-object action step: on first entry starts anim 0xA with a 20-frame timer, then when the
   timer expires advances the object to action 0xC and resets its phase.'
 interface: (r0 = unused/overwritten, r5 = battle object) -> r0 = scratch; no return value; updates oBattleObject
@@ -23,6 +23,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080B8F8E
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectDelayStep
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 2 3 21 22; scn_w4b_r9_c113 1 2 3 42
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurAnim) == 0xA
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) in [19, 20]
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 0xC
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: unchanged(BattleObject(r5).CurAction) and after(BattleObject(r5).Timer) == BattleObject(r5).Timer
+      - 1
+    round: 1
+  - when: changed(BattleObject(r5).CurAction)
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
 open_questions:
 - Which object(s) use this step and which action 0xC follows — needs the caller's action table or dispatcher
   to name it more specifically
@@ -38,5 +64,9 @@ changes:
   what: rename sub_80B8F8E -> battle_objectDelayStep
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B8F8E

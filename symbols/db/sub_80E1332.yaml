@@ -1,22 +1,24 @@
 name: sub_80E1332
 address: '0x080E1332'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_spawnLinkedType2d_80E1332. Tail-call wrapper that forwards its arguments to
-  sub_80C0F52 and returns whatever sub_80C0F52 returns.'
+status: confirmed
+summary: 'Proposed name: battleObject_spawnLinkedType2d_80E1332. Tail-call wrapper that forwards its arguments
+  to sub_80C0F52 and returns whatever sub_80C0F52 returns.'
 interface: 'void sub_80E1332(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4); // returns: flags c/v set by sub_80C0F52,
   all callee-saved regs preserved; r0 clobbered, r1-r4 forwarded as outputs'
-details: 'Implements a pure tail call: pushes LR, branches into sub_80C0F52, and the callee''s normal epilogue pops
-  LR straight into PC. There is no local stack frame and no register shuffling here, so every register contract
-  (r0-r4 in, c/v plus the standard caller-saved set out) is dictated entirely by the callee sub_80C0F52. The presence
-  of an "object_spawnType4" / "str [r0,#0x4c]" / "strb r2, [r0,#7]" / "ldrh r2, [r1,#0x16]" snippet after the tail-call
-  block (which the readable C represents as a separate sibling function) suggests this address sits next to a sibling
-  routine that spawns an object of type 0xc, stores the r1 pointer at offset 0x4c and r2 byte at offset 7 on the
-  spawned object, and copies the parent entity''s halfword at offset 0x16 into the child''s offset 0x16. Because
-  that sibling appears as a distinct routine adjacent to the tail, sub_80E1332 itself should be understood strictly
-  as the tail-call passthrough.
+details: 'Implements a pure tail call: pushes LR, branches into sub_80C0F52, and the callee''s normal
+  epilogue pops LR straight into PC. There is no local stack frame and no register shuffling here, so
+  every register contract (r0-r4 in, c/v plus the standard caller-saved set out) is dictated entirely
+  by the callee sub_80C0F52. The presence of an "object_spawnType4" / "str [r0,#0x4c]" / "strb r2, [r0,#7]"
+  / "ldrh r2, [r1,#0x16]" snippet after the tail-call block (which the readable C represents as a separate
+  sibling function) suggests this address sits next to a sibling routine that spawns an object of type
+  0xc, stores the r1 pointer at offset 0x4c and r2 byte at offset 7 on the spawned object, and copies
+  the parent entity''s halfword at offset 0x16 into the child''s offset 0x16. Because that sibling appears
+  as a distinct routine adjacent to the tail, sub_80E1332 itself should be understood strictly as the
+  tail-call passthrough.
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -32,8 +34,8 @@ evidence:
   reproduce: './wf capture --function sub_80E1332
 
     ./wf verify --function sub_80E1332 --snapshots build-snapshots'
-  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
-    domain (verify run convert-20261011-232534-verify-2)'
+  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-232534-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,34 +56,60 @@ evidence:
   reproduce: grep -l '^080e1332 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is a pure tail call into battle_spawnLinkedObjType2d, passing its five arguments through
-    unchanged.
+  detail: The function is a pure tail call into battle_spawnLinkedObjType2d, passing its five arguments
+    through unchanged.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee spawns a type 0x2D object attached to a parent object, and the wrapper's callers are phase
-    handlers that advance battle objects, which fits creating a linked child during a phase.
+  detail: The callee spawns a type 0x2D object attached to a parent object, and the wrapper's callers
+    are phase handlers that advance battle objects, which fits creating a linked child during a phase.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1332|battleObject_spawnLinkedType2d_80E1332' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1332|battleObject_spawnLinkedType2d_80E1332'
+    bn6f | grep -v '// symdb:'
   result: '11 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story9 (first executed at game frame 1899; null deterministic): return:0: oam@1901 x118,
-    palette@1904 x115, vram_bg@1902 x117, vram_obj@1902 x117, display_io@1900 x984, sound_io@1900 x164, screen@110
-    x60; return:1: oam@1901 x118, palette@1904 x115, vram_bg@1902 x117, vram_obj@1902 x117, display_io@1900 x984,
-    sound_io@1900 x164, screen@110 x60; skip: oam@1901 x118, palette@1904 x115, vram_bg@1902 x117, vram_obj@1902
-    x117, display_io@1900 x864, sound_io@1900 x144, screen@110 x60. Screenshots: At frames 110 and 170 the baseline
-    and return:0 patched frames look almost the same, and the diff marks a change on one sprite of the left-center
-    figure. Verdict probable: A visible sprite change in the object area is consistent with a wrapper that spawns
-    a linked 2D object, but it does not single out that meaning.'
+  detail: 'interventions on story9 (first executed at game frame 1899; null deterministic): return:0:
+    oam@1901 x118, palette@1904 x115, vram_bg@1902 x117, vram_obj@1902 x117, display_io@1900 x984, sound_io@1900
+    x164, screen@110 x60; return:1: oam@1901 x118, palette@1904 x115, vram_bg@1902 x117, vram_obj@1902
+    x117, display_io@1900 x984, sound_io@1900 x164, screen@110 x60; skip: oam@1901 x118, palette@1904
+    x115, vram_bg@1902 x117, vram_obj@1902 x117, display_io@1900 x864, sound_io@1900 x144, screen@110
+    x60. Screenshots: At frames 110 and 170 the baseline and return:0 patched frames look almost the same,
+    and the diff marks a change on one sprite of the left-center figure. Verdict probable: A visible sprite
+    change in the object area is consistent with a wrapper that spawns a linked 2D object, but it does
+    not single out that meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_80E1332 --intervention return:0 --route story9 --frames 120
-  result: 'return:0: oam@1901 x118, palette@1904 x115, vram_bg@1902 x117, vram_obj@1902 x117, display_io@1900 x984,
-    sound_io@1900 x164, screen@110 x60'
+  result: 'return:0: oam@1901 x118, palette@1904 x115, vram_bg@1902 x117, vram_obj@1902 x117, display_io@1900
+    x984, sound_io@1900 x164, screen@110 x60'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80E1332
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: calls(sub_80C0F52) == 1
+    round: 1
+  - when: '1'
+    then: arg(sub_80C0F52, 0) == r0 and arg(sub_80C0F52, 1) == r1 and arg(sub_80C0F52, 2) == r2
+    round: 1
+  - when: '1'
+    then: arg(sub_80C0F52, 3) == r3 and arg(sub_80C0F52, 4) == r4
+    round: 1
+  - when: '1'
+    then: out(r0) == result(sub_80C0F52, 0)
+    round: 1
+  - when: '1'
+    then: out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 1
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c
@@ -103,6 +131,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:
 - story9
@@ -110,16 +142,16 @@ related:
 - sub_80E1854
 - sub_80E18F8
 open_questions:
-- Is sub_80C0F52 a state dispatcher or per-frame update whose return via LR returns control to the caller of sub_80E1332,
-  or is the tail-call semantics intended for a thunk with a specific game meaning (e.g., delegating an entity activation
-  or NPC setup step)?
-- 'What is the relationship between this tail-call wrapper and the sibling code at the same address that calls object_spawnType4
-  and writes offsets 0x4c/7/0x16: are they alternatives chosen by caller (e.g., guard flag), or is the assembly
-  listing interleaving two distinct subroutines that share the tail?'
-- Are the r1-r4 values passed in by callers actually meaningful to the callee, or is this a routine whose real inputs
-  are only r0 (entity/state pointer) with the rest incidental?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
-  C (stages S3/S4)'
+- Is sub_80C0F52 a state dispatcher or per-frame update whose return via LR returns control to the caller
+  of sub_80E1332, or is the tail-call semantics intended for a thunk with a specific game meaning (e.g.,
+  delegating an entity activation or NPC setup step)?
+- 'What is the relationship between this tail-call wrapper and the sibling code at the same address that
+  calls object_spawnType4 and writes offsets 0x4c/7/0x16: are they alternatives chosen by caller (e.g.,
+  guard flag), or is the assembly listing interleaving two distinct subroutines that share the tail?'
+- Are the r1-r4 values passed in by callers actually meaningful to the callee, or is this a routine whose
+  real inputs are only r0 (entity/state pointer) with the rest incidental?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-232534
 - recomp 0ac624b
@@ -161,8 +193,8 @@ signature:
   - 'r4: captures: 4 calls, int 0x11, 0x19'
   - 'model minimax/MiniMax-M3: All upper-bound registers are forwarded as arguments to sub_80C0F52/object_spawnType4
     and read in setup; nothing to drop.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:2a94b6930e3ada6c

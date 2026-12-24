@@ -1,9 +1,13 @@
 name: battleObject_dispatchPhase3To4Handler_80BF3B0
 address: '0x080BF3B0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchPhase3To4Handler_80BF3B0. Looks up the current phase handler
-  from a second phase table and jumps to it, covering the phase 3 to 4 transition and one more phase.'
+  and jumps to it, covering the phase 3 to 4 transition and one more phase.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: from a second phase
+  table.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +32,26 @@ evidence:
     the handler. Its table holds battle_objPhase3To4Transition at offset 0 and sub_80BF428 at offset 4.'
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchPhase3To4Handler_80BF3B0
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 31 32; scn_w4b_r9_c111 1 2 31 32
+  predictions:
+  - when: '1'
+    then: BattleObject(r5).CurPhase in [0, 4]
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(battle_objPhase3To4Transition) == 1 and calls(sub_80BF428) == 0
+    round: 2
+  - when: BattleObject(r5).CurPhase == 4
+    then: calls(sub_80BF428) == 1 and calls(battle_objPhase3To4Transition) == 0
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - Which action set uses this table, and what sub_80BF428 does, is not shown in this context.
@@ -42,5 +66,12 @@ changes:
   what: rename sub_80BF3B0 -> battleObject_dispatchPhase3To4Handler_80BF3B0
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_dispatchPhase3To4Handler_80BF3B0. Looks up the current phase
+    handler from a second phase table and jumps to it, covering the phase 3 to 4 transition and one more
+    phase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF3B0

@@ -1,7 +1,7 @@
 name: battle_spawnRelatedType4Object
 address: '0x080E71A0'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a type-4 battle object of kind 0x5A via object_spawnType4 and links it to the caller-supplied
   parent (held in r5), copying the parent's alliance/flip into the child.
 interface: (r0 = parent battle object (plus spawn params passed through)) -> r0 = spawned oBattleObject
@@ -36,6 +36,30 @@ evidence:
     only after the pop. The naming/interface is right conceptually, but the summary says ''r0 = parent''
     which is wrong.; run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnRelatedType4Object
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r3 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aie 1; scn_w4b_r9_c121
+    1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x5A
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 1
+  - when: '1'
+    then: out(Z) == (out(r0) == 0)
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -61,5 +85,9 @@ changes:
   what: rename sub_80E71A0 -> battle_spawnRelatedType4Object
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E71A0

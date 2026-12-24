@@ -1,7 +1,7 @@
 name: battleObject_spawnEffectAtCurPanel_80DCE18
 address: '0x080DCE18'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnEffectAtCurPanel_80DCE18. Spawns effect 0x34 at the screen
   position of the panel the object stands on, at height 0.'
 evidence:
@@ -47,6 +47,30 @@ evidence:
     passes, which fits panel-level effects. That caller is still only probable.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnEffectAtCurPanel_80DCE18
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bx_dust 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs4 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 4) == 0x34
+    round: 1
+  - when: '1'
+    then: arg(object_getCoordinatesForPanels, 0) == BattleObject(r5).PanelX and arg(object_getCoordinatesForPanels,
+      1) == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
+      2) == result(object_getCoordinatesForPanels, 1)
+    round: 1
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 3) == 0
+    round: 1
 open_questions:
 - The effect identified by parameter 0x34 is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -69,5 +93,9 @@ changes:
   what: rename sub_80DCE18 -> battleObject_spawnEffectAtCurPanel_80DCE18
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DCE18

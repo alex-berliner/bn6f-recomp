@@ -1,19 +1,30 @@
 name: battle_spawnObjectType93
 address: '0x080D7A78'
 kind: function
-status: probable
-summary: Wrapper that spawns a type-0x93 battle object via object_spawnType3 (passing through r1-r4 from
-  caller), copies r6 and the alliance/flip halfword from the caller's source object into the spawned object,
-  and registers it as a field battle object with setFieldBattleObject_800F614.
+status: confirmed
+summary: Wrapper that spawns a type-0x93 battle object via object_spawnType3 (passing r1-r4 through),
+  stores r6 into the new object's word at 0x2c, copies the alliance/flip halfword from the caller's object,
+  registers it with setFieldBattleObject_800F614 and returns the spawned object.
 interface: (r0 = value stored into the new object's DamageAndStaminaDamageCounterDisabler field; r1-r4
   = pass-through spawn args) -> r0 = spawned object pointer, or 0 if spawn failed
-details: The wrapper saves the caller's r0 on the stack, sets the spawn type to 0x93 and calls object_spawnType3,
+details: 'The wrapper saves the caller''s r0 on the stack, sets the spawn type to 0x93 and calls object_spawnType3,
   which consumes r1-r4 unchanged from the caller. If the spawn fails (r0 == 0, checked via the flags from
-  the call) it just returns. On success it writes the saved caller value into the new object's DamageAndStaminaDamageCounterDisabler
+  the call) it just returns. On success it writes the saved caller value into the new object''s DamageAndStaminaDamageCounterDisabler
   field, copies a halfword (AllianceAndDirectionFlip) from the caller-supplied source object into the
   new object, and calls setFieldBattleObject_800F614 with r2=1 to finalize/register the object. Being
-  on the recorded 'chips' route with a single nearby caller, it is a shared chip-effect spawn helper rather
-  than a per-chip routine.
+  on the recorded ''chips'' route with a single nearby caller, it is a shared chip-effect spawn helper
+  rather than a per-chip routine.
+
+
+  The summary before the check on recorded calls (2026-12-24): Wrapper that spawns a type-0x93 battle
+  object via object_spawnType3 (passing through r1-r4 from caller), copies r6 and the alliance/flip halfword
+  from the caller''s source object into the spawned object, and registers it as a field battle object
+  with setFieldBattleObject_800F614.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: or 0 if the spawn failed.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -36,6 +47,37 @@ evidence:
     A more accurate name reflects just spawning a type-0x93 battle object.; run wf investigate investigate-20261018-182231;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnObjectType93
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai17 1; scn_n_r11_ai18 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
+    1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x93
+    round: 2
+  - when: '1'
+    then: arg(object_spawnType3, 1) == r1 and arg(object_spawnType3, 2) == r2 and arg(object_spawnType3,
+      3) == r3 and arg(object_spawnType3, 4) == r4
+    round: 2
+  - when: out(r0) != 0
+    then: after(u32(out(r0) + 0x2c)) == r6
+    round: 2
+  - when: out(r0) != 0
+    then: after(u16(out(r0) + 0x16)) == u16(r5 + 0x16)
+    round: 2
+  - when: out(r0) != 0
+    then: calls(setFieldBattleObject_800F614) == 1
+    round: 2
+  - when: out(r0) != 0
+    then: out(r0) == result(object_spawnType3, 5)
+    round: 2
 coverage:
 - chips
 open_questions:
@@ -59,5 +101,12 @@ changes:
   what: rename sub_80D7A78 -> battle_spawnObjectType93
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Wrapper that spawns a type-0x93 battle object via object_spawnType3 (passing through
+    r1-r4 from caller), copies r6 and the alliance/flip halfword from the caller''s source object into
+    the spawned object, and registers it as a field battle object with setFieldBattleObject_800F614.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D7A78

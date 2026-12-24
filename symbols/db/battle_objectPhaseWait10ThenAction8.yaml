@@ -1,7 +1,7 @@
 name: battle_objectPhaseWait10ThenAction8
 address: '0x080BAB84'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object phase handler that waits 10 frames (resetting the object's animation) and then
   advances the object to CurAction 8.
 interface: (r5 = battle object ptr, no args) -> void; no flags used by callers
@@ -25,6 +25,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BAB84
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectPhaseWait10ThenAction8
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2; scn_c12_1 11; scn_w4b_r9_c121 1 2 11
+  predictions:
+  - when: changed(BattleObject(r5).CurAction)
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [9, 10]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 1
 open_questions:
 - Which battle object(s) dispatch to this phase and what CurAction 8 means for them — no callers are known,
   so the object identity and semantic of action 8 are unknown
@@ -39,5 +64,9 @@ changes:
   what: rename sub_80BAB84 -> battle_objectPhaseWait10ThenAction8
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BAB84

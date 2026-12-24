@@ -1,7 +1,7 @@
 name: sprite_applyFrameAttrMode8
 address: '0x080A87D2'
 kind: function
-status: probable
+status: confirmed
 summary: If the current sprite frame's attribute byte has bit 7 set, writes 8 to object field +8, then
   runs the sprite update.
 interface: (r0 = object/sprite ptr passed to sprite_getFrameParameters; r5 = object ptr, pre-set by caller)
@@ -26,6 +26,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080A87D2
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_applyFrameAttrMode8
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 9 19; beastsp_r2b 1 2 10 19
+  predictions:
+  - when: result(sprite_getFrameParameters, 0) & 0x80
+    then: after(u8(r5 + 8)) == 8
+    round: 2
+  - when: not (result(sprite_getFrameParameters, 0) & 0x80)
+    then: unchanged(u8(r5 + 8))
+    round: 2
+  - when: '1'
+    then: calls(sprite_getFrameParameters) == 1 and arg(sprite_getFrameParameters, 5) == r5
+    round: 2
+  - when: '1'
+    then: calls(sprite_update) == 1 and arg(sprite_update, 5) == r5
+    round: 2
+  - when: '1'
+    then: out(r0) == result(sprite_update, 0)
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -43,5 +69,9 @@ changes:
   what: rename sub_80A87D2 -> sprite_applyFrameAttrMode8
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A87D2

@@ -3,7 +3,7 @@ address: '0x0814E1FC'
 kind: function
 previous_names:
 - sub_814E1FC
-status: probable
+status: confirmed
 summary: 'Tail thunk: invokes sub_814E0D0 with (r0=ActorType ptr, r1=AIData ptr), then sets AIData.Unk_0f=r3
   result and OR-s 0xC into AIData byte 0; returns the actor-type pointer.'
 interface: '(r0 = ActorType-ish pointer, r1 = AIData pointer) -> r0 = same pointer ; side effect: AIData[0]
@@ -43,6 +43,29 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runUpdateRoutine_814E1FC
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: calls(battleObject_runUpdateRoutineAndAdvancePC_814E0D0) == 1 and arg(battleObject_runUpdateRoutineAndAdvancePC_814E0D0,
+      0) == r0 and arg(battleObject_runUpdateRoutineAndAdvancePC_814E0D0, 1) == r1
+    round: 1
+  - when: '1'
+    then: after(u8(r1 + 0xF)) == (result(battleObject_runUpdateRoutineAndAdvancePC_814E0D0, 3) & 0xFF)
+    round: 1
+  - when: '1'
+    then: (after(u8(r1)) & 0x0C) == 0x0C
+    round: 1
+  - when: '1'
+    then: out(r0) == r0
+    round: 1
 open_questions:
 - What the OR 0x0C into byte 0 semantically turns on. byte 0 is `ActorType`, so OR-ing 0x0C would mark
   bits 2+3 of the type byte — plausible meaning of those bits is unknown (possibly encode a sub-state,
@@ -58,6 +81,10 @@ changes:
   what: rename sub_814E1FC -> battleObject_runUpdateRoutine_814E1FC
   where: bn6f 66c2a27e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:9586fce1ac52c52d
   range: 0x0814E1FC-0x0814E210

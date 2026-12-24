@@ -3,10 +3,10 @@ address: '0x080CAD4C'
 kind: function
 previous_names:
 - sub_80CAD4C
-status: probable
-summary: 'Init handler of a forward-flying, slowly rising projectile: forward speed picked from the four-word
-  table byte_80CADCC by Param1, ZVelocity +1.0/frame, then hands off to the standard update; no sound,
-  no private updater.'
+status: confirmed
+summary: 'Init handler of a forward-flying, slowly rising projectile: forward speed is picked from the
+  four-word table byte_80CADCC by Param1 and signed by facing, ZVelocity is +1.0 per frame, the object''s
+  state advances, and no sound is played.'
 interface: 'void battleObject_initRisingShot(u32 r5 /* battle object */) : r5 -> [r5 r8 r10]'
 details: 'Recomputes pixel coords from panels and stores 0xFF into oBattleObject_Z16 (halfword 0x3E).
   XVelocity = object_getEnemyDirection() * byte_80CADCC[oBattleObject_Param1] (Param1*4 index; words 0x5A000,
@@ -16,6 +16,10 @@ details: 'Recomputes pixel coords from panels and stores 0xFF into oBattleObject
   Allocates collision data (frees the object on failure), object_setupCollisionData(4,5,3), hit effect
   2, object_clearCollisionRegion, object_presentCollisionData once, CurState = CUR_STATE_UPDATE, return
   (no tail-called updater, no PlaySoundEffect).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: hands off to the standard
+  update (only a change of CurState was tested); no private updater.
 
   '
 evidence:
@@ -43,6 +47,32 @@ evidence:
 
     '
   result: battle, battlesweep, beastsp, chips
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initRisingShot_80CAD4C
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: battle 1; beastsp_r1 1 2; beastsp_r2a 1; beastsp_r2b 1 2
+  predictions:
+  - when: BattleObject(r5).Param1 < 4
+    then: abs(signed(after(BattleObject(r5).XVelocity), 32)) == abs(s32(byte_80CADCC + 4 * BattleObject(r5).Param1))
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).ZVelocity) == 0x10000
+    round: 1
+  - when: '1'
+    then: changed(BattleObject(r5).CurState)
+    round: 1
+  - when: '1'
+    then: calls(PlaySoundEffect) == 0
+    round: 1
+  - when: BattleObject(r5).Param1 < 4
+    then: signed(after(BattleObject(r5).XVelocity), 32) == s32(byte_80CADCC + 4 * BattleObject(r5).Param1)
+      * (1 if (BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip) == 0 else -1)
+    round: 1
 related:
 - battleObject_initFastLunge_80CE554
 - battleObject_initBriefCollisionObject_80C9BE8
@@ -60,3 +90,10 @@ changes:
   what: rename sub_80CAD4C -> battleObject_initRisingShot_80CAD4C
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Init handler of a forward-flying, slowly rising projectile: forward speed picked from
+    the four-word table byte_80CADCC by Param1, ZVelocity +1.0/frame, then hands off to the standard update;
+    no sound, no private updater.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,11 +3,10 @@ address: '0x08016CA4'
 kind: function
 previous_names:
 - sub_8016CA4
-status: probable
-summary: When the battle is running and the object's alliance differs from the battle's emotion-state
-  byte, and that emotion state is 2 (an "enemy of the player's emotion"?), and the collision-data counter-timer
-  is non-zero, applies a palette-color-shader (from the table at 0x8016CE4, indexed by Unk_40 & 2) to
-  this battle object's sprite; otherwise leaves the sprite shader alone.
+status: confirmed
+summary: For a battle object not on the player's side, when the battle emotion is 2 and the object's collision-data
+  counter timer is non-zero, applies a palette color shader (from the table at 0x8016CE4, indexed by Unk_40
+  & 2) to the object's sprite; otherwise leaves the shader alone.
 interface: (r5 = BattleObjectPtr, r10 = ToolkitPtr) -> void ; side effects may write the sprite-block
   color-shader of this BattleObject via sprite_setColorShader
 details: "- bails out immediately via locret_8016CDE when battle_isBattleOver returns non-zero (battle\
@@ -29,7 +28,9 @@ details: "- bails out immediately via locret_8016CDE when battle_isBattleOver re
   \  - sprite_setColorShader stores the chosen shader id into the sprite block selected by the object's\
   \ high-nibble sprite index.\n  - both callers (ai_eventuallyRunsAIAttack_801AF44, battle_801B1C4) are\
   \ per-frame/per-event battle loops, consistent with this being a periodic visual-update hook that tints\
-  \ an enemy during an emotion-based counter window.\n"
+  \ an enemy during an emotion-based counter window.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-24: When the battle is running; the battle's emotion-state byte (the tested\
+  \ comparison is against PlayerSide); an \"enemy of the player's emotion\".\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -59,6 +60,46 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_applyEmotionShaderIfCounterReady_8016CA4
+  result: 8 predictions held on every call that met their condition (21 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 17136 17758; beastsp_r6 36274 49542; scn_n_r11_ai3 2; scn_pa_r9_2 11614; scn_st_r11_ed
+    4719; scn_st_r11_gs 2 13090 13091; scn_vm_1 1; scn_w4b_bxa_dustf3 2 2664 17636; scn_w4b_r9_c122 1
+    2 14670; scn_w4m_cs_ug 2 193; story8 5944 5945
+  predictions:
+  - when: calls(sprite_setColorShader) > 0
+    then: arg(sprite_setColorShader, 0) == u16(0x8016CE4 + (result(battle_getStateUnk40_800A704, 0) &
+      2))
+    round: 2
+  - when: calls(sprite_setColorShader) > 0
+    then: after(BattleObject(r5).ColorShader) == arg(sprite_setColorShader, 0)
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).CounterTimer == 0
+    then: calls(sprite_setColorShader) == 0
+    round: 2
+  - when: calls(callPossiblyGetBattleEmotion_8015B54) > 0 and result(callPossiblyGetBattleEmotion_8015B54,
+      0) == 2 and CollisionData(BattleObject(r5).CollisionDataPtr).CounterTimer != 0
+    then: calls(sprite_setColorShader) == 1
+    round: 2
+  - when: calls(sprite_setColorShader) == 0
+    then: unchanged(BattleObject(r5).ColorShader)
+    round: 2
+  - when: calls(sprite_setColorShader) > 0
+    then: calls(callPossiblyGetBattleEmotion_8015B54) >= 1 and result(callPossiblyGetBattleEmotion_8015B54,
+      0) == 2
+    round: 2
+  - when: BattleObject(r5).Alliance == BattleState(Toolkit.BattleStatePtr).PlayerSide
+    then: calls(sprite_setColorShader) == 0
+    round: 2
+  - when: calls(sprite_setColorShader) > 0
+    then: BattleObject(r5).Alliance != BattleState(Toolkit.BattleStatePtr).PlayerSide
+    round: 2
 open_questions:
 - what Unk_40 & 2 actually represents in BattleState (just a "shade index" toggle, or a meaningful flag
   like "team-1 has emotion 2 active").
@@ -79,3 +120,11 @@ changes:
   what: rename sub_8016CA4 -> battleObject_applyEmotionShaderIfCounterReady_8016CA4
   where: bn6f 0fc2dd04
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: When the battle is running and the object''s alliance differs from the battle''s emotion-state
+    byte, and that emotion state is 2 (an "enemy of the player''s emotion"?), and the collision-data counter-timer
+    is non-zero, applies a palette-color-shader (from the table at 0x8016CE4, indexed by Unk_40 & 2) to
+    this battle object''s sprite; otherwise leaves the sprite shader alone.'
+  where: recomp
+  tool: tools/func_claims.py promote

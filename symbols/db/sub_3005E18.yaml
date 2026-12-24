@@ -1,9 +1,17 @@
 name: sub_3005E18
 address: '0x03005E18'
 kind: function
-status: probable
-summary: 'Proposed name: irq_clearDword3001D60WithImeOff_3005E18. Saves IME, disables interrupts, writes 0 to the
-  word dword_3001D60, then restores the saved IME value.'
+status: confirmed
+summary: 'Proposed name: irq_clearDword3001D60WithImeOff_3005E18. Writes 0 to the word dword_3001D60 and
+  leaves IME with the value it had on entry.'
+details: 'Earlier reading by a model, judged not quite right: Clears a word-sized flag in IWRAM while
+  interrupts are masked, then restores the previous interrupt enable state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: disables interrupts during
+  the write.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,39 +19,64 @@ evidence:
     then writes the saved value back. This is a masked write to a shared flag.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_3005DA0 calls it, and the boot entry stubs reach it during startup, which fits a one-time flag reset
-    in the startup path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005E18|irq_clearFlagWithIrqsMasked_3005E18' bn6f
-    | grep -v '// symdb:'
+  detail: sub_3005DA0 calls it, and the boot entry stubs reach it during startup, which fits a one-time
+    flag reset in the startup path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005E18|irq_clearFlagWithIrqsMasked_3005E18'
+    bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/start.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldrh r4, [r3]; strh r2, [r3]` saves and zeroes InterruptMasterEnableRegister, and `strh r4, [r3]` restores
-    it. `str r0, [r1]` with r0 = 0 and r1 = dword_3001D60. r0 is still 0 on return. sub_3005DA0 calls it before
-    it rewrites the interrupt callback table.'
+  detail: '`ldrh r4, [r3]; strh r2, [r3]` saves and zeroes InterruptMasterEnableRegister, and `strh r4,
+    [r3]` restores it. `str r0, [r1]` with r0 = 0 and r1 = dword_3001D60. r0 is still 0 on return. sub_3005DA0
+    calls it before it rewrites the interrupt callback table.'
   refs:
   - cport/src/game/asm38.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly reads IME into r4 and stores 0 to IME. It then stores the word 0 to dword_3001D60 and writes
-    r4 back to IME. The C does the same.
+  detail: The assembly reads IME into r4 and stores 0 to IME. It then stores the word 0 to dword_3001D60
+    and writes r4 back to IME. The C does the same.
   refs:
   - cport/src/game/asm38.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005E18' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/start.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_3005DA0 calls it while setting up the interrupt callback table and IE, which fits the irq prefix.
-    The code does not show what dword_3001D60 is for.
+  detail: sub_3005DA0 calls it while setting up the interrupt callback table and IE, which fits the irq
+    prefix. The code does not show what dword_3001D60 is for.
   refs:
   - cport/src/game/asm38.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The two crt0 entries list it as a referrer target, and one describes 0x3005E18 as a boot routine copied
-    into EWRAM. This code is not a boot routine, and 0x03005E18 is in IWRAM, so those neighbour descriptions should
-    be rechecked.
+  detail: The two crt0 entries list it as a referrer target, and one describes 0x3005E18 as a boot routine
+    copied into EWRAM. This code is not a boot routine, and 0x03005E18 is in IWRAM, so those neighbour
+    descriptions should be rechecked.
   refs:
   - cport/src/game/asm38.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_3005E18
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: after(u32(dword_3001D60)) == 0
+    round: 1
+  - when: '1'
+    then: stores() <= 4
+    round: 1
+  - when: '1'
+    then: after(u16(0x4000208)) == u16(0x4000208)
+    round: 1
+  - when: (u16(0x4000208) & 1) == 0
+    then: (after(u16(0x4000208)) & 1) == 0
+    round: 1
+  - when: (u16(0x4000208) & 1) == 1
+    then: (after(u16(0x4000208)) & 1) == 1
+    round: 1
 open_questions:
 - The context does not show what dword_3001D60 is used for.
 sources:
@@ -65,5 +98,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Clears a word-sized flag in IWRAM while interrupts
-  are masked, then restores the previous interrupt enable state.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: irq_clearDword3001D60WithImeOff_3005E18. Saves IME, disables interrupts,
+    writes 0 to the word dword_3001D60, then restores the saved IME value.'
+  where: recomp
+  tool: tools/func_claims.py promote

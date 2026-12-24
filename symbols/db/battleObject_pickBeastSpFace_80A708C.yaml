@@ -3,9 +3,9 @@ address: '0x080A708C'
 kind: function
 previous_names:
 - sub_80A708C
-status: probable
-summary: For a Beasts+ beastman-style battle object, picks the facing-table entry (0 or 1) based on the
-  horizontal angle between two positions stored on the object and writes it to oBattleObject+0x30.
+status: confirmed
+summary: Uses calcAngle_800117C to pick one of two values (0x10000 or 0x1C000), writes it to the object's
+  +0x30 (r5) and returns it in r0.
 interface: '(r5 = BattleObject*) -> r0 = 0x0001C000 ; side effects: writes oBattleObject+0x30'
 details: "Loads two (x, y) fixed-point pairs from the object at +0x24/+0x28 and +0xC/+0x10,\n  then subtracts\
   \ the second set from the first and calls calcAngle_800117C (BIOS ArcTan2)\n  to obtain a direction\
@@ -16,7 +16,11 @@ details: "Loads two (x, y) fixed-point pairs from the object at +0x24/+0x28 and 
   \ the\n  captured calls show r0 ending at 0x0001C000 in the \"up\" branch.\n  This is consistent with\
   \ how Mega Man Battle Network battle objects keep a small\n  variant/state selector used by BeastOut/sp-form\
   \ variants to choose which sprite\n  table or facing animation set to use. The function leaves r0 holding\
-  \ the value\n  just stored, suitable for further dispatch.\n"
+  \ the value\n  just stored, suitable for further dispatch.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-24): For a Beasts+ beastman-style battle object, picks the facing-table entry (0 or\
+  \ 1) based on the horizontal angle between two positions stored on the object and writes it to oBattleObject+0x30.\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-24: For a Beast SP style object;\
+  \ on two positions; facing-table (meaning of the two values).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -43,6 +47,32 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_pickBeastSpFace_80A708C
+  result: 5 predictions held on every call that met their condition (11 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 6138 6852 7566 9504; beastsp_r2b 1 2 220 510 1317
+  predictions:
+  - when: '1'
+    then: after(u32(r5 + 0x30)) == 0x10000 or after(u32(r5 + 0x30)) == 0x1C000
+    round: 2
+  - when: '1'
+    then: stores() <= 4
+    round: 2
+  - when: '1'
+    then: calls(calcAngle_800117C) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == after(u32(r5 + 0x30))
+    round: 2
+  - when: '1'
+    then: out(r0) in [0x10000, 0x1C000]
+    round: 2
 open_questions:
 - The exact meaning of 0x1C000 and 0x0000 written at +0x30 (likely a variant ID / facing flag, but which
   flag bit pattern it encodes isn't pinned down from this function alone — checking nearby callers in
@@ -61,3 +91,9 @@ changes:
   what: rename sub_80A708C -> battleObject_pickBeastSpFace_80A708C
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: For a Beasts+ beastman-style battle object, picks the facing-table entry (0 or 1) based
+    on the horizontal angle between two positions stored on the object and writes it to oBattleObject+0x30.'
+  where: recomp
+  tool: tools/func_claims.py promote

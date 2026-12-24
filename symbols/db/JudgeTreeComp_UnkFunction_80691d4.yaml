@@ -1,16 +1,16 @@
 name: JudgeTreeComp_UnkFunction_80691d4
 address: '0x080691D4'
 kind: function
-status: probable
-summary: Per-map handler dispatcher for the JudgeTree comp. It reads the current map number, looks up a handler
-  in a table at off_80691EC scaled by 4, and calls it with r5 set to the game state, r6 to the table offset and
-  r7 to the handler, restoring r4 to r7 after the call.
+status: confirmed
+summary: Per-map handler dispatcher for the JudgeTree comp. It reads the current map number, looks up
+  a handler in a table at off_80691EC scaled by 4, and calls it with r5 set to the game state, r6 to the
+  table offset and r7 to the handler, restoring r4 to r7 after the call.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the map number, multiplies it by 4, loads a handler address from the table off_80691EC, and branches
-    to it with lr set to return. Before and after the call it leaves r5 (game state), r6 (table offset) and r7 (handler
-    address) in place.
+  detail: It reads the map number, multiplies it by 4, loads a handler address from the table off_80691EC,
+    and branches to it with lr set to return. Before and after the call it leaves r5 (game state), r6
+    (table offset) and r7 (handler address) in place.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
@@ -20,48 +20,71 @@ evidence:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_80343B0, whose description concerns a per-frame world-map animation table
-    advance. That relation is not clear enough to pin the purpose down.
+  detail: Its only listed caller is sub_80343B0, whose description concerns a per-frame world-map animation
+    table advance. That relation is not clear enough to pin the purpose down.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_UnkFunction_80691d4' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_UnkFunction_80691d4' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/JudgeTreeComp/loader.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Its listed callees are nullsub_31, nullsub_32 and nullsub_33, all empty placeholders. In the context shown,
-    the table entries for these maps do nothing.
+  detail: Its listed callees are nullsub_31, nullsub_32 and nullsub_33, all empty placeholders. In the
+    context shown, the table entries for these maps do nothing.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly reads oToolkit_GameStatePtr, then the byte at oGameState_MapNumber, shifts it left by 2,
-    loads from off_80691EC, and calls with bx r7. This is the same pattern as the Graveyard hook and matches the
-    summary.
+  detail: The assembly reads oToolkit_GameStatePtr, then the byte at oGameState_MapNumber, shifts it left
+    by 2, loads from off_80691EC, and calls with bx r7. This is the same pattern as the Graveyard hook
+    and matches the summary.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_UnkFunction_80691d4' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_UnkFunction_80691d4' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/JudgeTreeComp/loader.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee nullsub_31 and nullsub_33 both have readable C that is empty, and nullsub_32 uses the same
-    nullsub naming. This supports the summary's point that the per-map routines are not doing real work for this
-    map group.
+  detail: The callee nullsub_31 and nullsub_33 both have readable C that is empty, and nullsub_32 uses
+    the same nullsub naming. This supports the summary's point that the per-map routines are not doing
+    real work for this map group.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller shown is ow_worldMapAnimTableAdvance_80343B0, the same confirmed routine that calls the
-    Graveyard hook. The two hooks have the same shape, which suggests they are both called from the world-map loop,
-    but the context does not show the caller directly for the JudgeTree case.
+  detail: The only caller shown is ow_worldMapAnimTableAdvance_80343B0, the same confirmed routine that
+    calls the Graveyard hook. The two hooks have the same shape, which suggests they are both called from
+    the world-map loop, but the context does not show the caller directly for the JudgeTree case.
   refs:
   - cport/src/game/loader.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check JudgeTreeComp_UnkFunction_80691d4
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 4; beastsp_r2a 2
+  predictions:
+  - when: calls(nullsub_31) == 1
+    then: arg(nullsub_31, 5) == u32(r10 + 0x3c) and arg(nullsub_31, 6) == GameState.MapNumber * 4
+    round: 2
+  - when: calls(nullsub_31) == 1
+    then: (arg(nullsub_31, 7) & ~1) == (nullsub_31 & ~1)
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 2
+  - when: calls(nullsub_31) == 1
+    then: arg(nullsub_31, 7) == u32(off_80691EC + GameState.MapNumber * 4)
+    round: 2
 readable_c: cport/src/game/loader.c
 open_questions:
-- The name only says Unk. The real handlers behind the table are not visible here, so the per-map purpose is unknown.
-  Only empty stubs were seen. A name such as a per-map handler dispatcher would describe it better, but no real
-  target has been identified.
+- The name only says Unk. The real handlers behind the table are not visible here, so the per-map purpose
+  is unknown. Only empty stubs were seen. A name such as a per-map handler dispatcher would describe it
+  better, but no real target has been identified.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -77,3 +100,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

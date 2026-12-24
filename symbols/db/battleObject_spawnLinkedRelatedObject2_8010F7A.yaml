@@ -1,7 +1,7 @@
 name: battleObject_spawnLinkedRelatedObject2_8010F7A
 address: '0x08010F7A'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnLinkedRelatedObject2_8010F7A. Spawns a linked type-55 battle
   object for the given object and stores it in that object''s RelatedObject2 slot.'
 evidence:
@@ -28,6 +28,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010F7A|battleObject_spawnLinkedRelatedObject2_8010F7A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnLinkedRelatedObject2_8010F7A
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; scn_c12_1 1; scn_r4_boss1 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: after(BattleObject(r5).RelatedObject2Ptr) != 0
+    then: after(BattleObject(BattleObject(r5).RelatedObject2Ptr).Index) == 0x55
+    round: 1
+  - when: '1'
+    then: changed(BattleObject(r5).RelatedObject2Ptr)
+    round: 1
+  - when: after(BattleObject(r5).RelatedObject2Ptr) != 0
+    then: after(BattleObject(BattleObject(r5).RelatedObject2Ptr).RelatedObject1Ptr) == r5
+    round: 1
 readable_c: cport/src/game/asm00_2.c
 open_questions:
 - What the type-55 object does and what sub_8010DF6 uses the RelatedObject2 link for are not in the context.
@@ -42,5 +61,9 @@ changes:
   what: rename sub_8010F7A -> battleObject_spawnLinkedRelatedObject2_8010F7A
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8010F7A

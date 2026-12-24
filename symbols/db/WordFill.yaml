@@ -1,31 +1,58 @@
 name: WordFill
 address: '0x0800098C'
 kind: function
-status: probable
-summary: Fills a block of memory with a 32-bit word by calling the BIOS CpuSet routine in fixed-source, 32-bit mode.
-  Used to clear or reset large tables and VRAM areas.
+status: confirmed
+summary: 'Fills a block of memory with a 32-bit word: r0 is the start of the block, r1 its size in bytes
+  and r2 the fill word.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: by calling the BIOS
+  CpuSet routine in fixed-source, 32-bit mode; Used to clear or reset large tables and VRAM areas.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function places the fill word on the stack, sets the CpuSet mode to 0x05000000 (fixed source, 32-bit
-    units) OR'd with the size divided by 4, and calls SWI_CpuSet. It then restores r0 to r3, so the caller sees
-    its registers unchanged.
+  detail: The function places the fill word on the stack, sets the CpuSet mode to 0x05000000 (fixed source,
+    32-bit units) OR'd with the size divided by 4, and calls SWI_CpuSet. It then restores r0 to r3, so
+    the caller sees its registers unchanged.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: clearIndexEntryPair_800AAFC and sprite_resetObjVars_800289C fill tables with 0xFFFFFFFF, which is a 32-bit
-    word fill. endBattleAndEnterMap_800531C reinitializes battle structures and VRAM, which is consistent with a
-    larger block clear.
+  detail: clearIndexEntryPair_800AAFC and sprite_resetObjVars_800289C fill tables with 0xFFFFFFFF, which
+    is a 32-bit word fill. endBattleAndEnterMap_800531C reinitializes battle structures and VRAM, which
+    is consistent with a larger block clear.
   refs:
   - cport/src/game/asm00_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'WordFill' bn6f | grep -v '// symdb:'
-  result: '12 lines in 6 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm32.s, and
-    2 more'
+  result: '12 lines in 6 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm32.s,
+    and 2 more'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check WordFill
+  result: 4 predictions held on every call that met their condition (11 different calls from 11 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 114675; beastsp_r2b 139417; beastsp_r6 269336; beastsp_r8 4246; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3
+    1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1; scn_w4p_cs5 13169; story5 8482
+  predictions:
+  - when: r1 >= 4 and r1 % 4 == 0
+    then: after(u32(r0)) == r2 and after(u32(r0 + r1 - 4)) == r2
+    round: 1
+  - when: r1 >= 4 and r1 % 4 == 0
+    then: stores() <= r1
+    round: 1
+  - when: r1 >= 12 and r1 % 4 == 0
+    then: after(u32(r0 + 4)) == r2 and after(u32(r0 + (r1 // 8) * 4)) == r2
+    round: 1
+  - when: r1 >= 4 and r1 % 4 == 0
+    then: unchanged(u32(r0 + r1)) and unchanged(u32(r0 - 4))
+    round: 1
 readable_c: cport/src/game/asm00_0.c
 open_questions:
-- The size is divided by 4, so sizes that are not multiples of 4 would be cut short. Callers are assumed to pass
-  aligned sizes.
+- The size is divided by 4, so sizes that are not multiples of 4 would be cut short. Callers are assumed
+  to pass aligned sizes.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +60,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Fills a block of memory with a 32-bit word by calling the BIOS CpuSet routine in fixed-source,
+    32-bit mode. Used to clear or reset large tables and VRAM areas.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,10 +1,14 @@
 name: battleObject_tickReturnArcThenDestroy_80DBE4C
 address: '0x080DBE4C'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_tickReturnArcThenDestroy_80DBE4C. Short timed return state: it waits
-  a 7-frame timer, moves the object back along X and Z during the last 4 frames, then sets its state to
-  destroy.'
+status: confirmed
+summary: 'Proposed name: battleObject_tickReturnArcThenDestroy_80DBE4C. Short timed return state: it starts
+  a timer of about 7 frames, moves the object back along X and Z in the final frames of it, then sets
+  its state to destroy.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: exactly the last 4
+  frames (Timer 5 and Timer 1 movement not tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,6 +43,43 @@ evidence:
     to the state word, which matches the switch to the destroy state.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickReturnArcThenDestroy_80DBE4C
+  result: 8 predictions held on every call that met their condition (15 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 2 6 8 9 16; scn_c12_1 5 8 9 16; scn_w4b_r9_c121 1 3 5 6 8 16
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [6, 7]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 5
+    then: unchanged(BattleObject(r5).XCoord, BattleObject(r5).ZCoord)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer in [2, 3] and BattleObject(r5).XVelocity
+      != 0
+    then: changed(BattleObject(r5).XCoord)
+    round: 1
+  - when: after(BattleObject(r5).CurState) == 8 and BattleObject(r5).CurState != 8
+    then: BattleObject(r5).Timer <= 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer in [2, 3]
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord - BattleObject(r5).XVelocity) & 0xFFFFFFFF
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer in [2, 3] and BattleObject(r5).ZVelocity
+      != 0
+    then: changed(BattleObject(r5).ZCoord)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 4 and BattleObject(r5).XVelocity
+      != 0
+    then: changed(BattleObject(r5).XCoord)
+    round: 1
 open_questions:
 - Whether the reversed motion is meant as a bounce, a retreat or a fade is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -61,5 +102,12 @@ changes:
   what: rename sub_80DBE4C -> battleObject_tickReturnArcThenDestroy_80DBE4C
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickReturnArcThenDestroy_80DBE4C. Short timed return state:
+    it waits a 7-frame timer, moves the object back along X and Z during the last 4 frames, then sets
+    its state to destroy.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DBE4C

@@ -1,7 +1,7 @@
 name: object_spawnAttackProjectile
 address: '0x080DE660'
 kind: function
-status: probable
+status: confirmed
 summary: Forces battle object type 0xC9 and calls object_spawnType3; on success, fills PanelX/PanelY/Element
   from saved r0-r2, Damage from r6, and copies AllianceAndDirectionFlip from the caller-supplied source
   object in r5.
@@ -35,6 +35,33 @@ evidence:
     field-fill description match the code exactly.; run wf investigate investigate-20261019-003606; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_spawnAttackProjectile
+  result: 5 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1; scn_c11_3 1 2; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0xC9
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xff) and after(BattleObject(out(r0)).Element) == (r2 & 0xff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xffff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 1
+  - when: '1'
+    then: (out(r0) == 0) == (out(Z) == 1)
+    round: 1
 open_questions:
 - exact identity of object type 0xC9 (which projectile/attack it renders as)
 - meaning of the 4th/5th spawn arguments passed through unchanged
@@ -57,5 +84,9 @@ changes:
   what: rename sub_80DE660 -> object_spawnAttackProjectile
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE660

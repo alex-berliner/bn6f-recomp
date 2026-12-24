@@ -1,9 +1,12 @@
 name: battleObject_spawnType3Child_80CC73C
 address: '0x080CC73C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnType3Child_80CC73C. Spawns a type 3 battle object with index
-  0x42 for a parent object and places it at a given position if a slot is free.'
+  0x42 for a parent object and places it at a given position.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: if a slot is free.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -28,6 +31,30 @@ evidence:
     it call BasicBattleObjectInitialize with the x, y, z position and the parent object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnType3Child_80CC73C
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_dc_5 1; scn_st2_r11_ed 1; scn_st2_r11_gn 1; scn_st2_r11_sw 1; scn_st_r11_ed 1; scn_st_r11_gs
+    1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1
+    round: 1
+  - when: '1'
+    then: arg(object_spawnType3, 0) == 0x42
+    round: 1
+  - when: '1'
+    then: arg(object_spawnType3, 1) == r1 and arg(object_spawnType3, 2) == r2 and arg(object_spawnType3,
+      3) == r3
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).RelatedObject1Ptr) == r5
+    round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What object type 0x42 represents in gameplay is not stated in the context.
@@ -42,5 +69,11 @@ changes:
   what: rename sub_80CC73C -> battleObject_spawnType3Child_80CC73C
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnType3Child_80CC73C. Spawns a type 3 battle object with
+    index 0x42 for a parent object and places it at a given position if a slot is free.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CC73C

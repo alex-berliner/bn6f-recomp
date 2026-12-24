@@ -1,11 +1,14 @@
 name: battleObject_tickPanelSpawner_80D369E
 address: '0x080D369E'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_tickPanelSpawner_80D369E. Per-frame update for a spawner object:
-  when the battle is over it sets CurAction to the finished action and clears the phase. Otherwise it
-  counts down a spawn delay and, when the delay expires and spawns remain, spawns the next object from
-  the panel list and resets the delay to 10 frames.'
+  checks whether the battle is over, counts down a spawn delay and, when the delay expires, spawns the
+  next object from the panel list and resets the delay to 10 frames.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: when the battle is
+  over it sets CurAction to the finished action and clears the phase; and spawns remain.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -42,6 +45,32 @@ evidence:
     own status is still unknown.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickPanelSpawner_80D369E
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 2 3 11; scn_c11_4 1 2 3 11
+  predictions:
+  - when: '1'
+    then: calls(battle_isBattleOver) == 1
+    round: 2
+  - when: u8(r5 + 0x64) > 1 and unchanged(BattleObject(r5).CurAction)
+    then: after(u8(r5 + 0x64)) == u8(r5 + 0x64) - 1
+    round: 2
+  - when: u8(r5 + 0x64) > 1
+    then: calls(battle_spawnObjectFromPanelList) == 0
+    round: 2
+  - when: calls(battle_spawnObjectFromPanelList) >= 1
+    then: u8(r5 + 0x64) <= 1
+    round: 2
+  - when: calls(battle_spawnObjectFromPanelList) >= 1
+    then: after(u8(r5 + 0x64)) == 10
+    round: 2
 open_questions:
 - What sub_80D3654 is, and which object type uses this spawner.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -64,5 +93,13 @@ changes:
   what: rename sub_80D369E -> battleObject_tickPanelSpawner_80D369E
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickPanelSpawner_80D369E. Per-frame update for a spawner
+    object: when the battle is over it sets CurAction to the finished action and clears the phase. Otherwise
+    it counts down a spawn delay and, when the delay expires and spawns remain, spawns the next object
+    from the panel list and resets the delay to 10 frames.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D369E

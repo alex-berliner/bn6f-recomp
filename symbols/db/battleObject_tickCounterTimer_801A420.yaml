@@ -3,7 +3,7 @@ address: '0x0801A420'
 kind: function
 previous_names:
 - sub_801A420
-status: probable
+status: confirmed
 summary: Decrements the CollisionData::CounterTimer of the battle object held in r5 by 1 when non-zero
 interface: (r5 = BattleObject*) -> r0 = decremented value (only when timer was non-zero) ; modifies the
   held byte; Z flag set if branch taken (timer was 0)
@@ -42,6 +42,27 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickCounterTimer_801A420
+  result: 3 predictions held on every call that met their condition (10 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1450; scn_st_r11_gs 1 186; scn_vm_1 1 326; scn_w4b_bxa_dustf3 386; scn_w4b_r9_c122
+    1 170; scn_w4m_cs_ug 1; story8 167
+  predictions:
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).CounterTimer > 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).CounterTimer) == CollisionData(BattleObject(r5).CollisionDataPtr).CounterTimer
+      - 1 and stores() == 1
+    round: 1
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).CounterTimer > 0
+    then: out(r0) == CollisionData(BattleObject(r5).CollisionDataPtr).CounterTimer - 1
+    round: 1
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).CounterTimer == 0
+    then: stores() == 0 and out(Z) == 1
+    round: 1
 open_questions:
 - What CollisionData::CounterTimer actually counts down (hits remaining, paralysis frames, invis frames,
   etc.); the field name `CounterTimer` in the struct is generic. Cross-referencing where it is set would
@@ -57,3 +78,7 @@ changes:
   what: rename sub_801A420 -> battleObject_tickCounterTimer_801A420
   where: bn6f 0fc2dd04
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

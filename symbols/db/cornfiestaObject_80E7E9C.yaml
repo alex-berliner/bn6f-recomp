@@ -1,49 +1,74 @@
 name: cornfiestaObject_80E7E9C
 address: '0x080E7E9C'
 kind: function
-status: probable
-summary: 'Dispatches the Cornfiesta time-freeze object by its current state: state 0 starts the time freeze, state
-  4 runs the middle handler, and state 8 ends the freeze.'
+status: confirmed
+summary: 'Dispatches the Cornfiesta time-freeze object by its current state: state 0 starts the time freeze,
+  state 4 runs the middle handler, and state 8 ends the freeze.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The jump table is the same shape as t4_0x67_80E7DC4: begin, a middle handler, then end. Only the middle
-    handler address differs (sub_80E7EBC).'
+  detail: 'The jump table is the same shape as t4_0x67_80E7DC4: begin, a middle handler, then end. Only
+    the middle handler address differs (sub_80E7EBC).'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The shared time-freeze callees suggest the Cornfiesta object also freezes time. The context does not show
-    a link between the Cornfiesta name and the freeze behavior, so this link is a guess.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cornfiestaObject_80E7E9C' bn6f | grep -v '// symdb:'
+  detail: The shared time-freeze callees suggest the Cornfiesta object also freezes time. The context
+    does not show a link between the Cornfiesta name and the freeze behavior, so this link is a guess.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cornfiestaObject_80E7E9C' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The routine reads oBattleObject_CurState as a byte, then loads a handler word from the table at off_80E7EB0
-    indexed by that byte and calls it with bx.
+  detail: The routine reads oBattleObject_CurState as a byte, then loads a handler word from the table
+    at off_80E7EB0 indexed by that byte and calls it with bx.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cornfiestaObject_80E7E9C' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cornfiestaObject_80E7E9C' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The table holds three handlers: object_timefreezeBegin for state 0, sub_80E7EBC for state 4, and object_timefreezeEnd
-    for state 8.'
+  detail: 'The table holds three handlers: object_timefreezeBegin for state 0, sub_80E7EBC for state 4,
+    and object_timefreezeEnd for state 8.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_timefreezeBegin is confirmed as the start of a time freeze, and object_timefreezeEnd is probable
-    as the end-of-turn cleanup, which matches the begin, middle, end shape.
+  detail: object_timefreezeBegin is confirmed as the start of a time freeze, and object_timefreezeEnd
+    is probable as the end-of-turn cleanup, which matches the begin, middle, end shape.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80042A6 refers to this routine, and sub_80E7EBC has no entry yet, so the middle handler's role is
-    not confirmed here.
+  detail: sub_80042A6 refers to this routine, and sub_80E7EBC has no entry yet, so the middle handler's
+    role is not confirmed here.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cornfiestaObject_80E7E9C
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1 2 3 270; scn_w4b_r9_c121 1 2 3 270
+  predictions:
+  - when: BattleObject(r5).CurState != 0
+    then: calls(object_timefreezeBegin) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(object_timefreezeBegin) == 1
+    round: 2
+  - when: '1'
+    then: calls(cornfiestaObject_dispatchActionPhase_80E7EBC) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_timefreezeEnd) == 1
+    round: 2
 open_questions:
-- Whether this object really belongs to the Cornfiesta attack, and what sub_80E7EBC does. The shared freeze routines
-  could mean the name is for a related chip or a different effect.
+- Whether this object really belongs to the Cornfiesta attack, and what sub_80E7EBC does. The shared freeze
+  routines could mean the name is for a related chip or a different effect.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -59,3 +84,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

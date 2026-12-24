@@ -1,7 +1,7 @@
 name: battle_spawnLinkedObject31
 address: '0x080E3FB4'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle object (type-4, id 0x31) as a child of the calling battle object and back-links
   it via RelatedObject1Ptr.
 interface: (r5 = parent battle object; other args forwarded to object_spawnType4) -> returns new object
@@ -16,8 +16,9 @@ details: Saves the incoming r5 (the 'self' battle object, passed in r5 rather th
 evidence:
 - method: caller-analysis
   date: '2026-12-06'
-  detail: 'Five callers pass Param1 4 (sub_80C2FBC), 8 (battle_slideToTargetPanelTick), 7 (sub_80F09DC), 5 (sub_80F4008),
-    6 (sub_80F43DC), alliance in the second byte; off_80E3E10 indexes 0-3 are dead (2 functions excluded, docs/reviews/never-run-roots.md (Single-player battle groups, fourth pass)).'
+  detail: Five callers pass Param1 4 (sub_80C2FBC), 8 (battle_slideToTargetPanelTick), 7 (sub_80F09DC),
+    5 (sub_80F4008), 6 (sub_80F43DC), alliance in the second byte; off_80E3E10 indexes 0-3 are dead (2
+    functions excluded, docs/reviews/never-run-roots.md (Single-player battle groups, fourth pass)).
   refs:
   - symbols/coverage-exclude.tsv
   reproduce: grep -n 'bl battle_spawnLinkedObject31' bn6f/asm/*.s
@@ -37,6 +38,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E3FB4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnLinkedObject31
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai2 1 2; scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x31
+    round: 2
+  - when: '1'
+    then: arg(object_spawnType4, 1) == r1 and arg(object_spawnType4, 2) == r2 and arg(object_spawnType4,
+      3) == r3
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 2
+  - when: '1'
+    then: out(r0) == result(object_spawnType4, 5)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -54,5 +79,9 @@ changes:
   what: rename sub_80E3FB4 -> battle_spawnLinkedObject31
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E3FB4

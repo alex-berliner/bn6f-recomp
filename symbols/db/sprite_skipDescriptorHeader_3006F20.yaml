@@ -1,7 +1,7 @@
 name: sprite_skipDescriptorHeader_3006F20
 address: '0x03006F20'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: sprite_skipDescriptorHeader_3006F20. Advances a descriptor pointer past a 4-byte
   header by adding 4 to r0, then returns the new pointer.'
 evidence:
@@ -26,6 +26,22 @@ evidence:
   date: '2026-12-15'
   detail: The caller sprite_queueTileGrid is described as reading tile descriptors from a static table,
     which fits a 4-byte descriptor header being skipped.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_skipDescriptorHeader_3006F20
+  result: 2 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == (r0 + 4) & 0xFFFFFFFF
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - Whether the four-byte header is the layout described in the caller, and what sub_3006A5E does with the
   pointer.
@@ -49,5 +65,9 @@ changes:
   what: rename sub_3006F20 -> sprite_skipDescriptorHeader_3006F20
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3006F20

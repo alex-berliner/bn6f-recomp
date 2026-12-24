@@ -1,29 +1,67 @@
 name: bassChipObject_80C3970
 address: '0x080C3970'
 kind: function
-status: probable
-summary: 'Per-frame state machine for a Bass chip battle object: state 0 initializes the sprite and spawns a companion,
-  state 1 runs the current action and checks the panel, state 2 despawns the object and signals the related object.
-  It then updates the sprite with time stop respected.'
+status: confirmed
+summary: 'Per-frame state machine for a battle object: the first state loads the sprite and spawns a companion,
+  the second checks the panel, and the third frees the object and signals the related object. It then
+  updates the sprite with time stop respected.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: Bass chip; state 1
+  runs the current action.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A jump table indexed by oBattleObject_CurState calls battle_initObjectSpriteAndSpawnCompanion, battle_runCurActionAndValidatePanel,
-    or battle_despawnSelfAndSignalRelated. The function ends by calling object_updateSpriteTimestop.
+  detail: A jump table indexed by oBattleObject_CurState calls battle_initObjectSpriteAndSpawnCompanion,
+    battle_runCurActionAndValidatePanel, or battle_despawnSelfAndSignalRelated. The function ends by calling
+    object_updateSpriteTimestop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'The callee names match the three states: init with sprite and companion, run the action with a panel
-    check, and despawn with signal. The only caller is sub_8003C7A, which has no description.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_80C3970' bn6f | grep -v '// symdb:'
+  detail: 'The callee names match the three states: init with sprite and companion, run the action with
+    a panel check, and despawn with signal. The only caller is sub_8003C7A, which has no description.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_80C3970' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The dispatcher is nearly identical to t1_0x4d_80C3734, which differs only in its handlers and the sprite
-    update routine (object_updateSpriteTimestop instead of object_updateSprite). The Bass chip label therefore depends
-    on the name and callees, not on a unique code path.
+  detail: The dispatcher is nearly identical to t1_0x4d_80C3734, which differs only in its handlers and
+    the sprite update routine (object_updateSpriteTimestop instead of object_updateSprite). The Bass chip
+    label therefore depends on the name and callees, not on a unique code path.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check bassChipObject_80C3970
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3 339
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: BattleObject(r5).CurState == 0
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_freeMemory) == (BattleObject(r5).CurState == 8)
+    round: 1
+  - when: BattleObject(r5).CurState == 8 and BattleObject(r5).RelatedObject1Ptr != 0
+    then: stores() > 0
+    round: 1
+  - when: '1'
+    then: calls(object_updateSpriteTimestop) == 1
+    round: 1
+  - when: BattleObject(r5).CurState == 4
+    then: calls(object_isCurrentPanelValid) + calls(object_getPanelParameters) + calls(object_checkPanelParameters)
+      + calls(object_isValidPanel) >= 1
+    round: 1
+  - when: BattleObject(r5).CurState == 8 and BattleObject(r5).RelatedObject1Ptr != 0
+    then: not only(BattleObject(BattleObject(r5).RelatedObject1Ptr))
+    round: 1
 open_questions:
-- Whether this dispatcher is used only by Bass chip objects or is shared with other battle objects, since the shape
-  matches t1_0x4d_80C3734.
+- Whether this dispatcher is used only by Bass chip objects or is shared with other battle objects, since
+  the shape matches t1_0x4d_80C3734.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +69,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state machine for a Bass chip battle object: state 0 initializes the sprite
+    and spawns a companion, state 1 runs the current action and checks the panel, state 2 despawns the
+    object and signals the related object. It then updates the sprite with time stop respected.'
+  where: recomp
+  tool: tools/func_claims.py promote

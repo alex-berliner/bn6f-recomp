@@ -1,7 +1,7 @@
 name: battle_objectPhaseWaitThenNextAction
 address: '0x080BEB90'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object phase handler that waits a timed delay (Param4 * 20 frames), then advances the
   object to action 4, phase 0.
 interface: (r5 = battle object, no register args) -> r0 = clobbered; no return value; writes oBattleObject_Timer,
@@ -26,6 +26,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BEB90
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectPhaseWaitThenNextAction
+  result: 5 predictions held on every call that met their condition (14 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 4 5 81 121; scn_w4b_r9_c121 1 2 5 6 7 81 141
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param4 > 0
+    then: after(BattleObject(r5).Timer) in [BattleObject(r5).Param4 * 20, BattleObject(r5).Param4 * 20
+      - 1]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: changed(BattleObject(r5).CurAction)
+    then: after(BattleObject(r5).CurAction) == 4 and BattleObject(r5).Timer <= 1
+    round: 1
+  - when: changed(BattleObject(r5).CurAction)
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param4 > 0
+    then: after(BattleObject(r5).PhaseInitialized) != 0
+    round: 1
 open_questions:
 - No callers known, so what object type uses this and what action 4 means for it is unconfirmed
 - Whether Param4 is set in seconds/thirds-of-a-second by the object's AI setup, and the meaning of byte_80BEB20's
@@ -41,5 +67,9 @@ changes:
   what: rename sub_80BEB90 -> battle_objectPhaseWaitThenNextAction
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BEB90

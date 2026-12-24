@@ -3,9 +3,10 @@ address: '0x080A5268'
 kind: function
 previous_names:
 - sub_80A5268
-status: probable
-summary: 'Step the overworld map-entry object''s show/hide FSM: gate on event flag + screen fade, set/clear
-  flags, swap animation, drive state to 3 (shown), 8 (idle) or 0x10 (hidden), then tick the sprite.'
+status: confirmed
+summary: Steps the overworld map-entry object's state machine, consulting an event flag and the screen
+  fade, setting event flags when the state changes and playing sounds only on transitions. It ticks the
+  sprite with sprite_update every call, and reloads the animation data when it swaps the animation.
 interface: '(r5 = map-entry object, r7 = entry sub-struct, r10 = toolkit) -> void ; side effects: event
   flag set/cleared, PlaySoundEffect, sprite animation swapped, sprite_loadAnimationData + sprite_update'
 details: "- Function is only ever called from `mapEntry_update_80A51F8`; the entry it operates on is in\
@@ -20,7 +21,12 @@ details: "- Function is only ever called from `mapEntry_update_80A51F8`; the ent
   \ sentinel at `r7+0xe` is the per-entry \"play this SFX when appearing\" sound ID; if it isn't the sentinel,\
   \ `PlaySoundEffect` is called.\n  - Either way the function ends by calling `sprite_update` on r5.\n\
   \  - CurState values (0x0c, 0x08, 0x10) are written into `BattleObject.CurState`/`OverworldMapObject`\
-  \ — i.e. the parent object's `+8` byte — matching the FSM in the caller.\n"
+  \ — i.e. the parent object's `+8` byte — matching the FSM in the caller.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-24): Step the overworld map-entry object's show/hide FSM: gate on event\
+  \ flag + screen fade, set/clear flags, swap animation, drive state to 3 (shown), 8 (idle) or 0x10 (hidden),\
+  \ then tick the sprite.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-24:\
+  \ show/hide (what the states do); the event flag and screen fade results gating the transitions (only\
+  \ the calls were tested).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -49,6 +55,40 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, fuzz, maps, menus3, story1, story2, story5, story6, story8, story9
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check mapEntry_onUpdate_80A5268
+  result: 7 predictions held on every call that met their condition (23 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 2481 8046 12592 46114 76031 101168; beastsp_r2a 28704 28705 34935; beastsp_r2b 1 4158
+    33121 80796 80869; beastsp_r6 1 2963 5803; scn_vm_1 1; scn_w4m_cs_ug 1; scn_w4m_unl 1; story2 11346;
+    story5 12227; story9 3712
+  predictions:
+  - when: '1'
+    then: changed(OverworldMapObject(r5).CurState) == (calls(SetEventFlag) > 0)
+    round: 2
+  - when: '1'
+    then: calls(TestEventFlag) >= 1
+    round: 2
+  - when: changed(OverworldMapObject(r5).CurState)
+    then: calls(screenFade_80062C8) >= 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_update) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_loadAnimationData) == calls(sprite_setAnimation)
+    round: 2
+  - when: calls(sprite_setAnimation) > 0
+    then: changed(OverworldMapObject(r5).CurState)
+    round: 2
+  - when: calls(PlaySoundEffect) > 0
+    then: changed(OverworldMapObject(r5).CurState)
+    round: 2
 open_questions:
 - Exact meaning of the `0x0c` vs `0x08` vs `0x10` CurState values in the parent object (init vs idle vs
   hidden) is inferred from the caller's state machine; the asm only proves the byte values are written.
@@ -65,6 +105,13 @@ changes:
   what: rename sub_80A5268 -> mapEntry_onUpdate_80A5268
   where: bn6f dfa12bf8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Step the overworld map-entry object''s show/hide FSM: gate on event flag + screen fade,
+    set/clear flags, swap animation, drive state to 3 (shown), 8 (idle) or 0x10 (hidden), then tick the
+    sprite.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:5a16d036abb42f99
   range: 0x080A5268-0x080A52E4

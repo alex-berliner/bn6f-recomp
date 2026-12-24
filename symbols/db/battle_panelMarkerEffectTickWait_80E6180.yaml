@@ -1,9 +1,13 @@
 name: battle_panelMarkerEffectTickWait_80E6180
 address: '0x080E6180'
 kind: function
-status: probable
-summary: 'Proposed name: battle_panelMarkerEffectTickWait_80E6180. Counts down a 10 frame wait for the
-  panel marker effect, then sets the object to phase 8, its next phase.'
+status: confirmed
+summary: 'Proposed name: battle_panelMarkerEffectTickWait_80E6180. Counts down a 10 frame wait, then sets
+  the object to phase 8, its next phase.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: for the panel marker
+  effect.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -31,6 +35,28 @@ evidence:
     the proposed behaviour. The panel marker context comes from the probable caller battle_panelMarkerEffectDispatchPhase.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_panelMarkerEffectTickWait_80E6180
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_r9_tier 1 2 3 10
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [9, 10]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurPhase) == 8
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurPhase) == BattleObject(r5).CurPhase + 4
+    round: 1
 open_questions:
 - The exact visual result of the 10 frame wait is not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -53,5 +79,11 @@ changes:
   what: rename sub_80E6180 -> battle_panelMarkerEffectTickWait_80E6180
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_panelMarkerEffectTickWait_80E6180. Counts down a 10 frame wait
+    for the panel marker effect, then sets the object to phase 8, its next phase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E6180

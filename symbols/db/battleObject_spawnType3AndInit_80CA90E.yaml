@@ -1,9 +1,13 @@
 name: battleObject_spawnType3AndInit_80CA90E
 address: '0x080CA90E'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnType3AndInit_80CA90E. Spawns type-3 battle object 0x34 at a
-  given position and runs its basic setup from the parent object, doing nothing if no slot is free.'
+  given position and copies the parent object''s alliance and direction flip onto it.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: runs its basic setup;
+  doing nothing if no slot is free.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +32,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA90E|battleObject_spawnType3AndInit_80CA90E'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnType3AndInit_80CA90E
+  result: 4 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1 2; scn_c11_7 1 2; scn_w4b_r9_c114 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x34
+    round: 1
+  - when: '1'
+    then: arg(object_spawnType3, 1) == r1 and arg(object_spawnType3, 2) == r2 and arg(object_spawnType3,
+      3) == r3
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The meaning of object type 0x34 and the exact attack effect it represents are not shown in the context.
@@ -42,5 +69,11 @@ changes:
   what: rename sub_80CA90E -> battleObject_spawnType3AndInit_80CA90E
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnType3AndInit_80CA90E. Spawns type-3 battle object 0x34
+    at a given position and runs its basic setup from the parent object, doing nothing if no slot is free.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CA90E

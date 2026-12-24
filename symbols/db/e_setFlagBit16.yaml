@@ -1,7 +1,7 @@
 name: e_setFlagBit16
 address: '0x0801EB0C'
 kind: function
-status: probable
+status: confirmed
 summary: Sets bit 16 (0x10000) of the flag word at eStruct2035280+0x44.
 interface: () -> r0 clobbered; flag word at eStruct2035280+0x44 |= 0x10000, updated value returned in
   r2 by callee
@@ -22,6 +22,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0801EB0C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_setFlagBit16
+  result: 2 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: link_battle.a 0 2; link_battle.b 0 2 3
+  predictions:
+  - when: '1'
+    then: after(u32(0x20352C4)) == (u32(0x20352C4) | 0x10000)
+    round: 1
+  - when: '1'
+    then: out(r2) == after(u32(0x20352C4))
+    round: 1
 open_questions:
 - No callers are known, so what gameplay feature bit 16 of the +0x44 flag word controls is unknown
 sources:
@@ -35,5 +51,9 @@ changes:
   what: rename sub_801EB0C -> e_setFlagBit16
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801EB0C

@@ -1,16 +1,24 @@
 name: battle_initAIChipQueueSlot
 address: '0x0808FF30'
 kind: function
-status: probable
-summary: Battle-side wrapper that initializes the AI chip-queue slot (0x58 bytes in EWRAM at 0x02011860)
-  via the AI-chip-queue helper, with r0/r1/r2=0 selecting slot 0 and returning 0.
+status: confirmed
+summary: Battle-side wrapper that initializes the AI chip-queue work area starting at 0x02011860 in EWRAM,
+  spanning more than 0x58 bytes, through the AI-chip-queue helper with r0/r1/r2 = 0 (slot 0), and returns
+  0.
 interface: () -> r0 = 0; no flags meaningful
 details: 'The routine is a thin battle-initialization wrapper: it first branches to the 0x080468BA entry
   of the AI-chip-queue helper (which shares its code with the 0x080468C6 entry point, only 12 bytes apart),
   then calls battleObject_initAIChipQueueSlot_80468C6 with r0=r1=r2=0, which per the known summary initializes
   the 0x58-byte AI chip-queue slot in EWRAM at 0x02011860 for actor slot 0. It always returns 0 in r0,
   suggesting it is used as a success-returning init/callback. Its execution on the beastsp route is consistent
-  with running during battle start when AI actor state is (re)initialized.'
+  with running during battle start when AI actor state is (re)initialized.
+
+
+  The summary before the check on recorded calls (2026-12-24): Battle-side wrapper that initializes the
+  AI chip-queue slot (0x58 bytes in EWRAM at 0x02011860) via the AI-chip-queue helper, with r0/r1/r2=0
+  selecting slot 0 and returning 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +42,34 @@ evidence:
     index is just the current argument (0 in this caller).; run wf investigate investigate-20261018-200615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initAIChipQueueSlot
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: stores() > 0x58
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
+  - when: '1'
+    then: calls(battleObject_initAIChipQueueSlot_80468C6) >= 1 and calls(initWorkArea5_80468BA) >= 1
+    round: 2
+  - when: '1'
+    then: arg(battleObject_initAIChipQueueSlot_80468C6, 0) == 0 and arg(battleObject_initAIChipQueueSlot_80468C6,
+      1) == 0 and arg(battleObject_initAIChipQueueSlot_80468C6, 2) == 0
+    round: 2
+  - when: '1'
+    then: unchanged(u32(0x02011858), u32(0x0201185C)) if False else (after(u32(0x02011858)) == u32(0x02011858)
+      and after(u32(0x0201185C)) == u32(0x0201185C))
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -58,5 +94,11 @@ changes:
   what: rename sub_808FF30 -> battle_initAIChipQueueSlot
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-side wrapper that initializes the AI chip-queue slot (0x58 bytes in EWRAM at 0x02011860)
+    via the AI-chip-queue helper, with r0/r1/r2=0 selecting slot 0 and returning 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_808FF30

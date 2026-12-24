@@ -1,10 +1,14 @@
 name: aiAttack_spawnMarkerAndWaitTick_80F4008
 address: '0x080F4008'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_spawnMarkerAndWaitTick_80F4008. On its first call it sets the element
   and animation, spawns a linked child object at the object''s current panel, and starts a 30-tick timer.
-  On later calls it counts the timer down and, when it runs out, sets the hit element to 0x10.'
+  On later calls it counts the timer down.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: when it runs out,
+  sets the hit element to 0x10.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -30,6 +34,40 @@ evidence:
   detail: The first call also calls object_setCounterTime with 6 and stores 0x1E in StepTimer. Later calls
     decrement StepTimer and, once it is no longer positive, store 0x10 in HitElement, so the 'wait then
     set next hit element' part of the summary is correct.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_spawnMarkerAndWaitTick_80F4008
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 3 31 32 62
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) != 0 and stores() >= 3
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) >= 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [30, 29]
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setAnimation) + calls(sprite_setAnimation) >= 1 or changed(BattleObject(r5).CurAnim)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: (any_arg(object_getCoordinatesForPanels, 0, BattleObject(r5).PanelX) and any_arg(object_getCoordinatesForPanels,
+      1, BattleObject(r5).PanelY)) or any_arg(object_spawnType1, 1, BattleObject(r5).XCoord) or any_arg(object_spawnType3,
+      1, BattleObject(r5).XCoord) or any_arg(object_spawnType4, 1, BattleObject(r5).XCoord)
+    round: 2
 open_questions:
 - What the spawned object 0x31 visually represents is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -52,5 +90,12 @@ changes:
   what: rename sub_80F4008 -> aiAttack_spawnMarkerAndWaitTick_80F4008
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_spawnMarkerAndWaitTick_80F4008. On its first call it sets the
+    element and animation, spawns a linked child object at the object''s current panel, and starts a 30-tick
+    timer. On later calls it counts the timer down and, when it runs out, sets the hit element to 0x10.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F4008

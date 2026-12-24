@@ -27,6 +27,9 @@ evidence:
 open_questions:
 - what action 8 represents for this caller and which sprite/state table the 0x80-marked frame belongs
   to — no caller context known
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''holds
+  16 more frames'': the timer is set to 0x10 and execution falls through to the decrement in the same
+  call (leaving 15), so the action changes 15 frames after the marked frame, not 16'
 sources:
 - wf investigate investigate-20261019-022109
 changes:

@@ -1,7 +1,7 @@
 name: battle_calcConstDivSpeedTimer
 address: '0x080DE7A0'
 kind: function
-status: probable
+status: confirmed
 summary: Divides a per-type fixed-point constant (from table at 0x80DE7C0 indexed by byte at 0x64) by
   the battle object's |YVelocity| and stores the low byte of the quotient as a timer at offset 0x62.
 interface: (r5 = battle object) -> r0 = byte timer stored to [r5+0x62]; uses svc Div (r0 = table[type],
@@ -31,6 +31,22 @@ evidence:
     way around. A clearer name reflects division of a constant by speed.; run wf investigate investigate-20261019-055111;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_calcConstDivSpeedTimer
+  result: 2 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: scn_c11_2 1; scn_c11_3 1 2; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: BattleObject(r5).YVelocity != 0
+    then: after(u8(r5 + 0x62)) == ((u32(0x80DE7C0 + 4 * u8(r5 + 0x64)) // abs(s32(r5 + 0x44))) & 0xff)
+    round: 1
+  - when: '1'
+    then: out(r0) == after(u8(r5 + 0x62))
+    round: 1
 open_questions:
 - what offset the ldrb before the call reads (which type/flag field at r5), so the two table entries'
   meaning is unconfirmed
@@ -50,5 +66,9 @@ changes:
   what: rename sub_80DE7A0 -> battle_calcConstDivSpeedTimer
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE7A0

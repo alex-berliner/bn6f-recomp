@@ -1,11 +1,11 @@
 name: sub_800E45E
 address: '0x0800E45E'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_resolveContactOffsetWithArg1_800E45E. Calls battle_objectResolveContactOffset_800E468
   with r0 = 1 and returns to its caller, leaving the callee''s results in the registers.'
-interface: void sub_800E45E(void) // no meaningful inputs in r0; tail-calls sub_800E468(1); caller-visible r0-r5,
-  r8-r12, lr and carry come back from the callee
+interface: void sub_800E45E(void) // no meaningful inputs in r0; tail-calls sub_800E468(1); caller-visible
+  r0-r5, r8-r12, lr and carry come back from the callee
 details: 'Trivial thunk: pushes lr, sets r0 = 1, then bl sub_800E468 and pops pc, so the
 
   return goes straight back to this function''s caller with the callee''s outputs.
@@ -22,8 +22,8 @@ details: 'Trivial thunk: pushes lr, sets r0 = 1, then bl sub_800E468 and pops pc
 
   sub_800E468. A meaningful name can only be chosen once sub_800E468''s role is known.
 
-  Earlier reading by a model, judged not quite right: One-line wrapper that tail-calls sub_800E468 with r0 set to
-  1 (a "true"/enable-style argument); purpose in game terms unknown until sub_800E468 is identified.'
+  Earlier reading by a model, judged not quite right: One-line wrapper that tail-calls sub_800E468 with
+  r0 set to 1 (a "true"/enable-style argument); purpose in game terms unknown until sub_800E468 is identified.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -31,15 +31,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/object.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c sub_800E45E
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c
+    sub_800E45E
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_800E45E
 
     ./wf verify --function sub_800E45E --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
-    domain (verify run convert-20261008-231243-verify-6)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261008-231243-verify-6)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -60,14 +61,14 @@ evidence:
   reproduce: grep -l '^0800e45e ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function only loads r0 with 1 and tail-calls battle_objectResolveContactOffset_800E468, so it is a
-    thunk that fixes the first argument.
+  detail: The function only loads r0 with 1 and tail-calls battle_objectResolveContactOffset_800E468,
+    so it is a thunk that fixes the first argument.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its two callers, battleAdvanceObjectPhase_8016D08 and battleObject_initMoveStep_80178D4, both run during
-    the per-object panel-movement step, which matches a contact-offset resolve step.
+  detail: Its two callers, battleAdvanceObjectPhase_8016D08 and battleObject_initMoveStep_80178D4, both
+    run during the per-object panel-movement step, which matches a contact-offset resolve step.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800E45E|battle_objectResolveContactOffsetEnabled_800E45E'
@@ -75,8 +76,8 @@ evidence:
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The whole body is push {lr}, mov r0, #1, bl battle_objectResolveContactOffset_800E468, pop {pc}. It is
-    called from battleAdvanceObjectPhase_8016D08 and battleObject_initMoveStep_80178D4.'
+  detail: 'The whole body is push {lr}, mov r0, #1, bl battle_objectResolveContactOffset_800E468, pop
+    {pc}. It is called from battleAdvanceObjectPhase_8016D08 and battleObject_initMoveStep_80178D4.'
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
@@ -88,10 +89,30 @@ evidence:
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both confirmed callers handle object panel movement, which fits a contact offset step. The context does
-    not show what the value 1 selects.
+  detail: Both confirmed callers handle object panel movement, which fits a contact offset step. The context
+    does not show what the value 1 selects.
   refs:
   - cport/src/game/object.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_800E45E
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_r11_erase 1
+  predictions:
+  - when: '1'
+    then: calls(battle_objectResolveContactOffset_800E468) == 1 and arg(battle_objectResolveContactOffset_800E468,
+      0) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == result(battle_objectResolveContactOffset_800E468, 0)
+    round: 1
+  - when: '1'
+    then: out(r1) == result(battle_objectResolveContactOffset_800E468, 1)
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_4.c
@@ -102,8 +123,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_4.c to cport/src/game/object.c by tools/layout.py (the regroup of
-    the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_4.c to cport/src/game/object.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-13'
@@ -126,6 +147,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/object.c
 coverage:
 - battles1
@@ -160,8 +185,8 @@ signature:
   - 'result: captures at exit: r0 int 0x0, 0x1'
   - 'model minimax/MiniMax-M3: own code reads no registers first; r2 and r5 are forwarded to callee battle_objectResolveContactOffset_800E468
     which needs them'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:17aa52063b7fa614

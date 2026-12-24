@@ -1,18 +1,29 @@
 name: battle_spawnLinkedType1b
 address: '0x080BC844'
 kind: function
-status: probable
-summary: Spawns a battle object of type 0x1b on the panel at (r1,r2), linked to the parent in r5, with
-  Timer=6, parent alliance copied, and a 0x62 halfword set from r3.
+status: confirmed
+summary: Spawns a battle object of type 0x1b linked to the parent in r5, with Timer=6, the parent's alliance
+  copied and the halfword at +0x62 set from r3, and returns the spawned object.
 interface: (r0 unused/spawn idx 0x1b, r1 = panel X, r2 = panel Y, r3 = value for +0x62 halfword, r5 =
   parent BattleObject) -> r0 = spawned object ptr or 0; flags unchanged
-details: Calls object_spawnType1 with type 0x1b; if the spawn succeeds, it positions the new object at
+details: 'Calls object_spawnType1 with type 0x1b; if the spawn succeeds, it positions the new object at
   the panel coordinates given in r1/r2 (PanelX/PanelY bytes), writes r3 to the halfword at offset 0x62,
   copies AllianceAndDirectionFlip from the parent object in r5, stores the parent in RelatedObject1Ptr,
   and sets Timer to 6. It also ORs 0x14 (bits 0x10|0x04) into oObjectHeader_Flags. The parent-link and
   copied alliance suggest a short-lived effect tied to the spawning object. The trailing words 0x280000/0x180000/0x1A0
   look like per-type velocity/tile data used elsewhere for this object type. What the type-0x1b object
   actually does in game terms is not shown here.
+
+
+  The summary before the check on recorded calls (2026-12-24): Spawns a battle object of type 0x1b on
+  the panel at (r1,r2), linked to the parent in r5, with Timer=6, parent alliance copied, and a 0x62 halfword
+  set from r3.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: or 0 (the failed spawn was
+  never tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +45,35 @@ evidence:
     route; a cleaner lowerCamel would be ''battle_spawnLinkedType1b''. Summary and details otherwise agree
     with the asm.; run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnLinkedType1b
+  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_r4_boss1 1; scn_w4b_bxa_dustf3 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType1) == 1 and arg(object_spawnType1, 0) == 0x1b
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Timer) == 6
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
+    round: 2
+  - when: out(r0) != 0
+    then: after(u16(out(r0) + 0x62)) == (r3 & 0xffff)
+    round: 2
+  - when: '1'
+    then: out(r0) == result(object_spawnType1, 5)
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -57,5 +97,11 @@ changes:
   what: rename sub_80BC844 -> battle_spawnLinkedType1b
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a battle object of type 0x1b on the panel at (r1,r2), linked to the parent in
+    r5, with Timer=6, parent alliance copied, and a 0x62 halfword set from r3.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BC844

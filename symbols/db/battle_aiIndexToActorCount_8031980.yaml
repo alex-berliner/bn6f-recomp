@@ -3,8 +3,8 @@ address: '0x08031980'
 kind: function
 previous_names:
 - sub_8031980
-status: probable
-summary: Returns the per-actor count for an AI sub-state (3 for AIIndex 1, else 2).
+status: confirmed
+summary: Returns 3 when its argument is 1 and 2 otherwise, without changing memory.
 interface: (r0 = AIIndex selector) -> r0 = 2 or 3 ; clobbers r5, flags
 details: "Pushes lr (tail-call pattern via pop {pc}). Loads a constant dword_2013940 into r5 but\n  never\
   \ uses it before returning, so it's effectively a dead load (or a planned hook slot).\n  Compares r0\
@@ -12,7 +12,9 @@ details: "Pushes lr (tail-call pattern via pop {pc}). Loads a constant dword_201
   \ with r0=3 and the C flag set (from the `mov r0,#3` immediately before\n  `pop {pc}`), matching the\
   \ assembly exactly.\n  Called by 9 sibling thunks spaced 0x18 bytes apart (0x0803199E..0x08031A5E) which\
   \ look\n  like a dispatch/jump table; each passes a different AIData sub-state selector plus r5,\n \
-  \ and the value returned (2 or 3) is then used as an init selector downstream.\n"
+  \ and the value returned (2 or 3) is then used as an init selector downstream.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-24: per-actor count for an AI sub-state; the argument\
+  \ being an AIIndex.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -36,6 +38,29 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiIndexToActorCount_8031980
+  result: 4 predictions held on every call that met their condition (10 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 57665 57667; beastsp_r2b 47274 60718; beastsp_r6 1; scn_vm_1 1; scn_w4b_bxa_dustf3
+    1; scn_w4b_r9_c122 1; scn_w4m_bc 1; story8 1
+  predictions:
+  - when: r0 == 1
+    then: out(r0) == 3
+    round: 1
+  - when: r0 != 1
+    then: out(r0) == 2
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: out(r0) == (3 if r0 == 1 else 2)
+    round: 1
 open_questions:
 - The real meaning of the returned 2/3 (likely "number of sub-entries in the AI sub-state
 - block for the given AIIndex") cannot be confirmed from this function alone; a callee that
@@ -51,6 +76,11 @@ changes:
   what: rename sub_8031980 -> battle_aiIndexToActorCount_8031980
   where: bn6f dfa12bf8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns the per-actor count for an AI sub-state (3 for AIIndex 1, else 2).'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:ec81da24e060120c
   range: 0x08031980-0x08031998
