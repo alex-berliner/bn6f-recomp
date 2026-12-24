@@ -9587,17 +9587,15 @@ Next sprite_dispatchObjectUpdate_811BDCC(void) {
 
 /* ── sub_811BDEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result; } call_adjustSpriteByOffset_811BE9C_result;
-/* register form: generated wrapper: adjustSpriteByOffset_811BE9C has no typed C interface yet */
-static inline call_adjustSpriteByOffset_811BE9C_result call_adjustSpriteByOffset_811BE9C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(adjustSpriteByOffset_811BE9C);
-    return (call_adjustSpriteByOffset_811BE9C_result){ R3 };
+u32 adjust_sprite_offset(S2008450 *obj);
+/* generated wrapper: adjustSpriteByOffset_811BE9C calls its typed function adjust_sprite_offset directly (C values, no guest registers) */
+static inline u32 call_adjustSpriteByOffset_811BE9C(u32 obj) {
+    return adjust_sprite_offset(G(S2008450, obj));
 }
 
 /* Repositions the object's sprite by its per-type offset and returns the callee's result. */
 u32 forward_adjust_sprite_offset(u32 object_addr) {
-    return call_adjustSpriteByOffset_811BE9C(object_addr).result;
+    return call_adjustSpriteByOffset_811BE9C(object_addr);
 }
 
 /* sub_811BDEC(r5) -> r3 */
@@ -9843,7 +9841,7 @@ SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 /* Reposition a sprite by its per-type offset, then tag it normal or special.
  * Returns the address of the sprite position block that was written.
  * The sprite ID is re-read for the tag after the position has been set. */
-static u32 adjust_sprite_offset(S2008450 *obj) {
+u32 adjust_sprite_offset(S2008450 *obj) {
     SpriteCoords pos = sprite_get_coordinates((BattleObject *)obj);
 
     const Rec_byte_811BF0C *offset = &(SPRITE_OFFSET_TABLE)[obj->Animation];
@@ -10082,27 +10080,41 @@ Next sub_811C084(void) {
 }
 
 /* ── object_dispatchStateHandler ── */
-/* Call one state handler through its code address. The handler address and
- * the state offset are passed in the first two argument registers, as in the original at the call. */
-void call_object_state_handler(u32 handler, u32 stateOffset) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = stateOffset;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_811C0A0 (typed functions, called directly) */
+void init_centered_sprite(S2008450 *object, u32 spriteParam);
+void update_sprite_timer_state8(BattleObject *obj);
+void copy_tiles_and_disable_scaling(u32 scale_counter_addr);
+/* Selectors of off_811C0A0 (a byte offset; the ROM words, in order: 0x0811c0ad, 0x0811c0f9, 0x0811c10f). */
+enum {
+    RUN_OBJECT_INIT_CENTERED_SPRITE = 0,
+    RUN_OBJECT_UPDATE_SPRITE_TIMER_STATE8 = 4,
+    RUN_SUB_811C10E = 8,
+};
 
 /* Run the handler for the object's current state: initialise the centred sprite,
  * update the sprite timer, or sub_811C10E. The handler finds the object in the object register. */
-static void dispatch_object_state_object_dispatchStateHandler(BattleObject *object) {
+static void dispatch_object_state_object_dispatchStateHandler(BattleObject *object, S2008450 *object_2, u32 scale_counter_addr) {
     u32 stateOffset = object->CurState;
     /* State handler table, indexed by the state byte offset */
-    u32 handler = off_811C0A0[stateOffset / sizeof(*off_811C0A0)];
 
-    call_object_state_handler(handler, stateOffset);
+    switch (stateOffset) {
+    case RUN_OBJECT_INIT_CENTERED_SPRITE:
+        init_centered_sprite(object_2, stateOffset);
+        break;
+    case RUN_OBJECT_UPDATE_SPRITE_TIMER_STATE8:
+        update_sprite_timer_state8(object);
+        break;
+    case RUN_SUB_811C10E:
+        copy_tiles_and_disable_scaling(scale_counter_addr);
+        break;
+    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2023b500) */
+        break;
+    }
 }
 
 /* object_dispatchStateHandler(object in the object register); the remaining outputs are left as the handler leaves them */
 Next object_dispatchStateHandler(void) {
-    dispatch_object_state_object_dispatchStateHandler(G(BattleObject, R5));
+    dispatch_object_state_object_dispatchStateHandler(G(BattleObject, R5), G(S2008450, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -10182,7 +10194,7 @@ static inline void call_object_updateSpriteTimerState8(u32 obj) {
     update_sprite_timer_state8(G(BattleObject, obj));
 }
 
-static void init_centered_sprite(S2008450 *object, u32 spriteParam) {
+void init_centered_sprite(S2008450 *object, u32 spriteParam) {
     object->Flags = 0x23;
     call_initGuiSprite_8002770_object_initCenteredSprite(0x3D, spriteParam, object);
     call_sprite_setAnimation_object_initCenteredSprite(4, (uintptr_t)object);
@@ -10243,7 +10255,7 @@ void copy_chatbox_tiles(void);
 
 /* Run the chatbox tile copy, then clear the sprite's scale counter and make the
  * sprite unscalable. */
-static void copy_tiles_and_disable_scaling(u32 scale_counter_addr) {
+void copy_tiles_and_disable_scaling(u32 scale_counter_addr) {
     copy_chatbox_tiles();
     clear_scale_counter_and_make_unscalable(scale_counter_addr);
 }

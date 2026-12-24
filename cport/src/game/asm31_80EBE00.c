@@ -52710,12 +52710,12 @@ static inline u32 call_object_setCollisionRegion_ai_dashAttackUpdate(u32 region,
     return set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_deactivateObject_result_ai_dashAttackUpdate;
-/* register form: generated wrapper: battle_deactivateObject has no typed C interface yet */
+StatusSlotRelease deactivate_and_release_slot(BattleObject *object, BattleObject *object_addr);
+typedef struct { u32 value; u32 slot; u32 remaining; bool c; bool v; } call_battle_deactivateObject_result_ai_dashAttackUpdate;
+/* generated wrapper: battle_deactivateObject calls its typed function deactivate_and_release_slot directly (C values, no guest registers) */
 static inline call_battle_deactivateObject_result_ai_dashAttackUpdate call_battle_deactivateObject_ai_dashAttackUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_deactivateObject);
-    return (call_battle_deactivateObject_result_ai_dashAttackUpdate){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    StatusSlotRelease result = deactivate_and_release_slot(G(BattleObject, r5), G(BattleObject, r5));
+    return (call_battle_deactivateObject_result_ai_dashAttackUpdate){ 1, result.slot, result.remaining, true, false };
 }
 
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
@@ -52873,7 +52873,7 @@ static DashAttackResult_ai_dashAttackUpdate dash_attack_update(u32 r2, BattleObj
             cleared = call_object_clearFlag_ai_dashAttackUpdate(1u << 0x16, (uintptr_t)obj);
             vars->HitElementAndAttackElement = DASH_HIT_CYCLE;
             /* C is clear from the last LSL; V is still from the deactivate. */
-            return result_nz(DASH_HIT_CYCLE, cleared.collision_data, cleared.flags, off.r3, false, off.v);
+            return result_nz(DASH_HIT_CYCLE, cleared.collision_data, cleared.flags, off.remaining, false, off.v);
         }
 
         /* Out of cycles: clean up and finish the attack. */
@@ -52883,7 +52883,7 @@ static DashAttackResult_ai_dashAttackUpdate dash_attack_update(u32 r2, BattleObj
             call_object_deleteIfNotNull_ai_dashAttackUpdate(G(BattleObject, vars->ScratchVarWord));
             off = call_battle_deactivateObject_ai_dashAttackUpdate((uintptr_t)obj);
             vars->HitElementAndAttackElement = DASH_HIT_END;
-            return result_nz(DASH_HIT_END, off.r1, off.r2, off.r3, off.c, off.v);
+            return result_nz(DASH_HIT_END, off.value, off.slot, off.remaining, off.c, off.v);
         }
     }
 }
@@ -54767,15 +54767,10 @@ static inline void call_object_clearCollisionRegion(BattleObject *battle_object)
 u32 release_matching_slot(u32 target, u32 *slot_out, u32 *remaining_out);
 
 /* What releasing the object's status list slot leaves for the caller. */
-typedef struct {
-    u32 released;
-    u32 slot;
-    u32 remaining;
-} StatusSlotRelease;
 
 /* Deactivate a battle object: write 0xFF to its Z halfword, then drop its
  * sprite shadow and collision region and release its status list slot. */
-static StatusSlotRelease deactivate_and_release_slot(BattleObject *object, BattleObject *object_addr) {
+StatusSlotRelease deactivate_and_release_slot(BattleObject *object, BattleObject *object_addr) {
     StatusSlotRelease result;
 
     object->Z16 = BATTLE_OBJ_Z16_INACTIVE;

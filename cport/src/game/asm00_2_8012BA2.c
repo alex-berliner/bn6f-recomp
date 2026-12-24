@@ -18007,7 +18007,7 @@ UnscalableResult release_battle_object_memory(BattleObject *obj);
 
 /* Release reserved panels and collision data before freeing the object's slot.
  * Returns what the slot release reports. */
-static UnscalableResult destroy_and_report_slot_release(BattleObject *object) {
+UnscalableResult destroy_and_report_slot_release(BattleObject *object) {
     call_RemoveBattleObjectPanelReserves_object_genericDestroy((ObjectHeader *)object);
     free_collision_data((Rec_free_collision_data_collisionData *)object->CollisionDataPtr);
     return release_battle_object_memory(object);

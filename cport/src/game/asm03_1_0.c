@@ -801,8 +801,6 @@ Next ow_drawHudOverlays(void) {
     u32 object = R5;
     hp_draw_regs out = draw_hud_overlays(G(S2011E30, object), R6);
     R5 = object;
-    R6 = out.r6;
-    R7 = out.r7;
     R8 = out.r8;
     RETURN_TO_CALLER();
 }

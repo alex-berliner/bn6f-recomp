@@ -12255,14 +12255,8 @@ TalkResult talk_if_flag_set(u32 script_arg, SubMenu *npc) {
     return run_npc_talk(script_arg, npc).talk;
 }
 
-/* npc_talkIfFlagSet(r4, r5 = npc) -> r0, r1, flags.
- * A blocked talk leaves the flags of an equal compare (carry set, overflow clear);
- * otherwise carry and overflow stay as the call left them. */
 Next npc_talkIfFlagSet(void) {
     NpcTalkOutcome outcome = run_npc_talk(R4, G(SubMenu, R5));
-    R0 = outcome.talk.r0;
-    R1 = outcome.talk.r1;
-    SET_FLAGS_NZ(outcome.talk.nzValue);
     cpu.c = CARRY_FLAG() | outcome.blocked;
     cpu.v = OVERFLOW_FLAG() & !outcome.blocked;
     RETURN_TO_CALLER();

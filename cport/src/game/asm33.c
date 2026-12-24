@@ -1624,13 +1624,10 @@ static inline call_sub_8049DDC_result call_sub_8049DDC(u32 r0) {
     return (call_sub_8049DDC_result){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 enum {
@@ -8306,11 +8303,9 @@ ChipTableResult build_chip_availability_table(void) {
     return (ChipTableResult){count, last_tested_bit};
 }
 
-/* buildChipAvailabilityTable_81258F8() -> r0 = chip count, r2 = loop leftover */
 Next buildChipAvailabilityTable_81258F8(void) {
     ChipTableResult res = build_chip_availability_table();
     R0 = (u32)res.count;
-    R2 = res.r2_out;
     RETURN_TO_CALLER();
 }
 
@@ -8326,11 +8321,10 @@ Next buildChipAvailabilityTable_81258F8(void) {
  *
  * Returns the number of chips that passed the qualification tests. */
 
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_sub_8125994(u32 mem, u32 byte_size) {
-    R0 = mem;
-    R1 = byte_size;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_zero_fill_sub_8125994(u32 mem, u32 byte_size) {
+    zero_fill_by_word(mem, byte_size);
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -8359,7 +8353,7 @@ s32 scan_chips_into_buffer(void) {
     const s32 MAX_CHIPS = 0x13F;
 
     /* 0x578 bytes = 350 four-byte slots, one per possible chip type */
-    zero_fill_sub_8125994(buf_base, 0x578);
+    call_zero_fill_sub_8125994(buf_base, 0x578);
 
     s32 count = 0;
 
@@ -8421,10 +8415,8 @@ s32 scan_chips_into_buffer(void) {
     return count;
 }
 
-/* buildChipCatalogByType_8125994() -> r0 = chip count, r2 = 0 (left by compaction loop) */
 Next buildChipCatalogByType_8125994(void) {
     R0 = (u32)scan_chips_into_buffer();
-    R2 = 0;   /* the compaction inner loop always leaves r2 cleared */
     RETURN_TO_CALLER();
 }
 
@@ -8446,11 +8438,10 @@ Next buildChipCatalogByType_8125994(void) {
 #define SPECIAL_FLAG_PAGE    0x17
 #define SPECIAL_FLAG_OFFSET  0x11
 
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_sub_8125A6C(u32 addr, u32 size) {
-    R0 = addr;
-    R1 = size;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_zero_fill_sub_8125A6C(u32 addr, u32 size) {
+    zero_fill_by_word(addr, size);
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -8473,26 +8464,15 @@ static inline bool call_event_flag_set_from_pair(u8 page, u8 offset) {
     return !((result.value & result.mask) == 0);
 }
 
-/*
- * Build the chip-pack availability table for the chip library screen.
- *
- * Zero the destination buffer, then scan every chip (1..0x13F).  A chip
- * qualifies if its flags byte has bit 6 set and its type field equals 2.
- * Each qualifying chip is placed into a slot determined by (PackType - 1),
- * storing the chip index (u16) and a readiness code (u8 at +2):
- *   0 – "ready"     (flag base 0x1E20)
- *   1 – "used"      (flag base 0x2220) or upgrade when special flag is set
- *   2 – "unused" + special flag EVENT_17:11 is set
- *
- * After filling, compact the slot array so non-zero entries move to the
- * front with gaps removed.
- *
- * Returns the number of accepted entries.  r2 after compaction is always 0
- * (the inner loop's last write to r2 is either a loaded zero or an explicit
- * `mov r2, #0`).
- */
+/* Build the chip-pack availability table for the chip library screen. Zero the destination buffer,
+ * then scan every chip (1..0x13F). A chip qualifies if its flags byte has bit 6 set and its type field
+ * equals 2. Each qualifying chip is placed into a slot determined by (PackType - 1), storing the chip
+ * index (u16) and a readiness code (u8 at +2): 0 – "ready" (flag base 0x1E20) 1 – "used" (flag base
+ * 0x2220) or upgrade when special flag is set 2 – "unused" + special flag EVENT_17:11 is set. After
+ * filling, compact the slot array so non-zero entries move to the front with gaps removed. Returns the
+ * number of accepted entries. */
 u32 build_pack_data(void) {
-    zero_fill_sub_8125A6C(PACK_DATA_BASE, PACK_DATA_SIZE);
+    call_zero_fill_sub_8125A6C(PACK_DATA_BASE, PACK_DATA_SIZE);
 
     u32 count = 0;
 
@@ -8547,12 +8527,10 @@ u32 build_pack_data(void) {
     return count;
 }
 
-/* packBuildChipLibraryTable_8125A6C() -> r0 = accepted chip count, r2 = 0 (compaction scratch).
- * r3 is a callee side-effect from the last TestEventFlag/…FromImmediate call.
- * r4-r7 are preserved by the original's push/pop (never modified here). */
+/* r3 is a callee side-effect from the last TestEventFlag/…FromImmediate call. r4-r7 are preserved by
+ * the original's push/pop (never modified here). */
 Next packBuildChipLibraryTable_8125A6C(void) {
     R0 = build_pack_data();
-    R2 = 0;
     RETURN_TO_CALLER();
 }
 
@@ -8569,11 +8547,10 @@ Next packBuildChipLibraryTable_8125A6C(void) {
  * form of the event-flag test as page 0x17 / bit 0x11. */
 #define EVENT_1711 0x1711
 
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_by_word_sub_8125B3C(u32 dest, u32 num_bytes) {
-    R0 = dest;
-    R1 = num_bytes;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_zero_fill_by_word_sub_8125B3C(u32 dest, u32 num_bytes) {
+    zero_fill_by_word(dest, num_bytes);
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -8607,15 +8584,15 @@ static inline u8 call_immediate_event_flag_set(u16 flag) {
  * never touches R3, so the GUEST_CALL leftover stands in for the original's. */
 ChipListResult rebuild_chip_collection_list(void) {
     u32 list = CHIP_LIST;
-    zero_fill_by_word_sub_8125B3C(list, CHIP_LIST_BYTES);
+    call_zero_fill_by_word_sub_8125B3C(list, CHIP_LIST_BYTES);
 
     u32 count = 0;
-    u32 scratch = 0x40;  /* r2 in the original; its final value is visible to callers */
+    u32 scratch = 0x40;
     for (u32 chip = 1; chip <= STANDARD_CHIP_MAX; chip++) {
         Rec_rebuild_chip_collection_list_data *data = call_chip_data_sub_8125B3C(chip);
         u32 lib_slot = data->unk_15;          /* library index, 1-based */
         u32 entry = list + (lib_slot - 1) * 4;
-        scratch = 0x40;                           /* value the original's bit-test immediate leaves in r2 */
+        scratch = 0x40;
         if ((data->unk_09 & 0x40) == 0)
             continue;                             /* chip not owned */
         scratch = 1;
@@ -8667,22 +8644,19 @@ ChipListResult rebuild_chip_collection_list(void) {
     return result;
 }
 
-/* library_rebuildCollectedChipList_8125B3C() -> r0 = number of collected chips, r2 = leftover scratch.
- * r3 keeps whatever the last event-flag probe left in it; r4-r7 (including
- * the entry count in r5) are popped unchanged, no flags are returned. */
+/* r3 keeps whatever the last event-flag probe left in it; r4-r7 (including the entry count in r5) are
+ * popped unchanged, no flags are returned. */
 Next library_rebuildCollectedChipList_8125B3C(void) {
     ChipListResult result = rebuild_chip_collection_list();
     R0 = result.count;
-    R2 = result.scratch_r2;
     RETURN_TO_CALLER();
 }
 
 /* ── buildComChipFilter_8125C08 ── */
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_sub_8125C08(u32 addr, u32 bytes) {
-    R0 = addr;
-    R1 = bytes;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_zero_fill_sub_8125C08(u32 addr, u32 bytes) {
+    zero_fill_by_word(addr, bytes);
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -8708,14 +8682,12 @@ static inline bool call_event_flag_immediate(u32 page, u32 idx, u32 *out_r3) {
 }
 
 
-/* Build the COM-chip availability filter.
- * Scans chips 0x140..0x15E; for each COM-type chip whose event flag is set,
- * records the chip ID and a status byte in a packed slot.  Then compacts
- * the word array by shifting non-zero entries toward the front.
- * Returns chip count (r0), final r2 (compaction scratch), final r3 (loop scratch). */
+/* Build the COM-chip availability filter. Scans chips 0x140..0x15E; for each COM-type chip whose event
+ * flag is set, records the chip ID and a status byte in a packed slot. Then compacts the word array by
+ * shifting non-zero entries toward the front. */
 FilterResult build_chip_filter(void) {
     const u32 base = A_dword_201FC20;
-    zero_fill_sub_8125C08(base, 0x578);
+    call_zero_fill_sub_8125C08(base, 0x578);
 
     u32 count = 0;
     Rec_build_chip_filter_r2 *r2 = 0;
@@ -8787,12 +8759,9 @@ FilterResult build_chip_filter(void) {
     return res;
 }
 
-/* buildComChipFilter_8125C08(r2 r3 r4 r5 r6 r7 r10 lr in) -> (r0 r2 r3 r4 r5 r6 r7 out; r4-r7 preserved) */
 Next buildComChipFilter_8125C08(void) {
     FilterResult res = build_chip_filter();
     R0 = res.count;
-    R2 = res.r2;
-    R3 = res.r3;
     RETURN_TO_CALLER();
 }
 

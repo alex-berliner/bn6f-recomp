@@ -16429,11 +16429,10 @@ static inline void call_sprite_initBattleFadeGfxState_80027C4_sub_803CBD0(void) 
     init_battle_fade_gfx_state();
 }
 
-typedef struct { u32 r2, r5; } call_copyData_803CC60_result;
-/* register form: generated wrapper: copyData_803CC60 has no typed C interface yet */
-static inline call_copyData_803CC60_result call_copyData_803CC60(void) {
-    GUEST_CALL(copyData_803CC60);
-    return (call_copyData_803CC60_result){ R2, R5 };
+u32 load_background_graphics(void);
+/* generated wrapper: copyData_803CC60 calls its typed function load_background_graphics directly (C values, no guest registers) */
+static inline u32 call_copyData_803CC60(void) {
+    return load_background_graphics();
 }
 
 SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg);
@@ -16462,9 +16461,9 @@ static void init_scene(u8 *scene) {
     call_resetAllGraphicsState_8005F40_sub_803CBD0();
     call_runSetupStepAndClearWorkArea_8005F6C_sub_803CBD0();
     call_sprite_initBattleFadeGfxState_80027C4_sub_803CBD0();
-    call_copyData_803CC60_result data = call_copyData_803CC60();
+    u32 data = call_copyData_803CC60();
 
-    call_music_80005F2_sub_803CBD0(0x63, data.r2);
+    call_music_80005F2_sub_803CBD0(0x63, data);
     call_SetScreenFade_sub_803CBD0(8, 8);
 
     /* Advance to the next scene state. */
@@ -16615,7 +16614,7 @@ enum {
 
 /* Reset video memory, load the background's graphics and draw its tilemap.
  * Returns the offset of the last tile cell the copy visited. */
-static u32 load_background_graphics(void) {
+u32 load_background_graphics(void) {
     call_zeroFillVRAM_copyData_803CC60();
     call_ZeroFillGFX30025c0_copyData_803CC60();
     /* the list has entries, so the initial values of the two pass-through results are unused */

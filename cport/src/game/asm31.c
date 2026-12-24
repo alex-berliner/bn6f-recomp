@@ -4991,8 +4991,6 @@ enum {
     ATTACK_NEXT_ACTION = 0x10
 };
 
-/* r0 plus the values from which the adapter rebuilds the flags callers see. */
-
 /* Pick addition operands that produce the wanted carry and overflow. */
 static void encode_carry_overflow_sub_80B93C6(PanelAttackResult_battleObject_runPanelRegionAttackTick_80B93C6 *result, bool carry, bool overflow) {
     if (carry && overflow) {
@@ -5042,7 +5040,6 @@ PanelAttackResult_battleObject_runPanelRegionAttackTick_80B93C6 update_panel_reg
         return result;
     }
 
-    /* The remaining paths keep the flags of "cmp timer, #0": C set, V clear. */
     encode_carry_overflow_sub_80B93C6(&result, true, false);
 
     if ((s32)timer > 0) {
@@ -5059,12 +5056,8 @@ PanelAttackResult_battleObject_runPanelRegionAttackTick_80B93C6 update_panel_reg
     return result;
 }
 
-/* battleObject_runPanelRegionAttackTick_80B93C6(r5 = battle object, r2 = passed on to PlaySoundEffect) -> r0, flags */
 Next battleObject_runPanelRegionAttackTick_80B93C6(void) {
     PanelAttackResult_battleObject_runPanelRegionAttackTick_80B93C6 result = update_panel_region_attack(G(BattleObject, R5), R2);
-    R0 = result.r0;
-    SET_FLAGS_ADD(result.carry_a, result.carry_b);
-    SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -23582,9 +23575,7 @@ TeleportPhaseResult phase_teleport_behind_target(BattleObject *obj_addr, BattleO
 /* object_phaseTeleportBehindTarget(r5 = battle object) */
 Next object_phaseTeleportBehindTarget(void) {
     TeleportPhaseResult result = phase_teleport_behind_target(G(BattleObject, R5), G(BattleObject, R5));
-    R0 = result.value;
     R5 = result.battle_object;
-    SET_FLAGS_NZ(result.value);
     RETURN_TO_CALLER();
 }
 
@@ -41975,12 +41966,6 @@ static const u32 ALL_BITS_U32_battleObject_playSoundThenWaitPhase_80C1630 = 0xFF
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-/* Results of battleObject_playSoundThenWaitPhase_80C1630: the result value, the flag word,
- * and a pair of operands whose CMP gives the C and V flags.
- * N and Z always follow the result value. */
-
-/* Pick CMP operands that reproduce the carry and overflow of the addition
- * that the sound effect call ended with. */
 static void sub_80C1630_keep_carry_overflow(sub_80C1630_result *out, SoundQueueFlags sound) {
     u32 sum = sound.lhs + sound.rhs;
     bool carry = sum < sound.lhs;
@@ -42037,13 +42022,8 @@ sub_80C1630_result sub_80C1630_update(BattleObject *obj, u32 sound_arg) {
     return out;
 }
 
-/* battleObject_playSoundThenWaitPhase_80C1630(r2 = passed to PlaySoundEffect, r5 = battle object) -> r0, r1, flags */
 Next battleObject_playSoundThenWaitPhase_80C1630(void) {
     sub_80C1630_result result = sub_80C1630_update(G(BattleObject, R5), R2);
-    R0 = result.result;
-    R1 = result.flag_word;
-    SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
-    SET_FLAGS_NZ(result.result);
     RETURN_TO_CALLER();
 }
 
@@ -46647,12 +46627,6 @@ ForwardMoveResult find_forward_move_panel(BattleObject *obj, u32 entryCheckedSet
 /* ai_findForwardMovePanel(r5 = battle object) */
 Next ai_findForwardMovePanel(void) {
     ForwardMoveResult result = find_forward_move_panel(G(BattleObject, R5), R2, R3);
-    R0 = result.r0;
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
-    SET_FLAGS_CMP(result.cmpA, result.cmpB);   /* carry and overflow */
-    SET_FLAGS_NZ(result.r0);                   /* from the final `mov r0, #imm` */
     RETURN_TO_CALLER();
 }
 
@@ -64693,12 +64667,10 @@ static inline call_object_presentCollisionData_result_battle_spawnPanelCollision
     return (call_object_presentCollisionData_result_battle_spawnPanelCollisionObject){ R1, R2, R3, R4, R5, R6, R7, R8 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool z, n, c, v; } call_sub_80C673A_result_battle_spawnPanelCollisionObject;
-/* register form: generated wrapper: sub_80C673A has no typed C interface yet */
-static inline call_sub_80C673A_result_battle_spawnPanelCollisionObject call_sub_80C673A_battle_spawnPanelCollisionObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_80C673A);
-    return (call_sub_80C673A_result_battle_spawnPanelCollisionObject){ R0, R1, R2, R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+PanelRegion update_object_panel_region(BattleObject *object);
+/* generated wrapper: sub_80C673A calls its typed function update_object_panel_region directly (C values, no guest registers) */
+static inline void call_sub_80C673A_battle_spawnPanelCollisionObject(u32 object) {
+    update_object_panel_region(G(BattleObject, object));
 }
 
 /* A pair of operands whose addition produces a given set of condition flags. */

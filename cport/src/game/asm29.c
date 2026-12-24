@@ -12406,15 +12406,11 @@ SpriteUpdateResult finish_sprite_load(OverworldMapObject *sprite) {
     return sprite_update_frame((ObjectHeader *)sprite);
 }
 
-/* sprite_finishLoad(r5 = sprite) -> r0..r3, nz c v (from the sprite update) */
 Next sprite_finishLoad(void) {
     SpriteUpdateResult update = finish_sprite_load(G(OverworldMapObject, R5));
-    R0 = update.r0;
     R1 = update.r1;
     R2 = update.r2;
     R3 = update.r3;
-    SET_FLAGS_ADD(update.carry_overflow, update.carry_overflow);
-    SET_FLAGS_NZ(update.r1);
     RETURN_TO_CALLER();
 }
 

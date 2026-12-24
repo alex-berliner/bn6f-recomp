@@ -10215,4 +10215,11 @@ typedef struct {
     u32 phase;
 } WaitResult_sub_80B9376;
 
+/* battle_deactivateObject */
+typedef struct {
+    u32 released;
+    u32 slot;
+    u32 remaining;
+} StatusSlotRelease;
+
 #endif

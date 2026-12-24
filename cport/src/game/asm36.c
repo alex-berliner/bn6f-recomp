@@ -412,11 +412,10 @@ static inline Rec_unk_2037780 *call_t4_getWork_t4_queueTextChars(void) {
     return t4_work_area_address();
 }
 
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline void call_ZeroFillByEightWords_t4_queueTextChars(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords_t4_queueTextChars(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
 }
 
 /* t4_queueTextChars (0x08130194): queue the text-stream header and the
@@ -16068,13 +16067,10 @@ static inline call_CopyByEightWords_result call_CopyByEightWords_folder_moveChip
     return (call_CopyByEightWords_result){ R1, R2, R3 };
 }
 
-typedef struct { u32 r2, r3; } call_ZeroFillByEightWords_result;
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
-    return (call_ZeroFillByEightWords_result){ R2, R3 };
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
 }
 
 typedef struct { u32 r0, r2, r5, r7; } call_e_recountChipCopies_result;
@@ -16358,13 +16354,10 @@ Next folder_moveChipEntry(void) {
 
 /* ── e_recountChipCopies ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_ZeroFillByEightWords_result_e_recountChipCopies;
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result_e_recountChipCopies call_ZeroFillByEightWords_e_recountChipCopies(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
-    return (call_ZeroFillByEightWords_result_e_recountChipCopies){ R1, R2, R3 };
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords_e_recountChipCopies(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
 }
 
 /* e_recountChipCopies: 08134EA8-08134F40 THUMB, bn6f asm36.s:10423 */
@@ -28658,13 +28651,10 @@ Next sub_8138758(void) {
 
 /* ── sub_8138768 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ZeroFillByEightWords_result_sub_8138768;
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result_sub_8138768 call_ZeroFillByEightWords_sub_8138768(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
-    return (call_ZeroFillByEightWords_result_sub_8138768){ R3 };
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords_sub_8138768(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_decompAndCopyData_result_sub_8138768;

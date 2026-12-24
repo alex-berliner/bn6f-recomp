@@ -1083,12 +1083,10 @@ static inline u32 call_battle_buildSelectableNaviList_8029EF8(u8 *work) {
     return list_selectable_candidates(work);
 }
 
-typedef struct { u32 r4, r5, r6; } call_gfx_flushDataListAndContinue_802811C_result;
-/* register form: generated wrapper: gfx_flushDataListAndContinue_802811C has no typed C interface yet */
-static inline call_gfx_flushDataListAndContinue_802811C_result call_gfx_flushDataListAndContinue_802811C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(gfx_flushDataListAndContinue_802811C);
-    return (call_gfx_flushDataListAndContinue_802811C_result){ R4, R5, R6 };
+void flush_gfx_list_and_queue_record_tiles(u32 *gfx_list, S20364C0 *screen);
+/* generated wrapper: gfx_flushDataListAndContinue_802811C calls its typed function flush_gfx_list_and_queue_record_tiles directly (C values, no guest registers) */
+static inline void call_gfx_flushDataListAndContinue_802811C(u32 screen) {
+    flush_gfx_list_and_queue_record_tiles(G(u32, A_off_802A744), G(S20364C0, screen));
 }
 
 u32 get_battle_mode(void);
@@ -7465,13 +7463,10 @@ Next data_getRecordPtrById_8028214(void) {
 
 /* ── sprite_clearObjVramEntry_8028238 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7; } call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_clearObjVramEntry_8028238;
-/* register form: generated wrapper: gfx_QueueNextChunkedGfxTransfer_80281C4 has no typed C interface yet */
-static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_clearObjVramEntry_8028238 call_gfx_QueueNextChunkedGfxTransfer_80281C4_sprite_clearObjVramEntry_8028238(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(gfx_QueueNextChunkedGfxTransfer_80281C4);
-    return (call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_clearObjVramEntry_8028238){ R2, R4, R5, R6, R7 };
+u32 queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 dest);
+/* generated wrapper: gfx_QueueNextChunkedGfxTransfer_80281C4 calls its typed function queue_next_chunked_gfx_transfer directly (C values, no guest registers) */
+static inline void call_gfx_QueueNextChunkedGfxTransfer_80281C4_sprite_clearObjVramEntry_8028238(u32 chip_element_id, u32 dest) {
+    queue_next_chunked_gfx_transfer(chip_element_id, dest);
 }
 
 /* OBJ VRAM entries are 0xC0 bytes apart, starting at 0x6009C20. */
