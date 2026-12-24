@@ -4,21 +4,21 @@ kind: data
 previous_names:
 - byte_80A1DE0
 status: confirmed
-summary: 'Contents row of entry 0 (type 1, flag 0x1420) of map 0x91:0x00''s mystery data: one row of 8
-  bytes (kind, weight, what it gives).'
-details: 'Earlier reading, before the runs: Weighted contents list of entry 0 (type 1, flag 0x1420) of
-  map 0x91:0x00''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+summary: 'Contents row of entry 0 (type 1, flag 0x1420) of map 0x91:0x00''s mystery data: one row of 8 bytes (kind,
+  weight, what it gives).'
+details: 'Earlier reading, before the runs: Weighted contents list of entry 0 (type 1, flag 0x1420) of map 0x91:0x00''s
+  mystery data: 1 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A1DE0 sits at 0x080A1DE0 in bn6f/data/dat28.s, 12 bytes up to byte_80A1DEC; 1 x .byte.
-    Neighbours: byte_80A1DD4 before, byte_80A1DEC after.'
+  detail: 'byte_80A1DE0 sits at 0x080A1DE0 in bn6f/data/dat28.s, 12 bytes up to byte_80A1DEC; 1 x .byte. Neighbours:
+    byte_80A1DD4 before, byte_80A1DEC after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A1DE0::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1DE0:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A1DEC:: / .byte 0x9, 0x20, 0xFF, 0x5, 0x3C, 0x1, 0x0, 0x0, 0x0, 0x0, 0 / // symdb:
-    Proposed name: eventCommandBlockA_80A1DF8. Byte bl'
+  result: 'definition and first lines: byte_80A1DE0:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A1DEC:: / .byte 0x9, 0x20, 0xFF, 0x5, 0x3C, 0x1, 0x0, 0x0, 0x0, 0x0, 0 / // symdb: Proposed name: eventCommandBlockA_80A1DF8.
+    Byte bl'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_80A1D54.
@@ -26,21 +26,21 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A1D54 references byte_80A1DE0 once, as the second pointer of a header and pointer pair.
-    The surrounding words follow a header, pointer, header pattern that suggests a list of tagged records.
+  detail: dword_80A1D54 references byte_80A1DE0 once, as the second pointer of a header and pointer pair. The surrounding
+    words follow a header, pointer, header pattern that suggests a list of tagged records.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes start with 0x08, 0x20, 0xFF, 0xFF, 0x70 and are zero after that. The 0x20 byte
-    matches the 0x20 byte in the neighbouring record, which hints at a shared record format.
+  detail: The 12 bytes start with 0x08, 0x20, 0xFF, 0xFF, 0x70 and are zero after that. The 0x20 byte matches the
+    0x20 byte in the neighbouring record, which hints at a shared record format.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A1D5C in internetMysteryDataMapBlockList_80A1D54.
-    It is the only pointer to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A1D5C in internetMysteryDataMapBlockList_80A1D54. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -48,14 +48,14 @@ evidence:
   result: explained by the mystery walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: on map 91:00 the mystery data object takes its contents from the row (mysteryData_lookupForNavi).'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    on map 91:00 the mystery data object takes its contents from the row (mysteryData_lookupForNavi).'
   refs:
   - bn6f/data/dat28.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a mysteryDataContents_map91_00_0_80A1DE0
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    mysteryDataContents_map91_00_0_80A1DE0
   result: 'confirmed by the rule for: mystery data contents'
 changes:
 - date: '2026-12-10'
@@ -82,6 +82,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

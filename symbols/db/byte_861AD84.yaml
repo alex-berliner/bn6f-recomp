@@ -2,19 +2,18 @@ name: byte_861AD84
 address: '0x0861AD84'
 kind: data
 status: confirmed
-summary: 'Proposed name: mapCoordEventData_00_01_861AD84. Coordinate event data of map 0x00:0x01: four
-  table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+summary: 'Proposed name: mapCoordEventData_00_01_861AD84. Coordinate event data of map 0x00:0x01: four table offsets,
+  then LZ77 data unpacked to DecompBuf_2027A00.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_861AD84 sits at 0x0861AD84 in bn6f/data/dat38_60.s, 16 bytes up to comp_861AD94; 2 x .byte.
-    Neighbours: byte_8619BD0 before, comp_861AD94 after.'
+  detail: 'byte_861AD84 sits at 0x0861AD84 in bn6f/data/dat38_60.s, 16 bytes up to comp_861AD94; 2 x .byte. Neighbours:
+    byte_8619BD0 before, comp_861AD94 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_861AD84::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_861AD84:: / .byte 0x0, 0x0, 0x0, 0x0, 0x34, 0x4, 0x0, 0x0,
-    0x64, 0x5, 0x / .byte 0x14, 0x6, 0x0, 0x0 / comp_861AD94:: / .byte 0x10, 0x20, 0x6, 0x0, 0x0, 0xF8,
-    0x0, 0x0, 0x0, 0x9A, '
+  result: 'definition and first lines: byte_861AD84:: / .byte 0x0, 0x0, 0x0, 0x0, 0x34, 0x4, 0x0, 0x0, 0x64, 0x5,
+    0x / .byte 0x14, 0x6, 0x0, 0x0 / comp_861AD94:: / .byte 0x10, 0x20, 0x6, 0x0, 0x0, 0xF8, 0x0, 0x0, 0x0, 0x9A, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_80335A8.
@@ -22,15 +21,14 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte
-    it came from: unpacked on map 00:01 to DecompBuf_2027A00 after its four offsets are read; the coordinate
-    checks read the result.'
+  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte it came from:
+    unpacked on map 00:01 to DecompBuf_2027A00 after its four offsets are read; the coordinate checks read the result.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route
-    beastsp_r11 byte_861AD84
+  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route beastsp_r11
+    byte_861AD84
   result: 'confirmed by the rule for: coordinate event data'
 changes:
 - date: '2026-12-10'
@@ -41,6 +39,10 @@ changes:
   what: 'status hypothesis -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

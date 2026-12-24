@@ -2,47 +2,45 @@ name: dword_86E43DC
 address: '0x086E43DC'
 kind: data
 status: confirmed
-summary: 'Proposed name: copiedData_86E43DC. 0x20 bytes that chipPanel_renderChipGfxAndText_8119438 copies
-  with CopyWords.'
-details: 'Earlier reading, before the runs: Palette block copied into the third palette slot when chip
-  graphics are rendered'
+summary: 'Proposed name: copiedData_86E43DC. 0x20 bytes that chipPanel_renderChipGfxAndText_8119438 copies with
+  CopyWords.'
+details: 'Earlier reading, before the runs: Palette block copied into the third palette slot when chip graphics
+  are rendered'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: render_chip_gfx_and_text calls copy_palette_data from this block into pal3_dst with PAL_SET_BYTES,
-    so it is a palette source.
+  detail: render_chip_gfx_and_text calls copy_palette_data from this block into pal3_dst with PAL_SET_BYTES, so
+    it is a palette source.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E43DC|chipGfxPaletteSet_86E43DC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E43DC|chipGfxPaletteSet_86E43DC' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_85.s; referenced from render_chip_gfx_and_text,
     sub_81195E4, sub_8119F88; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_81195E4 and sub_8119F88 use this block as a copy or zero source next to dword_86E3B9C, in
-    the same object tile routines.
+  detail: sub_81195E4 and sub_8119F88 use this block as a copy or zero source next to dword_86E3B9C, in the same
+    object tile routines.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The words hold 15-bit color values such as 0x14A556B6 and 0x7E0B7C15 packed in pairs, which
-    fits GBA palette data.
+  detail: The words hold 15-bit color values such as 0x14A556B6 and 0x7E0B7C15 packed in pairs, which fits GBA palette
+    data.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E43DC|chipGfxPaletteSet_86E43DC)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E43DC:: / .word 0x7F800000, 0x14A556B6, 0x55BF17DF, 0x7E0B7C15,
-    0x24DD / .word 0x13F53DCF, 0x2F26027F, 0x1DB87FBD, 0x0, 0x0 / .word 0x0, 0x0, 0x0, 0x0, 0x0 / .word
-    0x0'
+  result: 'definition and first lines: dword_86E43DC:: / .word 0x7F800000, 0x14A556B6, 0x55BF17DF, 0x7E0B7C15, 0x24DD
+    / .word 0x13F53DCF, 0x2F26027F, 0x1DB87FBD, 0x0, 0x0 / .word 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0x0'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route menus3 replayed with every value traced back to the ROM byte it came
-    from: all 0x20 bytes copied to byte_30015B0.'
+  detail: 'The original game, route menus3 replayed with every value traced back to the ROM byte it came from: all
+    0x20 bytes copied to byte_30015B0.'
   refs:
   - bn6f/data/dat38_85.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run menus3 && python3 tools/confirm_data.py check --route menus3
-    dword_86E43DC
+  reproduce: python3 tools/data_flow.py run menus3 && python3 tools/confirm_data.py check --route menus3 dword_86E43DC
   result: 'confirmed by the rule for: copied data'
 changes:
 - date: '2026-12-09'
@@ -53,6 +51,10 @@ changes:
   what: 'status hypothesis -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -2,22 +2,19 @@ name: byte_8510CF4
 address: '0x08510CF4'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameCentralTown_8510CF4. Palette animation frame 1 of 4 of the script
-  byte_804E5D4 in CentralTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and
-  shown for 10 frames.'
+summary: 'Proposed name: palAnimFrameCentralTown_8510CF4. Palette animation frame 1 of 4 of the script byte_804E5D4
+  in CentralTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8510CF4 sits at 0x08510CF4 in bn6f/data/dat38_59.s, 32 bytes up to byte_8510D14; 3 x .byte.
-    Neighbours: byte_8510770 before, byte_8510D14 (Unidentified data: A 32-byte palette frame (16 colors)
-    read by the Cen) after.'
+  detail: 'byte_8510CF4 sits at 0x08510CF4 in bn6f/data/dat38_59.s, 32 bytes up to byte_8510D14; 3 x .byte. Neighbours:
+    byte_8510770 before, byte_8510D14 (Unidentified data: A 32-byte palette frame (16 colors) read by the Cen) after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8510CF4::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8510CF4:: / .byte 0x1E, 0x44, 0x1A, 0x3, 0xDE, 0xD, 0xBB,
-    0x4, 0x3, 0x19 / .byte 0x6B, 0x10, 0x6B, 0x69, 0x41, 0x27, 0x31, 0xE5, 0x24,  / .byte 0xCB, 0x35,
-    0xE8, 0x4F, 0x25, 0x2E, 0x23, 0x73, 0x6, 0 / // symdb: Unidentified data: A 32-byte palette frame
-    (16 col'
+  result: 'definition and first lines: byte_8510CF4:: / .byte 0x1E, 0x44, 0x1A, 0x3, 0xDE, 0xD, 0xBB, 0x4, 0x3,
+    0x19 / .byte 0x6B, 0x10, 0x6B, 0x69, 0x41, 0x27, 0x31, 0xE5, 0x24,  / .byte 0xCB, 0x35, 0xE8, 0x4F, 0x25, 0x2E,
+    0x23, 0x73, 0x6, 0 / // symdb: Unidentified data: A 32-byte palette frame (16 col'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralTown/warps_gfx_anims.s.
@@ -25,9 +22,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CentralTown/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0804E5E0 in byte_804E5D4. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0804E5E0 in byte_804E5D4. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -35,15 +32,13 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
-    from: 0x20 bytes copied to 0x03001A40 and on to palette RAM; byte_8510D14 follows 10 frames later
-    (story1, frame 7864).'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came from: 0x20
+    bytes copied to 0x03001A40 and on to palette RAM; byte_8510D14 follows 10 frames later (story1, frame 7864).'
   refs:
   - bn6f/data/dat38_59.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
-    byte_8510CF4
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1 byte_8510CF4
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -62,6 +57,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

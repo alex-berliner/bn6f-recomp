@@ -2,16 +2,16 @@ name: cutscenescript_8090A6E
 address: '0x08090A6E'
 kind: data
 status: confirmed
-summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_80909BC.
-  Commands: set_chatbox_flags, load_gfx_anims, set_screen_fade, wait_screen_fade, pause, set_screen_fade,
-  wait_screen_fade, jump.'
-details: 'Earlier reading, before the runs: A cutscene skip-handler script that sets chatbox flags, loads
-  graphics animations, fades the screen out and back in, pauses, and jumps to the skip end-state warp.'
+summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_80909BC. Commands:
+  set_chatbox_flags, load_gfx_anims, set_screen_fade, wait_screen_fade, pause, set_screen_fade, wait_screen_fade,
+  jump.'
+details: 'Earlier reading, before the runs: A cutscene skip-handler script that sets chatbox flags, loads graphics
+  animations, fades the screen out and back in, pauses, and jumps to the skip end-state warp.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made only of cs_ cutscene macros (screen fade, wait, pause, graphics load) ending
-    in a cs_jump, which matches a cutscene script.
+  detail: The body is made only of cs_ cutscene macros (screen fade, wait, pause, graphics load) ending in a cs_jump,
+    which matches a cutscene script.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^cutscenescript_8090A6E::?' bn6f/data/dat25.s
@@ -19,24 +19,23 @@ evidence:
     ptr1=off_80348FC / cs_set_screen_fade byte1=0xFF byte2=0x18 byte3=0xFF / cs_wait_screen_fade'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80909BC passes this label to cs_set_cutscene_skip_script, so it runs as the skip
-    handler for the CyberAcademy cutscene.
+  detail: cutscenescript_80909BC passes this label to cs_set_cutscene_skip_script, so it runs as the skip handler
+    for the CyberAcademy cutscene.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8090A6E' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8090A6E' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_80909BC'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
-    it came from: RunCutscene takes all 8 command bytes from it, at the places the listing gives, and
-    the pointer at 0x080909DB was read to start it.'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte it came from:
+    RunCutscene takes all 8 command bytes from it, at the places the listing gives, and the pointer at 0x080909DB
+    was read to start it.'
   refs:
   - bn6f/data/dat25.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
-    beastsp_r2b cutscenescript_8090A6E
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route beastsp_r2b
+    cutscenescript_8090A6E
   result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-11'
@@ -47,6 +46,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

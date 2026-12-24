@@ -4,56 +4,55 @@ kind: data
 previous_names:
 - byte_8080268
 status: confirmed
-summary: 'Tile animation frame 4 of 4 of the script battleBgGfxAnimScriptThree_8080178: 32 halfword tile
-  numbers into battleBgAnimTileGraphicsC_8613028, copied to unk_6000040 and shown for 4 frames.'
-details: 'Earlier reading, before the runs: Frame tile map of tile indices, used as the third frame (delay
-  0x04) of battleBgGfxAnimScriptThree_8080178.'
+summary: 'Tile animation frame 4 of 4 of the script battleBgGfxAnimScriptThree_8080178: 32 halfword tile numbers
+  into battleBgAnimTileGraphicsC_8613028, copied to unk_6000040 and shown for 4 frames.'
+details: 'Earlier reading, before the runs: Frame tile map of tile indices, used as the third frame (delay 0x04)
+  of battleBgGfxAnimScriptThree_8080178.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8080178 uses this label as the frame list for gfx_anim_data_ptr entries, each paired with
-    a frame delay, which is the pattern of a tile animation frame sequence.
+  detail: off_8080178 uses this label as the frame list for gfx_anim_data_ptr entries, each paired with a frame
+    delay, which is the pattern of a tile animation frame sequence.
   refs:
   - bn6f/data/dat20.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080268|gfxAnimTileFrames_8080268' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080268|gfxAnimTileFrames_8080268' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat20.s; referenced from off_8080178; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 64 bytes are 32 little-endian halfword values in a small range (0x00 to 0x2E), consistent
-    with tile index frames.
+  detail: The 64 bytes are 32 little-endian halfword values in a small range (0x00 to 0x2E), consistent with tile
+    index frames.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^(byte_8080268|gfxAnimTileFrames_8080268)::' bn6f/data/dat20.s
-  result: 'definition and first lines: byte_8080268:: / .byte 0x0, 0x0, 0x8, 0x0, 0x27, 0x0, 0x28, 0x0,
-    0x4, 0x0, 0x / .byte 0x0, 0x2B, 0x0, 0x4, 0x0, 0x8, 0x0, 0x2C, 0x0, 0x2D, 0 / .byte 0xC, 0x0, 0xD,
-    0x0, 0xD, 0x0, 0x27, 0x0, 0x28, 0x0, 0x / .byte 0x0, 0x2A, 0x0, 0x2B, 0x0, 0x2E, 0x0, 0x11, 0x0, 0x2C,'
+  result: 'definition and first lines: byte_8080268:: / .byte 0x0, 0x0, 0x8, 0x0, 0x27, 0x0, 0x28, 0x0, 0x4, 0x0,
+    0x / .byte 0x0, 0x2B, 0x0, 0x4, 0x0, 0x8, 0x0, 0x2C, 0x0, 0x2D, 0 / .byte 0xC, 0x0, 0xD, 0x0, 0xD, 0x0, 0x27,
+    0x0, 0x28, 0x0, 0x / .byte 0x0, 0x2A, 0x0, 0x2B, 0x0, 0x2E, 0x0, 0x11, 0x0, 0x2C,'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimScriptThree_8080178 passes this label as a gfx_anim_data_ptr with delay 0x04,
-    after battleBgAnimFrameMapB_80801E8 and battleBgAnimFrameMapC_8080228. This matches a frame list driving
-    a background graphics animation.
+  detail: battleBgGfxAnimScriptThree_8080178 passes this label as a gfx_anim_data_ptr with delay 0x04, after battleBgAnimFrameMapB_80801E8
+    and battleBgAnimFrameMapC_8080228. This matches a frame list driving a background graphics animation.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080268' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat20.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: No loop bound or index scaling in the using function shows the 16-bit entry width. That width
-    comes from the definition only.
+  detail: No loop bound or index scaling in the using function shows the 16-bit entry width. That width comes from
+    the definition only.
   refs:
   - bn6f/data/dat20.s
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: all 32 halfwords pick tiles of battleBgAnimTileGraphicsC_8613028, which reach VRAM;
-    battleBgAnimFrameMapA_80801A8 follows 4 frames later (beastsp_r2a, frame 52055).'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    all 32 halfwords pick tiles of battleBgAnimTileGraphicsC_8613028, which reach VRAM; battleBgAnimFrameMapA_80801A8
+    follows 4 frames later (beastsp_r2a, frame 52055).'
   refs:
   - bn6f/data/dat20.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a gfxAnimTileFrames_8080268
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    gfxAnimTileFrames_8080268
   result: 'confirmed by the rule for: tile number frame'
 changes:
 - date: '2026-12-09'
@@ -61,8 +60,8 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
 - date: '2026-12-10'
@@ -77,6 +76,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

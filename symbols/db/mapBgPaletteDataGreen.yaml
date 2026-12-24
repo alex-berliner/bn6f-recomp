@@ -5,40 +5,39 @@ previous_names:
 - off_85E79D0
 status: confirmed
 summary: Background palette of map 0x92:0x00, from the map's background descriptor.
-details: 'Earlier reading, before the runs: Palette data for the Green area background descriptors. It
-  is 0x200 bytes of 15-bit color values, with the first 8 words zero.'
+details: 'Earlier reading, before the runs: Palette data for the Green area background descriptors. It is 0x200
+  bytes of 15-bit color values, with the first 8 words zero.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: mapBgDescriptorsGreen uses off_85E79D0 as palette_ptr, alongside mapBgSharedTileset_85D4E48
-    and dword_85E7B74, so it is the palette for the Green area's background.
+  detail: mapBgDescriptorsGreen uses off_85E79D0 as palette_ptr, alongside mapBgSharedTileset_85D4E48 and dword_85E7B74,
+    so it is the palette for the Green area's background.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85E79D0|mapBgPaletteDataGreen' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85E79D0|mapBgPaletteDataGreen' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from mapBgDescriptorsGreen;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The header word is 0x200, which is 512 bytes, and the body holds packed 16-bit color values
-    with a zeroed first block, which matches a GBA palette.
+  detail: The header word is 0x200, which is 512 bytes, and the body holds packed 16-bit color values with a zeroed
+    first block, which matches a GBA palette.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(off_85E79D0|mapBgPaletteDataGreen)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: off_85E79D0:: / .word 0x200 / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0 / .word 0x33BF0000, 0x32DD433F, 0x19F92A7D, 0x17FA0D76, 0x3110 / .word 0x1E9028A, 0x351255BA,
-    0x69317DF9, 0x43F70000, 0x13600'
+  result: 'definition and first lines: off_85E79D0:: / .word 0x200 / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0
+    / .word 0x33BF0000, 0x32DD433F, 0x19F92A7D, 0x17FA0D76, 0x3110 / .word 0x1E9028A, 0x351255BA, 0x69317DF9, 0x43F70000,
+    0x13600'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
-    came from: loaded on map 92:00 through the descriptor word at 0x08032EC8; 192 bytes reach palette
-    RAM.'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it came from:
+    loaded on map 92:00 through the descriptor word at 0x08032EC8; 192 bytes reach palette RAM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
-    beastsp_r8 mapBgPaletteDataGreen
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route beastsp_r8
+    mapBgPaletteDataGreen
   result: 'confirmed by the rule for: map palette'
 changes:
 - date: '2026-12-10'
@@ -53,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

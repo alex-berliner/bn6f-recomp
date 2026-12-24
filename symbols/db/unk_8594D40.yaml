@@ -2,21 +2,20 @@ name: unk_8594D40
 address: '0x08594D40'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameRobotControlComp_8594D40. Palette animation frame 2 of 3 of the script
-  byte_80663A8: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and shown for 10 frames.'
-details: 'Earlier reading, before the runs: Palette animation frame 2 of 3 of the script byte_80663A8
-  in RobotControlComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and shown for
-  10 frames.'
+summary: 'Proposed name: palAnimFrameRobotControlComp_8594D40. Palette animation frame 2 of 3 of the script byte_80663A8:
+  0x20 bytes of 15-bit colours copied to unk_3001AA0 and shown for 10 frames.'
+details: 'Earlier reading, before the runs: Palette animation frame 2 of 3 of the script byte_80663A8 in RobotControlComp''s
+  map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8594D40 sits at 0x08594D40 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594D60; 1 x .word.
-    Neighbours: unk_8594D20 before, unk_8594D60 after.'
+  detail: 'unk_8594D40 sits at 0x08594D40 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594D60; 1 x .word. Neighbours:
+    unk_8594D20 before, unk_8594D60 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8594D40::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8594D40:: / .word 0x418003E0, 0x732A5A42, 0x7FF87FB3, 0x74807F05,
-    0x413C /  / unk_8594D60:: / .word 0x418003E0, 0x732A5A42, 0x7FF87FB3, 0x7F057E40, 0x459F'
+  result: 'definition and first lines: unk_8594D40:: / .word 0x418003E0, 0x732A5A42, 0x7FF87FB3, 0x74807F05, 0x413C
+    /  / unk_8594D60:: / .word 0x418003E0, 0x732A5A42, 0x7FF87FB3, 0x7F057E40, 0x459F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
@@ -25,8 +24,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Used as one of three gfx_anim_data_ptr frames, with unk_8594D20 and unk_8594D60, in the gfx_anim_pal_copy
-    sequence in warps_gfx_anims.s. The sequence copies 0x20 bytes to unk_3001AA0 at index 5, then loops.
-    The using code is top level, so no named function is shown.
+    sequence in warps_gfx_anims.s. The sequence copies 0x20 bytes to unk_3001AA0 at index 5, then loops. The using
+    code is top level, so no named function is shown.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
@@ -37,9 +36,9 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x080663BC in byte_80663A8. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x080663BC in byte_80663A8. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -47,15 +46,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it
-    came from: 0x20 bytes copied to 0x03001AA0 and on to palette RAM; unk_8594D60 follows 10 frames later
-    (beastsp_r9, frame 55658).'
+  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001AA0 and on to palette RAM; unk_8594D60 follows 10 frames later (beastsp_r9, frame
+    55658).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route
-    beastsp_r9 unk_8594D40
+  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route beastsp_r9
+    unk_8594D40
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -74,6 +73,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

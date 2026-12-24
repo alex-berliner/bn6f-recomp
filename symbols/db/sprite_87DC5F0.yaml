@@ -2,22 +2,20 @@ name: sprite_87DC5F0
 address: '0x087DC5F0'
 kind: data
 status: confirmed
-summary: 'Sprite 0x32 of category offset 0x24 in SpritePointersList (guiSpritePtrs): frames, tiles, palettes
-  and object layouts that sprite_load reads.'
-details: 'Earlier reading, before the runs: GUI sprite data: a sprite header followed by 4bpp tile pixel
-  data.'
+summary: 'Sprite 0x32 of category offset 0x24 in SpritePointersList (guiSpritePtrs): frames, tiles, palettes and
+  object layouts that sprite_load reads.'
+details: 'Earlier reading, before the runs: GUI sprite data: a sprite header followed by 4bpp tile pixel data.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The bytes start with a header (0x3A, 0x00, 0x01, 0x01, 0x04 ...) with an offset field of 0x18
-    like the neighbouring sprite, then tile-like nibble patterns such as 0x55 and 0x11.
+  detail: The bytes start with a header (0x3A, 0x00, 0x01, 0x01, 0x04 ...) with an offset field of 0x18 like the
+    neighbouring sprite, then tile-like nibble patterns such as 0x55 and 0x11.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^sprite_87DC5F0::?' bn6f/data/dat38_87.s
-  result: 'definition and first lines: sprite_87DC5F0:: / .byte 0x3A, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x18, 0x0, 0x / .byte 0x80, 0x7, 0x0, 0x0, 0x8C, 0x7, 0x0, 0x0, 0x1, 0x0, 0x / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x55, 0x0, 0x0, 0x50, 0x55, 0x0, 0x0,
-    0'
+  result: 'definition and first lines: sprite_87DC5F0:: / .byte 0x3A, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
+    0x / .byte 0x80, 0x7, 0x0, 0x0, 0x8C, 0x7, 0x0, 0x0, 0x1, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x55, 0x0, 0x0, 0x50, 0x55, 0x0, 0x0, 0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: guiSpritePtrs lists this label as entry 0x32, a GUI sprite pointer indexed by sprite number.
@@ -27,15 +25,14 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_87.s; referenced from guiSpritePtrs'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: loaded through the list word at 0x080327E4; 1856 bytes reach OBJ VRAM, 32 palette RAM,
-    34 OAM.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    loaded through the list word at 0x080327E4; 1856 bytes reach OBJ VRAM, 32 palette RAM, 34 OAM.'
   refs:
   - bn6f/data/dat38_87.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 sprite_87DC5F0
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    sprite_87DC5F0
   result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-11'
@@ -46,6 +43,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

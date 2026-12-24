@@ -3,13 +3,13 @@ address: '0x087558D8'
 kind: data
 status: confirmed
 summary: LZ77 text archive 0 of map group 0x00, by map.
-details: 'Earlier reading by a model, not checked: A compressed text script archive (LZ77 data from a
-  .s.lz file) used as an entry in a text archive table.'
+details: 'Earlier reading by a model, not checked: A compressed text script archive (LZ77 data from a .s.lz file)
+  used as an entry in a text archive table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of data/textscript/compressed/CompText87558D8.s.lz, so the
-    body is compressed text script data.
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText87558D8.s.lz, so the body is compressed
+    text script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87558D8::?' bn6f/data/dat38_87.s
@@ -17,8 +17,7 @@ evidence:
     / EmptyCompText8755C0C:: / .incbin "data/textscript/compressed/EmptyCompText8755C0C.s.l / CompText8755C18::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The label is a .word entry in off_8044608, which inRealWorld_8044520 lists with the type *const
-    LZ77Compressed<TextScriptArchive>.
+  detail: The label is a .word entry in off_8044608, which inRealWorld_8044520 lists with the type *const LZ77Compressed<TextScriptArchive>.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87558D8' bn6f | grep -v '// symdb:'
@@ -36,15 +35,14 @@ evidence:
   result: explained by the text_archives walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
-    it came from: unpacked on map 00:00 through the table word at 0x08044608, and the chatbox interpreter
-    reads the text.'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte it came from:
+    unpacked on map 00:00 through the table word at 0x08044608, and the chatbox interpreter reads the text.'
   refs:
   - bn6f/data/dat38_87.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
-    beastsp_r2b CompText87558D8
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route beastsp_r2b
+    CompText87558D8
   result: 'confirmed by the rule for: compressed text archive'
 changes:
 - date: '2026-12-11'
@@ -63,6 +61,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

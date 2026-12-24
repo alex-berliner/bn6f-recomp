@@ -2,39 +2,39 @@ name: comp_87E723C
 address: '0x087E723C'
 kind: data
 status: confirmed
-summary: 'Graphics data: LZ77 data that unpacks to 0x20C bytes in unk_2018A00, by entry 2 of the transfer
-  list byte_813E6FC of reqBBS_vram_813E6D0.'
-details: 'Earlier reading, before the runs: Compressed BBS board graphics data, referenced as a compressed
-  pointer for one board''s tiles and palette.'
+summary: 'Graphics data: LZ77 data that unpacks to 0x20C bytes in unk_2018A00, by entry 2 of the transfer list byte_813E6FC
+  of reqBBS_vram_813E6D0.'
+details: 'Earlier reading, before the runs: Compressed BBS board graphics data, referenced as a compressed pointer
+  for one board''s tiles and palette.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: reqBBS_vram_813E6D0 loads this label with COMPRESSED_PTR_FLAG, so the data is compressed. It
-    is picked as one board's tiles and palette.
+  detail: reqBBS_vram_813E6D0 loads this label with COMPRESSED_PTR_FLAG, so the data is compressed. It is picked
+    as one board's tiles and palette.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_87E723C' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_vram_813E6D0'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is an irregular stream of words with no fixed tile rows, which is consistent with a
-    compressed stream.
+  detail: The body is an irregular stream of words with no fixed tile rows, which is consistent with a compressed
+    stream.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^comp_87E723C::?' bn6f/data/dat38_92.s
-  result: 'definition and first lines: comp_87E723C:: / .word 0x00020C10, 0x020C0001, 0x26302500, 0x80A001F0,
-    0x11E0 / .word 0x33F02C11, 0x33E033F0, 0x17302D1C, 0x01F001F0, 0x302E / .word 0xFF67F001, 0x01F015F0,
-    0x01F067F0, 0x67F001F0, 0x01F0 / .word 0x00300033'
+  result: 'definition and first lines: comp_87E723C:: / .word 0x00020C10, 0x020C0001, 0x26302500, 0x80A001F0, 0x11E0
+    / .word 0x33F02C11, 0x33E033F0, 0x17302D1C, 0x01F001F0, 0x302E / .word 0xFF67F001, 0x01F015F0, 0x01F067F0, 0x67F001F0,
+    0x01F0 / .word 0x00300033'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
-    it came from: the BIOS unpacks it to unk_2018A00.'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte it came from:
+    the BIOS unpacks it to unk_2018A00.'
   refs:
   - bn6f/data/dat38_92.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
-    beastsp_r2b comp_87E723C
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route beastsp_r2b
+    comp_87E723C
   result: 'confirmed by the rule for: graphics source'
 changes:
 - date: '2026-12-11'
@@ -45,6 +45,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

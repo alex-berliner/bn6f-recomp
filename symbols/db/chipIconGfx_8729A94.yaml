@@ -10,34 +10,34 @@ details: 'Earlier reading, before the runs: Small icon graphic data for one chip
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this label as chip_icon_ptr for a chip entry, next to the chip image
-    and palette pointers, so it is the icon source for that chip.
+  detail: ChipDataArr_8021DA8 stores this label as chip_icon_ptr for a chip entry, next to the chip image and palette
+    pointers, so it is the icon source for that chip.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8729A94|chipIconGfx_8729A94' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8729A94|chipIconGfx_8729A94' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Each 20-byte block is a short run of nibble-style pattern bytes, consistent with a tiny icon
-    graphic rather than a text or table.
+  detail: Each 20-byte block is a short run of nibble-style pattern bytes, consistent with a tiny icon graphic rather
+    than a text or table.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8729A94|chipIconGfx_8729A94)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8729A94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x81, 0x88, 0x66, 0x59, 0x18, 0x68, 0x34, 0x59, 0x88 / .byte 0x43, 0x33, 0x59,
-    0x68, 0x35, 0x23, 0x59, 0x68, 0x34 / .byte 0x53, 0x59, 0x68, 0x53, 0x55, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8729A94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x81, 0x88, 0x66, 0x59, 0x18, 0x68, 0x34, 0x59, 0x88 / .byte 0x43, 0x33, 0x59, 0x68, 0x35, 0x23, 0x59,
+    0x68, 0x34 / .byte 0x53, 0x59, 0x68, 0x53, 0x55, 0x99, 0x99, 0x99, 0x99'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it
-    came from: loaded through the chip record''s field at 0x08023478; all 128 bytes reach VRAM unchanged.'
+  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it came from:
+    loaded through the chip record''s field at 0x08023478; all 128 bytes reach VRAM unchanged.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route
-    beastsp_r9 chipIconGfx_8729A94
+  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route beastsp_r9
+    chipIconGfx_8729A94
   result: 'confirmed by the rule for: chip icon'
 changes:
 - date: '2026-12-10'
@@ -52,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

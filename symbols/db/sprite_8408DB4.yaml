@@ -2,34 +2,33 @@ name: sprite_8408DB4
 address: '0x08408DB4'
 kind: data
 status: confirmed
-summary: 'Sprite 0x1A of category offset 0x18 in SpritePointersList (npcSpritePtrs): frames, tiles, palettes
-  and object layouts that sprite_load reads.'
+summary: 'Sprite 0x1A of category offset 0x18 in SpritePointersList (npcSpritePtrs): frames, tiles, palettes and
+  object layouts that sprite_load reads.'
 details: 'Earlier reading by a model, not checked: Sprite data for an NPC, with the same header and offset-like
   word table layout as its neighbour.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: npcSpritePtrs lists this label as entry 0x1a of its NPC sprite pointer table, so it is NPC sprite
-    data. The name 'sprite' fits, but it is more general than NPC sprite.
+  detail: npcSpritePtrs lists this label as entry 0x1a of its NPC sprite pointer table, so it is NPC sprite data.
+    The name 'sprite' fits, but it is more general than NPC sprite.
   refs:
   - bn6f/data/dat38_34.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8408DB4' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_34.s; referenced from npcSpritePtrs'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body opens with a small header and a rising run of little-endian words, the same shape as
-    sprite_8408360, which suggests an offset table followed by sprite records.
+  detail: The body opens with a small header and a rising run of little-endian words, the same shape as sprite_8408360,
+    which suggests an offset table followed by sprite records.
   refs:
   - bn6f/data/dat38_34.s
   reproduce: grep -n -A8 -E '^sprite_8408DB4::?' bn6f/data/dat38_34.s
-  result: 'definition and first lines: sprite_8408DB4:: / .byte 0xA, 0x0, 0x1, 0x19, 0x64, 0x0, 0x0, 0x0,
-    0x78, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0xA0, 0x0, 0x0, 0x0, 0xB4, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xDC,
-    0x0, 0x0, 0x0, 0xF0, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x7C, 0x1, 0x0, 0x0, 0xF4, 0x1, 0x0, 0x0, 0x6C,
-    0'
+  result: 'definition and first lines: sprite_8408DB4:: / .byte 0xA, 0x0, 0x1, 0x19, 0x64, 0x0, 0x0, 0x0, 0x78,
+    0x0, 0 / .byte 0x0, 0x0, 0x0, 0xA0, 0x0, 0x0, 0x0, 0xB4, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xDC, 0x0, 0x0, 0x0,
+    0xF0, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x7C, 0x1, 0x0, 0x0, 0xF4, 0x1, 0x0, 0x0, 0x6C, 0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
-    at 0x080321FC in npcSpritePtrs. It is the only pointer to it in the ROM.'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer at 0x080321FC
+    in npcSpritePtrs. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_34.s
   - tools/data_walk.py
@@ -37,15 +36,14 @@ evidence:
   result: explained by the sprites walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: loaded through the list word at 0x080321FC; 640 bytes reach OBJ VRAM, 32 palette RAM,
-    6 OAM.'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    loaded through the list word at 0x080321FC; 640 bytes reach OBJ VRAM, 32 palette RAM, 6 OAM.'
   refs:
   - bn6f/data/dat38_34.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a sprite_8408DB4
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    sprite_8408DB4
   result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-11'
@@ -64,6 +62,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

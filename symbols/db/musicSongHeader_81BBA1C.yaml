@@ -4,41 +4,37 @@ kind: data
 previous_names:
 - dword_81BBA1C
 status: confirmed
-summary: 'm4a song header of song 0x177: 3 tracks, priority 128, reverb 0, then the voice group and the
-  track pointers.'
-details: 'Earlier reading, before the runs: Header for one background song. It holds a track count of
-  3, a pointer to the voice group, and pointers to the three track sequences.'
+summary: 'm4a song header of song 0x177: 3 tracks, priority 128, reverb 0, then the voice group and the track pointers.'
+details: 'Earlier reading, before the runs: Header for one background song. It holds a track count of 3, a pointer
+  to the voice group, and pointers to the three track sequences.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable has an entry pointing at dword_81BBA1C, so it is the song header that the music
-    table selects.
+  detail: sound_MusicTable has an entry pointing at dword_81BBA1C, so it is the song header that the music table
+    selects.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BBA1C|musicSongHeader_81BBA1C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BBA1C|musicSongHeader_81BBA1C' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first word 0x800003 gives three tracks, followed by one voice group pointer and three track
-    pointers (byte_81BB9DC, byte_81BB9F3, byte_81BBA08), which matches the layout of a sound driver song
-    header.
+  detail: The first word 0x800003 gives three tracks, followed by one voice group pointer and three track pointers
+    (byte_81BB9DC, byte_81BB9F3, byte_81BBA08), which matches the layout of a sound driver song header.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BBA1C|musicSongHeader_81BBA1C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BBA1C:: / .word 0x800003 / .word dword_8157BDC / .word
-    byte_81BB9DC / .word byte_81BB9F3'
+  result: 'definition and first lines: dword_81BBA1C:: / .word 0x800003 / .word dword_8157BDC / .word byte_81BB9DC
+    / .word byte_81BB9F3'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came
-    from: m4a_SongNumStart(0x177) makes the player read its 20 bytes, and the player goes through all
-    3 track pointers.'
+  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came from: m4a_SongNumStart(0x177)
+    makes the player read its 20 bytes, and the player goes through all 3 track pointers.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3
-    musicSongHeader_81BBA1C
+  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3 musicSongHeader_81BBA1C
   result: 'confirmed by the rule for: song header'
 changes:
 - date: '2026-12-10'
@@ -53,6 +49,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

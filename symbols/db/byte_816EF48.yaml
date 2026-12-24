@@ -2,35 +2,34 @@ name: byte_816EF48
 address: '0x0816EF48'
 kind: data
 status: confirmed
-summary: 'Proposed name: musicWave_816EF48. m4a wave data (DirectSound sample) of voice 0 of dword_8157198:
-  1378 samples, 10512 Hz.'
-details: 'Earlier reading by a model, not checked: Sprite graphics data block referenced by the fourth
-  word-form sprite record, which uses the 0x3C08 flag and the 0xFF00FF colour key.'
+summary: 'Proposed name: musicWave_816EF48. m4a wave data (DirectSound sample) of voice 0 of dword_8157198: 1378
+  samples, 10512 Hz.'
+details: 'Earlier reading by a model, not checked: Sprite graphics data block referenced by the fourth word-form
+  sprite record, which uses the 0x3C08 flag and the 0xFF00FF colour key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8157198 stores 0x3C08, a pointer to byte_816EF48 and 0xFF00FF, the same record layout
-    as the other sprite graphics entries.
+  detail: dword_8157198 stores 0x3C08, a pointer to byte_816EF48 and 0xFF00FF, the same record layout as the other
+    sprite graphics entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816EF48|spriteGfxTilesB_816EF48' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_816EF48|spriteGfxTilesB_816EF48' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157198; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 700 bytes of mixed small signed values, similar in layout to neighbouring graphics blocks
-    but without a clear structure of its own.
+  detail: About 700 bytes of mixed small signed values, similar in layout to neighbouring graphics blocks but without
+    a clear structure of its own.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_816EF48|spriteGfxTilesB_816EF48)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_816EF48:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x6, 0xC, 0x63, 0x63, 0xBC, 0x59, 0x39, / .byte 0xCA, 0xF7, 0xDC,
-    0xB5, 0xA6, 0xC, 0xAB, 0xD9, 0x9, 0x / .byte 0xFC, 0xD, 0x20, 0x1F, 0x3D, 0x24, 0x29, 0x28, 0x58,
-    0'
+  result: 'definition and first lines: byte_816EF48:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x6, 0xC, 0x63, 0x63, 0xBC, 0x59, 0x39, / .byte 0xCA, 0xF7, 0xDC, 0xB5, 0xA6, 0xC,
+    0xAB, 0xD9, 0x9, 0x / .byte 0xFC, 0xD, 0x20, 0x1F, 0x3D, 0x24, 0x29, 0x28, 0x58, 0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x0815719C in dword_8157198. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x0815719C in dword_8157198. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -38,14 +37,13 @@ evidence:
   result: explained by the music walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
-    from: the mixer reads the header and 1378 of its 1378 samples, reached through the pointer at 0x0815719C.'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came from: the
+    mixer reads the header and 1378 of its 1378 samples, reached through the pointer at 0x0815719C.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
-    byte_816EF48
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7 byte_816EF48
   result: 'confirmed by the rule for: wave data'
 changes:
 - date: '2026-12-09'
@@ -64,6 +62,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

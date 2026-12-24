@@ -4,35 +4,34 @@ kind: data
 previous_names:
 - byte_80A2D00
 status: confirmed
-summary: 'Weighted contents list of entry 2 (type 5, flag 0x14B2) of map 0x95:0x02''s mystery data: 8
-  rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
-details: 'Earlier reading by a model, not checked: 68-byte command script, a longer variant of the object
-  scripts, referenced from dword_80A2C74.'
+summary: 'Weighted contents list of entry 2 (type 5, flag 0x14B2) of map 0x95:0x02''s mystery data: 8 rows, 8 bytes
+  each: kind, weight, what it gives, ended by 0.'
+details: 'Earlier reading by a model, not checked: 68-byte command script, a longer variant of the object scripts,
+  referenced from dword_80A2C74.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Used as the third word of a record in dword_80A2C74 (ID 0x14B20005), sitting next to byte_80A2CC0
-    in the same table.
+  detail: Used as the third word of a record in dword_80A2C74 (ID 0x14B20005), sitting next to byte_80A2CC0 in the
+    same table.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2D00|objectScriptChunkLarge_80A2D00'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2D00|objectScriptChunkLarge_80A2D00' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2C74; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 68 bytes repeat the 0x20 0xFF opcode pattern many times with varying parameters, which suggests
-    a sequence of scripted commands.
+  detail: The 68 bytes repeat the 0x20 0xFF opcode pattern many times with varying parameters, which suggests a
+    sequence of scripted commands.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A2D00|objectScriptChunkLarge_80A2D00)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2D00:: / .byte 0x6, 0x20, 0xFF, 0x16, 0x4A, 0x0, 0x0, 0x0,
-    0x6, 0x20, / .byte 0x15, 0x5B, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x7, 0x6E, / .byte 0x0, 0x0, 0x1, 0x20,
-    0xFF, 0x0, 0x7F, 0x0, 0x0, 0x0, 0 / .byte 0x20, 0xFF, 0xFF, 0x60, 0x4, 0x0, 0x0, 0x3, 0x20, 0xFF'
+  result: 'definition and first lines: byte_80A2D00:: / .byte 0x6, 0x20, 0xFF, 0x16, 0x4A, 0x0, 0x0, 0x0, 0x6, 0x20,
+    / .byte 0x15, 0x5B, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x7, 0x6E, / .byte 0x0, 0x0, 0x1, 0x20, 0xFF, 0x0, 0x7F,
+    0x0, 0x0, 0x0, 0 / .byte 0x20, 0xFF, 0xFF, 0x60, 0x4, 0x0, 0x0, 0x3, 0x20, 0xFF'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A2C94 in dword_80A2C74. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A2C94 in dword_80A2C74. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -40,16 +39,16 @@ evidence:
   result: explained by the mystery walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
-    came from: mysteryData_rollPlacementAndContents_809FA68 follows the entry''s pointer at 0x080A2C94
-    and reads all 8 weights and the 0; the map: on map 95:02 the game sets up its mystery data from these
-    records; the roll walks all 4 to the 0 type.'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it came from:
+    mysteryData_rollPlacementAndContents_809FA68 follows the entry''s pointer at 0x080A2C94 and reads all 8 weights
+    and the 0; the map: on map 95:02 the game sets up its mystery data from these records; the roll walks all 4
+    to the 0 type.'
   refs:
   - bn6f/data/dat28.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
-    beastsp_r8 mysteryDataContents_map95_02_2_80A2D00
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route beastsp_r8
+    mysteryDataContents_map95_02_2_80A2D00
   result: 'confirmed by the rule for: mystery data contents'
 changes:
 - date: '2026-12-09'
@@ -72,6 +71,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

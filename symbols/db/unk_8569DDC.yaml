@@ -7,15 +7,14 @@ summary: 'Proposed name: palAnimFrameSkyTown_8569DDC. Palette animation frame 3 
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8569DDC sits at 0x08569DDC in bn6f/data/dat38_59.s, 32 bytes up to byte_8569DFC; 1 x .word.
-    Neighbours: unk_8569DBC (Unidentified data: A 32-byte block of 16 palette colours (15-bit BGR, ) before,
-    byte_8569DFC after.'
+  detail: 'unk_8569DDC sits at 0x08569DDC in bn6f/data/dat38_59.s, 32 bytes up to byte_8569DFC; 1 x .word. Neighbours:
+    unk_8569DBC (Unidentified data: A 32-byte block of 16 palette colours (15-bit BGR, ) before, byte_8569DFC after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_8569DDC::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_8569DDC:: / .word 0x0A3D0A7F, 0x02FF0A3D, 0x222B11B7, 0x222B09C9,
-    0x09C9 / byte_8569DFC:: / .byte 0x50, 0x24, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x7,
-    0x0, 0x0, 0x30, 0x29, 0x0, 0x0, 0x40, 0x91, 0x0, '
+  result: 'definition and first lines: unk_8569DDC:: / .word 0x0A3D0A7F, 0x02FF0A3D, 0x222B11B7, 0x222B09C9, 0x09C9
+    / byte_8569DFC:: / .byte 0x50, 0x24, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x7, 0x0, 0x0, 0x30,
+    0x29, 0x0, 0x0, 0x40, 0x91, 0x0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SkyTown/warps_gfx_anims.s.
@@ -23,8 +22,8 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SkyTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced at the end of the top-level gfx anim list in warps_gfx_anims.s with delay 0xD, followed
-    by gfx_anim_loop, alongside unk_8569D9C and unk_8569DBC.
+  detail: Referenced at the end of the top-level gfx anim list in warps_gfx_anims.s with delay 0xD, followed by
+    gfx_anim_loop, alongside unk_8569D9C and unk_8569DBC.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
@@ -34,9 +33,9 @@ evidence:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x080602E8 in byte_80602CC. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x080602E8 in byte_80602CC. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -44,15 +43,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: 0x20 bytes copied to 0x03001A60 and on to palette RAM; unk_8569DBC follows 13 frames
-    later (beastsp_r2a, frame 1568).'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001A60 and on to palette RAM; unk_8569DBC follows 13 frames later (beastsp_r2a, frame
+    1568).'
   refs:
   - bn6f/data/dat38_59.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a unk_8569DDC
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    unk_8569DDC
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -71,6 +70,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -2,36 +2,35 @@ name: byte_815F2C0
 address: '0x0815F2C0'
 kind: data
 status: confirmed
-summary: 'Proposed name: musicWave_815F2C0. m4a wave data (DirectSound sample) of voice 0 of dword_8156E80:
-  482 samples, 10512 Hz.'
-details: 'Earlier reading by a model, not checked: Block of sprite graphics data, read through a three-word
-  load record that holds a setup word, this data pointer, and a 0xFF00FF key.'
+summary: 'Proposed name: musicWave_815F2C0. m4a wave data (DirectSound sample) of voice 0 of dword_8156E80: 482
+  samples, 10512 Hz.'
+details: 'Earlier reading by a model, not checked: Block of sprite graphics data, read through a three-word load
+  record that holds a setup word, this data pointer, and a 0xFF00FF key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'dword_8156E80 is a three-word record: 0x3C08, a pointer to byte_815F2C0, then 0xFF00FF. Only
-    this record refers to the label, so its use is limited to that record''s layout.'
+  detail: 'dword_8156E80 is a three-word record: 0x3C08, a pointer to byte_815F2C0, then 0xFF00FF. Only this record
+    refers to the label, so its use is limited to that record''s layout.'
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815F2C0|spriteGfxLoadBlob_815F2C0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815F2C0|spriteGfxLoadBlob_815F2C0' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156E80; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The first bytes share a header with byte_815F4B4 and byte_815F958 (0x40 0xA4 at offset 5 and
-    6), which suggests a common block format. The body looks high-entropy, so it is probably compressed
-    or tile data, but the context does not confirm which.
+  detail: The first bytes share a header with byte_815F4B4 and byte_815F958 (0x40 0xA4 at offset 5 and 6), which
+    suggests a common block format. The body looks high-entropy, so it is probably compressed or tile data, but
+    the context does not confirm which.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815F2C0|spriteGfxLoadBlob_815F2C0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815F2C0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x2, 0x0, 0xFD, 0xFA, 0x1, 0x8, 0x1, 0x / .byte 0x15, 0xB, 0xF4,
-    0xE5, 0x4, 0x17, 0x8, 0xF3, 0xD2, 0xE / .byte 0xD4, 0x7, 0x1A, 0xF, 0xF3, 0xBD, 0xE6, 0x2B, 0x36,
-    0x'
+  result: 'definition and first lines: byte_815F2C0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x2, 0x0, 0xFD, 0xFA, 0x1, 0x8, 0x1, 0x / .byte 0x15, 0xB, 0xF4, 0xE5, 0x4, 0x17,
+    0x8, 0xF3, 0xD2, 0xE / .byte 0xD4, 0x7, 0x1A, 0xF, 0xF3, 0xBD, 0xE6, 0x2B, 0x36, 0x'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x08156E84 in dword_8156E80. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x08156E84 in dword_8156E80. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -39,14 +38,13 @@ evidence:
   result: explained by the music walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
-    from: the mixer reads the header and 482 of its 482 samples, reached through the pointer at 0x08156E84.'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came from: the
+    mixer reads the header and 482 of its 482 samples, reached through the pointer at 0x08156E84.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
-    byte_815F2C0
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1 byte_815F2C0
   result: 'confirmed by the rule for: wave data'
 changes:
 - date: '2026-12-09'
@@ -65,6 +63,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

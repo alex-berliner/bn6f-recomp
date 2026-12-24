@@ -3,20 +3,19 @@ address: '0x08160308'
 kind: data
 status: confirmed
 summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x9B0).'
-details: 'Earlier reading, before the runs: Not a real label: an address inside the wave data byte_815F958
-  (at +0x9B0). What points at it is the voice group pointer of unused song 147 left in the ROM (header
-  at 0x081C4740, nothing points at it).'
+details: 'Earlier reading, before the runs: Not a real label: an address inside the wave data byte_815F958 (at +0x9B0).
+  What points at it is the voice group pointer of unused song 147 left in the ROM (header at 0x081C4740, nothing
+  points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160308 sits at 0x08160308 in bn6f/data/dat37.s, 24 bytes up to byte_8160320; 3 x .byte.
-    Neighbours: byte_81602F0 before, byte_8160320 after.'
+  detail: 'byte_8160308 sits at 0x08160308 in bn6f/data/dat37.s, 24 bytes up to byte_8160320; 3 x .byte. Neighbours:
+    byte_81602F0 before, byte_8160320 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160308::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160308:: / .byte 0x36, 0x40, 0x14, 0x12, 0xA, 0x54, 0x3F,
-    0x24, 0x2D / .byte 0x3D, 0xE7, 0xB, 0x2A, 0x49, 0x43, 0xC, 0xD7, 0xD8 / .byte 0x1F, 0x44, 0x26, 0xF1,
-    0x1E, 0x6 / byte_8160320::'
+  result: 'definition and first lines: byte_8160308:: / .byte 0x36, 0x40, 0x14, 0x12, 0xA, 0x54, 0x3F, 0x24, 0x2D
+    / .byte 0x3D, 0xE7, 0xB, 0x2A, 0x49, 0x43, 0xC, 0xD7, 0xD8 / .byte 0x1F, 0x44, 0x26, 0xF1, 0x1E, 0x6 / byte_8160320::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C470C.
@@ -30,14 +29,13 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes have no clear text or fixed record structure in the context, so the content type
-    is not known.
+  detail: The 24 bytes have no clear text or fixed record structure in the context, so the content type is not known.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C4744 in byte_81C470C. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C4744
+    in byte_81C470C. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,15 +43,14 @@ evidence:
   result: explained by the chance walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
-    from: read as the bytes at +0x9B0 of byte_815F958 (confirmed by its own rule); no route follows the
-    words that look like pointers to it.'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came from: read
+    as the bytes at +0x9B0 of byte_815F958 (confirmed by its own rule); no route follows the words that look like
+    pointers to it.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
-    byte_8160308
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7 byte_8160308
   result: 'confirmed by the rule for: no label'
 changes:
 - date: '2026-12-10'
@@ -72,6 +69,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

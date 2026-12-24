@@ -1,0 +1,66 @@
+name: naviEffects_navi01_10_812162C
+address: '0x0812162C'
+kind: data
+status: probable
+summary: 'Proposed name: naviEffects_navi01_10_812162C. Effect list 10 of PET navi 0x1: 6 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_812162C sits at 0x0812162C in bn6f/data/dat32.s, 52 bytes up to byte_8121660; 4 x .byte.
+    Neighbours: byte_81215F8 before, byte_8121660 after.'
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^byte_812162C::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_812162C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x58, 0x2, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
+    0x0, 0x1, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_8121490.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812162C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The layout matches the other two records. The second word (0x258) continues the step of 50 seen
+    in the run (500, 550, 600), and the flag word is 2.
+  refs:
+  - bn6f/data/dat32.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: off_8121490 lists this label as its fifth .word entry in the middle of the run, with byte_81215C4
+    and byte_81215F8 before it and byte_8121660 and byte_8121694 after it.
+  refs:
+  - bn6f/data/dat32.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x081214B8 in off_8121490. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_812162C
+  result: explained by the navi_effects walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_812162C -> naviEffects_navi01_10_812162C
+  where: bn6f 489ffc17
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_812162C

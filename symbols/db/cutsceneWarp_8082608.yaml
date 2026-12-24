@@ -5,32 +5,30 @@ previous_names:
 - byte_8082608
 status: confirmed
 summary: Warp record, the warp destination record of a warp in cutsceneStory16MickEndScript_80825A7.
-details: 'Earlier reading by a model, not checked: Sixteen-byte argument block passed to a cutscene warp
-  command.'
+details: 'Earlier reading by a model, not checked: Sixteen-byte argument block passed to a cutscene warp command.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80825A7 passes this block as the third pointer argument of cs_warp_cmd_8038040_2, right
-    after a pet effect and a screen fade setup, so it describes the warp target.
+  detail: byte_80825A7 passes this block as the third pointer argument of cs_warp_cmd_8038040_2, right after a pet
+    effect and a screen fade setup, so it describes the warp target.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082608|cutsceneWarpArgs_8082608' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082608|cutsceneWarpArgs_8082608' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from byte_80825A7; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is four words, the first nonzero and the rest zero, which is consistent with a small
-    parameter struct.
+  detail: The block is four words, the first nonzero and the rest zero, which is consistent with a small parameter
+    struct.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_8082608|cutsceneWarpArgs_8082608)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8082608:: / .word 0x04000002, 0x00000000, 0x00000000, 0x00000000
-    /  / ccs_8082618: / ccs_set_camera_pos hword1=0xFB80 hword3=0x0100 hword5=0x0000'
+  result: 'definition and first lines: byte_8082608:: / .word 0x04000002, 0x00000000, 0x00000000, 0x00000000 /  /
+    ccs_8082618: / ccs_set_camera_pos hword1=0xFB80 hword3=0x0100 hword5=0x0000'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets
-    here from the pointer at 0x080825DC in cutsceneStory16MickEndScript_80825A7. It is the only pointer
-    to it in the ROM.'
+  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets here from
+    the pointer at 0x080825DC in cutsceneStory16MickEndScript_80825A7. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -38,15 +36,13 @@ evidence:
   result: explained by the scripts walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story4 replayed with every value traced back to the ROM byte it came
-    from: copied to the warp state at 0x02011BB0; map_triggerEnterMapOnWarp_8005C04 and EnterMap take
-    the new map from it.'
+  detail: 'The original game, route story4 replayed with every value traced back to the ROM byte it came from: copied
+    to the warp state at 0x02011BB0; map_triggerEnterMapOnWarp_8005C04 and EnterMap take the new map from it.'
   refs:
   - bn6f/data/dat21.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story4 && python3 tools/confirm_data.py check --route story4
-    cutsceneWarp_8082608
+  reproduce: python3 tools/data_flow.py run story4 && python3 tools/confirm_data.py check --route story4 cutsceneWarp_8082608
   result: 'confirmed by the rule for: warp record'
 changes:
 - date: '2026-12-09'
@@ -69,6 +65,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -5,40 +5,37 @@ previous_names:
 - off_8033664
 status: confirmed
 summary: 'Coordinate event data of map group 0x83: one pointer per map number.'
-details: 'Earlier reading, before the runs: Table of three compressed map entries for the MR Weather area,
-  one per map, referenced from the map pointer table.'
+details: 'Earlier reading, before the runs: Table of three compressed map entries for the MR Weather area, one per
+  map, referenced from the map pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: pt_803354C lists this label beside the comment MR_WEATHER_COMP_NUM_MAPS, which ties the table
-    to the MR Weather area.
+  detail: pt_803354C lists this label beside the comment MR_WEATHER_COMP_NUM_MAPS, which ties the table to the MR
+    Weather area.
   refs:
   - bn6f/data/SpritePointersList.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8033664|mrWeatherMapCompTable_8033664'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from pt_803354C; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8033664|mrWeatherMapCompTable_8033664' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from pt_803354C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table is three word pointers to dword_ labels, matching the layout of its neighbouring per-area
-    tables.
+  detail: The table is three word pointers to dword_ labels, matching the layout of its neighbouring per-area tables.
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -n -A8 -E '^(off_8033664|mrWeatherMapCompTable_8033664)::' bn6f/data/SpritePointersList.s
-  result: 'definition and first lines: off_8033664:: // [*const ([u32; 4]?, LZ77Compressed<?>); MR_ /
-    .word dword_864A484 / .word dword_864D860 / .word dword_8651B2C / off_8033670:: // [*const ([u32;
-    4]?, LZ77Compressed<?>); PAV'
+  result: 'definition and first lines: off_8033664:: // [*const ([u32; 4]?, LZ77Compressed<?>); MR_ / .word dword_864A484
+    / .word dword_864D860 / .word dword_8651B2C / off_8033670:: // [*const ([u32; 4]?, LZ77Compressed<?>); PAV'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: on maps of group 0x83 decompressCoordEventData_8030aa4 reads it and follows the pointers
-    of map numbers 0, 1, 2, where the routes stand.'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    on maps of group 0x83 decompressCoordEventData_8030aa4 reads it and follows the pointers of map numbers 0, 1,
+    2, where the routes stand.'
   refs:
   - bn6f/data/SpritePointersList.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a mrWeatherMapCompTable_8033664
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    mrWeatherMapCompTable_8033664
   result: 'confirmed by the rule for: coordinate event table'
 changes:
 - date: '2026-12-09'
@@ -53,6 +50,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

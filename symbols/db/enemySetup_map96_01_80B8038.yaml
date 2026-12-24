@@ -1,0 +1,81 @@
+name: enemySetup_map96_01_80B8038
+address: '0x080B8038'
+kind: data
+status: confirmed
+summary: 'Proposed name: enemySetup_map96_01_80B8038. Battle object setup list of record 18 of the random
+  encounter list of map 0x96:0x01: 4 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0
+  kind.'
+details: 'Earlier reading by a model, not checked: Second script block of the battle end state data, referenced
+  by pointer from the larger end-state block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B7B14 holds this address as a .word pointer right after the byte_80B8027 entry, so it
+    is one of several sequential sub-scripts in the same state block.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B8038|battleTerminateSubScript_80B8038'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7B14; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 17 bytes with the same 0x00 0x22 start, 0x11-led groups, and 0xF0 end as its neighbours,
+    with different argument bytes.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B8038|battleTerminateSubScript_80B8038)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B8038:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x5D, 0x0,
+    0x11, 0x25 / .byte 0x0, 0x11, 0x36, 0x93, 0x0, 0xF0 / byte_80B8049:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x14, 0x8D, 0x0, 0x11, 0x36'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    encounters format gets here from the pointer at 0x080B7C40 in byte_80B7B14. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B8038
+  result: explained by the encounters walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r6 replayed with every value traced back to the ROM byte it
+    came from: battle settings 0x080B7C34 set, map 96:01: SpawnBattleObjectUsingBattleEntityConfig_8007368
+    picks a spawn routine for each of the 4 entries (2 kinds) and the end mark.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r6 && python3 tools/confirm_data.py check --route
+    beastsp_r6 byte_80B8038
+  result: 'confirmed by the rule for: enemy setup'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_80B8038 -> enemySetup_map96_01_80B8038
+  where: bn6f 489ffc17
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80B8038

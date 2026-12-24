@@ -2,25 +2,25 @@ name: byte_86C22C0
 address: '0x086C22C0'
 kind: data
 status: confirmed
-summary: 'Proposed name: gfxData_86C22C0. Graphics data: 0x20 bytes copied to BG palette 0 of the palette
-  buffer, by entry 3 of the transfer list initRefs_8034338 of decompJackInAnimationGfx_8034314.'
-details: 'Earlier reading, before the runs: A single 32-byte tile graphic used by the world-map and jack-in
-  animation code.'
+summary: 'Proposed name: gfxData_86C22C0. Graphics data: 0x20 bytes copied to BG palette 0 of the palette buffer,
+  by entry 3 of the transfer list initRefs_8034338 of decompJackInAnimationGfx_8034314.'
+details: 'Earlier reading, before the runs: A single 32-byte tile graphic used by the world-map and jack-in animation
+  code.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: decompJackInAnimationGfx_8034314 passes this label with palette_3001960 and a size of 0x20,
-    so it is a graphic source for the jack-in animation.
+  detail: decompJackInAnimationGfx_8034314 passes this label with palette_3001960 and a size of 0x20, so it is a
+    graphic source for the jack-in animation.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C22C0|worldMapAnimTile_86C22C0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C22C0|worldMapAnimTile_86C22C0' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from decompJackInAnimationGfx_8034314,
     sub_80343B0; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80343B0 uses it with eTileIds2017A04 and a count of 0x2 while advancing the world-map animation
-    table, so it is also a world-map animation tile source.
+  detail: sub_80343B0 uses it with eTileIds2017A04 and a count of 0x2 while advancing the world-map animation table,
+    so it is also a world-map animation tile source.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
@@ -29,19 +29,18 @@ evidence:
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C22C0|worldMapAnimTile_86C22C0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C22C0:: / .byte 0x1F, 0x7C, 0x7E, 0x15, 0xBD, 0x18, 0x3A,
-    0x20, 0x37 / .byte 0x2C, 0x3A, 0x20, 0x7A, 0x1C, 0x59, 0x24, 0x7F, 0x1E / .byte 0x1F, 0x1E, 0x3F,
-    0x15, 0xDD, 0x1C, 0x3F, 0x1D, 0x5F / .byte 0x15, 0x7F, 0x15, 0x7F, 0x1E'
+  result: 'definition and first lines: byte_86C22C0:: / .byte 0x1F, 0x7C, 0x7E, 0x15, 0xBD, 0x18, 0x3A, 0x20, 0x37
+    / .byte 0x2C, 0x3A, 0x20, 0x7A, 0x1C, 0x59, 0x24, 0x7F, 0x1E / .byte 0x1F, 0x1E, 0x3F, 0x15, 0xDD, 0x1C, 0x3F,
+    0x1D, 0x5F / .byte 0x15, 0x7F, 0x15, 0x7F, 0x1E'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
-    from: all 0x20 bytes copied to BG palette 0 of the palette buffer.'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came from: all
+    0x20 bytes copied to BG palette 0 of the palette buffer.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
-    byte_86C22C0
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1 byte_86C22C0
   result: 'confirmed by the rule for: graphics source'
 changes:
 - date: '2026-12-09'
@@ -52,6 +51,10 @@ changes:
   what: 'status hypothesis -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

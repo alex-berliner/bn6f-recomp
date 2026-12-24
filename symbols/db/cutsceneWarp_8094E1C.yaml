@@ -8,14 +8,14 @@ summary: Warp record, the warp destination record of a warp in cutscenescript_80
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'unk_8094E1C sits at 0x08094E1C in bn6f/data/dat27.s, 16 bytes up to ccs_8094E2C; 1 x .word.
-    Neighbours: cutsceneSkipHandlerScript_8094E11 (Proposed name: cutsceneSkipHandlerScript_8094E11. Skip
-    script for a cu) before, ccs_8094E2C after.'
+  detail: 'unk_8094E1C sits at 0x08094E1C in bn6f/data/dat27.s, 16 bytes up to ccs_8094E2C; 1 x .word. Neighbours:
+    cutsceneSkipHandlerScript_8094E11 (Proposed name: cutsceneSkipHandlerScript_8094E11. Skip script for a cu) before,
+    ccs_8094E2C after.'
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^unk_8094E1C::?' bn6f/data/dat27.s
-  result: 'definition and first lines: unk_8094E1C: / .word 0x07000802, 0xFF940000, 0xFFEA0000, 0x00000000
-    /  / ccs_8094E2C: / ccs_set_camera_pos hword1=0x02C0 hword3=0x0A40 hword5=0x0400'
+  result: 'definition and first lines: unk_8094E1C: / .word 0x07000802, 0xFF940000, 0xFFEA0000, 0x00000000 /  /
+    ccs_8094E2C: / ccs_set_camera_pos hword1=0x02C0 hword3=0x0A40 hword5=0x0400'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from cutscenescript_8094DDC.
@@ -23,9 +23,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat27.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets
-    here from the pointer at 0x08094E07 in cutscenescript_8094DDC. It is the only pointer to it in the
-    ROM.'
+  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets here from
+    the pointer at 0x08094E07 in cutscenescript_8094DDC. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat27.s
   - tools/data_walk.py
@@ -33,15 +32,15 @@ evidence:
   result: explained by the scripts walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
-    it came from: copied to the warp state at 0x02011BB0; map_triggerEnterMapOnWarp_8005C04 and EnterMap
-    take the new map from it.'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte it came from:
+    copied to the warp state at 0x02011BB0; map_triggerEnterMapOnWarp_8005C04 and EnterMap take the new map from
+    it.'
   refs:
   - bn6f/data/dat27.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
-    beastsp_r2b cutsceneWarp_8094E1C
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route beastsp_r2b
+    cutsceneWarp_8094E1C
   result: 'confirmed by the rule for: warp record'
 changes:
 - date: '2026-12-11'
@@ -64,6 +63,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

@@ -4,34 +4,34 @@ kind: data
 previous_names:
 - byte_8082394
 status: confirmed
-summary: 'Cutscene camera script, run by the cutscene CutsceneScriptStory15AfterDefeatingVirus_80823B0.
-  Commands: simple_scroll, end.'
-details: 'Earlier reading by a model, not checked: Camera script that scrolls the cutscene camera by a
-  set offset over a short time.'
+summary: 'Cutscene camera script, run by the cutscene CutsceneScriptStory15AfterDefeatingVirus_80823B0. Commands:
+  simple_scroll, end.'
+details: 'Earlier reading by a model, not checked: Camera script that scrolls the cutscene camera by a set offset
+  over a short time.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The post-virus-defeat cutscene waits for a variable, pauses, runs this camera script and then
-    waits for the camera script to finish, which matches a timed camera move.
+  detail: The post-virus-defeat cutscene waits for a variable, pauses, runs this camera script and then waits for
+    the camera script to finish, which matches a timed camera move.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082394|cutsceneCameraScrollScript_8082394'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082394|cutsceneCameraScrollScript_8082394' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory15AfterDefeatingVirus_80823B0;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block uses ccs_simple_scroll with a small first halfword and fixed signed offsets, which
-    fits a scroll rather than a position set.
+  detail: The block uses ccs_simple_scroll with a small first halfword and fixed signed offsets, which fits a scroll
+    rather than a position set.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_8082394|cutsceneCameraScrollScript_8082394)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8082394:: / ccs_simple_scroll hword1=0x0010 hword3=0xFF80
-    hword5=0x0080  / ccs_end /  / byte_808239E::'
+  result: 'definition and first lines: byte_8082394:: / ccs_simple_scroll hword1=0x0010 hword3=0xFF80 hword5=0x0080  /
+    ccs_end /  / byte_808239E::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x08082400 in CutsceneScriptStory15AfterDefeatingVirus_80823B0.
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x08082400 in CutsceneScriptStory15AfterDefeatingVirus_80823B0.
     It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat21.s
@@ -40,15 +40,14 @@ evidence:
   result: explained by the scripts walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story4 replayed with every value traced back to the ROM byte it came
-    from: RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing gives,
-    and the pointer at 0x08082400 was read to start it.'
+  detail: 'The original game, route story4 replayed with every value traced back to the ROM byte it came from: RunCutsceneCameraCommand
+    takes all 2 command bytes from it, at the places the listing gives, and the pointer at 0x08082400 was read to
+    start it.'
   refs:
   - bn6f/data/dat21.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story4 && python3 tools/confirm_data.py check --route story4
-    cameraScript_8082394
+  reproduce: python3 tools/data_flow.py run story4 && python3 tools/confirm_data.py check --route story4 cameraScript_8082394
   result: 'confirmed by the rule for: cutscene camera script'
 changes:
 - date: '2026-12-09'
@@ -71,6 +70,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

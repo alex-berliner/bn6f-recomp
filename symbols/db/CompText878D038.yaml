@@ -3,14 +3,13 @@ address: '0x0878D038'
 kind: data
 status: confirmed
 summary: LZ77 text archive 1 of map 0x91:0x02, by message slot.
-details: 'Earlier reading, before the runs: Compressed text script data, included unchanged from a .s.lz
-  file.'
+details: 'Earlier reading, before the runs: Compressed text script data, included unchanged from a .s.lz file.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText878D038.s.lz, so the
-    label holds a compressed text script file. The reported size of about 0 bytes is not reliable for
-    incbin data and shows nothing either way.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText878D038.s.lz, so the label holds
+    a compressed text script file. The reported size of about 0 bytes is not reliable for incbin data and shows
+    nothing either way.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText878D038::?' bn6f/data/dat38_87.s
@@ -18,9 +17,8 @@ evidence:
     / CompText878D544:: / .incbin "data/textscript/compressed/CompText878D544.s.lz" / CompText878DAD4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads this label through the .word pointer table off_8045164 together with the
-    other CompText entries, so it is a chatbox text entry. The context does not show the index the handler
-    uses to pick it.
+  detail: chatbox_8043A5C reads this label through the .word pointer table off_8045164 together with the other CompText
+    entries, so it is a chatbox text entry. The context does not show the index the handler uses to pick it.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText878D038' bn6f | grep -v '// symdb:'
@@ -28,15 +26,14 @@ evidence:
     referenced from CompText878D038, chatbox_8043A5C'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: unpacked on map 91:02 through the table word at 0x08045168, and the chatbox interpreter
-    reads the text.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    unpacked on map 91:02 through the table word at 0x08045168, and the chatbox interpreter reads the text.'
   refs:
   - bn6f/data/dat38_87.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 CompText878D038
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    CompText878D038
   result: 'confirmed by the rule for: compressed text archive'
 changes:
 - date: '2026-12-11'
@@ -47,6 +44,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

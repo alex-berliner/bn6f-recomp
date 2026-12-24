@@ -4,19 +4,19 @@ kind: data
 previous_names:
 - byte_80A22C0
 status: confirmed
-summary: 'Weighted placement list of entry 3 (type 5, flag 0x144B) of map 0x92:0x01''s mystery data: 2
-  rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
+summary: 'Weighted placement list of entry 3 (type 5, flag 0x144B) of map 0x92:0x01''s mystery data: 2 rows, 8 bytes
+  each: id, weight, three halfwords, ended by 0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A22C0 sits at 0x080A22C0 in bn6f/data/dat28.s, 20 bytes up to byte_80A22D4; 2 x .byte.
-    Neighbours: byte_80A22AC before, byte_80A22D4 after.'
+  detail: 'byte_80A22C0 sits at 0x080A22C0 in bn6f/data/dat28.s, 20 bytes up to byte_80A22D4; 2 x .byte. Neighbours:
+    byte_80A22AC before, byte_80A22D4 after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A22C0::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A22C0:: / .byte 0x1, 0x20, 0x6, 0xFF, 0x1A, 0x2, 0x0, 0x0,
-    0x1, 0x20,  / .byte 0xFA, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A22D4:: / .byte 0x1, 0x20, 0x88,
-    0x1, 0x38, 0xFF, 0x20, 0x0, 0x0, 0x0,'
+  result: 'definition and first lines: byte_80A22C0:: / .byte 0x1, 0x20, 0x6, 0xFF, 0x1A, 0x2, 0x0, 0x0, 0x1, 0x20,  /
+    .byte 0xFA, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A22D4:: / .byte 0x1, 0x20, 0x88, 0x1, 0x38, 0xFF, 0x20,
+    0x0, 0x0, 0x0,'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_80A2254.
@@ -24,21 +24,21 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A2254 references byte_80A22C0 between the ID words 0x144B0005 and 0x144C0001, so it
-    is one row in that table.
+  detail: dword_80A2254 references byte_80A22C0 between the ID words 0x144B0005 and 0x144C0001, so it is one row
+    in that table.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes hold 0x01 0x20 headers at the start and at offset 8, with small signed values and
-    a zero tail, which matches the layout of the neighbouring records.
+  detail: The bytes hold 0x01 0x20 headers at the start and at offset 8, with small signed values and a zero tail,
+    which matches the layout of the neighbouring records.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
-    of the mystery format gets here from the pointer at 0x080A227C in mysteryDataMapGroup93Entries_80A2254.
-    It is the only pointer to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk of the
+    mystery format gets here from the pointer at 0x080A227C in mysteryDataMapGroup93Entries_80A2254. It is the only
+    pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -46,16 +46,16 @@ evidence:
   result: explained by the mystery walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: mysteryData_rollPlacementAndContents_809FA68 follows the entry''s pointer at 0x080A227C
-    and reads all 2 weights and the 0; the map: on map 92:01 the game sets up its mystery data from these
-    records; the roll walks all 5 to the 0 type.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    mysteryData_rollPlacementAndContents_809FA68 follows the entry''s pointer at 0x080A227C and reads all 2 weights
+    and the 0; the map: on map 92:01 the game sets up its mystery data from these records; the roll walks all 5
+    to the 0 type.'
   refs:
   - bn6f/data/dat28.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 mysteryDataPlacement_map92_01_3_80A22C0
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    mysteryDataPlacement_map92_01_3_80A22C0
   result: 'confirmed by the rule for: mystery data placements'
 changes:
 - date: '2026-12-10'
@@ -82,6 +82,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

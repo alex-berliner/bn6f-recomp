@@ -6,8 +6,8 @@ summary: 'Cutscene script, started by the map script byte_80668A6. Commands: loc
   nop_80377d0, pause, disable_cutscene_skip_script, set_screen_fade, wait_screen_fade, make_ow_player_invisible,
   call_native_with_return_value, decomp_text_archive, run_cutscene_camera_script, spawn_ow_npc_objects_from_l....
   Text: CompText87DA494.'
-details: 'Earlier reading, before the runs: A cutscene script: a list of cs_ commands that locks the player,
-  fades the screen, runs a camera script and spawns NPCs.'
+details: 'Earlier reading, before the runs: A cutscene script: a list of cs_ commands that locks the player, fades
+  the screen, runs a camera script and spawns NPCs.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,28 +16,26 @@ evidence:
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8083758::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_8083758: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_disable_cutscene_skip_script'
+  result: 'definition and first lines: cutscenescript_8083758: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_pause byte1=0xFF byte2=0x1E / cs_disable_cutscene_skip_script'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The map script in bn6f/maps/RobotControlComp/data.s at line 217 starts it with ms_start_cutscene
-    when a flag check passes, so it is played as a cutscene.
+  detail: The map script in bn6f/maps/RobotControlComp/data.s at line 217 starts it with ms_start_cutscene when
+    a flag check passes, so it is played as a cutscene.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8083758' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8083758' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/maps/RobotControlComp/data.s; line 1 is the definition'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came
-    from: RunCutscene takes all 38 command bytes from it, at the places the listing gives, and the pointer
-    at 0x080668BF was read to start it.'
+  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came from: RunCutscene
+    takes all 38 command bytes from it, at the places the listing gives, and the pointer at 0x080668BF was read
+    to start it.'
   refs:
   - bn6f/data/dat21.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6
-    cutscenescript_8083758
+  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6 cutscenescript_8083758
   result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-11'
@@ -48,6 +46,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

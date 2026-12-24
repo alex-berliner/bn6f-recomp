@@ -4,39 +4,38 @@ kind: data
 previous_names:
 - byte_80A3100
 status: confirmed
-summary: 'Placement row of entry 4 (type 1, flag 0x14CC) of map 0x96:0x01''s mystery data: one row of
-  8 bytes (id, weight, three halfwords).'
-details: 'Earlier reading by a model, not checked: A 12-byte mystery data block that one map''s record
-  list points to, paired with a record id word.
+summary: 'Placement row of entry 4 (type 1, flag 0x14CC) of map 0x96:0x01''s mystery data: one row of 8 bytes (id,
+  weight, three halfwords).'
+details: 'Earlier reading by a model, not checked: A 12-byte mystery data block that one map''s record list points
+  to, paired with a record id word.
 
   Earlier reading, before the runs: Weighted placement list of entry 4 (type 1, flag 0x14CC) of map 0x96:0x01''s
   mystery data: 1 rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: mysteryDataMapRecords_80A3060 uses this label as the pointer after the record id word 0x14CD0103
-    and the earlier 0x14CC0001 entry, so it is a per-record data block in the same list.
+  detail: mysteryDataMapRecords_80A3060 uses this label as the pointer after the record id word 0x14CD0103 and the
+    earlier 0x14CC0001 entry, so it is a per-record data block in the same list.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A3100|mysteryDataRecordBlock_80A3100'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from mysteryDataMapRecords_80A3060; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A3100|mysteryDataRecordBlock_80A3100' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from mysteryDataMapRecords_80A3060; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes begin 0x01 0x20 0x3E, a short fixed-size record that matches the other mystery data
-    blocks in this list.
+  detail: The bytes begin 0x01 0x20 0x3E, a short fixed-size record that matches the other mystery data blocks in
+    this list.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A3100|mysteryDataRecordBlock_80A3100)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A3100:: / .byte 0x1, 0x20, 0x3E, 0x0, 0xA2, 0xFE, 0x40,
-    0x0, 0x0, 0x0, / // symdb: Proposed name: objectRecordBlock_80A310C. A 12-byt / // symdb: hypothesis;
-    evidence and how to reproduce it: reco / byte_80A310C::'
+  result: 'definition and first lines: byte_80A3100:: / .byte 0x1, 0x20, 0x3E, 0x0, 0xA2, 0xFE, 0x40, 0x0, 0x0,
+    0x0, / // symdb: Proposed name: objectRecordBlock_80A310C. A 12-byt / // symdb: hypothesis; evidence and how
+    to reproduce it: reco / byte_80A310C::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
-    of the mystery format gets here from the pointer at 0x080A3094 in mysteryDataMapRecords_80A3060. It
-    is the only pointer to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk of the
+    mystery format gets here from the pointer at 0x080A3094 in mysteryDataMapRecords_80A3060. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -44,14 +43,14 @@ evidence:
   result: explained by the mystery walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
-    came from: on map 96:01 the mystery data object takes its place from the row (NPCCommand_init_mystery_data).'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it came from:
+    on map 96:01 the mystery data object takes its place from the row (NPCCommand_init_mystery_data).'
   refs:
   - bn6f/data/dat28.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
-    beastsp_r8 mysteryDataPlacement_map96_01_4_80A3100
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route beastsp_r8
+    mysteryDataPlacement_map96_01_4_80A3100
   result: 'confirmed by the rule for: mystery data placements'
 changes:
 - date: '2026-12-10'
@@ -74,6 +73,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

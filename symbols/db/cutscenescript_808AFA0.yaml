@@ -2,34 +2,32 @@ name: cutscenescript_808AFA0
 address: '0x0808AFA0'
 kind: data
 status: confirmed
-summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_808AF0C.
-  Commands: set_chatbox_flags, jump.'
-details: 'Earlier reading by a model, not checked: A short cutscene skip script: sets chatbox flags, then
-  jumps to owCutsceneSetupScript_808AF65.'
+summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_808AF0C. Commands:
+  set_chatbox_flags, jump.'
+details: 'Earlier reading by a model, not checked: A short cutscene skip script: sets chatbox flags, then jumps
+  to owCutsceneSetupScript_808AF65.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only cs_set_chatbox_flags followed by cs_jump to owCutsceneSetupScript_808AF65.
-    It has no text, camera, or fade commands, so it is a small redirect rather than a full cutscene.
+  detail: The body is only cs_set_chatbox_flags followed by cs_jump to owCutsceneSetupScript_808AF65. It has no
+    text, camera, or fade commands, so it is a small redirect rather than a full cutscene.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^cutscenescript_808AFA0::?' bn6f/data/dat23.s
-  result: 'definition and first lines: cutscenescript_808AFA0: / cs_set_chatbox_flags byte2=0x40 / cs_jump
-    destination1=owCutsceneSetupScript_808AF65 /  / ccs_808AFA8:'
+  result: 'definition and first lines: cutscenescript_808AFA0: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=owCutsceneSetupScript_808AF65
+    /  / ccs_808AFA8:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808AF0C passes this label as the skip script via cs_set_cutscene_skip_script.
-    So it runs when the player skips the cutscene, which fits a skip-handler role.
+  detail: cutscenescript_808AF0C passes this label as the skip script via cs_set_cutscene_skip_script. So it runs
+    when the player skips the cutscene, which fits a skip-handler role.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808AFA0' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808AFA0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808AF0C'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts
-    format gets here from the pointer at 0x0808AF31 in cutscenescript_808AF0C. It is the only pointer
-    to it in the ROM.'
+  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0808AF31 in cutscenescript_808AF0C. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat23.s
   - tools/data_walk.py
@@ -37,15 +35,15 @@ evidence:
   result: explained by the scripts walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: RunCutscene takes all 2 command bytes from it, at the places the listing gives, and the
-    pointer at 0x0808AF31 was read to start it.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    RunCutscene takes all 2 command bytes from it, at the places the listing gives, and the pointer at 0x0808AF31
+    was read to start it.'
   refs:
   - bn6f/data/dat23.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 cutscenescript_808AFA0
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    cutscenescript_808AFA0
   result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-11'
@@ -64,6 +62,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

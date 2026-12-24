@@ -3,22 +3,20 @@ address: '0x0817EA08'
 kind: data
 status: confirmed
 summary: 'Not a real label: an address inside the wave data byte_817DD2C (at +0xCDD).'
-details: 'Earlier reading, before the runs: Not a real label: an address inside the wave data byte_817DD2C
-  (at +0xCDD). What points at it is bytes of the wave data byte_816F4BC.'
+details: 'Earlier reading, before the runs: Not a real label: an address inside the wave data byte_817DD2C (at +0xCDD).
+  What points at it is bytes of the wave data byte_816F4BC.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_817EA09 sits at 0x0817EA08 in bn6f/data/dat37.s, 3452 bytes up to byte_817F784; 346 x
-    .byte. Neighbours: byte_817DD2C (Proposed name: spriteSheetGFXBlockC_817DD2C. Third shared sprite
-    data ) before, byte_817F784 (Proposed name: spriteSheetGraphics_817F784. Sprite graphics block that)
-    after.'
+  detail: 'byte_817EA09 sits at 0x0817EA08 in bn6f/data/dat37.s, 3452 bytes up to byte_817F784; 346 x .byte. Neighbours:
+    byte_817DD2C (Proposed name: spriteSheetGFXBlockC_817DD2C. Third shared sprite data ) before, byte_817F784 (Proposed
+    name: spriteSheetGraphics_817F784. Sprite graphics block that) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_817EA09::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_817EA09:: / .byte 0xE, 0x7, 0xF8, 0xEE, 0xE5, 0xCC, 0x9D,
-    0x86, 0x9A, 0x / .byte 0xE0, 0xE7, 0xEB, 0xEA, 0xDF, 0xC0, 0xA9, 0x95, 0x93,  / .byte 0xCD, 0xE1,
-    0xE7, 0xEE, 0xF2, 0xD7, 0xB6, 0xA8, 0xAF,  / .byte 0xCA, 0xE5, 0xF4, 0xFD, 0xFE, 0xFA, 0xED, 0xD2,
-    0xBA, '
+  result: 'definition and first lines: byte_817EA09:: / .byte 0xE, 0x7, 0xF8, 0xEE, 0xE5, 0xCC, 0x9D, 0x86, 0x9A,
+    0x / .byte 0xE0, 0xE7, 0xEB, 0xEA, 0xDF, 0xC0, 0xA9, 0x95, 0x93,  / .byte 0xCD, 0xE1, 0xE7, 0xEE, 0xF2, 0xD7,
+    0xB6, 0xA8, 0xAF,  / .byte 0xCA, 0xE5, 0xF4, 0xFD, 0xFE, 0xFA, 0xED, 0xD2, 0xBA, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_816FB09.
@@ -26,20 +24,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_816FB09 stores a pointer to this label between other byte fields. The surrounding record
-    is an effect-style data entry, but its field meanings are not decoded.
+  detail: byte_816FB09 stores a pointer to this label between other byte fields. The surrounding record is an effect-style
+    data entry, but its field meanings are not decoded.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Values change gradually from row to row (for example runs like 0xDA, 0xD5, 0xDB, 0xF0, 0x07,
-    0x13, 0x18), which suggests a sampled curve rather than pixel or text data.
+  detail: Values change gradually from row to row (for example runs like 0xDA, 0xD5, 0xDB, 0xF0, 0x07, 0x13, 0x18),
+    which suggests a sampled curve rather than pixel or text data.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x08170544 in byte_816FB09. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x08170544
+    in byte_816FB09. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -47,15 +45,15 @@ evidence:
   result: explained by the chance walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte
-    it came from: read as the bytes at +0xCDD of byte_817DD2C (confirmed by its own rule); no route follows
-    the words that look like pointers to it.'
+  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte it came from:
+    read as the bytes at +0xCDD of byte_817DD2C (confirmed by its own rule); no route follows the words that look
+    like pointers to it.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route
-    beastsp_r11 byte_817EA09
+  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route beastsp_r11
+    byte_817EA09
   result: 'confirmed by the rule for: no label'
 changes:
 - date: '2026-12-10'
@@ -74,6 +72,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

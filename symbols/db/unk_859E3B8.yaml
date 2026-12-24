@@ -2,19 +2,18 @@ name: unk_859E3B8
 address: '0x0859E3B8'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameAquariumComp_859E3B8. Palette animation frame 1 of 4 of the script
-  off_80679A4 in AquariumComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001980
-  and shown for 10 frames.'
+summary: 'Proposed name: palAnimFrameAquariumComp_859E3B8. Palette animation frame 1 of 4 of the script off_80679A4
+  in AquariumComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001980 and shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_859E3B8 sits at 0x0859E3B8 in bn6f/data/dat38_60.s, 32 bytes up to unk_859E3D8; 1 x .word.
-    Neighbours: byte_859B5CC before, unk_859E3D8 after.'
+  detail: 'unk_859E3B8 sits at 0x0859E3B8 in bn6f/data/dat38_60.s, 32 bytes up to unk_859E3D8; 1 x .word. Neighbours:
+    byte_859B5CC before, unk_859E3D8 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_859E3B8::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_859E3B8:: / .word 0x40005400, 0x760468E0, 0x7FEF7F2A, 0x52244548,
-    0x63EF /  / unk_859E3D8:: / .word 0x40005400, 0x760468E0, 0x7FEF7F2A, 0x4D904548, 0x63EF'
+  result: 'definition and first lines: unk_859E3B8:: / .word 0x40005400, 0x760468E0, 0x7FEF7F2A, 0x52244548, 0x63EF
+    /  / unk_859E3D8:: / .word 0x40005400, 0x760468E0, 0x7FEF7F2A, 0x4D904548, 0x63EF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/AquariumComp/warps_gfx_anims.s.
@@ -22,9 +21,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x080679B0 in off_80679A4. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x080679B0 in off_80679A4. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -32,15 +31,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: 0x20 bytes copied to 0x03001980 and on to palette RAM; unk_859E3D8 follows 10 frames later
-    (beastsp_r1, frame 36951).'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001980 and on to palette RAM; unk_859E3D8 follows 10 frames later (beastsp_r1, frame
+    36951).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 unk_859E3B8
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    unk_859E3B8
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -59,6 +58,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

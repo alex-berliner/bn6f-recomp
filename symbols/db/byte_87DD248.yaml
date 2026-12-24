@@ -2,19 +2,19 @@ name: byte_87DD248
 address: '0x087DD248'
 kind: data
 status: confirmed
-summary: 'Proposed name: guiSprite_33_87DD248. Sprite 0x33 of category offset 0x24 in SpritePointersList
-  (guiSpritePtrs): frames, tiles, palettes and object layouts that sprite_load reads.'
+summary: 'Proposed name: guiSprite_33_87DD248. Sprite 0x33 of category offset 0x24 in SpritePointersList (guiSpritePtrs):
+  frames, tiles, palettes and object layouts that sprite_load reads.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_87DD248 sits at 0x087DD248 in bn6f/data/dat38_87.s, 2356 bytes up to sprite_87DDB7C; no
-    directives. Neighbours: TextScript87DCE1C_unk8 before, sprite_87DDB7C after.'
+  detail: 'byte_87DD248 sits at 0x087DD248 in bn6f/data/dat38_87.s, 2356 bytes up to sprite_87DDB7C; no directives.
+    Neighbours: TextScript87DCE1C_unk8 before, sprite_87DDB7C after.'
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^byte_87DD248::' bn6f/data/dat38_87.s
-  result: 'definition and first lines: byte_87DD248:: / .byte 0x27, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x18, 0x0, 0x / .byte 0x0, 0x0, 0xA0, 0x5, 0x0, 0x0, 0xE0, 0x5, 0x0, 0x0, 0x / .byte 0xE0, 0x4, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x50, 0x55, 0 / .byte 0xCC, 0xCC, 0x55, 0xCC, 0xCC, 0xCC, 0xC5, 0xCC, 0xCC, '
+  result: 'definition and first lines: byte_87DD248:: / .byte 0x27, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
+    0x / .byte 0x0, 0x0, 0xA0, 0x5, 0x0, 0x0, 0xE0, 0x5, 0x0, 0x0, 0x / .byte 0xE0, 0x4, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x50, 0x55, 0 / .byte 0xCC, 0xCC, 0x55, 0xCC, 0xCC, 0xCC, 0xC5, 0xCC, 0xCC, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from guiSpritePtrs.
@@ -22,20 +22,20 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_87.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: guiSpritePtrs lists byte_87DD248 as entry 0x33, between sprite_87DC5F0 (0x32) and spriteWhiteDot
-    (0x34), so it is one of the GUI sprite references.
+  detail: guiSpritePtrs lists byte_87DD248 as entry 0x33, between sprite_87DC5F0 (0x32) and spriteWhiteDot (0x34),
+    so it is one of the GUI sprite references.
   refs:
   - bn6f/data/dat38_87.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The definition has no directives and the size is 0 bytes, so the label is only an address with
-    no content of its own.
+  detail: The definition has no directives and the size is 0 bytes, so the label is only an address with no content
+    of its own.
   refs:
   - bn6f/data/dat38_87.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
-    at 0x080327E8 in guiSpritePtrs. It is the only pointer to it in the ROM.'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer at 0x080327E8
+    in guiSpritePtrs. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_87.s
   - tools/data_walk.py
@@ -43,15 +43,14 @@ evidence:
   result: explained by the sprites walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: loaded through the list word at 0x080327E8; 1248 bytes reach OBJ VRAM, 160 palette RAM,
-    226 OAM.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    loaded through the list word at 0x080327E8; 1248 bytes reach OBJ VRAM, 160 palette RAM, 226 OAM.'
   refs:
   - bn6f/data/dat38_87.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 byte_87DD248
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    byte_87DD248
   result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-10'
@@ -70,6 +69,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -5,41 +5,39 @@ previous_names:
 - byte_856D0FC
 status: confirmed
 summary: Background palette of map 0x05:0x02, from the map's background descriptor.
-details: 'Earlier reading, before the runs: Color palette for the Sky Town map backgrounds, referenced
-  as the palette pointer in each map background descriptor.'
+details: 'Earlier reading, before the runs: Color palette for the Sky Town map backgrounds, referenced as the palette
+  pointer in each map background descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: skyTownMapBgDescriptors uses this label as palette_ptr in the map_bg_descriptor_struct entries
-    for the Sky Town maps.
+  detail: skyTownMapBgDescriptors uses this label as palette_ptr in the map_bg_descriptor_struct entries for the
+    Sky Town maps.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_856D0FC|skyTownMapBgPalette' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_856D0FC|skyTownMapBgPalette' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from skyTownMapBgDescriptors;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is about 420 bytes of 16-bit little-endian color values, including 0x7FFF style white
-    entries, which fits GBA BGR555 palette colors.
+  detail: The data is about 420 bytes of 16-bit little-endian color values, including 0x7FFF style white entries,
+    which fits GBA BGR555 palette colors.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(byte_856D0FC|skyTownMapBgPalette)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_856D0FC:: / .byte 0x0, 0x2, 0x0, 0x0, 0xAF, 0x32, 0xFF, 0x7F,
-    0x5C, 0x6B / .byte 0x5E, 0x75, 0x52, 0x12, 0x46, 0xAF, 0x39, 0x4C, 0x2D,  / .byte 0x86, 0x14, 0x33,
-    0x7A, 0xF8, 0x2F, 0x92, 0x23, 0x66,  / .byte 0x76, 0xFF, 0x3, 0xDF, 0x57, 0x5B, 0x5B, 0x19, 0x33,
-    0'
+  result: 'definition and first lines: byte_856D0FC:: / .byte 0x0, 0x2, 0x0, 0x0, 0xAF, 0x32, 0xFF, 0x7F, 0x5C,
+    0x6B / .byte 0x5E, 0x75, 0x52, 0x12, 0x46, 0xAF, 0x39, 0x4C, 0x2D,  / .byte 0x86, 0x14, 0x33, 0x7A, 0xF8, 0x2F,
+    0x92, 0x23, 0x66,  / .byte 0x76, 0xFF, 0x3, 0xDF, 0x57, 0x5B, 0x5B, 0x19, 0x33, 0'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: loaded on map 05:02 through the descriptor word at 0x08032B8C; 384 bytes reach palette
-    RAM.'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    loaded on map 05:02 through the descriptor word at 0x08032B8C; 384 bytes reach palette RAM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a skyTownMapBgPalette
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    skyTownMapBgPalette
   result: 'confirmed by the rule for: map palette'
 changes:
 - date: '2026-12-10'
@@ -54,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

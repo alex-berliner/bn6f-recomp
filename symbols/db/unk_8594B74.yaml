@@ -2,19 +2,18 @@ name: unk_8594B74
 address: '0x08594B74'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameRobotControlComp_8594B74. Palette animation frame 2 of 6 of the script
-  byte_80662E8 in RobotControlComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40
-  and shown for 8 frames.'
+summary: 'Proposed name: palAnimFrameRobotControlComp_8594B74. Palette animation frame 2 of 6 of the script byte_80662E8
+  in RobotControlComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8594B74 sits at 0x08594B74 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594B94; 1 x .word.
-    Neighbours: unk_8594B54 before, unk_8594B94 after.'
+  detail: 'unk_8594B74 sits at 0x08594B74 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594B94; 1 x .word. Neighbours:
+    unk_8594B54 before, unk_8594B94 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8594B74::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8594B74:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC,
-    0x255F /  / unk_8594B94:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC, 0x261F'
+  result: 'definition and first lines: unk_8594B74:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC, 0x255F
+    /  / unk_8594B94:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC, 0x261F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
@@ -22,21 +21,21 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/RobotControlComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in bn6f/maps/RobotControlComp/warps_gfx_anims.s at line 118 with delay 0x08 and at line
-    122 with delay 0x0E, interleaved with unk_8594B94 and unk_8594BB4 in a loop ended by gfx_anim_loop.
+  detail: Used in bn6f/maps/RobotControlComp/warps_gfx_anims.s at line 118 with delay 0x08 and at line 122 with
+    delay 0x0E, interleaved with unk_8594B94 and unk_8594BB4 in a loop ended by gfx_anim_loop.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The last word is 0x7FFF (white) and the others are 15-bit colour values, so the block is a palette
-    row. Its neighbour unk_8594B94 differs only in a few entries, which suggests a gradual fade.
+  detail: The last word is 0x7FFF (white) and the others are 15-bit colour values, so the block is a palette row.
+    Its neighbour unk_8594B94 differs only in a few entries, which suggests a gradual fade.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x080662FC in byte_80662E8. 2 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x080662FC in byte_80662E8. 2 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -44,15 +43,13 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came
-    from: 0x20 bytes copied to 0x03001A40 and on to palette RAM; unk_8594B94 follows 8 frames later (story6,
-    frame 439).'
+  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came from: 0x20
+    bytes copied to 0x03001A40 and on to palette RAM; unk_8594B94 follows 8 frames later (story6, frame 439).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6
-    unk_8594B74
+  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6 unk_8594B74
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -71,6 +68,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

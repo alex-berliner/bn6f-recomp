@@ -2,41 +2,38 @@ name: sprite_83F6824
 address: '0x083F6824'
 kind: data
 status: confirmed
-summary: 'Sprite 0x11 of category offset 0x18 in SpritePointersList (npcSpritePtrs): frames, tiles, palettes
-  and object layouts that sprite_load reads.'
-details: 'Earlier reading, before the runs: An NPC sprite data block with a count byte (0x10) followed
-  by an offset table and later records.'
+summary: 'Sprite 0x11 of category offset 0x18 in SpritePointersList (npcSpritePtrs): frames, tiles, palettes and
+  object layouts that sprite_load reads.'
+details: 'Earlier reading, before the runs: An NPC sprite data block with a count byte (0x10) followed by an offset
+  table and later records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the 0x11 entry of the npcSpritePtrs table of NPC sprite pointers, which matches the sprite
-    name.
+  detail: It is the 0x11 entry of the npcSpritePtrs table of NPC sprite pointers, which matches the sprite name.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_83F6824' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s; referenced from npcSpritePtrs'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block opens with a count byte of 0x10 and an ascending offset table (0x7C, 0x90, 0xA4, ...).
-    The later repeated word 0x80000004 looks like a DMA-style control word, which is consistent with graphics
-    data, but this is not confirmed.
+  detail: The block opens with a count byte of 0x10 and an ascending offset table (0x7C, 0x90, 0xA4, ...). The later
+    repeated word 0x80000004 looks like a DMA-style control word, which is consistent with graphics data, but this
+    is not confirmed.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -n -A8 -E '^sprite_83F6824::?' bn6f/data/dat38_33.s
-  result: 'definition and first lines: sprite_83F6824:: / .byte 0x10, 0x0, 0x1, 0x1F, 0x7C, 0x0, 0x0,
-    0x0, 0x90, 0x0,  / .byte 0x0, 0x0, 0x0, 0xB8, 0x0, 0x0, 0x0, 0xCC, 0x0, 0x0, 0x / .byte 0x0, 0x0,
-    0xF4, 0x0, 0x0, 0x0, 0x8, 0x1, 0x0, 0x0, 0x1 / .byte 0x0, 0x94, 0x1, 0x0, 0x0, 0xC, 0x2, 0x0, 0x0,
-    0x84, 0x'
+  result: 'definition and first lines: sprite_83F6824:: / .byte 0x10, 0x0, 0x1, 0x1F, 0x7C, 0x0, 0x0, 0x0, 0x90,
+    0x0,  / .byte 0x0, 0x0, 0x0, 0xB8, 0x0, 0x0, 0x0, 0xCC, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xF4, 0x0, 0x0, 0x0,
+    0x8, 0x1, 0x0, 0x0, 0x1 / .byte 0x0, 0x94, 0x1, 0x0, 0x0, 0xC, 0x2, 0x0, 0x0, 0x84, 0x'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route menus2 replayed with every value traced back to the ROM byte it came
-    from: loaded through the list word at 0x080321D8; 4288 bytes reach OBJ VRAM, 32 palette RAM, 43 OAM.'
+  detail: 'The original game, route menus2 replayed with every value traced back to the ROM byte it came from: loaded
+    through the list word at 0x080321D8; 4288 bytes reach OBJ VRAM, 32 palette RAM, 43 OAM.'
   refs:
   - bn6f/data/dat38_33.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run menus2 && python3 tools/confirm_data.py check --route menus2
-    sprite_83F6824
+  reproduce: python3 tools/data_flow.py run menus2 && python3 tools/confirm_data.py check --route menus2 sprite_83F6824
   result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-11'
@@ -47,6 +44,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

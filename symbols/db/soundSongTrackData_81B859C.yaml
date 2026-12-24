@@ -5,46 +5,45 @@ previous_names:
 - byte_81B859C
 status: confirmed
 summary: 'Track 1 of 1 of song 0x78: an m4a command stream (waits, notes, voice, volume, pan).'
-details: 'Earlier reading, before the runs: Music track command stream for the song at table index 0x79,
-  read through the song header soundSongHeader_81B85AC.'
+details: 'Earlier reading, before the runs: Music track command stream for the song at table index 0x79, read through
+  the song header soundSongHeader_81B85AC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: dword_81B85AC, the song header at index 0x79, stores this label as a track pointer.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B859C|soundSongTrackData_81B859C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B859C|soundSongTrackData_81B859C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B85AC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes follow the same command style (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, then notes and 0xB1 end)
-    as the other track streams.
+  detail: The bytes follow the same command style (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, then notes and 0xB1 end) as the
+    other track streams.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B859C|soundSongTrackData_81B859C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B859C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xED, 0x3C, 0x7F, 0x9E, 0xB1, 0x0 / dword_81B85AC:: / .word 0x800001'
+  result: 'definition and first lines: byte_81B859C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xED, 0x3C, 0x7F, 0x9E, 0xB1, 0x0 / dword_81B85AC:: / .word 0x800001'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: soundSongHeader_81B85AC stores byte_81B859C as its third word, after the flag word 0x800001
-    and the table pointer dword_8156E38. That is the track pointer slot, so the label is the track stream
-    the header points to.
+  detail: soundSongHeader_81B85AC stores byte_81B859C as its third word, after the flag word 0x800001 and the table
+    pointer dword_8156E38. That is the track pointer slot, so the label is the track stream the header points to.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B859C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route scn_battles2_virus1 replayed with every value traced back to the ROM
-    byte it came from: while song 0x78 plays, MPlayMain reads its commands here (slot 1 of the header
-    at 0x081B85AC points here).'
+  detail: 'The original game, route scn_battles2_virus1 replayed with every value traced back to the ROM byte it
+    came from: while song 0x78 plays, MPlayMain reads its commands here (slot 1 of the header at 0x081B85AC points
+    here).'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_battles2_virus1 && python3 tools/confirm_data.py check
-    --route scn_battles2_virus1 soundSongTrackData_81B859C
+  reproduce: python3 tools/data_flow.py run scn_battles2_virus1 && python3 tools/confirm_data.py check --route scn_battles2_virus1
+    soundSongTrackData_81B859C
   result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-09'
@@ -52,8 +51,8 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
 - date: '2026-12-10'
@@ -68,6 +67,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

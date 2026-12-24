@@ -2,10 +2,10 @@ name: cutscenescript_808603A
 address: '0x0808603A'
 kind: data
 status: confirmed
-summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_8085F0C.
-  Commands: set_chatbox_flags, jump.'
-details: 'Earlier reading, before the runs: A short cutscene skip script that sets chatbox flags and jumps
-  to the main cutscene body at byte_8085FFF.'
+summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_8085F0C. Commands:
+  set_chatbox_flags, jump.'
+details: 'Earlier reading, before the runs: A short cutscene skip script that sets chatbox flags and jumps to the
+  main cutscene body at byte_8085FFF.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -13,28 +13,27 @@ evidence:
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_808603A::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_808603A: / cs_set_chatbox_flags byte2=0x40 / cs_jump
-    destination1=byte_8085FFF /  / cutscenescript_8086042:'
+  result: 'definition and first lines: cutscenescript_808603A: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=byte_8085FFF
+    /  / cutscenescript_8086042:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8085F0C passes this label as ptr1 to cs_set_cutscene_skip_script, so it runs
-    as a cutscene skip script.
+  detail: cutscenescript_8085F0C passes this label as ptr1 to cs_set_cutscene_skip_script, so it runs as a cutscene
+    skip script.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808603A' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808603A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8085F0C'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: RunCutscene takes all 2 command bytes from it, at the places the listing gives, and the
-    pointer at 0x08085F38 was read to start it.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    RunCutscene takes all 2 command bytes from it, at the places the listing gives, and the pointer at 0x08085F38
+    was read to start it.'
   refs:
   - bn6f/data/dat21.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 cutscenescript_808603A
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    cutscenescript_808603A
   result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-11'
@@ -49,6 +48,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

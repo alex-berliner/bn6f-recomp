@@ -2,41 +2,38 @@ name: sprite_8336D54
 address: '0x08336D54'
 kind: data
 status: confirmed
-summary: 'Sprite 0x4F of category offset 0x0C in SpritePointersList (off_8031E00): frames, tiles, palettes
-  and object layouts that sprite_load reads.'
-details: 'Earlier reading, before the runs: Battle sprite data block, a sprite entry referenced by the
-  battle sprite pointer table.'
+summary: 'Sprite 0x4F of category offset 0x0C in SpritePointersList (off_8031E00): frames, tiles, palettes and object
+  layouts that sprite_load reads.'
+details: 'Earlier reading, before the runs: Battle sprite data block, a sprite entry referenced by the battle sprite
+  pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: off_8031E00 is a table of sprite pointers indexed by sprite id, and sprite_8336D54 sits at index
-    0x4f in it. This shows the data is a sprite entry.
+  detail: off_8031E00 is a table of sprite pointers indexed by sprite id, and sprite_8336D54 sits at index 0x4f
+    in it. This shows the data is a sprite entry.
   refs:
   - bn6f/data/dat38_30.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8336D54' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_30.s; referenced from off_8031E00'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long run of small byte and word values with repeated word patterns, which fits
-    sprite or animation data for the table entry.
+  detail: The body is a long run of small byte and word values with repeated word patterns, which fits sprite or
+    animation data for the table entry.
   refs:
   - bn6f/data/dat38_30.s
   reproduce: grep -n -A8 -E '^sprite_8336D54::?' bn6f/data/dat38_30.s
-  result: 'definition and first lines: sprite_8336D54:: / .byte 0x24, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x90, 0x0, 0x / .byte 0x0, 0x0, 0xC8, 0x12, 0x0, 0x0, 0x1C, 0x13, 0x0, 0x0,  / .byte 0x90, 0x0, 0x0,
-    0x0, 0x44, 0x12, 0x0, 0x0, 0xD4, 0x12, / .byte 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xF4, 0x2, 0x0, 0x0,
-    0x4'
+  result: 'definition and first lines: sprite_8336D54:: / .byte 0x24, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x90, 0x0,
+    0x / .byte 0x0, 0x0, 0xC8, 0x12, 0x0, 0x0, 0x1C, 0x13, 0x0, 0x0,  / .byte 0x90, 0x0, 0x0, 0x0, 0x44, 0x12, 0x0,
+    0x0, 0xD4, 0x12, / .byte 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xF4, 0x2, 0x0, 0x0, 0x4'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route scn_c11_2 replayed with every value traced back to the ROM byte it
-    came from: loaded through the list word at 0x08031F3C; 4512 bytes reach OBJ VRAM, 96 palette RAM,
-    33 OAM.'
+  detail: 'The original game, route scn_c11_2 replayed with every value traced back to the ROM byte it came from:
+    loaded through the list word at 0x08031F3C; 4512 bytes reach OBJ VRAM, 96 palette RAM, 33 OAM.'
   refs:
   - bn6f/data/dat38_30.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_c11_2 && python3 tools/confirm_data.py check --route scn_c11_2
-    sprite_8336D54
+  reproduce: python3 tools/data_flow.py run scn_c11_2 && python3 tools/confirm_data.py check --route scn_c11_2 sprite_8336D54
   result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-11'
@@ -47,6 +44,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

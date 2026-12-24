@@ -4,36 +4,34 @@ kind: data
 previous_names:
 - byte_80B2CCA
 status: confirmed
-summary: 'Battle object setup list of record 5 of the random encounter list of 14 map slots (first 0x83:0x00,
-  0x83:0x03, 0x83:0x04): 3 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x2), ended by a 0xF0 kind.'
-details: 'Earlier reading by a model, not checked: Small byte record of 13 bytes, ending in 0xF0, that
-  one table in byte_80B2A0C points to. Likely a battle setup or layout entry, but its fields are not decoded.'
+summary: 'Battle object setup list of record 5 of the random encounter list of 14 map slots (first 0x83:0x00, 0x83:0x03,
+  0x83:0x04): 3 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x2), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Small byte record of 13 bytes, ending in 0xF0, that one table
+  in byte_80B2A0C points to. Likely a battle setup or layout entry, but its fields are not decoded.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B2A0C holds a .word pointer to this label between two fixed 10-byte headers that begin
-    with 0x72 0x15 0x0 0xFF, so it is one of several records in a table indexed by entry.
+  detail: byte_80B2A0C holds a .word pointer to this label between two fixed 10-byte headers that begin with 0x72
+    0x15 0x0 0xFF, so it is one of several records in a table indexed by entry.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2CCA|battleSetupRecord_80B2CCA' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2CCA|battleSetupRecord_80B2CCA' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B2A0C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record starts with 0x0 0x22 and contains repeated 0x11 opcodes followed by small operands,
-    then ends with 0xF0. This looks like a list of commands with a terminator, but the operands are not
-    yet understood.
+  detail: The record starts with 0x0 0x22 and contains repeated 0x11 opcodes followed by small operands, then ends
+    with 0xF0. This looks like a list of commands with a terminator, but the operands are not yet understood.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B2CCA|battleSetupRecord_80B2CCA)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B2CCA:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x8B, 0x0,
-    0x11, 0x36 / .byte 0x0, 0xF0 / byte_80B2CD7:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x8B, 0x0,
-    0x11, 0x15'
+  result: 'definition and first lines: byte_80B2CCA:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x8B, 0x0, 0x11,
+    0x36 / .byte 0x0, 0xF0 / byte_80B2CD7:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x8B, 0x0, 0x11, 0x15'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
-    encounters format gets here from the pointer at 0x080B2A68 in battleTerminateDefaultBlock_80B2A0C.
-    It is the only pointer to it in the ROM.'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the encounters
+    format gets here from the pointer at 0x080B2A68 in battleTerminateDefaultBlock_80B2A0C. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -41,15 +39,15 @@ evidence:
   result: explained by the encounters walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: battle settings 0x080B2A5C set, map 83:00: SpawnBattleObjectUsingBattleEntityConfig_8007368
-    picks a spawn routine for each of the 3 entries (2 kinds) and the end mark.'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    battle settings 0x080B2A5C set, map 83:00: SpawnBattleObjectUsingBattleEntityConfig_8007368 picks a spawn routine
+    for each of the 3 entries (2 kinds) and the end mark.'
   refs:
   - bn6f/data/dat30.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a enemySetup_encounterShared_80B2CCA
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    enemySetup_encounterShared_80B2CCA
   result: 'confirmed by the rule for: enemy setup'
 changes:
 - date: '2026-12-10'
@@ -76,6 +74,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -4,36 +4,34 @@ kind: data
 previous_names:
 - byte_80B1BBC
 status: confirmed
-summary: 'Random encounter list of 450 map slots (first 0x00:0x00, 0x00:0x02, 0x00:0x03): 12 battle settings
-  records of 0x10 bytes, ended by 0xFF.'
-details: 'Earlier reading by a model, not checked: Battle settings record list used as the default entry
-  in a 16-slot table of battle settings lists.'
+summary: 'Random encounter list of 450 map slots (first 0x00:0x00, 0x00:0x02, 0x00:0x03): 12 battle settings records
+  of 0x10 bytes, ended by 0xFF.'
+details: 'Earlier reading by a model, not checked: Battle settings record list used as the default entry in a 16-slot
+  table of battle settings lists.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80B1B7C is commented as an array of 16 pointers to FFStop32<[BattleSettings]> lists. This
-    label fills slots 0, 2, 3 and 4, while byte_80B1C80 fills slot 1, so this label looks like the default
-    list.
+  detail: off_80B1B7C is commented as an array of 16 pointers to FFStop32<[BattleSettings]> lists. This label fills
+    slots 0, 2, 3 and 4, while byte_80B1C80 fills slot 1, so this label looks like the default list.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B1BBC|battleSettingsDefaultListA_80B1BBC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B1BBC|battleSettingsDefaultListA_80B1BBC' bn6f
+    | grep -v '// symdb:'
   result: '16 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B1B7C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a run of 11-byte records with a fixed header and a pointer to the next record,
-    which fits a list of settings entries.
+  detail: The block is a run of 11-byte records with a fixed header and a pointer to the next record, which fits
+    a list of settings entries.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B1BBC|battleSettingsDefaultListA_80B1BBC)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B1BBC:: / .byte 0x0, 0x22, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B1D41 / .byte 0x0, 0x22, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49'
+  result: 'definition and first lines: byte_80B1BBC:: / .byte 0x0, 0x22, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B1D41 / .byte 0x0, 0x22, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters
-    format gets here from the pointer at 0x080B1B7C in dat30. 15 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters format gets
+    here from the pointer at 0x080B1B7C in dat30. 15 pointers lead to it; every one is followed and gives it this
+    role.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -41,14 +39,13 @@ evidence:
   result: explained by the encounters walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story5 replayed with every value traced back to the ROM byte it came
-    from: on map 80:00 pickBattleSettingsEntry_80AA5F4 goes through all 12 records to the 0xFF.'
+  detail: 'The original game, route story5 replayed with every value traced back to the ROM byte it came from: on
+    map 80:00 pickBattleSettingsEntry_80AA5F4 goes through all 12 records to the 0xFF.'
   refs:
   - bn6f/data/dat30.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story5 && python3 tools/confirm_data.py check --route story5
-    encounterList_shared_80B1BBC
+  reproduce: python3 tools/data_flow.py run story5 && python3 tools/confirm_data.py check --route story5 encounterList_shared_80B1BBC
   result: 'confirmed by the rule for: encounter list'
 changes:
 - date: '2026-12-09'
@@ -71,6 +68,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

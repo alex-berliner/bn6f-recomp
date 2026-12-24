@@ -5,33 +5,31 @@ previous_names:
 - byte_80B4510
 status: confirmed
 summary: 'Random encounter list of map 0x8D:0x0B: 4 battle settings records of 0x10 bytes, ended by 0xFF.'
-details: 'Earlier reading by a model, not checked: One entry of the battle terminate state table, a short
-  fixed record of config bytes followed by a pointer to a follow-up data block.'
+details: 'Earlier reading by a model, not checked: One entry of the battle terminate state table, a short fixed
+  record of config bytes followed by a pointer to a follow-up data block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed as one of the consecutive entries of off_80B41E4, a pointer table that the battle terminate
-    code indexes at even spacing. The pointer table is the only user of this block.
+  detail: Listed as one of the consecutive entries of off_80B41E4, a pointer table that the battle terminate code
+    indexes at even spacing. The pointer table is the only user of this block.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4510|battleTerminateStateData_80B4510'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4510|battleTerminateStateData_80B4510' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B41E4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a series of 12-byte records, each a few config bytes followed by a word pointer
-    to another byte block, with a 0xFF terminator word at the end.
+  detail: The block is a series of 12-byte records, each a few config bytes followed by a word pointer to another
+    byte block, with a 0xFF terminator word at the end.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B4510|battleTerminateStateData_80B4510)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B4510:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B4931 / .byte 0x16, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x4'
+  result: 'definition and first lines: byte_80B4510:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B4931 / .byte 0x16, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x4'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters
-    format gets here from the pointer at 0x080B4210 in off_80B41E4. It is the only pointer to it in the
-    ROM.'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters format gets
+    here from the pointer at 0x080B4210 in off_80B41E4. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -39,14 +37,14 @@ evidence:
   result: explained by the encounters walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
-    it came from: on map 8D:0B pickBattleSettingsEntry_80AA5F4 goes through all 4 records to the 0xFF.'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte it came from:
+    on map 8D:0B pickBattleSettingsEntry_80AA5F4 goes through all 4 records to the 0xFF.'
   refs:
   - bn6f/data/dat30.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
-    beastsp_r2b encounterList_map8D_0B_80B4510
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route beastsp_r2b
+    encounterList_map8D_0B_80B4510
   result: 'confirmed by the rule for: encounter list'
 changes:
 - date: '2026-12-09'
@@ -69,6 +67,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

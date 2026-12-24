@@ -3,13 +3,12 @@ address: '0x0876FE2C'
 kind: data
 status: confirmed
 summary: LZ77 text archive 4 of map 0x02:0x06, by message slot.
-details: 'Earlier reading, before the runs: Compressed (LZ) text script data, included from its own .s.lz
-  file.'
+details: 'Earlier reading, before the runs: Compressed (LZ) text script data, included from its own .s.lz file.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is defined only as an .incbin of data/textscript/compressed/CompText876FE2C.s.lz,
-    so the body is compressed text data.
+  detail: The label is defined only as an .incbin of data/textscript/compressed/CompText876FE2C.s.lz, so the body
+    is compressed text data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText876FE2C::?' bn6f/data/dat38_87.s
@@ -17,8 +16,8 @@ evidence:
     / CompText8770084:: / .incbin "data/textscript/compressed/CompText8770084.s.lz" / CompText87707EC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this label in the offset table around off_8044774, which the chatbox
-    script handler uses. This ties the data to chatbox text script use.
+  detail: chatbox_8043A5C references this label in the offset table around off_8044774, which the chatbox script
+    handler uses. This ties the data to chatbox text script use.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText876FE2C' bn6f | grep -v '// symdb:'
@@ -26,15 +25,13 @@ evidence:
     referenced from CompText876FE2C, chatbox_8043A5C'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came
-    from: unpacked on map 02:06 through the table word at 0x08044770, and the chatbox interpreter reads
-    the text.'
+  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came from: unpacked
+    on map 02:06 through the table word at 0x08044770, and the chatbox interpreter reads the text.'
   refs:
   - bn6f/data/dat38_87.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3
-    CompText876FE2C
+  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3 CompText876FE2C
   result: 'confirmed by the rule for: compressed text archive'
 changes:
 - date: '2026-12-11'
@@ -45,6 +42,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

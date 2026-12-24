@@ -5,40 +5,39 @@ previous_names:
 - dword_8609770
 status: confirmed
 summary: Background tilemap of map 0x95:0x02, from the map's background descriptor.
-details: 'Earlier reading, before the runs: Second tilemap for Undernet map backgrounds, read as the tilemap
-  pointer of a background descriptor. Holds 16-bit tile words with flip and palette bits.'
+details: 'Earlier reading, before the runs: Second tilemap for Undernet map backgrounds, read as the tilemap pointer
+  of a background descriptor. Holds 16-bit tile words with flip and palette bits.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: mapBgDescriptorsUndernet uses this label as tilemap_ptr, with the same tileset and palette pointers
-    as the neighbouring entry, so it is another tilemap for the Undernet map set.
+  detail: mapBgDescriptorsUndernet uses this label as tilemap_ptr, with the same tileset and palette pointers as
+    the neighbouring entry, so it is another tilemap for the Undernet map set.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8609770|undernetMapBgTilemapB_8609770'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8609770|undernetMapBgTilemapB_8609770' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from mapBgDescriptorsUndernet;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The layout is the same as the neighbouring tilemap, with repeated 16-bit tile word pairs such
-    as 0xF001F001 and 0x01F001F0, which fits screen tile data.
+  detail: The layout is the same as the neighbouring tilemap, with repeated 16-bit tile word pairs such as 0xF001F001
+    and 0x01F001F0, which fits screen tile data.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8609770|undernetMapBgTilemapB_8609770)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8609770:: / .word 0x78A4, 0xC, 0x99CC, 0x1338010, 0xF000003F,
-    0xF001F001 / .word 0xF001F001, 0xFF01F001, 0x1F001F0, 0x1F001F0, 0x1F001F / .word 0xF001F0FF, 0xF001F001,
-    0xF001F001, 0xF001F001, 0x1F0F / .word 0x1F001F0, 0x1F001F0, 0xF0FF01F0, 0xF001F001, 0xF001F0'
+  result: 'definition and first lines: dword_8609770:: / .word 0x78A4, 0xC, 0x99CC, 0x1338010, 0xF000003F, 0xF001F001
+    / .word 0xF001F001, 0xFF01F001, 0x1F001F0, 0x1F001F0, 0x1F001F / .word 0xF001F0FF, 0xF001F001, 0xF001F001, 0xF001F001,
+    0x1F0F / .word 0x1F001F0, 0x1F001F0, 0xF0FF01F0, 0xF001F001, 0xF001F0'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
-    came from: loaded on map 95:02 through the descriptor word at 0x08032F38; 1894 bytes reach a BG screen
-    block.'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it came from:
+    loaded on map 95:02 through the descriptor word at 0x08032F38; 1894 bytes reach a BG screen block.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
-    beastsp_r8 undernetMapBgTilemapB_8609770
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route beastsp_r8
+    undernetMapBgTilemapB_8609770
   result: 'confirmed by the rule for: map tilemap'
 changes:
 - date: '2026-12-10'
@@ -53,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

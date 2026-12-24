@@ -3,20 +3,19 @@ address: '0x0815FC00'
 kind: data
 status: confirmed
 summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x2A8).'
-details: 'Earlier reading, before the runs: Not a real label: an address inside the wave data byte_815F958
-  (at +0x2A8). What points at it is the voice group pointer of unused song 38 left in the ROM (header
-  at 0x081C2AEC, nothing points at it).'
+details: 'Earlier reading, before the runs: Not a real label: an address inside the wave data byte_815F958 (at +0x2A8).
+  What points at it is the voice group pointer of unused song 38 left in the ROM (header at 0x081C2AEC, nothing
+  points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FC00 sits at 0x0815FC00 in bn6f/data/dat37.s, 12 bytes up to byte_815FC0C; 2 x .byte.
-    Neighbours: byte_815FBF4 before, byte_815FC0C after.'
+  detail: 'byte_815FC00 sits at 0x0815FC00 in bn6f/data/dat37.s, 12 bytes up to byte_815FC0C; 2 x .byte. Neighbours:
+    byte_815FBF4 before, byte_815FC0C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FC00::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FC00:: / .byte 0xAA, 0xD1, 0x9B, 0xA3, 0xF9, 0xDD, 0xFD,
-    0x17, 0x13 / .byte 0xC, 0x20, 0xA / byte_815FC0C:: / .byte 0x17, 0x41, 0xC2, 0x21, 0x33, 0x0, 0xE1,
-    0x35, 0xF, 0x'
+  result: 'definition and first lines: byte_815FC00:: / .byte 0xAA, 0xD1, 0x9B, 0xA3, 0xF9, 0xDD, 0xFD, 0x17, 0x13
+    / .byte 0xC, 0x20, 0xA / byte_815FC0C:: / .byte 0x17, 0x41, 0xC2, 0x21, 0x33, 0x0, 0xE1, 0x35, 0xF, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C2AA4.
@@ -24,20 +23,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word pointer inside the record at byte_81C2AA4, which is laid out the
-    same way as the record at byte_81C2A84 and the record at byte_81C2AF8. No using function is shown.
+  detail: The only reference is a .word pointer inside the record at byte_81C2AA4, which is laid out the same way
+    as the record at byte_81C2A84 and the record at byte_81C2AF8. No using function is shown.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Defined as 12 bytes between byte_815FBF4 and byte_815FC0C, so it belongs to the same run of
-    consecutive blocks.
+  detail: Defined as 12 bytes between byte_815FBF4 and byte_815FC0C, so it belongs to the same run of consecutive
+    blocks.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C2AF0 in byte_81C2AA4. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C2AF0
+    in byte_81C2AA4. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -45,15 +44,14 @@ evidence:
   result: explained by the chance walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
-    from: read as the bytes at +0x2A8 of byte_815F958 (confirmed by its own rule); no route follows the
-    words that look like pointers to it.'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came from: read
+    as the bytes at +0x2A8 of byte_815F958 (confirmed by its own rule); no route follows the words that look like
+    pointers to it.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
-    byte_815FC00
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7 byte_815FC00
   result: 'confirmed by the rule for: no label'
 changes:
 - date: '2026-12-10'
@@ -72,6 +70,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

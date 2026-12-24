@@ -2,36 +2,35 @@ name: dword_86F1A40
 address: '0x086F1A40'
 kind: data
 status: confirmed
-summary: 'Proposed name: battleBannerTiles_86F1A40. One 8x16 tile column (0x40 bytes: upper and lower
-  8x8 tile, 4 bits per pixel) of battle banners, used by kind 0x00.'
-details: 'Earlier reading by a model, not checked: One half of a 4bpp tile graphic set with a rounded
-  shading pattern, probably a shadow or ground effect for battle objects.'
+summary: 'Proposed name: battleBannerTiles_86F1A40. One 8x16 tile column (0x40 bytes: upper and lower 8x8 tile,
+  4 bits per pixel) of battle banners, used by kind 0x00.'
+details: 'Earlier reading by a model, not checked: One half of a 4bpp tile graphic set with a rounded shading pattern,
+  probably a shadow or ground effect for battle objects.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The words hold nibbles 3, 4 and 5 in a stepped diagonal, like edge shading on a round shape.
-    This is the layout of 4bpp tile pixels.
+  detail: The words hold nibbles 3, 4 and 5 in a stepped diagonal, like edge shading on a round shape. This is the
+    layout of 4bpp tile pixels.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86F1A40|battleShadowTileGraphicsA_86F1A40)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86F1A40:: / .word 0x0, 0x0, 0x0 / .word 0x30000000, 0x30000000,
-    0x30000000, 0x43000000, 0x4430 / .word 0x44430000, 0x44443000, 0x44444300, 0x44444430, 0x5555 / .word
-    0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86F1A40:: / .word 0x0, 0x0, 0x0 / .word 0x30000000, 0x30000000, 0x30000000,
+    0x43000000, 0x4430 / .word 0x44430000, 0x44443000, 0x44444300, 0x44444430, 0x5555 / .word 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Each entry in the dword_801F040 to dword_801F234 tables pairs this block with dword_86F19C0
-    and a size or flag word, so it is one of several graphic sources selected per battle object.
+  detail: Each entry in the dword_801F040 to dword_801F234 tables pairs this block with dword_86F19C0 and a size
+    or flag word, so it is one of several graphic sources selected per battle object.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1A40|battleShadowTileGraphicsA_86F1A40'
-    bn6f | grep -v '// symdb:'
-  result: '44 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from byte_801F376,
-    dword_801F040, dword_801F08C, dword_801F0D8, dword_801F12C, dword_801F180, ...; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1A40|battleShadowTileGraphicsA_86F1A40' bn6f
+    | grep -v '// symdb:'
+  result: '44 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from byte_801F376, dword_801F040,
+    dword_801F08C, dword_801F0D8, dword_801F12C, dword_801F180, ...; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
-    tile column. The walk of the banners format gets here from the pointer at 0x0801F044 in dword_801F040.
-    43 pointers lead to it; every one is followed and gives it this role.'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner tile column.
+    The walk of the banners format gets here from the pointer at 0x0801F044 in dword_801F040. 43 pointers lead to
+    it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_85.s
   - tools/data_walk.py
@@ -39,14 +38,14 @@ evidence:
   result: explained by the banners walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route scn_battles1_virus2 replayed with every value traced back to the ROM
-    byte it came from: read through the banner record word at 0x0801F044; all 0x40 bytes reach OBJ VRAM.'
+  detail: 'The original game, route scn_battles1_virus2 replayed with every value traced back to the ROM byte it
+    came from: read through the banner record word at 0x0801F044; all 0x40 bytes reach OBJ VRAM.'
   refs:
   - bn6f/data/dat38_85.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_battles1_virus2 && python3 tools/confirm_data.py check
-    --route scn_battles1_virus2 dword_86F1A40
+  reproduce: python3 tools/data_flow.py run scn_battles1_virus2 && python3 tools/confirm_data.py check --route scn_battles1_virus2
+    dword_86F1A40
   result: 'confirmed by the rule for: banner tile column'
 changes:
 - date: '2026-12-09'
@@ -65,6 +64,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-215602 (claude haiku; nothing run, so at most probable)

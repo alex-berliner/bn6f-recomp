@@ -4,34 +4,34 @@ kind: data
 previous_names:
 - dword_80A24E4
 status: confirmed
-summary: 'Mystery data entries of map 0x93:0x01: 4 records of 12 bytes (type, event flag, placement list,
-  contents list), ended by a 0 type.'
-details: 'Earlier reading by a model, not checked: Table of event IDs (0x1468 to 0x146C range) each followed
-  by pointers to small data blocks, ending with a zero word.'
+summary: 'Mystery data entries of map 0x93:0x01: 4 records of 12 bytes (type, event flag, placement list, contents
+  list), ended by a 0 type.'
+details: 'Earlier reading by a model, not checked: Table of event IDs (0x1468 to 0x146C range) each followed by
+  pointers to small data blocks, ending with a zero word.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 13 words form repeated groups of an ID word with a size or flag in the low bits (0x14680001,
-    0x146A0005, 0x146B0005, 0x146C0001), then pointers to byte blocks, ending with 0x0.
+  detail: The 13 words form repeated groups of an ID word with a size or flag in the low bits (0x14680001, 0x146A0005,
+    0x146B0005, 0x146C0001), then pointers to byte blocks, ending with 0x0.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A24E4|stageEventTriggerTable_80A24E4)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A24E4:: / .word 0x14680001 / .word byte_80A2518 / .word
-    byte_80A2558 / .word 0x146A0005'
+  result: 'definition and first lines: dword_80A24E4:: / .word 0x14680001 / .word byte_80A2518 / .word byte_80A2558
+    / .word 0x146A0005'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80A238C stores this table as its second pointer, paired with dword_80A23D0, so the two form
-    a pair of lists.
+  detail: off_80A238C stores this table as its second pointer, paired with dword_80A23D0, so the two form a pair
+    of lists.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A24E4|stageEventTriggerTable_80A24E4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A24E4|stageEventTriggerTable_80A24E4' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A238C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data entries. The walk of the
-    mystery format gets here from the pointer at 0x080A2390 in mysteryDataMapGroupHeader_80A238C. It is
-    the only pointer to it in the ROM.'
+  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data entries. The walk of the mystery format
+    gets here from the pointer at 0x080A2390 in mysteryDataMapGroupHeader_80A238C. It is the only pointer to it
+    in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -39,15 +39,14 @@ evidence:
   result: explained by the mystery walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route scn_w4m_cs_ug replayed with every value traced back to the ROM byte
-    it came from: on map 93:01 the game sets up its mystery data from these records; the roll walks all
-    4 to the 0 type.'
+  detail: 'The original game, route scn_w4m_cs_ug replayed with every value traced back to the ROM byte it came
+    from: on map 93:01 the game sets up its mystery data from these records; the roll walks all 4 to the 0 type.'
   refs:
   - bn6f/data/dat28.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_w4m_cs_ug && python3 tools/confirm_data.py check --route
-    scn_w4m_cs_ug mysteryDataEntries_map93_01_80A24E4
+  reproduce: python3 tools/data_flow.py run scn_w4m_cs_ug && python3 tools/confirm_data.py check --route scn_w4m_cs_ug
+    mysteryDataEntries_map93_01_80A24E4
   result: 'confirmed by the rule for: mystery data entries'
 changes:
 - date: '2026-12-09'
@@ -70,6 +69,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

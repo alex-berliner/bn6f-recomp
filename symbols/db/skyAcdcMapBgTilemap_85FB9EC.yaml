@@ -5,29 +5,29 @@ previous_names:
 - dword_85FB9EC
 status: confirmed
 summary: Background tilemap of map 0x94:0x02, from the map's background descriptor.
-details: 'Earlier reading, before the runs: Tilemap data (about 13 KB of 16-bit screen tile entries) for
-  the map backgrounds of the Sky ACDC area.'
+details: 'Earlier reading, before the runs: Tilemap data (about 13 KB of 16-bit screen tile entries) for the map
+  backgrounds of the Sky ACDC area.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: mapBgDescriptorsSkyAcdc uses this label as tilemap_ptr in its map background descriptor, after
-    the tileset and palette pointers.
+  detail: mapBgDescriptorsSkyAcdc uses this label as tilemap_ptr in its map background descriptor, after the tileset
+    and palette pointers.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_85FB9EC|skyAcdcMapBgTilemap_85FB9EC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_85FB9EC|skyAcdcMapBgTilemap_85FB9EC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from mapBgDescriptorsSkyAcdc;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is a long run of 16-bit tile entries with repeating patterns such as 0x01F0 and 0xF001,
-    which fits a screen tilemap.
+  detail: The data is a long run of 16-bit tile entries with repeating patterns such as 0x01F0 and 0xF001, which
+    fits a screen tilemap.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_85FB9EC|skyAcdcMapBgTilemap_85FB9EC)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_85FB9EC:: / .word 0x74AC, 0xC, 0x9BEC, 0x137C010, 0xF000003F,
-    0xF001F001 / .word 0xF001F001, 0xFF01F001, 0x1F001F0, 0x1F001F0, 0x1F001F / .word 0xF001F0FF, 0xF001F001,
-    0xF001F001, 0xF001F001, 0x1F0F / .word 0x1F001F0, 0x1F001F0, 0xF0FF01F0, 0xF001F001, 0xF001F0'
+  result: 'definition and first lines: dword_85FB9EC:: / .word 0x74AC, 0xC, 0x9BEC, 0x137C010, 0xF000003F, 0xF001F001
+    / .word 0xF001F001, 0xFF01F001, 0x1F001F0, 0x1F001F0, 0x1F001F / .word 0xF001F0FF, 0xF001F001, 0xF001F001, 0xF001F001,
+    0x1F0F / .word 0x1F001F0, 0x1F001F0, 0xF0FF01F0, 0xF001F001, 0xF001F0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: A project note in the same reference says the same tilemap is also reached from mapBgDescriptorsUndernet,
@@ -36,15 +36,14 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it
-    came from: loaded on map 94:02 through the descriptor word at 0x08032F14; 1451 bytes reach a BG screen
-    block.'
+  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it came from:
+    loaded on map 94:02 through the descriptor word at 0x08032F14; 1451 bytes reach a BG screen block.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route
-    beastsp_r9 skyAcdcMapBgTilemap_85FB9EC
+  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route beastsp_r9
+    skyAcdcMapBgTilemap_85FB9EC
   result: 'confirmed by the rule for: map tilemap'
 changes:
 - date: '2026-12-10'
@@ -59,6 +58,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

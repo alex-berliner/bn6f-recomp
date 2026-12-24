@@ -4,34 +4,34 @@ kind: data
 previous_names:
 - dword_80A28AC
 status: confirmed
-summary: 'Mystery data entries of map 0x94:0x02: 5 records of 12 bytes (type, event flag, placement list,
-  contents list), ended by a 0 type.'
-details: 'Earlier reading by a model, not checked: Table of map entries for the mystery data map group.
-  Each entry is a tag word followed by two data pointers.'
+summary: 'Mystery data entries of map 0x94:0x02: 5 records of 12 bytes (type, event flag, placement list, contents
+  list), ended by a 0 type.'
+details: 'Earlier reading by a model, not checked: Table of map entries for the mystery data map group. Each entry
+  is a tag word followed by two data pointers.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Used as the third pointer in off_80A25F8, the three-pointer group for one mystery data map group.
-    The proposed name there describes it as a table of map data lists.
+  detail: Used as the third pointer in off_80A25F8, the three-pointer group for one mystery data map group. The
+    proposed name there describes it as a table of map data lists.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A28AC|internetMysteryMapEntries_80A28AC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A28AC|internetMysteryMapEntries_80A28AC' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A25F8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Contains tag words 0x14900001, 0x14910103, 0x14920005, 0x14930005 and 0x14940001, rising by
-    one each entry. Each tag is followed by two pointers into nearby byte blobs, the same layout as dword_80A2774.
+  detail: Contains tag words 0x14900001, 0x14910103, 0x14920005, 0x14930005 and 0x14940001, rising by one each entry.
+    Each tag is followed by two pointers into nearby byte blobs, the same layout as dword_80A2774.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A28AC|internetMysteryMapEntries_80A28AC)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A28AC:: / .word 0x14900001 / .word byte_80A28EC / .word
-    byte_80A2938 / .word 0x14910103'
+  result: 'definition and first lines: dword_80A28AC:: / .word 0x14900001 / .word byte_80A28EC / .word byte_80A2938
+    / .word 0x14910103'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data entries. The walk of the
-    mystery format gets here from the pointer at 0x080A2600 in internetMysteryDataMapTable_80A25F8. It
-    is the only pointer to it in the ROM.'
+  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data entries. The walk of the mystery format
+    gets here from the pointer at 0x080A2600 in internetMysteryDataMapTable_80A25F8. It is the only pointer to it
+    in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -39,15 +39,14 @@ evidence:
   result: explained by the mystery walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it
-    came from: on map 94:02 the game sets up its mystery data from these records; the roll walks all 5
-    to the 0 type.'
+  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it came from:
+    on map 94:02 the game sets up its mystery data from these records; the roll walks all 5 to the 0 type.'
   refs:
   - bn6f/data/dat28.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route
-    beastsp_r9 mysteryDataEntries_map94_02_80A28AC
+  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route beastsp_r9
+    mysteryDataEntries_map94_02_80A28AC
   result: 'confirmed by the rule for: mystery data entries'
 changes:
 - date: '2026-12-10'
@@ -70,6 +69,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

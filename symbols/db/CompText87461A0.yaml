@@ -3,13 +3,13 @@ address: '0x087461A0'
 kind: data
 status: confirmed
 summary: LZ77 text archive 0 of map group 0x80, by message slot.
-details: 'Earlier reading, before the runs: An LZ77-compressed text script archive (TextScriptArchive)
-  stored as a raw binary file, used as an entry in an internet-related table.'
+details: 'Earlier reading, before the runs: An LZ77-compressed text script archive (TextScriptArchive) stored as
+  a raw binary file, used as an entry in an internet-related table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of data/textscript/compressed/CompText87461A0.s.lz, so the
-    data is a compressed text script file.
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText87461A0.s.lz, so the data is a
+    compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87461A0::?' bn6f/data/dat38_87.s
@@ -17,8 +17,8 @@ evidence:
     / CompText87462D0:: / .incbin "data/textscript/compressed/CompText87462D0.s.lz" / CompText87463F4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The label appears in a table next to off_8044AA8, and the used-at line shows off_internet_804457C
-    is typed as an array of LZ77Compressed<TextScriptArchive>, which matches compressed text script data.
+  detail: The label appears in a table next to off_8044AA8, and the used-at line shows off_internet_804457C is typed
+    as an array of LZ77Compressed<TextScriptArchive>, which matches compressed text script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87461A0' bn6f | grep -v '// symdb:'
@@ -26,15 +26,13 @@ evidence:
     referenced from CompText87461A0, chatbox_8043A5C'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story5 replayed with every value traced back to the ROM byte it came
-    from: unpacked on map 80:00 through the table word at 0x08044AA8, and the chatbox interpreter reads
-    the text.'
+  detail: 'The original game, route story5 replayed with every value traced back to the ROM byte it came from: unpacked
+    on map 80:00 through the table word at 0x08044AA8, and the chatbox interpreter reads the text.'
   refs:
   - bn6f/data/dat38_87.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story5 && python3 tools/confirm_data.py check --route story5
-    CompText87461A0
+  reproduce: python3 tools/data_flow.py run story5 && python3 tools/confirm_data.py check --route story5 CompText87461A0
   result: 'confirmed by the rule for: compressed text archive'
 changes:
 - date: '2026-12-11'
@@ -45,6 +43,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

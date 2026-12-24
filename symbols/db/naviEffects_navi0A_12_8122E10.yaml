@@ -1,0 +1,63 @@
+name: naviEffects_navi0A_12_8122E10
+address: '0x08122E10'
+kind: data
+status: probable
+summary: 'Proposed name: naviEffects_navi0A_12_8122E10. Effect list 12 of PET navi 0xA: 6 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: Small event parameter record of 32-bit words, ended
+  by a 0xFFFFFFFF terminator, in the same table as the neighbouring records.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is one of five pointers listed in off_8122BFC, and the other pointers in that table sit next
+    to the eventParamRecord entries at off_8122EC0. No caller comment states its meaning, so the link
+    is by proximity only.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122E10|eventParamRecord_8122E10' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122BFC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a run of 32-bit words with groups of small values and a final 0xFFFFFFFF, the same
+    ending as the nearby records byte_8122F24 and byte_8122F40.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(byte_8122E10|eventParamRecord_8122E10)::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_8122E10:: / .byte 0x0, 0x0, 0x0, 0x0, 0x20, 0x3, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x3, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
+    0x0, 0x2, 0x0, 0x0, 0x0, 0x24, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x08122C2C in off_8122BFC. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8122E10
+  result: explained by the navi_effects walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_8122E10 -> naviEffects_navi0A_12_8122E10
+  where: bn6f 489ffc17
+  tool: tools/rename_symbol.py
+open_questions:
+- The table off_8122BFC has no stated meaning in the context, so the exact role of these records and their
+  fields is unknown.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8122E10

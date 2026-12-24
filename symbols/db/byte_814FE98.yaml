@@ -2,23 +2,22 @@ name: byte_814FE98
 address: '0x0814FE98'
 kind: data
 status: confirmed
-summary: 'Proposed name: musicWave_814FE98. m4a wave data (DirectSound sample) of voice 24 of dword_81568BC
-  and 1 more voices: 3301 samples, 7015 Hz.'
-details: 'Earlier reading, before the runs: m4a wave data (DirectSound sample) of voice 23 of dword_81568BC
-  and 1 more voices: 3301 samples, 7015 Hz, looped.'
+summary: 'Proposed name: musicWave_814FE98. m4a wave data (DirectSound sample) of voice 24 of dword_81568BC and
+  1 more voices: 3301 samples, 7015 Hz.'
+details: 'Earlier reading, before the runs: m4a wave data (DirectSound sample) of voice 23 of dword_81568BC and
+  1 more voices: 3301 samples, 7015 Hz, looped.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_814FE98 sits at 0x0814FE98 in bn6f/data/dat37.s, 96 bytes up to byte_814FEF9; 9 x .byte.
-    Neighbours: rfuConnectionContext_814FE94 (Proposed name: rfuConnectionContext_814FE94. Context block
-    for the RFU) before, byte_814FEF9 (Proposed name: gfxLoadBlob_814FEF9. Large graphics data block whose
-    ad) after.'
+  detail: 'byte_814FE98 sits at 0x0814FE98 in bn6f/data/dat37.s, 96 bytes up to byte_814FEF9; 9 x .byte. Neighbours:
+    rfuConnectionContext_814FE94 (Proposed name: rfuConnectionContext_814FE94. Context block for the RFU) before,
+    byte_814FEF9 (Proposed name: gfxLoadBlob_814FEF9. Large graphics data block whose ad) after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_814FE98::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_814FE98:: / .byte 0x0, 0x0, 0x0, 0x40, 0xAC, 0x9F, 0x6D, 0x0,
-    0xF9, 0x6, / .byte 0xE5, 0xC, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x1, 0x1, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0xFF, 0xFF, 0xFE, 0xFC, 0x0, 0xFE, 0xFD'
+  result: 'definition and first lines: byte_814FE98:: / .byte 0x0, 0x0, 0x0, 0x40, 0xAC, 0x9F, 0x6D, 0x0, 0xF9,
+    0x6, / .byte 0xE5, 0xC, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x1,
+    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0xFF, 0xFF, 0xFE, 0xFC, 0x0, 0xFE, 0xFD'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from byte_81569A5.
@@ -26,21 +25,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81569A5 uses this address as a word pointer in two consecutive records, each followed by
-    flag bytes and a second pointer, so it is the data half of a record list.
+  detail: byte_81569A5 uses this address as a word pointer in two consecutive records, each followed by flag bytes
+    and a second pointer, so it is the data half of a record list.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are a mix of small values near zero and values such as 0xFE, 0xFD, 0xFA and 0xFF,
-    which suggests signed bytes. No recognisable structure is visible in the dump.
+  detail: The bytes are a mix of small values near zero and values such as 0xFE, 0xFD, 0xFA and 0xFF, which suggests
+    signed bytes. No recognisable structure is visible in the dump.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x081569D4 in byte_81569A5. 2 pointers lead to it; every one is followed and gives it this
-    role.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x081569D4 in byte_81569A5. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -48,14 +46,13 @@ evidence:
   result: explained by the music walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
-    from: the mixer reads the header and 3301 of its 3301 samples, reached through the pointer at 0x081569E0.'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came from: the
+    mixer reads the header and 3301 of its 3301 samples, reached through the pointer at 0x081569E0.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
-    byte_814FE98
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1 byte_814FE98
   result: 'confirmed by the rule for: wave data'
 changes:
 - date: '2026-12-10'
@@ -74,6 +71,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

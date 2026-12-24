@@ -3,20 +3,19 @@ address: '0x081603EC'
 kind: data
 status: confirmed
 summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xA94).'
-details: 'Earlier reading, before the runs: Not a real label: an address inside the wave data byte_815F958
-  (at +0xA94). What points at it is the voice group pointer of unused song 163 left in the ROM (header
-  at 0x081C4AE8, nothing points at it).'
+details: 'Earlier reading, before the runs: Not a real label: an address inside the wave data byte_815F958 (at +0xA94).
+  What points at it is the voice group pointer of unused song 163 left in the ROM (header at 0x081C4AE8, nothing
+  points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81603EC sits at 0x081603EC in bn6f/data/dat37.s, 24 bytes up to byte_8160404; 3 x .byte.
-    Neighbours: byte_81603E0 before, byte_8160404 after.'
+  detail: 'byte_81603EC sits at 0x081603EC in bn6f/data/dat37.s, 24 bytes up to byte_8160404; 3 x .byte. Neighbours:
+    byte_81603E0 before, byte_8160404 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81603EC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81603EC:: / .byte 0x4C, 0xF5, 0xC, 0xCC, 0x2D, 0x51, 0x2E,
-    0xEC, 0xEE / .byte 0xD9, 0x3, 0x61, 0x76, 0x34, 0xCE, 0x9C, 0xD5, 0xFB / .byte 0x25, 0x37, 0xF9, 0x4,
-    0x10, 0xF7 / byte_8160404::'
+  result: 'definition and first lines: byte_81603EC:: / .byte 0x4C, 0xF5, 0xC, 0xCC, 0x2D, 0x51, 0x2E, 0xEC, 0xEE
+    / .byte 0xD9, 0x3, 0x61, 0x76, 0x34, 0xCE, 0x9C, 0xD5, 0xFB / .byte 0x25, 0x37, 0xF9, 0x4, 0x10, 0xF7 / byte_8160404::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4AD1.
@@ -24,21 +23,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes show no text, repeated pattern, or obvious field layout, which suggests compressed
-    or encrypted content rather than a plain table.
+  detail: The 24 bytes show no text, repeated pattern, or obvious field layout, which suggests compressed or encrypted
+    content rather than a plain table.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It appears once, as the first .word in a record inside byte_81C4AD1, followed by pointers to
-    byte_81C4AB4 and byte_81C4AD1. The record looks like a data descriptor pairing this blob with neighbouring
-    data.
+  detail: It appears once, as the first .word in a record inside byte_81C4AD1, followed by pointers to byte_81C4AB4
+    and byte_81C4AD1. The record looks like a data descriptor pairing this blob with neighbouring data.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
-    at 0x081C4AEC in byte_81C4AD1. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C4AEC
+    in byte_81C4AD1. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -46,15 +44,14 @@ evidence:
   result: explained by the chance walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
-    from: read as the bytes at +0xA94 of byte_815F958 (confirmed by its own rule); no route follows the
-    words that look like pointers to it.'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came from: read
+    as the bytes at +0xA94 of byte_815F958 (confirmed by its own rule); no route follows the words that look like
+    pointers to it.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
-    byte_81603EC
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7 byte_81603EC
   result: 'confirmed by the rule for: no label'
 changes:
 - date: '2026-12-10'
@@ -73,6 +70,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

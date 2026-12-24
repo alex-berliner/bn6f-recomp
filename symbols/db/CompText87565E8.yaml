@@ -3,8 +3,8 @@ address: '0x087565E8'
 kind: data
 status: confirmed
 summary: LZ77 text archive 2 of map group 0x01, by map.
-details: 'Earlier reading by a model, not checked: A compressed text-script blob (LZ-compressed .incbin)
-  that is one entry in a chatbox NaviCust-related script pointer table.'
+details: 'Earlier reading by a model, not checked: A compressed text-script blob (LZ-compressed .incbin) that is
+  one entry in a chatbox NaviCust-related script pointer table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -17,8 +17,8 @@ evidence:
     / CompText8756AA4:: / .incbin "data/textscript/compressed/CompText8756AA4.s.lz" / CompText8756C9C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this label from a word table where it is the third of several script
-    pointers. The handler's sub-type selects among these entries for NaviCust actions.
+  detail: chatbox_8043A5C references this label from a word table where it is the third of several script pointers.
+    The handler's sub-type selects among these entries for NaviCust actions.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87565E8' bn6f | grep -v '// symdb:'
@@ -36,15 +36,13 @@ evidence:
   result: explained by the text_archives walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route battle replayed with every value traced back to the ROM byte it came
-    from: unpacked on map 01:02 through the table word at 0x080446A0, and the chatbox interpreter reads
-    the text.'
+  detail: 'The original game, route battle replayed with every value traced back to the ROM byte it came from: unpacked
+    on map 01:02 through the table word at 0x080446A0, and the chatbox interpreter reads the text.'
   refs:
   - bn6f/data/dat38_87.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run battle && python3 tools/confirm_data.py check --route battle
-    CompText87565E8
+  reproduce: python3 tools/data_flow.py run battle && python3 tools/confirm_data.py check --route battle CompText87565E8
   result: 'confirmed by the rule for: compressed text archive'
 changes:
 - date: '2026-12-11'
@@ -63,6 +61,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

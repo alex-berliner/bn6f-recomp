@@ -5,39 +5,39 @@ previous_names:
 - unk_8729814
 status: confirmed
 summary: 'Battle chip 0x07F: icon (16x16, 4 bits per pixel), ChipData field at +0x20.'
-details: 'Earlier reading, before the runs: Pixel data for a second chip icon image, read through the
-  chip icon pointer of a chip entry in the chip data table.'
+details: 'Earlier reading, before the runs: Pixel data for a second chip icon image, read through the chip icon
+  pointer of a chip entry in the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for one chip entry, with the same image
-    pointer and a different palette pointer than its neighbours.
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for one chip entry, with the same image pointer and
+    a different palette pointer than its neighbours.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8729814|chipIconGfxSetB_8729814' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8729814|chipIconGfxSetB_8729814' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: It is 64 bytes of 32-bit words holding 4bpp nibble rows (0x95, 0x88, 0x99 patterns), which is
-    two 8x8 4bpp tiles.
+  detail: It is 64 bytes of 32-bit words holding 4bpp nibble rows (0x95, 0x88, 0x99 patterns), which is two 8x8
+    4bpp tiles.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(unk_8729814|chipIconGfxSetB_8729814)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: unk_8729814:: / .word 0x99999999, 0x55555559, 0x88883859, 0x88188359,
-    0x8881 / .word 0x99999999, 0x95555555, 0x95883888, 0x95838888, 0x9538 / .word 0x48811859, 0x88811859,
-    0x88118859, 0x11188359, 0x1188 / .word 0x95818884, 0x95811888, 0x95881188, 0x95888111, 0x9538'
+  result: 'definition and first lines: unk_8729814:: / .word 0x99999999, 0x55555559, 0x88883859, 0x88188359, 0x8881
+    / .word 0x99999999, 0x95555555, 0x95883888, 0x95838888, 0x9538 / .word 0x48811859, 0x88811859, 0x88118859, 0x11188359,
+    0x1188 / .word 0x95818884, 0x95811888, 0x95881188, 0x95888111, 0x9538'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it
-    came from: loaded through the chip record''s field at 0x0802339C; all 128 bytes reach VRAM unchanged.'
+  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it came from:
+    loaded through the chip record''s field at 0x0802339C; all 128 bytes reach VRAM unchanged.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route
-    beastsp_r9 chipIconGfxSetB_8729814
+  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route beastsp_r9
+    chipIconGfxSetB_8729814
   result: 'confirmed by the rule for: chip icon'
 changes:
 - date: '2026-12-10'
@@ -52,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

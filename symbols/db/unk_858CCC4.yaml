@@ -7,13 +7,13 @@ summary: 'Proposed name: palAnimFrameExpoSite_858CCC4. Palette animation frame 2
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_858CCC4 sits at 0x0858CCC4 in bn6f/data/dat38_60.s, 32 bytes up to unk_858CCE4; 1 x .word.
-    Neighbours: unk_858CCA4 before, unk_858CCE4 after.'
+  detail: 'unk_858CCC4 sits at 0x0858CCC4 in bn6f/data/dat38_60.s, 32 bytes up to unk_858CCE4; 1 x .word. Neighbours:
+    unk_858CCA4 before, unk_858CCE4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_858CCC4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_858CCC4:: / .word 0x7C1F7C1F, 0x03FF7F12, 0x03FF1ACF, 0x5E076B88,
-    0x6247 /  / unk_858CCE4:: / .word 0x7C1F7C1F, 0x7F126F9C, 0x1ACF03FF, 0x61E766E0, 0x5E07'
+  result: 'definition and first lines: unk_858CCC4:: / .word 0x7C1F7C1F, 0x03FF7F12, 0x03FF1ACF, 0x5E076B88, 0x6247
+    /  / unk_858CCE4:: / .word 0x7C1F7C1F, 0x7F126F9C, 0x1ACF03FF, 0x61E766E0, 0x5E07'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -21,22 +21,22 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes hold eight 32-bit words of 15-bit colours (0x7C1F, 0x03FF, 0x7F12 and similar),
-    so this is a 16-colour palette frame.
+  detail: The 32 bytes hold eight 32-bit words of 15-bit colours (0x7C1F, 0x03FF, 0x7F12 and similar), so this is
+    a 16-colour palette frame.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in bn6f/maps/ExpoSite/warps_gfx_anims.s at lines 107 and 111, as gfx_anim_data_ptr entries
-    with delay 0x00000014. Line 107 starts with a gfx_anim_pal_copy to dest unk_3001A20, size 0x20. The
-    users are top-level, not a named function.
+  detail: Used in bn6f/maps/ExpoSite/warps_gfx_anims.s at lines 107 and 111, as gfx_anim_data_ptr entries with delay
+    0x00000014. Line 107 starts with a gfx_anim_pal_copy to dest unk_3001A20, size 0x20. The users are top-level,
+    not a named function.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08062A04 in byte_80629F0. 2 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08062A04 in byte_80629F0. 2 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -44,15 +44,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte
-    it came from: 0x20 bytes copied to 0x03001A20 and on to palette RAM; unk_858CCE4 follows 20 frames
-    later (beastsp_r11, frame 61345).'
+  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001A20 and on to palette RAM; unk_858CCE4 follows 20 frames later (beastsp_r11, frame
+    61345).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route
-    beastsp_r11 unk_858CCC4
+  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route beastsp_r11
+    unk_858CCC4
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -71,6 +71,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

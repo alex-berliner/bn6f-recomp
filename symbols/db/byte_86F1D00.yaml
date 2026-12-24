@@ -2,37 +2,36 @@ name: byte_86F1D00
 address: '0x086F1D00'
 kind: data
 status: confirmed
-summary: 'Proposed name: battleBannerTiles_86F1D00. One 8x16 tile column (0x40 bytes: upper and lower
-  8x8 tile, 4 bits per pixel) of battle banners, used by kind 0x09.'
-details: 'Earlier reading by a model, not checked: Packed 4bpp pixel data for a small battle effect tile
-  set, one of several blocks chosen through a pointer table.'
+summary: 'Proposed name: battleBannerTiles_86F1D00. One 8x16 tile column (0x40 bytes: upper and lower 8x8 tile,
+  4 bits per pixel) of battle banners, used by kind 0x09.'
+details: 'Earlier reading by a model, not checked: Packed 4bpp pixel data for a small battle effect tile set, one
+  of several blocks chosen through a pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed as one of five consecutive pointers in the table at dword_801F2A0, and the same five-pointer
-    group appears in dword_801F3CC, so it is selected as a block of a set rather than used directly.
+  detail: Listed as one of five consecutive pointers in the table at dword_801F2A0, and the same five-pointer group
+    appears in dword_801F3CC, so it is selected as a block of a set rather than used directly.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1D00|battleEffectTileSetA_86F1D00'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0,
-    dword_801F3CC; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1D00|battleEffectTileSetA_86F1D00' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0, dword_801F3CC;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are nibble pairs (0x11, 0x66, 0xAA, 0xBB) with long runs of similar values, which
-    looks like 4bpp tile pixel rows.
+  detail: The bytes are nibble pairs (0x11, 0x66, 0xAA, 0xBB) with long runs of similar values, which looks like
+    4bpp tile pixel rows.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86F1D00|battleEffectTileSetA_86F1D00)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86F1D00:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xAA, 0xAA, 0x / .byte 0xBB, 0xBB, 0xBB, 0x66, 0x66, 0x66, 0x66, 0x11, 0xE1,  / .byte 0x11, 0x11,
-    0x66, 0x66, 0x11, 0x6F, 0xBB, 0x16, 0x11,  / .byte 0x11, 0x66, 0x11, 0x11, 0x11, 0x6E, 0x11, 0x61,
-    0x66, '
+  result: 'definition and first lines: byte_86F1D00:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xAA, 0xAA,
+    0x / .byte 0xBB, 0xBB, 0xBB, 0x66, 0x66, 0x66, 0x66, 0x11, 0xE1,  / .byte 0x11, 0x11, 0x66, 0x66, 0x11, 0x6F,
+    0xBB, 0x16, 0x11,  / .byte 0x11, 0x66, 0x11, 0x11, 0x11, 0x6E, 0x11, 0x61, 0x66, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
-    tile column. The walk of the banners format gets here from the pointer at 0x0801F2C8 in dword_801F2A0.
-    2 pointers lead to it; every one is followed and gives it this role.'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner tile column.
+    The walk of the banners format gets here from the pointer at 0x0801F2C8 in dword_801F2A0. 2 pointers lead to
+    it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_85.s
   - tools/data_walk.py
@@ -40,14 +39,14 @@ evidence:
   result: explained by the banners walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route scn_co_r11_own replayed with every value traced back to the ROM byte
-    it came from: read through the banner record word at 0x0801F2C8; all 0x40 bytes reach OBJ VRAM.'
+  detail: 'The original game, route scn_co_r11_own replayed with every value traced back to the ROM byte it came
+    from: read through the banner record word at 0x0801F2C8; all 0x40 bytes reach OBJ VRAM.'
   refs:
   - bn6f/data/dat38_85.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_co_r11_own && python3 tools/confirm_data.py check --route
-    scn_co_r11_own byte_86F1D00
+  reproduce: python3 tools/data_flow.py run scn_co_r11_own && python3 tools/confirm_data.py check --route scn_co_r11_own
+    byte_86F1D00
   result: 'confirmed by the rule for: banner tile column'
 changes:
 - date: '2026-12-09'
@@ -66,6 +65,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

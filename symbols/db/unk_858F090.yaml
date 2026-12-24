@@ -7,15 +7,14 @@ summary: 'Proposed name: palAnimFrameExpoSite_858F090. Palette animation frame 1
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_858F090 sits at 0x0858F090 in bn6f/data/dat38_60.s, 32 bytes up to unk_858F0B0; 1 x .word.
-    Neighbours: byte_858E524 before, unk_858F0B0 (Unidentified 32-byte data block (1 x .word) read by
-    bn6f/maps/ExpoSite) after.'
+  detail: 'unk_858F090 sits at 0x0858F090 in bn6f/data/dat38_60.s, 32 bytes up to unk_858F0B0; 1 x .word. Neighbours:
+    byte_858E524 before, unk_858F0B0 (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/ExpoSite) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_858F090::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_858F090:: / .word 0x74E37865, 0x61A071C4, 0x3CC04D41, 0x08432461,
-    0x63EF /  / // symdb: Unidentified 32-byte data block (1 x .word) read b / // symdb: hypothesis; evidence
-    and how to reproduce it: reco'
+  result: 'definition and first lines: unk_858F090:: / .word 0x74E37865, 0x61A071C4, 0x3CC04D41, 0x08432461, 0x63EF
+    /  / // symdb: Unidentified 32-byte data block (1 x .word) read b / // symdb: hypothesis; evidence and how to
+    reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -23,9 +22,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08062A7C in byte_8062A70. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08062A7C in byte_8062A70. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -33,15 +32,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte
-    it came from: 0x20 bytes copied to 0x03001A20 and on to palette RAM; unk_858F0B0 follows 24 frames
-    later (beastsp_r11, frame 6443).'
+  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001A20 and on to palette RAM; unk_858F0B0 follows 24 frames later (beastsp_r11, frame
+    6443).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route
-    beastsp_r11 unk_858F090
+  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route beastsp_r11
+    unk_858F090
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -60,6 +59,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

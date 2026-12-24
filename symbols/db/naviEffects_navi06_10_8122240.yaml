@@ -1,0 +1,68 @@
+name: naviEffects_navi06_10_8122240
+address: '0x08122240'
+kind: data
+status: probable
+summary: 'Proposed name: naviEffects_navi06_10_8122240. Effect list 10 of PET navi 0x6: 5 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8122240 sits at 0x08122240 in bn6f/data/dat32.s, 44 bytes up to byte_812226C; 3 x .byte.
+    Neighbours: byte_8122214 before, byte_812226C after.'
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^byte_8122240::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_8122240:: / .byte 0x0, 0x0, 0x0, 0x0, 0x58, 0x2, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
+    0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0x / byte_812226C::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_81220FC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122240' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a .word entry in the pointer table off_81220FC, which groups it with the
+    neighbouring records byte_81221F0 to byte_8122298. No function reads it directly in the context, so
+    its use is only known as one row of that table.
+  refs:
+  - bn6f/data/dat32.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is 44 bytes and ends with 0xFFFFFFFF. Its second word (0x258) is one step of a sequence
+    (0x258, 0x2BC, 0x320) shared with byte_812226C and byte_8122298, which suggests a per-entry threshold
+    or size value.
+  refs:
+  - bn6f/data/dat32.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x08122124 in off_81220FC. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8122240
+  result: explained by the navi_effects walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_8122240 -> naviEffects_navi06_10_8122240
+  where: bn6f 489ffc17
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_8122240

@@ -2,39 +2,37 @@ name: byte_80A004C
 address: '0x080A004C'
 kind: data
 status: confirmed
-summary: 'Proposed name: mysteryDataContents_map80_01_0_80A004C. Contents row of entry 0 (type 1, flag
-  0x14E8) of map 0x80:0x01''s mystery data: one row of 8 bytes (kind, weight, what it gives).'
-details: 'Earlier reading, before the runs: One 12-byte entry of event or spawn setup data, referenced
-  by the record table. Shares the 0x01 0x20 header with its siblings.'
+summary: 'Proposed name: mysteryDataContents_map80_01_0_80A004C. Contents row of entry 0 (type 1, flag 0x14E8) of
+  map 0x80:0x01''s mystery data: one row of 8 bytes (kind, weight, what it gives).'
+details: 'Earlier reading, before the runs: One 12-byte entry of event or spawn setup data, referenced by the record
+  table. Shares the 0x01 0x20 header with its siblings.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced from dword_809FFE8 as the second pointer of the 0x14E80001 record, so it is paired
-    with byte_80A001C under the same tag.
+  detail: Referenced from dword_809FFE8 as the second pointer of the 0x14E80001 record, so it is paired with byte_80A001C
+    under the same tag.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A004C|eventSpawnEntryData_80A004C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A004C|eventSpawnEntryData_80A004C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_809FFE8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Starts with 0x01 0x20 then 0xFF 0x1A 0x9B, a value pair that may be coordinates, but this is
-    not confirmed.
+  detail: Starts with 0x01 0x20 then 0xFF 0x1A 0x9B, a value pair that may be coordinates, but this is not confirmed.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A004C|eventSpawnEntryData_80A004C)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A004C:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0x9B, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A0058:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x73, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A0064::'
+  result: 'definition and first lines: byte_80A004C:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0x9B, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A0058:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x73, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A0064::'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came
-    from: on map 80:01 the mystery data object takes its contents from the row (mysteryData_lookupForNavi).'
+  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came from: on
+    map 80:01 the mystery data object takes its contents from the row (mysteryData_lookupForNavi).'
   refs:
   - bn6f/data/dat28.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6
-    byte_80A004C
+  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6 byte_80A004C
   result: 'confirmed by the rule for: mystery data contents'
 changes:
 - date: '2026-12-09'
@@ -45,6 +43,10 @@ changes:
   what: 'status hypothesis -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

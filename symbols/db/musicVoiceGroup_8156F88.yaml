@@ -1,0 +1,80 @@
+name: musicVoiceGroup_8156F88
+address: '0x08156F88'
+kind: data
+status: confirmed
+summary: 'Proposed name: musicVoiceGroup_8156F88. m4a voice group of song 0x92: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Second 12-byte sound descriptor record in the same
+  table, with value 0x3C00 and a pointer to byte_8175DBC.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B895C uses this record after a 0x800001 header, the same pattern as the other sound
+    records. byte_8155E8D lists it in sequence with its neighbours.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156F88|soundDescriptorBlock_8156F88'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B895C; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same three-word layout as its neighbours, differing only in the first value (0x3C00 instead
+    of 0x3C08) and the pointed-to block.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8156F88|soundDescriptorBlock_8156F88)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8156F88:: / .word 0x3C00 / .word byte_8175DBC / .word 0xFF00FF
+    / dword_8156F94::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B8960 in musicSongHeader_81B895C. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8156F88
+  result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r3 replayed with every value traced back to the ROM byte it
+    came from: song 0x92 plays: the player reads the records of voices 0 (all its tracks name) through
+    the header''s pointer, 12 bytes each.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r3 && python3 tools/confirm_data.py check --route
+    beastsp_r3 dword_8156F88
+  result: 'confirmed by the rule for: voice group'
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename dword_8156F88 -> musicVoiceGroup_8156F88
+  where: bn6f 489ffc17
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- dword_8156F88

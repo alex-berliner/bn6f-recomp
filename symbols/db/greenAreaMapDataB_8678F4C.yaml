@@ -5,40 +5,38 @@ previous_names:
 - byte_8678F4C
 status: confirmed
 summary: 'Coordinate event data of map 0x92:0x01: four table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
-details: 'Earlier reading, before the runs: Compressed map data for the second map of the green area,
-  read through the green area pointer table.'
+details: 'Earlier reading, before the runs: Compressed map data for the second map of the green area, read through
+  the green area pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: greenAreaMapPointers_8033738 holds this label as its second .word entry, one per map in the
-    green area.
+  detail: greenAreaMapPointers_8033738 holds this label as its second .word entry, one per map in the green area.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8678F4C|greenAreaMapDataB_8678F4C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8678F4C|greenAreaMapDataB_8678F4C' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from greenAreaMapPointers_8033738;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The start is a word header (0, 0x27F0, 0x4F4C, 0x5038 and so on) followed by repeated 3-byte
-    records, the same layout as the other map entries in this table.
+  detail: The start is a word header (0, 0x27F0, 0x4F4C, 0x5038 and so on) followed by repeated 3-byte records,
+    the same layout as the other map entries in this table.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_8678F4C|greenAreaMapDataB_8678F4C)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8678F4C:: / .byte 0x0, 0x0, 0x0, 0x0, 0xF0, 0x27, 0x0, 0x0,
-    0x4C, 0x4F,  / .byte 0x50, 0x0, 0x0, 0x10, 0xD8, 0x54, 0x0, 0x0, 0xDE, 0x9, / .byte 0x3E, 0x7C, 0x27,
-    0x5, 0xF9, 0x3E, 0x80, 0x27, 0xFA, 0 / .byte 0x3, 0x55, 0xFC, 0x0, 0x3, 0xFD, 0x0, 0x3, 0xFE, 0x0, '
+  result: 'definition and first lines: byte_8678F4C:: / .byte 0x0, 0x0, 0x0, 0x0, 0xF0, 0x27, 0x0, 0x0, 0x4C, 0x4F,  /
+    .byte 0x50, 0x0, 0x0, 0x10, 0xD8, 0x54, 0x0, 0x0, 0xDE, 0x9, / .byte 0x3E, 0x7C, 0x27, 0x5, 0xF9, 0x3E, 0x80,
+    0x27, 0xFA, 0 / .byte 0x3, 0x55, 0xFC, 0x0, 0x3, 0xFD, 0x0, 0x3, 0xFE, 0x0, '
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route scn_r3_boss1 replayed with every value traced back to the ROM byte
-    it came from: unpacked on map 92:01 to DecompBuf_2027A00 after its four offsets are read; the coordinate
-    checks read the result.'
+  detail: 'The original game, route scn_r3_boss1 replayed with every value traced back to the ROM byte it came from:
+    unpacked on map 92:01 to DecompBuf_2027A00 after its four offsets are read; the coordinate checks read the result.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_r3_boss1 && python3 tools/confirm_data.py check --route
-    scn_r3_boss1 greenAreaMapDataB_8678F4C
+  reproduce: python3 tools/data_flow.py run scn_r3_boss1 && python3 tools/confirm_data.py check --route scn_r3_boss1
+    greenAreaMapDataB_8678F4C
   result: 'confirmed by the rule for: coordinate event data'
 changes:
 - date: '2026-12-10'
@@ -53,6 +51,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

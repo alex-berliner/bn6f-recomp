@@ -2,8 +2,7 @@ name: ccs_8088ACC
 address: '0x08088ACC'
 kind: data
 status: confirmed
-summary: 'Cutscene camera script, run by the cutscene cutscenescript_8088AD4. Commands: set_camera_pos,
-  end.'
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_8088AD4. Commands: set_camera_pos, end.'
 details: 'Earlier reading by a model, not checked: A camera script that sets the camera position and ends.'
 evidence:
 - method: data-inspection
@@ -16,17 +15,17 @@ evidence:
     / ccs_end /  / cutscenescript_8088AD4:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8088AD4 passes this label to cs_run_cutscene_camera_script, which matches its
-    use as a camera script.
+  detail: cutscenescript_8088AD4 passes this label to cs_run_cutscene_camera_script, which matches its use as a
+    camera script.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8088ACC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_8088AD4'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x08088AE6 in cutscenescript_8088AD4. It
-    is the only pointer to it in the ROM.'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x08088AE6 in cutscenescript_8088AD4. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat22.s
   - tools/data_walk.py
@@ -34,15 +33,15 @@ evidence:
   result: explained by the scripts walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing gives,
-    and the pointer at 0x08088AE6 was read to start it.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing gives, and the pointer
+    at 0x08088AE6 was read to start it.'
   refs:
   - bn6f/data/dat22.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 ccs_8088ACC
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    ccs_8088ACC
   result: 'confirmed by the rule for: cutscene camera script'
 changes:
 - date: '2026-12-11'
@@ -61,6 +60,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

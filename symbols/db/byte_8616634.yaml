@@ -2,70 +2,66 @@ name: byte_8616634
 address: '0x08616634'
 kind: data
 status: confirmed
-summary: 'Proposed name: bgTilemap_8616634. Background tilemap (a 12-byte header, then LZ77 data) of the
-  load record off_8081098, used by battle_initBGScrollAndAnimForPuzzleField_8080DA0.'
-details: 'Earlier reading by a model, judged not quite right: GFX animation script set for the battle
-  background, loaded alongside its descriptor table.
+summary: 'Proposed name: bgTilemap_8616634. Background tilemap (a 12-byte header, then LZ77 data) of the load record
+  off_8081098, used by battle_initBGScrollAndAnimForPuzzleField_8080DA0.'
+details: 'Earlier reading by a model, judged not quite right: GFX animation script set for the battle background,
+  loaded alongside its descriptor table.
 
-  Earlier reading, before the runs: Shared background map block in the battle, Comps1 and Comps2 background
-  setup records: a 32 by 32 header, then an LZ77 stream at offset 0x0C that unpacks to 0x800 bytes.'
+  Earlier reading, before the runs: Shared background map block in the battle, Comps1 and Comps2 background setup
+  records: a 32 by 32 header, then an LZ77 stream at offset 0x0C that unpacks to 0x800 bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Each of the three loaders passes byte_8616634 right after off_8616598 and the VRAM destination,
-    and the same call also supplies a second block (byte_8616760 or byte_8616EC4), so it is the per-background
-    animation script data.
+  detail: Each of the three loaders passes byte_8616634 right after off_8616598 and the VRAM destination, and the
+    same call also supplies a second block (byte_8616760 or byte_8616EC4), so it is the per-background animation
+    script data.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8616634|battleBgAnimScripts_8616634' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8616634|battleBgAnimScripts_8616634' bn6f | grep
+    -v '// symdb:'
   result: '7 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/Comps1/loader.s, bn6f/maps/Comps2/loader.s;
-    referenced from Comps1_LoadBGAnim, Comps2_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the
-    definition'
+    referenced from Comps1_LoadBGAnim, Comps2_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are dense runs of 0x0, 0x1, 0xF0 and 0xF nibble patterns, consistent with a frame
-    or tile-index script rather than a header.
+  detail: The bytes are dense runs of 0x0, 0x1, 0xF0 and 0xF nibble patterns, consistent with a frame or tile-index
+    script rather than a header.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_8616634|battleBgAnimScripts_8616634)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8616634:: / .byte 0x20, 0x20, 0x0, 0x0, 0xC, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x / .byte 0x8, 0x0, 0x0, 0x2, 0x0, 0x3, 0x0, 0x4, 0x0, 0x5, 0x0, / .byte 0x1, 0xF0, 0xF,
-    0xF0, 0xF, 0x90, 0xF, 0x6, 0x0, 0x7, 0 / .byte 0x9, 0xF0, 0xF, 0xF0, 0xF, 0xF0, 0xF, 0x0, 0x1, 0x1,
-    0'
+  result: 'definition and first lines: byte_8616634:: / .byte 0x20, 0x20, 0x0, 0x0, 0xC, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x / .byte 0x8, 0x0, 0x0, 0x2, 0x0, 0x3, 0x0, 0x4, 0x0, 0x5, 0x0, / .byte 0x1, 0xF0, 0xF, 0xF0, 0xF, 0x90, 0xF,
+    0x6, 0x0, 0x7, 0 / .byte 0x9, 0xF0, 0xF, 0xF0, 0xF, 0xF0, 0xF, 0x0, 0x1, 0x1, 0'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The bytes start 0x20, 0x20, 0, 0, then the word 0x0C. At offset 0x0C are 0x10, 0x00, 0x08, 0x00,
-    an LZ77 header with size 0x800, which equals 32 x 32 halfword entries. It is the third word of records
-    of the form battleBgAnimDescriptor_8616598, VRAM address, byte_8616634, 0x800 or 0x1800, script set.
-    The animation script set is the fifth word, not this label.
+  detail: The bytes start 0x20, 0x20, 0, 0, then the word 0x0C. At offset 0x0C are 0x10, 0x00, 0x08, 0x00, an LZ77
+    header with size 0x800, which equals 32 x 32 halfword entries. It is the third word of records of the form battleBgAnimDescriptor_8616598,
+    VRAM address, byte_8616634, 0x800 or 0x1800, script set. The animation script set is the fifth word, not this
+    label.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-22'
   detail: All three functions place it as the third word of a background setup record, after battleBgAnimDescriptor_8616598
-    and a VRAM address (0x6000020 or 0x6008020). Each has two records that differ only in the animation
-    script set.
+    and a VRAM address (0x6000020 or 0x6008020). Each has two records that differ only in the animation script set.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8616634' bn6f | grep -v '// symdb:'
   result: '7 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/Comps1/loader.s, bn6f/maps/Comps2/loader.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The data starts with 0x20, 0x20 and an offset of 0x0C. At that offset is an LZ77 header with
-    size 0x800, which fits 32 by 32 two-byte map entries.
+  detail: The data starts with 0x20, 0x20 and an offset of 0x0C. At that offset is an LZ77 header with size 0x800,
+    which fits 32 by 32 two-byte map entries.
   refs:
   - bn6f/data/dat38_60.s
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route battle replayed with every value traced back to the ROM byte it came
-    from: loaded through the record word at 0x080810A0; 21 bytes reach a BG screen block.'
+  detail: 'The original game, route battle replayed with every value traced back to the ROM byte it came from: loaded
+    through the record word at 0x080810A0; 21 bytes reach a BG screen block.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run battle && python3 tools/confirm_data.py check --route battle
-    byte_8616634
+  reproduce: python3 tools/data_flow.py run battle && python3 tools/confirm_data.py check --route battle byte_8616634
   result: 'confirmed by the rule for: background tilemap'
 changes:
 - date: '2026-12-09'
@@ -77,8 +73,8 @@ changes:
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
 - date: '2026-12-22'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261222-025422)
   tool: tools/name_data.py promote-data
 - date: '2026-12-22'
@@ -89,6 +85,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

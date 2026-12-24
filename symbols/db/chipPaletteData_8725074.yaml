@@ -5,40 +5,38 @@ previous_names:
 - byte_8725074
 status: confirmed
 summary: 'Battle chip 0x0ED: picture palette, ChipData field at +0x28.'
-details: 'Earlier reading, before the runs: Palette for a battle chip image, 11 GBA 15-bit colours (22
-  bytes). The first 7 colours are shared with the other chip palettes here, and the last 4 vary per chip.'
+details: 'Earlier reading, before the runs: Palette for a battle chip image, 11 GBA 15-bit colours (22 bytes). The
+  first 7 colours are shared with the other chip palettes here, and the last 4 vary per chip.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this label as chip_palette_ptr in a chip data struct, next to the
-    chip icon tiles and chip image graphics pointers, so it is the colour palette used when that chip
-    is drawn.
+  detail: ChipDataArr_8021DA8 stores this label as chip_palette_ptr in a chip data struct, next to the chip icon
+    tiles and chip image graphics pointers, so it is the colour palette used when that chip is drawn.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725074|chipPaletteData_8725074' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725074|chipPaletteData_8725074' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 22 bytes are 11 little-endian halfword colours. The first 14 bytes match byte_8725094 and
-    byte_87250B4 exactly, and only the last 8 bytes differ.
+  detail: The 22 bytes are 11 little-endian halfword colours. The first 14 bytes match byte_8725094 and byte_87250B4
+    exactly, and only the last 8 bytes differ.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8725074|chipPaletteData_8725074)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8725074:: / .byte 0xF, 0x1, 0x87, 0x2C, 0xC9, 0x34, 0x4D,
-    0x4D, 0x4D, 0x / .byte 0x16, 0x8, 0x39, 0x49, 0xE7, 0x20, 0xAE, 0x39, 0xB6, 0 / .byte 0x99, 0x73,
-    0x28, 0xF, 0x4F, 0xD, 0xB5, 0x15, 0x3A, 0x / .byte 0xB9, 0x42'
+  result: 'definition and first lines: byte_8725074:: / .byte 0xF, 0x1, 0x87, 0x2C, 0xC9, 0x34, 0x4D, 0x4D, 0x4D,
+    0x / .byte 0x16, 0x8, 0x39, 0x49, 0xE7, 0x20, 0xAE, 0x39, 0xB6, 0 / .byte 0x99, 0x73, 0x28, 0xF, 0x4F, 0xD,
+    0xB5, 0x15, 0x3A, 0x / .byte 0xB9, 0x42'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route scn_c11_5 replayed with every value traced back to the ROM byte it
-    came from: loaded through the chip record''s field at 0x0802468C; all 32 bytes reach palette RAM unchanged.'
+  detail: 'The original game, route scn_c11_5 replayed with every value traced back to the ROM byte it came from:
+    loaded through the chip record''s field at 0x0802468C; all 32 bytes reach palette RAM unchanged.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_c11_5 && python3 tools/confirm_data.py check --route scn_c11_5
-    chipPaletteData_8725074
+  reproduce: python3 tools/data_flow.py run scn_c11_5 && python3 tools/confirm_data.py check --route scn_c11_5 chipPaletteData_8725074
   result: 'confirmed by the rule for: chip palette'
 changes:
 - date: '2026-12-10'
@@ -53,6 +51,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

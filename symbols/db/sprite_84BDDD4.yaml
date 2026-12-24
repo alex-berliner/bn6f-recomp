@@ -2,42 +2,39 @@ name: sprite_84BDDD4
 address: '0x084BDDD4'
 kind: data
 status: confirmed
-summary: 'Sprite 0x47 of category offset 0x1C in SpritePointersList (objSpritePtrs): frames, tiles, palettes
-  and object layouts that sprite_load reads.'
-details: 'Earlier reading, before the runs: Sprite data block: a header and record table followed by sprite
-  pixel-like bytes, stored as raw bytes.'
+summary: 'Sprite 0x47 of category offset 0x1C in SpritePointersList (objSpritePtrs): frames, tiles, palettes and
+  object layouts that sprite_load reads.'
+details: 'Earlier reading, before the runs: Sprite data block: a header and record table followed by sprite pixel-like
+  bytes, stored as raw bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The objSpritePtrs table at SpritePointersList.s:492 holds this label as a word pointer (entry
-    0x47), and the table is described as pointers to obj sprite data.
+  detail: The objSpritePtrs table at SpritePointersList.s:492 holds this label as a word pointer (entry 0x47), and
+    the table is described as pointers to obj sprite data.
   refs:
   - bn6f/data/dat38_51.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84BDDD4' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_51.s; referenced from objSpritePtrs'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is plain .byte data with no macros. It starts with a small count and repeating
-    4-byte values, and later rows contain nibble-style values such as 0x11, 0x22 and 0xEE that look like
-    tile pixels.
+  detail: The definition is plain .byte data with no macros. It starts with a small count and repeating 4-byte values,
+    and later rows contain nibble-style values such as 0x11, 0x22 and 0xEE that look like tile pixels.
   refs:
   - bn6f/data/dat38_51.s
   reproduce: grep -n -A8 -E '^sprite_84BDDD4::?' bn6f/data/dat38_51.s
-  result: 'definition and first lines: sprite_84BDDD4:: / .byte 0x27, 0x0, 0x1, 0x4, 0x10, 0x0, 0x0, 0x0,
-    0x24, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0x4C, 0x0, 0x0, 0x0, 0x60, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0x4C,
-    0xA, 0x0, 0x0, 0x7C, 0xA, 0x0, 0x0, 0x / .byte 0x0, 0x44, 0x5, 0x0, 0x0, 0x28, 0xA, 0x0, 0x0, 0x58,
-    0'
+  result: 'definition and first lines: sprite_84BDDD4:: / .byte 0x27, 0x0, 0x1, 0x4, 0x10, 0x0, 0x0, 0x0, 0x24,
+    0x0, 0 / .byte 0x0, 0x0, 0x0, 0x4C, 0x0, 0x0, 0x0, 0x60, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0x4C, 0xA, 0x0, 0x0,
+    0x7C, 0xA, 0x0, 0x0, 0x / .byte 0x0, 0x44, 0x5, 0x0, 0x0, 0x28, 0xA, 0x0, 0x0, 0x58, 0'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte
-    it came from: loaded through the list word at 0x08032430; 1248 bytes reach OBJ VRAM, 32 palette RAM,
-    16 OAM.'
+  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte it came from:
+    loaded through the list word at 0x08032430; 1248 bytes reach OBJ VRAM, 32 palette RAM, 16 OAM.'
   refs:
   - bn6f/data/dat38_51.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route
-    beastsp_r11 sprite_84BDDD4
+  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route beastsp_r11
+    sprite_84BDDD4
   result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-11'
@@ -48,6 +45,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

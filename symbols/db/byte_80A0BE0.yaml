@@ -2,21 +2,19 @@ name: byte_80A0BE0
 address: '0x080A0BE0'
 kind: data
 status: confirmed
-summary: 'Proposed name: mysteryDataContents_map85_00_3_80A0BE0. Weighted contents list of entry 3 (type
-  5, flag 0x1583) of map 0x85:0x00''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives,
-  ended by 0.'
+summary: 'Proposed name: mysteryDataContents_map85_00_3_80A0BE0. Weighted contents list of entry 3 (type 5, flag
+  0x1583) of map 0x85:0x00''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A0BE0 sits at 0x080A0BE0 in bn6f/data/dat28.s, 46 bytes up to byte_80A0C0E; 5 x .byte.
-    Neighbours: byte_80A0B9C before, byte_80A0C0E (Proposed name: battleShaderZeroEntry_80A0C0E. A two-byte
-    zero entry th) after.'
+  detail: 'byte_80A0BE0 sits at 0x080A0BE0 in bn6f/data/dat28.s, 46 bytes up to byte_80A0C0E; 5 x .byte. Neighbours:
+    byte_80A0B9C before, byte_80A0C0E (Proposed name: battleShaderZeroEntry_80A0C0E. A two-byte zero entry th) after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A0BE0::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0BE0:: / .byte 0x1, 0x20, 0xFF, 0x16, 0x33, 0x0, 0x0, 0x0,
-    0x1, 0x20, / .byte 0x1, 0x3C, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xF, 0x9E,  / .byte 0x0, 0x0, 0x1, 0x20,
-    0xFF, 0x18, 0xB3, 0x0, 0x0, 0x0,  / .byte 0x20, 0xFF, 0xFF, 0xE8, 0x3, 0x0, 0x0, 0x3, 0x20, 0xFF'
+  result: 'definition and first lines: byte_80A0BE0:: / .byte 0x1, 0x20, 0xFF, 0x16, 0x33, 0x0, 0x0, 0x0, 0x1, 0x20,
+    / .byte 0x1, 0x3C, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xF, 0x9E,  / .byte 0x0, 0x0, 0x1, 0x20, 0xFF, 0x18, 0xB3,
+    0x0, 0x0, 0x0,  / .byte 0x20, 0xFF, 0xFF, 0xE8, 0x3, 0x0, 0x0, 0x3, 0x20, 0xFF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_80A0B20.
@@ -24,28 +22,28 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a pointer word inside the four-entry tag table at dword_80A0B20, so it
-    is data reached through that table rather than from a function.
+  detail: Its only reference is a pointer word inside the four-entry tag table at dword_80A0B20, so it is data reached
+    through that table rather than from a function.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes repeat a pattern of 0x01, 0x20, 0xFF groups, which suggests small fixed-size records,
-    but no record size is confirmed.
+  detail: The bytes repeat a pattern of 0x01, 0x20, 0xFF groups, which suggests small fixed-size records, but no
+    record size is confirmed.
   refs:
   - bn6f/data/dat28.s
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
-    it came from: mysteryData_rollPlacementAndContents_809FA68 follows the entry''s pointer at 0x080A0B4C
-    and reads all 8 weights and the 0; the map: on map 85:00 the game sets up its mystery data from these
-    records; the roll walks all 4 to the 0 type.'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte it came from:
+    mysteryData_rollPlacementAndContents_809FA68 follows the entry''s pointer at 0x080A0B4C and reads all 8 weights
+    and the 0; the map: on map 85:00 the game sets up its mystery data from these records; the roll walks all 4
+    to the 0 type.'
   refs:
   - bn6f/data/dat28.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
-    beastsp_r2b byte_80A0BE0
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route beastsp_r2b
+    byte_80A0BE0
   result: 'confirmed by the rule for: mystery data contents'
 changes:
 - date: '2026-12-10'
@@ -56,6 +54,10 @@ changes:
   what: 'status hypothesis -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

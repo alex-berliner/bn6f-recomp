@@ -5,41 +5,39 @@ previous_names:
 - byte_852E5DC
 status: confirmed
 summary: Background palette of map 0x02:0x09, from the map's background descriptor.
-details: 'Earlier reading, before the runs: Background colour palette for a Cyber Academy map, read through
-  the palette pointer of that map''s background descriptor.'
+details: 'Earlier reading, before the runs: Background colour palette for a Cyber Academy map, read through the
+  palette pointer of that map''s background descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: cyberAcademyMapBgDescriptors stores this label as palette_ptr in its map_bg_descriptor_struct,
-    next to seasideTownBgTileset_852C560 and seasideTownBgTilemap_852E780.
+  detail: cyberAcademyMapBgDescriptors stores this label as palette_ptr in its map_bg_descriptor_struct, next to
+    seasideTownBgTileset_852C560 and seasideTownBgTilemap_852E780.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_852E5DC|cyberAcademyBgPaletteA_852E5DC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_852E5DC|cyberAcademyBgPaletteA_852E5DC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from cyberAcademyMapBgDescriptors;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is a run of 16-bit colour words, with the pair 0x7C1F and 0x1F7C repeating often,
-    which fits BGR555 palette entries.
+  detail: The block is a run of 16-bit colour words, with the pair 0x7C1F and 0x1F7C repeating often, which fits
+    BGR555 palette entries.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(byte_852E5DC|cyberAcademyBgPaletteA_852E5DC)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_852E5DC:: / .byte 0x0, 0x4, 0x0, 0x0, 0x72, 0x5B, 0x1F, 0x7C,
-    0x7A, 0x6F / .byte 0x63, 0xB4, 0x56, 0x72, 0x4E, 0xD1, 0x3D, 0x1F, 0x7C,  / .byte 0x92, 0x0, 0xDD,
-    0x77, 0xBA, 0x6B, 0x37, 0x5F, 0xD4, 0 / .byte 0x3E, 0xAA, 0x29, 0x9F, 0x3, 0xF4, 0x72, 0xD3, 0x6A,
-    0'
+  result: 'definition and first lines: byte_852E5DC:: / .byte 0x0, 0x4, 0x0, 0x0, 0x72, 0x5B, 0x1F, 0x7C, 0x7A,
+    0x6F / .byte 0x63, 0xB4, 0x56, 0x72, 0x4E, 0xD1, 0x3D, 0x1F, 0x7C,  / .byte 0x92, 0x0, 0xDD, 0x77, 0xBA, 0x6B,
+    0x37, 0x5F, 0xD4, 0 / .byte 0x3E, 0xAA, 0x29, 0x9F, 0x3, 0xF4, 0x72, 0xD3, 0x6A, 0'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: loaded on map 02:09 through the descriptor word at 0x08032AE4; 416 bytes reach palette
-    RAM.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    loaded on map 02:09 through the descriptor word at 0x08032AE4; 416 bytes reach palette RAM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 cyberAcademyBgPaletteA_852E5DC
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    cyberAcademyBgPaletteA_852E5DC
   result: 'confirmed by the rule for: map palette'
 changes:
 - date: '2026-12-10'
@@ -54,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

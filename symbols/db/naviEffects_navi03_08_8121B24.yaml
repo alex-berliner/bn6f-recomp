@@ -1,0 +1,62 @@
+name: naviEffects_navi03_08_8121B24
+address: '0x08121B24'
+kind: data
+status: probable
+summary: 'Proposed name: naviEffects_navi03_08_8121B24. Effect list 8 of PET navi 0x3: 4 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: Small fixed-size record for one scene entry, with a
+  varying value, a few small counts, and a minus-one end marker.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced only as one of the consecutive word pointers in the table off_8121A30, which suggests
+    it is one entry of a list rather than standalone code or text.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121B24|subsceneEntryRecord_8121B24' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121A30; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'Nine words long: a zero word, then 0x168, then 0x4, 0x1, 0x10, 0x3, 0xC, 0x1, and a final 0xFFFFFFFF
+    terminator. The same layout repeats across neighbouring blocks, so it is a record format.'
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(byte_8121B24|subsceneEntryRecord_8121B24)::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_8121B24:: / .byte 0x0, 0x0, 0x0, 0x0, 0x68, 0x1, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x3, 0x0, 0x0, 0x0, 0xC, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF,
+    0xFF / byte_8121B48::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x08121A50 in off_8121A30. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8121B24
+  result: explained by the navi_effects walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_8121B24 -> naviEffects_navi03_08_8121B24
+  where: bn6f 489ffc17
+  tool: tools/rename_symbol.py
+open_questions:
+- What the value 0x168 represents (position, timing, or an index) and what the small counts 0x4, 0x1,
+  0x10, 0x3, 0xC and 0x1 control.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8121B24

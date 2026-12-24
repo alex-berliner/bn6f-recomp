@@ -5,41 +5,39 @@ previous_names:
 - byte_8627DF8
 status: confirmed
 summary: 'Coordinate event data of map 0x03:0x04: four table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
-details: 'Earlier reading, before the runs: Compressed per-map data block for one map of Seaside Town.
-  It is the third entry that seasideTownMapDataTable_80335F4 points to.'
+details: 'Earlier reading, before the runs: Compressed per-map data block for one map of Seaside Town. It is the
+  third entry that seasideTownMapDataTable_80335F4 points to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: seasideTownMapDataTable_80335F4 lists byte_86246F0, byte_8625B10 and byte_8627DF8 in order,
-    so this blob is one map's entry in the Seaside Town table of per-map data.
+  detail: seasideTownMapDataTable_80335F4 lists byte_86246F0, byte_8625B10 and byte_8627DF8 in order, so this blob
+    is one map's entry in the Seaside Town table of per-map data.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8627DF8|seasideTownMapData_8627DF8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8627DF8|seasideTownMapData_8627DF8' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from seasideTownMapDataTable_80335F4;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The blob opens with a 16-byte header of four 32-bit words, which fits the [u32; 4] header type
-    given in the table comment. The rest is a compressed body, so the exact layout is not confirmed.
+  detail: The blob opens with a 16-byte header of four 32-bit words, which fits the [u32; 4] header type given in
+    the table comment. The rest is a compressed body, so the exact layout is not confirmed.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_8627DF8|seasideTownMapData_8627DF8)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8627DF8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x1C, 0x5, 0x0, 0x0,
-    0xDC, 0xA, 0x / .byte 0x0, 0x0, 0x10, 0x7C, 0xC, 0x0, 0x0, 0x32, 0x1, 0x0, 0 / .byte 0x4, 0x5, 0xA2,
-    0x63, 0xD0, 0x4, 0xA3, 0x0, 0x3, 0xA4, / .byte 0x0, 0x3, 0xA6, 0x0, 0x3, 0xA7, 0x0, 0x3, 0xA8, 0x0,
-    0'
+  result: 'definition and first lines: byte_8627DF8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x1C, 0x5, 0x0, 0x0, 0xDC, 0xA,
+    0x / .byte 0x0, 0x0, 0x10, 0x7C, 0xC, 0x0, 0x0, 0x32, 0x1, 0x0, 0 / .byte 0x4, 0x5, 0xA2, 0x63, 0xD0, 0x4, 0xA3,
+    0x0, 0x3, 0xA4, / .byte 0x0, 0x3, 0xA6, 0x0, 0x3, 0xA7, 0x0, 0x3, 0xA8, 0x0, 0'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: unpacked on map 03:04 to DecompBuf_2027A00 after its four offsets are read; the coordinate
-    checks read the result.'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    unpacked on map 03:04 to DecompBuf_2027A00 after its four offsets are read; the coordinate checks read the result.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a seasideTownMapData_8627DF8
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    seasideTownMapData_8627DF8
   result: 'confirmed by the rule for: coordinate event data'
 changes:
 - date: '2026-12-10'
@@ -54,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

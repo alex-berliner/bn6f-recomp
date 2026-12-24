@@ -2,19 +2,18 @@ name: byte_81579CC
 address: '0x081579CC'
 kind: data
 status: confirmed
-summary: 'Proposed name: musicVoiceGroup_81579CC. m4a voice group of song 0x151: 12-byte instrument records
-  by voice number.'
+summary: 'Proposed name: musicVoiceGroup_81579CC. m4a voice group of song 0x151: 12-byte instrument records by voice
+  number.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81579CC sits at 0x081579CC in bn6f/data/dat37.s, 4 bytes up to byte_81579D1; 1 x .byte.
-    Neighbours: byte_81579C0 (Proposed name: spriteBlockRecordF_81579C0. 12-byte descriptor record i)
-    before, byte_81579D1 after.'
+  detail: 'byte_81579CC sits at 0x081579CC in bn6f/data/dat37.s, 4 bytes up to byte_81579D1; 1 x .byte. Neighbours:
+    byte_81579C0 (Proposed name: spriteBlockRecordF_81579C0. 12-byte descriptor record i) before, byte_81579D1 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81579CC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81579CC:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2 / byte_81579D1::
-    / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_81579D8::'
+  result: 'definition and first lines: byte_81579CC:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2 / byte_81579D1:: / .byte
+    0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_81579D8::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from byte_8155E8D, dword_81BB114.
@@ -27,8 +26,7 @@ evidence:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81BB114 references it right after the 0x800001 ID word, the same header pattern used by
-    dword_81BAFE4.
+  detail: dword_81BB114 references it right after the 0x800001 ID word, the same header pattern used by dword_81BAFE4.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -38,9 +36,8 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
-    the pointer at 0x081BB118 in musicSongRecord_81BB114. 2 pointers lead to it; every one is followed
-    and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
+    at 0x081BB118 in musicSongRecord_81BB114. 2 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -48,15 +45,14 @@ evidence:
   result: explained by the music walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came
-    from: song 0x151 plays: the player reads the records of voices 0 (all its tracks name) through the
-    header''s pointer, 12 bytes each.'
+  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came from: song
+    0x151 plays: the player reads the records of voices 0 (all its tracks name) through the header''s pointer, 12
+    bytes each.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3
-    byte_81579CC
+  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3 byte_81579CC
   result: 'confirmed by the rule for: voice group'
 changes:
 - date: '2026-12-10'
@@ -79,6 +75,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

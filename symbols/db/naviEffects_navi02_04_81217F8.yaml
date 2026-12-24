@@ -1,0 +1,60 @@
+name: naviEffects_navi02_04_81217F8
+address: '0x081217F8'
+kind: data
+status: probable
+summary: 'Proposed name: naviEffects_navi02_04_81217F8. Effect list 4 of PET navi 0x2: 5 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: Fifth parameter record in the effect table, with leading
+  value 300 and four repeated field groups.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record starts with 0x12C (300) and has four field groups, the most of any record in the
+    sequence, which makes it the largest one shown.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(byte_81217F8|effectParamSet4_81217F8)::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_81217F8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x20, 0x0, 0x / .byte 0x8, 0x0, 0x0,
+    0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0x / byte_8121824::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is referenced only from off_812174C as the fifth entry.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81217F8|effectParamSet4_81217F8' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_812174C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x0812175C in off_812174C. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81217F8
+  result: explained by the navi_effects walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_81217F8 -> naviEffects_navi02_04_81217F8
+  where: bn6f 489ffc17
+  tool: tools/rename_symbol.py
+open_questions:
+- The meaning of the four field groups is not shown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_81217F8

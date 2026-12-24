@@ -8,15 +8,15 @@ summary: 'Random encounter list of map 0x90:0x01: 15 battle settings records of 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'byte_80B4C5C sits at 0x080B4C5C in bn6f/data/dat30.s, 244 bytes up to byte_80B4D50; 15 x macro
-    battle_settings_struct, 15 x macro battlefield:, 15 x macro unk_01:. Neighbours: battleSettingsCentralArea_80B4B78
-    (Proposed name: battleSettingsCentralArea_80B4B78. List of battle setti) before, byte_80B4D50 (Proposed
-    name: centralArea2BattleSettings_80B4D50. Battle setting reco) after.'
+  detail: 'byte_80B4C5C sits at 0x080B4C5C in bn6f/data/dat30.s, 244 bytes up to byte_80B4D50; 15 x macro battle_settings_struct,
+    15 x macro battlefield:, 15 x macro unk_01:. Neighbours: battleSettingsCentralArea_80B4B78 (Proposed name: battleSettingsCentralArea_80B4B78.
+    List of battle setti) before, byte_80B4D50 (Proposed name: centralArea2BattleSettings_80B4D50. Battle setting
+    reco) after.'
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^byte_80B4C5C::?' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B4C5C: / battle_settings_struct [ / battlefield: 0x00, /
-    unk_01: 0x14, / music: 0x15,'
+  result: 'definition and first lines: byte_80B4C5C: / battle_settings_struct [ / battlefield: 0x00, / unk_01: 0x14,
+    / music: 0x15,'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from off_80B4AB8.
@@ -24,9 +24,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat30.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters
-    format gets here from the pointer at 0x080B4ABC in off_80B4AB8. It is the only pointer to it in the
-    ROM.'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters format gets
+    here from the pointer at 0x080B4ABC in off_80B4AB8. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -34,14 +33,13 @@ evidence:
   result: explained by the encounters walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route menus3 replayed with every value traced back to the ROM byte it came
-    from: on map 90:01 pickBattleSettingsEntry_80AA5F4 goes through all 15 records to the 0xFF.'
+  detail: 'The original game, route menus3 replayed with every value traced back to the ROM byte it came from: on
+    map 90:01 pickBattleSettingsEntry_80AA5F4 goes through all 15 records to the 0xFF.'
   refs:
   - bn6f/data/dat30.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run menus3 && python3 tools/confirm_data.py check --route menus3
-    encounterList_map90_01_80B4C5C
+  reproduce: python3 tools/data_flow.py run menus3 && python3 tools/confirm_data.py check --route menus3 encounterList_map90_01_80B4C5C
   result: 'confirmed by the rule for: encounter list'
 changes:
 - date: '2026-12-11'
@@ -64,6 +62,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

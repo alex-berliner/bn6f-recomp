@@ -2,36 +2,35 @@ name: byte_851EDAC
 address: '0x0851EDAC'
 kind: data
 status: confirmed
-summary: 'Proposed name: mapTileset_02_06_851EDAC. Background tileset of map 0x02:0x06, from the map''s
-  background descriptor.'
-details: 'Earlier reading by a model, not checked: Background tile graphics for a Cyber Academy map, read
-  as the tileset pointer of a map background descriptor.'
+summary: 'Proposed name: mapTileset_02_06_851EDAC. Background tileset of map 0x02:0x06, from the map''s background
+  descriptor.'
+details: 'Earlier reading by a model, not checked: Background tile graphics for a Cyber Academy map, read as the
+  tileset pointer of a map background descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: cyberAcademyMapBgDescriptors uses byte_851EDAC as tileset_ptr in a map_bg_descriptor_struct,
-    with separate palette_ptr and tilemap_ptr fields for the same map entry.
+  detail: cyberAcademyMapBgDescriptors uses byte_851EDAC as tileset_ptr in a map_bg_descriptor_struct, with separate
+    palette_ptr and tilemap_ptr fields for the same map entry.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_851EDAC|cyberAcademyMapTileset_851EDAC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_851EDAC|cyberAcademyMapTileset_851EDAC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from cyberAcademyMapBgDescriptors;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 11366 bytes and contains many repeated byte patterns and small index-like
-    values, which suggests tile or pixel data rather than a palette.
+  detail: The block is about 11366 bytes and contains many repeated byte patterns and small index-like values, which
+    suggests tile or pixel data rather than a palette.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(byte_851EDAC|cyberAcademyMapTileset_851EDAC)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_851EDAC:: / .byte 0x90, 0x22, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0 / .byte 0x9, 0x0, 0x0, 0xC4, 0x27, 0x0, 0x0, 0x40, 0x8A, 0x0,  / .byte 0x8A, 0x0, 0x3F,
-    0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0x70, 0x1, 0x24, 0x3E, 0x3E, 0x30, 0x5, 0x3'
+  result: 'definition and first lines: byte_851EDAC:: / .byte 0x90, 0x22, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0 / .byte 0x9, 0x0, 0x0, 0xC4, 0x27, 0x0, 0x0, 0x40, 0x8A, 0x0,  / .byte 0x8A, 0x0, 0x3F, 0x0, 0x0, 0xF0, 0x1,
+    0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0x70, 0x1, 0x24, 0x3E, 0x3E, 0x30, 0x5, 0x3'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'initMapTilesState_803037c reads it. Role: map tileset. The walk of the map_backgrounds format
-    gets here from the pointer at 0x08032ABC in cyberAcademyMapBgDescriptors. It is the only pointer to
-    it in the ROM.'
+  detail: 'initMapTilesState_803037c reads it. Role: map tileset. The walk of the map_backgrounds format gets here
+    from the pointer at 0x08032ABC in cyberAcademyMapBgDescriptors. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -39,14 +38,13 @@ evidence:
   result: explained by the map_backgrounds walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came
-    from: loaded on map 02:06 through the descriptor word at 0x08032ABC; 1118 bytes reach tile VRAM.'
+  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came from: loaded
+    on map 02:06 through the descriptor word at 0x08032ABC; 1118 bytes reach tile VRAM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3
-    byte_851EDAC
+  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3 byte_851EDAC
   result: 'confirmed by the rule for: map tileset'
 changes:
 - date: '2026-12-10'
@@ -65,6 +63,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

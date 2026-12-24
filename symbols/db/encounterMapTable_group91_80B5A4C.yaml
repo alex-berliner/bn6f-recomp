@@ -4,35 +4,34 @@ kind: data
 previous_names:
 - off_80B5A4C
 status: confirmed
-summary: 'Random encounter tables of map group 0x91: one pointer per map number, each to that map''s list
-  of 0x10-byte battle settings records.'
-details: 'Earlier reading by a model, not checked: Second 16-entry pointer table of Central Area data
-  blocks, with most entries pointing to the same default block.'
+summary: 'Random encounter tables of map group 0x91: one pointer per map number, each to that map''s list of 0x10-byte
+  battle settings records.'
+details: 'Earlier reading by a model, not checked: Second 16-entry pointer table of Central Area data blocks, with
+  most entries pointing to the same default block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only reference is a literal-pool word next to eStruct2038160_getBattleTerminate01, which
-    is an unlikely owner for this table, so the link is weak.
+  detail: The only reference is a literal-pool word next to eStruct2038160_getBattleTerminate01, which is an unlikely
+    owner for this table, so the link is weak.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B5A4C|centralAreaPointerTableB_80B5A4C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B5A4C|centralAreaPointerTableB_80B5A4C' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s; referenced from eStruct2038160_getBattleTerminate01;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The table has the same shape as off_80B5A0C: a few distinct block pointers followed by repeated
-    pointers to byte_80B5A8C.'
+  detail: 'The table has the same shape as off_80B5A0C: a few distinct block pointers followed by repeated pointers
+    to byte_80B5A8C.'
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(off_80B5A4C|centralAreaPointerTableB_80B5A4C)::' bn6f/data/dat30.s
-  result: 'definition and first lines: off_80B5A4C:: / .word byte_80B5D48 / .word byte_80B5DCC / .word
-    byte_80B5E50 / .word byte_80B5A8C'
+  result: 'definition and first lines: off_80B5A4C:: / .word byte_80B5D48 / .word byte_80B5DCC / .word byte_80B5E50
+    / .word byte_80B5A8C'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter map table. The walk of the encounters
-    format gets here from the pointer at 0x080202E0 in pt_802029C. It is the only pointer to it in the
-    ROM.'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter map table. The walk of the encounters format
+    gets here from the pointer at 0x080202E0 in pt_802029C. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -40,15 +39,15 @@ evidence:
   result: explained by the encounters walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: on maps of group 0x91 pickBattleSettingsEntry_80AA5F4 reads it and follows the pointers
-    of map numbers 0, where the routes stand.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    on maps of group 0x91 pickBattleSettingsEntry_80AA5F4 reads it and follows the pointers of map numbers 0, where
+    the routes stand.'
   refs:
   - bn6f/data/dat30.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 encounterMapTable_group91_80B5A4C
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    encounterMapTable_group91_80B5A4C
   result: 'confirmed by the rule for: encounter map table'
 changes:
 - date: '2026-12-09'
@@ -71,6 +70,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

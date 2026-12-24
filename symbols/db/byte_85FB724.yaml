@@ -2,21 +2,20 @@ name: byte_85FB724
 address: '0x085FB724'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameSkyACDCArea_85FB724. Palette animation frame 1 of 8 of the script
-  byte_807A460 in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and
-  shown for 16 frames.'
+summary: 'Proposed name: palAnimFrameSkyACDCArea_85FB724. Palette animation frame 1 of 8 of the script byte_807A460
+  in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85FB724 sits at 0x085FB724 in bn6f/data/dat38_60.s, 32 bytes up to dword_85FB744; 4 x
-    .byte. Neighbours: byte_85FB700 before, dword_85FB744 (Unidentified 32-byte data block (2 x .word)
-    read by bn6f/maps/SkyACDCA) after.'
+  detail: 'byte_85FB724 sits at 0x085FB724 in bn6f/data/dat38_60.s, 32 bytes up to dword_85FB744; 4 x .byte. Neighbours:
+    byte_85FB700 before, dword_85FB744 (Unidentified 32-byte data block (2 x .word) read by bn6f/maps/SkyACDCA)
+    after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85FB724::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85FB724:: / .byte 0x80, 0x0, 0xBD, 0x7F, 0x9A, 0x7F, 0x58,
-    0x7F, 0xF6 / .byte 0x7E, 0x32, 0x7E, 0x8E, 0x69, 0x40, 0x3, 0x40, 0x3 / .byte 0x40, 0x3, 0x40, 0x3,
-    0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_85FB724:: / .byte 0x80, 0x0, 0xBD, 0x7F, 0x9A, 0x7F, 0x58, 0x7F, 0xF6
+    / .byte 0x7E, 0x32, 0x7E, 0x8E, 0x69, 0x40, 0x3, 0x40, 0x3 / .byte 0x40, 0x3, 0x40, 0x3, 0x0, 0x0, 0x0, 0x0,
+    0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -24,9 +23,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0807A46C in byte_807A460. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0807A46C in byte_807A460. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -34,15 +33,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
-    came from: 0x20 bytes copied to 0x03001AA0 and on to palette RAM; dword_85FB744 follows 16 frames
-    later (beastsp_r8, frame 38963).'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001AA0 and on to palette RAM; dword_85FB744 follows 16 frames later (beastsp_r8, frame
+    38963).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
-    beastsp_r8 byte_85FB724
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route beastsp_r8
+    byte_85FB724
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -61,6 +60,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

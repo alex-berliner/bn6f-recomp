@@ -4,19 +4,19 @@ kind: data
 previous_names:
 - byte_80B77BA
 status: confirmed
-summary: 'Battle object setup list of record 15 of the random encounter list of map 0x95:0x01: 4 entries
-  of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0 kind.'
-details: 'Earlier reading by a model, not checked: Short block of scripted commands (0x11 steps ending
-  in 0xF0), probably run during a scene or effect sequence.'
+summary: 'Battle object setup list of record 15 of the random encounter list of map 0x95:0x01: 4 entries of 4 bytes
+  (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Short block of scripted commands (0x11 steps ending in 0xF0),
+  probably run during a scene or effect sequence.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B72F8 uses this block by word pointer, and the same reference line is followed by a word
-    0xFF and a jump to byte_80B73FC, so the table runs on into the second table.
+  detail: byte_80B72F8 uses this block by word pointer, and the same reference line is followed by a word 0xFF and
+    a jump to byte_80B73FC, so the table runs on into the second table.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B77BA|sceneCommandBlock_80B77BA' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B77BA|sceneCommandBlock_80B77BA' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B72F8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -24,14 +24,13 @@ evidence:
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B77BA|sceneCommandBlock_80B77BA)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B77BA:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x9F, 0x0,
-    0x11, 0x35 / .byte 0x0, 0x11, 0x26, 0x86, 0x0, 0xF0 / byte_80B77CB:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x35, 0x3, 0x0, 0x11, 0x16,'
+  result: 'definition and first lines: byte_80B77BA:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x9F, 0x0, 0x11,
+    0x35 / .byte 0x0, 0x11, 0x26, 0x86, 0x0, 0xF0 / byte_80B77CB:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x35, 0x3,
+    0x0, 0x11, 0x16,'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
-    encounters format gets here from the pointer at 0x080B73F4 in byte_80B72F8. It is the only pointer
-    to it in the ROM.'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the encounters
+    format gets here from the pointer at 0x080B73F4 in byte_80B72F8. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat30.s
   - tools/data_walk.py
@@ -39,15 +38,15 @@ evidence:
   result: explained by the encounters walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r6 replayed with every value traced back to the ROM byte it
-    came from: battle settings 0x080B73E8 set, map 95:01: SpawnBattleObjectUsingBattleEntityConfig_8007368
-    picks a spawn routine for each of the 4 entries (2 kinds) and the end mark.'
+  detail: 'The original game, route beastsp_r6 replayed with every value traced back to the ROM byte it came from:
+    battle settings 0x080B73E8 set, map 95:01: SpawnBattleObjectUsingBattleEntityConfig_8007368 picks a spawn routine
+    for each of the 4 entries (2 kinds) and the end mark.'
   refs:
   - bn6f/data/dat30.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r6 && python3 tools/confirm_data.py check --route
-    beastsp_r6 enemySetup_map95_01_80B77BA
+  reproduce: python3 tools/data_flow.py run beastsp_r6 && python3 tools/confirm_data.py check --route beastsp_r6
+    enemySetup_map95_01_80B77BA
   result: 'confirmed by the rule for: enemy setup'
 changes:
 - date: '2026-12-09'
@@ -70,6 +69,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

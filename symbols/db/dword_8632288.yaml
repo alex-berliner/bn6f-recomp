@@ -2,18 +2,18 @@ name: dword_8632288
 address: '0x08632288'
 kind: data
 status: confirmed
-summary: 'Proposed name: mapCoordEventData_05_03_8632288. Coordinate event data of map 0x05:0x03: four
-  table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+summary: 'Proposed name: mapCoordEventData_05_03_8632288. Coordinate event data of map 0x05:0x03: four table offsets,
+  then LZ77 data unpacked to DecompBuf_2027A00.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_8632288 sits at 0x08632288 in bn6f/data/dat38_60.s, 3580 bytes up to dword_8633084; 165
-    x .word. Neighbours: dword_863168C before, dword_8633084 after.'
+  detail: 'dword_8632288 sits at 0x08632288 in bn6f/data/dat38_60.s, 3580 bytes up to dword_8633084; 165 x .word.
+    Neighbours: dword_863168C before, dword_8633084 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_8632288::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8632288:: / .word 0x0 / .word 0x6FC / .word 0xA84, 0xD1C,
-    0xF0010, 0x19C00, 0x7459BB00, 0x59BC0506 / .word 0xBD0678, 0x300BE03, 0x300BF55, 0xC10300C0, 0xC20300, '
+  result: 'definition and first lines: dword_8632288:: / .word 0x0 / .word 0x6FC / .word 0xA84, 0xD1C, 0xF0010,
+    0x19C00, 0x7459BB00, 0x59BC0506 / .word 0xBD0678, 0x300BE03, 0x300BF55, 0xC10300C0, 0xC20300, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from skyTownMapDataTable_803361C.
@@ -21,22 +21,22 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is the third entry of the pointer table at 803361C, which holds pointers to compressed per-map
-    data. The disassembly labels that table skyTownMapDataTable_803361C, but the symdb note proposes expoSiteMapDataTable_803362C
+  detail: It is the third entry of the pointer table at 803361C, which holds pointers to compressed per-map data.
+    The disassembly labels that table skyTownMapDataTable_803361C, but the symdb note proposes expoSiteMapDataTable_803362C
     for the same table.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block starts with a 0x0 word, followed by small increasing values and packed-looking words.
-    This fits LZ77-style compressed data, but the layout is not confirmed.
+  detail: The block starts with a 0x0 word, followed by small increasing values and packed-looking words. This fits
+    LZ77-style compressed data, but the layout is not confirmed.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
   detail: 'decompressCoordEventData_8030aa4 reads it. Role: coordinate event data. The walk of the coord_events
-    format gets here from the pointer at 0x08033628 in skyTownMapDataTable_803361C. It is the only pointer
-    to it in the ROM.'
+    format gets here from the pointer at 0x08033628 in skyTownMapDataTable_803361C. It is the only pointer to it
+    in the ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -44,15 +44,14 @@ evidence:
   result: explained by the coord_events walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: unpacked on map 05:03 to DecompBuf_2027A00 after its four offsets are read; the coordinate
-    checks read the result.'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    unpacked on map 05:03 to DecompBuf_2027A00 after its four offsets are read; the coordinate checks read the result.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a dword_8632288
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    dword_8632288
   result: 'confirmed by the rule for: coordinate event data'
 changes:
 - date: '2026-12-10'
@@ -71,6 +70,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

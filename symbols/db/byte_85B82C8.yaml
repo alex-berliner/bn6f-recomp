@@ -2,21 +2,21 @@ name: byte_85B82C8
 address: '0x085B82C8'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameMrWeatherComp_85B82C8. Palette animation frame 1 of 3 of the script
-  off_8069FC0: 0x20 bytes of 15-bit colours copied to unk_30019E0 and shown for 10 frames.'
-details: 'Earlier reading, before the runs: Palette animation frame 1 of 3 of the script off_8069FC0 in
-  MrWeatherComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_30019E0 and shown for 10 frames.'
+summary: 'Proposed name: palAnimFrameMrWeatherComp_85B82C8. Palette animation frame 1 of 3 of the script off_8069FC0:
+  0x20 bytes of 15-bit colours copied to unk_30019E0 and shown for 10 frames.'
+details: 'Earlier reading, before the runs: Palette animation frame 1 of 3 of the script off_8069FC0 in MrWeatherComp''s
+  map graphics: 0x20 bytes of 15-bit colours copied to unk_30019E0 and shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85B82C8 sits at 0x085B82C8 in bn6f/data/dat38_60.s, 32 bytes up to byte_85B82E8; 4 x .byte.
-    Neighbours: byte_85B82A4 before, byte_85B82E8 after.'
+  detail: 'byte_85B82C8 sits at 0x085B82C8 in bn6f/data/dat38_60.s, 32 bytes up to byte_85B82E8; 4 x .byte. Neighbours:
+    byte_85B82A4 before, byte_85B82E8 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85B82C8::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85B82C8:: / .byte 0x1F, 0x7C, 0x8, 0x2C, 0x4B, 0x40, 0x11,
-    0x5D, 0x33 / .byte 0x72, 0x59, 0x7F, 0xA, 0x45, 0x2C, 0x69, 0xAF, 0x7D / .byte 0x1F, 0x0, 0x5F, 0x2,
-    0x1F, 0x7C, 0x1F, 0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x0, 0x28'
+  result: 'definition and first lines: byte_85B82C8:: / .byte 0x1F, 0x7C, 0x8, 0x2C, 0x4B, 0x40, 0x11, 0x5D, 0x33
+    / .byte 0x72, 0x59, 0x7F, 0xA, 0x45, 0x2C, 0x69, 0xAF, 0x7D / .byte 0x1F, 0x0, 0x5F, 0x2, 0x1F, 0x7C, 0x1F,
+    0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x0, 0x28'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -24,22 +24,22 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced from the animation table entry off_8069FC0 in bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
-    That entry first runs gfx_anim_pal_copy to dest unk_30019E0 with size 0x20, then uses this block as
-    the first of three gfx_anim_data_ptr frames, each with delay 0x0A.
+  detail: Referenced from the animation table entry off_8069FC0 in bn6f/maps/MrWeatherComp/warps_gfx_anims.s. That
+    entry first runs gfx_anim_pal_copy to dest unk_30019E0 with size 0x20, then uses this block as the first of
+    three gfx_anim_data_ptr frames, each with delay 0x0A.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Exactly 32 bytes, matching the 0x20 size of the palette copy. The values are BGR555 colours,
-    so this is a full 16-colour palette.
+  detail: Exactly 32 bytes, matching the 0x20 size of the palette copy. The values are BGR555 colours, so this is
+    a full 16-colour palette.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08069FCC in off_8069FC0. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08069FCC in off_8069FC0. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -47,15 +47,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
-    it came from: 0x20 bytes copied to 0x030019E0 and on to palette RAM; byte_85B82E8 follows 10 frames
-    later (beastsp_r2b, frame 5280).'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x030019E0 and on to palette RAM; byte_85B82E8 follows 10 frames later (beastsp_r2b, frame
+    5280).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
-    beastsp_r2b byte_85B82C8
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route beastsp_r2b
+    byte_85B82C8
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -74,6 +74,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

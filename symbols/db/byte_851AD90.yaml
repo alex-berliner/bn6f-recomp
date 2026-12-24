@@ -2,21 +2,20 @@ name: byte_851AD90
 address: '0x0851AD90'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameCyberAcademy_851AD90. Palette animation frame 3 of 3 of the script
-  off_8052480 in CyberAcademy''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and
-  shown for 16 frames.'
+summary: 'Proposed name: palAnimFrameCyberAcademy_851AD90. Palette animation frame 3 of 3 of the script off_8052480
+  in CyberAcademy''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_851AD90 sits at 0x0851AD90 in bn6f/data/dat38_59.s, 32 bytes up to cyberAcademyMapPalette;
-    4 x .byte. Neighbours: byte_851AD70 before, cyberAcademyMapPalette (Proposed name: cyberAcademyMapPalette.
-    Colour palette for the Cyber Ac) after.'
+  detail: 'byte_851AD90 sits at 0x0851AD90 in bn6f/data/dat38_59.s, 32 bytes up to cyberAcademyMapPalette; 4 x .byte.
+    Neighbours: byte_851AD70 before, cyberAcademyMapPalette (Proposed name: cyberAcademyMapPalette. Colour palette
+    for the Cyber Ac) after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_851AD90::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_851AD90:: / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,
-    0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C / .byte 0x58, 0x31, 0x39,
-    0x12, 0x1F, 0x7C, 0xFF, 0x25, 0x3E / .byte 0x3, 0x15, 0x14, 0xD4, 0xB'
+  result: 'definition and first lines: byte_851AD90:: / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F
+    / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C / .byte 0x58, 0x31, 0x39, 0x12, 0x1F, 0x7C, 0xFF,
+    0x25, 0x3E / .byte 0x3, 0x15, 0x14, 0xD4, 0xB'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
@@ -24,9 +23,9 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0805249C in off_8052480. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0805249C in off_8052480. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -34,15 +33,13 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
-    from: 0x20 bytes copied to 0x03001AA0 and on to palette RAM; byte_851AD50 follows 16 frames later
-    (story7, frame 7733).'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came from: 0x20
+    bytes copied to 0x03001AA0 and on to palette RAM; byte_851AD50 follows 16 frames later (story7, frame 7733).'
   refs:
   - bn6f/data/dat38_59.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
-    byte_851AD90
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7 byte_851AD90
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -61,6 +58,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

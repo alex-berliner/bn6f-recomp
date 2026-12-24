@@ -5,43 +5,39 @@ previous_names:
 - byte_851D8D4
 status: confirmed
 summary: Background palette of map 0x02:0x04, from the map's background descriptor.
-details: 'Earlier reading, before the runs: Palette data for the Cyber Academy map backgrounds, referenced
-  as the palette_ptr field of the map background descriptor. The data may be compressed, since it is 420
-  bytes with mixed values.'
+details: 'Earlier reading, before the runs: Palette data for the Cyber Academy map backgrounds, referenced as the
+  palette_ptr field of the map background descriptor. The data may be compressed, since it is 420 bytes with mixed
+  values.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: cyberAcademyMapBgDescriptors fills a map_bg_descriptor_struct with tileset_ptr byte_851BC60,
-    palette_ptr byte_851D8D4 and tilemap_ptr byte_851DA78, so this label is the background palette of
-    that map set.
+  detail: cyberAcademyMapBgDescriptors fills a map_bg_descriptor_struct with tileset_ptr byte_851BC60, palette_ptr
+    byte_851D8D4 and tilemap_ptr byte_851DA78, so this label is the background palette of that map set.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_851D8D4|cyberAcademyMapBgPalette_851D8D4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_851D8D4|cyberAcademyMapBgPalette_851D8D4' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from cyberAcademyMapBgDescriptors;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The start has mixed values (0x0, 0x6, 0x52, 0x5B, 0x63, 0xD2) followed by long runs of 0x1F
-    0x7C color pairs. This is consistent with a palette that is compressed or partly encoded, but the
-    format was not confirmed.
+  detail: The start has mixed values (0x0, 0x6, 0x52, 0x5B, 0x63, 0xD2) followed by long runs of 0x1F 0x7C color
+    pairs. This is consistent with a palette that is compressed or partly encoded, but the format was not confirmed.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(byte_851D8D4|cyberAcademyMapBgPalette_851D8D4)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_851D8D4:: / .byte 0x0, 0x6, 0x0, 0x0, 0x52, 0x5B, 0x35, 0x63,
-    0xD2, 0x52 / .byte 0x46, 0xD, 0x3A, 0xAB, 0x2D, 0x1F, 0x7C, 0x1F, 0x7C, 0 / .byte 0xA4, 0x3, 0xDD,
-    0x77, 0xBA, 0x6B, 0x37, 0x5F, 0xD4, 0 / .byte 0x3E, 0xAA, 0x29, 0x9F, 0x3, 0xFC, 0x5F, 0x7C, 0x4B,
-    0'
+  result: 'definition and first lines: byte_851D8D4:: / .byte 0x0, 0x6, 0x0, 0x0, 0x52, 0x5B, 0x35, 0x63, 0xD2,
+    0x52 / .byte 0x46, 0xD, 0x3A, 0xAB, 0x2D, 0x1F, 0x7C, 0x1F, 0x7C, 0 / .byte 0xA4, 0x3, 0xDD, 0x77, 0xBA, 0x6B,
+    0x37, 0x5F, 0xD4, 0 / .byte 0x3E, 0xAA, 0x29, 0x9F, 0x3, 0xFC, 0x5F, 0x7C, 0x4B, 0'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came
-    from: loaded on map 02:04 through the descriptor word at 0x08032AA8; 384 bytes reach palette RAM.'
+  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came from: loaded
+    on map 02:04 through the descriptor word at 0x08032AA8; 384 bytes reach palette RAM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3
-    cyberAcademyMapBgPalette_851D8D4
+  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3 cyberAcademyMapBgPalette_851D8D4
   result: 'confirmed by the rule for: map palette'
 changes:
 - date: '2026-12-10'
@@ -56,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

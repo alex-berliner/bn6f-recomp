@@ -4,19 +4,19 @@ kind: data
 previous_names:
 - byte_80A2818
 status: confirmed
-summary: 'Weighted contents list of entry 2 (type 5, flag 0x148A) of map 0x94:0x01''s mystery data: 8
-  rows, 8 bytes each: kind, weight, what it gives, ended by 0.'
+summary: 'Weighted contents list of entry 2 (type 5, flag 0x148A) of map 0x94:0x01''s mystery data: 8 rows, 8 bytes
+  each: kind, weight, what it gives, ended by 0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A2818 sits at 0x080A2818 in bn6f/data/dat28.s, 68 bytes up to byte_80A285C; 6 x .byte.
-    Neighbours: byte_80A280C before, byte_80A285C after.'
+  detail: 'byte_80A2818 sits at 0x080A2818 in bn6f/data/dat28.s, 68 bytes up to byte_80A285C; 6 x .byte. Neighbours:
+    byte_80A280C before, byte_80A285C after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A2818::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2818:: / .byte 0x6, 0x20, 0xFF, 0x6, 0x7, 0x0, 0x0, 0x0,
-    0x6, 0x20, 0 / .byte 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xB, 0x32, 0x0, 0x0, 0 / .byte 0xFF, 0x1A, 0x9D,
-    0x0, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF / .byte 0x0, 0x3, 0x20, 0xFF, 0xFF, 0xCA, 0x3, 0x0, 0x0, 0x3, '
+  result: 'definition and first lines: byte_80A2818:: / .byte 0x6, 0x20, 0xFF, 0x6, 0x7, 0x0, 0x0, 0x0, 0x6, 0x20,
+    0 / .byte 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xB, 0x32, 0x0, 0x0, 0 / .byte 0xFF, 0x1A, 0x9D, 0x0, 0x0, 0x0, 0x3,
+    0x20, 0xFF, 0xFF / .byte 0x0, 0x3, 0x20, 0xFF, 0xFF, 0xCA, 0x3, 0x0, 0x0, 0x3, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_80A2774.
@@ -24,22 +24,21 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced in dword_80A2774 after the tag word 0x148A0005 and the pointer to byte_80A27CC, followed
-    by the tag 0x148B0005 and the pointer to byte_80A27E0.
+  detail: Referenced in dword_80A2774 after the tag word 0x148A0005 and the pointer to byte_80A27CC, followed by
+    the tag 0x148B0005 and the pointer to byte_80A27E0.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block repeats records of the form byte, 0x20, 0xFF, then value bytes, about 8 bytes each,
-    and ends in a run of zeros. Its length of 68 bytes is not an exact multiple of 8, so the layout may
-    have a header or a trailing field.
+  detail: The block repeats records of the form byte, 0x20, 0xFF, then value bytes, about 8 bytes each, and ends
+    in a run of zeros. Its length of 68 bytes is not an exact multiple of 8, so the layout may have a header or
+    a trailing field.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
-    of the mystery format gets here from the pointer at 0x080A2794 in dword_80A2774. It is the only pointer
-    to it in the ROM.'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk of the mystery
+    format gets here from the pointer at 0x080A2794 in dword_80A2774. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat28.s
   - tools/data_walk.py
@@ -47,16 +46,16 @@ evidence:
   result: explained by the mystery walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
-    came from: mysteryData_rollPlacementAndContents_809FA68 follows the entry''s pointer at 0x080A2794
-    and reads all 8 weights and the 0; the map: on map 94:01 the game sets up its mystery data from these
-    records; the roll walks all 5 to the 0 type.'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it came from:
+    mysteryData_rollPlacementAndContents_809FA68 follows the entry''s pointer at 0x080A2794 and reads all 8 weights
+    and the 0; the map: on map 94:01 the game sets up its mystery data from these records; the roll walks all 5
+    to the 0 type.'
   refs:
   - bn6f/data/dat28.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
-    beastsp_r8 mysteryDataContents_map94_01_2_80A2818
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route beastsp_r8
+    mysteryDataContents_map94_01_2_80A2818
   result: 'confirmed by the rule for: mystery data contents'
 changes:
 - date: '2026-12-10'
@@ -79,6 +78,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -4,8 +4,8 @@ kind: data
 status: confirmed
 summary: 'Cutscene script, run as a second process by cutscenescript_80835B8. Commands: jump_if_flag_range_clear,
   pause, run_cutscene_camera_script, pause, clear_event_flag, pause, run_cutscene_camera_script, pause.'
-details: 'Earlier reading, before the runs: A cutscene script that checks an event flag range, pauses,
-  runs two camera scripts, clears an event flag and pauses again.'
+details: 'Earlier reading, before the runs: A cutscene script that checks an event flag range, pauses, runs two
+  camera scripts, clears an event flag and pauses again.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -14,30 +14,27 @@ evidence:
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8082E18::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_8082E18: / cs_jump_if_flag_range_clear byte1=0x04
-    event16_2=EVENT_4E3 d / cs_pause byte1=0xFF byte2=0x28 / cs_run_cutscene_camera_script ptr1=ccs_8082DA0
-    / cs_pause byte1=0xFF byte2=0x1E'
+  result: 'definition and first lines: cutscenescript_8082E18: / cs_jump_if_flag_range_clear byte1=0x04 event16_2=EVENT_4E3
+    d / cs_pause byte1=0xFF byte2=0x28 / cs_run_cutscene_camera_script ptr1=ccs_8082DA0 / cs_pause byte1=0xFF byte2=0x1E'
 - method: caller-analysis
   date: '2026-12-11'
   detail: Four cutscene scripts each set an event flag and then call cs_spawn_cutscene_process with ptr2=cutscenescript_8082E18
     followed by cs_wait_cutscene_process. So it is run as a child cutscene process.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082E18' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082E18' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80835B8, cutscenescript_8083688,
     cutscenescript_8083758, cutscenescript_8083828'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came
-    from: RunCutscene takes all 8 command bytes from it, at the places the listing gives, and the pointer
-    at 0x0808362F was read to start it.'
+  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came from: RunCutscene
+    takes all 8 command bytes from it, at the places the listing gives, and the pointer at 0x0808362F was read to
+    start it.'
   refs:
   - bn6f/data/dat21.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6
-    cutscenescript_8082E18
+  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6 cutscenescript_8082E18
   result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-11'
@@ -48,6 +45,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

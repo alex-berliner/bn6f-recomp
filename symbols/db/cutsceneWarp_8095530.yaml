@@ -5,33 +5,31 @@ previous_names:
 - byte_8095530
 status: confirmed
 summary: Warp record, the warp destination record of a warp in cutscenescript_80954F1.
-details: 'Earlier reading by a model, not checked: Small block of warp data (four words) passed to a cutscene
-  warp command to set the destination.'
+details: 'Earlier reading by a model, not checked: Small block of warp data (four words) passed to a cutscene warp
+  command to set the destination.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_80954F1 passes this block as ptr3 to cs_warp_cmd_8038040_2 right after setting
-    EVENT_E33 and pausing, so it is the warp's target data.
+  detail: cutscenescript_80954F1 passes this block as ptr3 to cs_warp_cmd_8038040_2 right after setting EVENT_E33
+    and pausing, so it is the warp's target data.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8095530|cutsceneWarpTargetData_8095530'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_80954F1; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8095530|cutsceneWarpTargetData_8095530' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_80954F1; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 16 bytes are four words (0x05000306, 0xFF5C0000, 0xFFE40000, 0x00200000). The signed halfwords
-    -164 and -28 look like position values, which suggests coordinates, but this is not confirmed.
+  detail: The 16 bytes are four words (0x05000306, 0xFF5C0000, 0xFFE40000, 0x00200000). The signed halfwords -164
+    and -28 look like position values, which suggests coordinates, but this is not confirmed.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^(byte_8095530|cutsceneWarpTargetData_8095530)::' bn6f/data/dat27.s
-  result: 'definition and first lines: byte_8095530:: / .word 0x05000306, 0xFF5C0000, 0xFFE40000, 0x00200000
-    /  / ccs_8095540: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord'
+  result: 'definition and first lines: byte_8095530:: / .word 0x05000306, 0xFF5C0000, 0xFFE40000, 0x00200000 /  /
+    ccs_8095540: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets
-    here from the pointer at 0x08095510 in cutscenescript_80954F1. It is the only pointer to it in the
-    ROM.'
+  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets here from
+    the pointer at 0x08095510 in cutscenescript_80954F1. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat27.s
   - tools/data_walk.py
@@ -39,15 +37,15 @@ evidence:
   result: explained by the scripts walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
-    it came from: copied to the warp state at 0x02011BB0; map_triggerEnterMapOnWarp_8005C04 and EnterMap
-    take the new map from it.'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte it came from:
+    copied to the warp state at 0x02011BB0; map_triggerEnterMapOnWarp_8005C04 and EnterMap take the new map from
+    it.'
   refs:
   - bn6f/data/dat27.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
-    beastsp_r2b cutsceneWarp_8095530
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route beastsp_r2b
+    cutsceneWarp_8095530
   result: 'confirmed by the rule for: warp record'
 changes:
 - date: '2026-12-09'
@@ -70,6 +68,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

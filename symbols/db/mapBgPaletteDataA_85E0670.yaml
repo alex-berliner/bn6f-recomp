@@ -5,40 +5,39 @@ previous_names:
 - off_85E0670
 status: confirmed
 summary: Background palette of map 0x91:0x00, from the map's background descriptor.
-details: 'Earlier reading, before the runs: Background palette for one map tileset, the palette_ptr of
-  a map background descriptor.'
+details: 'Earlier reading, before the runs: Background palette for one map tileset, the palette_ptr of a map background
+  descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Used as palette_ptr in map_bg_descriptor_struct entries inside off_8032EA0 (both descriptors
-    share the tileset dword_85D4E48 and differ only in tilemap_ptr).
+  detail: Used as palette_ptr in map_bg_descriptor_struct entries inside off_8032EA0 (both descriptors share the
+    tileset dword_85D4E48 and differ only in tilemap_ptr).
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85E0670|mapBgPaletteDataA_85E0670' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85E0670|mapBgPaletteDataA_85E0670' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032EA0;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Begins with a size word of 0x200 (256 bytes, 128 colors) followed by zeroed entries and BGR555
-    color words, which matches a background palette block.
+  detail: Begins with a size word of 0x200 (256 bytes, 128 colors) followed by zeroed entries and BGR555 color words,
+    which matches a background palette block.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(off_85E0670|mapBgPaletteDataA_85E0670)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: off_85E0670:: / .word 0x200 / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0 / .word 0x5BFF0000, 0x237C33DE, 0x2791F1D, 0x7FBA01D7, 0x62D47 / .word 0x398A524F, 0x64E1AD5,
-    0x1EC003C0, 0x7FEE0000, 0x7E837'
+  result: 'definition and first lines: off_85E0670:: / .word 0x200 / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0
+    / .word 0x5BFF0000, 0x237C33DE, 0x2791F1D, 0x7FBA01D7, 0x62D47 / .word 0x398A524F, 0x64E1AD5, 0x1EC003C0, 0x7FEE0000,
+    0x7E837'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: loaded on map 91:00 through the descriptor word at 0x08032EA4; 384 bytes reach palette
-    RAM.'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    loaded on map 91:00 through the descriptor word at 0x08032EA4; 384 bytes reach palette RAM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a mapBgPaletteDataA_85E0670
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    mapBgPaletteDataA_85E0670
   result: 'confirmed by the rule for: map palette'
 changes:
 - date: '2026-12-09'
@@ -53,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

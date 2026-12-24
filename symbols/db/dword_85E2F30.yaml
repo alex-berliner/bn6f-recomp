@@ -2,20 +2,18 @@ name: dword_85E2F30
 address: '0x085E2F30'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameSeasideArea_85E2F30. Palette animation frame 3 of 8 of the script
-  byte_807500C in SeasideArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and
-  shown for 16 frames.'
+summary: 'Proposed name: palAnimFrameSeasideArea_85E2F30. Palette animation frame 3 of 8 of the script byte_807500C
+  in SeasideArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_85E2F30 sits at 0x085E2F30 in bn6f/data/dat38_60.s, 32 bytes up to dword_85E2F50; 2 x
-    .word. Neighbours: dword_85E2F10 before, dword_85E2F50 after.'
+  detail: 'dword_85E2F30 sits at 0x085E2F30 in bn6f/data/dat38_60.s, 32 bytes up to dword_85E2F50; 2 x .word. Neighbours:
+    dword_85E2F10 before, dword_85E2F50 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_85E2F30::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_85E2F30:: / .word 0x7B3C0080, 0x7E567EB9, 0x5D4D6DD0, 0x36044EB,
-    0x36003 / .word 0x380, 0x0, 0x0 / dword_85E2F50:: / .word 0x7B3C0080, 0x7E567EB9, 0x5D4D6DD0, 0x3C044EB,
-    0x3FE00'
+  result: 'definition and first lines: dword_85E2F30:: / .word 0x7B3C0080, 0x7E567EB9, 0x5D4D6DD0, 0x36044EB, 0x36003
+    / .word 0x380, 0x0, 0x0 / dword_85E2F50:: / .word 0x7B3C0080, 0x7E567EB9, 0x5D4D6DD0, 0x3C044EB, 0x3FE00'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/SeasideArea/warps_gfx_anims.s.
@@ -23,9 +21,9 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SeasideArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08075028 in byte_807500C. 4 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08075028 in byte_807500C. 4 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -33,15 +31,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: 0x20 bytes copied to 0x03001AC0 and on to palette RAM; dword_85E2F50 follows 16 frames
-    later (beastsp_r2a, frame 57561).'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001AC0 and on to palette RAM; dword_85E2F50 follows 16 frames later (beastsp_r2a, frame
+    57561).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a dword_85E2F30
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    dword_85E2F30
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -60,6 +58,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

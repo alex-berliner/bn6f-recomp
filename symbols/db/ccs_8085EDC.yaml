@@ -4,13 +4,13 @@ kind: data
 status: confirmed
 summary: 'Cutscene camera script, run by the cutscene cutscenescript_8085F0C. Commands: write_camera_field_03_14,
   end.'
-details: 'Earlier reading by a model, not checked: A short camera script that writes a camera field from
-  an NPC object''s coordinates, ending with ccs_end.'
+details: 'Earlier reading by a model, not checked: A short camera script that writes a camera field from an NPC
+  object''s coordinates, ending with ccs_end.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_write_camera_field_03_14 with the pointer eOverworldNPCObject0_Coords, followed
-    by ccs_end, which are camera script commands.
+  detail: The body is ccs_write_camera_field_03_14 with the pointer eOverworldNPCObject0_Coords, followed by ccs_end,
+    which are camera script commands.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_8085EDC::?' bn6f/data/dat21.s
@@ -18,17 +18,17 @@ evidence:
     / ccs_end /  / ccs_8085EE2:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8085F0C passes this label to cs_run_cutscene_camera_script, so it runs as a camera
-    script during the cutscene.
+  detail: cutscenescript_8085F0C passes this label to cs_run_cutscene_camera_script, so it runs as a camera script
+    during the cutscene.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8085EDC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8085F0C'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
-    walk of the scripts format gets here from the pointer at 0x08085F1E in cutscenescript_8085F0C. It
-    is the only pointer to it in the ROM.'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The walk of the
+    scripts format gets here from the pointer at 0x08085F1E in cutscenescript_8085F0C. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
@@ -36,15 +36,15 @@ evidence:
   result: explained by the scripts walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing gives,
-    and the pointer at 0x08085F1E was read to start it.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing gives, and the pointer
+    at 0x08085F1E was read to start it.'
   refs:
   - bn6f/data/dat21.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 ccs_8085EDC
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    ccs_8085EDC
   result: 'confirmed by the rule for: cutscene camera script'
 changes:
 - date: '2026-12-11'
@@ -63,6 +63,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

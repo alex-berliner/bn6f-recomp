@@ -5,39 +5,38 @@ previous_names:
 - dword_862D0A0
 status: confirmed
 summary: 'Coordinate event data of map 0x05:0x00: four table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
-details: 'Earlier reading, before the runs: Compressed map data blob for one Sky Town map, the first entry
-  of the Sky Town map data table.'
+details: 'Earlier reading, before the runs: Compressed map data blob for one Sky Town map, the first entry of the
+  Sky Town map data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: skyTownMapDataTable_803361C lists this address as its first pointer, and that table is described
-    as the pointers to the compressed per-map data for every Sky Town map.
+  detail: skyTownMapDataTable_803361C lists this address as its first pointer, and that table is described as the
+    pointers to the compressed per-map data for every Sky Town map.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_862D0A0|skyTownMapDataBlob_862D0A0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_862D0A0|skyTownMapDataBlob_862D0A0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from skyTownMapDataTable_803361C;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The blob opens with a zero word followed by rising word values (0x610, 0x1074, and so on), which
-    fits a small header of offsets ahead of a compressed payload.
+  detail: The blob opens with a zero word followed by rising word values (0x610, 0x1074, and so on), which fits
+    a small header of offsets ahead of a compressed payload.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_862D0A0|skyTownMapDataBlob_862D0A0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_862D0A0:: / .word 0x0 / .word 0x610 / .word 0x1074, 0x11A8,
-    0x12A010, 0x16800, 0xA464A000, 0xA1540 / .word 0x300A203, 0x9B0300A3, 0x5A80165, 0x5A4659C, 0x3009D, '
+  result: 'definition and first lines: dword_862D0A0:: / .word 0x0 / .word 0x610 / .word 0x1074, 0x11A8, 0x12A010,
+    0x16800, 0xA464A000, 0xA1540 / .word 0x300A203, 0x9B0300A3, 0x5A80165, 0x5A4659C, 0x3009D, '
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: unpacked on map 05:00 to DecompBuf_2027A00 after its four offsets are read; the coordinate
-    checks read the result.'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    unpacked on map 05:00 to DecompBuf_2027A00 after its four offsets are read; the coordinate checks read the result.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a skyTownMapDataBlob_862D0A0
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    skyTownMapDataBlob_862D0A0
   result: 'confirmed by the rule for: coordinate event data'
 changes:
 - date: '2026-12-10'
@@ -52,6 +51,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

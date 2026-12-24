@@ -2,20 +2,19 @@ name: byte_85E517C
 address: '0x085E517C'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameSeasideArea_85E517C. Palette animation frame 4 of 4 of the script
-  byte_807534C in SeasideArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A20 and
-  shown for 8 frames.'
+summary: 'Proposed name: palAnimFrameSeasideArea_85E517C. Palette animation frame 4 of 4 of the script byte_807534C
+  in SeasideArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A20 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85E517C sits at 0x085E517C in bn6f/data/dat38_60.s, 32 bytes up to dword_85E519C; 4 x
-    .byte. Neighbours: byte_85E515C before, dword_85E519C after.'
+  detail: 'byte_85E517C sits at 0x085E517C in bn6f/data/dat38_60.s, 32 bytes up to dword_85E519C; 4 x .byte. Neighbours:
+    byte_85E515C before, dword_85E519C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85E517C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85E517C:: / .byte 0x0, 0x0, 0x24, 0x7F, 0x43, 0x7E, 0xA0,
-    0x7D, 0xE0, 0x / .byte 0xC0, 0x64, 0x40, 0x50, 0xBA, 0x7F, 0x37, 0x73, 0xD4,  / .byte 0x2E, 0x4E,
-    0x6A, 0x35, 0x20, 0x7F, 0xFF, 0x7F, 0xF1,  / .byte 0xA7, 0x7F'
+  result: 'definition and first lines: byte_85E517C:: / .byte 0x0, 0x0, 0x24, 0x7F, 0x43, 0x7E, 0xA0, 0x7D, 0xE0,
+    0x / .byte 0xC0, 0x64, 0x40, 0x50, 0xBA, 0x7F, 0x37, 0x73, 0xD4,  / .byte 0x2E, 0x4E, 0x6A, 0x35, 0x20, 0x7F,
+    0xFF, 0x7F, 0xF1,  / .byte 0xA7, 0x7F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SeasideArea/warps_gfx_anims.s.
@@ -23,22 +22,21 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SeasideArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in warps_gfx_anims.s (lines 128 and 148) as a gfx_anim_data_ptr with delay 8, followed
-    by gfx_anim_loop. It is part of the looped palette sequence that starts from gfx_anim_pal_copy to
-    unk_3001A20.
+  detail: Used in warps_gfx_anims.s (lines 128 and 148) as a gfx_anim_data_ptr with delay 8, followed by gfx_anim_loop.
+    It is part of the looped palette sequence that starts from gfx_anim_pal_copy to unk_3001A20.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The last four colours read 0x7F20, 0x7FFF, 0x7FF1, 0x7FA7. This is the same rotation as the
-    other frames, one step further than byte_85E515C.
+  detail: The last four colours read 0x7F20, 0x7FFF, 0x7FF1, 0x7FA7. This is the same rotation as the other frames,
+    one step further than byte_85E515C.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08075370 in byte_807534C. 2 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08075370 in byte_807534C. 2 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -46,15 +44,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: 0x20 bytes copied to 0x03001A20 and on to palette RAM; byte_85E511C follows 8 frames
-    later (beastsp_r2a, frame 57012).'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001A20 and on to palette RAM; byte_85E511C follows 8 frames later (beastsp_r2a, frame
+    57012).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a byte_85E517C
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    byte_85E517C
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -73,6 +71,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

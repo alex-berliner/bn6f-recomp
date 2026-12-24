@@ -2,20 +2,19 @@ name: byte_85ABBD0
 address: '0x085ABBD0'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameJudgeTreeComp_85ABBD0. Palette animation frame 6 of 12 of the script
-  off_8068F30 in JudgeTreeComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and
-  shown for 10 frames.'
+summary: 'Proposed name: palAnimFrameJudgeTreeComp_85ABBD0. Palette animation frame 6 of 12 of the script off_8068F30
+  in JudgeTreeComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABBD0 sits at 0x085ABBD0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABBF0; 3 x .byte.
-    Neighbours: byte_85ABBB0 before, byte_85ABBF0 after.'
+  detail: 'byte_85ABBD0 sits at 0x085ABBD0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABBF0; 3 x .byte. Neighbours:
+    byte_85ABBB0 before, byte_85ABBF0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABBD0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABBD0:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0xD3, 0xC, / .byte 0x24, 0xA9, 0x40, 0x64, 0x58, 0xC6, 0x20, 0x88, 0x29,  / .byte 0xCF, 0x1F, 0xBF,
-    0x3, 0x23, 0x1F, 0xFF, 0x7F, 0x4, 0x / byte_85ABBF0::'
+  result: 'definition and first lines: byte_85ABBD0:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0xD3,
+    0xC, / .byte 0x24, 0xA9, 0x40, 0x64, 0x58, 0xC6, 0x20, 0x88, 0x29,  / .byte 0xCF, 0x1F, 0xBF, 0x3, 0x23, 0x1F,
+    0xFF, 0x7F, 0x4, 0x / byte_85ABBF0::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -23,22 +22,22 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced at top level of bn6f/maps/JudgeTreeComp/warps_gfx_anims.s as gfx_anim_data_ptr with
-    delay 0x0A, in a run of five adjacent labels. The file name points to warp graphics animation, but
-    no function using it appears in the context.
+  detail: Referenced at top level of bn6f/maps/JudgeTreeComp/warps_gfx_anims.s as gfx_anim_data_ptr with delay 0x0A,
+    in a run of five adjacent labels. The file name points to warp graphics animation, but no function using it
+    appears in the context.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes match the neighbouring records except for a few bytes, such as the 0xCF/0xBF swap
-    and the shortened tail, which is typical of consecutive animation frames.
+  detail: The 32 bytes match the neighbouring records except for a few bytes, such as the 0xCF/0xBF swap and the
+    shortened tail, which is typical of consecutive animation frames.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08068F64 in off_8068F30. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08068F64 in off_8068F30. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -46,15 +45,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: 0x20 bytes copied to 0x03001AC0 and on to palette RAM; byte_85ABBF0 follows 10 frames
-    later (beastsp_r2a, frame 50869).'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001AC0 and on to palette RAM; byte_85ABBF0 follows 10 frames later (beastsp_r2a, frame
+    50869).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a byte_85ABBD0
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    byte_85ABBD0
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -73,6 +72,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

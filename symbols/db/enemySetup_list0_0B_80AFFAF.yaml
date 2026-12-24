@@ -4,35 +4,33 @@ kind: data
 previous_names:
 - byte_80AFFAF
 status: confirmed
-summary: 'Battle object setup list of record 0xB of battleSettingsList0: 2 entries of 4 bytes (spawnMegaMan
-  x1, spawnEnemy x1), ended by a 0xF0 kind.'
-details: 'Earlier reading by a model, not checked: Nine-byte settings block that one battleSettingsList0
-  entry points to, with a varying byte at offset 6.'
+summary: 'Battle object setup list of record 0xB of battleSettingsList0: 2 entries of 4 bytes (spawnMegaMan x1,
+  spawnEnemy x1), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Nine-byte settings block that one battleSettingsList0 entry points
+  to, with a varying byte at offset 6.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleSettingsList0 references this block by pointer, in the same repeated entry pattern as
-    the other sub-records.
+  detail: battleSettingsList0 references this block by pointer, in the same repeated entry pattern as the other
+    sub-records.
   refs:
   - bn6f/data/BattleSettings.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80AFFAF|battleSettingsSubRecord_80AFFAF'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80AFFAF|battleSettingsSubRecord_80AFFAF' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x31, 0x1, 0xF0. Offset 6 is 0x31, the only value
-    in this run that jumps to the 0x30s.
+  detail: The block is 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x31, 0x1, 0xF0. Offset 6 is 0x31, the only value in this
+    run that jumps to the 0x30s.
   refs:
   - bn6f/data/BattleSettings.s
   reproduce: grep -n -A8 -E '^(byte_80AFFAF|battleSettingsSubRecord_80AFFAF)::' bn6f/data/BattleSettings.s
-  result: 'definition and first lines: byte_80AFFAF:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x31, 0x1,
-    0xF0 / byte_80AFFB8:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x32, 0x1, 0xF0 / byte_80AFFC1::'
+  result: 'definition and first lines: byte_80AFFAF:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x31, 0x1, 0xF0 /
+    byte_80AFFB8:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x32, 0x1, 0xF0 / byte_80AFFC1::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
-    battle_lists format gets here from the pointer at 0x080AEF2C in BattleSettings. It is the only pointer
-    to it in the ROM.'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the battle_lists
+    format gets here from the pointer at 0x080AEF2C in BattleSettings. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/BattleSettings.s
   - tools/data_walk.py
@@ -40,15 +38,15 @@ evidence:
   result: explained by the battle_lists walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
-    it came from: battle settings 0x080AEF20 set, map 02:0A: SpawnBattleObjectUsingBattleEntityConfig_8007368
-    picks a spawn routine for each of the 2 entries (2 kinds) and the end mark.'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte it came from:
+    battle settings 0x080AEF20 set, map 02:0A: SpawnBattleObjectUsingBattleEntityConfig_8007368 picks a spawn routine
+    for each of the 2 entries (2 kinds) and the end mark.'
   refs:
   - bn6f/data/BattleSettings.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
-    beastsp_r2b enemySetup_list0_0B_80AFFAF
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route beastsp_r2b
+    enemySetup_list0_0B_80AFFAF
   result: 'confirmed by the rule for: enemy setup'
 changes:
 - date: '2026-12-09'
@@ -71,6 +69,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

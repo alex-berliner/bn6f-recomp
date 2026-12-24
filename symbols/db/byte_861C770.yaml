@@ -2,19 +2,18 @@ name: byte_861C770
 address: '0x0861C770'
 kind: data
 status: confirmed
-summary: 'Proposed name: mapCoordEventData_01_01_861C770. Coordinate event data of map 0x01:0x01: four
-  table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+summary: 'Proposed name: mapCoordEventData_01_01_861C770. Coordinate event data of map 0x01:0x01: four table offsets,
+  then LZ77 data unpacked to DecompBuf_2027A00.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_861C770 sits at 0x0861C770 in bn6f/data/dat38_60.s, 16 bytes up to comp_861C780; 2 x .byte.
-    Neighbours: byte_861B338 before, comp_861C780 after.'
+  detail: 'byte_861C770 sits at 0x0861C770 in bn6f/data/dat38_60.s, 16 bytes up to comp_861C780; 2 x .byte. Neighbours:
+    byte_861B338 before, comp_861C780 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_861C770::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_861C770:: / .byte 0x0, 0x0, 0x0, 0x0, 0x9C, 0x2, 0x0, 0x0,
-    0xA0, 0x2, 0x / .byte 0x0, 0x0 / comp_861C780:: / .byte 0x10, 0x2C, 0x5, 0x0, 0x0, 0x99, 0x0, 0x0,
-    0x0, 0xA1, '
+  result: 'definition and first lines: byte_861C770:: / .byte 0x0, 0x0, 0x0, 0x0, 0x9C, 0x2, 0x0, 0x0, 0xA0, 0x2,
+    0x / .byte 0x0, 0x0 / comp_861C780:: / .byte 0x10, 0x2C, 0x5, 0x0, 0x0, 0x99, 0x0, 0x0, 0x0, 0xA1, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_80335B4.
@@ -22,15 +21,13 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
-    from: unpacked on map 01:01 to DecompBuf_2027A00 after its four offsets are read; the coordinate checks
-    read the result.'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came from: unpacked
+    on map 01:01 to DecompBuf_2027A00 after its four offsets are read; the coordinate checks read the result.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
-    byte_861C770
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1 byte_861C770
   result: 'confirmed by the rule for: coordinate event data'
 changes:
 - date: '2026-12-10'
@@ -41,6 +38,10 @@ changes:
   what: 'status hypothesis -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

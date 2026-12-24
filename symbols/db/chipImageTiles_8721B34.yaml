@@ -5,39 +5,37 @@ previous_names:
 - byte_8721B34
 status: confirmed
 summary: 'Battle chip 0x131: picture tiles, ChipData field at +0x24.'
-details: 'Earlier reading, before the runs: Pixel graphics for one chip icon, referenced as the chip image
-  pointer in the chip data table.'
+details: 'Earlier reading, before the runs: Pixel graphics for one chip icon, referenced as the chip image pointer
+  in the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both references are chip_image_ptr fields in ChipDataArr_8021DA8 entries, paired with its own
-    icon and palette pointers.
+  detail: Both references are chip_image_ptr fields in ChipDataArr_8021DA8 entries, paired with its own icon and
+    palette pointers.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8721B34|chipImageTiles_8721B34' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8721B34|chipImageTiles_8721B34' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Packed pixel values in the same style as the other chip image blocks, though only about 292
-    bytes.
+  detail: Packed pixel values in the same style as the other chip image blocks, though only about 292 bytes.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8721B34|chipImageTiles_8721B34)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8721B34:: / .byte 0x88, 0xBB, 0x8B, 0x88, 0xB8, 0xBB, 0xBB,
-    0x98, 0xB8 / .byte 0xBB, 0xBB, 0x98, 0x88, 0xBB, 0x8B, 0x9C, 0x88, 0xB9 / .byte 0x9B, 0xC7, 0x88,
-    0x99, 0xC9, 0x77, 0x88, 0x99, 0x7B / .byte 0xD7, 0x88, 0x99, 0xDB, 0xDD, 0x88, 0xC9, 0x9C, 0x98'
+  result: 'definition and first lines: byte_8721B34:: / .byte 0x88, 0xBB, 0x8B, 0x88, 0xB8, 0xBB, 0xBB, 0x98, 0xB8
+    / .byte 0xBB, 0xBB, 0x98, 0x88, 0xBB, 0x8B, 0x9C, 0x88, 0xB9 / .byte 0x9B, 0xC7, 0x88, 0x99, 0xC9, 0x77, 0x88,
+    0x99, 0x7B / .byte 0xD7, 0x88, 0x99, 0xDB, 0xDD, 0x88, 0xC9, 0x9C, 0x98'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route scn_c11_4 replayed with every value traced back to the ROM byte it
-    came from: loaded through the chip record''s field at 0x08025238; all 292 bytes reach VRAM unchanged.'
+  detail: 'The original game, route scn_c11_4 replayed with every value traced back to the ROM byte it came from:
+    loaded through the chip record''s field at 0x08025238; all 292 bytes reach VRAM unchanged.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_c11_4 && python3 tools/confirm_data.py check --route scn_c11_4
-    chipImageTiles_8721B34
+  reproduce: python3 tools/data_flow.py run scn_c11_4 && python3 tools/confirm_data.py check --route scn_c11_4 chipImageTiles_8721B34
   result: 'confirmed by the rule for: chip picture'
 changes:
 - date: '2026-12-09'
@@ -52,6 +50,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

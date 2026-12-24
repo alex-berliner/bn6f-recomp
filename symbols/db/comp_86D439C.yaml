@@ -2,39 +2,39 @@ name: comp_86D439C
 address: '0x086D439C'
 kind: data
 status: confirmed
-summary: 'Graphics data: LZ77 data that unpacks to 0x4B4 bytes in eDecompBuffer2013A00, by entry 7 of
-  the transfer list off_8135C64 of battle_loadNaviCustomizerGfx.'
-details: 'Earlier reading, before the runs: A compressed asset blob, decompressed into eDecompBuffer2013A00
-  for the Navi Customizer button strip layer.'
+summary: 'Graphics data: LZ77 data that unpacks to 0x4B4 bytes in eDecompBuffer2013A00, by entry 7 of the transfer
+  list off_8135C64 of battle_loadNaviCustomizerGfx.'
+details: 'Earlier reading, before the runs: A compressed asset blob, decompressed into eDecompBuffer2013A00 for
+  the Navi Customizer button strip layer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_loadNaviCustomizerGfx passes this label with COMPRESSED_PTR_FLAG to the decompression
-    step, the same way as the other compressed blobs in the function.
+  detail: battle_loadNaviCustomizerGfx passes this label with COMPRESSED_PTR_FLAG to the decompression step, the
+    same way as the other compressed blobs in the function.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86D439C' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_73.s; referenced from battle_loadNaviCustomizerGfx'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The header word 0x4b410 has the LZ77 type byte 0x10 in its low byte, so the data is a compressed
-    stream with a size header.
+  detail: The header word 0x4b410 has the LZ77 type byte 0x10 in its low byte, so the data is a compressed stream
+    with a size header.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -n -A8 -E '^comp_86D439C::?' bn6f/data/dat38_73.s
-  result: 'definition and first lines: comp_86D439C:: / .word 0x4b410, 0x4b40000, 0x2000100, 0xe40000,
-    0x40054, 0x64 / .word 0xd005341, 0x5100e5, 0x41d0005, 0xa0002, 0x1f00b, 0xd0 / .word 0x11001300, 0xe000f00,
-    0xf07008a, 0x5005600, 0x7e0f00e / .word 0x1c001f00, 0x1f001f0, 0x7f0001f0, 0xf03bf01e, 0xf001f'
+  result: 'definition and first lines: comp_86D439C:: / .word 0x4b410, 0x4b40000, 0x2000100, 0xe40000, 0x40054,
+    0x64 / .word 0xd005341, 0x5100e5, 0x41d0005, 0xa0002, 0x1f00b, 0xd0 / .word 0x11001300, 0xe000f00, 0xf07008a,
+    0x5005600, 0x7e0f00e / .word 0x1c001f00, 0x1f001f0, 0x7f0001f0, 0xf03bf01e, 0xf001f'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
-    came from: the BIOS unpacks it to eDecompBuffer2013A00.'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it came from:
+    the BIOS unpacks it to eDecompBuffer2013A00.'
   refs:
   - bn6f/data/dat38_73.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
-    beastsp_r8 comp_86D439C
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route beastsp_r8
+    comp_86D439C
   result: 'confirmed by the rule for: graphics source'
 changes:
 - date: '2026-12-11'
@@ -45,6 +45,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

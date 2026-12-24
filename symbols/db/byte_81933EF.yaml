@@ -2,34 +2,34 @@ name: byte_81933EF
 address: '0x081933EE'
 kind: data
 status: confirmed
-summary: 'Proposed name: musicSong07Track5Pattern_81933EF. A pattern that the track plays with PATT, ended
-  by PEND: track 5 of song 0x07, inside its m4a command stream.'
-details: 'Earlier reading by a model, not checked: Reusable sound sequence pattern of a background music
-  track, called from within the track data.'
+summary: 'Proposed name: musicSong07Track5Pattern_81933EF. A pattern that the track plays with PATT, ended by PEND:
+  track 5 of song 0x07, inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Reusable sound sequence pattern of a background music track,
+  called from within the track data.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: Note and duration data in the same sequencer format. Its only reference is a 0xB3 call to its
-    own start, so it is a looped pattern.
+  detail: Note and duration data in the same sequencer format. Its only reference is a 0xB3 call to its own start,
+    so it is a looped pattern.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81933EF|bgmTrackPatternD_81933EF)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81933EF:: / .byte 0x86, 0xBF, 0x14, 0x86, 0xD5, 0x3A, 0x5C,
-    0x86, 0x3A / .byte 0x28, 0x86, 0x3B, 0x5C, 0x86, 0x3B, 0x28, 0x86, 0x3C / .byte 0x5C, 0x86, 0x3C,
-    0x28, 0x86, 0x3B, 0x5C, 0x86, 0x3B / .byte 0x28, 0x86, 0x39, 0x5C, 0x86, 0x39, 0x28, 0x86, 0x37'
+  result: 'definition and first lines: byte_81933EF:: / .byte 0x86, 0xBF, 0x14, 0x86, 0xD5, 0x3A, 0x5C, 0x86, 0x3A
+    / .byte 0x28, 0x86, 0x3B, 0x5C, 0x86, 0x3B, 0x28, 0x86, 0x3C / .byte 0x5C, 0x86, 0x3C, 0x28, 0x86, 0x3B, 0x5C,
+    0x86, 0x3B / .byte 0x28, 0x86, 0x39, 0x5C, 0x86, 0x39, 0x28, 0x86, 0x37'
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of byte_81933EF in byte_81933EF.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81933EF|bgmTrackPatternD_81933EF' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81933EF|bgmTrackPatternD_81933EF' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81933EF; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x08193454 in byte_81933B8. It is the only pointer to it in the ROM.
-    The 376 bytes after it, up to the next symbol, are not covered.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x08193454 in byte_81933B8. It is the only pointer to it in the ROM. The 376 bytes after
+    it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -37,15 +37,15 @@ evidence:
   result: explained by the music walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: while song 0x7 plays, MPlayMain reads its commands here (the player reads the jump at
-    0x08193454 and goes on here).'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    while song 0x7 plays, MPlayMain reads its commands here (the player reads the jump at 0x08193454 and goes on
+    here).'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a byte_81933EF
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    byte_81933EF
   result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-09'
@@ -64,6 +64,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

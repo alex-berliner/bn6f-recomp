@@ -2,35 +2,35 @@ name: byte_8193C49
 address: '0x08193C48'
 kind: data
 status: confirmed
-summary: 'Proposed name: musicSong08Track4Pattern_8193C49. A pattern that the track plays with PATT, ended
-  by PEND: track 4 of song 0x08, inside its m4a command stream.'
-details: 'Earlier reading by a model, not checked: Music sequence section of about 288 bytes that calls
-  its own pattern and a short phrase, ending in a return opcode.'
+summary: 'Proposed name: musicSong08Track4Pattern_8193C49. A pattern that the track plays with PATT, ended by PEND:
+  track 4 of song 0x08, inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Music sequence section of about 288 bytes that calls its own
+  pattern and a short phrase, ending in a return opcode.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8193C49 calls itself through 0xB3 with word addresses pointing back to the start of the
-    label, and it calls byte_8193C06 as well. This is a looping track section.
+  detail: byte_8193C49 calls itself through 0xB3 with word addresses pointing back to the start of the label, and
+    it calls byte_8193C06 as well. This is a looping track section.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8193C49|musicTrackPattern_8193C49' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8193C49|musicTrackPattern_8193C49' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8193C49; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are note and duration values with 0xD2 to 0xD5 control bytes and end with 0xB4. The
-    layout matches a sequencer track written in note and call form.
+  detail: The bytes are note and duration values with 0xD2 to 0xD5 control bytes and end with 0xB4. The layout matches
+    a sequencer track written in note and call form.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8193C49|musicTrackPattern_8193C49)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8193C49:: / .byte 0xD2, 0x2A, 0x34, 0x8C, 0xD5, 0x2E, 0x48,
-    0xD5, 0x48 / .byte 0x64, 0x8C, 0xD2, 0x2A, 0x3C, 0x8C, 0x2A, 0x48, 0xD5 / .byte 0x47, 0x64, 0x8C,
-    0xD2, 0x2A, 0x34, 0x8C, 0x2A, 0x48 / .byte 0xD5, 0x37, 0x64, 0x8C, 0xB4, 0xD2, 0x2A, 0x34, 0x8C'
+  result: 'definition and first lines: byte_8193C49:: / .byte 0xD2, 0x2A, 0x34, 0x8C, 0xD5, 0x2E, 0x48, 0xD5, 0x48
+    / .byte 0x64, 0x8C, 0xD2, 0x2A, 0x3C, 0x8C, 0x2A, 0x48, 0xD5 / .byte 0x47, 0x64, 0x8C, 0xD2, 0x2A, 0x34, 0x8C,
+    0x2A, 0x48 / .byte 0xD5, 0x37, 0x64, 0x8C, 0xB4, 0xD2, 0x2A, 0x34, 0x8C'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x08193C8C in soundBgmTrackData_8193BE7. 2 pointers lead to it; every
-    one is followed and gives it this role. The 288 bytes after it, up to the next symbol, are not covered.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x08193C8C in soundBgmTrackData_8193BE7. 2 pointers lead to it; every one is followed and
+    gives it this role. The 288 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -38,15 +38,15 @@ evidence:
   result: explained by the music walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: while song 0x8 plays, MPlayMain reads its commands here (the player reads the jump at
-    0x08193C8C and goes on here).'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    while song 0x8 plays, MPlayMain reads its commands here (the player reads the jump at 0x08193C8C and goes on
+    here).'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a byte_8193C49
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    byte_8193C49
   result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-09'
@@ -65,6 +65,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

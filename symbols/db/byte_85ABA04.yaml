@@ -2,20 +2,19 @@ name: byte_85ABA04
 address: '0x085ABA04'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameJudgeTreeComp_85ABA04. Palette animation frame 5 of 7 of the script
-  off_8068E88 in JudgeTreeComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and
-  shown for 12 frames.'
+summary: 'Proposed name: palAnimFrameJudgeTreeComp_85ABA04. Palette animation frame 5 of 7 of the script off_8068E88
+  in JudgeTreeComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and shown for 12 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABA04 sits at 0x085ABA04 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABA24; 3 x .byte.
-    Neighbours: byte_85AB9E4 before, byte_85ABA24 after.'
+  detail: 'byte_85ABA04 sits at 0x085ABA04 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABA24; 3 x .byte. Neighbours:
+    byte_85AB9E4 before, byte_85ABA24 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABA04::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABA04:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
-    0x59, 0x5, / .byte 0x12, 0xBE, 0x22, 0x5F, 0x2F, 0x6D, 0x1, 0x90, 0x1, 0x / .byte 0x80, 0x26, 0x3,
-    0x27, 0x29, 0x27, 0xFF, 0x7F, 0x4, 0x / byte_85ABA24::'
+  result: 'definition and first lines: byte_85ABA04:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x59,
+    0x5, / .byte 0x12, 0xBE, 0x22, 0x5F, 0x2F, 0x6D, 0x1, 0x90, 0x1, 0x / .byte 0x80, 0x26, 0x3, 0x27, 0x29, 0x27,
+    0xFF, 0x7F, 0x4, 0x / byte_85ABA24::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -29,15 +28,15 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 32 bytes of 16-bit words with a 0x7FFF terminator and 0x0004 tail, the same layout as
-    its neighbours, differing mainly in the middle command words.
+  detail: About 32 bytes of 16-bit words with a 0x7FFF terminator and 0x0004 tail, the same layout as its neighbours,
+    differing mainly in the middle command words.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08068EB4 in off_8068E88. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08068EB4 in off_8068E88. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -45,15 +44,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: 0x20 bytes copied to 0x03001A60 and on to palette RAM; byte_85ABA24 follows 12 frames
-    later (beastsp_r2a, frame 50867).'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001A60 and on to palette RAM; byte_85ABA24 follows 12 frames later (beastsp_r2a, frame
+    50867).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a byte_85ABA04
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    byte_85ABA04
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -72,6 +71,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

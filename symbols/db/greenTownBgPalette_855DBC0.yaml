@@ -5,40 +5,39 @@ previous_names:
 - byte_855DBC0
 status: confirmed
 summary: Background palette of map 0x04:0x04, from the map's background descriptor.
-details: 'Earlier reading, before the runs: Colour palette for the background of Green Town maps. Its
-  address is the palette pointer of each Green Town background descriptor.'
+details: 'Earlier reading, before the runs: Colour palette for the background of Green Town maps. Its address is
+  the palette pointer of each Green Town background descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used as the palette_ptr field of the map_bg_descriptor_struct entries in greenTownMapBgDescriptors,
-    next to the tileset and tilemap pointers of the same map backgrounds.
+  detail: Used as the palette_ptr field of the map_bg_descriptor_struct entries in greenTownMapBgDescriptors, next
+    to the tileset and tilemap pointers of the same map backgrounds.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_855DBC0|greenTownBgPalette_855DBC0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_855DBC0|greenTownBgPalette_855DBC0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from greenTownMapBgDescriptors;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 420 bytes of 16 bit colour values such as 0x7BDE, 0x6B5A and 0x7C1F, which is the usual
-    GBA BGR555 palette format.
+  detail: About 420 bytes of 16 bit colour values such as 0x7BDE, 0x6B5A and 0x7C1F, which is the usual GBA BGR555
+    palette format.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(byte_855DBC0|greenTownBgPalette_855DBC0)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_855DBC0:: / .byte 0x0, 0x8, 0x0, 0x0, 0x40, 0x11, 0xDE, 0x7B,
-    0x5A, 0x6B / .byte 0x5A, 0x53, 0x4A, 0xCF, 0x39, 0x4B, 0x29, 0xE8, 0x18,  / .byte 0xDF, 0x6F, 0xBC,
-    0x6B, 0x38, 0x5B, 0xB4, 0x4E, 0x50,  / .byte 0x35, 0x69, 0x29, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, '
+  result: 'definition and first lines: byte_855DBC0:: / .byte 0x0, 0x8, 0x0, 0x0, 0x40, 0x11, 0xDE, 0x7B, 0x5A,
+    0x6B / .byte 0x5A, 0x53, 0x4A, 0xCF, 0x39, 0x4B, 0x29, 0xE8, 0x18,  / .byte 0xDF, 0x6F, 0xBC, 0x6B, 0x38, 0x5B,
+    0xB4, 0x4E, 0x50,  / .byte 0x35, 0x69, 0x29, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, '
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: loaded on map 04:04 through the descriptor word at 0x08032B68; 384 bytes reach palette
-    RAM.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    loaded on map 04:04 through the descriptor word at 0x08032B68; 384 bytes reach palette RAM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 greenTownBgPalette_855DBC0
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    greenTownBgPalette_855DBC0
   result: 'confirmed by the rule for: map palette'
 changes:
 - date: '2026-12-10'
@@ -53,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

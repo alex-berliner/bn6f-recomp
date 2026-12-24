@@ -2,33 +2,33 @@ name: dword_81BC3E8
 address: '0x081BC3E8'
 kind: data
 status: confirmed
-summary: 'Proposed name: musicSong1A2Header_81BC3E8. m4a song header of song 0x1A2: 1 tracks, priority
-  128, reverb 0, then the voice group and the track pointers.'
-details: 'Earlier reading by a model, not checked: Three-word song header entry for one music track: a
-  flag word, a pointer to a table at dword_8157EA0, and a pointer to the track data at byte_81BC3D0.'
+summary: 'Proposed name: musicSong1A2Header_81BC3E8. m4a song header of song 0x1A2: 1 tracks, priority 128, reverb
+  0, then the voice group and the track pointers.'
+details: 'Earlier reading by a model, not checked: Three-word song header entry for one music track: a flag word,
+  a pointer to a table at dword_8157EA0, and a pointer to the track data at byte_81BC3D0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists this label as the entry for music ID 0x1A2, with the same kind of value
-    pairs as the neighbouring song entries.
+  detail: sound_MusicTable lists this label as the entry for music ID 0x1A2, with the same kind of value pairs as
+    the neighbouring song entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC3E8|musicSongHeader_81BC3E8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BC3E8|musicSongHeader_81BC3E8' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The layout matches dword_81BC3C4: a 0x800001 flag word followed by two word pointers, one to
-    a table and one to the track data.'
+  detail: 'The layout matches dword_81BC3C4: a 0x800001 flag word followed by two word pointers, one to a table
+    and one to the track data.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BC3E8|musicSongHeader_81BC3E8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BC3E8:: / .word 0x800001 / .word dword_8157EA0 / .word
-    byte_81BC3D0 / byte_81BC3F4::'
+  result: 'definition and first lines: dword_81BC3E8:: / .word 0x800001 / .word dword_8157EA0 / .word byte_81BC3D0
+    / byte_81BC3F4::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets
-    here from the pointer at 0x08159108 in sound_MusicTable. It is the only pointer to it in the ROM.'
+  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets here from
+    the pointer at 0x08159108 in sound_MusicTable. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -36,15 +36,14 @@ evidence:
   result: explained by the music walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
-    it came from: m4a_SongNumStart(0x1A2) makes the player read its 12 bytes, and the player goes through
-    all 1 track pointers.'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte it came from:
+    m4a_SongNumStart(0x1A2) makes the player read its 12 bytes, and the player goes through all 1 track pointers.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
-    beastsp_r2b dword_81BC3E8
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route beastsp_r2b
+    dword_81BC3E8
   result: 'confirmed by the rule for: song header'
 changes:
 - date: '2026-12-10'
@@ -63,6 +62,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

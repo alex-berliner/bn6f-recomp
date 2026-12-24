@@ -2,20 +2,20 @@ name: byte_860D860
 address: '0x0860D860'
 kind: data
 status: confirmed
-summary: 'Proposed name: palAnimFrameGraveyardImmortalArea_860D860. Palette animation frame 3 of 8 of
-  the script byte_807EB68 in GraveyardImmortalArea''s map graphics: 0x20 bytes of 15-bit colours copied
-  to palette_3001980 and shown for 18 frames.'
+summary: 'Proposed name: palAnimFrameGraveyardImmortalArea_860D860. Palette animation frame 3 of 8 of the script
+  byte_807EB68 in GraveyardImmortalArea''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001980
+  and shown for 18 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_860D860 sits at 0x0860D860 in bn6f/data/dat38_60.s, 32 bytes up to byte_860D880; 4 x .byte.
-    Neighbours: byte_860D840 before, byte_860D880 after.'
+  detail: 'byte_860D860 sits at 0x0860D860 in bn6f/data/dat38_60.s, 32 bytes up to byte_860D880; 4 x .byte. Neighbours:
+    byte_860D840 before, byte_860D880 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_860D860::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_860D860:: / .byte 0x0, 0x0, 0x18, 0x6B, 0x74, 0x4E, 0x10,
-    0x46, 0x8D, 0x / .byte 0x9, 0x2D, 0xA4, 0x14, 0x17, 0x5F, 0xD4, 0x5E, 0x70, 0 / .byte 0x2D, 0x46,
-    0x87, 0x2D, 0x24, 0x25, 0x1, 0x63, 0x1, 0x / .byte 0x5D, 0x7C'
+  result: 'definition and first lines: byte_860D860:: / .byte 0x0, 0x0, 0x18, 0x6B, 0x74, 0x4E, 0x10, 0x46, 0x8D,
+    0x / .byte 0x9, 0x2D, 0xA4, 0x14, 0x17, 0x5F, 0xD4, 0x5E, 0x70, 0 / .byte 0x2D, 0x46, 0x87, 0x2D, 0x24, 0x25,
+    0x1, 0x63, 0x1, 0x / .byte 0x5D, 0x7C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
@@ -23,22 +23,22 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes decode as 16 little-endian 16-bit colour words in the usual GBA BGR555 form. Its
-    first 24 bytes match byte_860D880, so the two blocks look like consecutive frames of one palette cycle.
+  detail: The 32 bytes decode as 16 little-endian 16-bit colour words in the usual GBA BGR555 form. Its first 24
+    bytes match byte_860D880, so the two blocks look like consecutive frames of one palette cycle.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is referenced only as a gfx_anim_data_ptr entry with delay 0x12 in the GraveyardImmortalArea
-    warp animation lists (warps_gfx_anims.s lines 38 and 42), alongside the other palette-sized blocks
-    in that sequence. The using functions are not named in the context.
+  detail: It is referenced only as a gfx_anim_data_ptr entry with delay 0x12 in the GraveyardImmortalArea warp animation
+    lists (warps_gfx_anims.s lines 38 and 42), alongside the other palette-sized blocks in that sequence. The using
+    functions are not named in the context.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x0807EB84 in byte_807EB68. 2 pointers lead
-    to it; every one is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x0807EB84 in byte_807EB68. 2 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -46,15 +46,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
-    came from: 0x20 bytes copied to 0x03001980 and on to palette RAM; byte_860D880 follows 18 frames later
-    (beastsp_r8, frame 9526).'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001980 and on to palette RAM; byte_860D880 follows 18 frames later (beastsp_r8, frame
+    9526).'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
-    beastsp_r8 byte_860D860
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route beastsp_r8
+    byte_860D860
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -73,6 +73,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

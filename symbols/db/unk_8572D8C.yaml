@@ -7,13 +7,13 @@ summary: 'Proposed name: palAnimFrameSkyTown_8572D8C. Palette animation frame 4 
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8572D8C sits at 0x08572D8C in bn6f/data/dat38_59.s, 32 bytes up to unk_8572DAC; 1 x .word.
-    Neighbours: unk_8572D6C before, unk_8572DAC after.'
+  detail: 'unk_8572D8C sits at 0x08572D8C in bn6f/data/dat38_59.s, 32 bytes up to unk_8572DAC; 1 x .word. Neighbours:
+    unk_8572D6C before, unk_8572DAC after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_8572D8C::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_8572D8C:: / .word 0x00E63BFF, 0x2FF80D48, 0x00E61666, 0x514E1666,
-    0x027F /  / unk_8572DAC:: / .word 0x017E00E6, 0x0D4800E6, 0x16662392, 0x239200E6, 0x027F'
+  result: 'definition and first lines: unk_8572D8C:: / .word 0x00E63BFF, 0x2FF80D48, 0x00E61666, 0x514E1666, 0x027F
+    /  / unk_8572DAC:: / .word 0x017E00E6, 0x0D4800E6, 0x16662392, 0x239200E6, 0x027F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SkyTown/warps_gfx_anims.s.
@@ -21,21 +21,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SkyTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only referenced from the top-level gfx_anim_data_ptr list in SkyTown warps_gfx_anims.s, as the
-    fourth of five consecutive entries with delay 4, inside the same warp animation sequence.
+  detail: Only referenced from the top-level gfx_anim_data_ptr list in SkyTown warps_gfx_anims.s, as the fourth
+    of five consecutive entries with delay 4, inside the same warp animation sequence.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Eight words of 16-bit values ending in 0x7C1F filler, the same layout as its neighbours, so
-    it is probably a palette-sized block.
+  detail: Eight words of 16-bit values ending in 0x7C1F filler, the same layout as its neighbours, so it is probably
+    a palette-sized block.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
-    of the gfx_anims format gets here from the pointer at 0x08060350 in byte_806032C. It is the only pointer
-    to it in the ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
+    gfx_anims format gets here from the pointer at 0x08060350 in byte_806032C. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
@@ -43,15 +43,15 @@ evidence:
   result: explained by the gfx_anims walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: 0x20 bytes copied to 0x03001AC0 and on to palette RAM; unk_8572DAC follows 4 frames
-    later (beastsp_r2a, frame 29380).'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    0x20 bytes copied to 0x03001AC0 and on to palette RAM; unk_8572DAC follows 4 frames later (beastsp_r2a, frame
+    29380).'
   refs:
   - bn6f/data/dat38_59.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a unk_8572D8C
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    unk_8572D8C
   result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
@@ -70,6 +70,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -2,36 +2,35 @@ name: byte_818E868
 address: '0x0818E868'
 kind: data
 status: confirmed
-summary: 'Proposed name: musicSong01Track5Pattern_818E868. A pattern that the track plays with PATT, ended
-  by PEND: track 5 of song 0x01, inside its m4a command stream.'
-details: 'Earlier reading by a model, not checked: Sound sequence block of note and command bytes, likely
-  one music track pattern. It loops back to its own start through a pointer to itself.'
+summary: 'Proposed name: musicSong01Track5Pattern_818E868. A pattern that the track plays with PATT, ended by PEND:
+  track 5 of song 0x01, inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Sound sequence block of note and command bytes, likely one music
+  track pattern. It loops back to its own start through a pointer to itself.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes mix note-like values (0x40 to 0x8C) with command bytes (0xB3, 0xB2, 0xBD, 0xD5). The
-    0xB3 and 0xB2 forms are followed by a 4-byte .word address, which fits a music sequence stream with
-    call and jump commands.
+  detail: The bytes mix note-like values (0x40 to 0x8C) with command bytes (0xB3, 0xB2, 0xBD, 0xD5). The 0xB3 and
+    0xB2 forms are followed by a 4-byte .word address, which fits a music sequence stream with call and jump commands.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_818E868|bgmTrackPatternA_818E868)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_818E868:: / .byte 0x8C, 0xDB, 0x40, 0x70, 0x8C, 0x40, 0x28,
-    0x8C, 0x3E / .byte 0x70, 0x8C, 0x40, 0x8C, 0x40, 0x28, 0x8C, 0xD5, 0x40 / .byte 0x70, 0x8C, 0xBD,
-    0x16, 0xD5, 0x34, 0x3C, 0x86, 0xD5 / .byte 0x86, 0xB4, 0xBD, 0x19, 0xD5, 0x40, 0x70, 0x86, 0x40'
+  result: 'definition and first lines: byte_818E868:: / .byte 0x8C, 0xDB, 0x40, 0x70, 0x8C, 0x40, 0x28, 0x8C, 0x3E
+    / .byte 0x70, 0x8C, 0x40, 0x8C, 0x40, 0x28, 0x8C, 0xD5, 0x40 / .byte 0x70, 0x8C, 0xBD, 0x16, 0xD5, 0x34, 0x3C,
+    0x86, 0xD5 / .byte 0x86, 0xB4, 0xBD, 0x19, 0xD5, 0x40, 0x70, 0x86, 0x40'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a .word byte_818E868 inside byte_818E868 itself, so the block points back
-    to its own start. That is a loop or repeat target, not a function call.
+  detail: The only reference is a .word byte_818E868 inside byte_818E868 itself, so the block points back to its
+    own start. That is a loop or repeat target, not a function call.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818E868|bgmTrackPatternA_818E868' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818E868|bgmTrackPatternA_818E868' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_818E868; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
-    gets here from the pointer at 0x0818E897 in byte_818E859. 2 pointers lead to it; every one is followed
-    and gives it this role. The 149 bytes after it, up to the next symbol, are not covered.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
+    from the pointer at 0x0818E897 in byte_818E859. 2 pointers lead to it; every one is followed and gives it this
+    role. The 149 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -39,15 +38,15 @@ evidence:
   result: explained by the music walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route title_mash_a replayed with every value traced back to the ROM byte
-    it came from: while song 0x1 plays, MPlayMain reads its commands here (the player reads the jump at
-    0x0818E897 and goes on here).'
+  detail: 'The original game, route title_mash_a replayed with every value traced back to the ROM byte it came from:
+    while song 0x1 plays, MPlayMain reads its commands here (the player reads the jump at 0x0818E897 and goes on
+    here).'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run title_mash_a && python3 tools/confirm_data.py check --route
-    title_mash_a byte_818E868
+  reproduce: python3 tools/data_flow.py run title_mash_a && python3 tools/confirm_data.py check --route title_mash_a
+    byte_818E868
   result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-10'
@@ -66,6 +65,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

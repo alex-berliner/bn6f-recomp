@@ -7,8 +7,8 @@ details: 'Earlier reading, before the runs: Compressed (LZ) text script data, pu
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a single .incbin of a .s.lz file under the textscript/compressed folder, with the
-    same name as the label. The file is LZ-compressed text script data.
+  detail: The body is a single .incbin of a .s.lz file under the textscript/compressed folder, with the same name
+    as the label. The file is LZ-compressed text script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87979CC::?' bn6f/data/dat38_87.s
@@ -16,8 +16,8 @@ evidence:
     / CompText87979F0:: / .incbin "data/textscript/compressed/CompText87979F0.s.lz" / CompText87979FC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads this label through the pointer table at off_8044A8C, and it appears in
-    the same table as neighbouring text labels, so it is used as chatbox script data.
+  detail: chatbox_8043A5C reads this label through the pointer table at off_8044A8C, and it appears in the same
+    table as neighbouring text labels, so it is used as chatbox script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87979CC' bn6f | grep -v '// symdb:'
@@ -25,15 +25,13 @@ evidence:
     referenced from CompText87979CC, chatbox_8043A5C'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came
-    from: unpacked on map 80:01 through the table word at 0x08044A8C, and the chatbox interpreter reads
-    the text.'
+  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came from: unpacked
+    on map 80:01 through the table word at 0x08044A8C, and the chatbox interpreter reads the text.'
   refs:
   - bn6f/data/dat38_87.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6
-    CompText87979CC
+  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6 CompText87979CC
   result: 'confirmed by the rule for: compressed text archive'
 changes:
 - date: '2026-12-11'
@@ -44,6 +42,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

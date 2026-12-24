@@ -2,35 +2,35 @@ name: dword_86F1D40
 address: '0x086F1D40'
 kind: data
 status: confirmed
-summary: 'Proposed name: battleBannerTiles_86F1D40. One 8x16 tile column (0x40 bytes: upper and lower
-  8x8 tile, 4 bits per pixel) of battle banners, used by kind 0x09.'
-details: 'Earlier reading by a model, not checked: Sparse packed pixel data for a battle effect tile set,
-  stored next to the other blocks of the same pointer group.'
+summary: 'Proposed name: battleBannerTiles_86F1D40. One 8x16 tile column (0x40 bytes: upper and lower 8x8 tile,
+  4 bits per pixel) of battle banners, used by kind 0x09.'
+details: 'Earlier reading by a model, not checked: Sparse packed pixel data for a battle effect tile set, stored
+  next to the other blocks of the same pointer group.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced in the same five-pointer group in dword_801F2A0 and dword_801F3CC as byte_86F1D00,
-    so it is a sibling block in that set.
+  detail: Referenced in the same five-pointer group in dword_801F2A0 and dword_801F3CC as byte_86F1D00, so it is
+    a sibling block in that set.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1D40|battleEffectTileSetB_86F1D40'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0,
-    dword_801F3CC; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1D40|battleEffectTileSetB_86F1D40' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0, dword_801F3CC;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Words hold packed nibble values (0xAA, 0xAABB, 0xBBBB6111) with zero padding at both ends, which
-    matches small 4bpp graphic data.
+  detail: Words hold packed nibble values (0xAA, 0xAABB, 0xBBBB6111) with zero padding at both ends, which matches
+    small 4bpp graphic data.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86F1D40|battleEffectTileSetB_86F1D40)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86F1D40:: / .word 0x0, 0x0 / .word 0xAA / .word 0xAABB, 0xAA6666,
-    0xAABB6111, 0xBBBB6111, 0xBBBBA611 / .word 0xBBBBB611, 0xBBBBBA61, 0xAABBBB61, 0xAABBA6, 0xAAB6'
+  result: 'definition and first lines: dword_86F1D40:: / .word 0x0, 0x0 / .word 0xAA / .word 0xAABB, 0xAA6666, 0xAABB6111,
+    0xBBBB6111, 0xBBBBA611 / .word 0xBBBBB611, 0xBBBBBA61, 0xAABBBB61, 0xAABBA6, 0xAAB6'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
-    tile column. The walk of the banners format gets here from the pointer at 0x0801F2CC in dword_801F2A0.
-    2 pointers lead to it; every one is followed and gives it this role.'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner tile column.
+    The walk of the banners format gets here from the pointer at 0x0801F2CC in dword_801F2A0. 2 pointers lead to
+    it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_85.s
   - tools/data_walk.py
@@ -38,14 +38,14 @@ evidence:
   result: explained by the banners walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route scn_co_r11_own replayed with every value traced back to the ROM byte
-    it came from: read through the banner record word at 0x0801F2CC; all 0x40 bytes reach OBJ VRAM.'
+  detail: 'The original game, route scn_co_r11_own replayed with every value traced back to the ROM byte it came
+    from: read through the banner record word at 0x0801F2CC; all 0x40 bytes reach OBJ VRAM.'
   refs:
   - bn6f/data/dat38_85.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_co_r11_own && python3 tools/confirm_data.py check --route
-    scn_co_r11_own dword_86F1D40
+  reproduce: python3 tools/data_flow.py run scn_co_r11_own && python3 tools/confirm_data.py check --route scn_co_r11_own
+    dword_86F1D40
   result: 'confirmed by the rule for: banner tile column'
 changes:
 - date: '2026-12-09'
@@ -64,6 +64,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

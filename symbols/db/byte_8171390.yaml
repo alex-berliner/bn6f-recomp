@@ -2,39 +2,38 @@ name: byte_8171390
 address: '0x08171390'
 kind: data
 status: confirmed
-summary: 'Proposed name: musicWave_8171390. m4a wave data (DirectSound sample) of voice 0 of dword_8157C60
-  and 3 more voices: 2585 samples, 10512 Hz.'
-details: 'Earlier reading by a model, not checked: Table of signed offset values, reached through pointer
-  entries that carry a fixed 0x3C00 header word, so it likely drives movement or position steps.
+summary: 'Proposed name: musicWave_8171390. m4a wave data (DirectSound sample) of voice 0 of dword_8157C60 and 3
+  more voices: 2585 samples, 10512 Hz.'
+details: 'Earlier reading by a model, not checked: Table of signed offset values, reached through pointer entries
+  that carry a fixed 0x3C00 header word, so it likely drives movement or position steps.
 
-  Earlier reading, before the runs: m4a wave data (DirectSound sample) of voice 0 of dword_815724C and
-  3 more voices: 2585 samples, 10512 Hz, not looped.'
+  Earlier reading, before the runs: m4a wave data (DirectSound sample) of voice 0 of dword_815724C and 3 more voices:
+  2585 samples, 10512 Hz, not looped.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Four data structures in dat37 each hold this label as a pointer next to a 0x3C00 word and a
-    0xFF00FF or 0xFF002B mask word, so it is a shared payload that these records select by pointer.
+  detail: Four data structures in dat37 each hold this label as a pointer next to a 0x3C00 word and a 0xFF00FF or
+    0xFF002B mask word, so it is a shared payload that these records select by pointer.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8171390|battleMotionOffsetTable_8171390'
-    bn6f | grep -v '// symdb:'
-  result: '5 lines in 1 files: bn6f/data/dat37.s; referenced from dword_815724C, dword_81575C4, dword_8157C60,
-    dword_81580BC; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8171390|battleMotionOffsetTable_8171390' bn6f |
+    grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat37.s; referenced from dword_815724C, dword_81575C4, dword_8157C60, dword_81580BC;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are mostly small signed values that rise and fall smoothly (for example 0xFE, 0xF8,
-    0xF5, 0x07, 0x13), which fits a list of movement or offset deltas rather than graphics or text.
+  detail: The bytes are mostly small signed values that rise and fall smoothly (for example 0xFE, 0xF8, 0xF5, 0x07,
+    0x13), which fits a list of movement or offset deltas rather than graphics or text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8171390|battleMotionOffsetTable_8171390)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8171390:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0xFF, 0xFE, 0xFE, 0xFF, 0x1, 0x3,  / .byte 0xF5, 0xF7, 0xF8,
-    0xF8, 0xF2, 0xE9, 0xE8, 0xE7, 0xE7,  / .byte 0xEB, 0xDC, 0xEB, 0x9, 0x9, 0xFE, 0xFF, 0xF2, 0xD6, 0x'
+  result: 'definition and first lines: byte_8171390:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x0, 0xFF, 0xFE, 0xFE, 0xFF, 0x1, 0x3,  / .byte 0xF5, 0xF7, 0xF8, 0xF8, 0xF2, 0xE9,
+    0xE8, 0xE7, 0xE7,  / .byte 0xEB, 0xDC, 0xEB, 0x9, 0x9, 0xFE, 0xFF, 0xF2, 0xD6, 0x'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
-    pointer at 0x08157250 in dword_815724C. 4 pointers lead to it; every one is followed and gives it
-    this role.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
+    at 0x08157250 in dword_815724C. 4 pointers lead to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
@@ -42,14 +41,13 @@ evidence:
   result: explained by the music walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came
-    from: the mixer reads the header and 2585 of its 2585 samples, reached through the pointer at 0x08157C64.'
+  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came from: the
+    mixer reads the header and 2585 of its 2585 samples, reached through the pointer at 0x08157C64.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6
-    byte_8171390
+  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6 byte_8171390
   result: 'confirmed by the rule for: wave data'
 changes:
 - date: '2026-12-09'
@@ -68,6 +66,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

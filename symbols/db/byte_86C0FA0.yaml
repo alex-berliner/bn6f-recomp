@@ -2,37 +2,36 @@ name: byte_86C0FA0
 address: '0x086C0FA0'
 kind: data
 status: confirmed
-summary: 'Proposed name: gfxData_86C0FA0. 0x100 bytes that updateChipSlotGfx_8033C68 copies to OBJ VRAM
-  0x06017400, picked from the table off_8033D2C by index with QueueWordAlignedGFXTransfer.'
-details: 'Earlier reading by a model, not checked: Second block of sparse tile graphics, with a few more
-  filled pixels than the first, used by sub_8033CF0.'
+summary: 'Proposed name: gfxData_86C0FA0. 0x100 bytes that updateChipSlotGfx_8033C68 copies to OBJ VRAM 0x06017400,
+  picked from the table off_8033D2C by index with QueueWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: Second block of sparse tile graphics, with a few more filled
+  pixels than the first, used by sub_8033CF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8033CF0 lists this block in two word-pointer rows (asm03_1_0.s lines 752 and 753), mixed
-    with byte_86C0EA0 and byte_86C10A0, which suggests a position-based selection.
+  detail: sub_8033CF0 lists this block in two word-pointer rows (asm03_1_0.s lines 752 and 753), mixed with byte_86C0EA0
+    and byte_86C10A0, which suggests a position-based selection.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0FA0|transitionMaskTilesB_86C0FA0'
-    bn6f | grep -v '// symdb:'
-  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0FA0|transitionMaskTilesB_86C0FA0' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 256 bytes of mostly zeros with more nonzero pixel-like values in the middle rows
-    than byte_86C0EA0, consistent with a sequence of similar tile blocks.
+  detail: The block is 256 bytes of mostly zeros with more nonzero pixel-like values in the middle rows than byte_86C0EA0,
+    consistent with a sequence of similar tile blocks.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C0FA0|transitionMaskTilesB_86C0FA0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C0FA0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0,'
+  result: 'definition and first lines: byte_86C0FA0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueWordAlignedGFXTransfer, updateChipSlotGfx_8033C68 read it. Role: graphics source. The
-    walk of the code_loads format gets here from the pointer at 0x08033D38 in off_8033D2C. 3 pointers
-    lead to it; every one is followed and gives it this role.'
+  detail: 'QueueWordAlignedGFXTransfer, updateChipSlotGfx_8033C68 read it. Role: graphics source. The walk of the
+    code_loads format gets here from the pointer at 0x08033D38 in off_8033D2C. 3 pointers lead to it; every one
+    is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -40,14 +39,13 @@ evidence:
   result: explained by the code_loads walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
-    from: all 0x100 bytes copied to OBJ VRAM 0x06017400.'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came from: all
+    0x100 bytes copied to OBJ VRAM 0x06017400.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
-    byte_86C0FA0
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1 byte_86C0FA0
   result: 'confirmed by the rule for: graphics source'
 changes:
 - date: '2026-12-09'
@@ -70,6 +68,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

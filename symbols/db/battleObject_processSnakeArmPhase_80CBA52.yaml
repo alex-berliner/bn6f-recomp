@@ -17,8 +17,8 @@ details: "• First calls object_isCurrentPanelValid; if the object's currently 
   \ when non-zero it loads ExtraVars+0 (offset 0x60) into r1, multiplies r0 (= r0, i.e. a kind of fixed-point velocity\
   \ seed left in r0) by r1 (mul r0, r1) and stores the product into YVelocity, while XVelocity is zeroed — a one-shot\
   \ velocity kick for the first sub-tick.\n  • Each tick integrates X += XVelocity and Y += YVelocity (16.16 fixed-point\
-  \ fields at oBattleObject_X = 0x34 and oBattleObject_YFraction = 0x38), then calls object_setPanelsFromCoordinates and\
-  \ object_updateCollisionPanels so the panel/facing state stays in sync, then recurses into sub_80CBAFA (probably\
+  \ fields at oBattleObject_X = 0x34 and oBattleObject_YFraction = 0x38), then calls object_setPanelsFromCoordinates\
+  \ and object_updateCollisionPanels so the panel/facing state stays in sync, then recurses into sub_80CBAFA (probably\
   \ the animation/animation handling hook for this same object).\n  • Finally Timer is decremented; as long as it\
   \ stays > 0 the loop continues implicitly on the next frame, otherwise CurPhase is reset to 0 so a fresh phase\
   \ may be (re)initialised.\n  • Captured callers all run with the same prologue (object r5, toolkit r10), exit\
@@ -73,4 +73,8 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f add04b11
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
   tool: tools/symdoc.py

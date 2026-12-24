@@ -5,39 +5,39 @@ previous_names:
 - byte_8724694
 status: confirmed
 summary: 'Battle chip 0x08B: picture palette, ChipData field at +0x28.'
-details: 'Earlier reading, before the runs: Palette colors for one chip, pointed to by the chip_palette_ptr
-  field of the chip data table entry.'
+details: 'Earlier reading, before the runs: Palette colors for one chip, pointed to by the chip_palette_ptr field
+  of the chip data table entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is the chip_palette_ptr field of a chip entry in ChipDataArr_8021DA8, so
-    it holds the palette for that chip.
+  detail: Its only reference is the chip_palette_ptr field of a chip entry in ChipDataArr_8021DA8, so it holds the
+    palette for that chip.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724694|chipPaletteData_8724694_8724694'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724694|chipPaletteData_8724694_8724694' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data starts with 0x0000 and 0x7FFF, which read as black and white in 15-bit color, followed
-    by more color values. The 32-byte listing fits a full 16-color palette.
+  detail: The data starts with 0x0000 and 0x7FFF, which read as black and white in 15-bit color, followed by more
+    color values. The 32-byte listing fits a full 16-color palette.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8724694|chipPaletteData_8724694_8724694)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8724694:: / .byte 0x0, 0x0, 0x8D, 0x14, 0xF4, 0x18, 0x5B,
-    0x25, 0x81, 0x / .byte 0x3C, 0x22, 0x1D, 0x2B, 0xFE, 0x37, 0xDF, 0x67, 0xA2,  / .byte 0xE3, 0x40,
-    0x24, 0x51, 0xC0, 0x7E, 0x4A, 0x77, 0x8E,  / .byte 0xB4, 0x7B'
+  result: 'definition and first lines: byte_8724694:: / .byte 0x0, 0x0, 0x8D, 0x14, 0xF4, 0x18, 0x5B, 0x25, 0x81,
+    0x / .byte 0x3C, 0x22, 0x1D, 0x2B, 0xFE, 0x37, 0xDF, 0x67, 0xA2,  / .byte 0xE3, 0x40, 0x24, 0x51, 0xC0, 0x7E,
+    0x4A, 0x77, 0x8E,  / .byte 0xB4, 0x7B'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
-    came from: loaded through the chip record''s field at 0x080235B4; all 32 bytes reach palette RAM unchanged.'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it came from:
+    loaded through the chip record''s field at 0x080235B4; all 32 bytes reach palette RAM unchanged.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
-    beastsp_r8 chipPaletteData_8724694
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route beastsp_r8
+    chipPaletteData_8724694
   result: 'confirmed by the rule for: chip palette'
 changes:
 - date: '2026-12-10'
@@ -52,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -3,13 +3,13 @@ address: '0x0875E4AC'
 kind: data
 status: confirmed
 summary: LZ77 text archive 13 of map group 0x8C, by map.
-details: 'Earlier reading, before the runs: An LZ77-compressed text script archive, stored as a raw .incbin
-  of its .s.lz file.'
+details: 'Earlier reading, before the runs: An LZ77-compressed text script archive, stored as a raw .incbin of its
+  .s.lz file.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only an .incbin of data/textscript/compressed/CompText875E4AC.s.lz, so the 'compressed
-    text' part of the name matches the file type.
+  detail: The body is only an .incbin of data/textscript/compressed/CompText875E4AC.s.lz, so the 'compressed text'
+    part of the name matches the file type.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText875E4AC::?' bn6f/data/dat38_87.s
@@ -26,15 +26,14 @@ evidence:
     referenced from CompText875E4AC, chatbox_8043A5C'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: unpacked on map 8C:0D through the table word at 0x08044EE0, and the chatbox interpreter
-    reads the text.'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    unpacked on map 8C:0D through the table word at 0x08044EE0, and the chatbox interpreter reads the text.'
   refs:
   - bn6f/data/dat38_87.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a CompText875E4AC
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    CompText875E4AC
   result: 'confirmed by the rule for: compressed text archive'
 changes:
 - date: '2026-12-11'
@@ -45,6 +44,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -5,41 +5,39 @@ previous_names:
 - dword_86460FC
 status: confirmed
 summary: 'Coordinate event data of map 0x82:0x00: four table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
-details: 'Earlier reading, before the runs: Compressed map data block for one JudgeTree area map. It is
-  the first of the three entries in the JudgeTree map table.'
+details: 'Earlier reading, before the runs: Compressed map data block for one JudgeTree area map. It is the first
+  of the three entries in the JudgeTree map table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: judgeTreeMapCompTable_8033658 lists this label as its first .word entry, next to dword_86475CC
-    and dword_8648BA8, and the table is one of the per-area map pointers referenced from the map pointer
-    table.
+  detail: judgeTreeMapCompTable_8033658 lists this label as its first .word entry, next to dword_86475CC and dword_8648BA8,
+    and the table is one of the per-area map pointers referenced from the map pointer table.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86460FC|judgeTreeCompMapData_86460FC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86460FC|judgeTreeCompMapData_86460FC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from judgeTreeMapCompTable_8033658;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 5328 bytes, starting with a zero word followed by runs of packed 32-bit values with varied
-    high bits. This fits a compressed map or tile layout stream rather than plain code or text.
+  detail: About 5328 bytes, starting with a zero word followed by runs of packed 32-bit values with varied high
+    bits. This fits a compressed map or tile layout stream rather than plain code or text.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_86460FC|judgeTreeCompMapData_86460FC)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_86460FC:: / .word 0x0 / .word 0x14EC, 0x14F0, 0x15B0, 0x174410,
-    0x52500, 0x9864D800 / .word 0x64D90514, 0xDA149C, 0x300DB03, 0xA064DC05, 0x1300E01 / .word 0xE30300E2,
-    0xE40300, 0x300E503, 0x300E655, 0xE80300E7'
+  result: 'definition and first lines: dword_86460FC:: / .word 0x0 / .word 0x14EC, 0x14F0, 0x15B0, 0x174410, 0x52500,
+    0x9864D800 / .word 0x64D90514, 0xDA149C, 0x300DB03, 0xA064DC05, 0x1300E01 / .word 0xE30300E2, 0xE40300, 0x300E503,
+    0x300E655, 0xE80300E7'
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: unpacked on map 82:00 to DecompBuf_2027A00 after its four offsets are read; the coordinate
-    checks read the result.'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    unpacked on map 82:00 to DecompBuf_2027A00 after its four offsets are read; the coordinate checks read the result.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 judgeTreeCompMapData_86460FC
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    judgeTreeCompMapData_86460FC
   result: 'confirmed by the rule for: coordinate event data'
 changes:
 - date: '2026-12-10'
@@ -54,6 +52,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

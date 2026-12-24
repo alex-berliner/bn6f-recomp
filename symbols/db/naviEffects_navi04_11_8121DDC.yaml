@@ -1,0 +1,62 @@
+name: naviEffects_navi04_11_8121DDC
+address: '0x08121DDC'
+kind: data
+status: probable
+summary: 'Proposed name: naviEffects_navi04_11_8121DDC. Effect list 11 of PET navi 0x4: 5 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: One short battle sequence of word pairs, ended by a
+  0xFFFFFFFF word, listed in the battle sequence entry table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8121C44 holds a pointer to this block as its third entry, and its proposed meaning is a
+    table of timed or scripted battle sequence entries.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121DDC|battleSeqEntryScript_8121DDC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121C44; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is a run of 32-bit words read as value and count pairs, such as 0x28A with 4, 0x10
+    with 2, 0x14 with 2 and 0x8 with 2, and it ends with a 0xFFFFFFFF terminator word.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(byte_8121DDC|battleSeqEntryScript_8121DDC)::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_8121DDC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x8A, 0x2, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0x8, 0x0, 0x0,
+    0x0, 0x2, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0x / byte_8121E08::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x08121C70 in off_8121C44. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8121DDC
+  result: explained by the navi_effects walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_8121DDC -> naviEffects_navi04_11_8121DDC
+  where: bn6f 489ffc17
+  tool: tools/rename_symbol.py
+open_questions:
+- What the first and second word of each pair mean (a parameter and a duration, or an action and an argument)
+  and what the battle code does with them.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8121DDC

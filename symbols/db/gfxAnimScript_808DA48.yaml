@@ -8,15 +8,15 @@ summary: 'Graphics animation script, loaded by byte_805E248. Commands: manual_pa
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'unk_808DA48 sits at 0x0808DA48 in bn6f/data/dat24.s, 80 bytes up to unk_808DA98; 8 x macro
-    gfx_anim_data, 1 x macro gfx_anim_manual_pal_transform, 1 x macro gfx_anim_loop. Neighbours: byte_808D9F8
-    (Proposed name: mapGfxPaletteShimmerAnim_808D9F8. Looping map graphics ) before, unk_808DA98 after.'
+  detail: 'unk_808DA48 sits at 0x0808DA48 in bn6f/data/dat24.s, 80 bytes up to unk_808DA98; 8 x macro gfx_anim_data,
+    1 x macro gfx_anim_manual_pal_transform, 1 x macro gfx_anim_loop. Neighbours: byte_808D9F8 (Proposed name: mapGfxPaletteShimmerAnim_808D9F8.
+    Looping map graphics ) before, unk_808DA98 after.'
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^unk_808DA48::?' bn6f/data/dat24.s
-  result: 'definition and first lines: unk_808DA48: / gfx_anim_manual_pal_transform transform_type=0x00000004
-    ptr5 / gfx_anim_data data=0x80000C63 delay=0x0000001E / gfx_anim_data data=0x80001084 delay=0x0000001E
-    / gfx_anim_data data=0x800014A5 delay=0x0000001E'
+  result: 'definition and first lines: unk_808DA48: / gfx_anim_manual_pal_transform transform_type=0x00000004 ptr5
+    / gfx_anim_data data=0x80000C63 delay=0x0000001E / gfx_anim_data data=0x80001084 delay=0x0000001E / gfx_anim_data
+    data=0x800014A5 delay=0x0000001E'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 4 reference lines name it, from cutscenescript_808DB30.
@@ -24,9 +24,9 @@ evidence:
   result: '5 lines in 3 files: bn6f/data/dat24.s, bn6f/maps/GreenTown/data.s, bn6f/maps/SkyTown/data.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MapScriptCutsceneCmd_load_gfx_anim reads it. Role: graphics animation script. The walk of the
-    scripts format gets here from the pointer at 0x0805E25A in byte_805E248. 4 pointers lead to it; every
-    one is followed and gives it this role.'
+  detail: 'MapScriptCutsceneCmd_load_gfx_anim reads it. Role: graphics animation script. The walk of the scripts
+    format gets here from the pointer at 0x0805E25A in byte_805E248. 4 pointers lead to it; every one is followed
+    and gives it this role.'
   refs:
   - bn6f/data/dat24.s
   - tools/data_walk.py
@@ -34,15 +34,14 @@ evidence:
   result: explained by the scripts walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: the pointer at 0x0805E25A is read, LoadGFXAnim takes the command and ProcessGFXAnims
-    the frames.'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    the pointer at 0x0805E25A is read, LoadGFXAnim takes the command and ProcessGFXAnims the frames.'
   refs:
   - bn6f/data/dat24.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a gfxAnimScript_808DA48
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    gfxAnimScript_808DA48
   result: 'confirmed by the rule for: graphics animation script'
 changes:
 - date: '2026-12-11'
@@ -65,6 +64,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
   tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
