@@ -356,7 +356,7 @@ enum {
  * ready flag is set and the hold flag is not.
  * object_ref is the address of obj, handed to the callees and back to the caller
  * through object_out. leftover_value is replaced only when the clear runs. */
-static u32 battle_object_postAction4CheckClearFlags(BattleObject *obj, BattleObject *object_ref,
+u32 battle_object_postAction4CheckClearFlags(BattleObject *obj, BattleObject *object_ref,
                                                     u32 *object_out, u32 *leftover_value) {
     *object_out = (uintptr_t)object_ref;
 
@@ -979,7 +979,7 @@ static inline u32 call_sprite_update(u32 header) {
  * that does not ignore it.
  * Returns the flag bit that rejected the object, or else the value handed back
  * by the last game function called. */
-static u32 tick_battle_object_sprite_anim(BattleObject *obj) {
+u32 tick_battle_object_sprite_anim(BattleObject *obj) {
     call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24 paused = call_battle_isPaused_battleObject_tickSpriteAnim_801BC24();
     if (!paused.z)
         return paused.value;
@@ -1367,11 +1367,6 @@ static inline u32 call_object_checkPanelParameters(u32 object, u32 aux, u32 want
 #define FIELD_ROWS            3
 
 /* Values the original leaves in r1, r2 and r3. */
-typedef struct {
-    u32 panelY;
-    u32 effectOrRequired;
-    u32 specOrForbidden;
-} PanelEffectsResult;
 
 /* Spawn an effect object at the screen position of a panel. */
 static void spawn_effect_on_panel(u32 panelX, u32 panelY, u32 spawnArg, u32 effect) {
@@ -1384,7 +1379,7 @@ static void spawn_effect_on_panel(u32 panelX, u32 panelY, u32 spawnArg, u32 effe
  *  - bit 7 clear: each valid panel of an offset list around (panelX, panelY),
  *    with X offsets mirrored to the object's alliance;
  *  - bit 7 set: every panel of the field that passes a panel flag filter. */
-static void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 object,
+void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 object,
                                 u32 listSpawnArg, PanelEffectsResult *result) {
     u32 direction = call_object_getAllianceDirection(object);
     u32 index = spec & PANEL_SPEC_INDEX;
@@ -3880,20 +3875,10 @@ Next background_drawPresetTileBlock_801C9C8(void) {
 }
 
 /* ── sprite_queueOamPair ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 /* Queue the two OAM entries that make up the pair. The entry attributes are fixed
- * constants; the thunk is called once for each entry. */
+ * constants, and both entries use the same layer and list position. */
 #define OAM_PAIR_FIRST_ATTR01   0x8064403Fu
 #define OAM_PAIR_FIRST_ATTR2    0xE370u
 #define OAM_PAIR_SECOND_ATTR01  0x0084803Fu
@@ -3901,18 +3886,18 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
 #define OAM_PAIR_LAYER          0u
 #define OAM_PAIR_POSITION       6
 
-static void queue_oam_pair(void) {
-    /* The thunk leaves r2/r3 unchanged, so the second entry uses the same layer and position. */
-    call_sprite_queueOamEntryThunk_802FE28(OAM_PAIR_FIRST_ATTR01, OAM_PAIR_FIRST_ATTR2,
-                                           OAM_PAIR_LAYER, OAM_PAIR_POSITION);
-    call_sprite_queueOamEntryThunk_802FE28(OAM_PAIR_SECOND_ATTR01, OAM_PAIR_SECOND_ATTR2,
-                                           OAM_PAIR_LAYER, OAM_PAIR_POSITION);
+/* Returns the list position used for the pair, which callers find afterwards. */
+static u32 queue_oam_pair(void) {
+    queue_sprite_oam_entry(OAM_PAIR_FIRST_ATTR01, OAM_PAIR_FIRST_ATTR2,
+                           OAM_PAIR_LAYER, OAM_PAIR_POSITION);
+    queue_sprite_oam_entry(OAM_PAIR_SECOND_ATTR01, OAM_PAIR_SECOND_ATTR2,
+                           OAM_PAIR_LAYER, OAM_PAIR_POSITION);
+    return OAM_PAIR_POSITION;
 }
 
-/* sprite_queueOamPair(): no register results or flags are computed here; the callee
- * wrappers leave r3-r7 and the flags as the original does. */
+/* sprite_queueOamPair() -> r3 = list position of the pair */
 Next sprite_queueOamPair(void) {
-    queue_oam_pair();
+    R3 = queue_oam_pair();
     RETURN_TO_CALLER();
 }
 
@@ -4557,43 +4542,35 @@ Next battle_ai_tickPwrAtkPresses_801CC94(void) {
 }
 
 /* ── palette_QueueObjectPalettePair_801CDEC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 QueueResult, Scratch4, Scratch5, Scratch6, Scratch7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_palette_QueueObjectPalettePair_801CDEC;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_palette_QueueObjectPalettePair_801CDEC call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_palette_QueueObjectPalettePair_801CDEC){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
-/* Object contact states whose palette transfers are skipped. */
+/* Object contact states that get no sprite entries. */
 static const u8 PALETTE_SKIP_CONTACT_STATE_A = 5;
 static const u8 PALETTE_SKIP_CONTACT_STATE_B = 6;
 
-/* Packed attribute words and attribute2 values for the two palette transfers. */
+/* Packed attribute words and attribute2 values for the two sprite entries. */
 static const u32 PALETTE_PAIR_ATTR01_A = 0x80004012;
 static const u32 PALETTE_PAIR_ATTR01_B = 0x40200012;
 static const u32 PALETTE_PAIR_ATTR2_A = 0xCBB4;
 static const u32 PALETTE_PAIR_ATTR2_B = 0xCBBC;
 
-/* Queue the two palette-update entries for an object, unless its contact state is 5 or 6.
- * The palette slot comes from the object's panel X, shifted into bits 16..23. */
-static void queue_object_palette_pair(BattleObject *object) {
+/* Queue the pair of sprite entries for an object, unless its contact state is 5 or 6.
+ * The object's panel X, shifted into bits 16..23, is added to the horizontal position of both.
+ * Returns the list order used for the entries (0), or the value passed in if the object is skipped. */
+static u32 queue_object_palette_pair(BattleObject *object, u32 order) {
     u8 contactState = object->ContactState;
     if (contactState == PALETTE_SKIP_CONTACT_STATE_B || contactState == PALETTE_SKIP_CONTACT_STATE_A)
-        return;
+        return order;
 
-    u32 paletteSlot = object->PanelX << 16;
-    call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(PALETTE_PAIR_ATTR01_A + paletteSlot, PALETTE_PAIR_ATTR2_A, 0, 0);
-    call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(PALETTE_PAIR_ATTR01_B + paletteSlot, PALETTE_PAIR_ATTR2_B, 0, 0);
+    u32 xOffset = object->PanelX << 16;
+    queue_sprite_oam_entry(PALETTE_PAIR_ATTR01_A + xOffset, PALETTE_PAIR_ATTR2_A, 0, 0);
+    queue_sprite_oam_entry(PALETTE_PAIR_ATTR01_B + xOffset, PALETTE_PAIR_ATTR2_B, 0, 0);
+    return 0;
 }
 
-/* palette_QueueObjectPalettePair_801CDEC(r5 = object) -> nothing; r3..r7 are left by the last call. */
+/* palette_QueueObjectPalettePair_801CDEC(r5 = object) -> r3 = list order (unchanged if skipped) */
 Next palette_QueueObjectPalettePair_801CDEC(void) {
-    queue_object_palette_pair(G(BattleObject, R5));
+    R3 = queue_object_palette_pair(G(BattleObject, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -4893,52 +4870,59 @@ static inline void call_sub_802FE28_sub_801CF3C(u32 attr01, u32 attr2, u32 layer
     queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
-/* Tile/BG-map DMA fill driver, parameter block at r7:
- *   r7+2: high byte of tile column     r7+3: low byte of tile column
- *   r7+4: high byte of BG-map column   r7+5: low byte of BG-map column
- *   r7+6: fill control byte (bits 31:25 of source address)
- *   r7+8: if 1, additionally queue one BG-map fill
- * Tile fill is split into 5 sub-fills (count += 8, addr += 0x20<<16 each). */
+/* Parameter block of the sprite strip and its extra sprite, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u8 stripX;
+    u8 stripY;
+    u8 extraX;
+    u8 extraY;
+    u8 affineMatrix;
+} MapFillParams;
 
-#define TILE_SRC_BASE     0x80004100u
-#define TILE_FILL_FIRST   0xB370u
-#define TILE_ROW_ADVANCE  (0x20u << 16)
-#define TILE_FILL_STEP    8
-#define TILE_FILL_ITERS   5
-#define BGMAP_SRC_BASE    0x40000100u
-/* 32-bit LDR from word_801CF9C (a .hword 0xB398 definition): reads 4 bytes
- * and yields 0xB570B398 because the preceding dword_801CF94 (0xB370)
- * supplies the upper halfword on little-endian GBA memory layout. */
-#define BGMAP_FILL        0xB570B398u
+/* OAM attributes 0/1: affine sprites, 32x16 for the strip and 16x16 for the extra one. */
+#define STRIP_SPRITE_ATTR01   0x80004100u
+#define EXTRA_SPRITE_ATTR01   0x40000100u
+/* OAM attribute 2: first tile and palette. */
+#define STRIP_SPRITE_ATTR2    0xB370u
+/* The original loads a whole word here, so the upper halfword comes along with attribute 2. */
+#define EXTRA_SPRITE_ATTR2    0xB570B398u
 
-/* Compose fill source address: base | (hi_byte << 16) | lo_byte | (control << 25) */
-static u32 build_fill_src(u8 *r7, u32 base, u32 hi_off, u32 lo_off) {
+enum {
+    STRIP_SPRITE_COUNT = 5,
+    STRIP_SPRITE_WIDTH = 32,
+    STRIP_SPRITE_TILES = 8
+};
+
+/* Add the position and affine matrix index to a sprite's base attributes 0/1. */
+static u32 build_sprite_attr01(u32 base, u32 x, u32 y, u32 matrix) {
     return base
-         | ((u32)r7[hi_off] << 16)
-         |  r7[lo_off]
-         | ((u32)r7[6] << 25);
+         | (x << 16)
+         | y
+         | (matrix << 25);
 }
 
-/* Run the five tile fills and optionally the BG-map fill.
- * Returns the final r1 (fill count) left at function exit. */
-u32 queue_map_fills(Rec_queue_map_fills_r7 *r7_addr) {
-    Rec_queue_map_fills_r7 *r7 = r7_addr;
-    u32 addr  = build_fill_src(G(u8, r7_addr), TILE_SRC_BASE, 2, 3);
-    u32 count = TILE_FILL_FIRST;
+/* Queue a strip of five sprites side by side and, if enabled, one extra sprite.
+ * Returns the attribute 2 value left over at exit. */
+u32 queue_map_fills(Rec_queue_map_fills_r7 *block) {
+    const MapFillParams *params = (const MapFillParams *)block;
+    u32 attr01 = build_sprite_attr01(STRIP_SPRITE_ATTR01, params->stripX, params->stripY,
+                                     params->affineMatrix);
+    u32 attr2 = STRIP_SPRITE_ATTR2;
 
-    for (int i = 0; i < TILE_FILL_ITERS; i++) {
-        call_sub_802FE28_sub_801CF3C(addr, count, 0, 0);
-        addr  += TILE_ROW_ADVANCE;
-        count += TILE_FILL_STEP;
+    for (int i = 0; i < STRIP_SPRITE_COUNT; i++) {
+        call_sub_802FE28_sub_801CF3C(attr01, attr2, 0, 0);
+        attr01 += STRIP_SPRITE_WIDTH << 16;
+        attr2 += STRIP_SPRITE_TILES;
     }
 
-    if (r7->unk_08 != 1)
-        return count;  /* 0xB398 after five +8 increments */
+    if (block->unk_08 != 1)
+        return attr2;
 
-    /* Conditional BG-map fill */
-    u32 bg_addr = build_fill_src(G(u8, r7_addr), BGMAP_SRC_BASE, 4, 5);
-    call_sub_802FE28_sub_801CF3C(bg_addr, BGMAP_FILL, 0, 0);
-    return BGMAP_FILL;  /* r1 = 0xB570B398, preserved across the call */
+    u32 extra_attr01 = build_sprite_attr01(EXTRA_SPRITE_ATTR01, params->extraX, params->extraY,
+                                           params->affineMatrix);
+    call_sub_802FE28_sub_801CF3C(extra_attr01, EXTRA_SPRITE_ATTR2, 0, 0);
+    return EXTRA_SPRITE_ATTR2;
 }
 
 /* dmaFillMapTiles_801CF3C(r7 = parameter block) -> r1, r2 = 0, r3 = 0 */
@@ -4950,71 +4934,77 @@ Next dmaFillMapTiles_801CF3C(void) {
 }
 
 /* ── sprite_queueObjectOamParts_801CF9E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_sub_801CF9E;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_801CF9E call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sub_801CF9E){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
-/* Registers the original restores on return: r4, r5, r6. */
-typedef struct { u32 r4, r5, r6; } queue_regs;
+/* OAM attribute words of the parts: attribute 0 in the low half, attribute 1 in the high half. */
+#define BASE_PART_SHAPE_ATTR     0x8100u       /* affine, vertical shape */
+#define WIDE_PART_SHAPE_ATTR     0x80004100u   /* affine, horizontal shape, size 2 */
+#define END_PART_SHAPE_MASK      0xC000C000u   /* shape and size bits */
+#define END_PART_SHAPE_ATTR      0x40000100u   /* affine, square shape, size 1 */
+#define BASE_PART_STEP_X         0x00080000u   /* 8 pixels in the X field */
+#define WIDE_PART_WIDTH_X        0x00200000u   /* 32 pixels in the X field */
 
-/* Queues the sprite parts of the object at obj (the original's r7): a run of
- * parts stepping the position by 0x80000, then up to three extra parts chosen
- * by the bytes at +0xA, +0xB and +0xC. The queue thunk preserves r4-r7 and
- * r3, so r4-r6 come back as they went in. */
-static queue_regs queue_object_sprites(Rec_queue_object_sprites_obj *obj, u32 entry_r4, u32 entry_r5, u32 entry_r6) {
-    queue_regs out = { entry_r4, entry_r5, entry_r6 };
-    u32 attr = (0x8100u + ((u32)obj->unk_02 << 16) + (u32)obj->unk_03)
-             | ((u32)obj->unk_06 << 25);
-    u32 tile = 0xB370u;
-    u32 parts = obj->unk_09;
-    u32 extra;
+/* Attribute 2 (palette and tile) of each kind of part. */
+#define BASE_PART_ATTR2          0xB370u
+#define FIRST_WIDE_PART_ATTR2    0xB380u
+#define SECOND_WIDE_PART_ATTR2   0xB388u
+#define END_PART_ATTR2           0xB390u
 
-    /* Base run: one entry per part, stepping the position by 0x80000. */
+enum {
+    PART_LAYER = 0,
+    PART_LIST_POSITION = 6,
+    BASE_PART_TILES = 2,
+    WIDE_PART_CELLS = 4     /* 8-pixel cells covered by a full wide part */
+};
+
+/* Queues the sprite parts of an object: a run of narrow parts stepping 8 pixels
+ * to the right, then up to two wide parts and an end part, chosen by the bytes
+ * at +0xA, +0xB and +0xC. A wide part with a count below a full one is moved
+ * left by the missing cells. Returns the list position used for the entries. */
+static u32 queue_object_sprites(const Rec_queue_object_sprites_obj *obj) {
+    u32 x = obj->unk_02;
+    u32 affine_index = obj->unk_06;
+    u32 attr01 = (BASE_PART_SHAPE_ATTR + (x << 16) + obj->unk_03) | (affine_index << 25);
+    u32 attr2 = BASE_PART_ATTR2;
+    u32 parts_left = obj->unk_09;
+    u32 cells;
+
+    /* Base run: one entry per part. */
     do {
-        call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(attr, tile, 0, 6);
-        attr += 0x00080000u;
-        tile += 2;
-    } while (--parts != 0);
+        queue_sprite_oam_entry(attr01, attr2, PART_LAYER, PART_LIST_POSITION);
+        attr01 += BASE_PART_STEP_X;
+        attr2 += BASE_PART_TILES;
+    } while (--parts_left != 0);
 
-    /* Extra part 1: placed from the count at +0xA (4 - n, in 0x80000 steps). */
-    extra = obj->unk_0A;
-    if (extra != 0) {
-        attr = attr - 0x8100u - ((4u - extra) << 19) + 0x80004100u;
-        call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(attr, 0xB380u, 0, 6);
-        attr += 0x00200000u;
+    /* First wide part; without it, no further parts are queued. */
+    cells = obj->unk_0A;
+    if (cells == 0)
+        return PART_LIST_POSITION;
 
-        /* Extra part 2: same placement rule, keyed by +0xB. */
-        extra = obj->unk_0B;
-        if (extra != 0) {
-            attr -= (4u - extra) << 19;
-            call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(attr, 0xB388u, 0, 6);
-            attr += 0x00200000u;
-        }
+    attr01 = attr01 - BASE_PART_SHAPE_ATTR - (WIDE_PART_CELLS - cells) * BASE_PART_STEP_X
+             + WIDE_PART_SHAPE_ATTR;
+    queue_sprite_oam_entry(attr01, FIRST_WIDE_PART_ATTR2, PART_LAYER, PART_LIST_POSITION);
+    attr01 += WIDE_PART_WIDTH_X;
 
-        /* Extra part 3: attribute bits 14-15 and bit 8 are replaced, keyed by +0xC. */
-        if (obj->unk_0C != 0) {
-            attr = (attr & ~0xC000C000u) | 0x40000100u;
-            call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(attr, 0xB390u, 0, 6);
-        }
+    /* Second wide part, placed by the same rule. */
+    cells = obj->unk_0B;
+    if (cells != 0) {
+        attr01 -= (WIDE_PART_CELLS - cells) * BASE_PART_STEP_X;
+        queue_sprite_oam_entry(attr01, SECOND_WIDE_PART_ATTR2, PART_LAYER, PART_LIST_POSITION);
+        attr01 += WIDE_PART_WIDTH_X;
     }
-    return out;
+
+    /* End part: same position, with its own shape and size. */
+    if (obj->unk_0C != 0) {
+        attr01 = (attr01 & ~END_PART_SHAPE_MASK) | END_PART_SHAPE_ATTR;
+        queue_sprite_oam_entry(attr01, END_PART_ATTR2, PART_LAYER, PART_LIST_POSITION);
+    }
+    return PART_LIST_POSITION;
 }
 
-/* sprite_queueObjectOamParts_801CF9E: inputs r7 lr; outputs r3 r4 r5 r6; r3 is left by the queue thunk
- * (always 6), r7 is unchanged, and the adapter restores r4-r6 to their entry values. */
+/* sprite_queueObjectOamParts_801CF9E(r7 = object) -> r3 = list position; r4-r6 are unchanged */
 Next sprite_queueObjectOamParts_801CF9E(void) {
-    queue_regs regs = queue_object_sprites(G(Rec_queue_object_sprites_obj, R7), R4, R5, R6);
-    R4 = regs.r4;
-    R5 = regs.r5;
-    R6 = regs.r6;
+    R3 = queue_object_sprites(G(Rec_queue_object_sprites_obj, R7));
     RETURN_TO_CALLER();
 }
 
@@ -6106,32 +6096,32 @@ Next object_countdownDispatch(void) {
 }
 
 /* ── sprite_queueFixedOamPair ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueFixedOamPair;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueFixedOamPair call_sprite_queueOamEntryThunk_802FE28_sprite_queueFixedOamPair(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueFixedOamPair){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+
+/* The two fixed sprites, side by side at the top of the screen: OAM attributes 0 and 1 (attr01)
+ * and attribute 2 (tile and palette). */
+enum {
+    SQUARE_SPRITE_ATTR01 = 0x406C0000,
+    SQUARE_SPRITE_ATTR2 = 0xD368,
+    TALL_SPRITE_ATTR01 = 0x007C8000,
+    TALL_SPRITE_ATTR2 = 0xD36C,
+    FIXED_PAIR_LAYER = 0,
+    FIXED_PAIR_ORDER = 0 /* front of the OAM list */
+};
 
 /* Queue both fixed sprites on layer 0 at the front of the OAM list. */
 static void queue_fixed_oam_pair(void) {
-    call_sprite_queueOamEntryThunk_802FE28_sprite_queueFixedOamPair(0x406C0000, 0xD368, 0, 0);
-    call_sprite_queueOamEntryThunk_802FE28_sprite_queueFixedOamPair(0x007C8000, 0xD36C, 0, 0);
+    queue_sprite_oam_entry(SQUARE_SPRITE_ATTR01, SQUARE_SPRITE_ATTR2, FIXED_PAIR_LAYER, FIXED_PAIR_ORDER);
+    queue_sprite_oam_entry(TALL_SPRITE_ATTR01, TALL_SPRITE_ATTR2, FIXED_PAIR_LAYER, FIXED_PAIR_ORDER);
 }
 
 Next sprite_queueFixedOamPair(void) {
-    u32 saved[] = { R4, R5, R6, R7, LR };
+    u32 return_address = LR;
     queue_fixed_oam_pair();
-    R4 = saved[0];
-    R5 = saved[1];
-    R6 = saved[2];
-    R7 = saved[3];
-    LR = saved[4];
+    R1 = TALL_SPRITE_ATTR2;
+    R2 = FIXED_PAIR_LAYER;
+    R3 = FIXED_PAIR_ORDER;
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -6883,6 +6873,13 @@ static inline u32 call_GetBattleEffects(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
+enum {
+    ALWAYS_SIMPLE_BATTLE_MODE = 5,
+    NORMAL_ANIM_EVENT_LOW = 0x63,          /* low byte of event flag 0x163 */
+    SIMPLE_ANIM_EVENT_LOW = 0xE0,          /* low byte of event flag 0xE0 */
+    NORMAL_ANIM_BATTLE_EFFECT = 0x200000
+};
+
 /* Decide whether battle animations should use the simple mode.
  * Returns 1 for simple mode, 0 otherwise. */
 u32 battle_should_use_simple_anim_mode(void) {
@@ -6890,18 +6887,18 @@ u32 battle_should_use_simple_anim_mode(void) {
 
     if (mode == 1)
         return 0;
-    if (mode == 5)
-        return 1;                                   /* mode 5 always uses simple mode */
+    if (mode == ALWAYS_SIMPLE_BATTLE_MODE)
+        return 1;
 
-    if (!call_TestEventFlagFromImmediate(1, 0x63))  /* EVENT_163 set: normal mode */
+    if (!call_TestEventFlagFromImmediate(1, NORMAL_ANIM_EVENT_LOW))     /* event 0x163 set: normal mode */
         return 0;
-    if (!call_TestBattleFlag_0x40())                /* battle flag 0x40 set: normal mode */
+    if (!call_TestBattleFlag_0x40())                                    /* battle flag 0x40 set: normal mode */
         return 0;
-    if (call_GetBattleEffects() & 0x200000)           /* this battle effect is active: normal mode */
+    if (call_GetBattleEffects() & NORMAL_ANIM_BATTLE_EFFECT)            /* this battle effect is active: normal mode */
         return 0;
 
-    /* EVENT_E0 must be set for simple mode */
-    if (call_TestEventFlagFromImmediate(0, 0xE0))
+    /* event 0xE0 must be set for simple mode */
+    if (call_TestEventFlagFromImmediate(0, SIMPLE_ANIM_EVENT_LOW))
         return 0;
     return 1;
 }
@@ -10018,22 +10015,29 @@ static inline void call_dispatch_801DA48_battle_setHudVariant(u32 mask) {
 
 /* battle_setHudVariant (0801E474): select a HUD variant.
  * Stores the variant index, queues that variant's GFX transfer list,
- * marks the HUD state byte, then requests and dispatches the update. */
+ * marks the HUD dirty, then requests and dispatches the update. */
 
-#define HUD_VARIANT_BYTE_OFFSET 0xB  /* variant index byte inside eStruct2035280 (byte_203528B) */
-#define HUD_STATE_IDLE_BYTE     0x3F /* value written to byte_2035280 before the requests */
-#define HUD_REQUEST_BITS        0x1000 /* 1 << 12 */
+#define HUD_STATE_DIRTY  0x3F      /* HUD state byte: redraw needed */
+#define HUD_REQUEST_BITS (1 << 12) /* scene setup routine to request and run */
+
+/* Start of eStruct2035280, layout as this function uses it. */
+typedef struct {
+    u8 State;
+    u8 pad_01[0x0A];
+    u8 HudVariant;
+} HudStateHeader;
 
 void set_hud_variant(u32 variant) {
+    HudStateHeader *hud = (HudStateHeader *)&eStruct2035280;
     u32 gfx_list;
 
-    ST8(A_eStruct2035280 + HUD_VARIANT_BYTE_OFFSET, variant);
+    hud->HudVariant = variant;
 
     /* Each variant indexes a 4-byte pointer in the table of GFX transfer lists. */
     gfx_list = off_801E4A0[variant];
     call_QueueGFXTransfersInList_battle_setHudVariant(gfx_list);
 
-    ST8(A_eStruct2035280, HUD_STATE_IDLE_BYTE);
+    hud->State = HUD_STATE_DIRTY;
 
     call_eStruct2035280_SetRequestBits_801BECC_battle_setHudVariant(HUD_REQUEST_BITS);
     call_dispatch_801DA48_battle_setHudVariant(HUD_REQUEST_BITS);
@@ -11004,7 +11008,7 @@ enum { BYTE_FIELD_CAP = 99 };
 /* Store value into object->unk_09, capped at BYTE_FIELD_CAP (signed compare), then
  * queue the score and tile transfers for the object. The original leaves r4 unchanged
  * through the callee, so the tile list is returned for the adapter to write back. */
-static u32 set_byte_field_capped99(u32 value, Rec_prepare_and_queue_score_tiles_entry *object, u32 tile_list) {
+u32 set_byte_field_capped99(u32 value, Rec_prepare_and_queue_score_tiles_entry *object, u32 tile_list) {
     s32 capped = value;
     if (capped > BYTE_FIELD_CAP)
         capped = BYTE_FIELD_CAP;
@@ -11164,7 +11168,7 @@ static inline call_chip_renderListEntry_result call_chip_renderListEntry(u32 r1,
  * passed in) is 0x50 and the object's byte at +0xC is nonzero, lowers the byte
  * at +2 by 0x10. The object pointer is the r5 the callee returns, since the
  * callee can change it. The original restores the caller's r4 on return. */
-static void adjust_object_after_render(u32 entry_code, u32 r1, u32 r2, u32 r3, u32 object) {
+void adjust_object_after_render(u32 entry_code, u32 r1, u32 r2, u32 r3, u32 object) {
     call_chip_renderListEntry_result rendered = call_chip_renderListEntry(r1, r2, r3, 0, object);
     Rec_render_list_entry_chip *obj = rendered.r5;
 
@@ -11194,7 +11198,7 @@ static inline void call_battle_queueScoreAndTiles_801E838_sub_801E8EA(u32 tile_l
 }
 
 /* Reset the entry, store the number pair in it as capped BCD, then queue its score and tiles. */
-static void prepare_and_queue_score_tiles(u32 first_number, u32 second_number, u32 tile_list,
+void prepare_and_queue_score_tiles(u32 first_number, u32 second_number, u32 tile_list,
                                           Rec_prepare_and_queue_score_tiles_entry *entry) {
     entry->unk_0E = 0;
 

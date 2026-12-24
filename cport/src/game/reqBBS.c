@@ -1482,23 +1482,30 @@ static inline void call_renderTextGfx_8045F8C_reqBBS_813E8CC(u32 text_base, u32 
     render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
+enum {
+    ENTRY_LINE_COUNT = 8,               /* request entries drawn in the list */
+    ENTRY_LINE_WIDTH = 0x17,            /* text renderer width of one entry line */
+    ENTRY_LINE_GFX_STRIDE = 0x800,      /* bytes from one line's graphics to the next */
+    ENTRY_LIST_VRAM_DEST = 0x6004000    /* VRAM address of the first entry line */
+};
+
 /* Draws the eight text lines of a request's entry list. Each line goes
- * 0x800 bytes further into the decomp buffer and VRAM than the last.
- * entry_index: offset added to A_reqBBS_eRequestEntriesIDs to pick the ID list.
- * requester: object whose +0x28 field points to the text source pointer. */
+ * one graphics stride further into the decomp buffer and VRAM than the last.
+ * entry_index: offset added to the request entry ID table to pick the ID list.
+ * requester: object with a field that points to the text source pointer. */
 void reqBBS_draw_entry_lines(u32 entry_index, Rec_reqBBS_draw_entry_lines_requester *requester) {
     u8 *entry_ids = &reqBBS_eRequestEntriesIDs[entry_index];
     u32 text_source = *requester->unk_28;
-    u32 dst = A_eDecompBuffer2013A00;
-    u32 vram_dst = 0x6004000;
+    u32 work_buffer = A_eDecompBuffer2013A00;
+    u32 vram_dest = ENTRY_LIST_VRAM_DEST;
     u32 font_tiles = A_textFontGlyphTiles_86A5D60;
 
-    for (u32 line = 0; line < 8; line++) {
-        u32 glyph = entry_ids[line];
-        call_renderTextGfx_8045F8C_reqBBS_813E8CC(text_source, glyph, dst, vram_dst,
-                                   0x17, 1, font_tiles, 0);
-        dst += 0x800;
-        vram_dst += 0x800;
+    for (u32 line = 0; line < ENTRY_LINE_COUNT; line++) {
+        u32 entry_id = entry_ids[line];
+        call_renderTextGfx_8045F8C_reqBBS_813E8CC(text_source, entry_id, work_buffer, vram_dest,
+                                   ENTRY_LINE_WIDTH, 1, font_tiles, 0);
+        work_buffer += ENTRY_LINE_GFX_STRIDE;
+        vram_dest += ENTRY_LINE_GFX_STRIDE;
     }
 }
 
@@ -1839,21 +1846,24 @@ static inline void call_call_sub_3005EBA_reqBBS_dead_813ECD8(u32 x, u32 y, u32 b
     fill_background_rect(x, y, background, tile, width, height);
 }
 
-/* Request the dead-state BBS tile load: sub_3005EBA with r0=3, r1=5, r2=1, r3=0,
- * r4=0x18, r5=0xA. The ldr into r3 is overwritten by the mov, so it has no effect. */
+enum {
+    BBS_AREA_X = 3,
+    BBS_AREA_Y = 5,
+    BBS_AREA_BACKGROUND = 1,
+    BBS_AREA_FILL_TILE = 0,
+    BBS_AREA_WIDTH = 24,
+    BBS_AREA_HEIGHT = 10
+};
+
+/* Fill the BBS area of the background with tile 0. */
 static void request_bbs_dead_tiles(void) {
-    call_call_sub_3005EBA_reqBBS_dead_813ECD8(3, 5, 1, 0, 0x18, 0xA);
+    call_call_sub_3005EBA_reqBBS_dead_813ECD8(BBS_AREA_X, BBS_AREA_Y, BBS_AREA_BACKGROUND,
+                                              BBS_AREA_FILL_TILE, BBS_AREA_WIDTH, BBS_AREA_HEIGHT);
 }
 
-/* reqBBS_dead_813ECD8: no inputs used, no outputs.
- * The callee leaves r4 and r5 changed, and the original restores them with its
- * pop, so the adapter saves them on entry and writes them back before returning. */
+/* reqBBS_dead_813ECD8: no inputs used, no outputs. */
 Next reqBBS_dead_813ECD8(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
     request_bbs_dead_tiles();
-    R4 = saved_r4;
-    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -3262,45 +3272,44 @@ static inline void call_reqBBS_813F8F0_reqBBS_813F868(ReqBBSGui *panel) {
     reqBBS_drawRequestPanel(panel);
 }
 
-/* Some BBS / chip / map system message: bump a counter, then ask chatbox whether to start
- * the chatbox/screen-fade transition, doing it if needed, then drive reqBBS_813F8F0 and
- * return 0. Preserves r10/r11 to its caller (r10 is the toolkit, r5 holds r10 on return).
- */
-static void reqBBS_813F868_typed(ReqBBSGui *r5_host, Toolkit *toolkit_ptr) {
-    /* The chip-page counter sits at oToolkit_Unk2009740_Ptr + 6; if it's still under 0x40
-     * advance it, write the page index to the field at +4, and prime the music state
-     * pointer's +9 with 0x1B. */
-    S2009740 *unk2009740 = toolkit_ptr->Unk2009740_Ptr;
-    u32 page_counter = unk2009740->Unk_06;
-    if (page_counter < 0x40) {
-        page_counter += 8;
-        unk2009740->Unk_06 = page_counter;
-        unk2009740->BlendFadeLevel = page_counter >> 4;
-        S200F3A0 *unk200f3a0 = toolkit_ptr->Unk200f3a0_Ptr;
-        unk200f3a0->Win1InsideLayers = 0x1B;
+enum {
+    FADE_IN_COUNTER_END = 0x40,          /* the fade-in counter stops advancing here */
+    FADE_IN_COUNTER_STEP = 8,
+    FADE_IN_WINDOW_LAYERS = 0x1B,        /* layers shown inside window 1 while fading in */
+    CHOSEN_WINDOW_LAYERS = 0x1F,         /* layers shown inside window 1 once the chatbox flag is set */
+    CHATBOX_FLAG_REQUEST_CHOSEN = 8,
+    REQUEST_CHOSEN_STATE = 0x24,         /* menu state that follows the chatbox flag */
+    REQUEST_CHOSEN_ANIM_FRAMES = 5,
+    REQUEST_CHOSEN_SCREEN_FADE = 0x10,   /* screen fade id */
+    REQUEST_CHOSEN_FADE_TIMER = 8
+};
+
+/* Request BBS menu step: advance the fade-in, move on to the next menu state when the
+ * chatbox flag is set, and draw the request panel. */
+static void reqBBS_813F868_typed(ReqBBSGui *panel) {
+    S2009740 *fade = eToolkit.Unk2009740_Ptr;
+    u32 fade_counter = fade->Unk_06;
+    if (fade_counter < FADE_IN_COUNTER_END) {
+        fade_counter += FADE_IN_COUNTER_STEP;
+        fade->Unk_06 = fade_counter;
+        fade->BlendFadeLevel = fade_counter >> 4;
+        eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = FADE_IN_WINDOW_LAYERS;
     }
 
-    /* chatbox_mask_eFlags2009F38: returns nz that the original tests as r0 != 8. When the
-     * chatbox is allowed, run its transition: mark r5 with 0x24, set the music byte to 0x1F,
-     * store 5 at r5+8, and call SetScreenFade(0x10, 8). */
-    bool mask_r = call_chatbox_mask_eFlags2009F38(8);
-    if (!mask_r) {
-        (void)call_chatbox_8040818();
-        r5_host->SubsystemJumpTableOffset = 0x24;
-        S200F3A0 *unk200f3a0 = toolkit_ptr->Unk200f3a0_Ptr;
-        unk200f3a0->Win1InsideLayers = 0x1F;
-        r5_host->AnimationTimer0 = 5;
-        (void)call_SetScreenFade_reqBBS_813F868(0x10, 8);
+    /* Once the flag is set: hide the chatbox, switch state and start the screen fade. */
+    if (!call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_REQUEST_CHOSEN)) {
+        call_chatbox_8040818();
+        panel->SubsystemJumpTableOffset = REQUEST_CHOSEN_STATE;
+        eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = CHOSEN_WINDOW_LAYERS;
+        panel->AnimationTimer0 = REQUEST_CHOSEN_ANIM_FRAMES;
+        call_SetScreenFade_reqBBS_813F868(REQUEST_CHOSEN_SCREEN_FADE, REQUEST_CHOSEN_FADE_TIMER);
     }
 
-    (void)call_reqBBS_813F8F0_reqBBS_813F868(r5_host);
+    call_reqBBS_813F8F0_reqBBS_813F868(panel);
 }
 
 Next reqBBS_813F868(void) {
-    u32 r5 = R5;
-    u32 r10 = R10;
-    reqBBS_813F868_typed(G(ReqBBSGui, r5), G(Toolkit, r10));
-    R10 = r10;
+    reqBBS_813F868_typed(G(ReqBBSGui, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4543,24 +4552,24 @@ static inline void call_renderTextGfx_8045F8C_reqBBS_renderRequestNames(u32 text
 }
 
 #define REQBBS_NAME_COUNT   8
-#define REQBBS_NAME_STRIDE  0x800   /* bytes between name slots in both buffers (0x80 << 4) */
-#define REQBBS_NAME_STYLE   0x17
-#define REQBBS_NAME_FLAG    1
+#define REQBBS_NAME_STRIDE  0x800       /* bytes between name slots in both buffers */
+#define REQBBS_NAME_VRAM    0x6004000   /* VRAM destination of the first name's tiles */
+#define REQBBS_NAME_WIDTH   0x17        /* text width of one name */
+#define REQBBS_NAME_LINES   1
 
-/* Renders the 8 request names for entry_index into the decomp buffer and VRAM.
- * owner is the caller's object; its +0x28 field points at the request data.
- * The original's epilogue restores the entry r5, so it is not returned here. */
-static void render_request_names(u32 entry_index, Rec_render_request_names_owner *owner) {
+/* Renders the 8 request names starting at entry_index into the decomp buffer and VRAM.
+ * owner is the caller's object, which points at the request data. */
+void render_request_names(u32 entry_index, Rec_render_request_names_owner *owner) {
     u8 *request_table = &reqBBS_eRequestEntriesIDs[entry_index];
     u32 request_data = *owner->unk_28;
     u32 dest_gfx = A_eDecompBuffer2013A00;
-    u32 dest_vram = 0x6004000;
+    u32 dest_vram = REQBBS_NAME_VRAM;
     u32 i;
 
     for (i = 0; i < REQBBS_NAME_COUNT; i++) {
         u32 request_id = request_table[i];
         call_renderTextGfx_8045F8C_reqBBS_renderRequestNames(request_data, request_id, dest_gfx, dest_vram,
-                                   REQBBS_NAME_STYLE, REQBBS_NAME_FLAG,
+                                   REQBBS_NAME_WIDTH, REQBBS_NAME_LINES,
                                    A_textFontGlyphTiles_86A5D60, 0);
         dest_gfx += REQBBS_NAME_STRIDE;
         dest_vram += REQBBS_NAME_STRIDE;
@@ -5223,27 +5232,25 @@ static inline void call_call_sub_3005EBA_sub_81404D0(u32 x, u32 y, u32 backgroun
     fill_background_rect(x, y, background, tile, width, height);
 }
 
-/* Caller values of r4 and r5, returned so the adapter can restore them.
- * The callee changes both registers, and the original pops them back. */
-typedef struct {
-    u32 r4;
-    u32 r5;
-} SavedRegs;
+/* The rectangle of background tiles that gets blanked (position and size in tiles). */
+enum {
+    CLEAR_RECT_X = 3,
+    CLEAR_RECT_Y = 5,
+    CLEAR_RECT_BACKGROUND = 1,
+    CLEAR_RECT_TILE = 0,
+    CLEAR_RECT_WIDTH = 24,
+    CLEAR_RECT_HEIGHT = 10
+};
 
-/* Fixed request to sub_3005EBA: r0=3, r1=5, r2=1, r3=0, r4=0x18, r5=0xA.
- * Returns the caller's r4 and r5 unchanged, for the adapter to write back. */
-static SavedRegs request_fixed_sub_3005EBA(u32 callerR4, u32 callerR5) {
-    call_call_sub_3005EBA_sub_81404D0(3, 5, 1, 0, 0x18, 0xA);
-    SavedRegs restored = { callerR4, callerR5 };
-    return restored;
+/* Fill the fixed rectangle of the background with tile 0. */
+static void clear_fixed_background_rect(void) {
+    call_call_sub_3005EBA_sub_81404D0(CLEAR_RECT_X, CLEAR_RECT_Y, CLEAR_RECT_BACKGROUND,
+                                      CLEAR_RECT_TILE, CLEAR_RECT_WIDTH, CLEAR_RECT_HEIGHT);
 }
 
-/* sub_81404D0: no inputs or outputs. Issues the fixed sub_3005EBA request,
- * then restores r4 and r5 to their values on entry, as the original's pop does. */
+/* sub_81404D0: no inputs or outputs. */
 Next sub_81404D0(void) {
-    SavedRegs restored = request_fixed_sub_3005EBA(R4, R5);
-    R4 = restored.r4;
-    R5 = restored.r5;
+    clear_fixed_background_rect();
     RETURN_TO_CALLER();
 }
 
@@ -5432,51 +5439,30 @@ Next reqBBS_81405A4(void) {
 }
 
 /* ── reqBBS_81405C0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result_a, result_b, result_c, result_d, result_e, result_f, result_g; bool overflow; } call_renderTextGfx_8045F8C_result;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result){ R2, R3, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
+/* renderTextGfx: hands one entry of a text script to the text renderer. */
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
-/* Values that reqBBS_81405C0 leaves behind. The saved values are the caller's
- * values from entry, restored unchanged; the result values come from the callee. */
+enum {
+    BBS_TEXT_ENTRY = 0x12,       /* entry of the BBS text script that is drawn */
+    BBS_TEXT_VRAM = 0x6003C00,   /* VRAM address the text is drawn to */
+    BBS_TEXT_WIDTH = 8,
+    BBS_TEXT_LINES = 1,
+    BBS_TEXT_PALETTE_OFFSET = 0
+};
 
-/* VRAM address the BBS text is drawn to. */
-static const u32 BBS_TEXT_VRAM_TARGET = 0x6003C00;
-
-/* Text-layout arguments of renderTextGfx for the BBS script. The meaning
- * is taken from the argument position; confirm against renderTextGfx. */
-static const u32 BBS_TEXT_LAYOUT_FLAGS = 0x12;
-static const u32 BBS_TEXT_GLYPH_CHUNK = 8;
-
-/* Render the BBS text script with renderTextGfx. The callee overwrites the
- * saved working values, so the caller's values are passed in and handed back unchanged. */
-reqbbs_regs reqbbs_render_text(u32 saved_a, ReqBBSGui *saved_b, u32 saved_c, u32 saved_d) {
-    call_renderTextGfx_8045F8C_result res =
-        call_renderTextGfx_8045F8C(A_reqBBS_eTextScript, BBS_TEXT_LAYOUT_FLAGS, A_byte_201CA00,
-                                   BBS_TEXT_VRAM_TARGET, BBS_TEXT_GLYPH_CHUNK, 1, A_dword_86B7AE0, 0);
-    reqbbs_regs out = { saved_a, saved_b, saved_c, saved_d, res.result_e, res.result_f };
-    return out;
+/* Draw the Request BBS text from its script archive. */
+static void draw_request_bbs_text(u16 *text_script) {
+    render_text_entry(text_script, BBS_TEXT_ENTRY, A_byte_201CA00, BBS_TEXT_VRAM,
+                      BBS_TEXT_WIDTH, BBS_TEXT_LINES, A_dword_86B7AE0, BBS_TEXT_PALETTE_OFFSET);
 }
 
 Next reqBBS_81405C0(void) {
-    reqbbs_regs out = reqbbs_render_text(R4, G(ReqBBSGui, R5), R6, R7);
-    R4 = out.saved_a;
-    R5 = (u32)(uintptr_t)out.saved_b;
-    R6 = out.saved_c;
-    R7 = out.saved_d;
-    R10 = out.result_e;
-    R11 = out.result_f;
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
+    draw_request_bbs_text(G(u16, A_reqBBS_eTextScript));
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5658,47 +5644,54 @@ static inline void call_QueueEightWordAlignedGFXTransfer(u32 src, u32 dest, u32 
     queue_eight_word_transfer(src, dest, size);
 }
 
-typedef struct { bool c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+
+enum {
+    CURSOR_FRAMES_OFFSET = 2,        /* the frame table starts this far past its label */
+    CURSOR_ANIM_END = 0xFF,          /* sentinel closing the frame table */
+    CURSOR_ANIM_LOOP_STEP = 1,       /* step the animation restarts at */
+    CURSOR_FRAME_SHIFT = 7,          /* each frame is 128 bytes of the tileset */
+    CURSOR_TILES_SIZE = 0x80,        /* bytes of tile data per frame */
+    CURSOR_TILES_VRAM = 0x6017F80,   /* OBJ VRAM destination of the cursor tiles */
+    CURSOR_ROW_HEIGHT = 0x10,        /* pixels between request rows */
+    CURSOR_TOP_Y = 0x18,             /* screen Y of the first row */
+    CURSOR_X = 3,                    /* screen X of the cursor */
+    CURSOR_OAM_SIZE_BITS = 0x40000000, /* size bit in OAM attributes 0/1 */
+    CURSOR_OAM_ATTR2 = 0xC3FC,       /* OAM attribute 2 of the cursor sprite */
+    CURSOR_OAM_LAYER = 0,
+    CURSOR_OAM_ORDER = 3             /* list position in the sprite queue */
+};
 
 /* Animate one frame of the BBS request cursor:
  *  - queue the cursor tiles for the current animation step,
- *  - advance the animation step (wrapping at the 0xFF sentinel),
+ *  - advance the animation step (wrapping at the end sentinel),
  *  - queue the cursor's OAM sprite entry on the selected row. */
 void reqBBS_animateCursor_impl(ReqBBSGui *gui_ptr) {
-    /* ROM byte table of cursor tile frames, one per animation step, ended by 0xFF;
-     * it starts 2 bytes past this label. */
-    const u8 *cursor_frames = &dword_81406E4[2];
+    /* ROM byte table of cursor tile frames, one per animation step. */
+    const u8 *cursor_frames = &dword_81406E4[CURSOR_FRAMES_OFFSET];
 
     /* Look up the tile frame for the current animation step. */
     u32 step = gui_ptr->CursorAnimStep;
     u32 frame = cursor_frames[step];
 
-    /* Queue 0x80 bytes of tile data (frame * 128 into the tileset) to OBJ VRAM. */
-    call_QueueEightWordAlignedGFXTransfer((frame << 7) + A_unk_201AA04, 0x6017F80, 0x80);
+    /* Queue the frame's tile data from the tileset to OBJ VRAM. */
+    call_QueueEightWordAlignedGFXTransfer((frame << CURSOR_FRAME_SHIFT) + A_unk_201AA04,
+                                          CURSOR_TILES_VRAM, CURSOR_TILES_SIZE);
 
-    /* Screen Y of the cursor: 16 pixels per row, starting at 24. */
-    u32 cursor_y = gui_ptr->CursorPos * 0x10 + 0x18;
+    /* Screen Y of the cursor on the selected row. */
+    u32 cursor_y = gui_ptr->CursorPos * CURSOR_ROW_HEIGHT + CURSOR_TOP_Y;
 
-    /* Advance the animation step; the 0xFF sentinel restarts it at step 1. */
+    /* Advance the animation step, restarting the loop at the sentinel. */
     u32 next_step = gui_ptr->CursorAnimStep + 1;
-    if (cursor_frames[next_step] == 0xFF)
-        next_step = 1;
+    if (cursor_frames[next_step] == CURSOR_ANIM_END)
+        next_step = CURSOR_ANIM_LOOP_STEP;
     gui_ptr->CursorAnimStep = next_step;
 
-    /* OAM attributes 0/1: size bit, X = 3, Y = cursor row. */
-    u32 position_attr = (3u << 16) | cursor_y | 0x40000000;
+    /* OAM attributes 0/1: size bit, X position, Y = cursor row. */
+    u32 position_attr = (CURSOR_X << 16) | cursor_y | CURSOR_OAM_SIZE_BITS;
 
-    /* Queue the cursor sprite (attribute 2 = 0xC3FC, layer 0, list position 3). */
-    call_sprite_queueOamEntryThunk_802FE28(position_attr, 0xC3FC, 0, 3);
+    /* Queue the cursor sprite. */
+    queue_sprite_oam_entry(position_attr, CURSOR_OAM_ATTR2, CURSOR_OAM_LAYER, CURSOR_OAM_ORDER);
 }
 
 /* 0x08140688: animate BBS request cursor (r5 = request-GUI object).

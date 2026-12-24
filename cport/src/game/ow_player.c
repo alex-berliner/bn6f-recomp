@@ -989,7 +989,7 @@ static inline bool call_TestEventFlagFromImmediate_ow_setPlayerAnimByDirection(u
  * at or above INTERNET_MAP_GROUP_START) and on event 1716. A non-zero script
  * timer replaces the table with the OW routine pointer. Each facing has a
  * 12-byte entry: animation data pointer, a second word, and an animation byte. */
-static void set_player_anim_by_direction(OWPlayerObject *playerObj) {
+void set_player_anim_by_direction(OWPlayerObject *playerObj) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 naviOffset = 0;
@@ -1060,7 +1060,7 @@ static inline bool call_TestEventFlagFromImmediate_owPlayer_applyCountdownUpdate
  * While the countdown is running, the player moves by its per-frame deltas,
  * scaled by 2 when a Z-coordinate modifier applies. Once it finishes, the
  * player snaps to the pending target position. */
-static void apply_countdown_update(OWPlayerObject *obj) {
+void apply_countdown_update(OWPlayerObject *obj) {
     if (call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4((uintptr_t)obj) == 0) {
         /* Countdown finished: snap to the pending target position. */
         u32 next_x = obj->NextX;
@@ -2903,28 +2903,15 @@ Next owPlayer_ClearStateBytes_D_E_F_809E04C(void) {
 }
 
 /* ── spawnOWPlayerObjectForEnterMap_809e064 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 spawn_param; OWPlayerObject *player_address; } call_SpawnOWPlayerObject_result;
-/* register form: generated wrapper: SpawnOWPlayerObject has no typed C interface yet */
-static inline call_SpawnOWPlayerObject_result call_SpawnOWPlayerObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOWPlayerObject);
-    return (call_SpawnOWPlayerObject_result){ R3, G(OWPlayerObject, R5) };
-}
+OWPlayerObject *spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 param, bool overflow_in);
 
-/* Spawn the overworld player and restore the saved map entry position and facing. */
-u32 spawn_ow_player_for_enter_map(u32 spawn_param1, u32 spawn_param2,
-                                         u32 spawn_param3) {
-    OWPlayerObject *player_address = call_SpawnOWPlayerObject(
-        0, spawn_param1, spawn_param2, spawn_param3, 0).player_address;
-    if (player_address == 0)
-        return 0;
+/* Spawn the overworld player and restore the saved map entry position and facing.
+ * Returns the player object, or NULL if the object pool is full. */
+static OWPlayerObject *spawn_ow_player_for_enter_map(u32 x, u32 y, u32 z, bool overflow_in) {
+    OWPlayerObject *player = spawn_ow_player_object(0, x, y, z, 0, overflow_in);
+    if (player == NULL)
+        return NULL;
 
-    OWPlayerObject *player = (OWPlayerObject *)(uintptr_t)player_address;
     GameState *state = eToolkit.GameStatePtr;
     state->OverworldPlayerObjectPtr = player;
 
@@ -2933,15 +2920,12 @@ u32 spawn_ow_player_for_enter_map(u32 spawn_param1, u32 spawn_param2,
     player->Z = state->PlayerZ;
     player->FacingDirection = state->PlayerFacingDirection;
 
-    return (u32)(uintptr_t)player_address;
+    return player;
 }
 
 Next spawnOWPlayerObjectForEnterMap_809e064(void) {
-    u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
-    R5 = spawn_ow_player_for_enter_map(R1, R2, R3);
-    R4 = entry_r4;
-    R6 = entry_r6;
-    R7 = entry_r7;
+    OWPlayerObject *player = spawn_ow_player_for_enter_map(R1, R2, R3, OVERFLOW_FLAG() != 0);
+    R5 = (u32)(uintptr_t)player;
     RETURN_TO_CALLER();
 }
 
@@ -3995,7 +3979,7 @@ static inline void call_ClearEventFlagFromImmediate_ow_restorePlayerSpriteAfterB
 /* ow_restorePlayerSpriteAfterBeastOut (0809E31A): clear the two beast-out state
  * bytes, reload the overworld player's sprite, then set event flag 0x68E and clear
  * 0x68F. `toolkit` is the toolkit pointer the original passes in r10. */
-static void ow_restore_player_sprite_after_beast_out(void) {
+void ow_restore_player_sprite_after_beast_out(void) {
     ST8(A_eStruct2000aa0 + 0x8, 0);   /* byte_2000AA8 */
     eStruct2000aa0.Sprite_04 = 0;   /* byte_2000AA4 */
 

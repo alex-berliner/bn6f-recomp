@@ -716,8 +716,7 @@ static inline void call_scriptListRun_8001158_sprite_submitOamSet_802F994(u32 li
 
 /* Submit the sprite OAM list selected by the set index. */
 void submit_oam_set(u32 set_index) {
-    u32 oam_list = LD32(A_off_802F9A8 + set_index * 4u);
-    call_scriptListRun_8001158_sprite_submitOamSet_802F994(oam_list);
+    call_scriptListRun_8001158_sprite_submitOamSet_802F994(off_802F9A8[set_index]);
 }
 
 Next sprite_submitOamSet_802F994(void) {
@@ -735,8 +734,7 @@ static inline void call_scriptListRun_8001158_playOamSeq_802F9EC(u32 list) {
 
 /* Run the OAM script list for the selected sequence. */
 void play_oam_sequence(u32 sequence) {
-    u32 scriptList = LD32(A_off_802FA00 + sequence * 4);
-    call_scriptListRun_8001158_playOamSeq_802F9EC(scriptList);
+    call_scriptListRun_8001158_playOamSeq_802F9EC(off_802FA00[sequence]);
 }
 
 Next playOamSeq_802F9EC(void) {
@@ -1408,9 +1406,6 @@ Next cleareMemory_802FF2C(void) {
 /* ── camera_init_802FF4C ── */
 /* Saved high registers that the original pushes on entry and pops back before
  * returning, so the caller sees them unchanged. */
-typedef struct {
-    GameState *r5; u32 r6, r7, r8, r9, r12;
-} CameraSavedRegisters;
 
 /* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
 static void zero_fill_by_word_camera_init_802FF4C(u32 mem, u32 num_bytes) {
@@ -1448,7 +1443,7 @@ static void camera_save_position(void) {
  * move it to the player, pick the shake setting for the map group, and run
  * the camera update chain. Returns the saved high registers unchanged, since
  * the original pops them back before returning. */
-static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved)
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved)
 {
     Camera *camera = eToolkit.CameraPtr;
 
@@ -2669,18 +2664,27 @@ static inline call_CopyByEightWords_result_LoadBGAnimData call_CopyByEightWords_
     return (call_CopyByEightWords_result_LoadBGAnimData){ result.src, result.dest, result.size, result.num_words == 0, (s32)result.num_words < 0, result.carry != 0 };
 }
 
-/* Final register and flag values of LoadBGAnimData. */
+#define SIGN_BIT_LoadBGAnimData         0x80000000u
+#define ALL_BITS         0xFFFFFFFFu
+#define LARGEST_POSITIVE 0x7FFFFFFFu
+
+enum {
+    PALETTE_HEADER_SIZE = 4,
+    TILEMAP_LZ77_OFFSET = 0xC
+};
+
+/* Final values and flags of LoadBGAnimData. */
 
 /* Pick addition operands that leave exactly this carry and overflow. */
 static void set_carry_overflow(BGAnimLoadResult *result, bool carry, bool overflow) {
     if (carry && overflow) {
-        result->cv_lhs = 0x80000000u;
-        result->cv_rhs = 0x80000000u;
+        result->cv_lhs = SIGN_BIT_LoadBGAnimData;
+        result->cv_rhs = SIGN_BIT_LoadBGAnimData;
     } else if (carry) {
-        result->cv_lhs = 0xFFFFFFFFu;
+        result->cv_lhs = ALL_BITS;
         result->cv_rhs = 1;
     } else if (overflow) {
-        result->cv_lhs = 0x7FFFFFFFu;
+        result->cv_lhs = LARGEST_POSITIVE;
         result->cv_rhs = 1;
     } else {
         result->cv_lhs = 0;
@@ -2690,34 +2694,35 @@ static void set_carry_overflow(BGAnimLoadResult *result, bool carry, bool overfl
 
 /* Load one background animation frame: queue its palette, then decompress its
  * tile graphics and tilemap and copy them into place. Both parts are optional.
- * r1, r2 and r3 are passed in because they stay unchanged if there is nothing to load. */
-BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3) {
-    BGAnimLoadResult result;
+ * The three incoming values are returned unchanged if there is nothing to load.
+ * The result starts with source, destination, size and last value, in that order. */
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 incoming_dest,
+                                                  u32 incoming_size, u32 incoming_height) {
     bool carry = false;
     bool overflow = false;
 
-    u32 palette_src = anim->PaletteSrc;
-    result.r0 = palette_src;
-    result.r1 = r1;
-    result.r2 = r2;
-    result.r3 = r3;
+    u32 source = anim->PaletteSrc;
+    u32 dest = incoming_dest;
+    u32 size = incoming_size;
+    u32 last_value = incoming_height;
 
-    if (palette_src != 0) {
-        result.r0 = palette_src + 4;    /* skip the palette header */
-        result.r1 = anim->PaletteDest;
-        result.r2 = anim->PaletteSize;
+    if (source != 0) {
+        source += PALETTE_HEADER_SIZE;
+        dest = anim->PaletteDest;
+        size = anim->PaletteSize;
         call_QueueEightWordAlignedGFXTransfer_result queued =
-            call_QueueEightWordAlignedGFXTransfer(result.r0, result.r1, result.r2);
-        result.r3 = queued.value;
+            call_QueueEightWordAlignedGFXTransfer(source, dest, size);
+        last_value = queued.value;
         carry = queued.c;
         overflow = queued.v;
     }
 
     Rec_load_bg_anim_data_gfx *gfx = anim->GFXSrc;
     if (gfx == 0) {
-        set_carry_overflow(&result, carry, overflow);
-        result.nz_value = 0;
-        return result;
+        BGAnimLoadResult unchanged = { source, dest, size, last_value };
+        set_carry_overflow(&unchanged, carry, overflow);
+        unchanged.nz_value = 0;
+        return unchanged;
     }
 
     /* Tile graphics: word 0 gives the size, word 1 the offset of the LZ77 data. */
@@ -2726,9 +2731,9 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
     u32 gfx_size = gfx->unk_00 << 2;
     call_CopyByEightWords_LoadBGAnimData(A_eDecompressionBuf2034A00, gfx_dest, gfx_size);
 
-    /* Tilemap: width and height bytes, with the LZ77 data at offset 0xC. */
-    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((uintptr_t)anim->TilemapSrc + 0xC,
-                                           A_eDecompressionBuf2034A00);
+    /* Tilemap: width and height bytes, followed further on by the LZ77 data. */
+    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((uintptr_t)anim->TilemapSrc + TILEMAP_LZ77_OFFSET,
+                                                          A_eDecompressionBuf2034A00);
     u32 dest_offset = anim->TilemapDestOffset;
     u32 tilemap_base = eToolkit.iBGTileIdBlocks_Ptr;
     u32 tilemap_dest = dest_offset + tilemap_base;
@@ -2738,15 +2743,13 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
     call_CopyByEightWords_result_LoadBGAnimData copied =
         call_CopyByEightWords_LoadBGAnimData(A_eDecompressionBuf2034A00, tilemap_dest, (width * height) << 1);
 
-    result.r0 = copied.src;
-    result.r1 = copied.dest;
-    result.r2 = copied.size;
-    result.r3 = height;    /* the copy preserves r3, so the height is left there */
-    /* V is left over from the addition that formed the tilemap address. */
+    /* the copy preserves the last value, so the height is left there */
+    BGAnimLoadResult loaded = { copied.src, copied.dest, copied.size, height };
+    /* Overflow is left over from the addition that formed the tilemap address. */
     overflow = ((~(dest_offset ^ tilemap_base) & (dest_offset ^ tilemap_dest)) >> 31) != 0;
-    set_carry_overflow(&result, copied.c, overflow);
-    result.nz_value = copied.z ? 0 : (copied.n ? 0x80000000u : 1);
-    return result;
+    set_carry_overflow(&loaded, copied.c, overflow);
+    loaded.nz_value = copied.z ? 0 : (copied.n ? SIGN_BIT_LoadBGAnimData : 1);
+    return loaded;
 }
 
 /* LoadBGAnimData(r0 = BGAnimData pointer, r10 = toolkit) */
@@ -3325,7 +3328,7 @@ static void call_map_group_loader(u32 loader_addr, u32 shifted_index, u32 map_nu
 /* Picks the jump table for map_group (unknown range, internet, or real world)
  * and runs that group's loader. Values are full 32-bit, with signed range checks
  * as in the original cmp/bge sequence. */
-static void load_gfx_anims_for_map_group(u32 map_group, u32 map_number) {
+void load_gfx_anims_for_map_group_LoadGFXAnimsForMapGroup(u32 map_group, u32 map_number) {
     u32 table;
     u32 index;
     u32 shifted_index;
@@ -3350,7 +3353,7 @@ static void load_gfx_anims_for_map_group(u32 map_group, u32 map_number) {
  * restored before returning (the original's push {lr} / pop {pc}). */
 Next LoadGFXAnimsForMapGroup(void) {
     u32 return_addr = LR;
-    load_gfx_anims_for_map_group(R0, R1);
+    load_gfx_anims_for_map_group_LoadGFXAnimsForMapGroup(R0, R1);
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -3478,10 +3481,11 @@ npc_spawn_caller_values spawn_npc_with_anim_script(u32 first_value, u32 which_sc
 
 /* sub_8030A8C(r1 = which script, r2 = animation script, r3, r4 passed through) */
 Next npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(void) {
-    npc_spawn_caller_values caller_values = spawn_npc_with_anim_script(R0, R1, R2, R3, R4);
-    R0 = caller_values.first_value;
-    R1 = caller_values.which_script;
-    R2 = caller_values.anim_script;
+    u32 r0 = R0, r1 = R1, r2 = R2;      /* the original pushes and pops them */
+    spawn_npc_with_anim_script(r0, r1, r2, R3, R4);
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     RETURN_TO_CALLER();
 }
 
@@ -3534,7 +3538,7 @@ static inline void call_overworldObject55_ReadStreamEntry_8031A68(u32 *arg) {
  * original pushes/pops them around the guest calls, and the guest callees
  * really do trash some of them, so they must be written back on exit.
  */
-static void decompress_coord_event(s32 map_group, u32 map_number,
+void decompress_coord_event(s32 map_group, u32 map_number,
                                    u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7,
                                    u32 in_r8, u32 in_r9, u32 in_r12) {
     u32 *table;
@@ -6449,7 +6453,7 @@ static void call_z_modifier_handler(u32 object, u32 cell, u32 entry,
 
 /* register form: Preserve the saved registers across the indirect handler
  * and leave its variable register and flag results intact. */
-static void check_z_coord_modifiers(u32 object) {
+void check_z_coord_modifiers(u32 object) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     u32 saved8 = R8, saved9 = R9, saved12 = R12;
     Rec_dword_2011A20 *grid = &dword_2011A20;
@@ -7376,7 +7380,7 @@ static u32 run_zone_handler(u32 obj, u32 id, u32 entry, u32 height,
  * Zone list entries are { u16 cell id; u16 record offset }. A record is
  * { s8 bottom Y; u8 ?; u8 height; u8 kind }.
  * Returns the handler's result, or 2 if no zone covers the object. */
-static u32 check_layer_priority(u32 obj) {
+u32 check_layer_priority(u32 obj) {
     u32 table = A_dword_2013940;
 
     ST32(A_dword_200F3D0, obj);    /* remember the object being tested */
@@ -7911,11 +7915,6 @@ static inline call_TestEventFlag_result_checkCoordinateTrigger_8031a7a call_Test
 #define TRIGGER_LAST_FLAGGED  0xE     /* results up to this one also need their event flag set */
 #define TRIGGER_FLAG_BASE     0x16EF  /* event flag of result N is TRIGGER_FLAG_BASE + N */
 
-typedef struct {
-    u32 id;      /* trigger that fired, or 0 if none (or its event flag is clear) */
-    u32 result;  /* what the trigger's shape test returned */
-    u32 type;    /* the trigger's shape type */
-} CoordinateTrigger;
 
 /* register form: a call through a jump-table address, whose shape tests receive the
  * lookup state in fixed registers (r0-r7 and r12), which no typed wrapper covers.
@@ -7936,7 +7935,7 @@ static u32 run_trigger_test(u32 handler, u32 coords, u32 cell, u32 entry, u32 wi
 }
 
 /* Find the first trigger in the grid cell under `coords` that the position hits. */
-static CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *coords) {
+CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *coords) {
     CoordinateTrigger trigger = { 0, 0, 0 };
     u32 cell, entry;
 

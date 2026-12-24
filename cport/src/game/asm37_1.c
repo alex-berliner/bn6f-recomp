@@ -1825,7 +1825,7 @@ static void spawn_targets(bool reset_state, u32 r2) {
 }
 
 /* Set up the Soul Weapons minigame on the current map, if it is active. */
-static void soul_weapons_apply(void) {
+void soul_weapons_apply(void) {
     /* Set all the per-target flags; spawned targets get theirs cleared below. */
     u32 r2 = call_SetEventFlagRangeFromImmediate(0x16, 0x50, 0x18).r2;
 
@@ -2445,6 +2445,9 @@ Next battleObject_getByIndex_81428C2(void) {
 }
 
 /* ── selectSoulWeaponCursorDir ── */
+/* The eight overworld directions are numbered 0..7 and wrap around. */
+enum { DIRECTION_MASK_selectSoulWeaponCursorDir = 7 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_player_coords_and_process(void);
 /* generated wrapper: ow_getPlayerTileMapIndex_8142990 calls its typed function get_player_coords_and_process directly (C values, no guest registers) */
@@ -2505,9 +2508,9 @@ u32 select_soul_weapon_cursor_dir(void) {
     if (facing & 1)
         return call_movePackedCoordsByDir(player_tile, facing, 1);
 
-    /* Neighbouring directions, wrapped to 0..7. */
-    u32 left_dir = (facing - 1) & 7;
-    u32 right_dir = (facing + 1) & 7;
+    /* Neighbouring directions. */
+    u32 left_dir = (facing - 1) & DIRECTION_MASK_selectSoulWeaponCursorDir;
+    u32 right_dir = (facing + 1) & DIRECTION_MASK_selectSoulWeaponCursorDir;
     u32 left_tile = call_movePackedCoordsByDir(player_tile, left_dir, 1);
     u32 right_tile = call_movePackedCoordsByDir(player_tile, right_dir, 1);
 
@@ -2521,8 +2524,7 @@ u32 select_soul_weapon_cursor_dir(void) {
     return left_tile;
 }
 
-/* selectSoulWeaponCursorDir (0x081428D4): r0 = chosen packed tile.
- * The original's pop restores r5, so r5 is left as it was on entry. */
+/* selectSoulWeaponCursorDir (0x081428D4): returns the chosen packed tile. */
 Next selectSoulWeaponCursorDir(void) {
     R0 = select_soul_weapon_cursor_dir();
     RETURN_TO_CALLER();
@@ -3059,7 +3061,7 @@ static void spawn_slot_effect(const Rec_byte_2006670 *slot) {
 /* For every occupied slot whose id is in the scenario effect table: mark it triggered, spawn an effect object
  * at its on-screen position and play a sound. Returns the value left by the last table lookup, or
  * last_lookup_value unchanged when every slot is empty. */
-static u32 trigger_slot_effects(u32 last_lookup_value, u32 sound_param) {
+u32 trigger_slot_effects(u32 last_lookup_value, u32 sound_param) {
     Rec_byte_2006670 *slot = byte_2006670;
 
     for (s32 i = 0; i < CURSOR_SLOT_COUNT; i++, slot++) {
@@ -3374,7 +3376,7 @@ static inline call_sub_8142DA0_result call_sub_8142DA0(u32 r0) {
 
 /* Resolve a map-tile data pointer: combines the tile offset returned by
  * map_resolveTileAddress_8142DA0 with the tile-array base inside the MapTilesState (0x200BE70). */
-static u32 resolve_map_tile_address(void) {
+u32 resolve_map_tile_address(void) {
     /* register form: call_sub_8142D58's wrapper reads R5 for the MapTilesState pointer */
     R5 = A_eMapTilesState200be70;
 
@@ -4352,50 +4354,50 @@ static inline void call_ow_cybercrowSetCrowRecordState(u32 crowId, u32 newState)
     set_crow_record_state(crowId, (u8)newState);
 }
 
-/* Crow slot layout: 0x14 bytes per slot, slots start at A_byte_2000D20.
- *   +0x00 u8  active flag (0 = empty slot)
- *   +0x08 s32 x position (fixed point)
- *   +0x0C s32 y position (fixed point)
- */
-#define CROW_SLOT_SIZE_ow_crowLessonCheckCrowCollisions         0x14
-#define CROW_SLOT_COUNT_ow_crowLessonCheckCrowCollisions        8
-#define CROW_POS_X             0x08
-#define CROW_POS_Y             0x0C
-#define CROW_HIT_DISTANCE      (6 << 16)   /* 6.0 in 16.16 fixed point */
-#define CROW_RECORD_STATE_ARG  2
+/* One Cybercrow lesson crow record, layout as this function uses it. */
+typedef struct {
+    u8 Active;          /* 0 = empty record */
+    u8 pad_01[7];
+    u32 X;              /* fixed-point position */
+    u32 Y;
+    u8 pad_10[4];
+} CrowLessonRecord;
 
-/* For each active crow, look at the later slots. The first active crow
+enum {
+    CROW_RECORD_COUNT = 8,
+    CROW_HIT_DISTANCE = 6 << 16,    /* crows closer than this collide */
+    CROW_STATE_COLLIDED = 2
+};
+
+/* For each active crow, look at the later records. The first active crow
  * within CROW_HIT_DISTANCE sets the record state of the earlier crow, and
- * the scan then moves on to the next slot after it. */
+ * the scan then moves on to the next earlier crow. The inner loop tests its
+ * bound after the body, so the last crow also checks the record past the end. */
 void crow_lesson_check_crow_collisions(void) {
-    u32 crow = 0;
-    u32 base = A_byte_2000D20;
+    CrowLessonRecord *records = (CrowLessonRecord *)byte_2000D20;
 
-    for (; crow < CROW_SLOT_COUNT_ow_crowLessonCheckCrowCollisions; crow++, base += CROW_SLOT_SIZE_ow_crowLessonCheckCrowCollisions) {
-        if (LD8(base) == 0)
+    for (u32 crow = 0; crow < CROW_RECORD_COUNT; crow++) {
+        if (records[crow].Active == 0)
             continue;
 
         u32 other = crow + 1;
-        u32 otherBase = base + CROW_SLOT_SIZE_ow_crowLessonCheckCrowCollisions;
         do {
-            if (LD8(otherBase) != 0) {
-                u32 dx = LD32(otherBase + CROW_POS_X) - LD32(base + CROW_POS_X);
-                u32 dy = LD32(otherBase + CROW_POS_Y) - LD32(base + CROW_POS_Y);
-                u32 dist = call_calc_hypotFixed12_ow_crowLessonCheckCrowCollisions(dx, dy);
+            if (records[other].Active != 0) {
+                u32 dx = records[other].X - records[crow].X;
+                u32 dy = records[other].Y - records[crow].Y;
+                s32 distance = call_calc_hypotFixed12_ow_crowLessonCheckCrowCollisions(dx, dy);
 
-                if ((s32)dist < CROW_HIT_DISTANCE) {
-                    call_ow_cybercrowSetCrowRecordState(crow, CROW_RECORD_STATE_ARG);
+                if (distance < CROW_HIT_DISTANCE) {
+                    call_ow_cybercrowSetCrowRecordState(crow, CROW_STATE_COLLIDED);
                     break;
                 }
             }
-            otherBase += CROW_SLOT_SIZE_ow_crowLessonCheckCrowCollisions;
             other++;
-        } while (other < CROW_SLOT_COUNT_ow_crowLessonCheckCrowCollisions);
+        } while (other < CROW_RECORD_COUNT);
     }
 }
 
-/* Register output r2 is left by the last calc_hypotFixed12 call made inside
- * the typed function, so the adapter does not write R2 itself. */
+/* Adapter: the collision check takes no arguments and computes no result of its own. */
 Next ow_crowLessonCheckCrowCollisions(void) {
     crow_lesson_check_crow_collisions();
     RETURN_TO_CALLER();
@@ -4416,31 +4418,39 @@ static inline void call_ow_cybercrowSetCrowRecordState_t3_tickCrows(u32 crowId, 
 }
 
 /* t3_tickCrows: 08143294-081432D8 THUMB, bn6f asm37_1.s:3144
- * For each of the 8 crow records: if it is active, alert it when the player
- * is close enough, then tick its state. The original's r3 output is the
- * calc_hypotFixed12 result left behind by the wrapper, and the callee-saved
- * registers are restored by the wrappers, so the adapter writes nothing. */
+ * For each of the 8 Cybercrow records: if it is active, alert it when the
+ * player is close enough, then tick its state. */
 
-#define CROW_COUNT          8
-#define CROW_RECORD_STRIDE  0x14
-#define CROW_STATE_ALERTED  8
-#define CROW_ALERT_RANGE    0x00FA0000u   /* distance (signed) below this alerts the crow */
+enum {
+    CROW_COUNT = 8,
+    CROW_STATE_ALERTED = 8,
+    CROW_ALERT_RANGE = 0x00FA0000   /* distance (signed) below this alerts the crow */
+};
 
-/* Crow record layout (stride 0x14): +0 active flag, +1 state, +8 y, +0xC x. */
+/* One Cybercrow record, layout as this function uses it. */
+typedef struct {
+    u8 Active;
+    u8 State;
+    u8 pad_02[6];
+    u32 X;
+    u32 Y;
+    u8 pad_10[4];
+} CrowRecord_t3_tickCrows;
+
 void tick_crows(void) {
-    u32 crow = A_byte_2000D20;
+    CrowRecord_t3_tickCrows *crow = (CrowRecord_t3_tickCrows *)byte_2000D20;
 
-    for (u32 slot = 0; slot < CROW_COUNT; slot++, crow += CROW_RECORD_STRIDE) {
-        if (LD8(crow) == 0)
+    for (u32 slot = 0; slot < CROW_COUNT; slot++, crow++) {
+        if (crow->Active == 0)
             continue;
 
         OWPlayerObject *player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
-        u32 dx = LD32(crow + 0xC) - player->Y;
-        u32 dy = LD32(crow + 8) - player->X;
-        u32 distance = call_calc_hypotFixed12_t3_tickCrows(dx, dy);
+        u32 toCrowY = crow->Y - player->Y;
+        u32 toCrowX = crow->X - player->X;
+        u32 distance = call_calc_hypotFixed12_t3_tickCrows(toCrowY, toCrowX);
 
-        if ((s32)distance < (s32)CROW_ALERT_RANGE)
-            ST8(crow + 1, CROW_STATE_ALERTED);
+        if ((s32)distance < CROW_ALERT_RANGE)
+            crow->State = CROW_STATE_ALERTED;
 
         call_ow_cybercrowSetCrowRecordState_t3_tickCrows(slot, 1);
     }
@@ -4558,7 +4568,7 @@ enum {
 };
 
 /* Try to spawn one cybercrow when the shared countdown expires. */
-static u32 try_spawn_cybercrow(void) {
+u32 try_spawn_cybercrow(void) {
     /* register form: The counter wrapper omits the incoming slot pointer.
      * The spawn wrapper also inherits overflow from the Y subtraction,
      * and the full-pool path must replace the callee's flags. */
@@ -4906,39 +4916,38 @@ static inline void call_battle_callAIDispatch_8046818_sub_8143482(void) {
     run_ai_dispatch();
 }
 
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_battleObject_updateSpriteGfxForAll_8046854_result_sub_8143482;
-/* register form: generated wrapper: battleObject_updateSpriteGfxForAll_8046854 has no typed C interface yet */
-static inline call_battleObject_updateSpriteGfxForAll_8046854_result_sub_8143482 call_battleObject_updateSpriteGfxForAll_8046854_sub_8143482(void) {
-    GUEST_CALL(battleObject_updateSpriteGfxForAll_8046854);
-    return (call_battleObject_updateSpriteGfxForAll_8046854_result_sub_8143482){ R2, R3, R8, R9, R10, R11, R12 };
-}
+SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller);
+
+enum {
+    LESSON_FIRST_SLOT_OWNER = 8,     /* actor of the first AI chip queue slot set up for the lesson */
+    LESSON_SECOND_SLOT_OWNER = 9,    /* actor of the second one */
+};
 
 /* sub_8143482 (0x08143482): crow lesson check, run once per frame.
  * If the lesson test is not available, do nothing. Otherwise, if the
  * lesson-pending flag is set, clear it and re-init the two AI chip queue
- * slots, then run the AI dispatch and sprite update. The outputs r8-r12
- * are left behind by the callees; on the early-out path they are untouched. */
-#define CROW_LESSON_FLAG_OFS (A_byte_2001013 - 0x2001010)
-
-static void update_crow_lesson_state(void) {
-    bool test =
-        call_ow_crowLessonTestAvailable_81434BA();
-    if (!test)                       /* bne: test not available */
+ * slots, then run the AI dispatch and sprite update. */
+static void update_crow_lesson_state(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller) {
+    if (!call_ow_crowLessonTestAvailable_81434BA())
         return;
 
-    if (LD8(A_eStruct2001010 + CROW_LESSON_FLAG_OFS) != 0) {
-        ST8(A_eStruct2001010 + CROW_LESSON_FLAG_OFS, 0);   /* consume the pending flag */
+    if (eStruct2001010.Unk_03 != 0) {
+        eStruct2001010.Unk_03 = 0;   /* consume the pending flag */
         call_initWorkArea5_80468BA_sub_8143482();
-        call_battleObject_initAIChipQueueSlot_80468C6_sub_8143482(8, 0, 0);
-        call_battleObject_initAIChipQueueSlot_80468C6_sub_8143482(9, 1, 0);
+        call_battleObject_initAIChipQueueSlot_80468C6_sub_8143482(LESSON_FIRST_SLOT_OWNER, 0, 0);
+        call_battleObject_initAIChipQueueSlot_80468C6_sub_8143482(LESSON_SECOND_SLOT_OWNER, 1, 0);
     }
 
     call_battle_callAIDispatch_8046818_sub_8143482();
-    call_battleObject_updateSpriteGfxForAll_8046854_sub_8143482();
+    battleObject_updateSpriteGfxForAll(caller);
 }
 
 Next sub_8143482(void) {
-    update_crow_lesson_state();
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_r8 = R8, entry_r9 = R9, entry_r12 = R12;
+    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved = { R4, A_eStruct2001010, R6, R7, R8, R9, R12 };
+    update_crow_lesson_state(saved);
+    R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7;
+    R8 = entry_r8, R9 = entry_r9, R12 = entry_r12;
     RETURN_TO_CALLER();
 }
 
@@ -6503,7 +6512,7 @@ u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (sv
 
 /* Rescale the Groundman minigame countdown so that its starting value maps to
  * 40.0 (16.16 fixed point): (40 << 16) / start * remaining. */
-static u32 groundman_countdown_scaled_40(void) {
+u32 groundman_countdown_scaled_40(void) {
     u32 remaining = call_sub_8143F72().remaining;
     u32 start = groundman_countdown_start_groundmanMinigame_getCountdownScaled40_8143F90();
 

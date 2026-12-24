@@ -76,9 +76,6 @@ static inline u32 call_battleObject_getByIndex_813B780(u32 index) {
 }
 
 /* Caller-visible registers that the original restores from its push/pop. */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} CallerRegs;
 
 /* Submenu state fields this routine updates (offsets into submenu_getStatePtr's struct). */
 #define STATE_ENTRY_COUNT   0x1E   /* number of entries collected */
@@ -93,7 +90,7 @@ typedef struct {
 
 /* Build the list of held key items that are not yet assigned to a toolkit slot.
  * Each entry is {u16 keyId, u16 count}, written from A_word_2023FA0 + 4. */
-static CallerRegs collect_unassigned_key_presses(CallerRegs caller) {
+CallerRegs_battle_collectUnassignedKeyPresses collect_unassigned_key_presses(CallerRegs_battle_collectUnassignedKeyPresses caller) {
     u32 state = (u32)(uintptr_t)call_submenu_getStatePtr_battle_collectUnassignedKeyPresses();
     Rec_word_2023FA0 *list_base = word_2023FA0;
     Rec_word_2023FA0 *cursor = list_base + 1;          /* next free list entry */
@@ -149,7 +146,7 @@ static CallerRegs collect_unassigned_key_presses(CallerRegs caller) {
 }
 
 Next battle_collectUnassignedKeyPresses(void) {
-    CallerRegs regs = {R4, R5, R6, R7};
+    CallerRegs_battle_collectUnassignedKeyPresses regs = {R4, R5, R6, R7};
     regs = collect_unassigned_key_presses(regs);
     R4 = regs.r4;
     R5 = regs.r5;
@@ -800,7 +797,6 @@ Next battle_restoreMapBackground(void) {
 
 /* ── battle_spawnSceneEStructRecords_812EDE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4;
 /* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
 static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnSceneEStructRecords_812EDE4(u32 r0) {
     R0 = r0;
@@ -816,7 +812,7 @@ static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spa
  * flag-setting instruction, which the call wrapper leaves in place. */
 
 /* Shared body: spawn the E-struct records described by one table. */
-static call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 battle_spawnSceneEStructRecords(u32 recordTable) {
+call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 battle_spawnSceneEStructRecords(u32 recordTable) {
     return call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnSceneEStructRecords_812EDE4(recordTable);
 }
 
@@ -961,38 +957,39 @@ Next loc_812EE38(void) {
 }
 
 /* ── sub_812EE78 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_call_sub_3005EBA_result;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result){ R1, R2 };
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+
+enum {
+    ROW_TABLE_START = 2,  /* the rows follow the two columns in byte_812EEBC */
+    FILL_BACKGROUND = 2,
+    FILL_TILE = 0,
+    FILL_WIDTH = 8,
+    FILL_HEIGHT = 2
+};
+
+typedef struct {
+    u32 bottom;      /* row just past the filled rectangle */
+    u32 fill_result;
+    u32 tile;
+} TableRectFill;
+
+/* Fill a background rectangle whose column and row are picked from byte_812EEBC
+ * by index; the size, background and tile are fixed. */
+static TableRectFill draw_table_pair(u32 index) {
+    u32 column = byte_812EEBC[index];
+    u32 row = byte_812EEBC[index + ROW_TABLE_START];
+    u32 fill_result = fill_background_rect(column, row, FILL_BACKGROUND, FILL_TILE, FILL_WIDTH, FILL_HEIGHT);
+    return (TableRectFill){ row + FILL_HEIGHT, fill_result, FILL_TILE };
 }
 
-/* Reads the table at byte_812EEBC: words [index] and [index+2] become the first
- * two arguments of sub_3005EBA, followed by the fixed values 2, 0, 8, 2.
- * The original also computed r7 = r4 + (8 - LD16(r5 + 0x30)) for index != 0,
- * but pop {r4-r7,pc} restores r7 afterwards, so that value is discarded and
- * the computation is omitted. */
-void draw_table_pair(u32 index) {
-    u32 first_word = byte_812EEBC[index];
-    u32 second_word = byte_812EEBC[(index + 2)];
-    call_call_sub_3005EBA(first_word, second_word, 2, 0, 8, 2);
-}
-
-/* sub_812EE78(r0 = index) -> r1, r2 from sub_3005EBA (left in place by the call).
- * r4 and r5 are set as arguments by the call, so they are restored to their entry
- * values here, as the original's pop does. */
+/* sub_812EE78(r0 = index) -> r1 = bottom row of the fill, r2 = result of the fill, r3 = tile.
+ * r4 and r5 keep their entry values. */
 Next sub_812EE78(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    draw_table_pair(R0);
+    u32 saved_r4 = R4, saved_r5 = R5;
+    TableRectFill fill = draw_table_pair(R0);
+    R1 = fill.bottom;
+    R2 = fill.fill_result;
+    R3 = fill.tile;
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -1164,20 +1161,32 @@ static inline void call_CopyBackgroundTiles_renderTextWindowToBg(u32 start_col, 
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* renderTextWindowToBg: draws the text window into BG tiles and tilemap.
- * Callee wrappers overwrite r4-r7, so the entry values are passed in and returned. */
+enum {
+    TEXT_GLYPH_VRAM = 0x600B800,    /* VRAM destination of the rendered window text */
+    TEXT_WIDTH = 10,
+    TEXT_LINES = 3,
+    WINDOW_COLUMN = 3,              /* where the window's tile block goes in the background */
+    WINDOW_ROW = 13,
+    WINDOW_BG_BLOCK = 3,
+    WINDOW_WIDTH_TILES = 10,
+    WINDOW_HEIGHT_TILES = 6
+};
 
-SavedRegs_renderTextWindowToBg render_text_window(u32 window, u32 r4, u32 r5, u32 r6, u32 r7) {
+/* renderTextWindowToBg: draws the text window into BG tiles and tilemap.
+ * The four caller values are handed back unchanged. */
+
+SavedRegs_renderTextWindowToBg render_text_window(u32 window, u32 caller_value_a, u32 caller_value_b,
+                                                  u32 caller_value_c, u32 caller_value_d) {
     /* Render the window text graphics. */
-    call_renderTextGfx_8045F8C(A_unk_2025070, window, A_byte_201B200, 0x600B800,
-                               10, 3, A_textFontGlyphTiles_86A5D60, 0);
+    call_renderTextGfx_8045F8C(A_unk_2025070, window, A_byte_201B200, TEXT_GLYPH_VRAM,
+                               TEXT_WIDTH, TEXT_LINES, A_textFontGlyphTiles_86A5D60, 0);
     /* Clear and fill the window tilemap. */
     call_t3_fillTextWindowTilemap();
     /* Copy the window tile block into the background. */
-    call_CopyBackgroundTiles_renderTextWindowToBg(3, 0xD, 3, A_unk_2025A70, 10, 6);
+    call_CopyBackgroundTiles_renderTextWindowToBg(WINDOW_COLUMN, WINDOW_ROW, WINDOW_BG_BLOCK, A_unk_2025A70,
+                                                  WINDOW_WIDTH_TILES, WINDOW_HEIGHT_TILES);
 
-    /* The original pops r4-r7 from its stack frame, so the entry values come back. */
-    SavedRegs_renderTextWindowToBg kept = { r4, r5, r6, r7 };
+    SavedRegs_renderTextWindowToBg kept = { caller_value_a, caller_value_b, caller_value_c, caller_value_d };
     return kept;
 }
 

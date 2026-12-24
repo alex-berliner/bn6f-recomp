@@ -37,26 +37,22 @@ Next sub_80950B8(void) {
 }
 
 /* ── sub_80950C8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_copyOamEntry_80AA004_result_sub_80950C8;
-/* register form: generated wrapper: copyOamEntry_80AA004 has no typed C interface yet */
-static inline call_copyOamEntry_80AA004_result_sub_80950C8 call_copyOamEntry_80AA004_sub_80950C8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(copyOamEntry_80AA004);
-    return (call_copyOamEntry_80AA004_result_sub_80950C8){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void copy_oam_template(u32 index);
 
-/* Copies OAM entry 2 via copyOamEntry_80AA004 (the original passes r0 = 2).
- * The original's trailing "mov r0, #0" makes the result 0. The callee's C and V
- * flags are left as it set them. */
-static u32 copy_oam_entry_mode2(void) {
-    call_copyOamEntry_80AA004_sub_80950C8(2);
+enum {
+    CUTSCENE_OAM_TEMPLATE_ROW = 2, /* template table row that this cutscene step loads */
+};
+
+/* Loads the cutscene's 16-byte OAM template row into the header buffer at byte_2001130.
+ * Always returns 0. */
+static u32 load_cutscene_oam_template(void) {
+    copy_oam_template(CUTSCENE_OAM_TEMPLATE_ROW);
     return 0;
 }
 
-/* sub_80950C8(lr) -> r0 = 0; flags nz from r0; r1..r7, c, v as copyOamEntry_80AA004 left them */
+/* sub_80950C8(lr) -> r0 = 0; flags nz from r0 */
 Next sub_80950C8(void) {
-    R0 = copy_oam_entry_mode2();
+    R0 = load_cutscene_oam_template();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

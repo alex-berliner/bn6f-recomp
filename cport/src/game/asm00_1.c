@@ -1159,7 +1159,7 @@ static u32 call_spawner(u32 spawner, Rec_spawner_entry *entry, u32 object) {
 /* Spawn every map object in the list and return how many were created.
  * `object` is the caller's current object pointer; each spawner receives the one
  * left by the previous spawner. */
-static u32 spawn_objects_from_list(u32 entry, u32 object) {
+u32 spawn_objects_from_list(u32 entry, u32 object) {
     u32 spawned_count = 0;
 
     for (;;) {
@@ -1791,14 +1791,10 @@ typedef struct {
 } ScenarioEffectState_scenario_initEffectState_8003962;
 
 /* Carry and overflow as they stand after initializing the block. */
-typedef struct {
-    bool carry;
-    bool overflow;
-} EffectInitFlags;
 
 /* Clear the effect state block unless its contents are to be kept, then mark it active.
  * A zero fill leaves carry and overflow clear; otherwise they stay as passed in. */
-static EffectInitFlags init_effect_state_with_flags(bool carry, bool overflow) {
+EffectInitFlags init_effect_state_with_flags(bool carry, bool overflow) {
     ScenarioEffectState_scenario_initEffectState_8003962 *state = (ScenarioEffectState_scenario_initEffectState_8003962 *)eScenarioEffectState2000780;
     EffectInitFlags flags = { carry, overflow };
 
@@ -1946,7 +1942,7 @@ static u32 call_effect_handler(u32 handler, u32 status_addr, u32 entry_addr) {
 
 /* If the scenario effect is active and incomplete, call its jump-table handler.
  * The handler's modifications to r2-r12 are the outputs; r4-r7 are preserved. */
-static void dispatch_scenario_effect(u32 r2, u32 r3, u32 r4, u32 r6,
+void dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(u32 r2, u32 r3, u32 r4, u32 r6,
                                      u32 r8, u32 r9, u32 r10, u32 r11, u32 r12) {
     (void)r2; (void)r3; (void)r4; (void)r6;
     (void)r8; (void)r9; (void)r10; (void)r11; (void)r12;
@@ -1963,7 +1959,7 @@ static void dispatch_scenario_effect(u32 r2, u32 r3, u32 r4, u32 r6,
  * Outputs: r2-r12. Preserved: r4-r7. Clobbers: nz c v r0 r1 lr. */
 Next scenario_runEffectStateJumptable_80039AA(void) {
     u32 lr_save = LR;
-    dispatch_scenario_effect(R2, R3, R4, R6, R8, R9, R10, R11, R12);
+    dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(R2, R3, R4, R6, R8, R9, R10, R11, R12);
     LR = lr_save;
     RETURN_TO_CALLER();
 }
@@ -2142,12 +2138,11 @@ void zero_fill_by_word(u32 dest, u32 size);
 #define STRUCT_2001010_SIZE 0x48
 
 /* Carry and overflow flags as they stand after the initialization. */
-typedef struct { bool carry, overflow; } InitStruct2001010Flags;
 
 /* Clear the eStruct2001010 work area, unless its byte Unk_02 is already nonzero,
  * then set its byte Unk_03.
  * The fill leaves carry and overflow clear; if the clear is skipped they stay as passed in. */
-static InitStruct2001010Flags init_work_area(bool carry, bool overflow) {
+InitStruct2001010Flags init_work_area(bool carry, bool overflow) {
     InitStruct2001010Flags flags = { carry, overflow };
 
     if (eStruct2001010.Unk_02 == 0) {
@@ -2414,7 +2409,7 @@ Next e_isIdMatch(void) {
 /* Claim the first free overworld player object slot and initialize it with its
  * type, parameter word and position. Slot n is marked by bit (31 - n) of the
  * active-object bitfield. */
-static OWPlayerObject *spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 param,
+OWPlayerObject *spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 param,
                                             bool overflow_in) {
     u32 active = eActiveOWPlayerObjectBitfield;
     u32 slot_bit = 0x80000000u;
@@ -2499,7 +2494,7 @@ Next FreeOWPlayerObject(void) {
  * All callee-saved registers and the caller's R8/R9/R12 are restored before returning,
  * replicating the original's push {r4-r6} … pop sequence. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void try_update_ow_players(u32 entryR8, u32 entryR12, u32 entry_r9, u32 entry_r11) {
+void try_update_ow_players(u32 entryR8, u32 entryR12, u32 entry_r9, u32 entry_r11) {
     u32 kept_r8 = R8, kept_r9 = R9;
     /* the guest calls below take these registers from here */
     R8 = entryR8;
@@ -3247,7 +3242,7 @@ static inline call_sprite_makeUnscalable_result_FreeOverworldNPCObject call_spri
 
 /* Clears this object's bit in the active-NPC bitfield, marks the object slot free,
  * then makes its sprite unscalable. The bit is 0x80000000 >> list index; indices of 32 or more clear it. */
-static void free_overworld_npc_object(OverworldNPCObject *object) {
+void free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object) {
     u32 list_index = LD8((u32)(uintptr_t)object + oObjectHeader_ListIndex);
     u32 slot_bit = 0;
     if (list_index < 32)
@@ -3267,7 +3262,7 @@ static void free_overworld_npc_object(OverworldNPCObject *object) {
  * so the caller's return address is restored after the call clobbers LR. */
 Next FreeOverworldNPCObject(void) {
     u32 return_address = LR;
-    free_overworld_npc_object(G(OverworldNPCObject, R5));
+    free_overworld_npc_object_FreeOverworldNPCObject(G(OverworldNPCObject, R5));
     LR = return_address;
     RETURN_TO_CALLER();
 }

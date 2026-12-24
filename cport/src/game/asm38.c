@@ -1810,7 +1810,7 @@ enum { CHATBOX_ROW_WORDS = 16 };
  * add the chatbox offset from the toolkit, and store the result in the
  * destination row. Words are processed from last to first. Returns the last
  * computed word, which the original leaves behind for its caller. */
-static u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow) {
+u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow) {
     /* Toolkit -> chatbox state -> offset word */
     u32 offset = eToolkit.Unk200a220_Ptr->PixelColorBase;
     u32 sum = 0;
@@ -1919,51 +1919,53 @@ Next sub_3006C3C(void) {
 }
 
 /* ── chatbox_skipRows ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7; } call_chatbox_addOffsetToRow_result_chatbox_skipRows;
-/* register form: generated wrapper: chatbox_addOffsetToRow has no typed C interface yet */
-static inline call_chatbox_addOffsetToRow_result_chatbox_skipRows call_chatbox_addOffsetToRow_chatbox_skipRows(u32 r1, u32 r2, u32 r4, u32 r5, u32 r6) {
-    R1 = r1;
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(chatbox_addOffsetToRow);
-    return (call_chatbox_addOffsetToRow_result_chatbox_skipRows){ R0, R2, R4, R5, R6, R7 };
-}
+u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow);
 
 /* chatbox_skipRows (03006C72): advance past rows until the row index reaches the
- * row count stored at *(toolkit + 0x38). Each step calls chatbox_addOffsetToRow
- * with offset 0. Returns r0 + 1 and sets r4 to 0, as the original does. */
+ * chatbox's row count. Each skipped row goes through chatbox_add_offset_to_row,
+ * using the first source row. The script cursor moves on by one and the row
+ * index restarts at 0. */
+
+enum {
+    CHATBOX_ROW_WORDS_chatbox_skipRows = 16,
+    CHATBOX_ROW_BYTES = 0x40
+};
 
 typedef struct {
-    u32 r0, r2, r4, r5, r6, r7, r8;
+    u32 scriptCursor;
+    u32 dstAdvance;     /* bytes the output pointer moves forward */
+    u32 rowIndex;
+    u32 rowCounter;
+    u32 lastRowValue;   /* result for the last skipped row */
+    u32 rowCount;
 } ChatboxSkipResult;
 
-static ChatboxSkipResult chatbox_skip_rows(u32 r0, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7) {
-    /* Row count is a byte, read through the pointer at toolkit + 0x38. */
-    u32 rowCount = eToolkit.Unk200a220_Ptr->Unk_00;
+static ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, u32 *dstRow,
+                                           s32 rowIndex, u32 rowCounter, u32 lastRowValue) {
+    u8 rowCount = eToolkit.Unk200a220_Ptr->Unk_00;
+    u32 dstAdvance = 0;
 
     /* Signed compare: keep skipping while the row index is below the count. */
-    while ((s32)r4 < (s32)rowCount) {
-        call_chatbox_addOffsetToRow_result_chatbox_skipRows step = call_chatbox_addOffsetToRow_chatbox_skipRows(0, r2, r4, r5, r6);
-        r0 = step.r0;
-        r2 = step.r2;
-        r4 = step.r4;
-        r5 = step.r5;
-        r6 = step.r6;
-        r7 = step.r7;
+    while (rowIndex < rowCount) {
+        lastRowValue = chatbox_add_offset_to_row(srcRow, dstRow);
+        dstRow += CHATBOX_ROW_WORDS_chatbox_skipRows;
+        dstAdvance += CHATBOX_ROW_BYTES;
+        rowIndex++;
+        rowCounter++;
     }
 
-    /* The original ends with r4 = 0 and r0 incremented by one. */
-    return (ChatboxSkipResult){ r0 + 1, r2, 0, r5, r6, r7, rowCount };
+    return (ChatboxSkipResult){ scriptCursor + 1, dstAdvance, 0, rowCounter, lastRowValue, rowCount };
 }
 
 /* chatbox_skipRows(r0, r2, r4, r5, r6, r7 unchanged on no-call path) -> r0 r2 r4 r5 r6 r7 r8 */
 Next chatbox_skipRows(void) {
-    ChatboxSkipResult res = chatbox_skip_rows(R0, R2, R4, R5, R6, R7);
-    R0 = res.r0, R2 = res.r2, R4 = res.r4, R5 = res.r5;
-    R6 = res.r6, R7 = res.r7, R8 = res.r8;
+    ChatboxSkipResult res = chatbox_skip_rows(R0, G(u32, R6), G(u32, R2), R4, R5, R7);
+    R0 = res.scriptCursor;
+    R2 += res.dstAdvance;
+    R4 = res.rowIndex;
+    R5 = res.rowCounter;
+    R7 = res.lastRowValue;
+    R8 = res.rowCount;
     RETURN_TO_CALLER();
 }
 
@@ -3602,7 +3604,7 @@ static TimeStopProbe call_battle_isTimeStop_probe(void) { /* register form: call
 /* Heat-on-grass collision between two collision records (self = r0, other = r1).
  * Collisions are skipped while time is stopped unless the bit masks below allow them.
  * Returns r3 as the original leaves it. */
-static u32 collide_heat_on_grass(CollisionData *self, CollisionData *other) {
+u32 collide_heat_on_grass(CollisionData *self, CollisionData *other) {
     TimeStopProbe timeStop = call_battle_isTimeStop_probe();
     u32 selfObjectFlags = self->ObjectFlags1;
 

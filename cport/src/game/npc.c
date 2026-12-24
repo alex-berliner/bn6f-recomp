@@ -825,7 +825,7 @@ Next npc_updateHopMovement_809e916(void) {
 /* Set up an overworld NPC's leap: convert its movement speed and distance into
  * hop deltas, lock interaction and set the movement flag.
  * Returns the signed movement distance. */
-static s32 init_leap_movement(Rec_init_leap_movement_npc *npc) {
+s32 init_leap_movement(Rec_init_leap_movement_npc *npc) {
     u32 speed = npc->MovementSpeed;
     npc->HopDeltaCompounded = speed << 12;
 

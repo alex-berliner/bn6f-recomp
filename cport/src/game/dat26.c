@@ -1462,7 +1462,7 @@ static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result call_ba
 }
 
 /* Groundman minigame: clear battle entries 3 and 4 and make them unscalable again. */
-static void clear_groundman_minigame_entries_3_and_4(void) {
+void clear_groundman_minigame_entries_3_and_4(void) {
     call_battle_clearEntryFlagAndMakeUnscalable_80468EC(3);
     call_battle_clearEntryFlagAndMakeUnscalable_80468EC(4);
 }
@@ -1497,7 +1497,7 @@ static u32 bios_div(u32 num, u32 den, u32 r2) { /* register form: a BIOS call (s
 
 /* Set the X/Y velocity that moves from the start point to the target in `steps` steps,
  * then hand the step count to sub_80931FA. */
-static void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y,
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y,
                                 u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion) {
     u32 velocity_x = bios_div(target_x - start_x, steps, start_x);
     motion->unk_04 = velocity_x;

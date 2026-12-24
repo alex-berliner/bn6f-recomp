@@ -902,32 +902,19 @@ Next object_dispatchByState(void) {
 }
 
 /* ── object_wait60FramesThenDispatchEvent ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_object_wait60FramesThenDispatchEvent;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_object_wait60FramesThenDispatchEvent call_dispatch_801DACC_object_wait60FramesThenDispatchEvent(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_object_wait60FramesThenDispatchEvent){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 
-#define OBJ_STEP_STATE   3      /* byte: 0 until the wait has been set up */
-#define OBJ_PHASE        2      /* halfword: set to 4 once the wait is over */
-#define OBJ_TIMER        8      /* halfword: frames waited so far */
-#define STEP_WAITING     4
-#define PHASE_AFTER_WAIT_object_wait60FramesThenDispatchEvent 4
-#define WAIT_FRAMES_object_wait60FramesThenDispatchEvent      60
-#define WAIT_DONE_EVENT  0x800
+enum {
+    STEP_WAITING = 4,           /* the timer has been set up */
+    PHASE_AFTER_WAIT = 4,       /* object phase once the wait is over */
+    WAIT_FRAMES_object_wait60FramesThenDispatchEvent = 60,
+    WAIT_DONE_UPDATES = 0x800   /* battle screen updates requested after the wait */
+};
 
-
-static const u32 kFlagLhs[4] = { 0, 0xFFFFFFFF, 0x7FFFFFFF, 0x80000000 };
-static const u32 kFlagRhs[4] = { 0, 1,          1,          0x80000000 };
-
-/* Count 60 frames on a battle object, then raise event 0x800 and advance its phase. */
+/* Count 60 frames on a battle object, then request a battle screen update and advance the object's phase.
+ * The result holds the value left over, the value that gives N/Z, and the operand pair that gives C/V. */
 WaitResult_object_wait60FramesThenDispatchEvent wait_60_frames_then_dispatch_event(Rec_wait_60_frames_then_dispatch_event_object *object) {
-    WaitResult_object_wait60FramesThenDispatchEvent result;
-    u32 frames;
-    u32 flag_index;
+    s32 frames;
 
     /* first frame: start the timer */
     if (object->unk_03 == 0) {
@@ -935,35 +922,26 @@ WaitResult_object_wait60FramesThenDispatchEvent wait_60_frames_then_dispatch_eve
         object->unk_03 = STEP_WAITING;
     }
 
-    frames = (u32)object->unk_08 + 1;
+    frames = object->unk_08 + 1;
     object->unk_08 = frames;
 
-    if ((s32)frames < WAIT_FRAMES_object_wait60FramesThenDispatchEvent) {
-        result.r0 = frames;
-        result.nz_value = frames - WAIT_FRAMES_object_wait60FramesThenDispatchEvent;
-        flag_index = 0;
-    } else {
-        call_dispatch_801DACC_result_object_wait60FramesThenDispatchEvent event = call_dispatch_801DACC_object_wait60FramesThenDispatchEvent(WAIT_DONE_EVENT);
-
-        object->unk_02 = PHASE_AFTER_WAIT_object_wait60FramesThenDispatchEvent;
-        result.r0 = PHASE_AFTER_WAIT_object_wait60FramesThenDispatchEvent;
-        result.nz_value = PHASE_AFTER_WAIT_object_wait60FramesThenDispatchEvent;
-        /* carry and overflow are whatever the event dispatch left */
-        flag_index = (u32)event.c | ((u32)event.v << 1);
+    if (frames < WAIT_FRAMES_object_wait60FramesThenDispatchEvent) {
+        /* still waiting: neither carry nor overflow */
+        return (WaitResult_object_wait60FramesThenDispatchEvent){ frames, frames - WAIT_FRAMES_object_wait60FramesThenDispatchEvent, 0, 0 };
     }
 
-    result.cv_lhs = kFlagLhs[flag_index];
-    result.cv_rhs = kFlagRhs[flag_index];
-    return result;
+    /* the timer compare cannot overflow */
+    DispatchResult_dispatch_801DACC updates = run_update_handlers_dispatch_801DACC(WAIT_DONE_UPDATES, false);
+
+    object->unk_02 = PHASE_AFTER_WAIT;
+    /* carry and overflow are whatever the update dispatch left */
+    return (WaitResult_object_wait60FramesThenDispatchEvent){
+        PHASE_AFTER_WAIT, PHASE_AFTER_WAIT, updates.overflow_seed, updates.overflow_seed & 1
+    };
 }
 
 Next object_wait60FramesThenDispatchEvent(void) {
-    WaitResult_object_wait60FramesThenDispatchEvent result;
-
-    /* The event dispatch is only reached after a compare that leaves carry set and
-     * overflow clear, and it may pass those flags through. */
-    result = wait_60_frames_then_dispatch_event(G(Rec_wait_60_frames_then_dispatch_event_object, R5));
-
+    wait_60_frames_then_dispatch_event(G(Rec_wait_60_frames_then_dispatch_event_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6914,37 +6892,55 @@ Next battleObject_mergeHitPoints_8009720(void) {
 }
 
 /* ── battle_runStatePhaseHandler_8009734 ── */
-static void call_battle_phase_handler_sub_8009734(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = phase;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+EventWaitRegs state4_event_wait(BattleState *battleState, u32 r1);
+void wait_link_ready(BattleState *battle_state, BattleState *battle_state_addr, u32 effect_a, u32 effect_b, u32 effect_c, u32 effect_d, u32 effect_e);
+PhaseWaitResult wait_then_set_phase8(BattleState *battleState, bool carry, bool overflow);
 
-/* StatePhase is a byte offset into the battle state 4 handler table. */
-static void run_battle_state4_phase(BattleState *battle_state, const u32 *handlers) {
+/* Byte offsets into the battle state 4 handler table. */
+enum {
+    PHASE_EVENT_WAIT = 0,
+    PHASE_WAIT_LINK_READY = 4,
+    PHASE_WAIT_THEN_SET_PHASE8 = 8
+};
+
+/* Run the handler for the current phase of battle state 4.
+ * The effect values and the carry and overflow flags are only handed on to the handlers. */
+static void run_battle_state4_phase(BattleState *battle_state, const u32 *handlers,
+                                    u32 effect_a, u32 effect_b, u32 effect_c, u32 effect_d, u32 effect_e,
+                                    bool carry, bool overflow) {
     u32 phase = battle_state->StatePhase;
     u32 handler = handlers[phase / sizeof(*handlers)];
 
-    call_battle_phase_handler_sub_8009734(phase, handler);
+    switch (phase) {
+    case PHASE_EVENT_WAIT:
+        state4_event_wait(battle_state, handler);
+        break;
+    case PHASE_WAIT_LINK_READY:
+        wait_link_ready(battle_state, battle_state, effect_a, effect_b, effect_c, effect_d, effect_e);
+        break;
+    case PHASE_WAIT_THEN_SET_PHASE8:
+        wait_then_set_phase8(battle_state, carry, overflow);
+        break;
+    default:
+        break; /* past the end of the table: never happens */
+    }
 }
 
 Next battle_runStatePhaseHandler_8009734(void) {
-    run_battle_state4_phase(G(BattleState, R5), G(u32, A_off_8009748));
+    run_battle_state4_phase(G(BattleState, R5), G(u32, A_off_8009748),
+                            R2, R3, R4, R6, R7,
+                            CARRY_FLAG(), OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 
 /* ── battle_state4EventWaitHandler ── */
 /* r0 and r1 as the handler leaves them */
-typedef struct {
-    u32 r0;
-    u32 r1;
-} EventWaitRegs;
 
 /* register form: C and V keep the caller's values on the paths that only test bytes, but are replaced
  * by the countdown subtraction on the waiting path, so the flags have to be set on each path. */
 /* Battle state 4: if events are pending, hold for a short countdown before advancing the state
  * phase; with no events, leave this state right away. */
-static EventWaitRegs state4_event_wait(BattleState *battleState, u32 r1) {
+EventWaitRegs state4_event_wait(BattleState *battleState, u32 r1) {
     EventWaitRegs out;
     out.r1 = r1;
 
@@ -7017,7 +7013,7 @@ enum {
 };
 
 /* effect_a..effect_e are handed through unchanged to the effect dispatcher. */
-static void wait_link_ready(BattleState *battle_state, BattleState *battle_state_addr, u32 effect_a, u32 effect_b,
+void wait_link_ready(BattleState *battle_state, BattleState *battle_state_addr, u32 effect_a, u32 effect_b,
                            u32 effect_c, u32 effect_d, u32 effect_e) {
     if (battle_state->SubPhaseInitFlag == 0) {
         u32 event_count = battle_state->State4EventCount;
@@ -7052,11 +7048,6 @@ Next battle_state4WaitLinkReady(void) {
 #define FLAG_ADD_ALL_BITS      0xFFFFFFFFu   /* all bits set: adding 1 carries out */
 #define FLAG_ADD_ALL_BUT_TOP   0x7FFFFFFFu   /* largest positive s32: adding 1 overflows */
 
-typedef struct {
-    u32 lastValue;       /* last value handled; N and Z follow it */
-    u32 flagAddLhs;      /* an addition of these two yields the final C and V */
-    u32 flagAddRhs;
-} PhaseWaitResult;
 
 /* Build the result, encoding the wanted carry/overflow as addition operands. */
 static PhaseWaitResult phase_wait_result(u32 value, bool carry, bool overflow) {
@@ -7081,7 +7072,7 @@ static PhaseWaitResult phase_wait_result(u32 value, bool carry, bool overflow) {
 
 /* Battle phase: wait 10 frames, then switch to battle phase 8.
  * carry/overflow are the incoming flags, which the setup frame leaves alone. */
-static PhaseWaitResult wait_then_set_phase8(BattleState *battleState, bool carry, bool overflow) {
+PhaseWaitResult wait_then_set_phase8(BattleState *battleState, bool carry, bool overflow) {
     u32 timer;
 
     /* First frame: start the countdown. */
@@ -7972,14 +7963,6 @@ Next battle_advanceIndexFromPauseIntro_80099E0(void) {
 
 /* ── battle_pauseIntroResumeStateStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 requestAddress, requestBits; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_pauseIntroResumeStateStep;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_pauseIntroResumeStateStep call_eStruct2035280_SetRequestBits_801BECC_battle_pauseIntroResumeStateStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_pauseIntroResumeStateStep){ R1, R2 };
-}
-
 typedef struct {
     u32 dispatchData, dispatchTarget, requestMask, battleState;
     u32 dispatchIndex, dispatchTable, sceneData, sceneContext;
@@ -8008,11 +7991,13 @@ static inline void call_battle_eStruct2035280_postEvent_801E0A0(u32 event_kind, 
     post_battle_event(event_kind, event_arg);
 }
 
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
+
 enum { BATTLE_INTRO_RESUME_REQUEST_BITS = 0x404 };
 
 /* Resume the battle intro and signal completion after refreshing the scene. */
 void pause_intro_resume(void) {
-    call_eStruct2035280_SetRequestBits_801BECC_battle_pauseIntroResumeStateStep(BATTLE_INTRO_RESUME_REQUEST_BITS);
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(BATTLE_INTRO_RESUME_REQUEST_BITS);
     call_dispatch_801DA48_battle_pauseIntroResumeStateStep(BATTLE_INTRO_RESUME_REQUEST_BITS);
     call_battle_sceneFrameSetup_801DA24();
     call_battle_eStruct2035280_postEvent_801E0A0(0, 0);
@@ -8934,7 +8919,7 @@ enum {
 
 /* If any State4 events were counted, wait a short countdown and then advance
  * the state phase; otherwise switch straight to the next battle state. */
-static void update_state4_wait(BattleState *battle_state) {
+void update_state4_wait(BattleState *battle_state) {
     if (battle_state->SubPhaseInitFlag != 0) {
         /* countdown running: tick it, and advance once it goes below zero */
         s32 timer = battle_state->CountdownTimer - 1;
@@ -8985,7 +8970,7 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_sub_8009DC8(void) {
 /* One step of the battle sub-phase state machine (battle state at `battleState`). First visit: run the
  * kind-effect dispatch once for the state-4 event count, then mark the sub-phase as initialised (4).
  * On later visits, wait until the cross-net battle is ready; when it is, advance the state phase to 8. */
-static void battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+void battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
     u32 initFlag = battleState->SubPhaseInitFlag;
 
     if (initFlag == 0) {
@@ -9022,7 +9007,7 @@ enum {
  * register form: the condition flags are an output, and C/V must stay as the caller had them
  * on the arming path but come from the timer decrement on the others, which the branch-free
  * adapter cannot express. */
-static u32 battle_wait_then_advance(BattleState *battle_state) {
+u32 battle_wait_then_advance(BattleState *battle_state) {
     u32 timer;
 
     if (LD8((u32)(uintptr_t)battle_state + oBattleState_SubPhaseInitFlag) == 0) {
@@ -12472,11 +12457,6 @@ static inline u32 call_GetBattleEffects_battle_IsBattleEnding_800A97A(void) {
 #define BATTLE_EFFECT_BATTLE_ENDING   0x8u
 #define BATTLE_PHASE_ENDING           0xFu
 
-typedef struct {
-    u32 is_ending;               /* 1 when the battle is ending, else 0 */
-    u32 flag_or_phase;           /* flag mask when not ending, battle phase when checked */
-    u32 state_or_passthrough;    /* battle state address when checked, else the caller's value */
-} BattleEndingCheck;
 
 BattleEndingCheck check_battle_ending(u32 carried_value) {
     BattleEndingCheck out;
@@ -13997,13 +13977,21 @@ static inline call_encryption_testPack_8006e84_result call_encryption_testPack_8
 #define CHIP_ID_MASK_battle_canUseChip_800AFBA            0x1FF
 #define CHIP_ID_COUNT           0x19B   /* ids at or above this skip the pack test */
 #define BATTLE_EFFECT_BIT_8_battle_canUseChip_800AFBA     0x08
+/* a negative pack check result, as far as the N and Z flags can tell */
+#define PACK_CHECK_NEGATIVE     0x80000000u
+
+enum {
+    CHIP_CLASS_MEGA = 1,
+    CHIP_CLASS_GIGA = 2,
+    /* navi stat byte of a limited chip class: this offset plus the class */
+    NAVI_STAT_CLASS_LIMIT_BASE = 0xA
+};
 
 /* Decide whether the chip (id | code << 9) may be used in battle.
- * Z set: usable. Chips of limit type 1 or 2 are blocked when the navi's
- * stat byte (0xA + type) is below the limit in dword_20367E0[type]. Chips
- * with an id below 0x19B also need to be in the pack. */
+ * Zero (Z set): usable. A Mega or Giga chip is reported usable at once when the
+ * navi's stat byte for its class is below the class's value in dword_20367E0.
+ * Otherwise chips with an id below 0x19B get the result of the pack test. */
 u32 can_use_chip(u32 chip) {
-    u32 result;
     u32 effect_bits = 0;
 
     if (call_GetBattleEffects_battle_canUseChip_800AFBA() & BATTLE_EFFECT_BIT_8_battle_canUseChip_800AFBA)
@@ -14015,27 +14003,22 @@ u32 can_use_chip(u32 chip) {
 
     if (code != CHIP_CODE_SKIP_LIMIT_A && code != CHIP_CODE_SKIP_LIMIT_B) {
         Rec_can_use_chip_chip_data *chip_data = call_getChip8021DA8_battle_canUseChip_800AFBA(chip_id);
-        u32 limit_type = chip_data->unk_07;
-        if (limit_type == 1 || limit_type == 2) {
+        u32 chip_class = chip_data->unk_07;
+        if (chip_class == CHIP_CLASS_MEGA || chip_class == CHIP_CLASS_GIGA) {
             BattleState *battle_state = eToolkit.BattleStatePtr;
             u32 side = battle_state->PlayerSide;
-            u32 stat = call_GetBattleNaviStatsByte_battle_canUseChip_800AFBA(side, 0xA + limit_type);
-            u32 limit = dword_20367E0.unk_00[limit_type];
-            if ((s32)limit > (s32)stat) {
-                result = 0;
-                return result;
-            }
+            u32 stat = call_GetBattleNaviStatsByte_battle_canUseChip_800AFBA(side, NAVI_STAT_CLASS_LIMIT_BASE + chip_class);
+            u32 limit = dword_20367E0.unk_00[chip_class];
+            if ((s32)limit > (s32)stat)
+                return 0;
         }
     }
 
-    if (chip_id >= CHIP_ID_COUNT) {
-        result = 0;
-        return result;
-    }
+    if (chip_id >= CHIP_ID_COUNT)
+        return 0;
 
     call_encryption_testPack_8006e84_result pack = call_encryption_testPack_8006e84(chip_id);
-    result = pack.z ? 0u : (pack.n ? 0x80000000u : 1u);
-    return result;
+    return pack.z ? 0u : (pack.n ? PACK_CHECK_NEGATIVE : 1u);
 }
 
 /* battle_canUseChip_800AFBA(r0 = chip, r10 = toolkit) -> Z set if usable; r1-r7 preserved */
@@ -14083,22 +14066,38 @@ static inline call_validateChipCode_8006EE8_result call_validateChipCode_8006EE8
     return (call_validateChipCode_8006EE8_result){ result == 0, (s32)result < 0 };
 }
 
+enum {
+    PACKED_CHIP_ID_MASK = 0x1FF,      /* low bits of a packed chip: chip ID */
+    PACKED_CHIP_CODE_SHIFT = 9,       /* the chip code sits above the ID */
+    CHIP_CODE_UNLIMITED_ANY = 0x1B,   /* skips the class limit, validated as any code */
+    CHIP_CODE_UNLIMITED = 0x1C,       /* skips the class limit */
+    FIRST_ANY_CODE_CHIP_ID = 0x19B,   /* chips from this ID on are validated as any code */
+    VALIDATE_ANY_CODE = 0xFF,
+    CHIP_CLASS_MEGA_tooManyGigasMegasAntiCheatHappensHere_800B022 = 1,
+    CHIP_CLASS_GIGA_tooManyGigasMegasAntiCheatHappensHere_800B022 = 2
+};
+
+/* Anti-cheat check of a battle chip: enforces the Mega/Giga chip limits and
+ * validates the chip code. Returns 0 if the chip passes, nonzero if not. */
 s32 check_battle_chip(u32 packedChip) {
-    u32 chipId = packedChip & 0x1FF;
-    u32 code = packedChip >> 9;
-    u32 battleFlags = (call_GetBattleEffects_tooManyGigasMegasAntiCheatHappensHere_800B022() & 8) != 0;
-    battleFlags |= call_TestBattleFlag_0x40_tooManyGigasMegasAntiCheatHappensHere_800B022();
+    u32 chipId = packedChip & PACKED_CHIP_ID_MASK;
+    u32 code = packedChip >> PACKED_CHIP_CODE_SHIFT;
+
+    /* Both are queried, but neither result affects the check. */
+    call_GetBattleEffects_tooManyGigasMegasAntiCheatHappensHere_800B022();
+    call_TestBattleFlag_0x40_tooManyGigasMegasAntiCheatHappensHere_800B022();
 
     /* Special codes bypass the Mega and Giga chip limits. */
-    if (code != 0x1B && code != 0x1C) {
+    if (code != CHIP_CODE_UNLIMITED_ANY && code != CHIP_CODE_UNLIMITED) {
         Rec_check_battle_chip_chipData *chipData = call_getChip8021DA8_tooManyGigasMegasAntiCheatHappensHere_800B022(chipId);
         u8 chipClass = chipData->unk_07;
 
-        if (chipClass == 1 || chipClass == 2) {
+        if (chipClass == CHIP_CLASS_MEGA_tooManyGigasMegasAntiCheatHappensHere_800B022 || chipClass == CHIP_CLASS_GIGA_tooManyGigasMegasAntiCheatHappensHere_800B022) {
             BattleState *battleState = eToolkit.BattleStatePtr;
             u8 playerSide = battleState->PlayerSide;
-            u32 stat = oNaviStats_MegaChipLimit - 1 + chipClass;
-            u32 limit = call_GetBattleNaviStatsByte_tooManyGigasMegasAntiCheatHappensHere_800B022(playerSide, stat);
+            /* The Giga chip limit is the stat right after the Mega chip limit. */
+            u32 limitStat = offsetof(NaviStats, MegaChipLimit) + (chipClass - CHIP_CLASS_MEGA_tooManyGigasMegasAntiCheatHappensHere_800B022);
+            u32 limit = call_GetBattleNaviStatsByte_tooManyGigasMegasAntiCheatHappensHere_800B022(playerSide, limitStat);
             u8 count = dword_20367E0.unk_00[chipClass];
 
             /* Reject chips that exceed the player's class limit. */
@@ -14107,8 +14106,8 @@ s32 check_battle_chip(u32 packedChip) {
         }
     }
 
-    if (code == 0x1B || chipId >= 0x19B)
-        code = 0xFF;
+    if (code == CHIP_CODE_UNLIMITED_ANY || chipId >= FIRST_ANY_CODE_CHIP_ID)
+        code = VALIDATE_ANY_CODE;
 
     call_validateChipCode_8006EE8_result check =
         call_validateChipCode_8006EE8(chipId, code);

@@ -877,55 +877,50 @@ Next pet_tryStartRandomEncounterStep_808CB0C(void) {
 }
 
 /* ── spawnOverworldMapObjects_808CBA0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 leftoverFirst, leftoverSecond, leftoverThird; } call_SpawnOverworldMapObject_result_sub_808CBA0;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_sub_808CBA0 call_SpawnOverworldMapObject_sub_808CBA0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_sub_808CBA0){ R2, R3, R6 };
-}
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+
+enum {
+    OVERWORLD_GROUP_SPAWN_COUNT = 12, /* objects spawned in the overworld map group */
+    NONZERO_MAP_SPAWN_COUNT = 9,      /* other groups, map number not 0 */
+    FIRST_MAP_SPAWN_COUNT = 7,        /* other groups, map number 0 */
+    SPAWN_SLOT_INDEX = 0x10,          /* index stored in every object of this batch */
+    SPAWN_X = 0,
+    SPAWN_Y = 0,
+    SPAWN_Z = 0
+};
 
 /* spawnOverworldMapObjects_808CBA0: spawn the initial batch of overworld map objects.
  *
  * The number of objects depends on where the player is:
- *   - map group 0x85: 12 objects
- *   - any other map with a nonzero MapNumber: 9 objects
+ *   - the overworld map group: 12 objects
+ *   - any other group with a nonzero MapNumber: 9 objects
  *   - otherwise: 7 objects
- * Each one is spawned as SpawnOverworldMapObject(0x10, 0, 0, 0, index) for
- * index = 0 .. count-1. */
-void spawn_overworld_map_objects(void) {
+ * The objects get the IDs 0 .. count-1 and all start at the origin.
+ *
+ * Returns the Y position given to the spawns, which the original leaves behind for its caller. */
+u32 spawn_overworld_map_objects(void) {
     GameState *gameState = eToolkit.GameStatePtr;
 
     u32 count;
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD) {
-        count = 12;
+        count = OVERWORLD_GROUP_SPAWN_COUNT;
     } else if (gameState->MapNumber != 0) {
-        count = 9;
+        count = NONZERO_MAP_SPAWN_COUNT;
     } else {
-        count = 7;
+        count = FIRST_MAP_SPAWN_COUNT;
     }
 
-    for (u32 index = 0; index < count; index++) {
-        call_SpawnOverworldMapObject_sub_808CBA0(0x10, 0, 0, 0, index);
+    for (u32 objectId = 0; objectId < count; objectId++) {
+        /* the comparisons leading here never overflow */
+        spawn_overworld_map_object(SPAWN_SLOT_INDEX, SPAWN_X, SPAWN_Y, SPAWN_Z, objectId, false);
     }
+
+    return SPAWN_Y;
 }
 
-/* spawnOverworldMapObjects_808CBA0() -> r2 (left by the last SpawnOverworldMapObject call).
- * The spawn calls overwrite r4-r6, which the original hands back unchanged (push/pop),
- * so they are saved and restored here. */
+/* spawnOverworldMapObjects_808CBA0() -> r2 (the Y argument of the last spawn). */
 Next spawnOverworldMapObjects_808CBA0(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    spawn_overworld_map_objects();
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
+    R2 = spawn_overworld_map_objects();
     RETURN_TO_CALLER();
 }
 
@@ -2053,45 +2048,25 @@ Next ai_isPosInModeArea(void) {
 }
 
 /* ── ow_setupMapTiles_808D108 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 tile_address; /* absolute address of the current battle-map tile */
-    u32 tile_offset;  /* unused by this part */
-    u32 table_base;   /* unused by this part */
-    u32 aux_state;    /* unused by this part */
-} call_sub_8142CB0_result;
-/* register form: generated wrapper: battle_resolveMapTileAddr_8142CB0 has no typed C interface yet */
-static inline call_sub_8142CB0_result call_sub_8142CB0(void) {
-    GUEST_CALL(battle_resolveMapTileAddr_8142CB0);
-    return (call_sub_8142CB0_result){ R0, R5, R6, R7 };
-}
-
+u32 resolve_map_tile_address(void);
 void stamp_map_tile_template(u32 dest, u32 tile_type);
-/* generated wrapper: ow_stampMapTileTemplate calls its typed function stamp_map_tile_template directly (C values, no guest registers) */
-static inline void call_ow_stampMapTileTemplate(u32 dest, u32 tile_type) {
-    stamp_map_tile_template(dest, tile_type);
-}
-
 void redraw_map_tilemaps(void);
-/* generated wrapper: ow_redrawMapTilemapsCb calls its typed function redraw_map_tilemaps directly (C values, no guest registers) */
-static inline void call_sub_8142D4C(void) {
-    redraw_map_tilemaps();
-}
 
 /* Overworld map tile setup (0x0808D108).
  *
- * Fetches the current tile template address, stamps it onto the map with
- * template index 0, then refreshes the derived map state. The callees set
- * every value this function leaves behind, so nothing is returned here. */
+ * Resolves the address of the current map tile, stamps tile template 0 there,
+ * then repaints the map tilemaps. */
 void ow_setup_map_tiles(void) {
-    u32 tile_template = call_sub_8142CB0().tile_address;
+    u32 map_tile_address = resolve_map_tile_address();
 
-    call_ow_stampMapTileTemplate(tile_template, 0);
-    call_sub_8142D4C();
+    stamp_map_tile_template(map_tile_address, 0);
+    redraw_map_tilemaps();
 }
 
 Next ow_setupMapTiles_808D108(void) {
+    u32 saved_r5 = R5;
     ow_setup_map_tiles();
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

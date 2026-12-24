@@ -7357,34 +7357,23 @@ Next gfx_QueueNextChunkedGfxTransfer_80281C4(void) {
 }
 
 /* ── sprite_CopyObjTilesToVramSlot_80281D4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: gfx_QueueNextChunkedGfxTransfer_80281C4 has no typed C interface yet */
-static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 call_gfx_QueueNextChunkedGfxTransfer_80281C4_sprite_CopyObjTilesToVramSlot_80281D4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(gfx_QueueNextChunkedGfxTransfer_80281C4);
-    return (call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4){ R3, R4, G(S20364C0, R5), R6, R7 };
-}
+u32 queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 dest);
 
 /* VRAM address of OBJ tile slot `slot`: the slot table starts at 0x600A4A0 and each slot is 0x80 bytes. */
 #define OBJ_TILE_TABLE_VRAM   0x600A4A0u
 #define OBJ_TILE_SLOT_BYTES   0x80u
 
 /* Queue a chunked transfer of `source` into the OBJ tile slot `slot`.
- * Returns the callee's result registers (r3..r7) unchanged. */
+ * The result struct carries nothing: it is zeroed, and callers ignore it. */
 call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 copy_obj_tiles_to_vram_slot(u32 source, u32 slot) {
     u32 vram_dest = OBJ_TILE_TABLE_VRAM + slot * OBJ_TILE_SLOT_BYTES;
-    return call_gfx_QueueNextChunkedGfxTransfer_80281C4_sprite_CopyObjTilesToVramSlot_80281D4(source, vram_dest);
+    queue_next_chunked_gfx_transfer(source, vram_dest);
+    return (call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4){ 0 };
 }
 
-/* sprite_CopyObjTilesToVramSlot_80281D4(r0 = source, r1 = slot) -> r4..r7
- * r1 and r2 are restored to their entry values, as the original's pop does. */
+/* sprite_CopyObjTilesToVramSlot_80281D4(r0 = source, r1 = slot); the other registers stay as they were. */
 Next sprite_CopyObjTilesToVramSlot_80281D4(void) {
-    u32 entry_r1 = R1, entry_r2 = R2;
-    call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 res =
-        copy_obj_tiles_to_vram_slot(R0, entry_r1);
-    R4 = res.r4, R5 = (u32)(uintptr_t)res.r5, R6 = res.r6, R7 = res.r7;
-    R1 = entry_r1, R2 = entry_r2;
+    copy_obj_tiles_to_vram_slot(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -7563,7 +7552,7 @@ static void call_chip_handler(u32 handler, u32 *vram, u32 *entry, u32 *left) {
 /* Runs the handler for each of the 12 active chip entries (12 bytes each; the
  * first byte selects the handler), then reloads the BG tile block. The final
  * wrapper call leaves its r1-r3 and flags in place for the caller. */
-static void reload_custom_screen_from_chip_entries(u32 selector) {
+void reload_custom_screen_from_chip_entries(u32 selector) {
     u32 entry = call_getLocOfActiveChips_8027E1C_battle_customScreenReloadFromChipEntries_8028250(0).r0;
     u32 vram = 0x6009C20;
     u32 left = 12;
@@ -7826,7 +7815,7 @@ enum {
 
 /* Queue the two graphics chunks of the end-of-action setup, one after the other.
  * Returns the destination just past the second chunk. */
-static u32 battle_end_action_setup(u32 dest) {
+u32 battle_end_action_setup(u32 dest) {
     u32 next_dest = queue_next_chunked_gfx_transfer(END_OF_ACTION_GFX_ELEMENT_ID, dest);
     queue_next_64_byte_chunk(END_OF_ACTION_GFX_RECORD_ID, next_dest);
     return next_dest + LAST_CHUNK_BYTES;
@@ -10155,7 +10144,7 @@ static bool chip_id_is_13f(u32 id) {
  * state: custom-screen control block.
  * Returns the final scratch value that the loop leaves in r2 (used as output).
  */
-static u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch) {
+u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch) {
     u32 slot = call_get_loc_of_active_chips(0);
 
     for (int i = 0; i < MAX_ACTIVE_SLOTS; i++) {
@@ -10967,63 +10956,62 @@ Next processChipCommandQueue_8029224(void) {
 }
 
 /* ── custMenu_formProgramAdvance_80292CC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_chipEffectDispatcher_80109A4_result_sub_80292CC;
-/* register form: generated wrapper: battle_chipEffectDispatcher_80109A4 has no typed C interface yet */
-static inline call_battle_chipEffectDispatcher_80109A4_result_sub_80292CC call_battle_chipEffectDispatcher_80109A4_sub_80292CC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_chipEffectDispatcher_80109A4);
-    return (call_battle_chipEffectDispatcher_80109A4_result_sub_80292CC){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
 static inline Rec_getChip8021DA8_sub_80292CC_result *call_getChip8021DA8_sub_80292CC(u32 which_chip) {
     return G(Rec_getChip8021DA8_sub_80292CC_result, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-/* The hand is a set of parallel halfword arrays; these are their offsets from the chip ids. */
-#define HAND_DAMAGE  0x0C  /* value computed by the chip effect dispatcher */
-#define HAND_EXTRA   0x24  /* byte 6 of the chip's data */
-#define HAND_FLAGS   0x3C
-#define HAND_END     (-1)  /* chip id that terminates the hand */
+u32 chip_effect_dispatch(u32 which_chip, u32 arg);
+
+enum {
+    HAND_SLOTS = 6,                 /* entries in each of the hand's arrays */
+    HAND_END = 0xFFFF,              /* chip id that terminates the hand */
+    CHIP_FLAG_INHERITED = 1         /* flag bit a Program Advance takes over from its chips */
+};
+
+/* The hand is a set of parallel halfword arrays; layout as this function uses it. */
+typedef struct {
+    u16 chipId[HAND_SLOTS];
+    u16 damage[HAND_SLOTS];         /* value computed by the chip effect dispatcher */
+    u8 pad_18[HAND_SLOTS * sizeof(u16)];
+    u16 extra[HAND_SLOTS];          /* byte 6 of the chip's data */
+    u8 pad_30[HAND_SLOTS * sizeof(u16)];
+    u16 flags[HAND_SLOTS];
+} ChipHand;
 
 /* Program Advance: the `used` chips at the start of a run are replaced by the single chip
  * `chipId`, and the rest of the hand moves up behind it. */
 void form_program_advance(u32 chipId, u32 handOffset, u32 used) {
-    u32 first = A_dword_2033000 + handOffset;
-    u32 src = first + used * 2;
+    /* handOffset is a byte offset into the hand data */
+    ChipHand *hand = (ChipHand *)&dword_2033000[handOffset / sizeof(u16)];
+    u32 src = used;
     u32 dst;
+    u32 slot = 1;
     u32 remaining = used - 1;
-    u32 offset = HAND_FLAGS + 2;
-    BattleState *battleState;
-    s32 movedId;
+    u16 movedId;
 
     /* the new chip takes the first slot */
-    ST16(first, chipId);
-    battleState = eToolkit.BattleStatePtr;
-    ST16(first + HAND_DAMAGE,
-         call_battle_chipEffectDispatcher_80109A4_sub_80292CC(chipId, battleState->PlayerSide).r0);
-    ST16(first + HAND_EXTRA, call_getChip8021DA8_sub_80292CC(chipId)->unk_06);
+    hand->chipId[0] = chipId;
+    hand->damage[0] = chip_effect_dispatch(chipId, eToolkit.BattleStatePtr->PlayerSide);
+    hand->extra[0] = call_getChip8021DA8_sub_80292CC(chipId)->unk_06;
 
-    /* it inherits bit 0 of the flags of every other chip used */
+    /* it inherits the flag bit of every other chip used */
     do {
-        u32 bit = LD16(first + offset) & 1;
-        ST16(first + HAND_FLAGS, LD16(first + HAND_FLAGS) | bit);
-        offset += 2;
+        hand->flags[0] |= hand->flags[slot] & CHIP_FLAG_INHERITED;
+        slot++;
     } while (--remaining != 0);
 
     /* move the chips after the used ones up, including the terminator */
-    dst = first + 2;
+    dst = 1;
     do {
-        ST16(dst + HAND_FLAGS, LD16(src + HAND_FLAGS));
-        ST16(dst + HAND_DAMAGE, LD16(src + HAND_DAMAGE));
-        ST16(dst + HAND_EXTRA, LD16(src + HAND_EXTRA));
-        movedId = LDS16(src);
-        ST16(dst, movedId);
-        src += 2;
-        dst += 2;
+        hand->flags[dst] = hand->flags[src];
+        hand->damage[dst] = hand->damage[src];
+        hand->extra[dst] = hand->extra[src];
+        movedId = hand->chipId[src];
+        hand->chipId[dst] = movedId;
+        src++;
+        dst++;
     } while (movedId != HAND_END);
 }
 
@@ -11178,12 +11166,8 @@ static inline void call_storeRequestBytes_8015952_sub_802937A(u32 value0, u32 va
 #define BITMASK_BITS            32u     /* width of the request bitmask */
 
 /* Values the caller gets back exactly as it passed them. */
-typedef struct {
-    u32 first, second, third, fourth, fifth;
-    S20364C0 *actor_addr;
-} caller_values;
 
-static caller_values queue_emotion_sprite(caller_values kept, S20364C0 *actor) {
+caller_values queue_emotion_sprite(caller_values kept, S20364C0 *actor) {
     /* Emotion decides which sprite bank is used. */
     call_battle_getActorEmotion_802A564_result_sub_802937A mood =
         call_battle_getActorEmotion_802A564_sub_802937A(kept.actor_addr);
@@ -11234,10 +11218,6 @@ static inline void call_storeRequestBytes_8015952_sub_80293B0(u32 value0, u32 va
 }
 
 /* layout as this function uses it: only the request counter is known */
-typedef struct {
-    u8 pad_00[5];
-    u8 RequestCount;
-} CursorRequestRecord;
 
 enum {
     TRANSFORM_CROSS_BEAST_BASE = 0xD, /* transformation id base: cross beasts from a cross */
@@ -11562,7 +11542,7 @@ Next battle_refillFolderFromDiscardPile(void) {
  * that here is GUEST_CALL. The listing of loc_802952A was not provided, so this assumes
  * that its final pop of the saved lr returns correctly to this GUEST_CALL. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void enter_shared_body_with_flag_set(u32 r0, u32 r1, u32 r4, u32 r5,
+void enter_shared_body_with_flag_set(u32 r0, u32 r1, u32 r4, u32 r5,
                                             u32 r6, u32 r7, u32 return_address) {
     /* the guest calls below take these registers from here */
     R4 = r4;

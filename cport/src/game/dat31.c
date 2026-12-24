@@ -4651,35 +4651,19 @@ Next battleAiAttackTick(void) {
 }
 
 /* ── sub_810D8EA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battleObject_spawnOwnedObjectOnce_810DCCE_result;
-/* register form: generated wrapper: battleObject_spawnOwnedObjectOnce_810DCCE has no typed C interface yet */
-static inline call_battleObject_spawnOwnedObjectOnce_810DCCE_result call_battleObject_spawnOwnedObjectOnce_810DCCE(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_spawnOwnedObjectOnce_810DCCE);
-    return (call_battleObject_spawnOwnedObjectOnce_810DCCE_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_owned_object_once(BattleObject *object);
 
-/* register form: the original calls the spawn routine with the scratch pointer still in r1, and the
- * callee can return with r1 untouched, so r1 must hold that pointer on entry (the wrapper only sets r5). */
-static void spawn_owned_object_once_sub_810D8EA(BattleObject *battleObject, u32 scratchVar) {
-    R1 = scratchVar;
-    call_battleObject_spawnOwnedObjectOnce_810DCCE(battleObject);
-}
+/* AI attack step: counts down the step timer and the charge counter. When the charge counter
+ * runs out, it stops the object's animation, sets the scratch flag, spawns the object's owned
+ * auxiliary object (only once) and writes the hit element.
+ * When the charge runs out, the scratch flag's address is stored in *scratchAddressOut before
+ * the spawn call, which may replace it; otherwise *scratchAddressOut is left unchanged. */
+void run_attack_step_sub_810D8EA(BattleObject *battleObject,
+                                 Rec_run_attack_step_sub_810D8EA_attackVars *attackVars,
+                                 u32 *scratchAddressOut) {
+    attackVars->StepTimer--;
 
-/* sub_810D8EA: AI attack step. Counts down the step timer and the charge counter. When the
- * charge counter runs out, it stops the object's animation, arms the scratch flag, spawns the
- * owned object once, and sets the hit element to 0xC.
- * r5 = battle object, r7 = AI attack vars. When the charge counter has run out, r1 is the scratch
- * pointer unless the callee changes it, and r3 is as the callee leaves it; otherwise both are
- * unchanged. The adapter does not write them. */
-void run_attack_step_sub_810D8EA(BattleObject *battleObject, Rec_run_attack_step_sub_810D8EA_attackVars *attackVars) {
-    u16 stepTimer = attackVars->StepTimer;
-    attackVars->StepTimer = stepTimer - 1;
-
-    u32 chargeLeft = (u32)attackVars->ChargeCycles - 1u;
-    attackVars->ChargeCycles = chargeLeft;
-    if (chargeLeft != 0)
+    if (--attackVars->ChargeCycles != 0)
         return;                                   /* still charging */
 
     battleObject->CurAnim = 0;
@@ -4687,56 +4671,55 @@ void run_attack_step_sub_810D8EA(BattleObject *battleObject, Rec_run_attack_step
     u32 *scratchVar = attackVars->ScratchVar;
     *scratchVar = 1;
 
-    spawn_owned_object_once_sub_810D8EA(battleObject, (u32)(uintptr_t)scratchVar);
+    *scratchAddressOut = (uintptr_t)scratchVar;
+    spawn_owned_object_once(battleObject);
 
     attackVars->HitElement = AI_ATTACK_STEP_INTRO;
 }
 
-/* Thin adapter: r5 = battle object, r7 = AI attack vars. */
+/* Thin adapter: r5 = battle object, r7 = AI attack vars; r1 receives the scratch flag address. */
 Next sub_810D8EA(void) {
-    run_attack_step_sub_810D8EA(G(BattleObject, R5), G(Rec_run_attack_step_sub_810D8EA_attackVars, R7));
+    u32 savedR4 = R4;
+    run_attack_step_sub_810D8EA(G(BattleObject, R5), G(Rec_run_attack_step_sub_810D8EA_attackVars, R7), &R1);
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 
 /* ── battleInitObjectExtraVarsFromVersion ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4; BattleObject *r5; u32 r6, r7; } call_sub_810DCCE_result;
-/* register form: generated wrapper: battleObject_spawnOwnedObjectOnce_810DCCE has no typed C interface yet */
-static inline call_sub_810DCCE_result call_sub_810DCCE(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_spawnOwnedObjectOnce_810DCCE);
-    return (call_sub_810DCCE_result){ R3, R4, G(BattleObject, R5), R6, R7 };
-}
+u32 spawn_owned_object_once(BattleObject *object);
 
 /* Entries per half of the version table: the second value sits this far past the first. */
-#define VERSION_TABLE_STRIDE 6
+enum { VERSION_TABLE_STRIDE = 6 };
 
 typedef struct {
-    u32 secondValue;   /* last value written, to ExtraVars+4 */
+    u32 secondValue;   /* last value written, to the second extra var */
     u8 *table;         /* address of the version table */
     u32 version;       /* AI version used to index the table */
 } VersionExtraVars;
 
-/* Set a battle object's first two extra vars according to its AI version. */
+/* Spawn the object's auxiliary entity if it has none yet, then set the battle
+ * object's first two extra vars according to its AI version. */
 static VersionExtraVars init_extra_vars_from_version(BattleObject *object) {
     VersionExtraVars result;
-    BattleObject *battleObject = call_sub_810DCCE(object).r5;
-    AIData *aiData = G(AIData, G(BattleObject, battleObject)->AIDataPtr);
 
-    result.version = aiData->Version_16;
+    spawn_owned_object_once(object);
+
+    result.version = object->AIDataPtr->Version_16;
     result.table = battleAiVersionExtraVarTable_810D964;
 
-    battleObject->ExtraWord60 = result.table[result.version];
+    object->ExtraWord60 = result.table[result.version];
 
-    result.secondValue = result.table[result.version + 6];
-    battleObject->ExtraWord64 = result.secondValue;
+    result.secondValue = result.table[result.version + VERSION_TABLE_STRIDE];
+    object->ExtraWord64 = result.secondValue;
 
     return result;
 }
 
 /* battleInitObjectExtraVarsFromVersion(r5 = battle object) */
 Next battleInitObjectExtraVarsFromVersion(void) {
+    u32 saved_r4 = R4;
     VersionExtraVars result = init_extra_vars_from_version(G(BattleObject, R5));
+    R4 = saved_r4;
     R0 = result.secondValue;
     R1 = (u32)(uintptr_t)result.table;
     R2 = result.version + VERSION_TABLE_STRIDE;

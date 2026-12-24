@@ -132,33 +132,31 @@ Next ACDCTown_LoadGFXAnims(void) {
 }
 
 /* ── ACDCTown_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
 
 /* ACDC Town: one spawn list per map number (byte_804CFBC, byte_804CFD4, dword_804D08C, ...). */
 #define ACDC_TOWN_SPAWN_LISTS  off_804CF9C
 
+enum {
+    ACDC_SPAWN_LIST_TERMINATOR = 0xFF /* type byte that ends a spawn list */
+};
+
 /* Spawn the map objects of the current ACDC Town map.
- * The callee's register and flag results are what the caller sees. */
-void spawn_acdc_town_map_objects(u32 r5)
+ * The object is handed on to the spawn handlers. */
+void spawn_acdc_town_map_objects(u32 object)
 {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = ACDC_TOWN_SPAWN_LISTS[map_number];
 
-    call_SpawnObjectsFromList(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* ACDCTown_SpawnMapObjectsForMap(r5, r10 = toolkit) -> registers/flags as left by SpawnObjectsFromList */
+/* ACDCTown_SpawnMapObjectsForMap(r5) -> r1 and c/v as SpawnObjectsFromList leaves them */
 Next ACDCTown_SpawnMapObjectsForMap(void) {
     spawn_acdc_town_map_objects(R5);
+    R1 = ACDC_SPAWN_LIST_TERMINATOR;
+    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -299,32 +297,28 @@ Next CentralTown_LoadGFXAnims(void) {
 }
 
 /* ── CentralTown_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_CentralTown_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_CentralTown_SpawnMapObjectsForMap call_SpawnObjectsFromList_CentralTown_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_CentralTown_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+enum {
+    CENTRAL_TOWN_SPAWN_LIST_END = 0xFF, /* type byte that ends a spawn list */
+};
 
 /* Spawn the overworld map objects of the current Central Town area map
  * (town, Lan's house, Lan's room, bathroom, AsterLand), using the per-map
  * spawn list table. */
-void spawn_central_town_map_objects(u32 r5) {
+void spawn_central_town_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = off_804E738[map_number];
 
-    call_SpawnObjectsFromList_CentralTown_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* CentralTown_SpawnMapObjectsForMap(r5, r10 = toolkit); results are those of SpawnObjectsFromList */
+/* CentralTown_SpawnMapObjectsForMap(r5); r1 and the c/v flags end as the spawner leaves them */
 Next CentralTown_SpawnMapObjectsForMap(void) {
-    /* the original leaves the table address in r1 going into the spawner */
-    R1 = A_off_804E738;
     spawn_central_town_map_objects(R5);
+    R1 = CENTRAL_TOWN_SPAWN_LIST_END;
+    SET_FLAGS_ADD(0, 0); /* carry and overflow clear */
     RETURN_TO_CALLER();
 }
 
@@ -456,31 +450,34 @@ Next CyberAcademy_LoadGFXAnims(void) {
 }
 
 /* ── CyberAcademy_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_CyberAcademy_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_CyberAcademy_SpawnMapObjectsForMap call_SpawnObjectsFromList_CyberAcademy_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_CyberAcademy_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
 
-/* Spawn the map objects of the current Cyber Academy map: the map number
- * (GameState.MapNumber) indexes the table of per-map spawn lists at
- * off_8052808, and the chosen list goes to SpawnObjectsFromList.
- * Its registers and flags are left as SpawnObjectsFromList leaves them. */
-void spawn_cyber_academy_map_objects(u32 r5) {
+enum {
+    SPAWN_LIST_END = 0xFF   /* type byte that ends a map object spawn list */
+};
+
+/* Pick the spawn list of the current Cyber Academy map (GameState.MapNumber
+ * indexes the table of per-map lists) and spawn every object on it.
+ * Returns how many objects spawned. */
+static u32 spawn_current_map_object_list(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = off_8052808[map_number];
 
-    call_SpawnObjectsFromList_CyberAcademy_SpawnMapObjectsForMap(spawn_list, r5);
+    return spawn_objects_from_list(spawn_list, object);
 }
 
-/* CyberAcademy_SpawnMapObjectsForMap(r10 = toolkit, r5 passed through to the spawner) */
+/* Spawn the map objects of the current Cyber Academy map. */
+void spawn_cyber_academy_map_objects(u32 object) {
+    spawn_current_map_object_list(object);
+}
+
+/* CyberAcademy_SpawnMapObjectsForMap(r5 passed through to the spawner)
+ * r1 and the flags are left as SpawnObjectsFromList leaves them. */
 Next CyberAcademy_SpawnMapObjectsForMap(void) {
-    spawn_cyber_academy_map_objects(R5);
+    u32 spawned_count = spawn_current_map_object_list(R5);
+    R1 = SPAWN_LIST_END;
+    SET_FLAGS_ADD(spawned_count, 0);
     RETURN_TO_CALLER();
 }
 
@@ -616,30 +613,28 @@ Next SeasideTown_LoadGFXAnims(void) {
 }
 
 /* ── SeasideTown_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_SeasideTown_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_SeasideTown_SpawnMapObjectsForMap call_SpawnObjectsFromList_SeasideTown_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_SeasideTown_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+enum {
+    SPAWN_LIST_END_TYPE = 0xFF /* type byte that ends a spawn data list */
+};
 
 /* Spawn the map objects of the current Seaside Town map.
- * The map number indexes a table of spawn-data lists. All result registers and
- * flags are the ones SpawnObjectsFromList leaves behind. */
-void spawn_seaside_town_map_objects(u32 r5) {
+ * The map number indexes a table of spawn-data lists. */
+void spawn_seaside_town_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = off_80596E0[map_number];
 
-    call_SpawnObjectsFromList_SeasideTown_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* SeasideTown_SpawnMapObjectsForMap(r5, r10 = toolkit) */
+/* SeasideTown_SpawnMapObjectsForMap(r5) */
 Next SeasideTown_SpawnMapObjectsForMap(void) {
     spawn_seaside_town_map_objects(R5);
+    /* left as the list spawner leaves them: the end marker it stopped on, carry and overflow clear */
+    R1 = SPAWN_LIST_END_TYPE;
+    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -775,32 +770,29 @@ Next GreenTown_LoadGFXAnims(void) {
 }
 
 /* ── GreenTown_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_GreenTown_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_GreenTown_SpawnMapObjectsForMap call_SpawnObjectsFromList_GreenTown_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_GreenTown_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+enum {
+    SPAWN_LIST_END_TYPE_GreenTown_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list */
+};
 
 /* GreenTown spawn lists, indexed by the current map number (5 maps). */
 #define GREEN_TOWN_SPAWN_LIST_TABLE pt_805E008
 
-/* Spawn the map objects of the current Green Town map.
- * SpawnObjectsFromList leaves r0-r12 and the flags as this function's
- * results; nothing is done after it, so they pass through untouched. */
-void green_town_spawn_map_objects(u32 r5) {
+/* Spawn the map objects of the current Green Town map from that map's spawn list.
+ * `object` is handed on to the spawn routines. */
+void green_town_spawn_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_number = game_state->MapNumber;
     u32 spawn_list = GREEN_TOWN_SPAWN_LIST_TABLE[map_number];
-    call_SpawnObjectsFromList_GreenTown_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* GreenTown_SpawnMapObjectsForMap(r5, r10 = toolkit) -> results of SpawnObjectsFromList */
+/* GreenTown_SpawnMapObjectsForMap(r5) -> r1 = list end type, carry and overflow clear */
 Next GreenTown_SpawnMapObjectsForMap(void) {
     green_town_spawn_map_objects(R5);
+    R1 = SPAWN_LIST_END_TYPE_GreenTown_SpawnMapObjectsForMap;
+    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -927,30 +919,23 @@ Next SkyTown_LoadGFXAnims(void) {
 }
 
 /* ── SkyTown_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_SkyTown_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_SkyTown_SpawnMapObjectsForMap call_SpawnObjectsFromList_SkyTown_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_SkyTown_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
 
 /* Spawn the map objects of the current Sky Town map.
  * pt_8060464 holds one spawn-data list pointer per map number.
- * object_ctx is the caller's r5, handed straight on to the spawner. */
+ * object_ctx is the caller's object context, handed straight on to the spawner. */
 void spawn_sky_town_map_objects(u32 object_ctx) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = pt_8060464[map_number];
 
-    call_SpawnObjectsFromList_SkyTown_SpawnMapObjectsForMap(spawn_list, object_ctx);
+    spawn_objects_from_list(spawn_list, object_ctx);
 }
 
-/* SkyTown_SpawnMapObjectsForMap(r5, r10 = toolkit) */
+/* SkyTown_SpawnMapObjectsForMap(r5) */
 Next SkyTown_SpawnMapObjectsForMap(void) {
     spawn_sky_town_map_objects(R5);
+    R1 = 0xFF; /* the spawner leaves its list end marker here */
     RETURN_TO_CALLER();
 }
 
@@ -1090,33 +1075,30 @@ Next ExpoSite_LoadGFXAnims(void) {
 }
 
 /* ── ExpoSite_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_ExpoSite_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_ExpoSite_SpawnMapObjectsForMap call_SpawnObjectsFromList_ExpoSite_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_ExpoSite_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+enum {
+    SPAWN_LIST_END_ExpoSite_SpawnMapObjectsForMap = 0xFF   /* type byte that ends an object spawn list */
+};
 
 /* Per-map object spawn lists for the Expo Site area, indexed by map number. */
 #define EXPO_SITE_SPAWN_LIST_TABLE  pt_8062BE4
 
 /* Spawn the map objects of the current Expo Site map: look up the spawn list
- * for the game state's map number and hand it to SpawnObjectsFromList.
- * Registers the callee leaves behind (r1-r3, r5, r8-r12) are left as it set them. */
-void expo_site_spawn_map_objects(u32 r5) {
+ * for the game state's map number and hand it to the list spawner, along with
+ * the object the caller is working on. */
+void expo_site_spawn_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_number = game_state->MapNumber;
     u32 spawn_list = EXPO_SITE_SPAWN_LIST_TABLE[map_number];
 
-    call_SpawnObjectsFromList_ExpoSite_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
 /* ExpoSite_SpawnMapObjectsForMap(r5, r10 = toolkit) */
 Next ExpoSite_SpawnMapObjectsForMap(void) {
     expo_site_spawn_map_objects(R5);
+    R1 = SPAWN_LIST_END_ExpoSite_SpawnMapObjectsForMap;    /* left behind by the list spawner */
     RETURN_TO_CALLER();
 }
 
@@ -1392,32 +1374,26 @@ Next nullsub_30(void) {
 }
 
 /* ── RobotControlComp_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_RobotControlComp_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_RobotControlComp_SpawnMapObjectsForMap call_SpawnObjectsFromList_RobotControlComp_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_RobotControlComp_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    OBJECT_LIST_END = 0xFF,  /* type byte that ends an object spawn list */
+};
+
+u32 spawn_objects_from_list(u32 entry, u32 object);
 
 /* Spawn the map objects listed for the current map number. */
-void spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(u32 r5) {
+void spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = off_8066558[map_number];  /* per-map MapObjectSpawnData list */
 
-    /* The results (registers and flags) are SpawnObjectsFromList's own. */
-    call_SpawnObjectsFromList_RobotControlComp_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* RobotControlComp_SpawnMapObjectsForMap(r5, r10 = toolkit) */
+/* RobotControlComp_SpawnMapObjectsForMap(r5) */
 Next RobotControlComp_SpawnMapObjectsForMap(void) {
-    /* The original holds the table address in r1 across the call, so r1 keeps
-     * that value if SpawnObjectsFromList never overwrites it. */
-    R1 = A_off_8066558;
     spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(R5);
+    /* The object spawner finishes holding the list's end marker here. */
+    R1 = OBJECT_LIST_END;
     RETURN_TO_CALLER();
 }
 
@@ -1710,29 +1686,26 @@ Next nullsub_66(void) {
 }
 
 /* ── AquariumComp_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_AquariumComp_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_AquariumComp_SpawnMapObjectsForMap call_SpawnObjectsFromList_AquariumComp_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_AquariumComp_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+enum {
+    SPAWN_LIST_TERMINATOR_AquariumComp_SpawnMapObjectsForMap = 0xFF /* type byte that ends an object spawn list */
+};
 
 /* Spawn the map objects of the current Aquarium Comp map, picked by map number
  * from the table of spawn lists. */
-void spawn_aquarium_comp_objects(u32 r5) {
+void spawn_aquarium_comp_objects(u32 caller_object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = pt_8067D60[map_number];
 
-    call_SpawnObjectsFromList_AquariumComp_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, caller_object);
 }
 
-/* AquariumComp_SpawnMapObjectsForMap(r5, r10 = toolkit) */
+/* AquariumComp_SpawnMapObjectsForMap(r5) */
 Next AquariumComp_SpawnMapObjectsForMap(void) {
     spawn_aquarium_comp_objects(R5);
+    R1 = SPAWN_LIST_TERMINATOR_AquariumComp_SpawnMapObjectsForMap; /* as the object spawner leaves it */
     RETURN_TO_CALLER();
 }
 
@@ -2018,30 +1991,28 @@ Next nullsub_33(void) {
 }
 
 /* ── JudgeTreeComp_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_JudgeTreeComp_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_JudgeTreeComp_SpawnMapObjectsForMap call_SpawnObjectsFromList_JudgeTreeComp_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_JudgeTreeComp_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+enum {
+    SPAWN_LIST_TERMINATOR_JudgeTreeComp_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list */
+};
 
 /* Spawn the map objects listed for the current map number
- * (off_8069218 holds one spawn-list pointer per map). r5 is handed through
- * to the spawner unchanged. */
-void spawn_judge_tree_map_objects(u32 r5) {
+ * (off_8069218 holds one spawn-list pointer per map). The object is handed
+ * through to the spawner unchanged. */
+void spawn_judge_tree_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = off_8069218[map_number];
 
-    call_SpawnObjectsFromList_JudgeTreeComp_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* JudgeTreeComp_SpawnMapObjectsForMap(r5, r10 = toolkit); results are those of SpawnObjectsFromList */
+/* JudgeTreeComp_SpawnMapObjectsForMap(r5 = object handed to the spawner);
+ * r1 ends as the spawn-list terminator, as SpawnObjectsFromList leaves it */
 Next JudgeTreeComp_SpawnMapObjectsForMap(void) {
     spawn_judge_tree_map_objects(R5);
+    R1 = SPAWN_LIST_TERMINATOR_JudgeTreeComp_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -2342,30 +2313,25 @@ Next nullsub_69(void) {
 }
 
 /* ── MrWeatherComp_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_MrWeatherComp_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_MrWeatherComp_SpawnMapObjectsForMap call_SpawnObjectsFromList_MrWeatherComp_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_MrWeatherComp_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+/* The type byte that ends a spawn list; spawning a list leaves it behind for the caller. */
+enum { SPAWN_LIST_TERMINATOR_MrWeatherComp_SpawnMapObjectsForMap = 0xFF };
 
 /* Spawn the map objects of the current map, using the per-map spawn list table
- * (indexed by map number). Registers and flags are left as SpawnObjectsFromList
- * leaves them. */
-void spawn_weather_comp_map_objects(u32 r5) {
+ * (indexed by map number). */
+void spawn_weather_comp_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = off_806A1F8[map_number];
 
-    call_SpawnObjectsFromList_MrWeatherComp_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* MrWeatherComp_SpawnMapObjectsForMap(r5, r10 = toolkit) */
+/* MrWeatherComp_SpawnMapObjectsForMap(r5) */
 Next MrWeatherComp_SpawnMapObjectsForMap(void) {
     spawn_weather_comp_map_objects(R5);
+    R1 = SPAWN_LIST_TERMINATOR_MrWeatherComp_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -2697,30 +2663,27 @@ Next pavilionComp_mapHookNoop_806ACFC(void) {
 }
 
 /* ── PavilionComp_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_PavilionComp_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_PavilionComp_SpawnMapObjectsForMap call_SpawnObjectsFromList_PavilionComp_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_PavilionComp_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+enum {
+    PAVILION_SPAWN_LIST_END = 0xFF   /* type byte that ends an object spawn list */
+};
 
 /* Spawn the map objects of the current Pavilion comp map: the map number picks
  * one of the object spawn lists in the table. */
-void spawn_pavilion_comp_map_objects(u32 r5) {
+void spawn_pavilion_comp_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = off_806AD18[map_number];
 
-    /* r5 is only handed through to the spawner; its other results stay in the registers */
-    call_SpawnObjectsFromList_PavilionComp_SpawnMapObjectsForMap(spawn_list, r5);
+    /* the object is only handed through to the spawner */
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* PavilionComp_SpawnMapObjectsForMap(r5, r10 = toolkit) */
+/* PavilionComp_SpawnMapObjectsForMap(r5) */
 Next PavilionComp_SpawnMapObjectsForMap(void) {
     spawn_pavilion_comp_map_objects(R5);
+    R1 = PAVILION_SPAWN_LIST_END;   /* left behind by the spawner: the list's end marker */
     RETURN_TO_CALLER();
 }
 
@@ -3196,31 +3159,25 @@ Next storyProgress_advance8Eto8F_806C578(void) {
 }
 
 /* ── HomePages_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_HomePages_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_HomePages_SpawnMapObjectsForMap call_SpawnObjectsFromList_HomePages_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_HomePages_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
 
 /* Spawn the map objects of the current home-page map: look up the map's
  * spawn list in pt_806C5B4 (indexed by map number) and hand it to
- * SpawnObjectsFromList. Some maps have a NULL entry; it is passed on as is.
- * All output registers and flags are whatever SpawnObjectsFromList leaves. */
+ * SpawnObjectsFromList. Some maps have a NULL entry; it is passed on as is. */
 void spawn_home_page_map_objects(u32 object_context) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = pt_806C5B4[map_number];
 
-    call_SpawnObjectsFromList_HomePages_SpawnMapObjectsForMap(spawn_list, object_context);
+    spawn_objects_from_list(spawn_list, object_context);
 }
 
-/* HomePages_SpawnMapObjectsForMap(r5 = object context, r10 = toolkit) */
+/* HomePages_SpawnMapObjectsForMap(r5 = object context) */
 Next HomePages_SpawnMapObjectsForMap(void) {
+    enum { HOME_PAGE_SPAWN_LIST_END = 0xFF };
+
     spawn_home_page_map_objects(R5);
+    R1 = HOME_PAGE_SPAWN_LIST_END; /* left behind by the list walk */
     RETURN_TO_CALLER();
 }
 
@@ -3592,34 +3549,30 @@ Next event_switchFlag8EToFlag8F_806DCB6(void) {
 }
 
 /* ── Comps1_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Comps1_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_Comps1_SpawnMapObjectsForMap call_SpawnObjectsFromList_Comps1_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_Comps1_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
 
 /* Comps1 area: table of MapObjectSpawnData lists, one per map number. */
 #define COMPS1_SPAWN_LIST_TABLE pt_806DCEC
 
+enum {
+    SPAWN_LIST_TERMINATOR = 0xFF  /* type byte that ends a spawn list */
+};
+
 /* Spawn the map objects for the current Comps1 map.
  * Looks up the spawn list for GameState.MapNumber and hands it to
- * SpawnObjectsFromList. All registers and flags after the call are
- * whatever SpawnObjectsFromList leaves behind. */
+ * SpawnObjectsFromList. */
 void comps1_spawn_map_objects_for_map(u32 object) {
     GameState *gameState = eToolkit.GameStatePtr;
     u8  mapNumber = gameState->MapNumber;
     u32 spawnList = COMPS1_SPAWN_LIST_TABLE[mapNumber];
 
-    call_SpawnObjectsFromList_Comps1_SpawnMapObjectsForMap(spawnList, object);
+    spawn_objects_from_list(spawnList, object);
 }
 
-/* Comps1_SpawnMapObjectsForMap(r5 = object, r10 = toolkit) -> results of SpawnObjectsFromList */
+/* Comps1_SpawnMapObjectsForMap(r5 = object) -> r1 = the list terminator, as SpawnObjectsFromList leaves it */
 Next Comps1_SpawnMapObjectsForMap(void) {
     comps1_spawn_map_objects_for_map(R5);
+    R1 = SPAWN_LIST_TERMINATOR;
     RETURN_TO_CALLER();
 }
 
@@ -4003,30 +3956,26 @@ Next story_swapFlag8EFor8F_806FFBC(void) {
 }
 
 /* ── Comps2_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Comps2_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_Comps2_SpawnMapObjectsForMap call_SpawnObjectsFromList_Comps2_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_Comps2_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+enum {
+    SPAWN_LIST_TERMINATOR_Comps2_SpawnMapObjectsForMap = 0xFF,    /* type byte that ends a map object spawn list */
+};
 
 /* Spawn the map objects listed for the current map number.
  * The table is indexed by map number only, not by map group. */
-void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 r5) {
+void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = pt_806FFF4[map_number];
 
-    /* The callee's registers and flags are this function's results. */
-    call_SpawnObjectsFromList_Comps2_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* Comps2_SpawnMapObjectsForMap(r5, r10 = toolkit) */
+/* Comps2_SpawnMapObjectsForMap(r5) */
 Next Comps2_SpawnMapObjectsForMap(void) {
     spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(R5);
+    R1 = SPAWN_LIST_TERMINATOR_Comps2_SpawnMapObjectsForMap;    /* the spawner leaves the list's end marker here */
     RETURN_TO_CALLER();
 }
 
@@ -4326,29 +4275,27 @@ Next nullsub_73(void) {
 }
 
 /* ── CentralArea_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_CentralArea_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_CentralArea_SpawnMapObjectsForMap call_SpawnObjectsFromList_CentralArea_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_CentralArea_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+/* Type byte that ends a spawn list; the list walk leaves it behind. */
+enum {
+    SPAWN_LIST_END_TYPE_CentralArea_SpawnMapObjectsForMap = 0xFF
+};
 
 /* Spawn the map objects belonging to the current Central Area map.
  * off_8071D08 holds one MapObjectSpawnData list pointer per map number. */
-void spawn_central_area_map_objects(u32 r5) {
+void spawn_central_area_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_number = game_state->MapNumber;
     u32 spawn_list = off_8071D08[map_number];
 
-    call_SpawnObjectsFromList_CentralArea_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* CentralArea_SpawnMapObjectsForMap(r10 = toolkit, r5 passed on to the spawner) */
+/* CentralArea_SpawnMapObjectsForMap(r5 passed on to the spawner) -> r1 = the list's end marker */
 Next CentralArea_SpawnMapObjectsForMap(void) {
     spawn_central_area_map_objects(R5);
+    R1 = SPAWN_LIST_END_TYPE_CentralArea_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -4611,32 +4558,28 @@ Next nullsub_76(void) {
 }
 
 /* ── SeasideArea_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_SeasideArea_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_SeasideArea_SpawnMapObjectsForMap call_SpawnObjectsFromList_SeasideArea_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_SeasideArea_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
 
 /* Per-map spawn lists for the Seaside area, indexed by map number. */
 #define SEASIDE_AREA_MAP_SPAWN_LISTS  off_8075608
 
+enum {
+    SPAWN_LIST_TERMINATOR_SeasideArea_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list; the spawner leaves it behind */
+};
+
 /* Spawn the map objects for the current Seaside map. The pointer table is read with
- * the raw map number, as the original does (no bounds check). All register and flag
- * outputs are those SpawnObjectsFromList leaves behind. */
-void seaside_area_spawn_map_objects(u32 r5) {
+ * the raw map number, as the original does (no bounds check). */
+void seaside_area_spawn_map_objects(u32 object) {
     GameState *gameState = eToolkit.GameStatePtr;
     u8 mapNumber = gameState->MapNumber;
     u32 spawnList = SEASIDE_AREA_MAP_SPAWN_LISTS[mapNumber];
-    call_SpawnObjectsFromList_SeasideArea_SpawnMapObjectsForMap(spawnList, r5);
+    spawn_objects_from_list(spawnList, object);
 }
 
-/* SeasideArea_SpawnMapObjectsForMap(r10 = toolkit, r5 passed through to the spawner) */
+/* SeasideArea_SpawnMapObjectsForMap(r5 = object passed through to the spawner) */
 Next SeasideArea_SpawnMapObjectsForMap(void) {
     seaside_area_spawn_map_objects(R5);
+    R1 = SPAWN_LIST_TERMINATOR_SeasideArea_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -4921,29 +4864,27 @@ Next nullsub_78(void) {
 }
 
 /* ── GreenArea_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_GreenArea_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_GreenArea_SpawnMapObjectsForMap call_SpawnObjectsFromList_GreenArea_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_GreenArea_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+enum {
+    /* type byte that ends a map object spawn list */
+    SPAWN_LIST_END_TYPE_GreenArea_SpawnMapObjectsForMap = 0xFF
+};
 
 /* Spawn the map objects of the current Green Area map, using the spawn list
- * that pt_8077E9C holds for this map number. r5 is handed on to the spawner. */
-void spawn_green_area_map_objects(u32 r5) {
+ * that pt_8077E9C holds for this map number. The object is handed on to the spawner. */
+void spawn_green_area_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = pt_8077E9C[map_number];
 
-    call_SpawnObjectsFromList_GreenArea_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* GreenArea_SpawnMapObjectsForMap(r10 = toolkit, r5) */
+/* GreenArea_SpawnMapObjectsForMap(r5 = object handed to the spawner) */
 Next GreenArea_SpawnMapObjectsForMap(void) {
     spawn_green_area_map_objects(R5);
+    R1 = SPAWN_LIST_END_TYPE_GreenArea_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -5201,31 +5142,28 @@ Next nullsub_80(void) {
 }
 
 /* ── Underground_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Underground_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_Underground_SpawnMapObjectsForMap call_SpawnObjectsFromList_Underground_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_Underground_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+enum {
+    SPAWN_LIST_TERMINATOR_Underground_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list */
+};
 
 /* Spawn the overworld map objects listed for the current map of the Underground area.
  * The per-map pointer table holds one spawn list for each map number.
- * `r5_context` is not used here; it is handed on to the spawner as it arrived. */
-void spawn_underground_map_objects(u32 r5_context) {
+ * `spawn_context` is not used here; it is handed on to the spawner as it arrived. */
+void spawn_underground_map_objects(u32 spawn_context) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = pt_80794A4[map_number];
 
-    call_SpawnObjectsFromList_Underground_SpawnMapObjectsForMap(spawn_list, r5_context);
+    spawn_objects_from_list(spawn_list, spawn_context);
 }
 
-/* Underground_SpawnMapObjectsForMap(r5 = passed through, r10 = toolkit)
- * Output registers and flags are those SpawnObjectsFromList leaves behind. */
+/* Underground_SpawnMapObjectsForMap(r5 = passed through to the spawner)
+ * r1 ends as the spawner leaves it: the list terminator. */
 Next Underground_SpawnMapObjectsForMap(void) {
     spawn_underground_map_objects(R5);
+    R1 = SPAWN_LIST_TERMINATOR_Underground_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -5558,31 +5496,28 @@ Next nullsub_83(void) {
 }
 
 /* ── SkyACDCArea_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_SkyACDCArea_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_SkyACDCArea_SpawnMapObjectsForMap call_SpawnObjectsFromList_SkyACDCArea_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_SkyACDCArea_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+/* Type byte that ends a spawn list; the spawner leaves it behind for the caller. */
+enum { SKY_ACDC_SPAWN_LIST_END = 0xFF };
 
 /* Spawn lists of the Sky/ACDC area, one per map number. */
 #define SKY_ACDC_SPAWN_LISTS  pt_807AAF0
 
 /* Spawn the map objects of the current Sky/ACDC area map.
- * Picks this map's spawn list from the table and hands it to SpawnObjectsFromList. */
-void sky_acdc_spawn_map_objects(u32 r5) {
+ * Picks this map's spawn list from the table and hands it to the generic spawner,
+ * along with the object the caller was working on. */
+void sky_acdc_spawn_map_objects(u32 object) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
     u32 spawnList = SKY_ACDC_SPAWN_LISTS[mapNumber];
-    call_SpawnObjectsFromList_SkyACDCArea_SpawnMapObjectsForMap(spawnList, r5);
+    spawn_objects_from_list(spawnList, object);
 }
 
-/* SkyACDCArea_SpawnMapObjectsForMap(r5, r10 = toolkit) */
+/* SkyACDCArea_SpawnMapObjectsForMap(r5) -> r1 = spawn list end marker */
 Next SkyACDCArea_SpawnMapObjectsForMap(void) {
     sky_acdc_spawn_map_objects(R5);
+    R1 = SKY_ACDC_SPAWN_LIST_END;
     RETURN_TO_CALLER();
 }
 
@@ -5887,34 +5822,30 @@ Next nullsub_87(void) {
 }
 
 /* ── Undernet_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap call_SpawnObjectsFromList_Undernet_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+enum {
+    /* type byte that ends a spawn list; the list walk leaves it behind for the caller */
+    UNDERNET_SPAWN_LIST_END = 0xFF
+};
 
 /* Table of per-map spawn lists for the Undernet maps (one pointer per map number). */
 #define UNDERNET_SPAWN_LIST_TABLE pt_807D014
 
 /* Spawn the map objects of the current Undernet map: look up the spawn list
- * for the map number in the game state and hand it to SpawnObjectsFromList.
- * The callee's registers and flags are the function's results, left in place
- * by the wrapper's call. */
-void undernet_spawn_map_objects(u32 r5) {
+ * for the map number in the game state and create every object on it. */
+void undernet_spawn_map_objects(u32 object) {
     GameState *gameState = eToolkit.GameStatePtr;
     u8 mapNumber = gameState->MapNumber;
     u32 spawnList = UNDERNET_SPAWN_LIST_TABLE[mapNumber];
 
-    call_SpawnObjectsFromList_Undernet_SpawnMapObjectsForMap(spawnList, r5);
+    spawn_objects_from_list(spawnList, object);
 }
 
-/* Undernet_SpawnMapObjectsForMap(r5, r10 = toolkit) -> registers/flags of SpawnObjectsFromList */
+/* Undernet_SpawnMapObjectsForMap(r5 = object handed to the spawners) -> r1 = list terminator */
 Next Undernet_SpawnMapObjectsForMap(void) {
     undernet_spawn_map_objects(R5);
+    R1 = UNDERNET_SPAWN_LIST_END;
     RETURN_TO_CALLER();
 }
 
@@ -6189,29 +6120,24 @@ Next nullsub_90(void) {
 }
 
 /* ── GraveyardImmortalArea_SpawnMapObjectsForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_GraveyardImmortalArea_SpawnMapObjectsForMap;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result_GraveyardImmortalArea_SpawnMapObjectsForMap call_SpawnObjectsFromList_GraveyardImmortalArea_SpawnMapObjectsForMap(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result_GraveyardImmortalArea_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
+
+/* The type byte that ends a spawn list; the spawner leaves it behind when it returns. */
+enum { SPAWN_LIST_END_TYPE_GraveyardImmortalArea_SpawnMapObjectsForMap = 0xFF };
 
 /* Spawn the map objects for the current Graveyard / Immortal Area map.
  * pt_807EEAC holds one MapObjectSpawnData list per map number. */
-void spawn_graveyard_map_objects(u32 r5) {
+void spawn_graveyard_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = pt_807EEAC[map_number];
 
-    call_SpawnObjectsFromList_GraveyardImmortalArea_SpawnMapObjectsForMap(spawn_list, r5);
+    spawn_objects_from_list(spawn_list, object);
 }
 
-/* GraveyardImmortalArea_SpawnMapObjectsForMap(r5, r10 = toolkit);
- * registers and flags are left as SpawnObjectsFromList leaves them. */
+/* GraveyardImmortalArea_SpawnMapObjectsForMap(r5) -> r1 = list end type, as the spawner leaves it */
 Next GraveyardImmortalArea_SpawnMapObjectsForMap(void) {
     spawn_graveyard_map_objects(R5);
+    R1 = SPAWN_LIST_END_TYPE_GraveyardImmortalArea_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }

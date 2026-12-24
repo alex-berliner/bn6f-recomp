@@ -16,13 +16,17 @@ static inline void call_SpawnOverworldMapObject_sub_8086F18(u32 index, u32 x, u3
     spawn_overworld_map_object(index, x, y, z, objectId, false);
 }
 
+enum {
+    DEFAULT_COUNT_ENTRY = 3,        /* count table entry used outside the Beast Out map group */
+    MAP_GROUP_OBJECT_INDEX = 9      /* object index shared by all objects spawned here */
+};
+
 /* Spawn the overworld map objects for the current map group.
- * The number of objects comes from a small table indexed by the sub-area
- * (byte 5 of the game state when the map group is 0x81, else entry 3).
- * The count is also stored in the map-object state, then objects 0..count-1
- * are spawned with type 9. */
-void spawn_map_objects(void) {
-    Rec_spawn_map_objects_objectState *objectState = G(Rec_spawn_map_objects_objectState, areaStatePointer_8086D18);
+ * The number of objects comes from a small table, indexed by the map number
+ * in the Beast Out map group and by a fixed entry everywhere else.
+ * The count is also stored in the map-object state, then the objects are
+ * spawned at the origin with object IDs 0..count-1. */
+static void spawn_map_objects(Rec_spawn_map_objects_objectState *objectState) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 tableIndex;
     u32 count;
@@ -31,7 +35,7 @@ void spawn_map_objects(void) {
     if (gameState->MapGroup == MAP_GROUP_BEAST_OUT)
         tableIndex = gameState->MapNumber;
     else
-        tableIndex = 3;
+        tableIndex = DEFAULT_COUNT_ENTRY;
 
     count = dword_8086F58[tableIndex];
     objectState->unk_0A = count;
@@ -39,16 +43,17 @@ void spawn_map_objects(void) {
     /* the original loop always spawns at least one object */
     i = 0;
     do {
-        call_SpawnOverworldMapObject_sub_8086F18(9, 0, 0, 0, i);
+        call_SpawnOverworldMapObject_sub_8086F18(MAP_GROUP_OBJECT_INDEX, 0, 0, 0, i);
         i++;
     } while ((s32)i < (s32)count);
 }
 
 /* ow_spawnMapGroupObjects_8086F18(r10 = toolkit pointer)
+ * The map-object state is at a fixed address.
  * The original pushes and pops r4-r7, so they are restored on return. */
 Next ow_spawnMapGroupObjects_8086F18(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    spawn_map_objects();
+    spawn_map_objects(G(Rec_spawn_map_objects_objectState, areaStatePointer_8086D18));
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;

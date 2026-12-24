@@ -305,7 +305,7 @@ Next loc_803FDA8(void) {
  * register form: this is an alternate entry into loc_803FE14, which expects the
  * flag in r4 and pops the {r4, r5, return address} frame built here. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_chatbox_script_without_flag(u32 archive, u32 script_index, u32 entry_r4, u32 entry_r5) {
+void run_chatbox_script_without_flag(u32 archive, u32 script_index, u32 entry_r4, u32 entry_r5) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R5 = entry_r5;
@@ -413,11 +413,6 @@ CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u
 #define WHITE_DOT_TILES_SIZE 0x6F8
 #define WHITE_DOT_COPY_SIZE  0x20
 
-typedef struct {
-    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued;
-    CopyByEightWordsResult copied;
-    bool overflow;
-} WhiteDotLoadResult;
 
 /* Start a chatbox script and load the white dot's tiles: queued for video memory, and copied to IWRAM. */
 WhiteDotLoadResult run_script_and_load_white_dot(u16 *archive, u32 script_index) {
@@ -1040,9 +1035,15 @@ static inline void call_sprite_queueOamEntryThunk_802FE28_chatbox_804017C(u32 at
     queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
-#define CHATBOX_SPRITE_COLUMNS 6
-#define CHATBOX_SPRITE_ROWS    3
-#define CHATBOX_FIRST_ATTR2    0xE2B8 /* attr2 (tile + palette) of the top-left sprite */
+enum {
+    CHATBOX_SPRITE_COLUMNS = 6,
+    CHATBOX_SPRITE_ROWS = 3,
+    CHATBOX_SPRITE_WIDTH = 32,     /* pixels between neighbouring sprites */
+    CHATBOX_ROW_HEIGHT = 16,       /* pixels between rows */
+    CHATBOX_TILES_PER_ROW = 48,    /* attr2 tile step from one row to the next */
+    CHATBOX_FIRST_ATTR2 = 0xE2B8,  /* attr2 (tile + palette) of the top-left sprite */
+    CHATBOX_SPRITE_ORDER = 3       /* position in the OAM queue list */
+};
 
 /* Queue the grid of sprites that makes up the chatbox (3 rows of 6), drawn from the
  * bottom-right sprite to the top-left one. The box origin is read from the chatbox state. */
@@ -1051,23 +1052,23 @@ static void chatbox_queue_box_sprites(Rec_chatbox_queue_box_sprites_chatbox *cha
     u32 originY = chatbox->unk_19;
 
     for (s32 row = CHATBOX_SPRITE_ROWS - 1; row >= 0; row--) {
-        u32 tableOffset = (u32)row * 4; /* both ROM tables hold one word per row */
+        u32 tableOffset = row * sizeof(u32); /* both ROM tables hold one word per row */
 
         for (s32 column = CHATBOX_SPRITE_COLUMNS - 1; column >= 0; column--) {
-            u32 x = originX + (u32)column * 32;
-            u32 y = originY + (u32)row * 16;
+            u32 x = originX + column * CHATBOX_SPRITE_WIDTH;
+            u32 y = originY + row * CHATBOX_ROW_HEIGHT;
             /* per-row OAM shape/size bits, combined with the position */
             u32 attr01 = byte_8040200[tableOffset / sizeof(*byte_8040200)] | (x << 16) | y;
             /* per-row shift: how far apart neighbouring sprites' tiles are */
             u32 tileShift = byte_8040210[tableOffset / sizeof(*byte_8040210)] & 0xFF;
-            u32 attr2 = CHATBOX_FIRST_ATTR2 + (u32)row * 48 + ((u32)column << tileShift);
+            u32 attr2 = CHATBOX_FIRST_ATTR2 + row * CHATBOX_TILES_PER_ROW + (column << tileShift);
 
-            call_sprite_queueOamEntryThunk_802FE28_chatbox_804017C(attr01, attr2, 0, 3);
+            call_sprite_queueOamEntryThunk_802FE28_chatbox_804017C(attr01, attr2, 0, CHATBOX_SPRITE_ORDER);
         }
     }
 }
 
-/* chatbox_804017C(r5 = chatbox state) */
+/* chatbox_804017C(chatbox state) */
 Next chatbox_804017C(void) {
     chatbox_queue_box_sprites(G(Rec_chatbox_queue_box_sprites_chatbox, R5));
     RETURN_TO_CALLER();
@@ -1079,44 +1080,48 @@ Next chatbox_804017C(void) {
 #define COL_STRIDE         0x20
 #define CHAR_TABLE_STRIDE  8
 
-/* register form: calls sprite_queueOamEntryThunk_802FE28 outside this file, which has no typed C interface yet */
-static void emit_oam(u32 attr01, u32 tile, u32 unused, u32 mode) {
-    R0 = attr01; R1 = tile; R2 = unused; R3 = mode;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-}
+enum {
+    GRID_ROWS = 3,
+    GRID_COLUMNS = 6,
+    GRID_OAM_LAYER = 0,
+    GRID_OAM_ORDER = 3
+};
+
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 /* Emit 3 rows × 6 columns of OAM sprite entries for the chatbox text grid.
  * attr01 = (x << 16) | packed_y_attr | (row_pixel_offset + font_shift)
  * tile   = TILE_BASE + per-cell char offset from the layout table */
 static void emit_chatbox_grid(Chatbox *chatbox) {
-    u32 text_coord   = chatbox->TextScriptCharIdx;
-    u32 font_shift   = chatbox->CursorY;
-    u32 *y_table      = byte_8040314;
-    u32 char_table   = A_byte_8040324;
-    const u8 *row_off_tbl = dword_8040340;
+    u32 text_coord = chatbox->TextScriptCharIdx;
+    u32 font_shift = chatbox->CursorY;
+    u32 *y_table = byte_8040314;
+    const u8 *row_offsets = dword_8040340;
 
-    for (u32 row = 0; row < 3; row++) {
+    for (u32 row = 0; row < GRID_ROWS; row++) {
         u32 y_attr = y_table[row];
-        u32 r_off  = row_off_tbl[row] + font_shift;
+        u32 row_y = row_offsets[row] + font_shift;
 
-        for (u32 col = 0; col < 6; col++) {
+        for (u32 col = 0; col < GRID_COLUMNS; col++) {
             u32 x      = COL_STRIDE * col + text_coord;
-            u32 attr01 = (x << 16) | y_attr | r_off;
-            u32 tile   = TILE_BASE + LD8(char_table + row * CHAR_TABLE_STRIDE + col);
-            emit_oam(attr01, tile, 0, 3);
+            u32 attr01 = (x << 16) | y_attr | row_y;
+            u32 tile   = TILE_BASE + byte_8040324[row * CHAR_TABLE_STRIDE + col];
+            queue_sprite_oam_entry(attr01, tile, GRID_OAM_LAYER, GRID_OAM_ORDER);
         }
     }
 }
 
 /* chatbox_emitTextGridOAM_804021C(r5 = ChatBoxProperties*)
  * Outputs r1 = input r12 (the epilogue pop sequence leaves r1 with the
- * originally-pushed r12 value).  r2/r3 are whatever sprite_queueOamEntryThunk_802FE28 leaves
- * in them after the last GUEST_CALL. */
+ * originally-pushed r12 value).  r2/r3 hold the layer and order arguments of
+ * the last queued sprite. */
 Next chatbox_emitTextGridOAM_804021C(void) {
     u32 saved_r12 = R12;
     emit_chatbox_grid(G(Chatbox, R5));
     R1 = saved_r12;
-    SET_FLAGS_CMP(3, 3);
+    R2 = GRID_OAM_LAYER;
+    R3 = GRID_OAM_ORDER;
+    SET_FLAGS_CMP(GRID_ROWS, GRID_ROWS);
     RETURN_TO_CALLER();
 }
 
@@ -2647,11 +2652,8 @@ static inline void call_ZeroFillByWord_chatbox_8040DBC(u32 dest, u32 size) {
 #define CHATBOX_ROW_BYTES   0x40
 
 /* The caller's values, kept unchanged across the fill calls, which clobber them. */
-typedef struct {
-    u32 saved_a, saved_b, saved_c, saved_d, saved_e; Chatbox *saved_f;
-} ChatboxCallerRegs;
 
-static ChatboxCallerRegs clear_chatbox_rows(ChatboxCallerRegs saved) {
+ChatboxCallerRegs clear_chatbox_rows(ChatboxCallerRegs saved) {
     u32 row_addr = CHATBOX_TEXT_BUFFER;
 
     for (u32 row = 0; row < CHATBOX_ROW_COUNT; row++) {
@@ -7009,12 +7011,8 @@ struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(Ob
 #define WAIT_CMD_BYTES       2     /* size of the wait command in the script */
 
 /* Parts of the player's frame parameters that the script step also hands back. */
-typedef struct {
-    u32 anim_index;
-    ObjectSprite *sprite;
-} PlayerFrameInfo;
 
-static wait_player_step_result wait_player_frame_step(u32 script_ptr, Chatbox *chatbox,
+wait_player_step_result wait_player_frame_step(u32 script_ptr, Chatbox *chatbox,
                                                       PlayerFrameInfo *frame_info) {
     wait_player_step_result res;
     GameState *state;
@@ -7789,10 +7787,6 @@ enum {
 
 u32 music_game_state_tick(u32 r0_in, u32 r2_in);
 
-typedef struct {
-    u32 cursor;      /* script cursor after this command */
-    u32 tick_result; /* value handed back by the music state routine */
-} ChatboxMusicOffResult;
 
 /* Chatbox command: marks the background music as off through the sound driver,
  * then advances the script cursor past the command. */
@@ -8348,7 +8342,7 @@ static inline call_chatbox_config_80408D0_result_chatbox_80424E0 call_chatbox_co
  * chatbox: the chatbox state; r6/r7 are handed on to the chip trader launcher.
  * Returns 0 while the script has to wait, 1 when it should go on (either at the
  * fallback script or at the following command). */
-static u32 run_chip_trader_command(u32 *cursor, Chatbox *chatbox, u32 r6, u32 r7) {
+u32 run_chip_trader_command(u32 *cursor, Chatbox *chatbox, u32 r6, u32 r7) {
     u32 fallback_script;
 
     /* the trader has already been launched */
@@ -8424,15 +8418,11 @@ enum {
 };
 
 /* What the command leaves behind for the script interpreter. */
-struct HpCommandResult {
-    u32 navi;           /* current PET navi */
-    u32 hp_amount;      /* HP amount read from the command */
-};
 
 /* Chatbox command: play a sound and add the command's 16-bit HP amount to the
  * current PET navi's HP, passing the sum through the stat cap routine.
  * The amount is stored little-endian in the script. */
-static struct HpCommandResult chatbox_add_navi_hp(const u8 *script, u32 sound_param) {
+struct HpCommandResult chatbox_add_navi_hp(const u8 *script, u32 sound_param) {
     play_sound_effect(SOUND_UNK_8A, sound_param);
 
     u32 amount_low = script[HP_COMMAND_AMOUNT_LOW];
@@ -8560,51 +8550,47 @@ static inline void call_chatbox_setflags_3e_chatbox_80425A0(u32 bits, Chatbox *c
     chatbox_set_flags(bits, chatbox);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_startMapTransition_result;
-/* register form: generated wrapper: startMapTransition has no typed C interface yet */
-static inline call_startMapTransition_result call_startMapTransition(void) {
-    GUEST_CALL(startMapTransition);
-    return (call_startMapTransition_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+MapTransitionRegs begin_map_transition(u32 callerR5);
 
-/* Flag operands for a flag-setting ADDS whose sum is zero, so the adapter can set C and V.
- * (carry 0, overflow 0) -> 0 + 0; (carry 1, overflow 0) -> 0xFFFFFFFF + 1;
- * (carry 1, overflow 1) -> 0x80000000 + 0x80000000. Each sums to 0 with N clear and Z set.
- * (carry 0, overflow 1) with a zero result cannot be produced by ADDS or CMP. */
+enum {
+    MAP_WARP_STARTED = 1,          /* CommandState once the warp has been requested */
+    MAP_WARP_LEFTOVER_VALUE = 0x2C /* value the map transition leaves behind for the caller */
+};
 
-static ChatboxFlagOperands flag_operands_for_zero_result(bool carry, bool overflow) {
-    ChatboxFlagOperands ops = {0, 0};
-    if (carry && overflow) {
-        ops.add_a = 0x80000000u;
-        ops.add_b = 0x80000000u;
-    } else if (carry) {
-        ops.add_a = 0xFFFFFFFFu;
-        ops.add_b = 1;
-    }
-    return ops;
-}
+/* What the script step hands back besides its zero result. */
+typedef struct {
+    u32 first_leftover;
+    MapTransitionRegs transition;
+    bool already_started;
+} ChatboxWarpResult;
 
-/* Starts the map transition once, when the chatbox's text script is idle.
- * The CurrLine byte the original loads into r0 is not read here: startMapTransition
- * takes no argument (its contract lists only r10). */
-ChatboxFlagOperands chatbox_script_step(Chatbox *chatbox) {
+/* Starts the map transition once for this chatbox script command.
+ * The leftovers keep their incoming values unless the warp is started now. */
+ChatboxWarpResult chatbox_script_step(Chatbox *chatbox, u32 chatbox_address,
+                                      u32 first_leftover, MapTransitionRegs transition) {
+    ChatboxWarpResult result = { first_leftover, transition, true };
+
     call_chatbox_setflags_3e_chatbox_80425A0(FLAGS_3E_UNK_0001, chatbox);
 
-    /* The cmp against 0 leaves C set and V clear when the state is nonzero. */
     if (chatbox->CommandState == 0) {
-        call_startMapTransition_result transition = call_startMapTransition();
-        chatbox->CommandState = 1;
-        /* The later MOVS only changes N and Z, so C and V come from the transition. */
-        return flag_operands_for_zero_result(transition.c, transition.v);
+        result.transition = begin_map_transition(chatbox_address);
+        chatbox->CommandState = MAP_WARP_STARTED;
+        result.first_leftover = MAP_WARP_LEFTOVER_VALUE;
+        result.already_started = false;
     }
-    return flag_operands_for_zero_result(true, false);
+    return result;
 }
 
-/* chatbox_80425A0(r4, r5, r10) -> r0 = 0, flags from the final MOVS and the last C/V-setting step. */
+/* chatbox_80425A0(r4, r5, r10) -> r0 = 0. N/Z come from that zero; C/V are those of the state
+ * compare if the warp was already started, else those the map transition left. */
 Next chatbox_80425A0(void) {
-    ChatboxFlagOperands flags = chatbox_script_step(G(Chatbox, R5));
-    R0 = 0;
-    SET_FLAGS_ADD(flags.add_a, flags.add_b);
+    ChatboxWarpResult result = chatbox_script_step(G(Chatbox, R5), R5, R1, (MapTransitionRegs){ R2, R3, R5 });
+    SET_FLAGS_NZ(R0 = 0);
+    R1 = result.first_leftover;
+    R2 = result.transition.r2;
+    R3 = result.transition.r3;
+    cpu.c = result.already_started || CARRY_FLAG();
+    cpu.v = !result.already_started && OVERFLOW_FLAG();
     RETURN_TO_CALLER();
 }
 
@@ -9345,27 +9331,131 @@ Next chatbox_stepUpdateAndContinue_8042820(void) {
 }
 
 /* ── chatbox_F7_move ── */
-/* Calls the guest handler at `address` through its code address. Returns the handler's result. */
-static u32 call_chatbox_handler_chatbox_F7_move(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(address);
-    return R0;
+ChoiceCursorResult chatbox_set_choice_cursor_geometry(const u8 *command, Chatbox *chatbox, const u32 *sizeTable);
+u32 advance_read_pointer(u32 ptr);
+ChatboxInitResult chatbox_init_from_script_entry(const u8 *scriptEntry, Chatbox *chatbox);
+u32 skip_script_bytes(u32 position);
+u32 copy_cursor_entry(const u8 *entry, Chatbox *chatbox);
+CopyStep copy_record_bytes(u32 record_addr, Chatbox *record, CollisionData *target);
+ChatboxBounds place_chatbox_cursors(Rec_place_chatbox_cursors_entry *entry, Chatbox *chatbox);
+ChatboxPlaceText chatbox_place_text(const Rec_chatbox_place_text_scriptPtr *scriptPtr, Chatbox *chatbox);
+struct chatbox_center_text_result chatbox_center_text_x(const Rec_chatbox_center_text_x_text_script_ptr *command, Chatbox *chatbox);
+ChatboxStep advance_chatbox_text(const u8 *script, Chatbox *chatbox);
+
+/* Sub-commands of the chatbox script command 0xF7, selected by its second byte. */
+enum {
+    F7_SET_CHOICE_CURSOR_GEOMETRY = 0,
+    F7_SKIP_COMMAND = 1,
+    F7_INIT_FROM_ENTRY = 2,
+    F7_SKIP_COMMAND_ALT = 3,
+    F7_COPY_CURSOR_ENTRY = 4,
+    F7_COPY_RECORD_PAIR = 5,
+    F7_SET_CENTERED_BOUNDS = 6,
+    F7_PLACE_CENTERED_TEXT = 7,
+    F7_CENTER_TEXT_X = 8,
+    F7_ADD_HALF_REMAINDER_OFFSET = 9,
+
+    PLACE_TEXT_COMMAND_BYTES = 3
+};
+
+/* What a 0xF7 sub-command hands back to the script interpreter. */
+typedef struct {
+    u32 status;
+    u32 detail;       /* second value left by some sub-commands */
+    u32 position;     /* third value left by some sub-commands */
+    u32 nextCommand;  /* script address after the command */
+    u32 halfWidth;    /* set only by the half-remainder offset sub-command */
+} ChatboxF7Result;
+
+/* Runs the 0xF7 sub-command at `script` on the chatbox. Values a sub-command
+ * does not produce are returned as they were passed in. */
+static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, const u32 *cursorSizeTable,
+                                           u32 detail, u32 position, u32 halfWidth) {
+    u32 scriptAddress = (uintptr_t)script;
+    ChatboxF7Result result = { 0, detail, position, scriptAddress, halfWidth };
+
+    switch (script[1]) {
+    case F7_SET_CHOICE_CURSOR_GEOMETRY: {
+        ChoiceCursorResult cursor = chatbox_set_choice_cursor_geometry(script, chatbox, cursorSizeTable);
+        result.status = cursor.continueScript;
+        result.detail = cursor.height;
+        result.position = cursor.entryOffset;
+        result.nextCommand = scriptAddress + cursor.commandLength;
+        break;
+    }
+    case F7_SKIP_COMMAND:
+        result.nextCommand = advance_read_pointer(scriptAddress);
+        result.status = 1;
+        break;
+    case F7_INIT_FROM_ENTRY: {
+        ChatboxInitResult init = chatbox_init_from_script_entry(script, chatbox);
+        result.status = init.status;
+        result.detail = init.columnOffset;
+        result.position = init.cursorColumn;
+        result.nextCommand = scriptAddress + init.entrySize;
+        break;
+    }
+    case F7_SKIP_COMMAND_ALT:
+        result.nextCommand = skip_script_bytes(scriptAddress);
+        result.status = 1;
+        break;
+    case F7_COPY_CURSOR_ENTRY:
+        result.nextCommand = scriptAddress + copy_cursor_entry(script, chatbox);
+        result.status = 1;
+        break;
+    case F7_COPY_RECORD_PAIR: {
+        CopyStep step = copy_record_bytes(scriptAddress, (Chatbox *)script, (CollisionData *)chatbox);
+        result.status = step.result;
+        result.nextCommand = step.cursor;
+        break;
+    }
+    case F7_SET_CENTERED_BOUNDS: {
+        ChatboxBounds bounds = place_chatbox_cursors((Rec_place_chatbox_cursors_entry *)script, chatbox);
+        result.status = 1;
+        result.detail = bounds.bottom;
+        result.nextCommand = (uintptr_t)bounds.nextEntry;
+        break;
+    }
+    case F7_PLACE_CENTERED_TEXT: {
+        ChatboxPlaceText placed = chatbox_place_text((const Rec_chatbox_place_text_scriptPtr *)script, chatbox);
+        result.status = placed.result;
+        result.detail = placed.alignedOffset;
+        result.position = placed.nextCharX;
+        result.nextCommand = scriptAddress + PLACE_TEXT_COMMAND_BYTES;
+        break;
+    }
+    case F7_CENTER_TEXT_X: {
+        struct chatbox_center_text_result centered =
+            chatbox_center_text_x((const Rec_chatbox_center_text_x_text_script_ptr *)script, chatbox);
+        result.status = centered.handled;
+        result.detail = centered.entry_step;
+        result.position = centered.x;
+        result.nextCommand = (uintptr_t)centered.next_command;
+        break;
+    }
+    case F7_ADD_HALF_REMAINDER_OFFSET: {
+        ChatboxStep step = advance_chatbox_text(script, chatbox);
+        result.status = 1;
+        result.detail = step.accum_step;
+        result.position = step.char_slot;
+        result.nextCommand = scriptAddress + step.consumed_bytes;
+        result.halfWidth = step.half_width;
+        break;
+    }
+    default: /* past the end of the sub-command table: not used by any script */
+        break;
+    }
+    return result;
 }
 
-/* Returns the sub-function handler selected by the chatbox's sub-function byte (offset 1).
- * The table is word-sized, with no bounds check, as in the original. */
-static u32 chatbox_handler_for(Chatbox *chatbox) {
-    u8 subfunction = chatbox->TextScriptIdx;
-    return off_8042844[subfunction];
-}
-
-/* Runs chatbox sub-function 0xF7 for the given chatbox. */
-static u32 chatbox_F7_dispatch(Chatbox *chatbox) {
-    return call_chatbox_handler_chatbox_F7_move(chatbox_handler_for(chatbox));
-}
-
-/* chatbox_F7_move (08042830): the chatbox pointer is passed in. Returns the handler's result. */
+/* chatbox_F7_move (08042830): runs the sub-command of script command 0xF7. */
 Next chatbox_F7_move(void) {
-    R0 = chatbox_F7_dispatch(G(Chatbox, R4));
+    ChatboxF7Result out = chatbox_F7_dispatch(G(const u8, R4), G(Chatbox, R5), G(const u32, A_off_80428A0), R2, R3, R8);
+    R0 = out.status;
+    R2 = out.detail;
+    R3 = out.position;
+    R4 = out.nextCommand;
+    R8 = out.halfWidth;
     RETURN_TO_CALLER();
 }
 
@@ -9389,14 +9479,8 @@ enum {
 /* The cursor sits this many tiles back from the far edge of the box. */
 enum { CURSOR_INSET_TILES = 2 };
 
-typedef struct {
-    u32 continueScript;  /* always 1 */
-    u32 height;          /* height16 read from the table entry */
-    u32 entryOffset;     /* table entry byte offset (source * 8) */
-    u32 commandLength;   /* bytes to advance the script by */
-} ChoiceCursorResult;
 
-static ChoiceCursorResult chatbox_set_choice_cursor_geometry(const u8 *command, Chatbox *chatbox,
+ChoiceCursorResult chatbox_set_choice_cursor_geometry(const u8 *command, Chatbox *chatbox,
                                                              const u32 *sizeTable) {
     ChoiceCursorResult result;
 
@@ -9449,7 +9533,7 @@ enum {
 };
 
 /* Skip the read pointer over the next two bytes without reading them. */
-static u32 advance_read_pointer(u32 ptr) {
+u32 advance_read_pointer(u32 ptr) {
     return ptr + SKIPPED_BYTES;
 }
 
@@ -9478,16 +9562,10 @@ enum {
     CURSOR_COLUMN_WIDTH = 12    /* horizontal units per cursor column */
 };
 
-typedef struct {
-    u32 status;
-    u32 columnOffset;
-    u32 cursorColumn;
-    u32 entrySize;
-} ChatboxInitResult;
 
 /* Copies the text-script fields from a script entry into the chatbox, computes the
  * cursor position and reports how far to advance the script. The status is always 1. */
-static ChatboxInitResult chatbox_init_from_script_entry(const u8 *scriptEntry, Chatbox *chatbox) {
+ChatboxInitResult chatbox_init_from_script_entry(const u8 *scriptEntry, Chatbox *chatbox) {
     ChatboxInitResult result;
 
     u8 charIdx = scriptEntry[SCRIPT_ENTRY_CHAR_IDX];
@@ -9531,7 +9609,7 @@ enum {
 };
 
 /* Skip two bytes at the chatbox's current position. */
-static u32 skip_script_bytes(u32 position) {
+u32 skip_script_bytes(u32 position) {
     return position + SKIPPED_SCRIPT_BYTES;
 }
 
@@ -9554,7 +9632,7 @@ enum {
 };
 
 /* Copy the cursor settings and return the script entry size. */
-static u32 copy_cursor_entry(const u8 *entry, Chatbox *chatbox) {
+u32 copy_cursor_entry(const u8 *entry, Chatbox *chatbox) {
     chatbox->IconX = entry[CURSOR_ENTRY_INDEX];
     chatbox->CursorX = entry[CURSOR_ENTRY_X];
     return CURSOR_ENTRY_SIZE;
@@ -9579,15 +9657,11 @@ Next chatbox_copyCursorEntryAndAdvance_80428EC(void) {
  * only 16 bits and leave the upper half of each word unchanged. The stores below
  * therefore write through a u32 view of the same member address, which keeps the
  * 32-bit width. The header should type these fields as u32 once confirmed. */
-typedef struct {
-    u32 result;
-    u32 cursor;
-} CopyStep;
 
 /* Bytes of record data consumed by one copy step. */
 enum { RECORD_PAIR_BYTES = 4 };
 
-static CopyStep copy_record_bytes(u32 record_addr, Chatbox *record, CollisionData *target) {
+CopyStep copy_record_bytes(u32 record_addr, Chatbox *record, CollisionData *target) {
     CopyStep step;
     u32 first = record->CurrLine;          /* record byte 2 */
     *(u32 *)&target->PanelDamage2 = first; /* 32-bit store, as the original */
@@ -9615,15 +9689,10 @@ enum {
 };
 
 /* What the placement hands back besides the four bytes stored in the chatbox. */
-typedef struct {
-    u32 rowCount;
-    u32 bottom;
-    Rec_place_chatbox_cursors_entry *nextEntry;
-} ChatboxBounds;
 
 /* Centres one chatbox entry's area (given in columns and rows) on the screen and stores its
  * left, right, top and bottom edges as bytes in the chatbox. */
-static ChatboxBounds place_chatbox_cursors(Rec_place_chatbox_cursors_entry *entry, Chatbox *chatbox) {
+ChatboxBounds place_chatbox_cursors(Rec_place_chatbox_cursors_entry *entry, Chatbox *chatbox) {
     ChatboxBounds out;
 
     /* Horizontal edges. */
@@ -9670,17 +9739,11 @@ enum {
 };
 
 /* Outputs of the chatbox "place next text run" script command. */
-typedef struct {
-    u32 result;         /* always 1 (command consumed) */
-    u32 nextDrawPos;    /* new draw position of the chatbox */
-    u32 alignedOffset;  /* start offset scaled to a multiple of 8 */
-    u32 nextCharX;      /* start X plus the current character index */
-} ChatboxPlaceText;
 
 /* Text script command that horizontally places the next run of chatbox text.
  * scriptPtr points at the 3-byte command (byte 2 = run length in tiles).
  * Computes the centered start X and records it in the chatbox. */
-static ChatboxPlaceText chatbox_place_text(const Rec_chatbox_place_text_scriptPtr *scriptPtr, Chatbox *chatbox)
+ChatboxPlaceText chatbox_place_text(const Rec_chatbox_place_text_scriptPtr *scriptPtr, Chatbox *chatbox)
 {
     ChatboxPlaceText out;
 
@@ -9744,17 +9807,11 @@ enum {
     TEXT_PADDING_chatbox_centerTextX = 8                /* in pixels, added to the text's width */
 };
 
-struct chatbox_center_text_result {
-    u32 handled;
-    u32 entry_step;
-    u32 x;
-    const Rec_chatbox_center_text_x_text_script_ptr *next_command;
-};
 
 /* Center a line of text in the chatbox: take half of the width left over beside
  * the text (full or narrow width, by chatbox flag), store the x position and
  * move the chatbox's entry pointer on by 4 bytes per unit of offset. */
-static struct chatbox_center_text_result chatbox_center_text_x(
+struct chatbox_center_text_result chatbox_center_text_x(
         const Rec_chatbox_center_text_x_text_script_ptr *command, Chatbox *chatbox) {
     /* the command's third byte is the number of characters to center */
     u32 text_width = GLYPH_WIDTH * command->unk_02 + TEXT_PADDING_chatbox_centerTextX;
@@ -9810,17 +9867,11 @@ enum {
 };
 
 /* Results of one chatbox text-advance step. */
-typedef struct {
-    u32 half_width;      /* half of the remaining width (also added to the char slot) */
-    u32 accum_step;      /* byte offset added to the chatbox accumulator */
-    u32 char_slot;       /* half width + current script char index */
-    u32 consumed_bytes;  /* how far the script pointer moves */
-} ChatboxStep;
 
 /* Advances the chatbox text cursor for one script command.
  * The width left after the columns and padding is halved; the new char slot is
  * stored, and the chatbox accumulator grows by 8 * (half width / 2). */
-static ChatboxStep advance_chatbox_text(const u8 *script, Chatbox *chatbox) {
+ChatboxStep advance_chatbox_text(const u8 *script, Chatbox *chatbox) {
     u32 extra_columns = script[SCRIPT_COLUMNS_INDEX] - 1;
     u32 used_width = COLUMN_WIDTH * extra_columns + TEXT_PADDING;
     u32 half_width = (TEXT_AREA_WIDTH - used_width) >> 1;

@@ -3108,43 +3108,53 @@ Next sub_8001154(void) {
 }
 
 /* ── scriptListRun_8001158 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result_a, result_b, result_c, result_d; } call_sprite_queueOamEntryThunk_802FE28_result;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result){ R4, R5, R6, R7 };
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 enum {
     SPRITE_ENTRY_WORDS = 2,                                   /* words per list entry */
     SPRITE_ENTRY_BYTES = SPRITE_ENTRY_WORDS * sizeof(u32)
 };
 
+typedef struct {
+    u32 last_index;            /* index of the last entry queued, 0 if the list is empty */
+    u32 attr2, layer, order;   /* arguments of the last queue call */
+} ScriptListRun;
+
 /* Walks a list of two-word sprite entries, ending at the first entry whose
  * first word is zero. Each entry queues one sprite OAM entry with its two
- * words as the first two arguments and zero for the last two. Returns the
- * index of the last entry queued, or 0 if the list is empty. */
-u32 run_script_list(const u32 *list) {
+ * words as the first two arguments and zero for the last two. The attr2, layer
+ * and order passed in are returned unchanged if the list is empty. */
+static ScriptListRun walk_script_list(const u32 *list, u32 attr2, u32 layer, u32 order) {
+    ScriptListRun run = { 0, attr2, layer, order };
     u32 queued_count = 0;
     for (const u32 *entry = list; entry[0] != 0; entry += SPRITE_ENTRY_WORDS) {
-        call_sprite_queueOamEntryThunk_802FE28(entry[0], entry[1], 0, 0);
+        run.attr2 = entry[1];
+        run.layer = 0;
+        run.order = 0;
+        queue_sprite_oam_entry(entry[0], run.attr2, run.layer, run.order);
         queued_count++;
     }
-    return queued_count != 0 ? queued_count - 1 : 0;
+    if (queued_count != 0)
+        run.last_index = queued_count - 1;
+    return run;
+}
+
+/* Queues every sprite of the list and returns the index of the last entry
+ * queued, or 0 if the list is empty. */
+u32 run_script_list(const u32 *list) {
+    return walk_script_list(list, 0, 0, 0).last_index;
 }
 
 /* scriptListRun_8001158(r0 = list pointer) -> C, V, r1, r2, r3, r5 */
 Next scriptListRun_8001158(void) {
     u32 list_address = R0;
-    u32 last_index = run_script_list(G(u32, list_address));
+    ScriptListRun run = walk_script_list(G(u32, list_address), R1, R2, R3);
+    R1 = run.attr2;
+    R2 = run.layer;
+    R3 = run.order;
     /* C and V come from the original's last pointer advance past the final
      * entry; the terminator test after it only sets N and Z. */
-    SET_FLAGS_ADD(list_address + last_index * SPRITE_ENTRY_BYTES, SPRITE_ENTRY_BYTES);
+    SET_FLAGS_ADD(list_address + run.last_index * SPRITE_ENTRY_BYTES, SPRITE_ENTRY_BYTES);
     RETURN_TO_CALLER();
 }
 
@@ -4490,12 +4500,8 @@ Next bgmap_WriteTileIdAtBlock_800187C(void) {
  * Each row copies `width` halfwords (at least one) from `src`, then the
  * destination moves down one 64-byte row. The loop runs `rows` times
  * (at least once). */
-typedef struct {
-    u32 col_reset;   /* always 0 after the row loop */
-    u32 src_end;     /* source pointer after the last copy */
-} BgCopyResult;
 
-static BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src,
+BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src,
                                     u32 width, u32 rows) {
     BgCopyResult res;
     u32 row_start = eToolkit.iBGTileIdBlocks_Ptr;
@@ -5493,7 +5499,7 @@ enum {
 /* Copy one 32-byte graphics block from src to dst, one word at a time.
  * Each word is read before it is written, as in the original, so overlapping
  * blocks behave the same. */
-static void copy_words_8(const u32 *src, u32 *dst) {
+void copy_words_8(const u32 *src, u32 *dst) {
     for (u32 i = 0; i < WORDS_PER_BLOCK; i++) {
         dst[i] = src[i];
     }
@@ -5527,7 +5533,7 @@ static u32 swap_nibbles_in_bytes(u32 w) {
 }
 
 /* Copy eight words from src to dst, reversing each word's byte and nibble order. */
-static void reorder_eight_words(u32 src, u32 dst) {
+void reorder_eight_words(u32 src, u32 dst) {
     u32 last_stage = 0;
     u32 i;
 
@@ -5550,7 +5556,7 @@ enum {
 
 /* Copy one 4bpp tile with its rows in reverse order, mirroring it vertically. Each row is loaded and
  * then stored in turn, so overlapping buffers behave as in the original. */
-static void copy_words_reversed(u32 *src, u32 *dst) {
+void copy_words_reversed(u32 *src, u32 *dst) {
     for (u32 row = 0; row < TILE_ROWS_sub_8001EAE; row++) {
         dst[TILE_ROWS_sub_8001EAE - 1 - row] = src[row];
     }
@@ -5567,15 +5573,10 @@ Next sub_8001EAE(void) {
 #define HIGH_PIXELS_MASK 0xF0F0F0F0u
 
 /* What the original leaves behind in registers after the last row. */
-typedef struct {
-    u32 lastRow;        /* last mirrored row written */
-    u32 lastHighPixels; /* its odd-pixel half, before shifting into place */
-    u32 lastLowPixels;  /* its even-pixel half, after shifting into place */
-} RotateTileResult;
 
 /* Copy a 4bpp 8x8 tile rotated by 180 degrees: rows go in bottom-to-top order
  * and the eight pixels of each row are mirrored. */
-static RotateTileResult rotate_tile_180(u32 *src, u32 *dest) {
+RotateTileResult rotate_tile_180(u32 *src, u32 *dest) {
     RotateTileResult result;
     u32 i;
 

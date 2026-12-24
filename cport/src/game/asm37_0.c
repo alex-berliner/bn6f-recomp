@@ -2485,7 +2485,7 @@ static void apply_list_pass(u8 *base) {
     }
 }
 
-static void apply_navicust_programs(void) {
+void apply_navicust_programs(void) {
     call_ZeroFillByByte(ACTIVE_KIND_TABLE, ACTIVE_KIND_SLOTS);
     apply_first_pass(call_getWorkAreaPtr_2006CF8_813BD0C());
     apply_list_pass(call_battle_loadNavicustProgramTable_813BD10());
@@ -3924,7 +3924,7 @@ static NaviBugHandlerResult call_navi_bug_handler(u32 handler, u32 offset, s32 s
 /* Apply the NaviCust bug effects to the current navi: for each bug category with a
  * non-zero level (1-3), run that category and level's handler. EVENT_1720 is cleared
  * first and set again after any handler runs. Returns the value left in r2. */
-static u32 process_navi_bug_slots(u32 r2) {
+u32 process_navi_bug_slots(u32 r2) {
     call_ClearEventFlagFromImmediate_pet_processPETNaviStatSlots_813CBCC(EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC, EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC);
 
     if (call_checkCurPETNaviStats1FIsOne_813C490() == 1) {
@@ -7454,7 +7454,7 @@ static void call_state_handler(u32 handler_addr, u32 state) {
     (void)state;   /* state reaches the handler in r1 */
 }
 
-static u32 run_start_screen_state(void) {
+u32 run_start_screen_state_startScreen_runJumpTable_813DA94(void) {
     u32 state = LD8(A_eS200BC50 + 2);   /* byte_200BC52: current state */
     if (state == 8)
         return 1;                        /* no handler for this state */
@@ -7463,7 +7463,7 @@ static u32 run_start_screen_state(void) {
 }
 
 Next startScreen_runJumpTable_813DA94(void) {
-    R0 = run_start_screen_state();
+    R0 = run_start_screen_state_startScreen_runJumpTable_813DA94();
     RETURN_TO_CALLER();
 }
 

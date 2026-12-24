@@ -316,8 +316,8 @@ static inline void call_clearMysteryDataEventFlags_809FB04(Rec_RealWorldMysteryD
 /* mysteryData_InitMapGroupTables_809FAF4: clears the event flags of both
  * mystery-data map-group tables (Internet, then Real World). */
 void init_mystery_map_group_tables(void) {
-    call_clearMysteryDataEventFlags_809FB04(G(Rec_RealWorldMysteryDataMapGroupEntries, A_InternetMysteryDataMapGroupEntries));
-    call_clearMysteryDataEventFlags_809FB04((Rec_RealWorldMysteryDataMapGroupEntries *)RealWorldMysteryDataMapGroupEntries);
+    call_clearMysteryDataEventFlags_809FB04((Rec_RealWorldMysteryDataMapGroupEntries *)InternetMysteryDataMapGroupEntries);
+    call_clearMysteryDataEventFlags_809FB04(RealWorldMysteryDataMapGroupEntries);
 }
 
 /* The original saves r4-r7 on entry and restores them on exit (pop {r4-r7,pc}),

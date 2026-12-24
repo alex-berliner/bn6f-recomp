@@ -367,7 +367,7 @@ static S2008450 *call_sprite_action_handler(u32 handler, u32 actionOffset, u32 s
     return G(S2008450, R5);
 }
 
-static void dispatch_sprite_action(S2008450 *sprite) {
+void dispatch_sprite_action(S2008450 *sprite) {
     u32 actionOffset = sprite->Param1 * 4;
     u32 handler = off_81196B8[actionOffset / sizeof(*off_81196B8)];
 
@@ -1117,54 +1117,41 @@ static inline u32 call_renderTextGfx_8045F8C_renderTextPair(u32 text_base, u32 e
 }
 
 /* renderTextPair: 081199E4-08119A48 THUMB, bn6f asm32.s:24817
- * Clears the result slot of the text block (r5), renders two text scripts,
- * and stores the second render's result at +0x14 and zero at +0x18.
- * The original pushes and pops r4-r7, so the adapter restores them. */
+ * Clears the frame timer of the text block, renders one entry from each of two
+ * text scripts, then stores the second render's glyph count at +0x14 and zero
+ * at +0x18. */
 
-/* Registers the original saves and restores around the renders. */
-typedef struct {
-    u32 r4; S2008450 *r5; SubMenu *r6; u32 r7;
-} TextPairRegs;
+enum {
+    FIRST_TEXT_DEFAULT_ENTRY = 10,       /* first script's entry when the block's parameter is 0 */
+    TEXT_WIDTH = 10,                     /* width passed to both renders */
+    FIRST_TEXT_VRAM_DEST = 0x600B800,    /* VRAM tiles of the first text */
+    SECOND_TEXT_VRAM_DEST = 0x600BA80    /* VRAM tiles of the second text */
+};
 
-/* Takes the entry registers, returns them with the same contract.
- * r5 is the text block and r6 is the font data. r4 and r7 are not
- * touched here; the adapter puts the entry values back. */
-static TextPairRegs render_text_pair(TextPairRegs entry) {
-    S2008450 *textBlock = entry.r5;
-    SubMenu *fontData = entry.r6;
-
+void render_text_pair(S2008450 *textBlock, SubMenu *submenu) {
     textBlock->FrameTimer = 0;
 
-    /* First line width: 10 by default, or the halfword at +0x1C of the
-     * font data when the flag byte at +4 of the text block is nonzero. */
-    u32 firstWidth = 0xA;
+    /* The first text is a fixed entry unless the block asks for the submenu's saved one. */
+    u32 firstEntry = FIRST_TEXT_DEFAULT_ENTRY;
     if (textBlock->Param1 != 0)
-        firstWidth = fontData->SavedIndex;
+        firstEntry = submenu->SavedIndex;
 
-    call_renderTextGfx_8045F8C_renderTextPair(A_eTextScript201D280, firstWidth, A_byte_201B200, 0x600B800,
-                               0xA, 1, A_textFontGlyphTiles_86A5D60, 0);
+    call_renderTextGfx_8045F8C_renderTextPair(A_eTextScript201D280, firstEntry, A_byte_201B200, FIRST_TEXT_VRAM_DEST,
+                                              TEXT_WIDTH, 1, A_textFontGlyphTiles_86A5D60, 0);
 
-    /* Second line always uses the halfword at +0x1C of the font data. */
-    u32 secondWidth = fontData->SavedIndex;
-    u32 second =
-        call_renderTextGfx_8045F8C_renderTextPair(A_TextScript873EA50, secondWidth, A_byte_201B480,
-                                   0x600BA80, 0xA, 1, A_textFontGlyphTiles_86A5D60, 0);
+    /* The second text is always the submenu's saved entry. */
+    u32 secondEntry = submenu->SavedIndex;
+    u32 secondGlyphCount =
+        call_renderTextGfx_8045F8C_renderTextPair(A_TextScript873EA50, secondEntry, A_byte_201B480, SECOND_TEXT_VRAM_DEST,
+                                                  TEXT_WIDTH, 1, A_textFontGlyphTiles_86A5D60, 0);
 
-    textBlock->FlagsPtr = second;
+    textBlock->FlagsPtr = secondGlyphCount;
     textBlock->TickCount = 0;
-
-    return entry;
 }
 
-/* renderTextPair(r4-r7 preserved, r5 = text block, r6 = font data).
- * The render calls overwrite r4-r7, so the entry values are written back. */
+/* renderTextPair(r5 = text block, r6 = submenu). */
 Next renderTextPair(void) {
-    TextPairRegs entry = { R4, G(S2008450, R5), G(SubMenu, R6), R7 };
-    TextPairRegs out = render_text_pair(entry);
-    R4 = out.r4;
-    R5 = (u32)(uintptr_t)out.r5;
-    R6 = (u32)(uintptr_t)out.r6;
-    R7 = out.r7;
+    render_text_pair(G(S2008450, R5), G(SubMenu, R6));
     RETURN_TO_CALLER();
 }
 
@@ -2168,23 +2155,33 @@ Next sprite_resetScaleToUnscalable_8119E38(void) {
 }
 
 /* ── entity_RunStateHandler_8119E40 ── */
-/* Calls a handler through its code address from the jump table.
- * register form: the target is a guest code address, reached with mov lr, pc; bx rN. */
-static u32 call_state_handler_entity_RunStateHandler_8119E40(u32 handler, u32 state_index) {
-    R0 = handler;
-    R1 = state_index;
-    GUEST_CALL_ADDR(handler);
-    return R0;
-}
+void setup_object_sprite_sub_8119E60(S2008450 *obj);
+void object_run_type_update_then_sprite(S2008450 *object);
+void reset_scale_to_unscalable(S2008450 *sprite);
 
-/* Byte at +8 of the entity selects a handler. The index is a byte offset into
- * the table of code pointers at A_off_8119E54 (not scaled by 4). */
-#define oEntity_StateIndex 8
+/* CurState is a byte offset into the handler table, so the states step by 4. */
+enum {
+    STATE_INIT_SPRITE = 0,
+    STATE_UPDATE = 4,
+    STATE_RESET_SCALE = 8
+};
 
+/* Runs the handler for the entity's current state. */
 static void entity_run_state_handler(S2008450 *entity) {
-    u32 state_index = entity->CurState;
-    u32 handler = off_8119E54[state_index / sizeof(*off_8119E54)];
-    call_state_handler_entity_RunStateHandler_8119E40(handler, state_index);
+    switch (entity->CurState) {
+    case STATE_INIT_SPRITE:
+        setup_object_sprite_sub_8119E60(entity);
+        break;
+    case STATE_UPDATE:
+        object_run_type_update_then_sprite(entity);
+        break;
+    case STATE_RESET_SCALE:
+        reset_scale_to_unscalable(entity);
+        break;
+    default:
+        /* no such state in the handler table */
+        break;
+    }
 }
 
 /* entity_RunStateHandler_8119E40: 08119E40-08119E60 THUMB
@@ -2289,7 +2286,7 @@ static inline call_object_runTypeUpdateThenSpriteUpdate_811A0A4_result call_obje
 /* Sets up one battle object's sprite from its variant (+4) and layout (+5) bytes.
  * Variant 0 also runs object_clearVramTileBlocks_8119F88 first. The object's type update runs last, and
  * r2 r3 r5 r10 r11 are left as that callee leaves them. */
-static void setup_object_sprite_sub_8119E60(S2008450 *obj) {
+void setup_object_sprite_sub_8119E60(S2008450 *obj) {
     u32 variant = obj->Param1;
     u32 layout = obj->Param2;
     u32 state;
@@ -2524,7 +2521,7 @@ static u32 run_type_handler(u32 handler, u32 object) {
 }
 
 /* Runs the handler for the object's type, then the shared sprite update. */
-static void object_run_type_update_then_sprite(S2008450 *object) {
+void object_run_type_update_then_sprite(S2008450 *object) {
     u32 type_index = object->Param1;
     u32 handler = OBJECT_TYPE_HANDLER_TABLE[type_index];
     u32 object_after_handler = run_type_handler(handler, (uintptr_t)object);
@@ -2932,7 +2929,7 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sprite
 
 /* Clear the sprite's scale counter and make it unscalable. Pure pass-through:
  * the callee's results (r0-r7 and flags) are left in place for the caller. */
-static void reset_scale_to_unscalable(S2008450 *sprite) {
+void reset_scale_to_unscalable(S2008450 *sprite) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sprite_resetScaleToUnscalable_811A1EC(sprite);
 }
 
@@ -3827,31 +3824,43 @@ static inline void call_sprite_queueOamEntryThunk_802FE28(u32 attr01, u32 attr2,
     queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
+enum {
+    OAM_ROW_SLOTS = 8,                  /* entries in one row */
+    OAM_ROW_SLOT_WIDTH = 8,             /* pixels between neighbouring entries */
+    OAM_ROW_ANCHOR_X = 0x20,            /* pixels from the sprite's position left to the first slot */
+    OAM_ROW_ANCHOR_Y = 9,               /* pixels from the sprite's position up to the row */
+    OAM_ROW_TILES_PER_SLOT = 2,         /* tile number step between neighbouring entries */
+    OAM_ROW_SHAPE_VERTICAL = 0x8000,    /* attribute 0 shape bit */
+    OAM_ROW_PRIORITY_BITS = 0x800,      /* attribute 2 priority field */
+    OAM_ROW_LAYER = 0,
+    OAM_ROW_ORDER = 4                   /* list position given to the OAM queue */
+};
+
 /* Queue up to eight OAM entries for one sprite, spaced 8 pixels apart in x,
  * skipping any slot that would start left of the screen edge. The sprite
  * pointer is returned unchanged. */
 u32 queue_sprite_oam_row(BattleObject *sprite) {
-    for (u32 slot = 0; slot < 8; slot++) {
+    for (u32 slot = 0; slot < OAM_ROW_SLOTS; slot++) {
         call_sprite_getCoordinates_result_sub_811A51C pos = call_sprite_getCoordinates_sub_811A51C(sprite);
 
         /* Screen position: offset by the sprite's anchor and this slot's spacing. */
-        u32 x = pos.value - 0x20 + slot * 8;
-        u32 y = pos.value2 - 9;
+        u32 x = pos.value - OAM_ROW_ANCHOR_X + slot * OAM_ROW_SLOT_WIDTH;
+        u32 y = pos.value2 - OAM_ROW_ANCHOR_Y;
         if ((s32)x < 0)
             continue;
 
-        /* Attribute 0: y in the low byte, x in the high half, plus the 0x8000 flag bit. */
-        u32 attr0 = (x << 16) | y | 0x8000;
+        /* Attributes 0 and 1: y in the low half with the shape bit, x in the high half. */
+        u32 attr01 = (x << 16) | y | OAM_ROW_SHAPE_VERTICAL;
 
-        /* Attribute 1: tile/size word chosen by the sprite's table index,
-         * plus the 0x800 size bit and a per-slot offset. */
-        u32 table_index = (u32)sprite->Param3 << 2;
-        u32 attr1 = byte_811A56C[table_index / sizeof(*byte_811A56C)] | 0x800;
-        attr1 += slot * 2;
+        /* Attribute 2: tile word chosen by the sprite's table index,
+         * plus the priority bits and a per-slot tile offset. */
+        u32 table_index = sprite->Param3 << 2;
+        u32 attr2 = byte_811A56C[table_index / sizeof(*byte_811A56C)] | OAM_ROW_PRIORITY_BITS;
+        attr2 += slot * OAM_ROW_TILES_PER_SLOT;
 
-        call_sprite_queueOamEntryThunk_802FE28(attr0, attr1, 0, 4);
+        call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, OAM_ROW_LAYER, OAM_ROW_ORDER);
     }
-    return (u32)(uintptr_t)sprite;
+    return (uintptr_t)sprite;
 }
 
 /* sprite_queueOamRow_811A51C: r5 = sprite pointer. Returns r5 unchanged. */
@@ -4292,75 +4301,32 @@ Next submenu_showChapterBlurbEntry(void) {
 }
 
 /* ── sub_811A718 ── */
-/* Fixed size argument of the chapter blurb renderer. */
-#define TEXT_BANK_RENDER_SIZE 8
+/* Size of a chapter blurb as handed to the text renderer. */
+enum {
+    BLURB_WIDTH = 8,
+    BLURB_LINES = 1
+};
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result0, result1, result2, result3, result8, result9, toolkit, result11, result12; bool c, v; } call_renderTextGfx_8045F8C_result;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+
+/* Render one chapter blurb from the script into the work buffer and VRAM
+ * destination of the chosen bank (0..3). */
+void render_text_bank(u16 *script, u32 entry_index, u32 bank) {
+    u32 work_buffer = off_811A740[bank];
+    u32 vram_dest = byte_811A754[bank];
+
+    render_text_entry(script, entry_index, work_buffer, vram_dest,
+                      BLURB_WIDTH, BLURB_LINES, A_dword_86B7AE0, 0);
 }
 
-/* Result of the text-render bank call: the output the caller reads back,
- * plus the preserved values passed through so the adapter can restore them. */
-typedef struct {
-    u32 renderOutput;
-    u32 savedA;
-    u32 savedB;
-    u32 savedC;
-    u32 savedD;
-} TextBankRegs;
-
-/* Render one text block into the buffer selected by bankIndex (0..3).
- * The renderer overwrites the four preserved values with its own arguments,
- * so the caller's values are returned unchanged for the adapter to restore. */
-static TextBankRegs render_text_bank(u32 textArg, u32 bankIndex,
-                                     u32 savedA, u32 savedB,
-                                     u32 savedC, u32 savedD) {
-    /* Per-bank buffer address and packed setup word. */
-    u32 bankBuffer = off_811A740[bankIndex];
-    u32 bankSetup = byte_811A754[bankIndex];
-
-    call_renderTextGfx_8045F8C_result res = call_renderTextGfx_8045F8C(
-        A_eTextScript201BA20,   /* text script state */
-        textArg,                /* caller's text argument */
-        bankBuffer,             /* bank buffer address */
-        bankSetup,              /* bank setup word */
-        TEXT_BANK_RENDER_SIZE,  /* fixed size */
-        1,                      /* fixed flag */
-        A_dword_86B7AE0,        /* shared table */
-        0);                     /* zero */
-
-    TextBankRegs out;
-    out.renderOutput = res.result11;
-    out.savedA = savedA;
-    out.savedB = savedB;
-    out.savedC = savedC;
-    out.savedD = savedD;
-    return out;
-}
-
-/* sub_811A718(r0 = text arg, r1 = bank index, r4-r7 = preserved) -> r11 (r10 is the toolkit, untouched) */
+/* sub_811A718(r0 = script entry, r1 = bank index); r4-r7 are kept, r11 is left as the renderer leaves it */
 Next sub_811A718(void) {
-    TextBankRegs regs = render_text_bank(R0, R1, R4, R5, R6, R7);
-    /* register form: the renderer's wrapper overwrites r4-r7 with its own
-     * arguments; the original restores them from the stack, so they are
-     * written back here from the values passed in. */
-    R11 = regs.renderOutput;
-    R4 = regs.savedA;
-    R5 = regs.savedB;
-    R6 = regs.savedC;
-    R7 = regs.savedD;
+    u32 kept4 = R4, kept5 = R5, kept6 = R6, kept7 = R7;
+    render_text_bank(G(u16, A_eTextScript201BA20), R0, R1);
+    R4 = kept4;
+    R5 = kept5;
+    R6 = kept6;
+    R7 = kept7;
     RETURN_TO_CALLER();
 }
 
@@ -5914,13 +5880,14 @@ enum {
     STRIP_Y_OFFSET = 8,             /* and this far above it */
     STRIP_X_STEP = 8,               /* pixels between neighbouring entries */
     STRIP_TILE_STEP = 2,            /* tile number advance per entry */
+    STRIP_LIST_POSITION = 3,        /* OAM list position of every entry in the strip */
     STRIP_ATTR0_WIDE = 0x8000       /* OAM attr0 shape: horizontal */
 };
 
 /* Queue a horizontal row of eight sprites around the object's screen position.
- * The byte at object + 3 selects the row's first attr2 (tile/palette) word. */
+ * The object's ListIndex selects the row's first attr2 (tile/palette) word. */
 static void queue_horizontal_strip(S2008450 *object) {
-    call_sprite_getCoordinates_result_sprite_queueHorizontalStrip pos = call_sprite_getCoordinates_sprite_queueHorizontalStrip((u32)(uintptr_t)object);
+    call_sprite_getCoordinates_result_sprite_queueHorizontalStrip pos = call_sprite_getCoordinates_sprite_queueHorizontalStrip((uintptr_t)object);
     u32 x = pos.value - STRIP_X_OFFSET;
     u32 y = pos.value2 - STRIP_Y_OFFSET;
     u32 attr01 = STRIP_ATTR0_WIDE | (x << 16) | y;
@@ -5929,7 +5896,7 @@ static void queue_horizontal_strip(S2008450 *object) {
     u32 attr2 = byte_811ACF0[variant];
 
     for (s32 i = 0; i < STRIP_SPRITE_COUNT; i++) {
-        call_sprite_queueOamEntryThunk_802FE28_sprite_queueHorizontalStrip(attr01, attr2, 0, 3);
+        call_sprite_queueOamEntryThunk_802FE28_sprite_queueHorizontalStrip(attr01, attr2, 0, STRIP_LIST_POSITION);
         attr01 += STRIP_X_STEP << 16;   /* x lives in the upper halfword */
         attr2 += STRIP_TILE_STEP;
     }
@@ -6226,7 +6193,7 @@ u32 sprite_update_animation(S2008450 *sprite_ptr);
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 /* Animate the sprite, then run its per-frame update. */
-static SpriteUpdateResult sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(S2008450 *sprite, u32 entry_r5) {
+SpriteUpdateResult sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(S2008450 *sprite, u32 entry_r5) {
     sprite_update_animation(sprite);
     /* the sprite record starts with the object header that the frame update reads */
     return sprite_update_frame((ObjectHeader *)sprite);
@@ -7802,21 +7769,7 @@ Next sub_811B6E0(void) {
 }
 
 /* ── battle_loadQueuedTextGlyph ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_battle_loadQueuedTextGlyph;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_battle_loadQueuedTextGlyph call_renderTextGfx_8045F8C_battle_loadQueuedTextGlyph(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_battle_loadQueuedTextGlyph){ R2, R3, R8, R9, R10, R11, R12 };
-}
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
 /* Glyph queue: word_20377A4 is the running index, word_203779E the queue end.
  * word_2023FA0 holds one 4-byte entry per queued glyph:
@@ -7824,23 +7777,32 @@ static inline call_renderTextGfx_8045F8C_result_battle_loadQueuedTextGlyph call_
 #define GLYPH_ID_SPECIAL 0x14C
 #define GLYPH_ID_BASE    0x90
 
+enum {
+    QUEUE_SLOT_BIAS = 2,          /* subtracted from running index + slot to get the queue index */
+    GLYPH_KIND_SECOND_WORD = 0,   /* ordinary glyph with a nonzero second word */
+    GLYPH_KIND_NO_SECOND_WORD = 2,
+    GLYPH_KIND_SPECIAL = 4,
+    GLYPH_RENDER_WIDTH = 8,
+    GLYPH_RENDER_LINES = 1
+};
+
 /* Queue the glyph at glyphObj if its slot is inside the queue. */
 void load_queued_text_glyph(Rec_load_queued_text_glyph_glyphObj *glyphObj) {
     u32 pageIndex = glyphObj->unk_04;
-    u32 sum = (u32)word_20377A4 + pageIndex;
-    if (sum < 2)
+    u32 sum = word_20377A4 + pageIndex;
+    if (sum < QUEUE_SLOT_BIAS)
         return;                          /* nothing queued at this slot */
-    u32 index = sum - 2;
-    if (index >= (u32)word_203779E)
+    u32 index = sum - QUEUE_SLOT_BIAS;
+    if (index >= word_203779E)
         return;                          /* past the end of the queue */
 
     Rec_word_2023FA0 *entry = &word_2023FA0[index];
     u32 glyphId = entry->unk_00;
-    u32 glyphKind = 4;
+    u32 glyphKind = GLYPH_KIND_SPECIAL;
     u32 glyphArg = glyphId;
     if (glyphId != GLYPH_ID_SPECIAL) {
         glyphArg = entry->unk_02;
-        glyphKind = (glyphArg != 0) ? 0 : 2;
+        glyphKind = (glyphArg != 0) ? GLYPH_KIND_SECOND_WORD : GLYPH_KIND_NO_SECOND_WORD;
     }
     glyphObj->unk_0E = glyphKind;
 
@@ -7850,11 +7812,11 @@ void load_queued_text_glyph(Rec_load_queued_text_glyph_glyphObj *glyphObj) {
     /* Reload after the stores above, which may alias these bytes. */
     pageIndex = glyphObj->unk_04;
     u32 cell = ((u32)entry->unk_00 - GLYPH_ID_BASE) >> 2;
-    u32 scriptWord = off_811B784[pageIndex];
-    u32 paletteWord = byte_811B7B0[pageIndex];
+    u32 workBuffer = off_811B784[pageIndex];
+    u32 vramDest = byte_811B7B0[pageIndex];
 
-    call_renderTextGfx_8045F8C_battle_loadQueuedTextGlyph(A_TextScript873EA50, cell, scriptWord, paletteWord,
-                               8, 1, A_dword_86B7AE0, 0);
+    render_text_entry(TextScript873EA50, cell, workBuffer, vramDest,
+                      GLYPH_RENDER_WIDTH, GLYPH_RENDER_LINES, A_dword_86B7AE0, 0);
 }
 
 Next battle_loadQueuedTextGlyph(void) {
@@ -8553,41 +8515,41 @@ static inline void call_sprite_setPaletteFromObject(ObjectHeader *sprite_arg, Re
     sprite_set_palette_from_object(battle_obj, sprite_arg);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_811BB64_result;
-/* register form: generated wrapper: sub_811BB64 has no typed C interface yet */
-static inline call_sub_811BB64_result call_sub_811BB64(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(sub_811BB64);
-    return (call_sub_811BB64_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 clear_flagged_bits(Rec_clear_flagged_bits_object *object);
+
+enum {
+    CHATBOX_SPRITE_STATE_GATE_FLAG = 0x80,  /* while set, the sprite keeps the default state */
+    INACTIVE_OBJECT_KIND = 0xC,             /* object kind that keeps the default state */
+    SPRITE_STATE_ACTIVE_sub_811BA88 = 0x23,
+    SETUP_SPRITE_ANIMATION = 6
+};
 
 /* Sets up a sprite from its owning object: picks the sprite's state byte from the
- * object's fields (unless the chatbox mask flag 0x80 is set), stores it along with
- * the fixed mode byte 6, then resets the sprite's alpha, color shader and palette
+ * object's fields (unless the chatbox gate flag is set), stores it along with a
+ * fixed animation byte, then resets the sprite's alpha, color shader and palette
  * and runs the object's follow-up update. */
 void setup_sprite_from_object(S2008450 *sprite, Rec_clear_flagged_bits_object *object) {
     u32 sprite_state = 1;   /* default state */
 
-    /* The state only changes while the chatbox mask flag (0x80) is clear. */
-    if (call_chatbox_mask_eFlags2009F38_sub_811BA88(0x80)) {
+    /* The state only changes while the chatbox gate flag is clear. */
+    if (call_chatbox_mask_eFlags2009F38_sub_811BA88(CHATBOX_SPRITE_STATE_GATE_FLAG)) {
         u32 kind = object->unk_0C;
-        u32 total = (u32)object->unk_20 + (u32)object->unk_24;
+        u32 total = object->unk_20 + object->unk_24;
         u32 limit = object->unk_1E;
 
-        /* Active unless the kind is 0xC, the total is zero, or the total equals the limit. */
-        bool active = (kind != 0xC) && (total != 0) && (total != limit);
+        /* Active unless the kind is the inactive one, the total is zero, or the total equals the limit. */
+        bool active = (kind != INACTIVE_OBJECT_KIND) && (total != 0) && (total != limit);
         if (active)
-            sprite_state = 0x23;
+            sprite_state = SPRITE_STATE_ACTIVE_sub_811BA88;
     }
 
     sprite->Flags = sprite_state;
-    sprite->Animation = 6;
+    sprite->Animation = SETUP_SPRITE_ANIMATION;
 
     call_sprite_disableAlpha((ObjectHeader *)sprite);
     call_sprite_zeroColorShader_sub_811BA88((ObjectHeader *)sprite);
     call_sprite_setPaletteFromObject((ObjectHeader *)sprite, object);
-    call_sub_811BB64((u32)(uintptr_t)sprite, (u32)(uintptr_t)object);
+    clear_flagged_bits(object);
 }
 
 /* sub_811BA88(r5 = sprite, r6 = object) */
@@ -8803,7 +8765,7 @@ static inline void call_sprite_setUnk0x2c_sub_811BB64(u32 script_param, u32 head
 /* Clears the mask bit for each nonzero flag byte in a 35-byte window of the table that
  * battleObject_runAIDispatchTable returns, then calls sprite_setUnk0x2c with the mask.
  * Returns the bit left after the loop, which is always 0 (the original's final r2). */
-static u32 clear_flagged_bits(Rec_clear_flagged_bits_object *object) {
+u32 clear_flagged_bits(Rec_clear_flagged_bits_object *object) {
     /* Index a halfword table from the object's two counters. */
     u32 table_index = (u32)object->unk_3E + (u32)object->unk_3C;
     u32 lookup = (u32)word_2023FA0[table_index].unk_00 - 0x90;
@@ -9358,30 +9320,45 @@ Next sprite_makeUnscalableWrapper(void) {
 
 /* ── submenu_runModeHandler_811BD64 ── */
 /* Run the submenu's current mode handler.
- * The handler is picked from the table at A_off_811BD7C by the object's current state byte.
- * The handler runs with the object in its object register, the submenu in its submenu register,
- * and the toolkit as eToolkit. The submenu register is restored afterwards. */
+ * The mode byte of the object (its current state) is a byte offset into the three-entry
+ * mode handler table. */
 
-/* register form: the handler reads the submenu pointer from r6, which C cannot pass as a
- * parameter, and the original restores r6 after the call, so the caller's r6 is preserved.
- * The handler address comes from the mode handler table, which has no struct. */
-static void call_submenu_handler_submenu_runModeHandler_811BD64(u32 mode_index, u32 submenu) {
-    u32 handler_address = LD32(A_off_811BD7C + mode_index); /* no struct: submenu mode handler table */
-    u32 saved_r6 = R6;
-    R6 = submenu;
-    GUEST_CALL_ADDR(handler_address);
-    R6 = saved_r6;
+enum {
+    MODE_SELECTED_NAVI_SPRITE = 0,
+    MODE_OBJECT_UPDATE = 4,
+    MODE_UNSCALABLE_SPRITE = 8
+};
+
+void setup_navi_sprite(S2008450 *sprite);
+u32 dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *object);
+void sprite_make_unscalable_mode(S2008450 *sprite);
+
+/* current_object receives the object the object-update handler ends on; the other
+ * modes do not write it. */
+static void run_submenu_mode(S2008450 *sprite, u32 *current_object) {
+    /* The mode byte and the object update use the battle object layout of the same memory. */
+    BattleObject *object = (BattleObject *)sprite;
+
+    switch (object->CurState) {
+    case MODE_SELECTED_NAVI_SPRITE:
+        setup_navi_sprite(sprite);
+        break;
+    case MODE_OBJECT_UPDATE:
+        *current_object = dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(object);
+        break;
+    case MODE_UNSCALABLE_SPRITE:
+        sprite_make_unscalable_mode(sprite);
+        break;
+    default: /* past the end of the handler table: out of domain */
+        break;
+    }
 }
 
-static void run_submenu_mode(BattleObject *object) {
-    SubMenu *submenu = eToolkit.SubmenuPtr;
-    u32 mode_index = object->CurState;
-    call_submenu_handler_submenu_runModeHandler_811BD64(mode_index, (uintptr_t)submenu);
-}
-
-/* submenu_runModeHandler_811BD64(r5 = object) -> no results; the handler sets its own outputs */
+/* submenu_runModeHandler_811BD64(r5 = object) -> r5 as the mode handler leaves it */
 Next submenu_runModeHandler_811BD64(void) {
-    run_submenu_mode(G(BattleObject, R5));
+    u32 saved_r6 = R6;
+    run_submenu_mode(G(S2008450, R5), &R5);
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -9438,7 +9415,7 @@ static inline call_sprite_dispatchObjectUpdate_811BDCC_result call_sprite_dispat
 
 /* Sets up a navi sprite at 'sprite' (r5): marks it active, picks its frame
  * from the navi data, stores the frame, refreshes the visual, and dispatches it. */
-static void setup_navi_sprite(S2008450 *sprite) {
+void setup_navi_sprite(S2008450 *sprite) {
     u32 frame;
 
     sprite->Flags = 1;                              /* mark the sprite active */
@@ -9503,7 +9480,7 @@ static u32 call_status_handler(u32 handler, u32 index, u32 object) {
 /* Run the object's state handler, then update the sprite only if its status
  * check passes (Z set means the check failed, so skip the update).
  * Returns the (possibly updated) object address. */
-static u32 dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *object) {
+u32 dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *object) {
     u32 state_index = object->CurAction;
     u32 handler = off_811BDE8[state_index / sizeof(*off_811BDE8)]; /* Per-state handler jump table */
     u32 object_addr = (uintptr_t)object;
@@ -9546,7 +9523,7 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_submen
 /* Clears the sprite's scale counter and makes it unscalable. The original is a pure
  * tail-forward: it calls the sprite routine and returns straight to its caller, so the
  * callee's registers and flags are left as they are. */
-static void sprite_make_unscalable_mode(S2008450 *sprite) {
+void sprite_make_unscalable_mode(S2008450 *sprite) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_submenu_makeSpriteUnscalableMode_811BDF4(sprite);
 }
 

@@ -182,9 +182,6 @@ static inline void call_battle_placeChipPackSpriteTriple_812D5EC(void) {
 #define CHIP_PACK_LIST_BLOCK 2
 #define CHIP_PACK_LIST_HEIGHT 0xE
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} SavedRegs;
 
 /* Copy one finished column of the chip pack list onto the background. */
 static void copy_chip_pack_column(u32 x, u32 tiles, u32 width) {
@@ -194,7 +191,7 @@ static void copy_chip_pack_column(u32 x, u32 tiles, u32 width) {
 
 /* Build and draw the chip pack list, one column at a time, then place its sprites.
  * The caller's r4-r7 are handed back unchanged. */
-static SavedRegs render_chip_pack_screen(SavedRegs saved) {
+SavedRegs_battle_renderChipPackScreenTilemap render_chip_pack_screen(SavedRegs_battle_renderChipPackScreenTilemap saved) {
     u32 work = (u32)(uintptr_t)call_submenu_getWork_battle_renderChipPackScreenTilemap();
 
     /* column at x = 3, 8 tiles wide */
@@ -235,7 +232,7 @@ static SavedRegs render_chip_pack_screen(SavedRegs saved) {
 
 /* battle_renderChipPackScreenTilemap() -> r4-r7 unchanged */
 Next battle_renderChipPackScreenTilemap(void) {
-    SavedRegs saved = { R4, R5, R6, R7 };
+    SavedRegs_battle_renderChipPackScreenTilemap saved = { R4, R5, R6, R7 };
     saved = render_chip_pack_screen(saved);
     R4 = saved.r4;
     R5 = saved.r5;
@@ -1743,33 +1740,43 @@ Next sub_812D954(void) {
 }
 
 /* ── battle_scrollChipPackScreen ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool c, v; } call_call_sub_3005EBA_result_battle_scrollChipPackScreen;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_battle_scrollChipPackScreen call_call_sub_3005EBA_battle_scrollChipPackScreen(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_battle_scrollChipPackScreen){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+
+enum {
+    CHIP_PACK_REGION_COUNT = 2,     /* byte_812D9E0 holds one column per region, then one row per region */
+    CHIP_PACK_BACKGROUND = 2,
+    CHIP_PACK_FILL_TILE = 0,
+    CHIP_PACK_REGION_WIDTH = 8,
+    CHIP_PACK_REGION_HEIGHT = 2
+};
+
+typedef struct {
+    u32 bottom;         /* first row below the filled region */
+    u32 tile;
+    u32 fill_result;
+} ChipPackScrollResult;
 
 /* Update the selected 8-by-2 region of the chip pack screen. */
-void scroll_chip_pack_screen(u32 region) {
-    u32 offset = region * 4;
-    u32 x = byte_812D9E0[offset / sizeof(*byte_812D9E0)];
-    u32 y = byte_812D9E0[offset / sizeof(*byte_812D9E0) + 2];
+static ChipPackScrollResult scroll_chip_pack_screen(u32 region) {
+    u32 column = byte_812D9E0[region];
+    u32 row = byte_812D9E0[CHIP_PACK_REGION_COUNT + region];
+    ChipPackScrollResult result;
+
+    result.bottom = row + CHIP_PACK_REGION_HEIGHT;
+    result.tile = CHIP_PACK_FILL_TILE;
 
     /* The original computes a scroll adjustment but uses the base coordinates. */
-    call_call_sub_3005EBA_battle_scrollChipPackScreen(x, y, 2, 0, 8, 2);
+    result.fill_result = fill_background_rect(column, row, CHIP_PACK_BACKGROUND, result.tile,
+                                              CHIP_PACK_REGION_WIDTH, CHIP_PACK_REGION_HEIGHT);
+    return result;
 }
 
 Next battle_scrollChipPackScreen(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    scroll_chip_pack_screen(R0);
+    ChipPackScrollResult scroll = scroll_chip_pack_screen(R0);
+    R1 = scroll.bottom;
+    R2 = scroll.fill_result;
+    R3 = scroll.tile;
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();

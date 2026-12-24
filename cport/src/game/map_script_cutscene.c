@@ -4520,15 +4520,20 @@ static inline void call_LoadGFXAnim_CutsceneCameraCmd_call_sub_8001B1C(u32 scrip
     load_gfx_anim(G(Rec_load_gfx_anim_script, script));
 }
 
-/* Reads the camera script word at the cursor, loads the GFX animation it names,
- * and steps the cursor past this 5-byte camera command. Returns the new cursor. */
+enum {
+    GFX_ANIM_CMD_SIZE = 5   /* command byte followed by a 32-bit GFX animation script pointer */
+};
+
+/* Reads the GFX animation script pointer that follows the command byte at the
+ * camera script cursor, loads that animation, and returns the cursor stepped
+ * past this command. */
 static u32 run_cutscene_camera_cmd(u32 cursor) {
-    u32 script_word = call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_call_sub_8001B1C(1, cursor);
-    call_LoadGFXAnim_CutsceneCameraCmd_call_sub_8001B1C(script_word);
-    return cursor + 5;
+    u32 anim_script = call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_call_sub_8001B1C(1, cursor);
+    call_LoadGFXAnim_CutsceneCameraCmd_call_sub_8001B1C(anim_script);
+    return cursor + GFX_ANIM_CMD_SIZE;
 }
 
-/* CutsceneCameraCmd_call_sub_8001B1C (0803736A): r1 = script cursor -> r0 = 1, r1 = cursor + 5 */
+/* CutsceneCameraCmd_call_sub_8001B1C (0803736A): r1 = script cursor -> r0 = 1, r1 = next command */
 Next CutsceneCameraCmd_call_sub_8001B1C(void) {
     u32 return_lr = LR;   /* the callees overwrite LR; the original pops it back from the stack */
     R1 = run_cutscene_camera_cmd(R1);

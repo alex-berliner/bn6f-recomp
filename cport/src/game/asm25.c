@@ -303,7 +303,7 @@ static void set_ow_player_param_809E306(u32 value) { /* register form: calls loc
 
 /* Set the overworld player back up after a reset: reload its sprite, restore the
  * navi palette, re-apply its position and unlock interaction. */
-static void spawn_player_after_reset(void) {
+void spawn_player_after_reset(void) {
     call_owPlayer_setS2000AA0Param0x4_809e314(3);
 
     GameState *game_state = eToolkit.GameStatePtr;
@@ -612,13 +612,9 @@ static inline call_sprite_update_result call_sprite_update(u32 r5) {
 
 /* SET_FLAGS_CMP operands whose subtraction leaves the given C and V flags.
  * N and Z are unused here (nz is a clobber). */
-typedef struct {
-    u32 a;
-    u32 b;
-} cmp_operands;
 
-static cmp_operands carry_overflow_operands(bool carry, bool overflow) {
-    cmp_operands op;
+static cmp_operands_ow_seatPlayerForBusRide carry_overflow_operands(bool carry, bool overflow) {
+    cmp_operands_ow_seatPlayerForBusRide op;
     if (overflow) {
         if (carry) {                      /* C=1, V=1 */
             op.a = 0x80000000u;
@@ -639,12 +635,8 @@ static cmp_operands carry_overflow_operands(bool carry, bool overflow) {
     return op;
 }
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5;
-    cmp_operands flags;
-} seat_bus_result;
 
-static seat_bus_result seat_player_for_bus_ride(u32 entry_r5) {
+seat_bus_result seat_player_for_bus_ride(u32 entry_r5) {
     seat_bus_result out;
     OWPlayerObject *player;
     call_sprite_load_result loaded;
@@ -894,7 +886,7 @@ Next thunk_tailLoc808FA90_r0eq0_808FA7C(void) {
  * stack and the registers have to pass straight through. r4 and r5 results are left by the body.
  * Assumes GUEST_CALL returns correctly when the body pops the caller's lr from that frame. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 run_shared_body(u32 variant, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+u32 run_shared_body(u32 variant, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R5 = entry_r5;
@@ -1207,33 +1199,20 @@ static inline u32 call_GetOWPlayerFacingDirection_ow_spawnObject1BAtPlayer(void)
     return get_ow_player_facing_direction(A_eToolkit);
 }
 
-typedef struct { u32 r1, r2, r4, r6; bool c, v; } call_SpawnOverworldMapObject_result_ow_spawnObject1BAtPlayer;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_ow_spawnObject1BAtPlayer call_SpawnOverworldMapObject_ow_spawnObject1BAtPlayer(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_ow_spawnObject1BAtPlayer){ R1, R2, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+
+enum {
+    OW_OBJECT_AT_PLAYER_TYPE = 0x1B, /* the overworld map object spawned on the player */
+};
 
 /* Spawns overworld map object 0x1B at the player's position, facing the player's direction.
- * Returns the r4 and r6 values left by SpawnOverworldMapObject. */
-#define OW_SPAWN_OBJECT_ID 0x1B
-
-
-spawn_at_player_result spawn_object_1B_at_player(void) {
+ * Returns that facing direction. */
+static u32 spawn_map_object_at_player(bool overflow_in) {
     call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer pos = call_ReadOWPlayerObjectCoords_ow_spawnObject1BAtPlayer();
     u32 facing = call_GetOWPlayerFacingDirection_ow_spawnObject1BAtPlayer();
-    call_SpawnOverworldMapObject_result_ow_spawnObject1BAtPlayer spawn =
-        call_SpawnOverworldMapObject_ow_spawnObject1BAtPlayer(OW_SPAWN_OBJECT_ID, pos.x, pos.y, pos.z, facing);
 
-    spawn_at_player_result result;
-    result.r4 = spawn.r4;
-    result.r6 = spawn.r6;
-    return result;
+    spawn_overworld_map_object(OW_OBJECT_AT_PLAYER_TYPE, pos.x, pos.y, pos.z, facing, overflow_in);
+    return facing;
 }
 
 /* ow_spawnObject1BAtPlayer: 0808FBA0-0808FBC0 THUMB.
@@ -1241,9 +1220,7 @@ spawn_at_player_result spawn_object_1B_at_player(void) {
  * saved on entry and written back on return. */
 Next ow_spawnObject1BAtPlayer(void) {
     u32 saved_r5 = R5;
-    spawn_at_player_result result = spawn_object_1B_at_player();
-    R4 = result.r4;
-    R6 = result.r6;
+    R4 = spawn_map_object_at_player(OVERFLOW_FLAG());
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -2116,15 +2093,12 @@ Next battle_runBattleFrameForCyberWorld_808FEA4(void) {
 }
 
 /* ── spawnOverworldMapObjects1aLoop ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_spawn_getEncounterTableByte_result;
-/* register form: generated wrapper: spawn_getEncounterTableByte has no typed C interface yet */
-static inline call_spawn_getEncounterTableByte_result call_spawn_getEncounterTableByte(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(spawn_getEncounterTableByte);
-    return (call_spawn_getEncounterTableByte_result){ R0 };
-}
+enum {
+    ENCOUNTER_MAP_OBJECT_INDEX = 0x1A, /* overworld map object spawned once per counted encounter */
+    ENCOUNTER_MAP_OBJECT_Z = 0x40 << 16
+};
+
+u32 spawn_encounter_table_byte(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_ptr);
 
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 /* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
@@ -2133,19 +2107,20 @@ static inline void call_SpawnOverworldMapObject_spawnOverworldMapObjects1aLoop(u
 }
 
 /* Spawn at least one type 0x1A object, even if the encounter count is zero. */
-void spawn_overworld_map_objects_1a(u32 encounter, u32 context) {
-    u32 count = call_spawn_getEncounterTableByte(encounter, context).r0;
+void spawn_overworld_map_objects_1a(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_ptr) {
+    u32 count = spawn_encounter_table_byte(spawn_ptr);
     u32 index = 0;
 
     do {
-        call_SpawnOverworldMapObject_spawnOverworldMapObjects1aLoop(0x1A, 0, 0, 0x40u << 16, index);
+        call_SpawnOverworldMapObject_spawnOverworldMapObjects1aLoop(ENCOUNTER_MAP_OBJECT_INDEX, 0, 0,
+                                                                    ENCOUNTER_MAP_OBJECT_Z, index);
         ++index;
     } while ((s32)index < (s32)count);
 }
 
 Next spawnOverworldMapObjects1aLoop(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    spawn_overworld_map_objects_1a(R4, R5);
+    spawn_overworld_map_objects_1a(G(Rec_spawn_encounter_table_byte_spawn_ptr, R5));
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -2297,7 +2272,7 @@ static inline call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects 
  * original wraps every call in push/pop {r5}, and the whole routine saves
  * r4 (and its return address) with push {r4,lr}. Both saves go through the
  * guest stack so the caller's r4/r5 survive and the memory writes match. */
-static u32 spawn_seven_overworld_map_objects(void) {
+u32 spawn_seven_overworld_map_objects(void) {
     /* register form: guest r4/r5 must keep their caller's values across
      * call_SpawnOverworldMapObject_spawnSevenOverworldMapObjects, whose callee leaves its own r4/r5 behind;
      * the original keeps them on the guest stack (push {r4,lr}, push {r5}),

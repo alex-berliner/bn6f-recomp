@@ -303,15 +303,10 @@ enum {
 };
 
 /* What the function leaves behind for its caller. */
-typedef struct {
-    CopyListResult loaded;    /* what the graphics loader left behind */
-    u32 sound_param;          /* parameter the sound was queued with */
-    SoundQueueFlags sound_flags;
-} MenuEntryGfxResult;
 
 /* Copy the graphics block for the selected menu entry into the decompression
  * work buffer, load the menu graphics, then play the menu cursor-move sound. */
-static MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index, u32 loader_value) {
+MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index, u32 loader_value) {
     u32 src_block = (entry_index << ENTRY_BLOCK_SHIFT) + A_byte_87DE44C;
 
     copy_words_CopyWords(src_block, A_gfxDecompressWorkBuffer, ENTRY_BLOCK_SIZE);
@@ -1157,35 +1152,34 @@ static inline bool call_battle_tickChipLockout_8089CB4(CutsceneState *obj) {
     return result == 0;
 }
 
-typedef struct { u32 scratch, cursor_arg_a, cursor_arg_b, battle_work, toolkit; } call_sub_8142BB6_result;
-/* register form: generated wrapper: battle_tickSoulWeaponCursorSlots_8142BB6 has no typed C interface yet */
-static inline call_sub_8142BB6_result call_sub_8142BB6(u32 r2, u32 r3) {
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(battle_tickSoulWeaponCursorSlots_8142BB6);
-    return (call_sub_8142BB6_result){ R1, R2, R3, R5, R10 };
-}
+u32 trigger_slot_effects(u32 last_lookup_value, u32 sound_param);
 
 /* battle_chipLockoutExpiredSetState (0x08089826)
  * Ticks the chip-use lockout timer. If the tick reports Z set, nothing else happens.
- * Otherwise the soul weapon cursor slots are ticked and the battle work state byte is set.
- * The cursor tick keeps the battle work pointer unchanged, so the byte is written through the
- * same pointer the timer tick was given.
+ * Otherwise the soul weapon cursor slots are ticked (updating the last lookup value)
+ * and the battle work state byte is set.
  * Always returns 1. */
 
 #define CHIP_LOCKOUT_EXPIRED_STATE 0x2C
 
-static u32 chip_lockout_expired_set_state(u32 cursor_arg_a, u32 cursor_arg_b, CutsceneState *battle_work, u8 *battle_state) {
+static u32 chip_lockout_expired_set_state(u32 *last_lookup_value, u32 sound_param, CutsceneState *battle_work) {
     if (!call_battle_tickChipLockout_8089CB4(battle_work)) {
-        call_sub_8142BB6(cursor_arg_a, cursor_arg_b);
-        *battle_state = CHIP_LOCKOUT_EXPIRED_STATE;
+        *last_lookup_value = trigger_slot_effects(*last_lookup_value, sound_param);
+        /* the state byte is the first byte of the battle work, which the header leaves as padding */
+        *(u8 *)battle_work = CHIP_LOCKOUT_EXPIRED_STATE;
     }
     return 1;
 }
 
-/* sub_8089826(r2, r3, r5) -> r0; r1, r2, r3 and r10 are left as the callees leave them */
+/* sub_8089826(r1, r2, r3, r5) -> r0, r1; r2 and r3 are kept */
 Next battle_chipLockoutExpiredSetState(void) {
-    R0 = chip_lockout_expired_set_state(R2, R3, G(CutsceneState, R5), G(u8, R5));
+    u32 lookup_value = R1;
+    u32 sound_param = R2;
+    u32 entry_r3 = R3;
+    R0 = chip_lockout_expired_set_state(&lookup_value, sound_param, G(CutsceneState, R5));
+    R1 = lookup_value;
+    R2 = sound_param;
+    R3 = entry_r3;
     RETURN_TO_CALLER();
 }
 

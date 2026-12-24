@@ -788,26 +788,27 @@ static inline void call_sub_802FE28_sub_8033B80(u32 a1, u16 a2, int a3, int a4) 
     queue_sprite_oam_entry(a1, a2, a3, a4);
 }
 
-/* Address of the per-index offset table in guest ROM. Indexed at runtime by
- * (state byte at r5+5) + r0*0x18, so it must be loaded as raw guest memory. */
-#define A_byte_8033BB8 0x08033BB8u
+enum {
+    ANIM_CYCLE_FRAMES = 0x18,             /* length of one row of the X offset table */
+    SPRITE_BASE_ATTR01 = 0x80028003,      /* OAM attributes 0 and 1 before the X offset is added */
+    SPRITE_ATTR2 = 0xC790                 /* OAM attribute 2: tile and palette */
+};
 
-/* Apply the per-index offset and advance the state frame counter.
- * The byte at (byte_8033BB8 + state_byte + r0*0x18) is shifted left 16 and added
- * to a fixed base, forming the routine address handed to sprite_queueOamEntryThunk_802FE28.
- * The state's frame counter (byte at state+5) is then incremented and wrapped at 0x18. */
+/* Queue the sprite for this frame of its cycle: the table row chosen by `index`
+ * gives the X offset for the current frame, which is added into attribute 1
+ * (the upper halfword of attr01). Then advance the frame counter, wrapping at
+ * the end of the cycle. */
 void apply_offset_and_tick(u32 index, Rec_apply_offset_and_tick_state_ptr *state_ptr) {
-    u32 state_byte = state_ptr->unk_05;
-    u32 table_index = state_byte + index * 0x18u;
-    u32 offset = byte_8033BB8[table_index];
-    u32 routine_addr = 0x80028003u + (offset << 16);
-    u32 frame = state_byte + 1;
+    u32 anim_frame = state_ptr->unk_05;
+    u32 x_offset = byte_8033BB8[anim_frame + index * ANIM_CYCLE_FRAMES];
+    u32 attr01 = SPRITE_BASE_ATTR01 + (x_offset << 16);
+    u32 next_frame = anim_frame + 1;
 
-    call_sub_802FE28_sub_8033B80(routine_addr, 0xC790, 1, 0);
+    call_sub_802FE28_sub_8033B80(attr01, SPRITE_ATTR2, 1, 0);
 
-    if (frame >= 0x18)
-        frame = 0;
-    state_ptr->unk_05 = frame;
+    if (next_frame >= ANIM_CYCLE_FRAMES)
+        next_frame = 0;
+    state_ptr->unk_05 = next_frame;
 }
 
 Next sprite_queueOamByFrameIndex_8033B80(void) {
@@ -919,33 +920,46 @@ static inline void call_PlaySoundEffect_updateChipSlotGfx_8033C68(u32 sound_id, 
     play_sound_effect(sound_id, sound_param);
 }
 
-/* Chip slot animation step. obj+6 is the animation frame (0..0x11, wrapping to 0).
- * obj+7 is a countdown; when it runs out, the slot plays its sound and resets to 0x60. */
+/* Chip slot tiles in OBJ VRAM, rewritten with the current animation frame */
+#define CHIP_SLOT_VRAM           0x6017400
+#define CHIP_SLOT_GFX_BYTES      0x100
+/* OAM attributes of the two sprites that draw those tiles: the lower one is flipped vertically */
+#define CHIP_SLOT_TOP_ATTR01     0x801740FD
+#define CHIP_SLOT_BOTTOM_ATTR01  0xA017400D
+#define CHIP_SLOT_ATTR2          0xC7A0
+
+enum {
+    CHIP_SLOT_ANIM_FRAMES = 0x12,
+    CHIP_SLOT_SPIN_SOUND = 0x9A,
+    CHIP_SLOT_SOUND_PERIOD = 0x60
+};
+
+/* Chip slot animation step. obj+6 is the animation frame, wrapping to 0 after the last one.
+ * obj+7 is a countdown; when it runs out, the slot plays its spin sound and the countdown restarts. */
 void update_chip_slot_gfx(Rec_update_chip_slot_gfx_obj *obj) {
     u32 frame = obj->unk_06;
     u32 src = off_8033D2C[frame];
-    call_QueueWordAlignedGFXTransfer_updateChipSlotGfx_8033C68(src, 0x6017400, 0x100);
+    call_QueueWordAlignedGFXTransfer_updateChipSlotGfx_8033C68(src, CHIP_SLOT_VRAM, CHIP_SLOT_GFX_BYTES);
 
     frame = obj->unk_06;
     call_gfxTransfer_8033DA0(byte_8033CC4[frame]);
 
-    /* Advance to the next frame, wrapping after 18 frames. */
-    frame = (u32)obj->unk_06 + 1;
-    if (frame >= 0x12)
+    /* Advance to the next frame. */
+    frame = obj->unk_06 + 1;
+    if (frame >= CHIP_SLOT_ANIM_FRAMES)
         frame = 0;
     obj->unk_06 = frame;
 
-    call_sprite_queueOamEntryThunk_802FE28_updateChipSlotGfx_8033C68(0x801740FD, 0xC7A0, 1, 0);
-    call_sprite_queueOamEntryThunk_802FE28_updateChipSlotGfx_8033C68(0xA017400D, 0xC7A0, 1, 0);
+    call_sprite_queueOamEntryThunk_802FE28_updateChipSlotGfx_8033C68(CHIP_SLOT_TOP_ATTR01, CHIP_SLOT_ATTR2, 1, 0);
+    call_sprite_queueOamEntryThunk_802FE28_updateChipSlotGfx_8033C68(CHIP_SLOT_BOTTOM_ATTR01, CHIP_SLOT_ATTR2, 1, 0);
 
-    /* Tick the countdown. At zero or below, play the sound and restart it.
-     * r2 = 1 is still the value set for the second sprite call. */
-    s32 timer = (s32)obj->unk_07 - 1;
+    /* Tick the countdown. At zero or below, play the sound (sound parameter 1) and restart it. */
+    s32 timer = obj->unk_07 - 1;
     if (timer > 0) {
         obj->unk_07 = timer;
     } else {
-        call_PlaySoundEffect_updateChipSlotGfx_8033C68(0x9A, 1);
-        obj->unk_07 = 0x60;
+        call_PlaySoundEffect_updateChipSlotGfx_8033C68(CHIP_SLOT_SPIN_SOUND, 1);
+        obj->unk_07 = CHIP_SLOT_SOUND_PERIOD;
     }
 }
 
@@ -1423,7 +1437,6 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 #define PET_EFFECT_PLAY_SOUND 3
 
 /* carry and overflow conditions that callers of the PET effect request see */
-typedef struct { bool carry; bool overflow; } PetEffectFlags;
 
 /* Records the requested PET effect and clears the pending flag. For the effect that plays a sound,
  * also plays SOUND_PET_EFFECT. The returned conditions come from the sound request if it was made,
@@ -4187,7 +4200,7 @@ static u32 call_internet_bg_anim_loader(u32 table_offset, u32 loader, u32 game_s
 }
 
 /* Only Internet map groups have background animation loaders in this table. */
-static u32 load_bg_anim_for_map_group(void) {
+u32 load_bg_anim_for_map_group(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
 
@@ -4644,34 +4657,24 @@ Next battle_loadDeathAnims_8035424(void) {
 }
 
 /* ── battle_spawnObjectListByIndex_8035450 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_SpawnObjectsFromList_result;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_objects_from_list(u32 entry, u32 object);
 
-/* Battle-setup object spawner: r0 selects an entry of the pointer table at
- * off_8035464, and the SpawnObjectsFromList descriptor it points to is spawned
- * with r5 forwarded as its argument.
- *
- * Everything the caller sees afterwards is exactly what the original leaves
- * behind: the spawner's outputs (r1-r3, r8-r12, c/v) are left in the guest
- * registers by the generated wrapper's call, and r4-r7 plus the entry value of
- * r5 pass through unchanged, just as the original's push/pop of r4-r7 does. */
+enum {
+    OBJECT_LIST_END_TYPE = 0xFF   /* type byte that ends a spawn list; the spawner leaves it behind */
+};
 
+/* Battle-setup object spawner: picks one of the predefined object spawn lists
+ * by index from the pointer table at off_8035464 and spawns every object in it,
+ * forwarding the caller's spawn argument to the spawner. */
 void spawn_selected_object_list(u32 list_index, u32 spawn_arg) {
-    /* Pick the descriptor for this index out of the table and spawn it. */
-    u32 descriptor = off_8035464[list_index];
-    call_SpawnObjectsFromList(descriptor, spawn_arg);
+    u32 object_list = off_8035464[list_index];
+    spawn_objects_from_list(object_list, spawn_arg);
 }
 
-/* battle_spawnObjectListByIndex_8035450(r0 = list index, r5 = spawn argument) -> r2 r3 r5 r7 r8 r9 r10 r11 r12 */
+/* battle_spawnObjectListByIndex_8035450(r0 = list index, r5 = spawn argument) -> r1 r2 r3 r5 r7 r8 r9 r10 r11 r12 */
 Next battle_spawnObjectListByIndex_8035450(void) {
     spawn_selected_object_list(R0, R5);
+    R1 = OBJECT_LIST_END_TYPE;
     RETURN_TO_CALLER();
 }
 

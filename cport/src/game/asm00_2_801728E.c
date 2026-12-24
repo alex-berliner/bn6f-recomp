@@ -1506,15 +1506,8 @@ static inline call_ClearAIData_Unk_44_Flag_result_battle_recoverToPanelPhase cal
 /* Values the adapter writes back. nzTest is the value the original's last TST/MOV
  * tested, so SET_FLAGS_NZ(nzTest) sets N and Z as the original does. v is the
  * V flag the original leaves behind. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-    u32 nzTest;
-    bool v;
-} RecoverResult;
 
-static RecoverResult recover_to_panel_phase(u32 aiArg4, BattleObject *obj, u32 aiArg7, u32 aiArg8, u32 r2, bool v) {
+RecoverResult recover_to_panel_phase(u32 aiArg4, BattleObject *obj, u32 aiArg7, u32 aiArg8, u32 r2, bool v) {
     RecoverResult out;
     out.r2 = r2;
     out.v = v;
@@ -1749,10 +1742,6 @@ static inline call_ClearAIData_Unk_44_Flag_result call_ClearAIData_Unk_44_Flag_b
 /* Object flag that keeps the object floating while it is set */
 #define FLAG_FLOATING 0x80000000u
 
-typedef struct {
-    u32 r1, r2;
-    u32 flagLhs, flagRhs; /* operands of an addition that yields the final C and V */
-} JumpLandResult;
 
 /* Pack the final registers, choosing addends whose sum produces exactly carry and overflow. */
 static JumpLandResult jump_land_result(u32 r1, u32 r2, bool carry, bool overflow) {
@@ -1809,7 +1798,7 @@ static bool jump_land_init(BattleObject *object) {
 
 /* Per-frame step: bob the object while it floats, let button presses shorten the float,
  * and once the floating flag is gone, land and switch to action 8. */
-static JumpLandResult jump_land_step(u32 r4, BattleObject *object, u32 r7, u32 r8, bool overflow) {
+JumpLandResult jump_land_step(u32 r4, BattleObject *object, u32 r7, u32 r8, bool overflow) {
     if (object->PhaseInitialized == 0) {
         object = call_battle_dispatchActorAIHandlers(r4, (u32)(uintptr_t)object, r7, r8).r5;
         overflow = jump_land_init(object);
@@ -2847,9 +2836,6 @@ static inline call_object_setAttack0_result call_object_setAttack0(u32 r0, u32 r
  * (word 0x44) into a 0x48 request and starts attack 0x1C. Returns r5 and r8-r12. */
 
 /* Results of this dispatch: r5 and r8-r12 as the original leaves them. */
-typedef struct {
-    u32 r5, r8, r9, r10, r11, r12;
-} DispatchRegs;
 
 /* Offset of the attack-variable block (the original's r7) inside the AI data block. */
 #define AI_ATTACK_VARS_OFFSET 0xA0
@@ -2875,7 +2861,7 @@ static void queue_request_and_set_attack(BattleObject *battleObj, u32 queueBit, 
     call_object_setAttack0(0x1C, (u32)(uintptr_t)battleObj);
 }
 
-static DispatchRegs battle_ai_dispatchQueuedAttacks(BattleObject *battleObj, u32 r2, u32 r4,
+DispatchRegs battle_ai_dispatchQueuedAttacks(BattleObject *battleObj, u32 r2, u32 r4,
                                                     u32 r8, u32 r9, u32 r10, u32 r11, u32 r12) {
     /* Returned unchanged by paths where no callee changes these registers. */
     DispatchRegs unchanged = {(u32)(uintptr_t)battleObj, r8, r9, r10, r11, r12};
@@ -2969,30 +2955,72 @@ Next battle_ai_dispatchQueuedAttacks_8017BC0(void) {
 
 /* ── battle_runMoveSubState ── */
 /* battle_runMoveSubState: 08017CC0. Runs the handler for the battle object's current move sub-state.
- * The table at A_off_8017CD4 holds three handler addresses (thumb bit set), and the sub-state byte
- * is used directly as a byte offset into it (entries at +0, +4, +8). */
+ * The sub-state byte is a byte offset into the handler table at off_8017CD4 (entries at +0, +4, +8). */
 
-/* Calls a move sub-state handler through its code address. The handler takes the sub-state index
- * in r0, the handler address in r1, and the battle object in r5, so those registers are set here
- * and the handler's results are left in registers for the caller. */
-/* register form: the handler reads the battle object from r5, which C parameters cannot express */
-static void call_move_substate_handler_battle_runMoveSubState(u32 handler, u32 substate_index, u32 object) {
-    R0 = substate_index;
-    R1 = handler;
-    R5 = object;
-    GUEST_CALL_ADDR(handler);
+u32 continue_panel_move_step(BattleObject *obj);
+step_result move_battle_object(BattleObject *obj);
+PhaseCountdownResult_sub_8017E0A count_down_phase(BattleObject *object, ObjectFlagsResult *cleared);
+
+enum {
+    MOVE_SUBSTATE_CONTINUE_PANEL_MOVE = 0,
+    MOVE_SUBSTATE_STEP_BY_VELOCITY = 4,
+    MOVE_SUBSTATE_PHASE_COUNTDOWN = 8
+};
+
+typedef struct {
+    step_result handler_result; /* what the handler returned, and the value that gives N and Z */
+    bool carry;
+    bool overflow;
+    bool keeps_carry_overflow;  /* carry and overflow stay as the handler left them */
+} MoveSubStateResult;
+
+/* Runs the handler for the object's move sub-state. Only the phase countdown hands back
+ * collision_data and object_flags_battle_runMoveSubState; the other handlers leave both alone. */
+static MoveSubStateResult run_move_substate(BattleObject *obj, u32 *collision_data, u32 *object_flags_battle_runMoveSubState) {
+    u32 substate_offset = obj->MoveSubState;
+    u32 handler = off_8017CD4[substate_offset / sizeof(*off_8017CD4)];
+    MoveSubStateResult result = { { substate_offset, substate_offset }, false, false, true };
+
+    switch (substate_offset) {
+    case MOVE_SUBSTATE_CONTINUE_PANEL_MOVE: {
+        u32 value = continue_panel_move_step(obj);
+        step_result continued = { value, value };
+        result.handler_result = continued;
+        break;
+    }
+    case MOVE_SUBSTATE_STEP_BY_VELOCITY:
+        result.handler_result = move_battle_object(obj);
+        break;
+    case MOVE_SUBSTATE_PHASE_COUNTDOWN: {
+        /* the countdown starts from the handler address and the incoming object flags */
+        ObjectFlagsResult cleared = { handler, *object_flags_battle_runMoveSubState };
+        PhaseCountdownResult_sub_8017E0A countdown = count_down_phase(obj, &cleared);
+        u32 sum = countdown.lhs + countdown.rhs;
+        step_result counted = { sum, sum };
+        *collision_data = cleared.collision_data;
+        *object_flags_battle_runMoveSubState = cleared.flags;
+        result.handler_result = counted;
+        result.carry = sum < countdown.lhs;
+        result.overflow = ((~(countdown.lhs ^ countdown.rhs) & (countdown.lhs ^ sum)) >> 31) != 0;
+        result.keeps_carry_overflow = false;
+        break;
+    }
+    default:
+        /* past the end of the handler table: out of domain */
+        break;
+    }
+    return result;
 }
 
-/* Looks up the handler for the object's move sub-state and runs it. */
-static void run_move_substate(Rec_run_move_substate_object *object) {
-    u32 substate_index = object->MoveSubState;
-    u32 handler = off_8017CD4[substate_index / sizeof(*off_8017CD4)];
-    call_move_substate_handler_battle_runMoveSubState(handler, substate_index, (u32)(uintptr_t)object);
-}
-
-/* battle_runMoveSubState(r5 = battle object). Results come from the handler, so no outputs are set here. */
+/* battle_runMoveSubState(r5 = battle object) -> the handler's results */
 Next battle_runMoveSubState(void) {
-    run_move_substate(G(Rec_run_move_substate_object, R5));
+    u32 entry_r4 = R4;
+    MoveSubStateResult result = run_move_substate(G(BattleObject, R5), &R1, &R2);
+    R0 = result.handler_result.r0;
+    R4 = entry_r4;
+    SET_FLAGS_NZ(result.handler_result.flags_value);
+    cpu.c = result.carry | (CARRY_FLAG() & result.keeps_carry_overflow);
+    cpu.v = result.overflow | (OVERFLOW_FLAG() & result.keeps_carry_overflow);
     RETURN_TO_CALLER();
 }
 
@@ -3352,7 +3380,7 @@ ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
  * The result holds the two operands of the addition that gives the final value and
  * condition flags. `cleared` receives what clearing the flag produced and is left
  * unchanged while the counter is still running. */
-static PhaseCountdownResult_sub_8017E0A count_down_phase(BattleObject *object, ObjectFlagsResult *cleared) {
+PhaseCountdownResult_sub_8017E0A count_down_phase(BattleObject *object, ObjectFlagsResult *cleared) {
     u32 phase = object->CurPhase;
 
     object->CurPhase = phase - 1;
@@ -5195,7 +5223,7 @@ Next object_setupCollisionData(void) {
  * returns, and the callee's results and flags pass through unchanged. */
 
 /* Take the collision data of OBJECT off the panels it covers. */
-static void remove_collision_data(BattleObject *object) { /* register form: calls through a guest code address (noted by the tool) */
+void remove_collision_data_object_removeCollisionData(BattleObject *object) { /* register form: calls through a guest code address (noted by the tool) */
     u32 kept_r5 = R5;
     R5 = (u32)(uintptr_t)object;
     GUEST_CALL_ADDR(A__object_removeCollisionData + 1);
@@ -5204,7 +5232,7 @@ static void remove_collision_data(BattleObject *object) { /* register form: call
 
 /* object_removeCollisionData(r5 = object): r0-r3 and the flags are left as the routine sets them. */
 Next object_removeCollisionData(void) {
-    remove_collision_data(G(BattleObject, R5));
+    remove_collision_data_object_removeCollisionData(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5239,7 +5267,7 @@ static u32 call_object_updateCollisionPanels_by_address(u32 collision_data) { /*
 }
 
 /* Returns the r0 that object_updateCollisionPanels leaves. */
-static u32 present_collision_data(u32 collision_flags, BattleObject *battle_object) {
+u32 present_collision_data(u32 collision_flags, BattleObject *battle_object) {
     CollisionData *collision_data = battle_object->CollisionDataPtr;
 
     /* The original ORs the old accumulator with FlagsFromCollision, but that
@@ -5514,7 +5542,7 @@ enum {
 /* register form: The early tests preserve incoming C and V, while the
  * no-effect comparison replaces them and the spawn call supplies all flags.
  * The variance wrapper also omits the live Y coordinate and effect ID. */
-static void spawn_collision_effect(BattleObject *object) {
+void spawn_collision_effect(BattleObject *object) {
     CollisionData *collision = G(CollisionData, LD32((u32)(uintptr_t)object + oBattleObject_CollisionDataPtr));
     u32 flags = LD32((u32)(uintptr_t)collision + oCollisionData_FlagsFromCollision);
 
@@ -5605,7 +5633,7 @@ static inline call_object_spawnRelatedChildEffect_80E08C4_result_battleObject_sp
 /* register form: The variance wrapper omits the panel Y in R2 and the
  * effect ID in R4. The collision tests also preserve incoming C and V
  * until the effect ID comparison or the final spawn call. */
-static void spawn_hit_effect_at_panel(BattleObject *object) {
+void spawn_hit_effect_at_panel(BattleObject *object) {
     CollisionData *collision = G(CollisionData, LD32((u32)(uintptr_t)object + oBattleObject_CollisionDataPtr));
     u32 flags = LD32((u32)(uintptr_t)collision + oCollisionData_FlagsFromCollision);
 
@@ -6574,13 +6602,10 @@ static inline call_battle_spawnObject6B_linkRelated_80E8124_result_battle_spawnH
 #define COLLISION_EFFECT_HALF_OFFSET 0x80 /* u16: nonzero when the effect has a sprite set */
 
 /* The four registers this routine hands back to its caller. */
-typedef struct {
-    u32 r4; BattleObject *r5; u32 r6, r7;
-} HitEffectRegs;
 
 /* Spawns a hit effect at the object's arm if its collision data enables one.
  * regs.r5 is the battle object. Returns regs unchanged when nothing is spawned. */
-static HitEffectRegs spawn_hit_effect_at_arm(HitEffectRegs regs) {
+HitEffectRegs spawn_hit_effect_at_arm(HitEffectRegs regs) {
     BattleObject *object = regs.r5;
     CollisionData *collision = G(CollisionData, G(BattleObject, object)->CollisionDataPtr);
 
@@ -6632,10 +6657,6 @@ Next battle_spawnHitEffectAtArm_801A42E(void) {
 
 /* r4/r6 belong to the caller's frame (the original saves them with push {r4,r6});
  * the typed function hands the entry values back so the adapter can restore them. */
-typedef struct {
-    u32 saved_r4;
-    u32 saved_r6;
-} counter_hit_result_t;
 
 /* register form: the original's plain `mov r2, #0x40` on the early-out path is a
  * register output (r2) that callers observe; no game function is involved and a C
@@ -6709,7 +6730,7 @@ static void play_sound(u32 sound) {
  * tally and restart this object's counter timer. If the battle is still running,
  * fire the counter-hit event and play the select sound.
  * saved_r4/saved_r6 are the caller's register values that must survive (push {r4,r6}). */
-static counter_hit_result_t resolve_counter_hit(BattleObject *obj, u32 saved_r4, u32 saved_r6) {
+counter_hit_result_t resolve_counter_hit(BattleObject *obj, u32 saved_r4, u32 saved_r6) {
     counter_hit_result_t result = { saved_r4, saved_r6 };
 
     CollisionData *collision = obj->CollisionDataPtr;
@@ -7416,12 +7437,8 @@ static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
 #define NAVI_STAT_ALLIANCE_INDEX 0x18u
 #define NAVI_STAT_ALLIANCE_MAX   7
 
-typedef struct {
-    u32 r6;
-    u32 r7;
-} AllianceStatHitResult;
 
-static AllianceStatHitResult increment_alliance_stat_on_collision_hit(BattleObject *battleObject, u32 entryR6) {
+AllianceStatHitResult increment_alliance_stat_on_collision_hit(BattleObject *battleObject, u32 entryR6) {
     CollisionData *collisionData = battleObject->CollisionDataPtr;
     call_battle_checkHPDigit4State_801A6E8_result check =
         call_battle_checkHPDigit4State_801A6E8((uintptr_t)collisionData, (uintptr_t)battleObject);

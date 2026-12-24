@@ -2251,7 +2251,7 @@ static inline call_sub_8002378_result_e_stepColorCycle call_sub_8002378_e_stepCo
  * It also flags the three render layers and writes the blend coefficient
  * word built from object +6.
  * Returns the last shifted nibble value, which the original leaves in r2. */
-static u32 step_color_cycle(Rec_step_color_cycle_object *object) {
+u32 step_color_cycle(Rec_step_color_cycle_object *object) {
     /* Blend palette slot 0x14, then 0x15, at the current step's intensity */
     u32 step = object->unk_0D;
     u32 intensity = byte_80065BC[step];
@@ -2982,12 +2982,6 @@ Next SetPrimaryToolkitPointersWrapper(void) {
 
 /* Register values the original leaves behind in r0-r3, plus the loop counter
  * its final CMP uses (that counter is also what ends up in r1). */
-typedef struct {
-    u32 return_address; /* r0: the original pops its saved lr into r0 before bx r0 */
-    u32 loop_index;     /* r1: loop counter left at the loop bound */
-    u32 block_base;     /* r2: eGameState + stored offset */
-    u32 offsets_table;  /* r3: &ToolkitExtraPtrsOffsets */
-} ExtraToolkitPtrsExit;
 
 RngStep advance_rng_GetRNG(void);
 /* generated wrapper: GetRNG calls its typed function advance_rng_GetRNG directly (C values, no guest registers) */
@@ -3007,7 +3001,7 @@ static inline void call_copy_words_RandomizeExtraToolkitPointers(u32 *src, u32 *
  * saved to eUnusedExtraToolkitPtrsOffset is always 0 and the block copy is a
  * self-copy of eGameState. GetRNG still runs, so the RNG state advances
  * exactly as in the original. */
-static void randomize_extra_toolkit_pointers(u32 return_address, u32 toolkit_pointers,
+void randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(u32 return_address, u32 toolkit_pointers,
                                              ExtraToolkitPtrsExit *out) {
     u32 new_offset = call_get_rng_RandomizeExtraToolkitPointers() & 0u;                              /* drawn offset, masked to zero */
     u32 old_offset = eUnusedExtraToolkitPtrsOffset.unk_00 & 0u;  /* read, then masked to zero */
@@ -3038,7 +3032,7 @@ static void randomize_extra_toolkit_pointers(u32 return_address, u32 toolkit_poi
  * return address (the entry lr) rather than anything the body computed. */
 Next RandomizeExtraToolkitPointers(void) {
     ExtraToolkitPtrsExit out;
-    randomize_extra_toolkit_pointers(LR, R10, &out);
+    randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(LR, R10, &out);
     R0 = out.return_address;
     R1 = out.loop_index;
     R2 = out.block_base;
@@ -3332,12 +3326,8 @@ Next encryption_copyByteXor6fToToolkitBuffer_8006e3c(void) {
  * Match: the index is returned unchanged and the flags come from an equal compare (Z set, N clear).
  * Mismatch: 1 is returned, and the flags are those of a MOVS of 1
  * (N clear, Z clear), which overwrites the compare flags. */
-typedef struct {
-    u32 value;        /* returned value: the index on match, 1 on mismatch */
-    u32 flag_result;  /* value whose N/Z the adapter sets: 0 on match, 1 on mismatch */
-} NavicustByteCheck;
 
-static NavicustByteCheck navicust_check_byte(u32 index) {
+NavicustByteCheck navicust_check_byte(u32 index) {
     NavicustByteCheck check;
     u32 navicust_byte = byte_20004E0[index] ^ NAVICUST_BYTE_XOR_KEY;
     u32 toolkit_table = eToolkit.Unk2004a8c_Ptr;
@@ -7129,7 +7119,7 @@ Next battle_runFrame_8007B9C(void) {
 /* Runs one frame of the countdown on the battle state.
  * First frame (sub-phase init flag clear): arm the countdown and set the flag.
  * Later frames: decrement the timer; once it runs past zero, advance the state phase. */
-static void battle_countdown_tick_frame(BattleState *state) {
+void battle_countdown_tick_frame(BattleState *state) {
     if (state->SubPhaseInitFlag == 0) {
         state->CountdownTimer = COUNTDOWN_FRAMES;
         state->SubPhaseInitFlag = PHASE_AFTER_COUNTDOWN;
@@ -7174,7 +7164,7 @@ enum {
  * The table holds byte offsets, so the offset is added to the table base unscaled.
  * Entries 0 and 3 point to battle_stepSubstateToState4_8007C14; entries 1 and 2 point to sub_8007C50.
  * Handlers may change the other guest state; the wrapper call leaves those values in place. */
-static void dispatch_jump_offset00(BattleState *battleState, u32 battle_state, u32 wait_arg) {
+void dispatch_jump_offset00(BattleState *battleState, u32 battle_state, u32 wait_arg) {
     u32 jump_offset = call_eStruct200BC30_getJumpOffset00();
     /* Jump table of handler code addresses (read must stay, no header type covers it) */
     switch (jump_offset) {
@@ -8136,6 +8126,12 @@ static inline void call_FreeAllObjectsOfSpecifiedTypes_battle_initNextState(u32 
     free_object_types(type_mask);
 }
 
+enum {
+    STAGE_OBJECT_TYPES_MASK = 0x1A,   /* object type bits freed when leaving this state */
+    NEXT_BATTLE_STATE_INDEX = 8,      /* battle state machine: state to run next */
+    NEXT_BATTLE_PHASE_INDEX = 4       /* phase within that state */
+};
+
 /* battle_initNextState: once the screen fade has finished, run the battle transition. Tears down the
  * stage objects, then moves the battle state machine on to its next state and resets the state phase. */
 void battle_init_next_state(Rec_battle_init_next_state_battleState *battleState, u32 musicArg) {
@@ -8145,11 +8141,11 @@ void battle_init_next_state(Rec_battle_init_next_state_battleState *battleState,
         return;
 
     call_musicGameState_8000784_battle_initNextState(0, musicArg);
-    call_FreeAllObjectsOfSpecifiedTypes_battle_initNextState(0x1A);
+    call_FreeAllObjectsOfSpecifiedTypes_battle_initNextState(STAGE_OBJECT_TYPES_MASK);
 
     /* Schedule the next battle state (battle_main -> dispatch -> state tick). */
-    battleState->Index_00 = 8;
-    battleState->Index_01 = 4;
+    battleState->Index_00 = NEXT_BATTLE_STATE_INDEX;
+    battleState->Index_01 = NEXT_BATTLE_PHASE_INDEX;
     battleState->StatePhaseAndInitFlag = 0;
 }
 

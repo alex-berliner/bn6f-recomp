@@ -2684,7 +2684,7 @@ static void tail_call_object_getPanelDataOffset(u32 arg0, u32 arg1) {
 /* Typed body: pass the caller's two arguments on to the real routine.
  * All outputs (r0-r3, C/V, lr) are produced by the callee's call itself and
  * stay in place, so there is nothing to return. */
-static void object_getPanelDataOffset_body(u32 arg0, u32 arg1) {
+void object_getPanelDataOffset_body(u32 arg0, u32 arg1) {
     tail_call_object_getPanelDataOffset(arg0, arg1);
 }
 
@@ -3423,7 +3423,7 @@ Next object_highlightPanelBlue(void) {
  * r4-r6 are restored to their entry values, as the original's pop does. */
 
 /* Set the type of the panel at (panel_x, panel_y), unless the panel has none. */
-static void set_panel_type(u32 panel_x, u32 panel_y, u32 type) { /* register form: calls through a guest code address (noted by the tool) */
+void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = panel_x;
     R1 = panel_y;
     R2 = type;
@@ -3433,7 +3433,7 @@ static void set_panel_type(u32 panel_x, u32 panel_y, u32 type) { /* register for
 /* object_setPanelType(r0 = panel x, r1 = panel y, r2 = type); r4-r6 keep their entry values, as the original's pop does */
 Next object_setPanelType(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    set_panel_type(R0, R1, R2);
+    set_panel_type_object_setPanelType(R0, R1, R2);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -3558,31 +3558,20 @@ Next object_setPanelAllianceTimerShort(void) {
 }
 
 /* ── object_setPanelTypeBlink ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; } call_object_getPanelDataOffset_result_object_setPanelTypeBlink;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_setPanelTypeBlink call_object_getPanelDataOffset_object_setPanelTypeBlink(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_setPanelTypeBlink){ G(PanelData, R0) };
-}
+void object_getPanelDataOffset_body(u32 arg0, u32 arg1);
 
-/* Make the panel at (panelX, panelY) blink: set its blink flag, store the blink parameter and
- * the secondary panel type used for the blink.
- * Returns the address of the panel's data. */
-u32 set_panel_type_blink(u32 panelX, u32 panelY, u8 blinkParam, u8 secondaryPanelType) {
-    PanelData *panelData = call_object_getPanelDataOffset_object_setPanelTypeBlink(panelX, panelY).r0;
-
+/* Make a panel blink: set its blink flag, store the blink parameter and
+ * the secondary panel type used for the blink. */
+void set_panel_type_blink(PanelData *panelData, u8 blinkParam, u8 secondaryPanelType) {
     panelData->TypeBlinkFlag = 1;
     panelData->BlinkParamA = blinkParam;
     panelData->BlinkPanelTypeSecondary = secondaryPanelType;
-    return (u32)(uintptr_t)panelData;
 }
 
 Next object_setPanelTypeBlink(void) {
     u32 blinkParam = R2, secondaryPanelType = R3;
-    set_panel_type_blink(R0, R1, blinkParam, secondaryPanelType);
+    object_getPanelDataOffset_body(R0, R1);    /* look up the data of the panel at (x, y) */
+    set_panel_type_blink(G(PanelData, R0), blinkParam, secondaryPanelType);
     R2 = blinkParam;
     R3 = secondaryPanelType;
     RETURN_TO_CALLER();
@@ -4073,34 +4062,23 @@ Next object_dead_getPanelsTypeCount(void) {
 }
 
 /* ── object_hidePanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r1, r2, r3; } call_object_getPanelDataOffset_result_object_hidePanel;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_hidePanel call_object_getPanelDataOffset_object_hidePanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_hidePanel){ G(PanelData, R0), R1, R2, R3 };
-}
+void object_getPanelDataOffset_body(u32 arg0, u32 arg1);
 
-
-/* Make the panel at (panel_x, panel_y) invisible, if it exists. */
-HidePanelResult hide_panel(u32 panel_x, u32 panel_y) {
-    call_object_getPanelDataOffset_result_object_hidePanel lookup =
-        call_object_getPanelDataOffset_object_hidePanel(panel_x, panel_y);
-    HidePanelResult result = { lookup.r0, lookup.r1 };
-
-    if (result.panel_data != 0) {
-        result.panel_data->Visible = 0;
-        result.r1 = 0;
+/* Make the looked-up panel invisible, if it exists. The second value of the result
+ * is 0 when a panel was hidden, else what the panel lookup left there. */
+static HidePanelResult hide_panel_data(PanelData *panel_data, u32 lookup_leftover) {
+    if (panel_data != NULL) {
+        panel_data->Visible = 0;
+        lookup_leftover = 0;
     }
-    return result;
+    return (HidePanelResult){ panel_data, lookup_leftover };
 }
 
 /* object_hidePanel(r0 = panel X, r1 = panel Y) -> r0 = panel data, r1;
  * r2 and r3 are left as the panel lookup set them. */
 Next object_hidePanel(void) {
-    HidePanelResult result = hide_panel(R0, R1);
+    object_getPanelDataOffset_body(R0, R1);
+    HidePanelResult result = hide_panel_data(G(PanelData, R0), R1);
     R0 = (u32)(uintptr_t)result.panel_data;
     R1 = result.r1;
     RETURN_TO_CALLER();
@@ -4622,17 +4600,12 @@ enum {
 
 /* The search result plus the operands of the last comparison made by a panel
  * test, which decide the final C and V flags. */
-typedef struct {
-    PanelSearchResult_object_getClosestPanelMatchingRowFiltered search;
-    u32 compareLeft;
-    u32 compareRight;
-} PanelSearchWithCompare;
 
 /* Walks the columns of one row, starting from the column given by the alliance,
  * until a panel has the wanted flags. The result holds the matching column and
  * the match value, or 0 for both once the walk leaves the grid. The filter
  * arguments and the two caller values are carried through unchanged. */
-static PanelSearchWithCompare search_row_for_panel_object_getClosestPanelMatchingRowFiltered(u32 alliance, u32 row, u32 wantedSet, u32 wantedClear,
+PanelSearchWithCompare search_row_for_panel_object_getClosestPanelMatchingRowFiltered(u32 alliance, u32 row, u32 wantedSet, u32 wantedClear,
                                                    u32 callerValueA, BattleObject *callerValueB) {
     u32 step = alliance_direction_offset(alliance);
     u32 column = START_COLUMN_BASE - START_COLUMN_SIDE_STEP * alliance;
@@ -6176,39 +6149,44 @@ Next object_setCoordinatesFromPanels(void) {
 }
 
 /* ── object_setPanelsFromCoordinates ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; BattleObject *r5; u32 r6; bool z, n, c, v; } call_convertXYToPanelXY_800E258_result_object_setPanelsFromCoordinates;
-/* register form: generated wrapper: convertXYToPanelXY_800E258 has no typed C interface yet */
-static inline call_convertXYToPanelXY_800E258_result_object_setPanelsFromCoordinates call_convertXYToPanelXY_800E258_object_setPanelsFromCoordinates(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(convertXYToPanelXY_800E258);
-    return (call_convertXYToPanelXY_800E258_result_object_setPanelsFromCoordinates){ R0, R1, R2, R3, G(BattleObject, R5), R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelPosition_convertXYToPanelXY_800E258 position_to_panel(s32 x, s32 y);
+
+typedef struct {
+    u32 z;                                          /* the object's Z position */
+    PanelPosition_convertXYToPanelXY_800E258 panel; /* the panel it is over */
+} ObjectPanelUpdate;
 
 /* object_setPanelsFromCoordinates: 0800E2AC-0800E2C0 THUMB.
- * Reads the object's X and Y, converts them to panel coordinates, and stores
- * the result in PanelX/PanelY. Returns the object's Z, which the original
- * leaves in r2 for the caller (the conversion does not change r2). */
-u32 set_panels_from_object(BattleObject *obj) {
-    u32 x = obj->XCoord;
-    u32 y = obj->YCoord;
-    u32 z = obj->ZCoord;
+ * Reads the object's position, converts X and Y to panel coordinates and stores
+ * them in PanelX/PanelY. Also reports the Z position it read and the panel. */
+static ObjectPanelUpdate update_object_panels(BattleObject *obj) {
+    ObjectPanelUpdate update;
+    s32 x = obj->XCoord;
+    s32 y = obj->YCoord;
 
-    /* The conversion takes only X and Y; Z is left in r2 across the call. */
-    call_convertXYToPanelXY_800E258_result_object_setPanelsFromCoordinates panel =
-        call_convertXYToPanelXY_800E258_object_setPanelsFromCoordinates(x, y);
+    /* Z is read but takes no part in the conversion. */
+    update.z = obj->ZCoord;
+    update.panel = position_to_panel(x, y);
 
-    /* The original stores through the r5 the conversion leaves behind. */
-    panel.r5->PanelX = panel.r0;
-    panel.r5->PanelY = panel.r1;
+    obj->PanelX = update.panel.column;
+    obj->PanelY = update.panel.row;
 
-    return z;
+    return update;
 }
 
-/* object_setPanelsFromCoordinates: r5 = object -> panel X/Y stored, r2 = object's Z, returns to caller */
+/* Recompute the object's PanelX/PanelY; returns the object's Z position. */
+u32 set_panels_from_object(BattleObject *obj) {
+    return update_object_panels(obj).z;
+}
+
+/* object_setPanelsFromCoordinates: r5 = object -> panel X/Y stored, r0/r1 = panel column/row,
+ * r2 = object's Z, flags as the panel conversion leaves them, returns to caller */
 Next object_setPanelsFromCoordinates(void) {
-    R2 = set_panels_from_object(G(BattleObject, R5));
+    ObjectPanelUpdate update = update_object_panels(G(BattleObject, R5));
+    R0 = update.panel.column;
+    R1 = update.panel.row;
+    R2 = update.z;
+    SET_FLAGS_ADD(R1, 0);
     RETURN_TO_CALLER();
 }
 
@@ -7325,7 +7303,7 @@ enum {
 #define PANEL_CHECK_TABLE \
     G(Rec_check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680_entry, A_byte_800E6C8)
 
-static u32 check_panel_for_object(u32 x, u32 y, BattleObject *obj,
+u32 check_panel_for_object(u32 x, u32 y, BattleObject *obj,
                                   u32 object_address, u32 *returned_object) {
     *returned_object = object_address;
 
@@ -7509,7 +7487,7 @@ static void enter_status_action(BattleObject *obj, u8 action) {
  * newly requested effects (flags2) and clearing expired ones.
  * spawn_r3/spawn_r4 are the caller's r3/r4, handed on to the spawn helpers.
  * Returns the caller's r4 (restored on exit by the original). */
-static u32 tick_status_effect_timers(u32 spawn_r3, u32 spawn_r4, BattleObject *obj) {
+u32 tick_status_effect_timers(u32 spawn_r3, u32 spawn_r4, BattleObject *obj) {
     u32 caller_r4 = spawn_r4;
     u32 requested = call_object_getFlag2(obj);
     CollisionData *coll = obj->CollisionDataPtr;
@@ -8376,17 +8354,11 @@ enum {
 #define OBJECT_POSITION_OFFSET 0x34          /* x, y, z as 16.16 fixed point */
 #define HIT_EFFECT_Z_LIFT (0x10u << 16)      /* 16.0 */
 
-typedef struct {
-    u32 r0;
-    u32 r1;
-    bool carry;
-    bool overflow;
-} HitEffectResult;
 
 /* When a collision lands on this battle object, play the hit sound and spawn a
  * hit spark over it. Does nothing while the battle is paused, or if the
  * collision flags don't ask for a hit effect. */
-static HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow) {
+HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow) {
     call_battle_isPaused_result paused = call_battle_isPaused_object_spawnHiteffect();
     if (!paused.z)
         return (HitEffectResult){ paused.r0, paused.r1, carry, overflow };

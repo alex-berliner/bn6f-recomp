@@ -2066,25 +2066,27 @@ Next sub_8086DBC(void) {
 }
 
 /* ── sub_8086DE8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r6, r7; } call_reqBBS_81409D0_result_sub_8086DE8;
-/* register form: generated wrapper: reqBBS_81409D0 has no typed C interface yet */
-static inline call_reqBBS_81409D0_result_sub_8086DE8 call_reqBBS_81409D0_sub_8086DE8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(reqBBS_81409D0);
-    return (call_reqBBS_81409D0_result_sub_8086DE8){ R0, R1, R2, R3, R6, R7 };
-}
+DivideResult_reqBBS_81409D0 random_byte_divide(u32 divisor_raw);
 
-/* sub_8086DE8: request BBS state 3, then store (result + 0x2F) as a byte at [target + 4].
- * Returns 0 in r0. The callee's r1-r3, r6 and r7 are left as the wrapper returns them. */
-static void store_bbs_request_result(Rec_store_bbs_request_result_target *target) {
-    call_reqBBS_81409D0_result_sub_8086DE8 request = call_reqBBS_81409D0_sub_8086DE8(3);
-    target->unk_04 = (u8)(request.r0 + 0x2F);
+enum {
+    RANDOM_BYTE_CHOICES = 3,    /* number of different values that can be stored */
+    RANDOM_BYTE_BASE = 0x2F     /* lowest value that can be stored */
+};
+
+/* Pick one of three consecutive byte values at random and store it in the target object.
+ * Returns the random draw (remainder and quotient of the division behind it). */
+static DivideResult_reqBBS_81409D0 store_random_byte(Rec_store_bbs_request_result_target *target) {
+    DivideResult_reqBBS_81409D0 roll = random_byte_divide(RANDOM_BYTE_CHOICES);
+    target->unk_04 = roll.remainder + RANDOM_BYTE_BASE;
+    return roll;
 }
 
 /* sub_8086DE8(r5 = target object) -> r0 = 0 */
 Next sub_8086DE8(void) {
-    store_bbs_request_result(G(Rec_store_bbs_request_result_target, R5));
+    DivideResult_reqBBS_81409D0 roll = store_random_byte(G(Rec_store_bbs_request_result_target, R5));
+    R1 = roll.remainder;
+    R3 = roll.abs_quotient;
+    SET_FLAGS_ADD(roll.remainder, RANDOM_BYTE_BASE);
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2377,37 +2379,38 @@ Next battle_spawnType6MapObject_8086ED8(void) {
 }
 
 /* ── sub_8086EEC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r6; } call_SpawnOverworldMapObject_result_sub_8086EEC;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_sub_8086EEC call_SpawnOverworldMapObject_sub_8086EEC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_sub_8086EEC){ R2, R6 };
-}
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 
-/* Spawn the set of overworld map objects of type 7, each told its index (in r4).
- * There are three of them, or four when byte 5 of the game state is 2. */
+enum {
+    INDEXED_MAP_OBJECT_TYPE = 7,     /* first spawn argument, shared by the whole set */
+    INDEXED_MAP_OBJECT_COUNT = 3,
+    EXTENDED_MAP_OBJECT_COUNT = 4,
+    EXTENDED_SET_MAP_NUMBER = 2,     /* the map that gets the larger set */
+    SPAWN_ORIGIN = 0                 /* x, y and z of every object in the set */
+};
+
+/* Spawn the set of overworld map objects of type 7, each given its number in the set
+ * as its object ID. There are three of them, or four on map number 2. */
 void spawn_indexed_map_objects(void) {
     GameState *game_state = eToolkit.GameStatePtr;
-    s32 count = 3;
-    if (game_state->MapNumber == 2)   /* presumably the map number */
-        count = 4;
+    s32 count = INDEXED_MAP_OBJECT_COUNT;
+    if (game_state->MapNumber == EXTENDED_SET_MAP_NUMBER)
+        count = EXTENDED_MAP_OBJECT_COUNT;
 
-    for (s32 index = 0; index < count; index++)
-        call_SpawnOverworldMapObject_sub_8086EEC(7, 0, 0, 0, index);
+    for (s32 object_id = 0; object_id < count; object_id++) {
+        /* the overflow flag is always clear going into each spawn */
+        spawn_overworld_map_object(INDEXED_MAP_OBJECT_TYPE, SPAWN_ORIGIN, SPAWN_ORIGIN, SPAWN_ORIGIN,
+                                   object_id, false);
+    }
 }
 
 /* sub_8086EEC() */
 Next sub_8086EEC(void) {
-    /* The spawn calls overwrite these; the original hands them back unchanged.
-     * r2 is left as the last spawn call set it. */
+    /* The original hands these back unchanged.
+     * r2 is left as the y argument of the last spawn. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
     spawn_indexed_map_objects();
+    R2 = SPAWN_ORIGIN;
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

@@ -312,16 +312,12 @@ enum {
     FACING_DIRECTION_OFFSET = 2        /* turns the facing relative to the spin angle */
 };
 
-typedef struct {
-    u32 z;              /* the player's new Z coordinate */
-    u32 facing_value;   /* what setting the facing direction left behind */
-} SpinStepResult;
 
 /* One frame of the overworld player spiralling around a center point while rising:
  * place the player on the circle, advance the angle and turn them to match.
  * In the spin state, unk_01 is the angle and unk_18 the radius in eighths of a
  * table-scaled unit. The center point is in 16.16 fixed point. */
-static SpinStepResult spin_player_around_center(Rec_spin_player_around_center_spin *spin, OverworldMapObject *center) {
+SpinStepResult spin_player_around_center(Rec_spin_player_around_center_spin *spin, OverworldMapObject *center) {
     u32 z = read_ow_player_coords().z;
 
     u32 angle = spin->unk_01;

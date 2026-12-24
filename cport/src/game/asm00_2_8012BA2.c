@@ -4286,7 +4286,7 @@ enum {
  * to more than 16 overwrite the saved r4-r7 and return address just above it, and
  * those overwritten values are what get restored. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 roll_navi_stat_pick(BattleObject *battle_object) {
+u32 roll_navi_stat_pick(BattleObject *battle_object) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)battle_object;
@@ -4910,7 +4910,7 @@ static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
 /* register form: the caller-visible flags are those of the cap compare when nothing is
  * stored, but those of the setter when it runs, so the compare's flags must be set here,
  * before the branch, for the setter to overwrite them. */
-static u32 increment_navi_stats_counter(BattleObject *battle_object) {
+u32 increment_navi_stats_counter(BattleObject *battle_object) {
     u32 count = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementNaviStatsCounter(
                     NAVI_STAT_COUNTER_OFFSET, battle_object).r0 + 1;
 
@@ -9159,81 +9159,63 @@ static inline u32 call_battle_ai_getActorInfo_801595E_sub_8014B98(u32 r0) {
     return battle_ai_actor_info_bytes(G(AIData, A_unk_203A980 + r0 * 0x10)).actor_type;
 }
 
-typedef struct { BattleObject *r5; AIAttackVars *r7; } call_battle_spawnLinkedType1b_result;
-/* register form: generated wrapper: battle_spawnLinkedType1b has no typed C interface yet */
-static inline call_battle_spawnLinkedType1b_result call_battle_spawnLinkedType1b(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_spawnLinkedType1b);
-    return (call_battle_spawnLinkedType1b_result){ G(BattleObject, R5), G(AIAttackVars, R7) };
-}
+BattleObject *spawn_linked_type1b(u32 panel_x, u32 panel_y, u32 spawn_arg2, u32 value62, u32 spawn_arg4, BattleObject *parent);
 
 FinalPaletteResult force_white_palette_sprite_forceWhitePalette(ObjectHeader *object);
-/* generated wrapper: sprite_forceWhitePalette calls its typed function force_white_palette_sprite_forceWhitePalette directly (C values, no guest registers) */
-static inline void call_sprite_forceWhitePalette_sub_8014B98(u32 object) {
-    force_white_palette_sprite_forceWhitePalette(G(ObjectHeader, object));
-}
 
-/* ai_attack_tick: one frame of the attack's wind-up and flash phases.
- * entry_r2 is passed through to battle_spawnLinkedType1b unchanged.
- * Returns the battle object pointer (r5) to keep for the caller. */
-static u32 ai_attack_tick(u32 entry_r2, BattleObject *battle_obj, AIAttackVars *vars) {
-    BattleObject *obj = battle_obj;
+enum {
+    LINKED_OBJECT_FIELD_62 = 0x14,   /* stored in the halfword at 0x62 of the spawned object */
+    FLASH_PHASE_FRAMES = 0x28 + 8,   /* StepTimer countdown for the flash phase */
+    WHITE_FLASH_FRAMES = 6           /* frames at the start of the flash phase that force white */
+};
 
+/* One frame of the attack's wind-up and flash phases.
+ * spawn_arg2 is passed through to the linked attack object's spawn unchanged. */
+static void ai_attack_tick(u32 spawn_arg2, BattleObject *obj, AIAttackVars *vars) {
     if (vars->AttackElement == 0) {
         /* Wind-up: count StepTimer down; it goes negative when it was already 0. */
-        s32 timer = (u32)vars->StepTimer - 1;
+        s32 timer = vars->StepTimer - 1;
         vars->StepTimer = timer;
         if (timer >= 0)
-            return (u32)(uintptr_t)obj;
+            return;
 
         /* Wind-up finished: spawn the linked attack object at the actor's panel. */
-        u32 alliance = obj->Alliance;
-        u32 actor_info = call_battle_ai_getActorInfo_801595E_sub_8014B98(alliance);
-        u32 panel_x = obj->PanelX;
-        u32 panel_y = obj->PanelY;
-        call_battle_spawnLinkedType1b_result spawned =
-            call_battle_spawnLinkedType1b(panel_x, panel_y, entry_r2, 0x14, actor_info, (u32)(uintptr_t)obj);
-        obj = spawned.r5;
-        vars = spawned.r7;
+        u32 actor_type = call_battle_ai_getActorInfo_801595E_sub_8014B98(obj->Alliance);
+        spawn_linked_type1b(obj->PanelX, obj->PanelY, spawn_arg2, LINKED_OBJECT_FIELD_62, actor_type, obj);
 
         /* Enter the flash phase. */
-        vars->StepTimer = 0x28 + 8;
+        vars->StepTimer = FLASH_PHASE_FRAMES;
         vars->ScratchVarWord = 0;
         vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
     }
 
-    /* Flash phase: advance the counter and flash white for the first 6 steps. */
-    u32 flash_step = vars->ScratchVarWord + 1;
-    if ((s32)flash_step <= 6) {
+    /* Flash phase: advance the counter and flash the actor white for the first few frames. */
+    s32 flash_step = vars->ScratchVarWord + 1;
+    if (flash_step <= WHITE_FLASH_FRAMES) {
         vars->ScratchVarWord = flash_step;
-        call_sprite_forceWhitePalette_sub_8014B98((u32)(uintptr_t)obj);
+        force_white_palette_sprite_forceWhitePalette((ObjectHeader *)obj);
     }
 
-    /* Count StepTimer down again; when it reaches 0, set up the hit phase. */
-    s32 timer = (u32)vars->StepTimer - 1;
+    /* Count StepTimer down again; when it runs out, set up the hit phase. */
+    s32 timer = vars->StepTimer - 1;
     vars->StepTimer = timer;
     if (timer >= 0)
-        return (u32)(uintptr_t)obj;
+        return;
 
     vars->StepTimer = AI_ATTACK_STEP_TIMER_WINDUP_STEP;
     vars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
     vars->ScratchVarWord = 0;
-    return (u32)(uintptr_t)obj;
 }
 
 /* aiAttack_windUpAndFlashTick_8014B98(r2, r5 = battle object, r7 = attack vars) -> r5
- * register form: the wrapper for battle_spawnLinkedType1b loads r4 as an argument
- * and the callee leaves it changed; the original's pop {r4,...} restores the entry
- * value, so the adapter saves r4 on entry and restores it before returning. */
+ * The battle object is returned unchanged. The spawn may run register code that
+ * leaves r4 or r5 changed, so the adapter saves both on entry and puts them back. */
 Next aiAttack_windUpAndFlashTick_8014B98(void) {
     u32 saved_r4 = R4;
-    R5 = ai_attack_tick(R2, G(BattleObject, R5), G(AIAttackVars, R7));
+    u32 object = R5;
+    ai_attack_tick(R2, G(BattleObject, object), G(AIAttackVars, R7));
     R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -13633,7 +13615,7 @@ static void set_navi_stat_byte(u32 battleObject, u32 r0_prev, u32 statIndex, u32
  * (stat 0x29) is clear, the navi state (stat 0x17) is neither 0x0B nor 0x0C, and the status
  * kind (stat 0x2C) is in 0x0B..0x18.  A NULL battle object, or an already-empty timer, does
  * nothing.  Always answers 0 (the original returns its zeroed r7). */
-static u32 tick_navi_stat_0x21_countdown(BattleObject *battleObject) {
+u32 tick_navi_stat_0x21_countdown(BattleObject *battleObject) {
     if (battleObject == 0)
         return 0;
 
@@ -14307,13 +14289,6 @@ static inline call_GetPositiveSignedRNG_result_sub_8015C48 call_GetPositiveSigne
 #define PANEL_BUFFER_SIZE 0x18
 #define SAVED_REGS_SIZE_sub_8015C48   8   /* room taken by the original's push {r7,lr} */
 
-typedef struct {
-    u32 x;
-    u32 y;
-    /* operands of an addition that yields the original's final N, Z, C and V flags */
-    u32 flagsLhs;
-    u32 flagsRhs;
-} PickedPanel_sub_8015C48;
 
 /* BIOS Div: returns number / divisor */
 static u32 bios_div(u32 number, u32 divisor) { /* register form: a BIOS call (svc 6) (noted by the tool) */
@@ -14326,7 +14301,7 @@ static u32 bios_div(u32 number, u32 divisor) { /* register form: a BIOS call (sv
 /* Pick a random panel, other than the object's current one, that passes the filter for its alliance.
  * Falls back to the object's current panel if none qualifies. */
 /* register form: the panel list is a stack buffer whose guest address is passed to the callee in r7 */
-static PickedPanel_sub_8015C48 pickRandomPanel(BattleObject *object) {
+PickedPanel_sub_8015C48 pickRandomPanel(BattleObject *object) {
     PickedPanel_sub_8015C48 picked;
     u32 savedR7 = R7;
 
@@ -15749,7 +15724,7 @@ enum {
 
 /* Runs the spawn-animation step for the object's current phase.
  * The burrowed and reset steps store their result in *step_result; the flash step leaves it alone. */
-static void dispatch_object_anim_phase(BattleObject *object, u32 *step_result) {
+void dispatch_object_anim_phase(BattleObject *object, u32 *step_result) {
     switch (object->CurPhase) {
     case SPAWN_PHASE_BURROWED:
         *step_result = start_burrowed_phase(object);

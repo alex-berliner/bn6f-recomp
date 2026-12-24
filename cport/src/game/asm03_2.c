@@ -229,15 +229,6 @@ static inline void call_sprite_queueOamEntryThunk_802FE28_sprite_queueTileGrid(u
     queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
-/* Layout of one 8-byte entry in the tile grid table */
-enum {
-    TILE_GRID_ENTRY_SIZE   = 8,
-    oTileGridEntry_Attr2   = 0,  /* u32: attr2 of the first cell */
-    oTileGridEntry_Layer   = 4,  /* u8: OAM queue layer */
-    oTileGridEntry_Priority = 5, /* u8: OBJ priority (attr2 bits 10-11) */
-    oTileGridEntry_ListPos = 6   /* u8: position within the queue */
-};
-
 #define TILE_GRID_ATTR01      0x40000000u /* 16x16 sprite */
 #define TILE_GRID_CELL_PIXELS 0x10
 #define TILE_GRID_CELL_TILES  4
@@ -246,7 +237,9 @@ enum {
  * Tile numbers run consecutively through the grid, row by row.
  * At least one cell is queued, even if a count is zero or negative. */
 static void queue_tile_grid(u32 gridId, u32 columns, u32 rows, u32 x, u32 y) {
-    Rec_byte_80460BC *entry = G(Rec_byte_80460BC, A_byte_80460BC + gridId * TILE_GRID_ENTRY_SIZE);
+    /* Grid table entry: unk_00 = attr2 of the first cell, unk_04 = OAM queue layer,
+     * unk_05 = OBJ priority (attr2 bits 10-11), unk_06 = position within the queue. */
+    const Rec_byte_80460BC *entry = &byte_80460BC[gridId];
     u32 tileAttr2 = entry->unk_00;
 
     do {
@@ -255,7 +248,7 @@ static void queue_tile_grid(u32 gridId, u32 columns, u32 rows, u32 x, u32 y) {
 
         do {
             u32 attr01 = TILE_GRID_ATTR01 | (cellX << 16) | y;
-            u32 attr2 = tileAttr2 | ((u32)entry->unk_05 << 10);
+            u32 attr2 = tileAttr2 | (entry->unk_05 << 10);
 
             call_sprite_queueOamEntryThunk_802FE28_sprite_queueTileGrid(attr01, attr2,
                                                    entry->unk_04,
@@ -421,17 +414,11 @@ enum {
 #define BLIT_ROW_BYTES   8
 #define BLIT_ENTRY_BYTES 0x60
 
-typedef struct {
-    u32 remaining_bits; /* bits the entry reaches past the first buffer word */
-    u32 last_dst;       /* destination of the last row written */
-    u32 rows_left;      /* loop counter after the loop: 0xFFFFFFFF */
-    u32 span;           /* advance * 4 + starting bit offset */
-} BlitTileResult;
 
 /* Blits one 12-row tile entry (96 bytes) into the bit buffer at the current
  * bit cursor, shifted by the cursor's sub-word offset, then advances the
  * cursor by the entry's width. */
-static BlitTileResult blit_tile_entry(u32 entry_index) {
+BlitTileResult blit_tile_entry(u32 entry_index) {
     S200A220 *ctx = G(S200A220, A_byte_200A220);
 
     u32 bias = ctx->PixelColorBase;
@@ -697,15 +684,6 @@ Next bitmapRevealStep_8046356(void) {
 }
 
 /* ── printNumberCmd ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r4, r5, r6, r8, r10, r12; } call_sprite_blitTileEntryToBitBuffer_result;
-/* register form: generated wrapper: sprite_blitTileEntryToBitBuffer has no typed C interface yet */
-static inline call_sprite_blitTileEntryToBitBuffer_result call_sprite_blitTileEntryToBitBuffer(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(sprite_blitTileEntryToBitBuffer);
-    return (call_sprite_blitTileEntryToBitBuffer_result){ R0, R3, R4, R5, R6, R8, R10, R12 };
-}
-
 /* Print-number text script command: [cmd, variable index, width].
  * The variable is converted to BCD and drawn one tile per digit.
  *
@@ -715,13 +693,29 @@ static inline call_sprite_blitTileEntryToBitBuffer_result call_sprite_blitTileEn
  *   low bits:      minimum number of characters
  */
 enum {
-    PRINT_NUM_VARS_OFFSET = 8,      /* variable words start here in byte_200A220 */
     PRINT_NUM_ALIGN_RIGHT = 0x80,
     PRINT_NUM_ZERO_PAD    = 0x40,
     PRINT_NUM_TILE_BLANK  = 0,
     PRINT_NUM_TILE_ZERO   = 1,      /* digit d is drawn with tile 1 + d */
-    PRINT_NUM_CMD_SIZE    = 3
+    PRINT_NUM_CMD_SIZE    = 3,
+    BCD_BITS_PER_DIGIT    = 4,
+    BCD_DIGIT_MASK        = 0xF,
+    SHIFT_LIMIT           = 32      /* shifting a word this far or more gives 0 */
 };
+
+/* Variables the command can print; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    u32 Variables[];
+} PrintNumberVars;
+
+typedef struct {
+    u32 next_cmd;           /* address of the next script command */
+    u32 bcd;                /* the printed value in BCD */
+    BlitTileResult blit;    /* what the last tile blit left */
+} PrintNumberResult;
+
+BlitTileResult blit_tile_entry(u32 entry_index);
 
 BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
 /* generated wrapper: memory_bcdConvert calls its typed function bcd_convert_memory_bcdConvert directly (C values, no guest registers) */
@@ -736,33 +730,39 @@ static inline u32 call_count_hex_digits(u32 value) {
 }
 
 /* Draw the BCD digits from the most significant (at bit `shift`) down to the ones digit. */
-static void draw_bcd_digits(u32 bcd, s32 shift) {
-    do {
-        u32 amount = shift & 0xFF;     /* ARM register shift: 32 or more gives 0 */
-        u32 digit = amount < 32 ? (bcd >> amount) & 0xF : 0;
+static BlitTileResult draw_bcd_digits(u32 bcd, s32 shift) {
+    BlitTileResult last;
 
-        call_sprite_blitTileEntryToBitBuffer(PRINT_NUM_TILE_ZERO + digit);
-        shift -= 4;
+    do {
+        u32 amount = shift & 0xFF;     /* only the low byte of the shift amount counts */
+        u32 digit = amount < SHIFT_LIMIT ? (bcd >> amount) & BCD_DIGIT_MASK : 0;
+
+        last = blit_tile_entry(PRINT_NUM_TILE_ZERO + digit);
+        shift -= BCD_BITS_PER_DIGIT;
     } while (shift >= 0);
+
+    return last;
 }
 
-static void draw_padding(u32 tile, s32 count) {
+/* Draw `count` padding tiles; returns `last` unchanged if there are none. */
+static BlitTileResult draw_padding(u32 tile, s32 count, BlitTileResult last) {
     while (count > 0) {
         count--;
-        call_sprite_blitTileEntryToBitBuffer(tile);
+        last = blit_tile_entry(tile);
     }
+    return last;
 }
 
-/* Returns the address of the next script command; *bcd_out receives the printed BCD value. */
-static u32 print_number_cmd(Rec_print_number_cmd_cmd *cmd, u32 *bcd_out) {
-    u32 var_offset = (u32)cmd->unk_01 * 4 + PRINT_NUM_VARS_OFFSET;
-    u32 bcd = call_convert_to_bcd(LD32(A_byte_200A220 + var_offset));
+static PrintNumberResult print_number_cmd(Rec_print_number_cmd_cmd *cmd) {
+    const PrintNumberVars *vars = (const PrintNumberVars *)&byte_200A220;
+    u32 bcd = call_convert_to_bcd(vars->Variables[cmd->unk_01]);
     u32 num_digits = call_count_hex_digits(bcd);
-    s32 top_shift = (num_digits - 1) * 4;
+    s32 top_shift = (num_digits - 1) * BCD_BITS_PER_DIGIT;
     s32 width = cmd->unk_02;
     bool align_right = width >= PRINT_NUM_ALIGN_RIGHT;
     u32 pad_tile = PRINT_NUM_TILE_BLANK;
     s32 pad_count;
+    PrintNumberResult result;
 
     if (align_right)
         width -= PRINT_NUM_ALIGN_RIGHT;
@@ -773,24 +773,31 @@ static u32 print_number_cmd(Rec_print_number_cmd_cmd *cmd, u32 *bcd_out) {
     }
 
     if (align_right) {
-        draw_padding(pad_tile, pad_count);
-        draw_bcd_digits(bcd, top_shift);
+        /* at least one digit follows, so its blit replaces whatever the padding left */
+        BlitTileResult none = { 0 };
+
+        draw_padding(pad_tile, pad_count, none);
+        result.blit = draw_bcd_digits(bcd, top_shift);
     } else {
-        draw_bcd_digits(bcd, top_shift);
-        draw_padding(pad_tile, pad_count);
+        result.blit = draw_bcd_digits(bcd, top_shift);
+        result.blit = draw_padding(pad_tile, pad_count, result.blit);
     }
 
-    *bcd_out = bcd;
-    return (u32)(uintptr_t)cmd + PRINT_NUM_CMD_SIZE;
+    result.bcd = bcd;
+    result.next_cmd = (uintptr_t)cmd + PRINT_NUM_CMD_SIZE;
+    return result;
 }
 
-/* printNumberCmd(r0 = script pointer) -> r0 = next command, r8 = BCD value; r3 is preserved */
+/* printNumberCmd(r0 = script pointer) -> r0 = next command, r8 = BCD value,
+ * r4/r5/r6/r12 = what the last tile blit left */
 Next printNumberCmd(void) {
-    u32 saved_r3 = R3;      /* the BCD conversion overwrites r3 */
-    u32 bcd;
-    R0 = print_number_cmd(G(Rec_print_number_cmd_cmd, R0), &bcd);
-    R8 = bcd;
-    R3 = saved_r3;
+    PrintNumberResult out = print_number_cmd(G(Rec_print_number_cmd_cmd, R0));
+    R0 = out.next_cmd;
+    R4 = out.blit.remaining_bits;
+    R5 = out.blit.last_dst;
+    R6 = out.blit.rows_left;
+    R8 = out.bcd;
+    R12 = out.blit.span;
     RETURN_TO_CALLER();
 }
 
@@ -837,47 +844,33 @@ Next entity_runStateHandler_8046450(void) {
 }
 
 /* ── battle_initEStructArr_804657C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result_battle_initEStructArr_804657C;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_battle_initEStructArr_804657C call_ZeroFillByWord_battle_initEStructArr_804657C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_battle_initEStructArr_804657C){ R1, R2, R3 };
-}
-
 /* battle_initEStructArr_804657C: 0804657C-080465A0 THUMB, bn6f asm03_2.s:745
  *
- * Clears the 15-entry eStruct array (0x528 bytes), then stamps each entry:
- * byte +2 = 0x20 (init marker), byte +3 = the entry's index.
- *
- * The original's push {r4-r7,lr} / pop {r4-r7,pc} restores r4-r7 on return,
- * so the loop counter in r7 never escapes. The only visible effect on registers
- * is the flags from the loop's final CMP r7, #0xF, where r7 = 15. */
-#define ESTRUCT_ARRAY_BYTES 0x528   /* 15 entries of 0x58 bytes */
-#define ESTRUCT_ENTRY_SIZE  0x58
-#define ESTRUCT_ENTRY_COUNT 15
-#define ESTRUCT_INIT_MARK   0x20
+ * Clears the 15-entry eStruct array, then stamps each entry with the init
+ * marker as its type and with its own slot index. */
+enum {
+    ESTRUCT_ENTRY_COUNT = 15,
+    ESTRUCT_INIT_MARK = 0x20,
+    ESTRUCT_ARRAY_BYTES = ESTRUCT_ENTRY_COUNT * sizeof(Rec_eStructArr2008450)
+};
+
+void zero_fill_by_word(u32 dest, u32 size);
 
 void init_eStructArr(void) {
-    Rec_eStructArr2008450 *base = G(Rec_eStructArr2008450, A_eStructArr2008450);
+    zero_fill_by_word((uintptr_t)eStructArr2008450, ESTRUCT_ARRAY_BYTES);
 
-    call_ZeroFillByWord_battle_initEStructArr_804657C((uintptr_t)base, ESTRUCT_ARRAY_BYTES);
-
-    u32 entry = (uintptr_t)base;
     for (u32 index = 0; index < ESTRUCT_ENTRY_COUNT; index++) {
-        ST8(entry + 2, ESTRUCT_INIT_MARK);
-        ST8(entry + 3, index);
-        entry += ESTRUCT_ENTRY_SIZE;
+        eStructArr2008450[index].Type = ESTRUCT_INIT_MARK;
+        eStructArr2008450[index].ListIndex = index;
     }
 }
 
-/* battle_initEStructArr_804657C(): no register results. Flags are those of the
- * loop's final CMP r7, #0xF with r7 = 15, so Z=1 N=0 C=1 V=0. */
+/* battle_initEStructArr_804657C(): the fill size stays in r1. Flags are those of
+ * the loop's final compare of the index with the entry count (equal). */
 Next battle_initEStructArr_804657C(void) {
     init_eStructArr();
-    SET_FLAGS_CMP(ESTRUCT_ENTRY_COUNT, 0xF);
+    R1 = ESTRUCT_ARRAY_BYTES;
+    SET_FLAGS_CMP(ESTRUCT_ENTRY_COUNT, ESTRUCT_ENTRY_COUNT);
     RETURN_TO_CALLER();
 }
 
@@ -1190,7 +1183,7 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A(Rec_eS
 /* Clear the scale counter and disable scaling on every active entry of
  * eStructArr2008450. The first byte of an entry is nonzero while it is in use.
  * r2/r3 are left as the last per-entry call leaves them. */
-static void clear_all_entity_sprite_scales(void) {
+void clear_all_entity_sprite_scales(void) {
     for (s32 slot = 0; slot < SPRITE_SLOT_COUNT; slot++) {
         Rec_eStructArr2008450 *entry = &eStructArr2008450[slot];
 
@@ -1364,11 +1357,6 @@ static inline void call_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 
 }
 
 /* One entry of the AI chip queue list, layout as this function uses it. */
-typedef struct {
-    u8 Owner;
-    u8 Index;
-    u16 Data;
-} AiChipQueueEntry;
 
 enum {
     AI_CHIP_QUEUE_END = 0xFF /* Owner value that terminates the list */
@@ -1382,7 +1370,7 @@ enum {
  * Returns the data halfword of the last entry processed, or the value passed
  * in if the list is empty.
  */
-static u32 init_ai_chip_queue_list(const AiChipQueueEntry *list, u32 last_data) {
+u32 init_ai_chip_queue_list(const AiChipQueueEntry *list, u32 last_data) {
     for (const AiChipQueueEntry *entry = list; entry->Owner != AI_CHIP_QUEUE_END; entry++) {
         last_data = entry->Data;
         call_battleObject_initAIChipQueueSlot_80468C6(entry->Owner, entry->Index, last_data);
@@ -1519,9 +1507,6 @@ enum {
 };
 
 /* Registers the original saves on the stack and restores before returning. */
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r12;
-} SavedRegs;
 
 /* Update the sprite graphics of one battle object. flags is the object's flag byte
  * as read before the hitbox check. */
@@ -1540,7 +1525,7 @@ static void update_object_sprite_gfx(u32 obj, u32 flags) {
     call_sprite_queueFramePiecesViaSub_8002694(0, 0, sprite);
 }
 
-static SavedRegs battleObject_updateSpriteGfxForAll(SavedRegs caller) {
+SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller) {
     u8 *obj = byte_2011860;
 
     for (u32 i = 0; i < BOBJ_COUNT; i++, obj += 88) {
@@ -1554,8 +1539,8 @@ static SavedRegs battleObject_updateSpriteGfxForAll(SavedRegs caller) {
 
 /* Thin adapter: r4-r9 and r12 come back as the caller left them. */
 Next battleObject_updateSpriteGfxForAll_8046854(void) {
-    SavedRegs saved = { R4, R5, R6, R7, R8, R9, R12 };
-    SavedRegs out = battleObject_updateSpriteGfxForAll(saved);
+    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved = { R4, R5, R6, R7, R8, R9, R12 };
+    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 out = battleObject_updateSpriteGfxForAll(saved);
     R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
     R8 = out.r8, R9 = out.r9, R12 = out.r12;
     RETURN_TO_CALLER();
@@ -3305,7 +3290,7 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
  * (two tiles apart). The base tile cycles over a 32-frame animation.
  * If the arrow is hidden, nothing is queued and the nonzero hide byte is stored
  * in *hiddenOut (the original leaves it in r3). */
-static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu,
+void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu,
                                u32 *hiddenOut) {
     u32 hidden = LD8(menu + SHOP_MENU_HIDE_ARROW_OFFSET);
     if (hidden != 0) {
@@ -3331,6 +3316,8 @@ Next shopBuyMenu_queueScrollArrowOam_804722C(void) {
 /* byte_8047318: halfword table indexed by column -- columns 0-5 hold
  * 0xE002, columns 6-11 hold 0xE006, columns 12-17 hold 0xE00A. */
 #define COLUMN_COUNT 0x12
+/* Sprite size 1 in OAM attribute 1, the upper halfword of the packed attribute pair. */
+#define OAM_ATTR01_SIZE_1 0x40000000
 
 void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 /* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
@@ -3338,15 +3325,15 @@ static inline void call_emit_column(u32 packed, u16 entry) {
     queue_sprite_oam_entry(packed, entry, 0, 0);
 }
 
-/* Feed the packed pair and the current column's table entry to sprite_queueOamEntryThunk_802FE28,
- * then advance the 18-column counter, wrapping back to 0 once it passes the
- * last column (the original compares signed, so negative counters are left
- * to keep incrementing). */
-ColumnStep advance_column(u32 upper, u32 lower, u32 column) {
-    u32 packed = 0x40000000 | (upper << 16) | lower;
+/* Queue one sprite at (x, y) using the current column's table entry as its
+ * third attribute, then advance the 18-column counter, wrapping back to 0 once
+ * it passes the last column (the original compares signed, so negative counters
+ * are left to keep incrementing). */
+ColumnStep advance_column(u32 x, u32 y, u32 column) {
+    u32 attr01 = OAM_ATTR01_SIZE_1 | (x << 16) | y;
     u16 entry = byte_8047318[column];
 
-    call_emit_column(packed, entry);
+    call_emit_column(attr01, entry);
 
     u32 next = column + 1;
     if ((s32)next >= COLUMN_COUNT)
@@ -3356,10 +3343,8 @@ ColumnStep advance_column(u32 upper, u32 lower, u32 column) {
     return result;
 }
 
-/* sprite_emitColumnEntry_80472E8(r0 = upper halfword, r1 = lower halfword, r2 = column counter)
- * Passes the packed halves plus the column's table entry on to sprite_queueOamEntryThunk_802FE28,
- * and leaves the incremented (wrapped) counter in r2. r4-r7 and lr are
- * untouched, r0 is scratch. */
+/* sprite_emitColumnEntry_80472E8(r0 = x, r1 = y, r2 = column counter) -> r2 = next column
+ * Passes the position plus the column's table entry on to sprite_queueOamEntryThunk_802FE28. */
 Next sprite_emitColumnEntry_80472E8(void) {
     ColumnStep result = advance_column(R0, R1, R2);
     R2 = result.next_column;
@@ -3707,23 +3692,33 @@ static inline void call_renderTextGfx_8045F8C_chatbox_uploadWindowTileGfx_804754
     render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
-/* chatbox_uploadWindowTileGfx_804754C (0804754C): copies the toolkit's BG tile
- * block into the chatbox window staging buffer, then renders the window text
- * into VRAM. Returns the chatbox pointer unchanged (the original pops r5 back). */
-Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox_upload_window_tile_gfx(Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox) {
-    /* Tile block sits 0x800 bytes past the toolkit's BG tile-ID block pointer */
-    u32 tile_block = eToolkit.iBGTileIdBlocks_Ptr + (0x80 << 4);
+enum {
+    WINDOW_TILE_BLOCK_OFFSET = 0x800,  /* window tiles' place within the BG tile block */
+    WINDOW_TILE_BYTES = 0x800,         /* size of the staged window tile graphics */
+    WINDOW_TEXT_ENTRY = 0x10,          /* text entry rendered into the window */
+    WINDOW_TEXT_VRAM = 0x6002000,      /* VRAM destination of the rendered text */
+    WINDOW_TEXT_WIDTH = 1,
+    WINDOW_TEXT_LINES = 1,
+    WINDOW_TEXT_PALETTE_OFFSET = 0
+};
 
-    call_CopyByEightWords_chatbox_uploadWindowTileGfx_804754C(A_chatboxWindowTileStaging, tile_block, 0x800);
+/* chatbox_uploadWindowTileGfx_804754C (0804754C): copies the chatbox window
+ * staging buffer into the toolkit's BG tile block, then renders the window text
+ * into VRAM. Returns the chatbox pointer unchanged. */
+Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox_upload_window_tile_gfx(Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox) {
+    u32 tile_block = eToolkit.iBGTileIdBlocks_Ptr + WINDOW_TILE_BLOCK_OFFSET;
+
+    call_CopyByEightWords_chatbox_uploadWindowTileGfx_804754C(A_chatboxWindowTileStaging, tile_block, WINDOW_TILE_BYTES);
 
     /* The chatbox's text source is read after the copy, as in the original */
-    call_renderTextGfx_8045F8C_chatbox_uploadWindowTileGfx_804754C(chatbox->unk_24,   /* source */
-                               0x10,                   /* size/palette argument */
-                               A_unk_2015E00,          /* text buffer */
-                               0x6002000,              /* VRAM destination */
-                               1, 1,                   /* r4, r5 flags */
-                               A_textFontGlyphTiles_86A5D60,        /* font/config table */
-                               0);                     /* r7 */
+    call_renderTextGfx_8045F8C_chatbox_uploadWindowTileGfx_804754C(chatbox->unk_24,   /* text source */
+                                                                   WINDOW_TEXT_ENTRY,
+                                                                   A_unk_2015E00,     /* work buffer */
+                                                                   WINDOW_TEXT_VRAM,
+                                                                   WINDOW_TEXT_WIDTH,
+                                                                   WINDOW_TEXT_LINES,
+                                                                   A_textFontGlyphTiles_86A5D60,
+                                                                   WINDOW_TEXT_PALETTE_OFFSET);
     return chatbox;
 }
 
@@ -3824,7 +3819,7 @@ static inline call_CopyBackgroundTiles_result_background_LoadAreaTiles_8047800 c
 /* Copy the two area background tile maps into place, positioned horizontally
  * by the column stored in the state block. Returns the state pointer, which
  * the caller keeps in r5. */
-static u32 load_area_background_tiles(u32 state) {
+u32 load_area_background_tiles(u32 state) {
     /* 21x12 tiles at row 0, into 32x32 tile block 2 */
     u32 column = LD8(state + AREA_TILES_COLUMN_OFFSET) - 0x15;
     call_CopyBackgroundTiles_background_LoadAreaTiles_8047800(column, 0, 2, eTileIds2018A04, 0x15, 0xC);
@@ -5939,36 +5934,30 @@ Next initPostBattleScene(void) {
 }
 
 /* ── sub_8049158 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_sub_8049158;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_sub_8049158 call_battle_stepFrame_sub_8049158(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_sub_8049158){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+
+enum {
+    SCENE_STATE_STEP_FRAME = 8 /* value this handler puts in the record's state byte before the battle tick */
+};
+
+/* State handler: set the record's state byte, then run one battle frame.
+ * The other arguments are only handed on to the frame step, whose leftover values are returned. */
+static StepFrameRegs set_scene_state_and_step_frame(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c,
+                                                    Rec_set_mode8_and_step_frame_r5 *scene, u32 passthrough_d,
+                                                    u32 passthrough_e, u32 passthrough_f, u32 passthrough_g,
+                                                    u32 passthrough_h, u32 passthrough_i) {
+    scene->unk_01 = SCENE_STATE_STEP_FRAME;
+    return battle_stepFrame_body(passthrough_a, passthrough_b, passthrough_c, (uintptr_t)scene, passthrough_d,
+                                 passthrough_e, passthrough_f, passthrough_g, passthrough_h, passthrough_i);
 }
 
-/* Set the byte at unit+1 to 8 (the mode the callee expects), then run one battle frame.
- * The callee's results (r0-r3, r8-r12, flags) are left in place by the wrapper call,
- * and r4-r7 are preserved, so this returns nothing. */
-static void set_mode8_and_step_frame(u32 r2, u32 r3, u32 r4, Rec_set_mode8_and_step_frame_r5 *r5, u32 r6, u32 r7,
-                                     u32 r8, u32 r9, u32 r11, u32 r12) {
-    r5->unk_01 = 8;
-    call_battle_stepFrame_sub_8049158(r2, r3, r4, (u32)(uintptr_t)r5, r6, r7, r8, r9, r11, r12);
-}
-
-/* sub_8049158: thin adapter, no flag or register writes needed beyond the callee's. */
+/* sub_8049158: thin adapter; the frame step's leftovers go back to the caller, R6 is kept. */
 Next sub_8049158(void) {
-    set_mode8_and_step_frame(R2, R3, R4, G(Rec_set_mode8_and_step_frame_r5, R5), R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    StepFrameRegs res = set_scene_state_and_step_frame(R2, R3, R4, G(Rec_set_mode8_and_step_frame_r5, R5), R6, R7, R8, R9, R11, R12);
+    (R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
@@ -6542,48 +6531,38 @@ Next object_netScriptTriggerStep(void) {
 }
 
 /* ── sub_8049272 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_sub_8049272(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_sub_8049272;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_sub_8049272 call_battle_stepFrame_sub_8049272(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_sub_8049272){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CHATBOX_FLAG_BLOCKS_RESET = 0x80,  /* chatbox event flag: while set, the state is left alone */
+    RESET_VALUE_0C = 4,                /* written to unk_0C on reset */
+    STATE_AFTER_CHATBOX = 0x24         /* written to unk_01 on reset */
+};
 
-/* Chatbox idle check: when chatbox_mask_eFlags2009F38(0x80) reports zero, reset the
- * chatbox object's state fields at r5 (+0x0E, +0x0B, +0x0C, +0x01). Then always run one
- * battle frame. The frame step's result (r0-r3, r8-r12, flags) is what the caller sees. */
-static void chatbox_idle_reset_and_step(u32 r2, u32 r3, u32 r4, Rec_chatbox_idle_reset_and_step_r5 *r5, u32 r6, u32 r7,
-                                        u32 r8, u32 r9, u32 r11, u32 r12) {
-    if (call_chatbox_mask_eFlags2009F38_sub_8049272(0x80)) {
-        r5->unk_0E = 0;
-        r5->unk_0B = 0;
-        r5->unk_0C = 4;
-        r5->unk_01 = 0x24;
+/* Chatbox idle check: when the chatbox event flag is clear, reset the state fields
+ * of the object. Then always run one battle frame and hand its result to the caller. */
+static StepFrameRegs chatbox_idle_reset_and_step(u32 step_arg_a, u32 step_arg_b, u32 step_arg_c,
+                                                 Rec_chatbox_idle_reset_and_step_r5 *state, u32 step_arg_d,
+                                                 u32 step_arg_e, u32 step_arg_f, u32 step_arg_g,
+                                                 u32 step_arg_h, u32 step_arg_i) {
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_BLOCKS_RESET) == 0) {
+        state->unk_0E = 0;
+        state->unk_0B = 0;
+        state->unk_0C = RESET_VALUE_0C;
+        state->unk_01 = STATE_AFTER_CHATBOX;
     }
-    call_battle_stepFrame_sub_8049272(r2, r3, r4, (u32)(uintptr_t)r5, r6, r7, r8, r9, r11, r12);
+    return battle_stepFrame_body(step_arg_a, step_arg_b, step_arg_c, (uintptr_t)state, step_arg_d,
+                                 step_arg_e, step_arg_f, step_arg_g, step_arg_h, step_arg_i);
 }
 
-/* sub_8049272(r2..r12, lr) -> r0..r3, r8..r12, nz c v, all from battle_stepFrame */
+/* sub_8049272(r2..r12, lr) -> r0..r3, r8, r9, r11, r12 from battle_stepFrame */
 Next sub_8049272(void) {
-    chatbox_idle_reset_and_step(R2, R3, R4, G(Rec_chatbox_idle_reset_and_step_r5, R5), R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    StepFrameRegs res = chatbox_idle_reset_and_step(R2, R3, R4, G(Rec_chatbox_idle_reset_and_step_r5, R5), R6, R7, R8, R9, R11, R12);
+    (R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
@@ -9819,31 +9798,28 @@ static inline void call_decompAndCopyData(u32 entry) {
     process_copy_list(entry, 0, 0);
 }
 
-typedef struct { u32 r2; } call_sub_803B91C_result;
-/* register form: generated wrapper: toolkit_blitBgTileTableEntry_803B91C has no typed C interface yet */
-static inline call_sub_803B91C_result call_sub_803B91C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_blitBgTileTableEntry_803B91C);
-    return (call_sub_803B91C_result){ R2 };
-}
+void blit_tile_table_entry(u32 index);
 
 /* copyData_8049A18: 08049A18-08049AAC THUMB, bn6f asm03_2.s:6303
  *
- * Clears VRAM and GFX state, copies the init-ref table through
- * decompAndCopyData, then shifts four render-info u16 fields and
- * calls toolkit_blitBgTileTableEntry_803B91C with 3.
- *
- * The original's push/pop of r4-r7 is not reproduced: the callee
- * wrappers only run in their own frames, and this function touches
- * no register except r5, which it returns unchanged. */
+ * Clears VRAM and the BG tile ID blocks, loads the init graphics, palettes and
+ * tilemaps, pulls four background scroll values back by a few pixels and blits
+ * one BG tile table entry. */
 
-/* Shrink the four render-info u16 fields, leaving the rest of the struct alone. */
-static void shrink_render_info(RenderInfo *render_info_addr) {
-    RenderInfo *render_info = render_info_addr;
-    render_info->BGScrollY2 = render_info->BGScrollY2 - 4;
-    render_info->BG1ScrollXAlt = render_info->BG1ScrollXAlt - 2;
-    render_info->BG3ScrollY = render_info->BG3ScrollY - 2;
-    render_info->BG2ScrollX = render_info->BG2ScrollX - 4;
+enum {
+    BG_SCROLL_Y2_INSET = 4,
+    BG1_SCROLL_X_INSET = 2,
+    BG3_SCROLL_Y_INSET = 2,
+    BG2_SCROLL_X_INSET = 4,
+    INIT_BG_TILE_ENTRY = 3
+};
+
+/* Shrink the four render-info scroll fields, leaving the rest of the struct alone. */
+static void shrink_render_info(RenderInfo *render_info) {
+    render_info->BGScrollY2 -= BG_SCROLL_Y2_INSET;
+    render_info->BG1ScrollXAlt -= BG1_SCROLL_X_INSET;
+    render_info->BG3ScrollY -= BG3_SCROLL_Y_INSET;
+    render_info->BG2ScrollX -= BG2_SCROLL_X_INSET;
 }
 
 /* Returns saved_r5 unchanged (the original restores it with pop). */
@@ -9855,16 +9831,17 @@ u32 copy_init_data(u32 saved_r5) {
     /* Decompress and copy the init-ref table into VRAM, palette and buffers. */
     call_decompAndCopyData(A_initRefs_8049A54);
 
-    RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    shrink_render_info(render_info);
+    shrink_render_info(eToolkit.RenderInfoPtr);
 
-    call_sub_803B91C(3);
+    blit_tile_table_entry(INIT_BG_TILE_ENTRY);
     return saved_r5;
 }
 
 /* copyData_8049A18: r10 = toolkit, r5 preserved -> r5 */
 Next copyData_8049A18(void) {
+    u32 saved_r4 = R4; /* the tile blit can change it; the original keeps it */
     R5 = copy_init_data(R5);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -10110,32 +10087,40 @@ static inline void call_fill_halfwords(u32 dst, u32 count, u32 value) {
     fill_halfwords_HalfwordFill(dst, count, value);
 }
 
-/* Clear the 0x48-byte work buffer at word_2001800, then lay down blank
- * background tiles (0xE5E5 halfwords) in its two 0x20-entry lines and set
- * each line's trailing attribute byte to 0xE6. */
-ExitRegs_chatbox_initTextLineBuffer_8049CF8 init_work_buffer(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    u32 work = A_word_2001800;
+enum {
+    TEXT_LINE_HEADER_SIZE = 8,
+    TEXT_LINE_SIZE = 0x20,            /* bytes per line */
+    FIRST_LINE_MARKER_INDEX = 0x10,
+    SECOND_LINE_MARKER_INDEX = 0x14,
+    BLANK_TILE_PAIR = 0xE5E5,         /* two blank tile bytes */
+    LINE_MARKER_TILE = 0xE6
+};
 
-    call_zero_fill_words(work, 0x48);
+/* Dialog-text work buffer, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[TEXT_LINE_HEADER_SIZE];
+    u8 FirstLine[TEXT_LINE_SIZE];
+    u8 SecondLine[TEXT_LINE_SIZE];
+} TextLineBuffer;
 
-    call_fill_halfwords(work + 8, 0x20, 0xE5E5);
-    ST8(work + 0x18, 0xE6);   /* byte_2001818 */
+/* Clear the dialog-text work buffer, then fill each of its two lines with
+ * blank tiles and place the line's marker byte. */
+void init_work_buffer(void) {
+    TextLineBuffer *buffer = (TextLineBuffer *)&word_2001800;
 
-    call_fill_halfwords(work + 0x28, 0x20, 0xE5E5);
-    ST8(work + 0x3C, 0xE6);   /* byte_200183C */
+    call_zero_fill_words(A_word_2001800, sizeof(TextLineBuffer));
 
-    {
-        ExitRegs_chatbox_initTextLineBuffer_8049CF8 out = { 0xE5E5, 0xE5 << 8, r4, r5, r6, r7 };
-        return out;
-    }
+    call_fill_halfwords(A_word_2001800 + __builtin_offsetof(TextLineBuffer, FirstLine),
+                        TEXT_LINE_SIZE, BLANK_TILE_PAIR);
+    buffer->FirstLine[FIRST_LINE_MARKER_INDEX] = LINE_MARKER_TILE;
+
+    call_fill_halfwords(A_word_2001800 + __builtin_offsetof(TextLineBuffer, SecondLine),
+                        TEXT_LINE_SIZE, BLANK_TILE_PAIR);
+    buffer->SecondLine[SECOND_LINE_MARKER_INDEX] = LINE_MARKER_TILE;
 }
 
 Next chatbox_initTextLineBuffer_8049CF8(void) {
-    ExitRegs_chatbox_initTextLineBuffer_8049CF8 out = init_work_buffer(R2, R3, R4, R5, R6, R7);
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
+    init_work_buffer();
     RETURN_TO_CALLER();
 }
 
@@ -11420,13 +11405,18 @@ Next sprite_loadTilesAndPlaySfx_804A14C(void) {
 /* ── textScript_buildFolderNameBuffers_804A17A ── */
 /* textScript_buildFolderNameBuffers_804A17A: build the two text-script folder name buffers at unk_2001850.
  *
- * Each buffer is 0x30 bytes (0x20 halfwords of 0xE5E5, then the folder name in
- * wide chars, then a 0xE6 terminator at offset 0x10). The first half of the
- * 0x60-byte block is folder index 0, the second half (at +0x20) is index 1.
- *
- * Inputs/outputs: r4..r7 are preserved by the caller; r2/r3 likewise. Only r0,
- * r1 and flags are touched (all internally to set up the four calls).
+ * The block is zeroed, then each buffer is filled with 0xE5E5, gets its folder's
+ * name in wide chars and a 0xE6 byte at offset 0x10. The first buffer is for
+ * folder index 0, the second (0x20 bytes further on) for folder index 1.
  */
+
+enum {
+    FOLDER_NAME_BLOCK_SIZE = 0x60,        /* bytes zeroed before the buffers are built */
+    FOLDER_NAME_BUFFER_SIZE = 0x20,       /* bytes filled per buffer, also the distance between the two */
+    FOLDER_NAME_FILL = 0xE5E5,            /* halfword the buffers are filled with */
+    FOLDER_NAME_TERMINATOR_OFFSET = 0x10,
+    FOLDER_NAME_TERMINATOR = 0xE6         /* text-script end marker */
+};
 
 void zero_fill_by_word(u32 dest, u32 size);
 /* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
@@ -11447,20 +11437,22 @@ static inline void call_copy_folder_name_to_wide(u32 folder_index, void *dst) {
 }
 
 void build_folder_name_buffers_typed(void) {
-    u8 *memBlock = unk_2001850;
+    u8 *first_buffer = unk_2001850;
+    u8 *second_buffer;
 
-    /* Clear both buffers. */
-    call_zero_fill_by_word_sub_804A17A((void *)(u32)(uintptr_t)memBlock, 0x60);
+    /* Clear the whole block. */
+    call_zero_fill_by_word_sub_804A17A(first_buffer, FOLDER_NAME_BLOCK_SIZE);
 
-    /* Buffer 0: fill 0x20 halfwords with 0xE5E5, then copy folder name, then 0xE6. */
-    call_halfword_fill((void *)(u32)(uintptr_t)memBlock, 0x20, 0xE5E5);
-    call_copy_folder_name_to_wide(0, (void *)(u32)(uintptr_t)memBlock);
-    memBlock[16] = 0xE6;
+    /* Folder index 0: fill, copy the folder name, then terminate. */
+    call_halfword_fill(first_buffer, FOLDER_NAME_BUFFER_SIZE, FOLDER_NAME_FILL);
+    call_copy_folder_name_to_wide(0, first_buffer);
+    first_buffer[FOLDER_NAME_TERMINATOR_OFFSET] = FOLDER_NAME_TERMINATOR;
 
-    /* Buffer 1: same layout, 0x20 bytes further on. */
-    call_halfword_fill(memBlock + 0x20, 0x20, 0xE5E5);
-    call_copy_folder_name_to_wide(1, memBlock + 0x20);
-    memBlock[48] = 0xE6;
+    /* Folder index 1: same layout in the second buffer. */
+    second_buffer = first_buffer + FOLDER_NAME_BUFFER_SIZE;
+    call_halfword_fill(second_buffer, FOLDER_NAME_BUFFER_SIZE, FOLDER_NAME_FILL);
+    call_copy_folder_name_to_wide(1, second_buffer);
+    second_buffer[FOLDER_NAME_TERMINATOR_OFFSET] = FOLDER_NAME_TERMINATOR;
 }
 
 Next textScript_buildFolderNameBuffers_804A17A(void) {
@@ -11469,16 +11461,7 @@ Next textScript_buildFolderNameBuffers_804A17A(void) {
 }
 
 /* ── folder_fillNameWindow_804A1D0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fill_leftover; } call_HalfwordFill_result;
-/* register form: generated wrapper: HalfwordFill has no typed C interface yet */
-static inline call_HalfwordFill_result call_HalfwordFill(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(HalfwordFill);
-    return (call_HalfwordFill_result){ R2 };
-}
+u32 fill_halfwords_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_value);
 
 void copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC(u32 folder_index, u32 dest);
 /* generated wrapper: textScript_copyFolderNameToWide_804A1FC calls its typed function copy_folder_name_to_wide_textScript_copyFolderNameToWide_804A1FC directly (C values, no guest registers) */
@@ -11487,26 +11470,35 @@ static inline void call_textScript_copyFolderNameToWide_804A1FC(u32 folder_index
 }
 
 /* The folder name text window: a buffer with no struct, inside unk_2001850. */
-#define FOLDER_NAME_WINDOW (A_unk_2001850 + 0x40)
+#define FOLDER_NAME_WINDOW (A_unk_2001850 + FOLDER_NAME_WINDOW_OFFSET)
 
 enum {
+    FOLDER_NAME_WINDOW_OFFSET = 0x40,
     FOLDER_NAME_WINDOW_BYTES = 0x20,
     FOLDER_NAME_WINDOW_BLANK = 0xE5E5,  /* blank text, two bytes at a time */
     FOLDER_NAME_END_MARKER = 0xE6       /* text script end marker */
 };
 
 /* Blank the folder name window, write the folder's name into it, then place
- * the end marker at its fixed position within the window. */
-void fill_folder_name_window(u32 folderIndex) {
-    call_HalfwordFill(FOLDER_NAME_WINDOW, FOLDER_NAME_WINDOW_BYTES, FOLDER_NAME_WINDOW_BLANK);
+ * the end marker at its fixed position within the window.
+ * Returns the value the blank fill hands back. */
+static u32 write_folder_name_window(u32 folderIndex) {
+    u32 fillLeftover = fill_halfwords_HalfwordFill(FOLDER_NAME_WINDOW, FOLDER_NAME_WINDOW_BYTES,
+                                                   FOLDER_NAME_WINDOW_BLANK);
     call_textScript_copyFolderNameToWide_804A1FC(folderIndex, FOLDER_NAME_WINDOW);
 
     byte_20018A0 = FOLDER_NAME_END_MARKER;
+    return fillLeftover;
 }
 
-/* folder_fillNameWindow_804A1D0(r0 = folder name) -> r2 r6 as left by the calls (r6 preserved) */
+/* Fill the folder name window with the name of the given folder. */
+void fill_folder_name_window(u32 folderIndex) {
+    write_folder_name_window(folderIndex);
+}
+
+/* folder_fillNameWindow_804A1D0(r0 = folder name) -> r2 as left by the blank fill, r6 preserved */
 Next folder_fillNameWindow_804A1D0(void) {
-    fill_folder_name_window(R0);
+    R2 = write_folder_name_window(R0);
     RETURN_TO_CALLER();
 }
 
@@ -13094,16 +13086,35 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_804A9F
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_804A9F0){ result.index, result.byte };
 }
 
-/* The object's animation byte: frame in the low nibble, ticks left in the high nibble. */
-#define ANIM_FRAME_MASK   0xF
-#define ANIM_TIMER_SHIFT  4
-/* Distance between two variants in the value packed into the low half of r0. */
-#define VARIANT_STRIDE    0x10
+enum {
+    /* The object's animation byte: frame in the low nibble, ticks left in the high nibble. */
+    ANIM_FRAME_MASK   = 0xF,
+    ANIM_TIMER_SHIFT  = 4,
+    /* Distance between two variants in the low half of the queue function's first argument. */
+    VARIANT_STRIDE    = 0x10,
+    /* Second argument of the OAM queue function for every animation step. */
+    OAM_STEP_PACKED_ATTR = 0x20002,
+    /* Background tile memory, where the hardware widens a byte store to the whole halfword. */
+    BG_VRAM_START     = 0x06000000,
+    BG_VRAM_BYTES     = 0x10000
+};
+
+/* Store one byte as the hardware does: in background tile memory both bytes of
+ * the halfword take the value. */
+static void store_anim_byte(u8 *target, u8 value) {
+    uintptr_t address = (uintptr_t)target;
+
+    *target = value;
+    if (address - BG_VRAM_START < BG_VRAM_BYTES) {
+        u8 *neighbour = (address & 1) != 0 ? target - 1 : target + 1;
+        *neighbour = value;
+    }
+}
 
 /* Queue the object's OAM entry for its current animation frame, then count the
  * frame timer down. When the timer runs out, step to the next frame and reload
  * the timer from the animation table.
- *   obj            guest address of the object
+ *   obj            the object
  *   high           value for the upper halfword of the queue function's first argument
  *   base           value for its lower halfword, before the variant offset
  *   variantOffset  object field holding the variant number (0 = no variant)
@@ -13111,25 +13122,28 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_804A9F
  *   arg3, arg4     passed through to the queue function */
 void queue_animated_oam(SubMenu *obj, u32 high, u32 base, u32 variantOffset,
                                u32 animOffset, u32 arg3, u32 arg4) {
+    /* the caller chooses which fields of the object to use, so address them by byte */
+    u8 *fields = (u8 *)obj;
+
     u32 variant = 0;
     if (variantOffset != 0)
-        variant = LD16((uintptr_t)obj + variantOffset);
+        variant = *(u16 *)&fields[variantOffset];
 
-    u32 packed = (high << 16) | (base + variant * VARIANT_STRIDE);
-    u32 anim = LD8((uintptr_t)obj + animOffset);
+    u32 coords = (high << 16) | (base + variant * VARIANT_STRIDE);
+    u32 anim = fields[animOffset];
     u32 queued = call_battleObject_queueOamFromTableRow_811FAF4(
-                     packed, 0x20002, anim & ANIM_FRAME_MASK, arg3, arg4);
+                     coords, OAM_STEP_PACKED_ATTR, anim & ANIM_FRAME_MASK, arg3, arg4);
 
     u32 timer = (anim >> ANIM_TIMER_SHIFT) - 1;
     if (timer == 0) {
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_804A9F0 next =
             call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_804A9F0(queued, dword_804A2AC);
-        ST8((uintptr_t)obj + animOffset, next.index);   /* new frame */
-        timer = next.byte;                  /* its duration */
+        store_anim_byte(&fields[animOffset], next.index);   /* new frame */
+        timer = next.byte;                                  /* its duration */
     }
 
-    u32 frame = LD8((uintptr_t)obj + animOffset) & ANIM_FRAME_MASK;
-    ST8((uintptr_t)obj + animOffset, frame | (timer << ANIM_TIMER_SHIFT));
+    u32 frame = fields[animOffset] & ANIM_FRAME_MASK;
+    store_anim_byte(&fields[animOffset], frame | (timer << ANIM_TIMER_SHIFT));
 }
 
 /* battleObject_queueAnimatedOamStep_804A9F0(r0 = high half, r1 = base, r2 = variant field offset,
@@ -14502,12 +14516,9 @@ static inline call_chipTraderGetRewardFromRedraw_804BF94_result call_chipTraderG
 #define CHIP_TRADER_BUFFER  (A_eS200AC80 + 0x34) /* scratch list of candidate chips */
 #define CHIP_DATA_RARITY    5                    /* rarity byte in ChipData */
 
-typedef struct {
-    u32 r0, r1; /* the reward, as left by the final reward routine */
-} ChipTraderReward;
 
 /* Pick the chip the chip trader hands out. */
-static ChipTraderReward roll_chip_trader_reward(void) {
+ChipTraderReward roll_chip_trader_reward(void) {
     ChipTraderReward reward;
 
     /* Reward chip list and rarity weighting for this trader */
@@ -16584,32 +16595,45 @@ Next e_queuePacketEntry(void) {
 }
 
 /* ── battle_dispatchStepHandler_804C700 ── */
-/* Battle-start step dispatcher: the battle object at r5 carries a step counter
- * at offset 0x10, and this routine jumps to the matching handler from the
- * table at off_804C714 (battle_setupBackgroundGfx for step 0,
- * battleObject_initBattleFieldTilesAndSfxTimer_804C770 for step 1),
- * passing it the step number in r1 and its own table entry in r0.
- * Everything the callers see afterwards (r2, r8-r12) is left by the handler. */
+call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result setup_background_gfx(u32 battleState, Toolkit *toolkit);
+BattleFieldInitResult init_battle_field_tiles(u32 battle_obj, Toolkit *toolkit);
 
-/* register form: the handler must run with live guest registers — r0/r1 are
- * its incoming arguments, and its writes to r2/r8-r12 are the caller-visible
- * results of battle_dispatchStepHandler_804C700, so they must land in the real registers. */
-static u32 call_step_handler(u32 handler, u32 step) {
-    R0 = handler;
-    R1 = step;
-    GUEST_CALL_ADDR(handler);
-    return R0;
-}
+/* The step byte is a byte offset into the two-entry handler table. */
+enum {
+    STEP_SETUP_BACKGROUND_battle_dispatchStepHandler_804C700 = 0,
+    STEP_INIT_FIELD_TILES = 4
+};
 
-/* r5 = battle object pointer; dispatch on its step byte. */
-static void battle_step_dispatch(Rec_battle_step_dispatch_battleObj *battleObj) {
-    u32 step = battleObj->unk_10;
-    u32 handler = off_804C714[step / sizeof(*off_804C714)];
-    call_step_handler(handler, step);
+/* Battle-start step dispatcher: run the handler for the battle object's current step
+ * and hand back what that handler leaves for the caller. */
+static BattleFieldInitResult battle_step_dispatch(const Rec_battle_step_dispatch_battleObj *battleObj, u32 objectAddress) {
+    BattleFieldInitResult result = { 0 };
+
+    switch (battleObj->unk_10) {
+    case STEP_SETUP_BACKGROUND_battle_dispatchStepHandler_804C700: {
+        call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result setup =
+            setup_background_gfx(objectAddress, &eToolkit);
+        /* both handlers' results share one layout */
+        __builtin_memcpy(&result, &setup, sizeof(result));
+        break;
+    }
+    case STEP_INIT_FIELD_TILES:
+        result = init_battle_field_tiles(objectAddress, &eToolkit);
+        break;
+    default:
+        /* past the handler table: out of domain */
+        break;
+    }
+    return result;
 }
 
 Next battle_dispatchStepHandler_804C700(void) {
-    battle_step_dispatch(G(Rec_battle_step_dispatch_battleObj, R5));
+    BattleFieldInitResult result = battle_step_dispatch(G(Rec_battle_step_dispatch_battleObj, R5), R5);
+    R2 = result.r2;
+    R8 = result.r8;
+    R9 = result.r9;
+    R11 = result.r11;
+    R12 = result.r12;
     RETURN_TO_CALLER();
 }
 
@@ -16657,7 +16681,6 @@ static inline Rec_sub_804C844_impl_obj *call_sub_804C844(Rec_sub_804C844_impl_ob
     return sub_804C844_impl(obj);
 }
 
-typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result;
 /* register form: generated wrapper: battleObject_initBattleFieldTilesAndSfxTimer_804C770 has no typed C interface yet */
 static inline call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result call_battleObject_initBattleFieldTilesAndSfxTimer_804C770(Rec_sub_804C844_impl_obj *r5) {
     R5 = (u32)(uintptr_t)r5;
@@ -16674,7 +16697,7 @@ static inline call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result c
  * battleObject_initBattleFieldTilesAndSfxTimer_804C770 leaves behind, so they
  * are passed straight through from its wrapper. */
 
-static call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result setup_background_gfx(u32 battleState, Toolkit *toolkit) {
+call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result setup_background_gfx(u32 battleState, Toolkit *toolkit) {
     /* Battle background tiles: 0x80 bytes of ROM GFX into VRAM at 0x0600CF40. */
     call_QueueEightWordAlignedGFXTransfer_battle_setupBackgroundGfx(A_battleBackgroundTileGfx_86A2C00, 0x600CF40, 0x80);
 
@@ -16731,9 +16754,6 @@ static inline call_CopyBackgroundTiles_result_battleObject_initBattleFieldTilesA
     return (call_CopyBackgroundTiles_result_battleObject_initBattleFieldTilesAndSfxTimer_804C770){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct {
-    u32 r2, r8, r9, r10, r11, r12;
-} BattleFieldInitResult;
 
 /* register form: indirect call through jump table (mov lr, pc; bx r0).
  * No typed wrapper exists for the three possible field-layout targets;
@@ -16755,7 +16775,7 @@ static void dispatch_field_layout(u32 target, u32 type_byte, u32 render_info, u3
 /* Adjust the render-info tile-mode flag and scroll window, dispatch the per-type
  * stage tile layout through a jump table, compute the next-frame toolkit pointer,
  * and upload the 32x32 background tile block for the active stage. */
-static BattleFieldInitResult init_battle_field_tiles(u32 battle_obj, Toolkit *toolkit) {
+BattleFieldInitResult init_battle_field_tiles(u32 battle_obj, Toolkit *toolkit) {
     /* register form: r4/r5 are preserved by the original (push/pop);
      * GUEST_CALL_ADDR and call_CopyBackgroundTiles_battleObject_initBattleFieldTilesAndSfxTimer_804C770 clobber them. */
     u32 saved_r4 = R4, saved_r5 = R5;

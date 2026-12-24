@@ -4103,34 +4103,23 @@ Next clearBeastOutState(void) {
 }
 
 /* ── pet_exitToPetMenuReturnZero_809ADA8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f, out_g; } call_pet_returnToPetMenu_result;
-/* register form: generated wrapper: pet_returnToPetMenu has no typed C interface yet */
-static inline call_pet_returnToPetMenu_result call_pet_returnToPetMenu(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(pet_returnToPetMenu);
-    return (call_pet_returnToPetMenu_result){ R2, R3, R8, R9, R10, R11, R12 };
-}
+u32 pet_return_to_menu(u32 script_cursor, u32 cutscene_state, u32 script_value, u32 script_table);
 
-/* Forwards the caller's values unchanged to pet_returnToPetMenu, which ends the
- * scenario and restores the PET menu. The menu's results are left in the
- * machine state by the wrapper, so this function only reports success (0). */
-static u32 return_to_pet_menu(u32 forward_a, u32 forward_b, u32 forward_c, u32 forward_d,
-                              u32 forward_e, u32 forward_f, u32 forward_g) {
-    call_pet_returnToPetMenu(forward_a, forward_b, forward_c, forward_d, forward_e, forward_f, forward_g);
-    return 0;
+/* Leaves the current PET screen: pet_returnToPetMenu ends the scenario and
+ * restores the PET menu, using the current cutscene script context. Returns
+ * the value that the menu return hands back. */
+static u32 exit_to_pet_menu(u32 script_cursor, u32 cutscene_state, u32 script_value, u32 script_table) {
+    return pet_return_to_menu(script_cursor, cutscene_state, script_value, script_table);
 }
 
 /* pet_exitToPetMenuReturnZero_809ADA8: leave the current screen and return to the PET menu.
- * Always reports 0; the menu's own results come from pet_returnToPetMenu. */
+ * Always reports 0. */
 Next pet_exitToPetMenuReturnZero_809ADA8(void) {
-    R0 = return_to_pet_menu(R4, R5, R6, R7, R9, R11, R12);
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    R1 = exit_to_pet_menu(R4, R5, R6, R7);
+    R4 = entry_r4, R5 = entry_r5;
+    R6 = entry_r6, R7 = entry_r7;
+    R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4358,54 +4347,53 @@ Next owPlayer_prepareCopyBotScene_809AF7C(void) {
 }
 
 /* ── ow_setupCoordTriggerRequest ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r5, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result;
-/* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
-static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTrigger_8031a7a(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkCoordinateTrigger_8031a7a);
-    return (call_checkCoordinateTrigger_8031a7a_result){ R0, R2, R3, R5, R7, R8, R9, R10, R11, R12 };
-}
+CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *coords);
 
-/* Offsets in the overworld player object */
-#define PLAYER_COORDS      0x1C    /* start of the position vector */
-#define PLAYER_Z           0x24    /* height, 16.16 fixed point */
+enum {
+    FIRST_TRIGGER_ID = 0xC0,            /* trigger id that maps to table entry 0 */
+    COORD_TRIGGER_REQUEST_KIND = 0x1A,  /* stored for every coordinate trigger request */
+    HIGH_GROUND_HEIGHT = 0x3C,          /* lowest player height that counts as high ground */
+    VARIANT_HIGH_GROUND = 2,
+    VARIANT_LOW_GROUND = 3,
+    LOW_GROUND_PAUSE_FRAMES = 0x18
+};
 
-/* Offsets in the request block being filled in */
-#define REQUEST_BYTE_4     0x04
-#define REQUEST_BYTE_5     0x05
-#define REQUEST_VARIANT    0x06
-#define REQUEST_HALF_18    0x18
-#define REQUEST_HALF_1A    0x1A
-
-#define FIRST_TRIGGER_ID   0xC0    /* trigger id that maps to table entry 0 */
-#define HIGH_GROUND_Z      0x3C
+typedef struct {
+    s32 height;       /* the player's integer height */
+    u32 trigger_type; /* shape type of the trigger that was found */
+} CoordTriggerSetup;
 
 /* Fill in a request based on the coordinate trigger the player is standing on.
- * Returns the player's integer height (the original leaves it in r1). */
-static s32 setup_coord_trigger_request(CutsceneState *request) {
+ * Returns the player's height and the trigger's shape type. */
+static CoordTriggerSetup setup_coord_trigger_request(CutsceneState *request) {
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
-    u32 trigger_id = call_checkCoordinateTrigger_8031a7a((uintptr_t)player + PLAYER_COORDS).r0;
+    CoordinateTrigger trigger =
+        find_coordinate_trigger((Rec_check_player_interaction_coords *)&player->X);
 
-    request->CutsceneParam32 = dword_809B050[(trigger_id - FIRST_TRIGGER_ID)];
-    request->Unk_05 = 0x1A;
+    request->CutsceneParam32 = dword_809B050[(trigger.id - FIRST_TRIGGER_ID)];
+    request->Unk_05 = COORD_TRIGGER_REQUEST_KIND;
 
-    /* the variant and its parameter depend on how high the player is */
+    /* the variant and its pause depend on how high the player is */
     player = game_state->OverworldPlayerObjectPtr;
     s32 height = (s32)player->Z >> 16;
-    bool is_high = height >= HIGH_GROUND_Z;
+    bool is_high = height >= HIGH_GROUND_HEIGHT;
 
-    request->Unk_06 = is_high ? 2 : 3;
-    request->CutsceneScript4LongPauseTimer = is_high ? 0 : 0x18;
-    request->CutsceneScript3LongPauseTimer = 0xFFFF;
+    request->Unk_06 = is_high ? VARIANT_HIGH_GROUND : VARIANT_LOW_GROUND;
+    request->CutsceneScript4LongPauseTimer = is_high ? 0 : LOW_GROUND_PAUSE_FRAMES;
+    request->CutsceneScript3LongPauseTimer = -1;
 
-    return height;
+    return (CoordTriggerSetup){ height, trigger.type };
 }
 
-/* ow_setupCoordTriggerRequest(r5 = request, r10 = toolkit) -> r1 = player height, Z set */
+/* ow_setupCoordTriggerRequest(r5 = request) -> r1 = player height, r2 = trigger type, Z set */
 Next ow_setupCoordTriggerRequest(void) {
-    R1 = (u32)setup_coord_trigger_request(G(CutsceneState, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    CoordTriggerSetup setup = setup_coord_trigger_request(G(CutsceneState, R5));
+    R1 = (u32)setup.height;
+    R2 = setup.trigger_type;
+    R3 = saved_r8;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -4531,91 +4519,68 @@ Next ow_beastTransformStep(void) {
 }
 
 /* ── ow_periodicObjectSpawner ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_SpawnOverworldMapObject_result;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 
-/* Periodic overworld map-object spawner (per-frame tick handler of an
- * overworld object, r5 = object, r10 = toolkit).
- *
- * The object's signed 16-bit lifetime at +0x1A is decremented every tick.
- * Whether the spawner is "armed" depends on the object's mode bytes:
- *   - byte +6 == 2: armed once the lifetime has run out (<= 0),
- *   - otherwise:    armed while the lifetime is still running (> 0)
- *                   and byte +7 == 2.
- * While armed, a tick counter at +0x18 is incremented and every 8th tick a
- * map object is spawned through SpawnOverworldMapObject, taking its position
- * data from the map state block reached via toolkit->+0x3C.
- *
- * Register contract: outputs nz (set from the final r0 = 1), r1 is unchanged
- * when not armed, 7 (the period mask) when armed between spawns, and the
- * callee's r1 on the spawn path; r2/r3 are left behind by
- * SpawnOverworldMapObject on the spawn path (the wrapper leaves them in
- * place), and r4-r7 are restored to their entry values by the original's
- * push/pop — so they are passed in and handed back unchanged even though the
- * callee runs over them. */
+enum {
+    SPAWN_AFTER_EXPIRY = 2,          /* Unk_06: spawn once the lifetime has run out */
+    SPAWN_WHILE_ALIVE_VARIANT = 2,   /* Unk_07: variant that spawns during the lifetime */
+    SPAWN_PERIOD_MASK = 7,           /* spawn on every 8th armed tick */
+    SPAWNED_OBJECT_INDEX = 0xB,
+    SPAWNED_OBJECT_ID_BASE = 0x48000001
+};
+
+/* Values the spawner leaves for its caller: the period mask or spawn position. */
 typedef struct {
-    u32 r1;                /* period mask or callee's r1, else entry value */
-    u32 r4, r5, r6, r7;    /* saved-register values to restore afterwards */
-} OwPeriodicSpawnRegs;
+    u32 maskOrX;    /* period mask between spawns, player X on a spawn */
+    u32 y;          /* player Y on a spawn */
+    u32 z;          /* player Z on a spawn */
+} PeriodicSpawnerValues;
 
-static OwPeriodicSpawnRegs periodic_object_spawn(u32 r1, u32 r4, CutsceneState *r5, u32 r6, u32 r7)
+/* Per-frame tick of the periodic overworld map-object spawner.
+ *
+ * The signed lifetime counts down every tick. The spawner is armed either
+ * after the lifetime has run out, or (in the other mode) while it is still
+ * running and the variant asks for it. While armed, a tick counter advances
+ * and every 8th tick a map object is spawned at the overworld player's
+ * position, with the variant folded into its object ID.
+ * Values not produced on a path are returned as they were passed in. */
+static PeriodicSpawnerValues periodic_object_spawn(PeriodicSpawnerValues values, CutsceneState *spawner)
 {
-    OwPeriodicSpawnRegs regs;
-    regs.r1 = r1;
-    regs.r4 = r4; regs.r5 = (u32)(uintptr_t)r5; regs.r6 = r6; regs.r7 = r7;
-
-    /* Count the signed lifetime down; the decrement is done in 32 bits but
-     * only the low half is stored back. */
-    s32 life = (u32)(s16)r5->CutsceneScript4LongPauseTimer - 1;
-    r5->CutsceneScript4LongPauseTimer = life;
-
     bool armed;
-    if (r5->Unk_06 == 2) {
-        armed = life <= 0;                          /* fire after expiry */
+    if (spawner->Unk_06 == SPAWN_AFTER_EXPIRY) {
+        s32 lifetime = (s16)spawner->CutsceneScript4LongPauseTimer - 1;
+        spawner->CutsceneScript4LongPauseTimer = lifetime;
+        armed = lifetime <= 0;
     } else {
-        armed = life > 0 && r5->Unk_07 == 2;       /* fire while alive  */
+        s32 lifetime = (s16)spawner->CutsceneScript4LongPauseTimer - 1;
+        spawner->CutsceneScript4LongPauseTimer = lifetime;
+        armed = lifetime > 0 && spawner->Unk_07 == SPAWN_WHILE_ALIVE_VARIANT;
     }
     if (!armed)
-        return regs;
+        return values;
 
-    /* Period gate: bump the tick counter at +0x18, act on every 8th tick. */
-    u32 tick = (u32)r5->CutsceneScript3LongPauseTimer + 1;
-    r5->CutsceneScript3LongPauseTimer = tick;
-    regs.r1 = 7;
-    if (tick & 7)
-        return regs;
+    values.maskOrX = SPAWN_PERIOD_MASK;
+    if (++spawner->CutsceneScript3LongPauseTimer & SPAWN_PERIOD_MASK)
+        return values;
 
-    /* toolkit->+0x3C is the map state, its +0x18 the spawn parameter block:
-     * +1C/+20/+24 are the three spawn arguments, and the object's mode byte
-     * +7 selects the object kind (folded into the high half of r4's constant). */
-    GameState *map_state = eToolkit.GameStatePtr;
-    OWPlayerObject *spawn_data = map_state->OverworldPlayerObjectPtr;
-    u32 kind       = 0x48000001u | ((u32)r5->Unk_07 << 16);
+    OWPlayerObject *player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
+    u32 objectId = SPAWNED_OBJECT_ID_BASE | (spawner->Unk_07 << 16);
+    values.maskOrX = player->X;
+    values.y = player->Y;
+    values.z = player->Z;
 
-    regs.r1 = call_SpawnOverworldMapObject(0xB,
-                                           spawn_data->X,
-                                           spawn_data->Y,
-                                           spawn_data->Z,
-                                           kind).r1;
-    return regs;
+    /* The tick increment cannot overflow, so the incoming overflow is clear. */
+    spawn_overworld_map_object(SPAWNED_OBJECT_INDEX, values.maskOrX, values.y, values.z, objectId, 0);
+    return values;
 }
 
 /* ow_periodicObjectSpawner (0x0809B0D8)
  * inputs: r5 r10 lr; outputs: nz r1 r2 r3 r4 r5 r7; preserved: r4 r5 r6 r7 */
 Next ow_periodicObjectSpawner(void) {
-    OwPeriodicSpawnRegs regs = periodic_object_spawn(R1, R4, G(CutsceneState, R5), R6, R7);
-    R1 = regs.r1;
-    R4 = regs.r4, R5 = regs.r5, R6 = regs.r6, R7 = regs.r7;
+    PeriodicSpawnerValues values = periodic_object_spawn((PeriodicSpawnerValues){ R1, R2, R3 }, G(CutsceneState, R5));
+    R1 = values.maskOrX;
+    R2 = values.y;
+    R3 = values.z;
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

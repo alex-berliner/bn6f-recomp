@@ -718,7 +718,7 @@ enum {
  * When the timer reaches zero, the object moves to the next action, its
  * color shader is cleared, and the timer is reloaded.
  * Returns the sprite block address from clearing the shader, else `unchanged`. */
-static u32 countdown_step(S2008450 *obj, u32 object_address, u32 sound_param, u32 unchanged) {
+u32 countdown_step(S2008450 *obj, u32 object_address, u32 sound_param, u32 unchanged) {
     u32 counter = obj->Animation;
     u32 next = counter - 1;
     u32 result = unchanged;
@@ -758,7 +758,7 @@ enum {
 
 /* Count down the object's timer. When it expires, either spawn a centered sprite or clear one of the
  * object's flags and advance its counter, then restart the timer and play two sound effects. */
-static void timer_sfx_tick(Rec_timer_sfx_tick_obj *obj, u32 objectRef, u32 soundParam) {
+void timer_sfx_tick(Rec_timer_sfx_tick_obj *obj, u32 objectRef, u32 soundParam) {
     if (--obj->unk_0C != 0)
         return;
 
@@ -795,7 +795,7 @@ enum {
 /* Tick the emotion timer; when it runs out, restart it and advance the emotion state,
  * either recording an emotion change or setting up the GUI sprite.
  * Returns true if the sprite setup ran and exited early. */
-static bool update_emotion(S2008450 *state) {
+bool update_emotion(S2008450 *state) {
     if (--state->Animation != 0)    /* Animation: the emotion timer */
         return false;
 
@@ -850,7 +850,7 @@ static inline void call_PlaySoundEffect_object_timerBeepTick(u32 sound_id, u32 s
  * while on the other path they come from the timer decrement; the adapter cannot branch. */
 /* Count down the object's beep timer. When it reaches zero, move the object to action 0x10,
  * clear its sprite colour shader, restart the timer and play the beep. */
-static void timer_beep_tick(S2008450 *object, u32 sound_r2) {
+void timer_beep_tick(S2008450 *object, u32 sound_r2) {
     u32 timer = LD8((u32)(uintptr_t)object + BEEP_OBJ_TIMER);
     u32 remaining = timer - 1;
 
@@ -890,12 +890,8 @@ enum {
 };
 
 /* What the sprite calls leave behind for the caller; the entry values when no animation is started. */
-typedef struct {
-    u32 palette_table;
-    u32 sprite_block;
-} CycleAnimationLeftovers;
 
-static CycleAnimationLeftovers cycle_animation_timer(S2008450 *obj, u32 palette_table, u32 sprite_block) {
+CycleAnimationLeftovers cycle_animation_timer(S2008450 *obj, u32 palette_table, u32 sprite_block) {
     CycleAnimationLeftovers leftovers = { palette_table, sprite_block };
 
     if (--obj->Animation != 0)               /* still counting down */
@@ -970,10 +966,6 @@ enum {
     NO_SOUND         = 0xFFFF
 };
 
-typedef struct {
-    u32 r0, r1, r2;
-    u32 carryOverflowA, carryOverflowB;  /* a + b yields the final C and V flags */
-} AnimSoundResult;
 
 /* Pick two addends whose ADDS produces the wanted carry and overflow flags. */
 static void set_add_operands(AnimSoundResult *result, bool carry, bool overflow) {
@@ -994,7 +986,7 @@ static void set_add_operands(AnimSoundResult *result, bool carry, bool overflow)
 
 /* Count down the object's animation timer. When it expires, start the animation
  * if needed, play the kind's sound effect(s), and restart the timer. */
-static AnimSoundResult tick_anim_sound(ObjectHeader *object, u32 r1, u32 r2) {
+AnimSoundResult tick_anim_sound(ObjectHeader *object, u32 r1, u32 r2) {
     AnimSoundResult result;
     bool carry, overflow;
 
@@ -1066,7 +1058,7 @@ Next object_tickAnimSound(void) {
 #define OBJ_RELOAD_FIELD    0x8
 #define COUNTDOWN_RELOAD    8
 
-static void countdown_tick(Rec_countdown_tick_obj *obj) {
+void countdown_tick_sub_811CF44(Rec_countdown_tick_obj *obj) {
     u32 old = obj->unk_0C;
     u32 remaining = old - 1;
 
@@ -1078,7 +1070,7 @@ static void countdown_tick(Rec_countdown_tick_obj *obj) {
 }
 
 Next sub_811CF44(void) {
-    countdown_tick(G(Rec_countdown_tick_obj, R5));
+    countdown_tick_sub_811CF44(G(Rec_countdown_tick_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1094,7 +1086,7 @@ enum {
 /* Brighten the sprite's grey colour shader by one step and tick the fade timer.
  * In this routine PaletteBase holds the fade level and Animation the frames left.
  * Returns the sprite offset given by set_color_shader. */
-static u32 fade_color_step(S2008450 *object) {
+u32 fade_color_step(S2008450 *object) {
     u32 level = object->PaletteBase + FADE_LEVEL_STEP;
     s32 timer;
     u32 grey_color;
@@ -1144,34 +1136,66 @@ Next sub_811CF94(void) {
 }
 
 /* ── object_behaviorDispatch ── */
-/* object_behaviorDispatch (0811CFA4): call the behavior handler selected by the
- * object's behavior type byte (offset 9). The table at off_811CFB8 is indexed by
- * the raw byte value, not by byte * 4. Each handler runs with r0 = its own address,
- * r1 = the type byte, r5 = the object, and returns to the dispatcher. */
+/* object_behaviorDispatch (0811CFA4): run the behavior handler selected by the
+ * object's current action byte. That byte is a byte offset into the handler
+ * table at off_811CFB8, so it advances in steps of one table entry. */
 
-#define OBJECT_BEHAVIOR_TYPE_OFFSET 9
+void tick_countdown_sub_811CFD0(S2008450 *obj);
+FlagOperands_object_advanceOnTimerExpired advance_on_timer_expired(S2008450 *object, u32 soundArg, u32 *timeLeft, u32 *stateValue);
+u32 update_white_flash_sprite_updateWhiteFlash(S2008450 *sprite, u32 previous_shader_dest);
+CycleStepResult object_anim_cycle_timer_step(ObjectHeader *obj);
+void battleObject_tick_timer(ObjectHeader *object);
+void return_immediately_sub_811D0A8(void);
 
-/* register form: the handler is entered through a code address with the
- * guest registers set as the original sets them (r0 = handler, r1 = type).
- * The caller's lr is saved and restored, matching the original push {lr} / pop {pc}. */
-static void call_behavior_handler(u32 handler, u32 type) {
-    u32 caller_lr = LR;
-    R0 = handler;
-    R1 = type;
-    GUEST_CALL_ADDR(handler);
-    LR = caller_lr;
+/* Byte offsets of the handlers in the behavior table. */
+enum {
+    BEHAVIOR_COUNTDOWN = 0x0,
+    BEHAVIOR_ADVANCE_ON_TIMER = 0x4,
+    BEHAVIOR_WHITE_FLASH = 0x8,
+    BEHAVIOR_ANIM_CYCLE = 0xC,
+    BEHAVIOR_TIMER_THEN_SWITCH_ANIM = 0x10,
+    BEHAVIOR_NONE = 0x14
+};
+
+/* Look up the handler for this object's behavior and run it. */
+static void dispatch_behavior(S2008450 *object, u32 sound_arg, u32 *shader_dest) {
+    u32 behavior = object->CurAction;
+    u32 handler = off_811CFB8[behavior / sizeof(*off_811CFB8)];
+
+    switch (behavior) {
+    case BEHAVIOR_COUNTDOWN:
+        tick_countdown_sub_811CFD0(object);
+        break;
+    case BEHAVIOR_ADVANCE_ON_TIMER: {
+        /* the handler starts from its own address and the behavior byte */
+        u32 time_left = handler;
+        u32 state_value = behavior;
+        advance_on_timer_expired(object, sound_arg, &time_left, &state_value);
+        break;
+    }
+    case BEHAVIOR_WHITE_FLASH:
+        *shader_dest = update_white_flash_sprite_updateWhiteFlash(object, *shader_dest);
+        break;
+    case BEHAVIOR_ANIM_CYCLE:
+        object_anim_cycle_timer_step((ObjectHeader *)object);
+        break;
+    case BEHAVIOR_TIMER_THEN_SWITCH_ANIM:
+        battleObject_tick_timer((ObjectHeader *)object);
+        break;
+    case BEHAVIOR_NONE:
+        return_immediately_sub_811D0A8();
+        break;
+    default:
+        /* past the end of the table: never happens in the game */
+        break;
+    }
 }
 
-/* Look up the handler for this object's behavior type and call it. */
-static void dispatch_behavior(Rec_dispatch_behavior_object *object) {
-    u32 type = object->unk_09;
-    u32 handler = off_811CFB8[type / sizeof(*off_811CFB8)];
-    call_behavior_handler(handler, type);
-}
-
-/* object_behaviorDispatch(r5 = object) -> handler's results in r0..r12 */
+/* object_behaviorDispatch(r5 = object) -> handler's results */
 Next object_behaviorDispatch(void) {
-    dispatch_behavior(G(Rec_dispatch_behavior_object, R5));
+    u32 caller_lr = LR;
+    dispatch_behavior(G(S2008450, R5), R2, &R3);
+    LR = caller_lr;
     RETURN_TO_CALLER();
 }
 
@@ -1186,7 +1210,7 @@ enum {
     ACTION_AFTER_COUNTDOWN = 4
 };
 
-static void tick_countdown_sub_811CFD0(S2008450 *obj) {
+void tick_countdown_sub_811CFD0(S2008450 *obj) {
     /* The timer is counted down as a byte and reloaded as a halfword. */
     if (--obj->Animation == 0) {
         obj->ItemCount = RELOAD_TIMER_TICKS;
@@ -1222,10 +1246,6 @@ static inline call_PlaySoundEffect_result_object_advanceOnTimerExpired call_Play
 #define COLOR_SHADER_EXPIRED 0xFFFF
 
 /* Operands whose ADD reproduces a given set of N, Z, C, V flags. */
-typedef struct {
-    u32 lhs;
-    u32 rhs;
-} FlagOperands_object_advanceOnTimerExpired;
 
 /* Indexed by N:Z:C:V. Combinations that arithmetic cannot produce are left as 0 + 0. */
 static FlagOperands_object_advanceOnTimerExpired flag_operands_object_advanceOnTimerExpired(bool n, bool z, bool c, bool v) {
@@ -1247,7 +1267,7 @@ static FlagOperands_object_advanceOnTimerExpired flag_operands_object_advanceOnT
  * move the object on to its next state and play a sound effect.
  * timeLeft is written only while the timer is still running;
  * stateValue (left behind in r1) is written only when it expires. */
-static FlagOperands_object_advanceOnTimerExpired advance_on_timer_expired(S2008450 *object, u32 soundArg, u32 *timeLeft, u32 *stateValue) {
+FlagOperands_object_advanceOnTimerExpired advance_on_timer_expired(S2008450 *object, u32 soundArg, u32 *timeLeft, u32 *stateValue) {
     u32 timer = object->Animation;
 
     if (timer > 1) {
@@ -1292,7 +1312,7 @@ enum {
  * ItemCount is the step timer and ChipIndex the brightness level.
  * Returns the address the colour shader was stored through, or
  * previous_shader_dest unchanged if no step happened. */
-static u32 update_white_flash(S2008450 *sprite, u32 previous_shader_dest) {
+u32 update_white_flash_sprite_updateWhiteFlash(S2008450 *sprite, u32 previous_shader_dest) {
     if (--sprite->ItemCount != 0)
         return previous_shader_dest;
 
@@ -1313,7 +1333,7 @@ static u32 update_white_flash(S2008450 *sprite, u32 previous_shader_dest) {
 
 /* sprite_updateWhiteFlash(r5 = sprite) -> r3 */
 Next sprite_updateWhiteFlash(void) {
-    R3 = update_white_flash(G(S2008450, R5), R3);
+    R3 = update_white_flash_sprite_updateWhiteFlash(G(S2008450, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -1355,11 +1375,6 @@ static inline call_sprite_noShadow_result_object_animCycleTimerStep call_sprite_
 
 /* r0 for the adapter, plus the operands of the CMP the adapter uses to set C and V.
  * N and Z are then set from r0 by SET_FLAGS_NZ. */
-typedef struct {
-    u32 r0;
-    u32 cmp_lhs;
-    u32 cmp_rhs;
-} CycleStepResult;
 
 /* Chooses CMP operands whose result has the requested carry and overflow flags. */
 static void set_cmp_for_carry_overflow(CycleStepResult *res, bool carry, bool overflow) {
@@ -1372,7 +1387,7 @@ static void set_cmp_for_carry_overflow(CycleStepResult *res, bool carry, bool ov
     }
 }
 
-static CycleStepResult object_anim_cycle_timer_step(ObjectHeader *obj) {
+CycleStepResult object_anim_cycle_timer_step(ObjectHeader *obj) {
     CycleStepResult res;
     u32 timer = LD16((u32)(uintptr_t)obj + OBJ_CYCLE_TIMER);
     u32 remaining = timer - 1;
@@ -1449,7 +1464,7 @@ typedef struct {
 
 /* Count the object's timer down. When it runs out, switch the object to its
  * next animation, turn its shadow off and reload the timer. */
-static void battleObject_tick_timer(ObjectHeader *object) {
+void battleObject_tick_timer(ObjectHeader *object) {
     u32 timerBefore = LD16((u32)(uintptr_t)object + BOBJ_TIMER);
     u32 timerAfter = timerBefore - 1;
 
@@ -1478,7 +1493,7 @@ Next battleObject_tickTimerThenSwitchAnim_811D080(void) {
 /* ── sub_811D0A8 ── */
 /* sub_811D0A8: push {lr} / pop {pc}. The function does nothing but return to its
  * caller, so the typed body is empty. The saved-LR push/pop is not reproduced. */
-static void return_immediately_sub_811D0A8(void) {
+void return_immediately_sub_811D0A8(void) {
 }
 
 Next sub_811D0A8(void) {
@@ -8334,12 +8349,7 @@ static inline void call_queueGFXTransfersFromTable_811EC68(void) {
     build_and_queue_gfx_list();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_ow_renderMapNameHudGfx_result;
-/* register form: generated wrapper: ow_renderMapNameHudGfx has no typed C interface yet */
-static inline call_ow_renderMapNameHudGfx_result call_ow_renderMapNameHudGfx(void) {
-    GUEST_CALL(ow_renderMapNameHudGfx);
-    return (call_ow_renderMapNameHudGfx_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+struct mapname_hud_regs render_map_name_hud_gfx(u32 caller_a, u32 caller_b, u32 caller_c, u32 caller_d);
 
 MapNameDisplayRegs update_map_name_display(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
 /* generated wrapper: updateMapNameDisplay_811F014 calls its typed function update_map_name_display directly (C values, no guest registers) */
@@ -8360,11 +8370,12 @@ static inline void call_drawCurrentMapName_811F08C(void) {
 }
 
 /* Map-name screen per-frame update: queue the map-name GFX transfers, then run
- * the HUD, display, screen, and current-name draw steps in order. Each step
- * leaves its registers as they are for the next, so nothing is passed along. */
+ * the HUD, display, screen, and current-name draw steps in order. No step's
+ * result is used by the next one. */
 void run_map_name_sequence(void) {
     call_queueGFXTransfersFromTable_811EC68();
-    call_ow_renderMapNameHudGfx();
+    /* the HUD step only hands its arguments back, and the result is unused here */
+    render_map_name_hud_gfx(0, 0, 0, 0);
     call_updateMapNameDisplay_811F014();
     call_drawMapNamesScreen_811F050();
     call_drawCurrentMapName_811F08C();
@@ -8372,7 +8383,10 @@ void run_map_name_sequence(void) {
 
 /* 0811EC50: bl queueGFXTransfersFromTable_811EC68 ... bl drawCurrentMapName_811F08C */
 Next mapName_runSequence_811EC50(void) {
+    /* the draw steps can leave these changed; the caller expects them kept */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     run_map_name_sequence();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9344,51 +9358,40 @@ Next ow_renderMapNameHudGfx(void) {
 }
 
 /* ── updateMapNameDisplay_811F014 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_protectedZennyOrZero_803D06C_result;
-/* register form: generated wrapper: protectedZennyOrZero_803D06C has no typed C interface yet */
-static inline call_protectedZennyOrZero_803D06C_result call_protectedZennyOrZero_803D06C(void) {
-    GUEST_CALL(protectedZennyOrZero_803D06C);
-    return (call_protectedZennyOrZero_803D06C_result){ R0 };
-}
-
+u32 protected_zenny_or_zero(u32 zenny, u32 arg1);
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
-/* generated wrapper: renderTextGfx_8045F8C calls its typed function render_text_entry directly (C values, no guest registers) */
-static inline void call_renderTextGfx_8045F8C_updateMapNameDisplay_811F014(u32 text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
-    render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
-}
-
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
-/* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
-static inline void call_sprite_repackAndQueueTiles_811F5DC_updateMapNameDisplay_811F014(u32 src, u32 dst, u32 width, u32 height) {
-    transfer_tiles(src, dst, width, height);
-}
 
 /* updateMapNameDisplay_811F014 (0811F014-0811F050, THUMB)
  * Refreshes the map-name HUD: stores the current Zenny value in the toolkit's
  * display slot, renders the map name into the tile buffer, then queues those
- * tiles for VRAM. The original pops r4-r7 at the end, so they return to their
- * entry values. */
+ * tiles for VRAM. The caller's preserved values are handed back unchanged. */
 
+enum {
+    MAP_NAME_TEXT_ENTRY = 0xF1,      /* entry of the map name text script that is drawn */
+    MAP_NAME_TILE_COLUMNS = 7,
+    MAP_NAME_TEXT_LINES = 1,
+    MAP_NAME_VRAM_ADDR = 0x6015240   /* where the map name tiles are shown */
+};
 
-/* toolkit is r10 on entry. Returns r4-r7 exactly as they were passed in. */
-MapNameDisplayRegs update_map_name_display(u32 entry_r4, u32 entry_r5,
-                                                  u32 entry_r6, u32 entry_r7) {
-    MapNameDisplayRegs kept = { entry_r4, entry_r5, entry_r6, entry_r7 };
+MapNameDisplayRegs update_map_name_display(u32 preserved_a, u32 preserved_b,
+                                           u32 preserved_c, u32 preserved_d) {
+    MapNameDisplayRegs kept = { preserved_a, preserved_b, preserved_c, preserved_d };
 
-    /* Store the current Zenny value in the toolkit's display slot (+8). */
-    u32 zenny = call_protectedZennyOrZero_803D06C().r0;
+    /* Store the current Zenny value in the toolkit's display slot. */
+    u32 zenny = protected_zenny_or_zero(0, 0);
     S200A220 *display = eToolkit.Unk200a220_Ptr;
     display->Unk_08 = zenny;
 
     /* Render the map name text into the tile buffer. */
-    call_renderTextGfx_8045F8C_updateMapNameDisplay_811F014(A_TextScriptMapNames, 0xF1,
-                               A_eMapNameDisplayTileBuffer, 0,
-                               7, 1, A_textFontGlyphTiles_86A5D60, 0);
+    render_text_entry(TextScriptMapNames, MAP_NAME_TEXT_ENTRY,
+                      A_eMapNameDisplayTileBuffer, 0,
+                      MAP_NAME_TILE_COLUMNS, MAP_NAME_TEXT_LINES,
+                      A_textFontGlyphTiles_86A5D60, 0);
 
     /* Queue the rendered tiles for VRAM. */
-    call_sprite_repackAndQueueTiles_811F5DC_updateMapNameDisplay_811F014(A_eMapNameDisplayTileBuffer,
-                                            A_byte_200CF20, 0x6015240, 7);
+    transfer_tiles(A_eMapNameDisplayTileBuffer, A_byte_200CF20,
+                   MAP_NAME_VRAM_ADDR, MAP_NAME_TILE_COLUMNS);
     return kept;
 }
 
@@ -9509,7 +9512,7 @@ enum {
 };
 
 /* Advance the active cursor pulse or restore its default palette index. */
-static void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor,
+void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor,
                                 const Rec_sub_811F0C8_impl_table *default_table) {
     if (cursor->unk_04 == CURSOR_PULSE_ACTIVE_STATE) {
         u8 entry_index = cursor->unk_06;
@@ -9613,35 +9616,43 @@ Next sub_811F184(void) {
 }
 
 /* ── startScreen_queueFourCornerArrows_811F1B8 ── */
-/* Number of (attr01, attr2) OAM pairs in each block. */
-enum { PAIRS_PER_BLOCK = 2 };
-
-struct ParamPair {
-    u32 attr01;
-    u16 attr2;
+enum {
+    ARROWS_PER_BLOCK = 2,
+    CORNER_ARROW_OAM_LAYER = 0,
+    CORNER_ARROW_OAM_ORDER = 1,
 };
 
-/* register form: calls sprite_queueOamEntryThunk_802FE28 outside this file, which has no typed C interface yet */
+/* One corner arrow's OAM attributes, layout as this function uses it. */
+typedef struct {
+    u32 attr01;
+    u32 attr2;
+} CornerArrowOam;
+
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+
+/* Queue one corner arrow's OAM entry. */
 void call_sub_802FE28(u32 a, u16 b) {
-    R0 = a;
-    R1 = b;
-    R2 = 0;
-    R3 = 1;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    queue_sprite_oam_entry(a, b, CORNER_ARROW_OAM_LAYER, CORNER_ARROW_OAM_ORDER);
 }
 
-/* Queue one block of OAM pairs: PAIRS_PER_BLOCK consecutive (attr01, attr2)
- * records, each passed to call_sub_802FE28 in order. */
-static void load_pairs(const struct ParamPair *block) {
-    for (u32 index = 0; index < PAIRS_PER_BLOCK; index++) {
-        call_sub_802FE28(block[index].attr01, block[index].attr2);
+/* Queue one block of corner arrows (a left and a right one), in table order. */
+static void queue_arrow_block(const CornerArrowOam *block) {
+    for (u32 index = 0; index < ARROWS_PER_BLOCK; index++) {
+        queue_sprite_oam_entry(block[index].attr01, block[index].attr2,
+                               CORNER_ARROW_OAM_LAYER, CORNER_ARROW_OAM_ORDER);
     }
 }
 
-/* Queue the four corner-arrow OAM entries: two pairs from each of two blocks. */
+/* Queue the four corner-arrow OAM entries: the top pair, then the bottom pair. */
+static void queue_four_corner_arrows(const CornerArrowOam *top_arrows,
+                                     const CornerArrowOam *bottom_arrows) {
+    queue_arrow_block(top_arrows);
+    queue_arrow_block(bottom_arrows);
+}
+
 Next startScreen_queueFourCornerArrows_811F1B8(void) {
-    load_pairs(G(struct ParamPair, A_dword_811F1F0));
-    load_pairs(G(struct ParamPair, A_dword_811F204));
+    queue_four_corner_arrows(G(CornerArrowOam, A_dword_811F1F0),
+                             G(CornerArrowOam, A_dword_811F204));
     RETURN_TO_CALLER();
 }
 
@@ -9653,19 +9664,23 @@ static inline void call_sprite_queueOamEntryThunk_802FE28_sub_811F214(u32 attr01
     queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
+enum {
+    FIXED_OAM_ENTRY_COUNT = 3 /* records read from the table at dword_811F234 */
+};
+
 /* Queue the three fixed OAM entries from the table at dword_811F234.
- * Each 8-byte record is a word (r0) followed by a word (r1); each is queued
- * with notUsed = 0 and list position = 1. */
+ * Each 8-byte record holds the two words of one entry (passed as attr01 and attr2);
+ * each is queued on layer 0 with list position 1. */
 void queue_fixed_oam_entries(void) {
     const Rec_dword_811F234 *entry = dword_811F234;
-    for (u32 i = 0; i < 3; i++) {
+    for (u32 i = 0; i < FIXED_OAM_ENTRY_COUNT; i++) {
         call_sprite_queueOamEntryThunk_802FE28_sub_811F214(entry->unk_00, entry->unk_04, 0, 1);
         entry += 1;
     }
 }
 
-/* naviSelect_queueFixedOamEntries_811F214: no inputs or results. The original's push/pop restores r4-r7,
- * so the adapter writes no output registers. */
+/* naviSelect_queueFixedOamEntries_811F214: no inputs or results. The original's push/pop restores the
+ * saved registers, so the adapter writes no outputs. */
 Next naviSelect_queueFixedOamEntries_811F214(void) {
     queue_fixed_oam_entries();
     RETURN_TO_CALLER();
@@ -9758,20 +9773,22 @@ static inline u32 call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 index, u8
     return read_anim_table_byte(index, table).byte;
 }
 
-/* Fields of the object (r5) used here */
-#define OBJ_ANIM_ROW_811F508    0x0A  /* u8: current row of the animation table */
-#define OBJ_ANIM_FRAMES_811F508 0x0B  /* u8: frames left on that row */
-#define OBJ_HIDE_811F508        0x10  /* u16: nothing is drawn or animated while nonzero */
+enum {
+    ANIM_SPRITE_COORDS = 0x10 << 16,       /* packed screen position of the animated sprite */
+    ANIM_SPRITE_EXTRA_ATTR = 0x40000000    /* extra OAM attribute bits of that sprite */
+};
 
 /* Draw the object's current animation row, then count down the row's duration.
- * When it runs out, move to the next row and load that row's duration. */
+ * When it runs out, move to the next row and load that row's duration.
+ * In the object: unk_0A is the current row of the animation table, unk_0B the frames left on that row;
+ * nothing is drawn or animated while unk_10 is nonzero. */
 static void draw_and_animate_811F508(Rec_draw_and_animate_811F508_object *object) {
     if (object->unk_10 != 0)
         return;
 
     u32 row = object->unk_0A;
     u32 next_row = call_battleObject_queueOamFromTableRow_811FAF4(
-        0x10 << 16, 0, row, A_byte_811EBD0, 0x40000000);
+        ANIM_SPRITE_COORDS, 0, row, A_byte_811EBD0, ANIM_SPRITE_EXTRA_ATTR);
 
     u32 frames_left = object->unk_0B - 1;
     object->unk_0B = frames_left;
@@ -10934,7 +10951,7 @@ Next getKeyedTableEntry_811FB84(void) {
 /* register form: the arguments and saved registers form a guest stack frame that the shared
  * body at loc_811FCD0 (inside battle_buildChipPackFromFolderEntries) reads and then pops. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void build_chip_pack_alt_entry(u32 *arg0, Rec_register_counter_hit_source *folderEntries, u32 arg2, u32 arg3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+void build_chip_pack_alt_entry(u32 *arg0, Rec_register_counter_hit_source *folderEntries, u32 arg2, u32 arg3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R5 = entry_r5;
@@ -11911,41 +11928,49 @@ static inline u32 call_text_encodeStringToTileIndexPairs_81202B4(u32 text, u32 i
 /* chatbox_expandStringById: 08120228-08120280 THUMB, bn6f asm32.s:39460
  *
  * Looks up the text for a string id and encodes it into tile index pairs.
- * Id 0 selects the fixed string at index 0x31 of eTextScript201BA20. Any other
- * id selects a chip-name table by its high byte and a string within it by its
- * low byte.
+ * Id 0 selects one fixed string of eTextScript201BA20. Any other id selects a
+ * chip-name table by its high byte and a string within it by its low byte.
  *
- * The original stores the tile flags and column into a 0x10-byte scratch area
- * on the stack before the call. Nothing reads those values back, and the callee
- * takes no stack arguments, so this port passes them in registers and does not
- * reproduce the scratch stores. The original's push/pop leaves r4-r7 intact, so
- * the adapter restores them after the callee (which overwrites r4 and r5).
+ * The original stores the tile flags and output address into a scratch area on
+ * the stack before the call. Nothing reads those values back, and the callee
+ * takes no stack arguments, so this port passes them as arguments and does not
+ * reproduce the scratch stores.
  */
 
-/* Address of the text bytes for string_id: a table entry plus the halfword offset stored at index. */
+enum {
+    FIXED_STRING_TABLE = 2,        /* eTextScript201BA20: its pointer follows the two chip-name tables */
+    FIXED_STRING_INDEX = 0x31,     /* string that id 0 stands for */
+    CHATBOX_BASE_TILE = 0x200,
+    PALETTE_BANK_SHIFT = 12,
+    TILE_SLOT_COUNT = 8,           /* tile index pairs encoded per string */
+    SECOND_TILE_IDS_OFFSET = 0x10  /* bytes from the first tile index array to the second */
+};
+
+/* Address of the text bytes for string_id: a table's start plus the halfword offset stored at the string's index. */
 static u32 chatbox_string_address(u32 string_id) {
     u16 *table;
     u32 index;
 
     if (string_id == 0) {
-        table = G(u16, off_8120278);                                    /* eTextScript201BA20 */
-        index = 0x31;
+        table = off_8120270[FIXED_STRING_TABLE];
+        index = FIXED_STRING_INDEX;
     } else {
         table = off_8120270[(string_id >> 8)];          /* TextScriptChipNames0/1 */
         index = string_id & 0xFF;
     }
-    return (u32)(uintptr_t)table + (u32)table[index];
+    return (uintptr_t)table + table[index];
 }
 
-/* Encodes the string for the chatbox at column. palette selects the tile palette bank.
- * Returns the callee's r0. */
-u32 chatbox_encode_string(u32 string_id, u32 column, u32 palette) {
-    u32 tile_flags = (palette << 12) | 0x200;
+/* Encodes the string into the chatbox's two tile index arrays, starting at tile_ids.
+ * palette selects the tile palette bank. Returns the encoder's result. */
+u32 chatbox_encode_string(u32 string_id, u32 tile_ids, u32 palette) {
+    u32 tile_flags = (palette << PALETTE_BANK_SHIFT) | CHATBOX_BASE_TILE;
     u32 text = chatbox_string_address(string_id);
-    return call_text_encodeStringToTileIndexPairs_81202B4(text, column, column + 0x10, tile_flags, 8);
+    return call_text_encodeStringToTileIndexPairs_81202B4(text, tile_ids, tile_ids + SECOND_TILE_IDS_OFFSET,
+                                                          tile_flags, TILE_SLOT_COUNT);
 }
 
-/* chatbox_expandStringById(r2 = column, r3 = palette, r4 = string id) -> r0 */
+/* chatbox_expandStringById(r2 = tile index buffer, r3 = palette, r4 = string id) -> r0 */
 Next chatbox_expandStringById(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     R0 = chatbox_encode_string(R4, R2, R3);
@@ -11965,30 +11990,31 @@ static inline u32 call_text_encodeStringToTileIndexPairs_81202B4_t3_renderIndexe
 }
 
 /* t3_renderIndexedText (0x08120280): look up a text string by index and
- * encode it into tile index pairs for a row of text, starting at column x.
- * The encoder's argument r4 is the tile flags, which overwrites r4, so the
- * adapter saves r4 and r5 on entry and writes them back before returning. */
+ * encode it into tile index pairs for a row of text. The encoder call
+ * overwrites two preserved registers, so the adapter saves them on entry and
+ * writes them back before returning. */
 
-/* Typed core: returns the encoder's r0. */
-u32 render_indexed_text(u32 column, u32 row, u32 string_index) {
-    /* Halfword offsets from A_TextScript873EA50 locate each string. */
+enum {
+    FONT_BASE_TILE = 0x200,          /* first tile of the encoded text */
+    TILE_PALETTE_SHIFT = 12,         /* palette bits of a tile map entry */
+    TEXT_SLOT_COUNT = 8,             /* slot count given to the encoder */
+    NEXT_TILE_IDS_OFFSET = 0x10      /* bytes from the first output array to the second */
+};
+
+/* Typed core: returns the encoder's result. */
+u32 render_indexed_text(u32 tile_ids_addr, u32 palette, u32 string_index) {
+    /* Halfword offsets from the start of the table locate each string. */
     const u16 *table_base = TextScript873EA50;
-    u32 string_ptr = (u32)(uintptr_t)table_base + (u32)table_base[string_index];
+    u32 string_addr = (uintptr_t)table_base + table_base[string_index];
 
-    /* Row goes into bits 12 and up, with flag bit 0x200 set. */
-    u32 tile_flags = (row << 12) | 0x200;
+    u32 tile_base = (palette << TILE_PALETTE_SHIFT) | FONT_BASE_TILE;
+    u32 next_tile_ids_addr = tile_ids_addr + NEXT_TILE_IDS_OFFSET;
 
-    /* The text is drawn 0x10 columns to the right of the start column. */
-    u32 end_column = column + 0x10;
-
-    /* The encoder takes a fixed value of 8 in r5. */
-    u32 encoded =
-        call_text_encodeStringToTileIndexPairs_81202B4_t3_renderIndexedText(string_ptr, column, end_column,
-                                                       tile_flags, 8);
-    return encoded;
+    return call_text_encodeStringToTileIndexPairs_81202B4_t3_renderIndexedText(
+        string_addr, tile_ids_addr, next_tile_ids_addr, tile_base, TEXT_SLOT_COUNT);
 }
 
-/* t3_renderIndexedText(r2 = column, r3 = row, r4 = string index) -> r0; r4 and r5 preserved */
+/* t3_renderIndexedText(r2 = tile id arrays, r3 = palette, r4 = string index) -> r0; r4 and r5 preserved */
 Next t3_renderIndexedText(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
@@ -12139,7 +12165,7 @@ static inline void call_sub_81202B4(u32 text, u32 id_out, u32 next_out, u32 base
  * chatbox_index is the text index (r0), base the first destination (r1),
  * tile the tile value (r2), start the run length (r3), count the run
  * length used for the second run offset (r4). */
-static void fill_text_rows_and_notify(u32 chatbox_index, u16 *base, u32 tile,
+void fill_text_rows_and_notify(u32 chatbox_index, u16 *base, u32 tile,
                                       s32 start, s32 count) {
     u32 fill_value = (tile << 12) | 0x200;      /* packed tilemap word */
     u32 first_ptr = (u32)(uintptr_t)base;
@@ -14294,10 +14320,6 @@ static inline call_pet_reloadCurNaviEffects_result call_pet_reloadCurNaviEffects
 #define EVENT_163_ARG1   0x63
 #define MAP_GROUP_LIMIT  0x80   /* map groups >= this do not get HP restored */
 
-typedef struct {
-    u32 r0, r1, r2;
-    u32 cmp_a, cmp_b;   /* operands for the adapter's final SET_FLAGS_CMP */
-} ReloadNaviResult;
 
 static ReloadNaviResult make_result(u32 r0, u32 r1, u32 r2, u32 cmp_a, u32 cmp_b) {
     ReloadNaviResult out;
@@ -14450,7 +14472,7 @@ static ReloadNaviResult reload_cur_navi_base_stats(Toolkit *toolkit, u32 buf, u3
 
 /* Stack frame helper. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static ReloadNaviResult reload_with_frame(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+ReloadNaviResult reload_with_frame(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = entry_r5;
