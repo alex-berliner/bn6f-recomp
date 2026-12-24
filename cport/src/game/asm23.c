@@ -2020,13 +2020,7 @@ static inline u32 call_GetSoulWeaponsMapIndex_battleObject_beastOutActivate_8089
     return get_soul_weapons_map_index();
 }
 
-typedef struct { u32 r1, r2; } call_SetCutsceneCameraScript_result_battleObject_beastOutActivate_8089A10;
-/* register form: generated wrapper: SetCutsceneCameraScript has no typed C interface yet */
-static inline call_SetCutsceneCameraScript_result_battleObject_beastOutActivate_8089A10 call_SetCutsceneCameraScript_battleObject_beastOutActivate_8089A10(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCutsceneCameraScript);
-    return (call_SetCutsceneCameraScript_result_battleObject_beastOutActivate_8089A10){ R1, R2 };
-}
+u32 set_cutscene_camera_script(u32 script_ptr);
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
@@ -2034,29 +2028,49 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battleObject_beastOutActivate_
     set_ai_data_unk18(aiData, (u16)value);
 }
 
-static u32 activate_beast_out(CutsceneState *battleObject) {
-    if (call_battle_tickChipLockout_8089CB4_battleObject_beastOutActivate_8089A10(battleObject))
-        return 1;
+enum {
+    BEAST_OUT_LOCKOUT_FRAMES = 60,
+    CUTSCENE_STEP_BEAST_OUT_STARTED = 0x60
+};
+
+/* First byte of the cutscene state, layout as this function uses it. */
+typedef struct {
+    u8 Step;
+} CutsceneStepByte;
+
+typedef struct {
+    u32 handled;
+    u32 cameraInfoAddress;
+    u32 cameraScriptResult;
+} BeastOutResult;
+
+/* Once the chip lockout allows it, start the Beast Out camera script and sequence.
+ * The camera values are returned unchanged when nothing is started. */
+static BeastOutResult activate_beast_out(CutsceneState *cutscene, u32 cameraInfoAddress, u32 cameraScriptResult) {
+    BeastOutResult result = { 1, cameraInfoAddress, cameraScriptResult };
+
+    if (call_battle_tickChipLockout_8089CB4_battleObject_beastOutActivate_8089A10(cutscene))
+        return result;
 
     /* Start the Beast Out camera script for the current map. */
     u32 mapIndex = call_GetSoulWeaponsMapIndex_battleObject_beastOutActivate_8089A10();
     u32 cameraScript = off_8089A40[mapIndex];
-    battleObject->CutsceneCameraScriptPtr = cameraScript;
-    call_SetCutsceneCameraScript_battleObject_beastOutActivate_8089A10(cameraScript);
+    cutscene->CutsceneCameraScriptPtr = cameraScript;
+    result.cameraScriptResult = set_cutscene_camera_script(cameraScript);
+    result.cameraInfoAddress = A_eCutsceneCameraInfo;
 
     /* Begin the Beast Out activation sequence. */
-    battleObject->CutsceneCameraScriptActive = 1;
-    call_ai_setAIDataUnk18_8089CB0_battleObject_beastOutActivate_8089A10(0x3C, battleObject);
-    ST8(battleObject, 0x60);
-    return 1;
+    cutscene->CutsceneCameraScriptActive = 1;
+    call_ai_setAIDataUnk18_8089CB0_battleObject_beastOutActivate_8089A10(BEAST_OUT_LOCKOUT_FRAMES, cutscene);
+    ((CutsceneStepByte *)cutscene)->Step = CUTSCENE_STEP_BEAST_OUT_STARTED;
+    return result;
 }
 
 Next battleObject_beastOutActivate_8089A10(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
-    R0 = activate_beast_out(G(CutsceneState, R5));
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
+    BeastOutResult result = activate_beast_out(G(CutsceneState, R5), R1, R2);
+    R0 = result.handled;
+    R1 = result.cameraInfoAddress;
+    R2 = result.cameraScriptResult;
     RETURN_TO_CALLER();
 }
 
@@ -2868,77 +2882,53 @@ Next beastOverworldAi_decideTransformOrIdle_8089C16(void) {
 }
 
 /* ── battleObject_clearLockoutSetSoulMapEntry_8089C78 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 tick_chip_lockout(CutsceneState *obj);
-/* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4_sub_8089C78(u32 obj) {
-    u32 result = tick_chip_lockout(G(CutsceneState, obj));
-    return result == 0;
-}
-
 u32 focus_camera_on_player_coords(void);
-/* generated wrapper: cutsceneCamera_focusCameraOnPlayerMaybe_8036faa calls its typed function focus_camera_on_player_coords directly (C values, no guest registers) */
-static inline void call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_sub_8089C78(void) {
-    focus_camera_on_player_coords();
-}
+u32 get_soul_weapons_map_index(void);
 
-typedef struct { u32 r0; Rec_GetSoulWeaponsMapIndex_result_sub_8089C78_r5 *r5; } call_GetSoulWeaponsMapIndex_result_sub_8089C78;
-/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
-static inline call_GetSoulWeaponsMapIndex_result_sub_8089C78 call_GetSoulWeaponsMapIndex_sub_8089C78(void) {
-    GUEST_CALL(GetSoulWeaponsMapIndex);
-    return (call_GetSoulWeaponsMapIndex_result_sub_8089C78){ R0, G(Rec_GetSoulWeaponsMapIndex_result_sub_8089C78_r5, R5) };
-}
+enum {
+    SOUL_MAP_ENTRY_SIZE = 0x10   /* bytes per map in the soul weapons map data */
+};
 
-/* Typed result: r0, plus r1/r2 which are only valid where mask is all ones.
- * Where mask is 0 the original leaves r1/r2 as the lockout check left them. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-    u32 mask;
+    u32 still_locked;    /* 1 while the chip lockout check holds, else 0 */
+    u32 entry_address;   /* soul weapon map data entry that was set */
+    u32 entry_offset;    /* that entry's byte offset in the map data */
 } ChipLockoutResult_sub_8089C78;
 
-/* Clears the object's flag at +0x13 and points +0x34 at the soul weapon's map entry.
- * If the lockout check reports Z set, returns 1 and touches nothing else. */
-static ChipLockoutResult_sub_8089C78 tick_lockout_and_set_map_entry(CutsceneState *battleObject) {
-    ChipLockoutResult_sub_8089C78 out;
-    bool lockout;
-    call_GetSoulWeaponsMapIndex_result_sub_8089C78 map;
-    u32 entryOffset;
-    u32 entryAddr;
+/* Once the chip lockout is over, focuses the camera on the player, clears the camera script flag and
+ * points the script table at the soul weapon data of the current map.
+ * While locked out it touches nothing else and hands back the address and offset it was given. */
+static ChipLockoutResult_sub_8089C78 tick_lockout_and_set_map_entry(CutsceneState *cutscene, u32 previous_address,
+                                                                    u32 previous_offset) {
+    ChipLockoutResult_sub_8089C78 result;
+    u32 map_index;
 
-    lockout = call_battle_tickChipLockout_8089CB4_sub_8089C78((uintptr_t)battleObject);
-    if (lockout) {
-        out.r0 = 1;
-        out.r1 = 0;
-        out.r2 = 0;
-        out.mask = 0;          /* keep r1/r2 from the lockout check */
-        return out;
+    if (tick_chip_lockout(cutscene) == 0) {
+        result.still_locked = 1;
+        result.entry_address = previous_address;
+        result.entry_offset = previous_offset;
+        return result;
     }
 
-    call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_sub_8089C78();
-    battleObject->CutsceneCameraScriptActive = 0;
+    focus_camera_on_player_coords();
+    cutscene->CutsceneCameraScriptActive = 0;
 
-    map = call_GetSoulWeaponsMapIndex_sub_8089C78();
-    entryOffset = 0x10 * map.r0;
-    entryAddr = A_byte_80894D4 + entryOffset;
-    map.r5->unk_34 = entryAddr;   /* map.r5 is the object pointer after the call */
+    map_index = get_soul_weapons_map_index();
+    result.entry_offset = SOUL_MAP_ENTRY_SIZE * map_index;
+    result.entry_address = A_byte_80894D4 + result.entry_offset;
+    cutscene->DefaultScriptTable = result.entry_address;
 
-    out.r0 = 0;
-    out.r1 = entryAddr;
-    out.r2 = entryOffset;
-    out.mask = 0xFFFFFFFFu;
-    return out;
+    result.still_locked = 0;
+    return result;
 }
 
 /* battleObject_clearLockoutSetSoulMapEntry_8089C78(r5 = battle object) -> r0 r1 r2 */
 Next battleObject_clearLockoutSetSoulMapEntry_8089C78(void) {
-    ChipLockoutResult_sub_8089C78 res = tick_lockout_and_set_map_entry(G(CutsceneState, R5));
-    R0 = res.r0;
-    /* Select without branching: computed value where mask is set, else the
-     * register value left by the last guest call. */
-    R1 = (res.r1 & res.mask) | (R1 & ~res.mask);
-    R2 = (res.r2 & res.mask) | (R2 & ~res.mask);
+    ChipLockoutResult_sub_8089C78 res = tick_lockout_and_set_map_entry(G(CutsceneState, R5), R1, R2);
+    R0 = res.still_locked;
+    R1 = res.entry_address;
+    R2 = res.entry_offset;
     RETURN_TO_CALLER();
 }
 

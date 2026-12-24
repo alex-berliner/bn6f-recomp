@@ -80,14 +80,19 @@ Next deliverCutsceneMail_8098BE8(void) {
 }
 
 /* ── cross_loadEntryFields_8098CCC ── */
-/* Select one entry of the table at off_8098C28 (0x14-byte records) using the
- * index byte in the work area, copy its fixed fields into the work area, and
- * if the record names a partner character, write that id plus the 0xFF
- * terminator into the partner state block (state+0x3C).
- * Always ends with r0 = 0 and Z set, r1 = 0xFF; r2 keeps the partner state pointer. */
+enum {
+    NO_PARTNER = 0xFF,              /* record value: the entry names no partner character */
+    PARTNER_LIST_TERMINATOR = 0xFF  /* byte written after the partner id */
+};
+
+/* Select one Cross System entry of the table at off_8098C28 using the index
+ * byte in the work area, copy its fixed fields into the work area, and if the
+ * record names a partner character, write that id and the terminator into the
+ * partner state block.
+ * Returns the address of the partner state block. */
 static u32 load_cross_entry(CutsceneState *work) {
-    const Rec_off_8098C28 *entry = &off_8098C28[(u32)work->CutsceneParam32];
-    work->DefaultScriptTable = (u32)(uintptr_t)entry;
+    const Rec_off_8098C28 *entry = &off_8098C28[work->CutsceneParam32];
+    work->DefaultScriptTable = (uintptr_t)entry;
 
     work->Unk_05 = entry->unk_13;
     work->Unk_06 = entry->unk_10;
@@ -95,17 +100,17 @@ static u32 load_cross_entry(CutsceneState *work) {
 
     GameState *partner = eToolkit.GameStatePtr;
     u8 partner_id = entry->unk_12;
-    if (partner_id != 0xFF) {
+    if (partner_id != NO_PARTNER) {
         partner->EnterMapFadeParam1 = partner_id;
-        partner->EnterMapFadeParam2 = 0xFF;
+        partner->EnterMapFadeParam2 = PARTNER_LIST_TERMINATOR;
     }
-    return (u32)(uintptr_t)partner;
+    return (uintptr_t)partner;
 }
 
 /* cross_loadEntryFields_8098CCC(r5 = work area, r10 = state block) -> nz, r1 = 0xFF, r2, r0 = 0 */
 Next cross_loadEntryFields_8098CCC(void) {
     R2 = load_cross_entry(G(CutsceneState, R5));
-    R1 = 0xFF;
+    R1 = PARTNER_LIST_TERMINATOR;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -196,24 +201,39 @@ typedef struct {
     u32 offset;
 } CrossEntrySelection;
 
-/* Apply the selected Cross entry's settings. A byte of 0xFF keeps the current value. */
-static CrossEntrySelection apply_cross_entry_settings(Rec_apply_cross_entry_settings_crossState *crossState) {
-    GameState *settings = eToolkit.GameStatePtr;
-    u32 index = crossState->unk_04;
-    u32 offset = index * 0x1C;
-    u8 *entry = G(u8, A_off_8098CFC + offset);
+enum {
+    CROSS_ENTRY_SIZE = 0x1C,     /* bytes per entry of the Cross entry table */
+    CROSS_SETTING_COUNT = 3,     /* setting bytes carried by each entry */
+    CROSS_SETTING_KEEP = 0xFF    /* entry byte that leaves the current setting alone */
+};
 
-    for (u32 i = 0; i < 3; ++i) {
-        u8 value = entry[i + 24];
-        if (value != 0xFF)
-            ST8((uintptr_t)settings + 6 + i, value);
+/* One entry of the Cross entry table, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x18];
+    u8 Settings[CROSS_SETTING_COUNT];
+    u8 pad_1B[1];
+} CrossEntry;
+
+/* Copy the selected Cross entry's setting bytes into the game state, starting at GameProgress.
+ * Returns the entry's index and its byte offset in the table. */
+static CrossEntrySelection apply_cross_entry_settings(const CutsceneState *crossState) {
+    GameState *state = eToolkit.GameStatePtr;
+    u32 index = crossState->CutsceneParam32;
+    u32 offset = index * CROSS_ENTRY_SIZE;
+    const CrossEntry *entry = (const CrossEntry *)&off_8098CFC[index];
+    u8 *settings = &state->GameProgress;
+
+    for (u32 i = 0; i < CROSS_SETTING_COUNT; ++i) {
+        u8 value = entry->Settings[i];
+        if (value != CROSS_SETTING_KEEP)
+            settings[i] = value;
     }
 
     return (CrossEntrySelection){ index, offset };
 }
 
 Next cross_applyEntrySettingBytes_8098E6C(void) {
-    CrossEntrySelection selection = apply_cross_entry_settings(G(Rec_apply_cross_entry_settings_crossState, R5));
+    CrossEntrySelection selection = apply_cross_entry_settings(G(CutsceneState, R5));
     R1 = selection.index;
     R2 = selection.offset;
     R0 = 0;
@@ -853,52 +873,51 @@ Next e_playPetEffectStoreBugFragsAndSetFlag(void) {
 }
 
 /* ── sub_809A02C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; Rec_sub_809A2DC_result_r5 *r5; } call_sub_809A2DC_result;
-/* register form: generated wrapper: screen_loadInitGraphics_809A2DC has no typed C interface yet */
-static inline call_sub_809A2DC_result call_sub_809A2DC(void) {
-    GUEST_CALL(screen_loadInitGraphics_809A2DC);
-    return (call_sub_809A2DC_result){ R1, R2, R3, G(Rec_sub_809A2DC_result_r5, R5) };
+/* The word of the cutscene state that lies in a gap of CutsceneState; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x74];
+    u32 unk_74;
+} CutsceneInitRecord;
+
+enum {
+    SCREEN_INIT_UNK_74_START = 0x20     /* starting value of unk_74 once the screen is loaded */
+};
+
+CopyListResult load_init_graphics(void);
+
+/* Load the screen's startup graphics, then set up the cutscene state's word unk_74.
+ * Returns what the graphics loader returned. */
+static CopyListResult load_graphics_and_init_cutscene(CutsceneState *cutscene) {
+    CopyListResult loaded = load_init_graphics();
+
+    ((CutsceneInitRecord *)cutscene)->unk_74 = SCREEN_INIT_UNK_74_START;
+    return loaded;
 }
 
-/* Run screen_loadInitGraphics_809A2DC, then set the word at +0x74 of the object it leaves in r5 to 0x20.
- * Always returns 0. */
-static u32 init_object_field_74(void) {
-    call_sub_809A2DC_result object = call_sub_809A2DC();    /* r5 = the object */
-
-    object.r5->unk_74 = 0x20;
-    return 0;
-}
-
-/* sub_809A02C() -> nz */
+/* sub_809A02C(r5 = cutscene state) -> nz */
 Next sub_809A02C(void) {
-    u32 caller_r5 = R5;                     /* screen_loadInitGraphics_809A2DC replaces r5; the caller keeps its own */
-    R0 = init_object_field_74();
-    R5 = caller_r5;
+    CopyListResult loaded = load_graphics_and_init_cutscene(G(CutsceneState, R5));
+    R1 = loaded.r1;
+    R3 = loaded.r3;
+    R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── ow_bugfragTrader_stepCountdown_809A03C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_sub_809A03C;
-/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
-static inline call_ow_bugfragTraderDrawScreen_result_sub_809A03C call_ow_bugfragTraderDrawScreen_sub_809A03C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ow_bugfragTraderDrawScreen);
-    return (call_ow_bugfragTraderDrawScreen_result_sub_809A03C){ R1, R2, R3, R8, R9, R10, R11, R12 };
-}
+void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object);
 
-/* Offset in the r5 work struct of the screen's countdown timer. */
-#define TRADER_TIMER_OFFSET 0x74
-#define TRADER_TIMER_END    0x15
+/* The screen's countdown timer: amount taken off per step, and the value it stops at. */
+enum {
+    TRADER_TIMER_STEP = 2,
+    TRADER_TIMER_END = 0x15,
+};
 
-/* Advance the Bug Frag Trader screen countdown by one step (2 units), stopping at
- * TRADER_TIMER_END, and redraw the screen.
+/* Advance the Bug Frag Trader screen countdown by one step, stopping at
+ * TRADER_TIMER_END, and redraw the screen with the timer as its column.
  * Returns true while the countdown is still running, false once it has finished. */
 static bool bugfrag_trader_step_countdown(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *work) {
-    s32 timer = work->unk_74 - 2;
+    s32 timer = work->unk_74 - TRADER_TIMER_STEP;
     work->unk_74 = timer;
 
     bool running = timer > TRADER_TIMER_END;
@@ -907,13 +926,18 @@ static bool bugfrag_trader_step_countdown(Rec_update_bugfrag_trader_screen_sub_8
         work->unk_74 = timer;
     }
 
-    call_ow_bugfragTraderDrawScreen_sub_809A03C(timer, (u32)(uintptr_t)work);
+    draw_bugfrag_trader_screen(timer, work);
     return running;
 }
 
 /* ow_bugfragTrader_stepCountdown_809A03C(r5 = work struct) -> Z set when the countdown has finished */
 Next ow_bugfragTrader_stepCountdown_809A03C(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     u32 running = bugfrag_trader_step_countdown(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     SET_FLAGS_NZ(running);
     RETURN_TO_CALLER();
 }
@@ -1127,45 +1151,54 @@ static inline bool call_chatbox_mask_eFlags2009F38_sub_809A104(u32 flag_mask) {
     return result == 0;
 }
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_sub_809A104;
-/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
-static inline call_ow_bugfragTraderDrawScreen_result_sub_809A104 call_ow_bugfragTraderDrawScreen_sub_809A104(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ow_bugfragTraderDrawScreen);
-    return (call_ow_bugfragTraderDrawScreen_result_sub_809A104){ R1, R2, R3, R8, R9, R10, R11, R12 };
-}
+void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object);
 
-/* r5 work struct: current scroll/slide position of the BugFrag trader screen */
-#define TRADER_SCREEN_POS_OFFSET 0x74
-#define TRADER_SCREEN_POS_STEP 2
-#define TRADER_SCREEN_POS_MAX 0x20
+enum {
+    CHATBOX_FLAG_SLIDE_HOLD = 0x80,     /* holds the slide-in while set ... */
+    CHATBOX_FLAG_SLIDE_OVERRIDE = 0x8,  /* ... unless this one is set too */
+    TRADER_SCREEN_POS_STEP = 2,
+    TRADER_SCREEN_POS_MAX = 0x20
+};
+
+/* layout as this function uses it: the slide position of the BugFrag trader screen,
+ * kept in a gap of the cutscene state */
+typedef struct {
+    u8 pad_00[0x74];
+    u32 ScreenPos;
+} TraderSlideRecord;
 
 /* Draw the BugFrag trader screen, advancing its slide-in by one step unless the
- * chatbox holds it (flag 0x80 set while flag 8 is clear).
+ * chatbox holds it.
  * Returns 0 once the slide has reached its end, 1 otherwise. */
-static u32 update_bugfrag_trader_screen(u32 work) {
-    u32 *pos_addr = G(u32, work + TRADER_SCREEN_POS_OFFSET);
+static u32 update_bugfrag_trader_screen(CutsceneState *work) {
+    TraderSlideRecord *slide = (TraderSlideRecord *)work;
 
-    if (!call_chatbox_mask_eFlags2009F38_sub_809A104(8) || call_chatbox_mask_eFlags2009F38_sub_809A104(0x80)) {
-        u32 pos = *pos_addr + TRADER_SCREEN_POS_STEP;
-        *pos_addr = pos;
+    if (!call_chatbox_mask_eFlags2009F38_sub_809A104(CHATBOX_FLAG_SLIDE_OVERRIDE)
+        || call_chatbox_mask_eFlags2009F38_sub_809A104(CHATBOX_FLAG_SLIDE_HOLD)) {
+        u32 pos = slide->ScreenPos + TRADER_SCREEN_POS_STEP;
+        slide->ScreenPos = pos;
 
         if ((s32)pos >= TRADER_SCREEN_POS_MAX) {
             /* clamp to the final position and report that the slide is done */
-            *pos_addr = TRADER_SCREEN_POS_MAX;
-            call_ow_bugfragTraderDrawScreen_sub_809A104(*pos_addr, work);
+            slide->ScreenPos = TRADER_SCREEN_POS_MAX;
+            draw_bugfrag_trader_screen(slide->ScreenPos,
+                                       (Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *)work);
             return 0;
         }
     }
 
-    call_ow_bugfragTraderDrawScreen_sub_809A104(*pos_addr, work);
+    draw_bugfrag_trader_screen(slide->ScreenPos, (Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *)work);
     return 1;
 }
 
 /* ow_bugfragTraderSlideInTick_809A104(r5 = work struct) -> Z set when the slide has finished */
 Next ow_bugfragTraderSlideInTick_809A104(void) {
-    R0 = update_bugfrag_trader_screen(R5);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = update_bugfrag_trader_screen(G(CutsceneState, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1715,25 +1748,34 @@ Next ow_bugfragTraderDrawScreen(void) {
 }
 
 /* ── sub_809A3BC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; Rec_sub_809A334_result_r5 *r5; bool c, v; } call_sub_809A334_result;
-/* register form: generated wrapper: sub_809A334 has no typed C interface yet */
-static inline call_sub_809A334_result call_sub_809A334(void) {
-    GUEST_CALL(sub_809A334);
-    return (call_sub_809A334_result){ R1, R2, R3, G(Rec_sub_809A334_result_r5, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
+CopyListResult load_bug_frag_trader_graphics(u32 first_scratch, u32 second_scratch);
+
+/* Cutscene state, layout as this function uses it: the word at 0x74 falls in a gap of CutsceneState. */
+typedef struct {
+    u8 pad_00[0x74];
+    u32 unk_74;
+} BugFragTraderCutsceneRecord;
+
+enum {
+    BUG_FRAG_TRADER_INITIAL_WORD = 0x20
+};
+
+/* Load the BugFrag trader graphics, then initialise the cutscene state's word at 0x74.
+ * Returns the graphics loader's result, which the caller of this function can still observe. */
+static CopyListResult load_bug_frag_trader_and_init(CutsceneState *cutscene, u32 first_scratch, u32 second_scratch) {
+    CopyListResult load = load_bug_frag_trader_graphics(first_scratch, second_scratch);
+    ((BugFragTraderCutsceneRecord *)cutscene)->unk_74 = BUG_FRAG_TRADER_INITIAL_WORD;
+    return load;
 }
 
-/* sub_809A334 may change the object pointer in r5, so the store goes through
- * the r5 it returns. Writes 0x20 to field +0x74 and returns 0 (the original's r0). */
-static u32 set_object_state_after_update(void) {
-    call_sub_809A334_result update = call_sub_809A334();
-    update.r5->unk_74 = 0x20;
-    return 0;
-}
-
-/* sub_809A3BC: r5 = object -> r0 = 0. Flags: nz from r0, c and v as left by sub_809A334. */
+/* sub_809A3BC: r5 = cutscene state -> r0 = 0, r1/r3 as left by the graphics load.
+ * Flags: nz from r0, c and v from the load's last addition. */
 Next sub_809A3BC(void) {
-    R0 = set_object_state_after_update();
+    CopyListResult load = load_bug_frag_trader_and_init(G(CutsceneState, R5), R1, R3);
+    R0 = 0;
+    R1 = load.r1;
+    R3 = load.r3;
+    SET_FLAGS_ADD(load.flag_lhs, load.flag_rhs);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4903,35 +4945,23 @@ Next ow_mapObject_initFromTableEntry_809B800(void) {
 }
 
 /* ── object_setEventFlagsLoadRecord ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_object_setEventFlagsLoadRecord;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_object_setEventFlagsLoadRecord call_SetEventFlagFromImmediate_object_setEventFlagsLoadRecord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_object_setEventFlagsLoadRecord){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-#define OBJECT_RECORD_INDEX_OFFSET 0x08   /* byte: which record this object uses */
-#define OBJECT_RECORD_PTR_OFFSET   0x34   /* word: address of that record */
-#define OBJECT_RECORD_SIZE         0x34
-
-/* Point the object at its ROM record, then set event flags 0x38 and 0x39. */
-static void set_event_flags_and_load_record(Rec_set_event_flags_and_load_record_object *object) {
-    u32 record_index = object->unk_08;
-    u32 record = A_byte_809B174 + record_index * OBJECT_RECORD_SIZE;
-
-    object->unk_34 = record;
+/* Point the object at its ROM record, then set event flags 0x38 and 0x39.
+ * Returns what setting the second flag produced. */
+static EventFlagByte set_event_flags_and_load_record(Rec_set_event_flags_and_load_record_object *object) {
+    object->unk_34 = A_byte_809B174 + object->unk_08 * sizeof(Rec_byte_809B174);
 
     /* The setter takes a flag number split into high and low bytes. */
-    call_SetEventFlagFromImmediate_object_setEventFlagsLoadRecord(EVENT_38 >> 8, EVENT_38 & 0xFF);
-    call_SetEventFlagFromImmediate_object_setEventFlagsLoadRecord(EVENT_39 >> 8, EVENT_39 & 0xFF);
+    story_flag_set_from_immediate(EVENT_38 >> 8, EVENT_38 & 0xFF);
+    return story_flag_set_from_immediate(EVENT_39 >> 8, EVENT_39 & 0xFF);
 }
 
 /* object_setEventFlagsLoadRecord(r5 = object); r1 and r3 are left as the last flag call set them */
 Next object_setEventFlagsLoadRecord(void) {
-    set_event_flags_and_load_record(G(Rec_set_event_flags_and_load_record_object, R5));
+    EventFlagByte last_flag = set_event_flags_and_load_record(G(Rec_set_event_flags_and_load_record_object, R5));
+    R1 = last_flag.mask;
+    R3 = last_flag.address;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -5223,21 +5253,24 @@ Next cutscene_stepMoveByPhaseTable_809B974(void) {
 }
 
 /* ── cutscene_addPhaseTableStepToXY_809B9EC ── */
-/* Result of one phase-table step: the updated X and Y positions, the scaled
- * Y delta left in r2, and the object pointer, which is unchanged. */
+/* Result of one phase-table step: the updated X and Y positions and the scaled
+ * Y delta. */
 
-/* Advance an object's X/Y position by one step of a phase table.
- * table:      base of the phase table (r3 on entry)
- * step_index: index into the table, scaled by 2 (r4 on entry)
- * obj:        object whose phase index is at +0xC and whose X/Y are at +0/+4 */
-StepResult_cutscene_addPhaseTableStepToXY_809B9EC add_phase_table_step(u32 table, u32 step_index, Rec_add_phase_table_step_obj *obj) {
-    /* Each phase is 8 bytes; each step is a pair of signed bytes (dx, dy). */
-    u32 phase_offset = obj->unk_0C << 3;
-    Rec_add_phase_table_step_entry *entry = G(Rec_add_phase_table_step_entry, table + phase_offset + (step_index << 1));
+enum {
+    STEPS_PER_PHASE = 4,      /* step pairs in one phase row of the table */
+    POSITION_DELTA_SHIFT = 14 /* scales a signed-byte delta to the position's fixed point */
+};
 
-    /* Signed deltas, scaled into the 32-bit position's fixed-point range (<< 14). */
-    u32 dx = (u32)entry->unk_00 << 14;
-    u32 dy = (u32)entry->unk_01 << 14;
+/* Advance a cutscene mover's X/Y position by one step of a phase table.
+ * table:      step pairs (dx, dy), one row per phase
+ * step_index: step within the current phase's row
+ * obj:        mover record holding X, Y and the current phase */
+StepResult_cutscene_addPhaseTableStepToXY_809B9EC add_phase_table_step(const Rec_add_phase_table_step_entry *table, u32 step_index, Rec_add_phase_table_step_obj *obj) {
+    const Rec_add_phase_table_step_entry *entry = &table[obj->unk_0C * STEPS_PER_PHASE + step_index];
+
+    /* Sign-extend each delta, then scale it. */
+    u32 dx = entry->unk_00 << POSITION_DELTA_SHIFT;
+    u32 dy = entry->unk_01 << POSITION_DELTA_SHIFT;
 
     u32 x = obj->unk_00 + dx;
     obj->unk_00 = x;
@@ -5250,7 +5283,7 @@ StepResult_cutscene_addPhaseTableStepToXY_809B9EC add_phase_table_step(u32 table
 }
 
 Next cutscene_addPhaseTableStepToXY_809B9EC(void) {
-    StepResult_cutscene_addPhaseTableStepToXY_809B9EC step = add_phase_table_step(R3, R4, G(Rec_add_phase_table_step_obj, R6));
+    StepResult_cutscene_addPhaseTableStepToXY_809B9EC step = add_phase_table_step(G(Rec_add_phase_table_step_entry, R3), R4, G(Rec_add_phase_table_step_obj, R6));
     R1 = step.x;
     R2 = step.dy;
     R3 = step.y;
@@ -5263,18 +5296,11 @@ enum {
     BEAST_SP_DMG_COUNT_MAX = 0x10
 };
 
-typedef struct {
-    u32 value_00;
-    u32 value_04;
-    u32 value_08;
-    u32 value_0C;
-    u32 count;       /* capped at 16 (signed compare) */
-} BeastSpDmg;
 
 /* Read the beast special damage parameters from the cutscene state.
  * The count is capped at 16; values compared as signed, so negative
  * counts pass through unchanged. */
-static BeastSpDmg load_beast_sp_dmg(void) {
+BeastSpDmg load_beast_sp_dmg(void) {
     /* the block starts right where the overworld map object pointer list ends */
     Rec_load_beast_sp_dmg_block *block =
         (Rec_load_beast_sp_dmg_block *)(&eToolkit.CutsceneStatePtr->owMapObjectPtrs_44 + 1);
@@ -5864,38 +5890,33 @@ Next camera_restartWithScriptHead(void) {
 }
 
 /* ── ow_player_updateCoords_809C7FC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result;
-/* register form: generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 has no typed C interface yet */
-static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188);
-    return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result){ R3 };
-}
+void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
 
-/* Per-frame player coordinate update (an overworld object callback).
- * r5 holds the player object; the word at obj+0x70 points at its coordinate
- * block, whose three words (offsets +0, +4, +8) are pushed through the shared
- * helper that copies them to the "next" coords, writes them back and then
- * applies them again through its own indirection.
- *
- * Everything the original leaves behind for its callers is already in place
- * after the helper call: r2/r3 are the helper's leftovers and r4-r7 are
- * untouched (the original's push/pop around the call restores them anyway),
- * so only the flags need to be set here (mov r0,#0 at the end clears N and
- * sets Z; r0 itself is a clobber and callers never read it). */
-static void ow_run_player_coord_update(Rec_ow_run_player_coord_update_player *player) {
+/* The Y and Z coordinates handed to the player relocation, which callers of the
+ * update still receive. */
+typedef struct {
+    u32 y;
+    u32 z;
+} OwPlayerCoordUpdateResult;
+
+/* Per-frame overworld player-object callback: relocate the player to the
+ * (X, Y, Z) held in the object's coordinate block. */
+static OwPlayerCoordUpdateResult ow_run_player_coord_update(Rec_ow_run_player_coord_update_player *player) {
     Rec_ow_run_player_coord_update_coords *coords = player->unk_70;
-    call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(
-        coords->unk_00,
-        coords->unk_04,
-        coords->unk_08);
+    u32 x = coords->unk_00;
+    OwPlayerCoordUpdateResult result;
+
+    result.y = coords->unk_04;
+    result.z = coords->unk_08;
+    move_overworld_player(x, result.y, result.z);
+    return result;
 }
 
 Next ow_player_updateCoords_809C7FC(void) {
-    ow_run_player_coord_update(G(Rec_ow_run_player_coord_update_player, R5));
+    OwPlayerCoordUpdateResult result = ow_run_player_coord_update(G(Rec_ow_run_player_coord_update_player, R5));
+    R1 = result.y;
+    R2 = result.z;
+    R3 = A_eStruct200ace0;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -6086,50 +6107,24 @@ Next cutscene_clearEntryEventFlags_809C940(void) {
 }
 
 /* ── e_setEventFlagFromStruct ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result_e_setEventFlagFromStruct;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result_e_setEventFlagFromStruct call_SetEventFlag_e_setEventFlagFromStruct(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result_e_setEventFlagFromStruct){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_set(u32 flag);
 
 /* e_setEventFlagFromStruct: raise the event flag recorded in an object's state block.
  *
- * r5 points to an object whose field at +0x70 holds a pointer to a state block;
- * the event flag id is the word at +0x10 of that block. It is passed to
- * SetEventFlag (with r10 as the context the wrapper keeps intact), which leaves
- * its r1/r3 results and the C/V flags behind. Afterwards r0 is zeroed, and that
- * constant zero is what callers see in the N/Z flags (N clear, Z set).
- * r4-r7 are pushed/popped by the original, so r4, r5 and r7 - which callers read
- * afterwards - simply keep their entry values; r6 is preserved as well. */
-
-typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r7;
-} EventFlagFromStructResult;
-
-static EventFlagFromStructResult set_event_flag_from_struct(Rec_set_event_flag_from_struct_object *object, u32 r4, u32 r7) {
-    EventFlagFromStructResult out;
-
+ * The object holds a pointer to a state block, and the block holds the id of the
+ * event flag to set. Returns what setting the flag reports about the flag's byte.
+ * The original ends by loading zero, which is what callers see in the N/Z flags
+ * (N clear, Z set). */
+static EventFlagByte set_event_flag_from_struct(Rec_set_event_flag_from_struct_object *object) {
     Rec_set_event_flag_from_struct_state *state = object->unk_70;
-    u32 flagId = state->unk_10;
-    call_SetEventFlag_e_setEventFlagFromStruct(flagId);
-
-    out.r4 = r4;
-    out.r5 = (uintptr_t)object;
-    out.r7 = r7;
-    return out;
+    return story_flag_set(state->unk_10);
 }
 
-/* inputs: r5 r10 lr; outputs: nz r3 r4 r5 r7; clobbers: c v r0 r1 lr */
+/* inputs: r5 r10 lr; outputs: nz r1 r3 r4 r5 r7; clobbers: c v r0 lr */
 Next e_setEventFlagFromStruct(void) {
-    EventFlagFromStructResult out = set_event_flag_from_struct(G(Rec_set_event_flag_from_struct_object, R5), R4, R7);
-    R4 = out.r4;
-    R5 = out.r5;
-    R7 = out.r7;
+    EventFlagByte flag = set_event_flag_from_struct(G(Rec_set_event_flag_from_struct_object, R5));
+    R1 = flag.mask;
+    R3 = flag.address;
     SET_FLAGS_NZ(0);              /* mov r0, #0 after the call */
     RETURN_TO_CALLER();
 }

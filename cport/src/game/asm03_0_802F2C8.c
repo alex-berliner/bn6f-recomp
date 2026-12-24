@@ -367,25 +367,13 @@ Next sub_802F6B2(void) {
 }
 
 /* ── startScreen_UpdateAndRenderFrame_802F704 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r10; } call_sub_802F81C_result;
-/* register form: generated wrapper: sub_802F81C has no typed C interface yet */
-static inline call_sub_802F81C_result call_sub_802F81C(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sub_802F81C);
-    return (call_sub_802F81C_result){ R5, R10 };
-}
-
+void handle_menu_selection(u32 menu, u32 soundArg);
 u32 update_start_screen_frame(u32 screen);
-/* generated wrapper: startScreen_updateFrame_802F8D8 calls its typed function update_start_screen_frame directly (C values, no guest registers) */
-static inline void call_startScreen_updateFrame_802F8D8(u32 screen) {
-    update_start_screen_frame(screen);
-}
 
-static void update_and_render_start_screen(u32 frameArg, u32 self) {
-    self = call_sub_802F81C(frameArg, self).r5;
-    call_startScreen_updateFrame_802F8D8(self);
+/* Advance the start screen by one frame: handle the menu input, then redraw the screen. */
+static void update_and_render_start_screen(u32 sound_arg, u32 screen) {
+    handle_menu_selection(screen, sound_arg);
+    update_start_screen_frame(screen);
 }
 
 Next startScreen_UpdateAndRenderFrame_802F704(void) {
@@ -1117,9 +1105,16 @@ static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 bl
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
+enum {
+    START_SCREEN_BG_BLOCK = 1,         /* 32x32 background tile block that receives the map */
+    START_SCREEN_MAP_WIDTH_TILES = 32,
+    START_SCREEN_MAP_HEIGHT_TILES = 20,
+};
+
 /* Copy the 32x20 start screen tilemap to the top-left of background block 1. */
 static void copy_start_screen_bg_tiles(void) {
-    call_CopyBackgroundTiles(0, 0, 1, A_startScreenBgTileMap_87F8EB0, 32, 20);
+    call_CopyBackgroundTiles(0, 0, START_SCREEN_BG_BLOCK, A_startScreenBgTileMap_87F8EB0,
+                             START_SCREEN_MAP_WIDTH_TILES, START_SCREEN_MAP_HEIGHT_TILES);
 }
 
 Next copyBGTiles_802FD3C(void) {
@@ -1274,6 +1269,8 @@ Next battle_allocateActorIndex_802FE48(void) {
 }
 
 /* ── flags_clearFlagWordBit_802FE6A ── */
+#define FLAG_WORD_BITS 32            /* width of the flag word */
+#define FLAG_WORD_TOP_BIT 0x80000000u /* the bit that index 0 selects */
 
 /* Clear one bit of the 32-bit flag word at dword_2009A2C.
  * Bits are numbered from the top: index 0 is 0x80000000, index 31 is 1.
@@ -1283,14 +1280,14 @@ ClearFlagBitResult clear_flag_word_bit(u32 bit_index) {
     u32 shift = bit_index & 0xFF;
 
     result.mask = 0;
-    if (shift < 32)
-        result.mask = 0x80000000u >> shift;
+    if (shift < FLAG_WORD_BITS)
+        result.mask = FLAG_WORD_TOP_BIT >> shift;
 
-    /* only a shift of exactly 32 moves the set top bit into carry */
-    result.carry = (shift == 32);
+    /* only a shift of exactly the word width moves the set top bit into carry */
+    result.carry = (shift == FLAG_WORD_BITS);
 
-    result.flags = LD32(A_dword_2009A2C) & ~result.mask;
-    ST32(A_dword_2009A2C, result.flags);
+    result.flags = dword_2009A2C & ~result.mask;
+    dword_2009A2C = result.flags;
     return result;
 }
 
@@ -1804,7 +1801,7 @@ enum {
 /* Convert the camera's fixed-point next position to pixel scroll values.
  * Writes ScrollX and CameraYInt. Returns the Y base before the final Y adjustment,
  * so the adapter can set the flags from the final add. */
-static u32 apply_next_pos_to_scroll(Camera *camera) {
+u32 apply_next_pos_to_scroll(Camera *camera) {
     s32 nextX = camera->nextX_3c;
     u32 scrollX = (nextX >> 16) + SCROLL_BASE_OFFSET + SCROLL_X_ADJUST;
     camera->ScrollX = scrollX;
@@ -2223,7 +2220,7 @@ enum {
 /* Run the per-frame update for the camera's current mode.
  * The result has the layout of the background sync's result: render info pointer (not used by
  * callers), then the scroll mask and camera address that the mode's handler leaves behind. */
-static BgScrollSyncResult camera_runModeHandler(const Camera *camera, u32 camera_addr,
+BgScrollSyncResult camera_runModeHandler(const Camera *camera, u32 camera_addr,
                                                 u32 scroll_mask) {
     BgScrollSyncResult result = { 0, scroll_mask, camera_addr };
 
@@ -4012,48 +4009,60 @@ Next owObject_lineDraw_8030CAC(void) {
 }
 
 /* ── owObject_trailAddTile_8030DA2 ── */
-/* Trail recorder state at dword_2011D10 (disassembly symbols:
- * word_2011D16, byte_2011D18, byte_2011D19, byte_2011D1A, dword_2011D24). */
-#define oTrail_LastTile   0x06 /* u16: flattened index of the last tile recorded */
-#define oTrail_Pitch      0x08 /* u8: tiles per row used to flatten a position (low bit ignored) */
-#define oTrail_RowBias    0x09 /* u8: rows the grid origin is shifted down (halved when used) */
-#define oTrail_Count      0x0A /* u8: number of entries recorded so far */
-#define oTrail_BytesUsed  0x14 /* u32: bytes of entry data recorded so far */
-#define oTrail_Entries    0x18 /* the entries themselves, TRAIL_ENTRY_SIZE bytes each */
-#define oTrailEntry_Tile  0x00 /* u16: flattened tile index */
-#define oTrailEntry_X     0x04 /* u32: pixel x, aligned down to a multiple of 8 */
-#define oTrailEntry_Y     0x08 /* u32: pixel y, aligned down to a multiple of 8 */
+enum {
+    TILE_SHIFT = 3,                    /* pixel position to tile number */
+    TILE_PIXELS = 1 << TILE_SHIFT,     /* width and height of a tile */
+    TRAIL_MAX_ENTRIES = 16
+};
 
-#define TRAIL_MAX_ENTRIES 16
-#define TRAIL_ENTRY_SIZE  0x10
+/* One recorded tile of the movement trail; layout as this function uses it. */
+typedef struct {
+    u16 Tile;       /* flattened tile index */
+    u8 pad_02[2];
+    u32 X;          /* pixel x, aligned down to a tile */
+    u32 Y;          /* pixel y, aligned down to a tile */
+    u8 pad_0C[4];
+} TrailEntry;
 
-/* Record the tile containing pixel position (x, y) in the trail recorder at
- * dword_2011D10.  A run of positions over the same tile is recorded only once,
- * and once 16 entries are held further tiles are ignored. */
+/* The movement trail recorder at dword_2011D10; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[6];
+    u16 LastTile;   /* index of the last tile recorded */
+    u8 Pitch;       /* tiles per row used to flatten a position (low bit ignored) */
+    u8 RowBias;     /* rows the grid origin is shifted down (halved when used) */
+    u8 Count;       /* number of entries recorded so far */
+    u8 pad_0B[9];
+    u32 BytesUsed;  /* bytes of entry data recorded so far */
+    TrailEntry Entries[TRAIL_MAX_ENTRIES];
+} TrailRecorder;
+
+/* Record the tile containing pixel position (x, y) in the trail recorder.
+ * A run of positions over the same tile is recorded only once, and further
+ * tiles are ignored once the recorder is full. */
 void trail_add_tile(s32 x, s32 y) {
-    Rec_dword_2011A20 *trail = G(Rec_dword_2011A20, A_dword_2011D10);
+    TrailRecorder *trail = (TrailRecorder *)&dword_2011D10;
 
     /* Flatten the position into a single tile index: each axis is converted
-     * from pixels (8 px per tile) and biased (x by half the pitch, y by half
-     * the row bias); the pitch's low bit is dropped for the row stride. */
-    u32 pitch = trail->unk_08_u8;
-    u32 column = (x >> 3) + (pitch >> 1);
-    u32 row = (y >> 3) + (trail->unk_09 >> 1);
+     * from pixels to tiles and biased (x by half the pitch, y by half the row
+     * bias); the pitch's low bit is dropped for the row stride. */
+    u32 pitch = trail->Pitch;
+    u32 column = (x >> TILE_SHIFT) + (pitch >> 1);
+    u32 row = (y >> TILE_SHIFT) + (trail->RowBias >> 1);
     u32 tile = row * (pitch & ~1u) + column;
 
-    u32 count = trail->unk_0A;
-    if (trail->unk_06 == tile || count + 1 >= TRAIL_MAX_ENTRIES)
+    u32 count = trail->Count;
+    if (trail->LastTile == tile || count + 1 >= TRAIL_MAX_ENTRIES)
         return; /* same tile as the previous entry, or the recorder is full */
 
-    trail->unk_06 = tile;
-    trail->unk_0A = count + 1;
-    trail->unk_14 = trail->unk_14 + TRAIL_ENTRY_SIZE;
+    trail->LastTile = tile;
+    trail->Count = count + 1;
+    trail->BytesUsed += sizeof(TrailEntry);
 
     /* Fill the next free entry, indexed by the count from before the increment. */
-    Rec_trail_add_tile_entry *entry = G(Rec_trail_add_tile_entry, (u32)(uintptr_t)trail + oTrail_Entries + TRAIL_ENTRY_SIZE * count);
-    entry->unk_00 = tile;
-    entry->unk_04 = x & ~7u;
-    entry->unk_08 = y & ~7u;
+    TrailEntry *entry = &trail->Entries[count];
+    entry->Tile = tile;
+    entry->X = x & ~(TILE_PIXELS - 1);
+    entry->Y = y & ~(TILE_PIXELS - 1);
 }
 
 /* owObject_trailAddTile_8030DA2(r4 = pixel x, r7 = pixel y) -> r0, r4, r5, r7 unchanged.
@@ -7774,12 +7783,22 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_80319B6(u32 aiInde
     return actor_count_for_ai_index(aiIndex);
 }
 
+/* Fixed box arguments of the check made against the relative position. */
+enum {
+    TARGET_BOX_X_EXTENT = 8,
+    TARGET_BOX_Y_EXTENT = 8,
+    TARGET_BOX_Z_OFFSET = 0,
+    TARGET_BOX_Z_EXTENT = 0x10
+};
+
 /* Resolve a battle target's relative position, run the cursor blink step
- * with fixed box arguments (8, 8, 0, 0x10), then map the result to an
- * actor count. Returns the final r0. */
+ * on it with the fixed box arguments, then map the result to an actor count.
+ * Returns that count. */
 static u32 resolve_target_actor_count(u32 targetSlot, Rec_calc_rel_pos_to_target_target *relArg) {
     u32 *relPos = call_battle_calcRelPosToTarget_803172E_sub_80319B6(targetSlot, relArg);
-    u32 blinkResult = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319B6(G(Rec_cursor_blink_setup_cursor, relPos), 8, 8, 0, 0x10);
+    u32 blinkResult = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319B6(
+        (Rec_cursor_blink_setup_cursor *)relPos,
+        TARGET_BOX_X_EXTENT, TARGET_BOX_Y_EXTENT, TARGET_BOX_Z_OFFSET, TARGET_BOX_Z_EXTENT);
     return call_battle_aiIndexToActorCount_8031980_sub_80319B6(blinkResult);
 }
 
@@ -7809,13 +7828,21 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_80319CE(u32 aiInde
     return actor_count_for_ai_index(aiIndex);
 }
 
+/* size of the region checked around the target's relative position */
+enum {
+    TARGET_REGION_DEPTH = 0x10,
+    TARGET_REGION_EXTENT_X = 8,
+    TARGET_REGION_EXTENT_Y = 8
+};
+
 /* Refresh the cursor for a target and return the actor count for the AI index.
  * The original passes the target's relative position through the cursor blink
  * routine and then into the actor-count lookup, which yields the result. */
 static u32 refresh_target_cursor_and_count(u32 target, Rec_calc_rel_pos_to_target_target *slot) {
     u32 *relPos = call_battle_calcRelPosToTarget_803172E_sub_80319CE(target, slot);
-    /* Cursor blink parameters: r2 = 0, r3 = 0x10, r4 = 8, r5 = 8 */
-    u32 cursorResult = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319CE(G(Rec_cursor_blink_setup_cursor, relPos), 0, 0x10, 8, 8);
+    u32 cursorResult = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319CE(
+        (Rec_cursor_blink_setup_cursor *)relPos, 0, TARGET_REGION_DEPTH,
+        TARGET_REGION_EXTENT_X, TARGET_REGION_EXTENT_Y);
     return call_battle_aiIndexToActorCount_8031980_sub_80319CE(cursorResult);
 }
 
@@ -7975,12 +8002,18 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_8031A2E(u32 aiInde
     return actor_count_for_ai_index(aiIndex);
 }
 
-/* Resolve the AI actor index for a battle target: convert the target to a
- * position relative to the attacker, look up its cursor/blink step, then map
- * that step to the actor count. Returns the result in r0. */
+enum {
+    REGION_WIDTH = 16,  /* width of the layer region that is checked */
+    REGION_HEIGHT = 16  /* height of the layer region that is checked */
+};
+
+/* Resolve the AI actor count for a battle target: convert the target to a
+ * position relative to the attacker, check it against a 16x16 region to get the
+ * cursor/blink step, then map that step to the actor count. */
 static u32 find_actor_for_target(u32 target_pos, Rec_calc_rel_pos_to_target_target *slot) {
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031A2E(target_pos, slot);
-    u32 blink_step = call_textbox_computeCursorBlinkAdvance_80315B8_sub_8031A2E(G(Rec_cursor_blink_setup_cursor, rel_pos), 0, 0x10, 0, 0x10);
+    u32 blink_step = call_textbox_computeCursorBlinkAdvance_80315B8_sub_8031A2E(
+        (Rec_cursor_blink_setup_cursor *)rel_pos, 0, REGION_WIDTH, 0, REGION_HEIGHT);
     return call_battle_aiIndexToActorCount_8031980_sub_8031A2E(blink_step);
 }
 
@@ -8706,30 +8739,28 @@ static inline u32 call_math_pointLeftOfLineTest_80315DC_battle_aiPointLeftOfLine
     return math_point_left_of_line(G(u32, point), y2, y1, x1, x2).leftOfLine;
 }
 
-typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiPointLeftOfLineSideTest_8031C42;
-/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiPointLeftOfLineSideTest_8031C42 call_chatbox_getCursorBlinkState_8031B7C_battle_aiPointLeftOfLineSideTest_8031C42(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiPointLeftOfLineSideTest_8031C42){ R0, R5 };
-}
+ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
 
-/* AI side-of-line check: take the position relative to the target, test which side of a
- * fixed line it falls on, and turn that test result into the final r0/r5 pair. */
-static call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiPointLeftOfLineSideTest_8031C42 ai_point_left_of_line_side_test(u32 arg, u32 context) {
-    u32 relative_pos = call_battle_calcRelPosToTarget_803172E_battle_aiPointLeftOfLineSideTest_8031C42(arg, context);
+enum {
+    AI_SIDE_LINE_END = 0xE  /* far coordinate of the fixed diagonal line used by the side test */
+};
 
-    /* Fixed line parameters for the test (passed in r2, r3, r4, r5). */
-    u32 side = call_math_pointLeftOfLineTest_80315DC_battle_aiPointLeftOfLineSideTest_8031C42(relative_pos, 0, 0xE, 0xE, 0);
+/* AI side-of-line check: take the position relative to the target, test whether it lies left of a
+ * fixed diagonal line, and feed that verdict to the cursor blink query, whose result is returned. */
+static ChatboxBlinkResult ai_point_left_of_line_side_test(u32 source, u32 target) {
+    u32 relative_pos = call_battle_calcRelPosToTarget_803172E_battle_aiPointLeftOfLineSideTest_8031C42(source, target);
 
-    return call_chatbox_getCursorBlinkState_8031B7C_battle_aiPointLeftOfLineSideTest_8031C42(side);
+    u32 left_of_line = call_math_pointLeftOfLineTest_80315DC_battle_aiPointLeftOfLineSideTest_8031C42(
+        relative_pos, 0, AI_SIDE_LINE_END, AI_SIDE_LINE_END, 0);
+
+    return chatbox_getCursorBlinkState(left_of_line);
 }
 
 /* battle_aiPointLeftOfLineSideTest_8031C42(r0, r5) -> r0, r5 */
 Next battle_aiPointLeftOfLineSideTest_8031C42(void) {
-    call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiPointLeftOfLineSideTest_8031C42 result = ai_point_left_of_line_side_test(R0, R5);
-    R0 = result.r0;
-    R5 = result.r5;
+    ChatboxBlinkResult result = ai_point_left_of_line_side_test(R0, R5);
+    R0 = result.blink_state;
+    R5 = result.state_base;
     RETURN_TO_CALLER();
 }
 
@@ -8827,15 +8858,7 @@ static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_chatbox_renderB
     return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).r0;
 }
 
-/* blinkState: the blink visibility/state byte. blinkStateRef: the second value
- * the callee returns alongside it. */
-typedef struct { u32 blinkState; u32 blinkStateRef; } call_chatbox_getCursorBlinkState_8031B7C_result_chatbox_renderBattleCursorStep_8031C7C;
-/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_chatbox_renderBattleCursorStep_8031C7C call_chatbox_getCursorBlinkState_8031B7C_chatbox_renderBattleCursorStep_8031C7C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result_chatbox_renderBattleCursorStep_8031C7C){ R0, R5 };
-}
+ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
 
 /* Fixed cursor geometry passed to the blink-advance step: size and span. */
 enum {
@@ -8845,18 +8868,18 @@ enum {
 
 /* Battle cursor step: position the cursor, advance its blink timer with fixed
  * cursor geometry, then read back the blink state. Returns that blink state. */
-static call_chatbox_getCursorBlinkState_8031B7C_result_chatbox_renderBattleCursorStep_8031C7C chatbox_render_battle_cursor_step(u32 target, u32 cursorArg) {
-    u32 relPos = call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCursorStep_8031C7C(target, cursorArg);
+static ChatboxBlinkResult chatbox_render_battle_cursor_step(u32 source, u32 target) {
+    u32 relPos = call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCursorStep_8031C7C(source, target);
     /* Cursor geometry: size, size, unused offset, span */
     u32 blinkMode = call_textbox_computeCursorBlinkAdvance_80315B8_chatbox_renderBattleCursorStep_8031C7C(relPos, CURSOR_BLINK_SIZE, CURSOR_BLINK_SIZE, 0, CURSOR_BLINK_SPAN);
-    return call_chatbox_getCursorBlinkState_8031B7C_chatbox_renderBattleCursorStep_8031C7C(blinkMode);
+    return chatbox_getCursorBlinkState(blinkMode);
 }
 
 /* chatbox_renderBattleCursorStep_8031C7C: r0 r5 -> r0 r5 */
 Next chatbox_renderBattleCursorStep_8031C7C(void) {
-    call_chatbox_getCursorBlinkState_8031B7C_result_chatbox_renderBattleCursorStep_8031C7C blink = chatbox_render_battle_cursor_step(R0, R5);
-    R0 = blink.blinkState;
-    R5 = blink.blinkStateRef;
+    ChatboxBlinkResult blink = chatbox_render_battle_cursor_step(R0, R5);
+    R0 = blink.blink_state;
+    R5 = blink.state_base;
     RETURN_TO_CALLER();
 }
 

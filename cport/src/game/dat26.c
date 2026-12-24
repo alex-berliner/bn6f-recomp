@@ -456,29 +456,35 @@ Next sub_8092F76(void) {
 }
 
 /* ── sub_8092FBE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_e_countdownExpired_result_sub_8092FBE;
-/* register form: generated wrapper: e_countdownExpired has no typed C interface yet */
-static inline call_e_countdownExpired_result_sub_8092FBE call_e_countdownExpired_sub_8092FBE(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(e_countdownExpired);
-    return (call_e_countdownExpired_result_sub_8092FBE){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+/* layout as this function uses it: a byte in a gap of CutsceneState */
+typedef struct {
+    u8 pad_00[8];
+    u8 LongPause3Done;   /* 0x08: set to 1 once the countdown has run out */
+} CutsceneLongPauseRecord;
+
+typedef struct {
+    u32 stillWaiting;   /* 1 while the countdown is running, else 0 */
+    u32 timerBefore;    /* countdown value before this tick */
+} LongPauseResult;
+
+CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
+
+/* Tick the long pause countdown of cutscene script 3. Once it has run out,
+ * mark the pause as done. */
+static LongPauseResult tick_long_pause(CutsceneState *cutscene) {
+    CountdownStep_e_countdownExpired step =
+        tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
+    if (step.result == 0)
+        return (LongPauseResult){ 1, step.before };
+    ((CutsceneLongPauseRecord *)cutscene)->LongPause3Done = 1;
+    return (LongPauseResult){ 0, step.before };
 }
 
-/* Returns 1 when e_countdownExpired sets Z (the original's beq path).
- * Otherwise marks the object's byte at +8 as 1 and returns 0.
- * The C and V flags are left as e_countdownExpired set them. */
-static u32 try_mark_countdown(Rec_handle_confirm_cancel_input_state *object) {
-    call_e_countdownExpired_result_sub_8092FBE countdown = call_e_countdownExpired_sub_8092FBE((u32)(uintptr_t)object);
-    if (countdown.z)
-        return 1;
-    object->unk_08 = 1;     /* byte flag at +8 of the object */
-    return 0;
-}
-
-/* sub_8092FBE(r5 = object) -> r0 = 1 if the countdown check hit the Z path, else 0 */
+/* sub_8092FBE(r5 = cutscene state) -> r0 = 1 while the countdown is running, else 0 */
 Next sub_8092FBE(void) {
-    R0 = try_mark_countdown(G(Rec_handle_confirm_cancel_input_state, R5));
+    LongPauseResult pause = tick_long_pause(G(CutsceneState, R5));
+    R0 = pause.stillWaiting;
+    SET_FLAGS_CMP(pause.timerBefore, 1);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1419,13 +1425,9 @@ enum {
 };
 
 /* What is known after setting up the queue slots: the second slot's offset and initial data. */
-typedef struct {
-    u32 last_offset;
-    u32 last_data;
-} AiChipQueueSlotsSetup;
 
 /* Set up the two AI chip queue slots, with no data: first for the first actor slot, then for the second. */
-static AiChipQueueSlotsSetup init_ai_chip_queue_slots(void) {
+AiChipQueueSlotsSetup init_ai_chip_queue_slots(void) {
     const u32 initial_data = 0;
 
     init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(

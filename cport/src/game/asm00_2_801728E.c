@@ -4500,39 +4500,24 @@ Next hideSummonsWhenBlind_80181F6(void) {
 }
 
 /* ── battle_shakeRenderCoords ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 BattleObject *hide_summons_when_blind(BattleObject *obj);
-/* generated wrapper: hideSummonsWhenBlind_80181F6 calls its typed function hide_summons_when_blind directly (C values, no guest registers) */
-static inline void call_hideSummonsWhenBlind_80181F6_battle_shakeRenderCoords(BattleObject *obj) {
-    hide_summons_when_blind(obj);
-}
-
-typedef struct { u32 r1, r2, r3, r4; } call_AddRandomVarianceToTwoCoords_result;
-/* register form: generated wrapper: AddRandomVarianceToTwoCoords has no typed C interface yet */
-static inline call_AddRandomVarianceToTwoCoords_result call_AddRandomVarianceToTwoCoords(u32 r0, u32 r1, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R3 = r3;
-    GUEST_CALL(AddRandomVarianceToTwoCoords);
-    return (call_AddRandomVarianceToTwoCoords_result){ R1, R2, R3, R4 };
-}
-
-/* Halfword in the collision data that, while nonzero, keeps restarting the shake. */
-#define COLLISION_SHAKE_TRIGGER 0x80
+VarianceResult add_random_variance_to_two_coords(u32 x, u32 y, u32 mask, u32 kept_a, u32 kept_b, u32 kept_c, u32 kept_d);
 
 enum {
     SHAKE_DURATION = 30,        /* frames the shake lasts after the last trigger */
     SHAKE_VARIANCE = 3,         /* strength of the random offset */
-    SHAKE_PREVENT_ANIM = 4      /* PreventAnim value set when the position is saved */
+    SHAKE_PREVENT_ANIM = 4,     /* PreventAnim value set when the position is saved */
+    FIXED_POINT_SHIFT = 16      /* coordinates are 16.16 fixed point */
 };
 
 /* Shake a battle object's render position for a short time after it is triggered.
  * The object's resting X/Z are saved first (X in the ChipID field), jittered
  * while the timer runs, and restored once it reaches zero.
- * Returns what the original leaves in r1: the jittered X coordinate while
- * shaking, otherwise the collision data's trigger value. */
-static u32 shake_render_coords(BattleObject *obj) {
-    call_hideSummonsWhenBlind_80181F6_battle_shakeRenderCoords(obj);
+ * Returns the jittered X coordinate while shaking, otherwise the collision
+ * data's trigger value.
+ * The kept values are only handed through the random variance routine. */
+static u32 shake_render_coords(BattleObject *obj, u32 kept_b, u32 kept_c, u32 kept_d) {
+    hide_summons_when_blind(obj);
 
     if (obj->PreventAnim == 0) {
         /* remember the resting position */
@@ -4557,22 +4542,24 @@ static u32 shake_render_coords(BattleObject *obj) {
 
     obj->WobbleOrEffectTimer = timer - 1;
 
-    /* jitter around the saved X/Z (16.16 fixed point); Y is left as it is */
-    u32 saved_x = (u32)obj->ChipID << 16;
-    u32 y = obj->YCoord;
-    u32 saved_z = (u32)obj->Z16Save << 16;
-    call_AddRandomVarianceToTwoCoords_result jittered =
-        call_AddRandomVarianceToTwoCoords(SHAKE_VARIANCE, saved_x, saved_z);
+    /* jitter around the saved X/Z; Y is left as it is */
+    u32 saved_x = obj->ChipID << FIXED_POINT_SHIFT;
+    u32 y_coord = obj->YCoord;
+    u32 saved_z = obj->Z16Save << FIXED_POINT_SHIFT;
+    VarianceResult jittered = add_random_variance_to_two_coords(
+        saved_x, saved_z, SHAKE_VARIANCE, y_coord, kept_b, kept_c, kept_d);
 
-    obj->XCoord = jittered.r1;
-    obj->YCoord = y;
-    obj->ZCoord = jittered.r3;
-    return jittered.r1;
+    obj->XCoord = jittered.x;
+    obj->YCoord = y_coord;
+    obj->ZCoord = jittered.y;   /* the second jittered coordinate is Z */
+    return jittered.x;
 }
 
-/* battle_shakeRenderCoords(r5 = battle object) -> r1 (r4, r5 as left by the callees) */
+/* battle_shakeRenderCoords(r5 = battle object) -> r1 (r4, r5 are left unchanged) */
 Next battle_shakeRenderCoords(void) {
-    R1 = shake_render_coords(G(BattleObject, R5));
+    u32 object = R5;
+    R1 = shake_render_coords(G(BattleObject, object), R4, R6, R7);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -6915,7 +6902,7 @@ AIFlagsResult set_ai_data_flags(u32 flag_bits, BattleObject *battle_object);
 
 /* Battle AI: if the object's collision data has both a non-zero damage multiplier
  * and a non-zero final damage, set the wind box ready flag in its AI data. */
-static void mark_wind_box_ready(BattleObject *battle_object) {
+void mark_wind_box_ready(BattleObject *battle_object) {
     CollisionData *collision_data = battle_object->CollisionDataPtr;
 
     if (collision_data->DamageMultiplier == 0)
@@ -7549,67 +7536,67 @@ Next battle_objectDieOnCollisionHit_801A6D6(void) {
 }
 
 /* ── battle_checkHPDigit4State_801A6E8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r7; } call_memory_bcdConvert_result;
-/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
-static inline call_memory_bcdConvert_result call_memory_bcdConvert(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcdConvert);
-    return (call_memory_bcdConvert_result){ R0, R2, R4, R7 };
-}
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
 
-/* Byte offset of the HP digit-state byte within the battle object's state block. */
-#define HP_DIGIT_STATE_OFFSET 0xA4
+enum {
+    HP_DIGIT_STATE_CHECK = 0xF7,   /* scan HP for a 4 digit; clear state when none */
+    HP_DIGIT_STATE_SET   = 0xF4,   /* digit-4 state already active */
+    BCD_DIGIT_MASK       = 0xF,    /* lowest decimal digit of a packed BCD value */
+    BCD_DIGIT_BITS       = 4,      /* width of one packed BCD digit */
+    TRIGGER_DIGIT        = 4       /* HP digit that keeps the state active */
+};
 
-/* Digit-state values stored at HP_DIGIT_STATE_OFFSET. */
-#define HP_DIGIT_STATE_CHECK  0xF7   /* scan HP for a 4 digit; clear state when none */
-#define HP_DIGIT_STATE_SET    0xF4   /* digit-4 state already active */
+typedef struct {
+    u32 active;            /* 1 when the digit-4 state applies, else 0 */
+    u32 converter_value;   /* third value of the BCD conversion; the incoming one when HP is not converted */
+} HpDigit4Check;
 
-/* Returns 1 if the state is active, or if it is being checked and HP has a 4 digit.
+/* Active if the state is already set, or if it is being checked and HP has a 4 digit.
  * When the check finds no 4 digit, the state byte is cleared to 0.
- * Otherwise returns 0. */
-u32 check_hp_digit4_state(Rec_check_hp_digit4_state_obj_state_base *obj_state_base, BattleObject *battle_obj) {
+ * Otherwise inactive. */
+static HpDigit4Check check_hp_digit4_state(Rec_check_hp_digit4_state_obj_state_base *obj_state_base,
+                                           BattleObject *battle_obj,
+                                           u32 passthrough_a) {
+    HpDigit4Check check = { 0, passthrough_a };
     u8 digit_state = obj_state_base->unk_A4;
 
-    if (digit_state == HP_DIGIT_STATE_SET)
-        return 1;
+    if (digit_state == HP_DIGIT_STATE_SET) {
+        check.active = 1;
+        return check;
+    }
     if (digit_state != HP_DIGIT_STATE_CHECK)
-        return 0;
+        return check;
 
-    /* Convert HP to BCD, then look at each decimal digit. */
-    u16 hp = battle_obj->HP;
-    u32 bcd_hp = call_memory_bcdConvert(hp).r0;
+    /* Convert HP to BCD, then look at each decimal digit. The converter's last input
+     * only comes back for values far above any HP, so the still-clear flag serves there. */
+    u32 has_digit4 = 0;
+    BcdResult bcd = bcd_convert_memory_bcdConvert(battle_obj->HP, passthrough_a, has_digit4);
+    check.converter_value = bcd.digits_or_passthrough_a;
 
-    bool has_digit4 = false;
+    u32 remaining_digits = bcd.packed_digits;
     do {
-        if ((bcd_hp & 0xF) == 4)
-            has_digit4 = true;
-        bcd_hp >>= 4;
-    } while (bcd_hp != 0);
+        if ((remaining_digits & BCD_DIGIT_MASK) == TRIGGER_DIGIT)
+            has_digit4 = 1;
+        remaining_digits >>= BCD_DIGIT_BITS;
+    } while (remaining_digits != 0);
 
     if (!has_digit4)
         obj_state_base->unk_A4 = 0;
 
-    return has_digit4 ? 1 : 0;
+    check.active = has_digit4;
+    return check;
 }
 
-/* battle_checkHPDigit4State_801A6E8: inputs r4 (state base), r5 (battle object) -> r0 */
+/* battle_checkHPDigit4State_801A6E8: inputs r4 (state base), r5 (battle object) -> r0, r2 */
 Next battle_checkHPDigit4State_801A6E8(void) {
-    R0 = check_hp_digit4_state(G(Rec_check_hp_digit4_state_obj_state_base, R4), G(BattleObject, R5));
+    HpDigit4Check check = check_hp_digit4_state(G(Rec_check_hp_digit4_state_obj_state_base, R4),
+                                                G(BattleObject, R5), R2);
+    R0 = check.active;
+    R2 = check.converter_value;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_buffTwoStatsPlus2OnEventF6_801A720 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_buffTwoStatsPlus2OnEventF6_801A720;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_buffTwoStatsPlus2OnEventF6_801A720 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_buffTwoStatsPlus2OnEventF6_801A720(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_buffTwoStatsPlus2OnEventF6_801A720){ R0, R6 };
-}
-
 void set_navi_stats_byte_for_object(BattleObject *battle_object, u32 offset, u8 value);
 /* generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject calls its typed function set_navi_stats_byte_for_object directly (C values, no guest registers) */
 static inline void call_SetBattleNaviStatsByte_AllianceFromBattleObject(u32 offset, u32 value, BattleObject *battle_object) {
@@ -7622,35 +7609,41 @@ static inline void call_battle_applyPanelEventF6Status_battle_buffTwoStatsPlus2O
     apply_panel_event_f6_status(object);
 }
 
-/* Panel event type byte in the collision data, and the event value that triggers this buff. */
-#define COLLISION_EVENT_TYPE_OFFSET 0xA4
-#define PANEL_EVENT_F6 0xF6
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
 
-/* The two navi stat bytes this event raises, the amount added, and the cap. */
-#define NAVI_STAT_A 0x18
-#define NAVI_STAT_B 0x19
-#define BUFF_AMOUNT 2
-#define NAVI_STAT_MAX 7
+enum {
+    PANEL_EVENT_F6 = 0xF6,      /* collision event that triggers this buff */
+    FIRST_BUFFED_STAT = 0x18,   /* offsets of the two navi stat bytes this event raises */
+    SECOND_BUFFED_STAT = 0x19,
+    BUFF_AMOUNT = 2,
+    BUFFED_STAT_MAX = 7
+};
 
-/* Raise one navi stat by BUFF_AMOUNT, capped at NAVI_STAT_MAX. */
-static void raise_navi_stat_capped(u32 statIndex, BattleObject *battleObject) {
-    s32 raised = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_buffTwoStatsPlus2OnEventF6_801A720(statIndex, battleObject).r0 + BUFF_AMOUNT;
-    if (raised > NAVI_STAT_MAX)
-        raised = NAVI_STAT_MAX;
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject(statIndex, raised, battleObject);
+/* Collision data, layout as this function uses it: the panel event byte. */
+typedef struct {
+    u8 pad_00[0xA4];
+    u8 PanelEvent;
+} PanelEventCollision;
+
+/* Raise one navi stat by BUFF_AMOUNT, capped at BUFFED_STAT_MAX. */
+static void raise_navi_stat_capped(u32 statOffset, BattleObject *battleObject) {
+    s32 raised = get_alliance_navi_stats_byte((uintptr_t)battleObject, statOffset) + BUFF_AMOUNT;
+    if (raised > BUFFED_STAT_MAX)
+        raised = BUFFED_STAT_MAX;
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject(statOffset, raised, battleObject);
 }
 
 /* If the object's panel event is F6, raise both navi stats and apply the F6 panel status. */
 void battle_buffTwoStatsPlus2OnEventF6(BattleObject *battleObject) {
-    CollisionData *collisionData = battleObject->CollisionDataPtr;
-    if (LD8((uintptr_t)collisionData + COLLISION_EVENT_TYPE_OFFSET) != PANEL_EVENT_F6)
+    const PanelEventCollision *collision = (const PanelEventCollision *)battleObject->CollisionDataPtr;
+    if (collision->PanelEvent != PANEL_EVENT_F6)
         return;
-    raise_navi_stat_capped(NAVI_STAT_A, battleObject);
-    raise_navi_stat_capped(NAVI_STAT_B, battleObject);
+    raise_navi_stat_capped(FIRST_BUFFED_STAT, battleObject);
+    raise_navi_stat_capped(SECOND_BUFFED_STAT, battleObject);
     call_battle_applyPanelEventF6Status_battle_buffTwoStatsPlus2OnEventF6_801A720(battleObject);
 }
 
-/* battle_buffTwoStatsPlus2OnEventF6_801A720(r5 = battle object) -> r6 r7 (set by the stat calls) */
+/* battle_buffTwoStatsPlus2OnEventF6_801A720(r5 = battle object) */
 Next battle_buffTwoStatsPlus2OnEventF6_801A720(void) {
     battle_buffTwoStatsPlus2OnEventF6(G(BattleObject, R5));
     RETURN_TO_CALLER();

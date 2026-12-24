@@ -703,51 +703,56 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles_customScr
     return (call_CopyBackgroundTiles_result){ result.offset, result.tile_ptr };
 }
 
-/* Result registers of customScreen_redrawChipSlot_8029CD4. r2 and r3 are as the original leaves
- * them. r4-r6 are the caller's values, which the original restores from its stack. */
+enum {
+    TILE_IDS_WIDTH = 15,          /* size of the chip-slot tile-id table, in tiles */
+    TILE_IDS_HEIGHT = 10,
+    FIRST_SLOT_TILE_ROW = 3,      /* where the first chip slot sits in that table */
+    SLOT_TILE_COLUMN = 11,
+    SLOT_TILE_COUNT = 4,          /* tiles that make up one slot's graphic */
+    SLOT_FIRST_TILE_ID = 0x89,
+    UPLOAD_START_COLUMN = 0,      /* where the table is copied to in the background */
+    UPLOAD_START_ROW = 3,
+    UPLOAD_TILE_BLOCK = 3
+};
 
-/* Writes one chip slot's four (byte offset, tile id) entries into the tilemap, with the tile id
- * offset by a base derived from the row. When draw_tiles is 0, also redraws the slot's background
- * tile block. The caller's r4-r6 are passed in and returned unchanged, because the original
- * saves and restores them around its calls. */
-ChipSlotRedrawResult redraw_chip_slot(u32 column, u32 row, u32 draw_tiles,
-                                             u32 saved_r4, u32 saved_r5, u32 saved_r6) {
-    ChipSlotRedrawResult result;
-    u32 tile_base = 0x89 + (row << 1);
-    u32 map_cell = A_unk_2035000 + ((((column << 1) + 3) * 0x1E) + 0x16);
-    const Rec_byte_8029D18 *entry_table = byte_8029D18;
+/* What the redraw leaves for its caller. If the upload is skipped, these are the skip flag
+ * and the address of the slot's tile layout table; otherwise they come from the upload. */
+typedef struct {
+    u32 offset_or_flag;
+    u32 data_addr;
+} ChipSlotRedraw;
 
-    for (u32 i = 0; i < 4; i++) {
-        u16 map_offset = entry_table[i].unk_00;
-        u16 tile_id = entry_table[i].unk_02;
-        ST16(map_cell + map_offset, tile_id + tile_base);
+/* Writes one chip slot's four tiles into the tile-id table, using the graphic picked by
+ * `graphic`. When skip_upload is 0, also copies the table to its background tile block. */
+ChipSlotRedraw redraw_chip_slot(u32 slot, u32 graphic, u32 skip_upload) {
+    u32 first_tile_id = SLOT_FIRST_TILE_ID + (graphic << 1);
+    u32 slot_cell = (((slot << 1) + FIRST_SLOT_TILE_ROW) * TILE_IDS_WIDTH) + SLOT_TILE_COLUMN;
+
+    for (u32 i = 0; i < SLOT_TILE_COUNT; i++) {
+        u16 byte_offset = byte_8029D18[i].unk_00;
+        u16 tile_id = byte_8029D18[i].unk_02;
+        unk_2035000[slot_cell + byte_offset / sizeof(u16)] = tile_id + first_tile_id;
     }
 
-    /* Without the background redraw, r2 and r3 keep their entry value and the table address. */
-    result.r2 = draw_tiles;
-    result.r3 = A_byte_8029D18;
-    if (draw_tiles == 0) {
-        call_CopyBackgroundTiles_result tiles =
-            call_CopyBackgroundTiles_customScreen_redrawChipSlot_8029CD4(0, 3, 3, A_customScreenChipSlotTileIds, 0xF, 0xA);
-        result.r2 = tiles.offset;
-        result.r3 = tiles.tile_ptr;
+    ChipSlotRedraw result = { skip_upload, A_byte_8029D18 };
+    if (skip_upload == 0) {
+        call_CopyBackgroundTiles_result upload =
+            call_CopyBackgroundTiles_customScreen_redrawChipSlot_8029CD4(
+                UPLOAD_START_COLUMN, UPLOAD_START_ROW, UPLOAD_TILE_BLOCK,
+                A_customScreenChipSlotTileIds, TILE_IDS_WIDTH, TILE_IDS_HEIGHT);
+        result.offset_or_flag = upload.offset;
+        result.data_addr = upload.tile_ptr;
     }
 
-    result.r4 = saved_r4;
-    result.r5 = saved_r5;
-    result.r6 = saved_r6;
     return result;
 }
 
-/* customScreen_redrawChipSlot_8029CD4(r0 = column, r1 = row, r2 = draw_tiles) -> r2 r3,
+/* customScreen_redrawChipSlot_8029CD4(r0 = slot, r1 = graphic, r2 = skip_upload) -> r2 r3,
  * with r4-r6 preserved. */
 Next customScreen_redrawChipSlot_8029CD4(void) {
-    ChipSlotRedrawResult result = redraw_chip_slot(R0, R1, R2, R4, R5, R6);
-    R2 = result.r2;
-    R3 = result.r3;
-    R4 = result.r4;
-    R5 = result.r5;
-    R6 = result.r6;
+    ChipSlotRedraw result = redraw_chip_slot(R0, R1, R2);
+    R2 = result.offset_or_flag;
+    R3 = result.data_addr;
     RETURN_TO_CALLER();
 }
 
@@ -862,28 +867,23 @@ static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 bl
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-#define BEAST_IMAGE_BYTES   0x240       /* 9x2 tiles, 4bpp */
-#define BEAST_IMAGE_VRAM    0x0600A720  /* VRAM for the first slot's image */
-#define BEASTS_PER_SET      5
-#define BEAST_TILEMAP_BG    3
-#define BEAST_TILEMAP_X     1
-#define BEAST_TILEMAP_Y     1
-#define BEAST_WIDTH_TILES   9
-#define BEAST_HEIGHT_TILES  2
-#define BEAST_TILEMAP_BYTES (BEAST_WIDTH_TILES * BEAST_HEIGHT_TILES * 2)
-
-/* r4-r6 are reported as outputs, but come back as they were on entry. */
-typedef struct {
-    u32 r4; S20364C0 *r5; u32 r6;
-} KeptRegs;
+#define BEAST_IMAGE_BYTES       0x240       /* 9x2 tiles, 4bpp */
+#define BEAST_IMAGE_VRAM        0x0600A720  /* VRAM for the first slot's image */
+#define BEASTS_PER_SET          5
+#define SECOND_SET_MIN_SELECTOR 2           /* selectors from here on use the second set */
+#define BEAST_TILEMAP_BG        3
+#define BEAST_TILEMAP_X         1
+#define BEAST_TILEMAP_Y         1
+#define BEAST_WIDTH_TILES       9
+#define BEAST_HEIGHT_TILES      2
+#define BEAST_TILEMAP_BYTES     (BEAST_WIDTH_TILES * BEAST_HEIGHT_TILES * 2)
 
 /* Show a beast's image in the given slot: queue its graphics for upload to VRAM,
- * then write the slot's 9x2 tile map. A set_selector of 2 or more picks the
+ * then write the slot's 9x2 tile map. A high enough set_selector picks the
  * second set of five images. */
-static KeptRegs upload_beast_image_and_tiles(u32 slot, u32 beast, s32 set_selector,
-                                             KeptRegs kept) {
+static void upload_beast_image_and_tiles(u32 slot, u32 beast, s32 set_selector) {
     u32 image = beast;
-    if (set_selector >= 2)
+    if (set_selector >= SECOND_SET_MIN_SELECTOR)
         image += BEASTS_PER_SET;
 
     call_QueueEightWordAlignedGFXTransfer(A_beastSpImageGfx_86E7DCC + image * BEAST_IMAGE_BYTES,
@@ -897,16 +897,11 @@ static KeptRegs upload_beast_image_and_tiles(u32 slot, u32 beast, s32 set_select
                              A_byte_8029DF8 + slot * BEAST_TILEMAP_BYTES,
                              BEAST_WIDTH_TILES,
                              BEAST_HEIGHT_TILES);
-
-    return kept;
 }
 
 /* beastsp_uploadBeastImageAndTiles(r0 = slot, r1 = beast, r2 = image set selector) */
 Next beastsp_uploadBeastImageAndTiles(void) {
-    KeptRegs kept = upload_beast_image_and_tiles(R0, R1, (s32)R2, (KeptRegs){ R4, G(S20364C0, R5), R6 });
-    R4 = kept.r4;
-    R5 = (u32)(uintptr_t)kept.r5;
-    R6 = kept.r6;
+    upload_beast_image_and_tiles(R0, R1, (s32)R2);
     RETURN_TO_CALLER();
 }
 
@@ -1501,21 +1496,23 @@ static inline u32 call_GetBattleNaviStatsSignedByte(u32 alliance, u32 offset) {
     return (u32)result;
 }
 
-/* Table of per-slot bonuses, one word per slot: slot 0 -> 1, slot 1 -> 3. */
+enum {
+    BONUS_STAT_OFFSET = 0x32, /* byte of the navi stats record that receives the slot bonus */
+    BONUS_STAT_MAX = 9,
+};
 
-/* Navi stat (plus its table bonus) for one slot, clamped to 0..9.
- * toolkit is the battle toolkit pointer (r10 on entry). */
+/* The player's navi stat plus the bonus that byte_802A148 holds at the stat slot.
+ * A total above the maximum gives the maximum; a negative total gives 1. */
 u32 navi_stat_with_bonus_saturated(u32 stat_slot) {
     u32 bonus = byte_802A148[stat_slot];
     BattleState *battle_state = eToolkit.BattleStatePtr;
-    u8 navi_id = battle_state->PlayerSide;
+    u8 player_side = battle_state->PlayerSide;
 
-    /* Stat selector 0x32 is passed as the second argument. */
-    u32 base = call_GetBattleNaviStatsSignedByte(navi_id, 0x32);
+    u32 base_stat = call_GetBattleNaviStatsSignedByte(player_side, BONUS_STAT_OFFSET);
 
-    s32 total = base + bonus;
-    if (total > 9)
-        return 9;
+    s32 total = base_stat + bonus;
+    if (total > BONUS_STAT_MAX)
+        return BONUS_STAT_MAX;
     if (total < 0)
         return 1;
     return total;
@@ -4280,39 +4277,32 @@ Next ow_scrollBg2LeftWriteTiles(void) {
 }
 
 /* ── ow_wipeBg2Columns ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r6, r7; } call_CopyBackgroundTiles_result_ow_wipeBg2Columns;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_ow_wipeBg2Columns call_CopyBackgroundTiles_ow_wipeBg2Columns(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_ow_wipeBg2Columns){ R2, R3, R6, R7 };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
 enum {
-    WIPE_STATE = 0x02,          /* u8: 0 until the wipe has been initialised */
-    WIPE_SCROLL_X = 0x38,       /* u32: BG2 horizontal scroll, in pixels */
-    WIPE_NEXT_COLUMN = 0x3C,    /* u32: next tile column to overwrite */
-
     WIPE_STATE_RUNNING = 4,
     WIPE_PIXELS_PER_FRAME = 12,
     WIPE_END_SCROLL_X = 0x78,
+
+    WIPE_HALF_TILE_BIT = 4,     /* set in the scroll position when it is half a tile off */
+    WIPE_COLUMNS_SHORT_STEP = 1,
+    WIPE_COLUMNS_LONG_STEP = 2,
 
     WIPE_TILE_BLOCK = 3,
     WIPE_COLUMN_WIDTH = 1,      /* tiles */
     WIPE_COLUMN_HEIGHT = 20     /* tiles: the full screen height */
 };
 
+typedef struct {
+    WipeBg2Result wipe;
+    CopyTilesResult last_copy;  /* what the last column copy left behind */
+} WipeBg2Frame;
+
 
 /* Advance the BG2 column wipe by one frame: blank the next one or two tile
  * columns and scroll BG2 along by 12 pixels. */
-WipeBg2Result wipe_bg2_columns(Rec_wipe_bg2_columns_wipe *wipe) {
-    WipeBg2Result result;
+static WipeBg2Frame wipe_bg2_frame(Rec_wipe_bg2_columns_wipe *wipe) {
+    WipeBg2Frame frame;
 
     if (wipe->unk_02 == 0) {
         wipe->unk_3C = 0;
@@ -4323,30 +4313,35 @@ WipeBg2Result wipe_bg2_columns(Rec_wipe_bg2_columns_wipe *wipe) {
     u32 scroll_x = wipe->unk_38 + WIPE_PIXELS_PER_FRAME;
 
     /* 12 pixels is 1.5 tiles, so alternate between 2 and 1 columns */
-    u32 columns = (scroll_x & 4) ? 1 : 2;
+    u32 columns = (scroll_x & WIPE_HALF_TILE_BIT) ? WIPE_COLUMNS_SHORT_STEP : WIPE_COLUMNS_LONG_STEP;
     do {
         u32 column = wipe->unk_3C;
         wipe->unk_3C = column + 1;
-        call_CopyBackgroundTiles_ow_wipeBg2Columns(column, 0, WIPE_TILE_BLOCK, A_byte_802B024,
-                                 WIPE_COLUMN_WIDTH, WIPE_COLUMN_HEIGHT);
+        frame.last_copy = copy_background_tile_block(column, 0, WIPE_TILE_BLOCK, A_byte_802B024,
+                                                     WIPE_COLUMN_WIDTH, WIPE_COLUMN_HEIGHT);
         columns--;
     } while (columns != 0);
 
     wipe->unk_38 = scroll_x;
-    result.scroll_x = scroll_x;
-    result.render_info = eToolkit.RenderInfoPtr;
-    result.render_info->BG2ScrollX = scroll_x;
-    return result;
+    frame.wipe.scroll_x = scroll_x;
+    frame.wipe.render_info = eToolkit.RenderInfoPtr;
+    frame.wipe.render_info->BG2ScrollX = scroll_x;
+    return frame;
 }
 
-/* r4 and r5 are kept: the tile copy call uses them for its arguments. */
+WipeBg2Result wipe_bg2_columns(Rec_wipe_bg2_columns_wipe *wipe) {
+    return wipe_bg2_frame(wipe).wipe;
+}
+
+/* r4 and r5 are kept across the tile copies. */
 Next ow_wipeBg2Columns(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    WipeBg2Result result = wipe_bg2_columns(G(Rec_wipe_bg2_columns_wipe, saved_r5));
+    WipeBg2Frame frame = wipe_bg2_frame(G(Rec_wipe_bg2_columns_wipe, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
-    R0 = result.scroll_x;
-    SET_FLAGS_CMP(R0, WIPE_END_SCROLL_X);
+    R2 = frame.last_copy.offset;
+    R3 = frame.last_copy.tile_ptr;
+    SET_FLAGS_CMP(frame.wipe.scroll_x, WIPE_END_SCROLL_X);
     RETURN_TO_CALLER();
 }
 
@@ -5937,6 +5932,14 @@ Next chip_previewWaitForFadeEnd_802B9D4(void) {
 }
 
 /* ── chip_queueVariantGfxCopy_802B9E4 ── */
+enum {
+    COPY_BLOCK_MASK = 3,          /* low bits of the state word: any set means no copy */
+    COPY_VARIANT_SHIFT = 4,       /* position of the variant in the state word */
+    COPY_VARIANT_MASK = 3,
+    COPY_VARIANT_REMAPPED = 3,    /* this variant has no entry of its own */
+    COPY_VARIANT_SUBSTITUTE = 1   /* entry used in its place */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void queue_8byte_entry_copy(u32 index);
 /* generated wrapper: copy_queue8Bytes calls its typed function queue_8byte_entry_copy directly (C values, no guest registers) */
@@ -5949,12 +5952,12 @@ static inline void call_copy_queue8Bytes_sub_802B9E4(u32 index) {
 void queue_copy_for_state(Rec_queue_copy_for_state_object *object) {
     u32 state = object->unk_0C;
 
-    if ((state & 3) != 0)
+    if ((state & COPY_BLOCK_MASK) != 0)
         return;
 
-    u32 variant = (state >> 4) & 3;
-    if (variant == 3)
-        variant = 1;
+    u32 variant = (state >> COPY_VARIANT_SHIFT) & COPY_VARIANT_MASK;
+    if (variant == COPY_VARIANT_REMAPPED)
+        variant = COPY_VARIANT_SUBSTITUTE;
 
     call_copy_queue8Bytes_sub_802B9E4(variant);
 }
@@ -9042,10 +9045,17 @@ Next battle_applyRewardByType_802CAA6(void) {
 }
 
 /* ── battle_setDamageTakenComparison ── */
-/* Damage-taken comparison results, stored in the returned code. */
-#define DAMAGE_CMP_LESS    0    /* first value < second value (signed) */
-#define DAMAGE_CMP_GREATER 1    /* first value > second value (signed) */
-#define DAMAGE_CMP_TIE     0xFF /* values are equal */
+enum {
+    /* Damage-taken comparison results, stored in the returned code. */
+    DAMAGE_CMP_LESS = 0,    /* first value < second value (signed) */
+    DAMAGE_CMP_GREATER = 1, /* first value > second value (signed) */
+    DAMAGE_CMP_TIE = 0xFF,  /* values are equal */
+
+    /* Side codes recorded in the comparison block. */
+    SIDE_CODE_PLAYER_SIDE_DIFFERS = 1, /* comparison result is not the player's side number */
+    SIDE_CODE_PLAYER_SIDE_MATCHES = 2, /* comparison result is the player's side number */
+    SIDE_CODE_TIE = 3                  /* both sides took the same damage */
+};
 
 /* Compares the two damage-taken values, saves them and the result in the
  * battle comparison block, and records the winner's side code there.
@@ -9069,12 +9079,12 @@ u32 set_damage_taken_comparison(u32 damageA, u32 damageB, Rec_set_damage_taken_c
 
     recordAddr->unk_10 = result;
 
-    /* Side code: 3 on a tie, 2 if the player side matches the result, else 1. */
-    sideCode = 3;
+    /* Side code: tie, or whether the player side matches the result. */
+    sideCode = SIDE_CODE_TIE;
     if (result != DAMAGE_CMP_TIE) {
         BattleState *battleState = eToolkit.BattleStatePtr;
         playerSide = battleState->PlayerSide;
-        sideCode = (playerSide == result) ? 2 : 1;
+        sideCode = (playerSide == result) ? SIDE_CODE_PLAYER_SIDE_MATCHES : SIDE_CODE_PLAYER_SIDE_DIFFERS;
     }
     dword_203EAD4.unk_03 = sideCode;
 
@@ -9227,30 +9237,43 @@ Next battle_spawnKindEffect40AtObjectPos(void) {
 
 /* ── sub_802CBF2 ── */
 /* Jump-table dispatch (bn6f sub_802CBF2, 0802CBF2-0802CC10).
- * The byte at obj+2 selects a handler from the table at A_off_802CC04
- * (table entries are byte offsets, not word indices). The handler runs with
- * the guest registers as they are (r5 = object). The original's push {lr} /
- * pop {pc} means the return address saved at entry is what gets returned to,
- * so it is passed in and handed back. */
+ * The object's state byte is a byte offset into a table of three handlers:
+ * start the timer, roll the random digit pair, then show the pair. */
 
-/* register form: calls a handler through a jump table. The handler takes its
- * arguments from the guest registers (r5 = object) and leaves its results there. */
-static void call_table_handler(u32 handler) {
-    GUEST_CALL_ADDR(handler);
+void set_object_fields(Rec_set_object_fields_obj *obj);
+u32 update_random_offsets(u32 obj, u32 r4);
+void update_timed_effect_sub_802CC50(u32 obj);
+
+/* Byte offsets of the handlers in the table. */
+enum {
+    STATE_START_TIMER = 0,
+    STATE_ROLL_DIGITS = 4,
+    STATE_SHOW_DIGITS = 8
+};
+
+/* Runs the handler selected by the object's state byte. Only the digit-rolling
+ * handler updates the carried value; the other states return it unchanged. */
+static u32 dispatch_state_handler(Rec_dispatch_state_handler_obj *obj, u32 object_addr, u32 carried_value) {
+    switch (obj->unk_02) {
+    case STATE_START_TIMER:
+        set_object_fields((Rec_set_object_fields_obj *)obj);
+        break;
+    case STATE_ROLL_DIGITS:
+        carried_value = update_random_offsets(object_addr, carried_value);
+        break;
+    case STATE_SHOW_DIGITS:
+        update_timed_effect_sub_802CC50(object_addr);
+        break;
+    default:
+        /* past the end of the table: out of domain */
+        break;
+    }
+    return carried_value;
 }
 
-/* Runs the handler selected by the object's state byte. Returns the saved
- * return address, which the adapter restores to LR before returning. */
-static u32 dispatch_state_handler(Rec_dispatch_state_handler_obj *obj, u32 saved_lr) {
-    u32 state_index = obj->unk_02;
-    u32 handler = off_802CC04[state_index / sizeof(*off_802CC04)];
-    call_table_handler(handler);
-    return saved_lr;
-}
-
-/* sub_802CBF2(r5 = object) -> returns to the caller's saved LR */
+/* sub_802CBF2(r5 = object, r4 = carried value) -> r4 */
 Next sub_802CBF2(void) {
-    LR = dispatch_state_handler(G(Rec_dispatch_state_handler_obj, R5), LR);
+    R4 = dispatch_state_handler(G(Rec_dispatch_state_handler_obj, R5), R5, R4);
     RETURN_TO_CALLER();
 }
 
@@ -9262,7 +9285,7 @@ enum {
 };
 
 /* Starts the object's 60-frame timer (+5) and sets its state byte (+2) to 4. */
-static void set_object_fields(Rec_set_object_fields_obj *obj) {
+void set_object_fields(Rec_set_object_fields_obj *obj) {
     obj->unk_05 = DIGITS_TIMER_FRAMES;
     obj->unk_02 = DIGITS_STATE_AFTER_SET;
 }
@@ -9375,46 +9398,45 @@ Next sub_802CC50(void) {
 }
 
 /* ── object_stateDelayTick ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_object_readStateSetMarker_801E780_result;
-/* register form: generated wrapper: object_readStateSetMarker_801E780 has no typed C interface yet */
-static inline call_object_readStateSetMarker_801E780_result call_object_readStateSetMarker_801E780(void) {
-    GUEST_CALL(object_readStateSetMarker_801E780);
-    return (call_object_readStateSetMarker_801E780_result){ R1, R2 };
-}
-
 /* object_stateDelayTick: 0802CC8C-0802CCAE, bn6f asm03_0.s:15002.
- * Object state machine step: while the object's phase byte (+2) is zero, run the
- * state-marker setup once and arm a 30-tick delay with phase 4. Each call counts the
- * delay down; when it reaches zero, the object's state word (+0) becomes 8. */
+ * Object state machine step: while the object's phase byte is zero, run the
+ * state-marker setup once and arm a 30-tick delay. Each call counts the delay
+ * down; when it reaches zero, the object's state word becomes 8. */
 
-#define OBJ_STATE_WORD          0   /* u32 state id */
-#define OBJ_PHASE_BYTE          2   /* u8: 0 = not started, 4 = counting down */
-#define OBJ_DELAY_BYTE          5   /* u8 remaining ticks */
-#define OBJ_DELAY_TICKS         30
-#define OBJ_PHASE_COUNTING      4
-#define OBJ_STATE_AFTER_DELAY   8
+void set_byte_2036847_for_state(Rec_set_byte_2036847_for_state_block *block);
 
-static void object_state_delay_tick(Rec_object_state_delay_tick_object *object) {
+enum {
+    PHASE_NOT_STARTED = 0,
+    PHASE_COUNTING = 4,
+    DELAY_TICKS = 30,
+    STATE_AFTER_DELAY = 8
+};
+
+/* Returns the address of the state-marker block if the setup ran on this tick,
+ * else the value passed in, unchanged. */
+static u32 object_state_delay_tick(Rec_object_state_delay_tick_object *object,
+                                   Rec_set_byte_2036847_for_state_block *marker_block,
+                                   u32 marker_block_address) {
     /* First tick of this phase: set up the state marker and start the delay. */
-    if (object->unk_02 == 0) {
-        call_object_readStateSetMarker_801E780();
-        object->unk_05 = OBJ_DELAY_TICKS;
-        object->unk_02 = OBJ_PHASE_COUNTING;
+    if (object->unk_02 == PHASE_NOT_STARTED) {
+        set_byte_2036847_for_state(marker_block);
+        marker_block_address = A_byte_2036840;
+        object->unk_05 = DELAY_TICKS;
+        object->unk_02 = PHASE_COUNTING;
     }
 
-    /* Count the delay down by one tick. The byte wraps like the original strb. */
-    u8 remaining = (u32)object->unk_05 - 1;
-    object->unk_05 = remaining;
+    /* Count the delay down by one tick; when it expires, advance the object's state word. */
+    if (--object->unk_05 == 0)
+        object->unk_00 = STATE_AFTER_DELAY;
 
-    /* Delay expired: advance the object's state word. */
-    if (remaining == 0)
-        object->unk_00 = OBJ_STATE_AFTER_DELAY;
+    return marker_block_address;
 }
 
-/* object_stateDelayTick(r5 = object) */
+/* object_stateDelayTick(r5 = object) -> r2 */
 Next object_stateDelayTick(void) {
-    object_state_delay_tick(G(Rec_object_state_delay_tick_object, R5));
+    R2 = object_state_delay_tick(G(Rec_object_state_delay_tick_object, R5),
+                                 G(Rec_set_byte_2036847_for_state_block, A_byte_2036840),
+                                 R2);
     RETURN_TO_CALLER();
 }
 
@@ -9573,16 +9595,20 @@ Next zeroFill_802CE54(void) {
 }
 
 /* ── battle_getStoryFlagFromBattleState_802CE60 ── */
-/* Story-flag table: 0x10-byte entries starting at A_unk_2036720.
- * Fields read here: u16 at +0, u16 at +2 (unused), u32 at +4 (unused).
- * The row is the caller's value flipped by the player side.
- * Returns the entry's first halfword. */
+/* One row of the story-flag table, layout as this function uses it (rows are 0x10 bytes). */
+typedef struct {
+    u16 Flag;
+    u8 pad_02[14];
+} StoryFlagEntry;
+
+/* Return the first halfword of a story-flag table row.
+ * The row is the caller's value flipped by the player's side. */
 u16 story_flag_from_battle_state(u32 caller_value) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u8 player_side = battle_state->PlayerSide;
     u32 row = caller_value ^ player_side;
-    S2036720 *entry = G(S2036720, row * 0x10 + A_unk_2036720);
-    return entry->Unk_00;
+    StoryFlagEntry *entries = (StoryFlagEntry *)&unk_2036720;
+    return entries[row].Flag;
 }
 
 /* battle_getStoryFlagFromBattleState_802CE60(r0 = caller value, r10 = toolkit) -> r0 */
@@ -9593,10 +9619,12 @@ Next battle_getStoryFlagFromBattleState_802CE60(void) {
 
 /* ── getTable2036720EntryFields_802CE78 ── */
 /* Table at unk_2036720 holds 16-byte rows. Fields of one row, by offset. */
+enum { TABLE_ROW_BYTES = 16 };
+_Static_assert(sizeof(S2036720) == TABLE_ROW_BYTES, "S2036720 must be one table row");
 
 /* Read the fields of row `index` in the table at unk_2036720. */
 TableEntryFields read_table_entry(u32 index) {
-    S2036720 *entry = G(S2036720, A_unk_2036720 + index * 0x10);
+    S2036720 *entry = &(&unk_2036720)[index];
     TableEntryFields fields;
     fields.hw_00 = entry->Unk_00;
     fields.hw_02 = entry->Unk_02;
@@ -12098,9 +12126,9 @@ Next battleObject_incrementCollisionRegion_802D644(void) {
 }
 
 /* ── battle_getSpawnSlotByte ── */
-/* Byte `slot` of the spawn slot table in EWRAM. */
+/* Byte `slot` of the spawn slot table in EWRAM, used by the battle's version-specific boss spawn check. */
 u32 spawn_slot_byte(u32 slot) {
-    return LD8(A_byte_2000070 + slot);
+    return byte_2000070[slot];
 }
 
 /* battle_getSpawnSlotByte(r0 = slot) -> r0 = its byte */
@@ -13637,15 +13665,17 @@ Next battle_attackEndTimerStep(void) {
 }
 
 /* ── battle_getLoadedNaviId ── */
-/* Loaded-NAVI pool at A_unk_203A980: one 0x10-byte record per slot.
- * The NAVI id is the byte at record offset 4. */
-#define LOADED_NAVI_RECORD_SIZE 0x10
-#define LOADED_NAVI_ID_OFFSET   4
+/* One 16-byte record of the loaded-NAVI table at unk_203A980, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[4];
+    u8 NaviId;
+    u8 pad_05[11];
+} LoadedNaviRecord;
 
 /* Returns the NAVI id stored in the given loaded-NAVI slot. */
 static u8 get_loaded_navi_id(u32 slotIndex) {
-    u8 *recordAddr = &unk_203A980[slotIndex * LOADED_NAVI_RECORD_SIZE];
-    return recordAddr[4];
+    const LoadedNaviRecord *records = (const LoadedNaviRecord *)unk_203A980;
+    return records[slotIndex].NaviId;
 }
 
 /* battle_getLoadedNaviId(r0 = slot index) -> r0 = NAVI id */
@@ -13879,11 +13909,10 @@ struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x4
 #define AI_UNK48_FLAG_BIT 0x2000u
 
 /* flag: the answer; copy: the second copy of it; ai_data_address: where the AI data looked up is. */
-typedef struct { u32 flag; u32 copy; u32 ai_data_address; } AIUnk48FlagCheck;
 
 /* Returns 1 when the object's AI data unk0x48 flags have AI_UNK48_FLAG_BIT set, else 0.
  * With no object it returns 0 without a lookup, and the copy and AI data address stay as they were. */
-static AIUnk48FlagCheck check_ai_unk48_flag(BattleObject *object, u32 copy_on_entry, u32 ai_data_on_entry) {
+AIUnk48FlagCheck check_ai_unk48_flag(BattleObject *object, u32 copy_on_entry, u32 ai_data_on_entry) {
     AIUnk48FlagCheck check;
 
     if (object == NULL) {
@@ -15387,14 +15416,7 @@ static inline u8 *call_getEntryPtr_2036120_1D0_802E070_ai_clearAllianceState(u32
     return G(u8, entry_slot_address(index, A_unk_2036120).sum);
 }
 
-typedef struct { u32 r1, r3; } call_ClearAIData_Unk_44_Flag_result;
-/* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
-static inline call_ClearAIData_Unk_44_Flag_result call_ClearAIData_Unk_44_Flag(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ClearAIData_Unk_44_Flag);
-    return (call_ClearAIData_Unk_44_Flag_result){ R1, R3 };
-}
+ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
 
 /* Offsets of the two per-alliance state bytes in the entry that is cleared. */
 #define ALLIANCE_ENTRY_STATE_40 0x40
@@ -15403,23 +15425,37 @@ static inline call_ClearAIData_Unk_44_Flag_result call_ClearAIData_Unk_44_Flag(u
 /* AI data flags (word at +0x44) that are dropped along with the alliance state. */
 #define AI_ALLIANCE_FLAGS 0x1F00000
 
+/* One alliance's AI state record; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[ALLIANCE_ENTRY_STATE_40];
+    u8 unk_40;
+    u8 unk_41;
+} AllianceAiState;
+
+typedef struct {
+    u32 last_entry_offset; /* offset of the last state byte cleared */
+    u32 ai_data;           /* AI data whose flags were cleared */
+} ClearAllianceStateResult;
+
 /* Reset the shared state of the battle object's alliance, then clear the
- * matching flags in the object's AI data.
- * Returns the last entry offset used, which the original leaves in r2. */
-u32 clear_alliance_state(BattleObject *object) {
+ * matching flags in the object's AI data. */
+ClearAllianceStateResult clear_alliance_state(BattleObject *object) {
     u32 alliance = object->Alliance;
-    u8 *entry = call_getEntryPtr_2036120_1D0_802E070_ai_clearAllianceState(alliance);
+    AllianceAiState *entry =
+        (AllianceAiState *)call_getEntryPtr_2036120_1D0_802E070_ai_clearAllianceState(alliance);
 
-    entry[64] = 0;
-    entry[65] = 0;
+    entry->unk_40 = 0;
+    entry->unk_41 = 0;
 
-    call_ClearAIData_Unk_44_Flag(AI_ALLIANCE_FLAGS, (uintptr_t)object);
-    return ALLIANCE_ENTRY_STATE_41;
+    ClearAIFlagsResult cleared = clear_ai_data_flags_ClearAIData_Unk_44_Flag(AI_ALLIANCE_FLAGS, object);
+    return (ClearAllianceStateResult){ ALLIANCE_ENTRY_STATE_41, cleared.ai_data };
 }
 
-/* ai_clearAllianceState(r5 = battle object) -> r2, r3 (r3 is left by ClearAIData_Unk_44_Flag) */
+/* ai_clearAllianceState(r5 = battle object) -> r2 = last entry offset, r3 = AI data */
 Next ai_clearAllianceState(void) {
-    R2 = clear_alliance_state(G(BattleObject, R5));
+    ClearAllianceStateResult result = clear_alliance_state(G(BattleObject, R5));
+    R2 = result.last_entry_offset;
+    R3 = result.ai_data;
     RETURN_TO_CALLER();
 }
 
@@ -16696,21 +16732,26 @@ Next battle_recordMoveHeadEntryToSlot_802E674(void) {
 }
 
 /* ── sub_802E69C ── */
-/* Scale-table lookup. The table at word_802E6DC holds three (threshold, value)
- * halfword pairs, 4 bytes apart. Returns the value of the first entry whose
+enum {
+    USE_DELAY_TABLE_ENTRIES = 3,  /* (threshold, delay) pairs before the fallback delay */
+    SLOW_USE_DELAY_FACTOR = 2,    /* multiplier applied to the delay when the halfword at +0x3A is set */
+};
+
+/* Delay-table lookup. The table at word_802E6DC holds three (threshold, delay)
+ * halfword pairs, 4 bytes apart. Returns the delay of the first entry whose
  * threshold is greater than key. If no entry matches, returns the fallback
- * value stored after the third entry. */
+ * delay stored after the third entry. */
 static u32 lookup_scale_value(u32 key) {
     u32 entry = 0;
-    while (entry < 3 && !((s32)key < (s32)word_802E6DC[entry].unk_00))
+    while (entry < USE_DELAY_TABLE_ENTRIES && !((s32)key < word_802E6DC[entry].unk_00))
         entry++;
     return word_802E6DC[entry].unk_02;
 }
 
-/* Computes the scaled value for the object at obj (r7).
+/* Computes the chip-use delay for the object.
  * Returns the busy byte at +0x50 unchanged when it is nonzero, 0 when the state
- * byte at +6 is 1, and otherwise the table value, doubled if +0x3A is set and
- * then rounded up and halved if +0x3C is set. */
+ * byte at +6 is 1, and otherwise the table delay, doubled if +0x3A is set and
+ * then halved, rounding up, if +0x3C is set. */
 u32 compute_scaled_value(Rec_commit_network_chip_entry *obj) {
     u8 busy = obj->unk_50;
     if (busy != 0)
@@ -16718,12 +16759,12 @@ u32 compute_scaled_value(Rec_commit_network_chip_entry *obj) {
     if (obj->unk_06 == 1)
         return 0;
 
-    u32 value = lookup_scale_value(obj->unk_28);
+    u32 delay = lookup_scale_value(obj->unk_28);
     if (obj->unk_3A != 0)
-        value = value * 2;
+        delay *= SLOW_USE_DELAY_FACTOR;
     if (obj->unk_3C != 0)
-        value = (value + 1) >> 1;
-    return value;
+        delay = (delay + 1) >> 1;
+    return delay;
 }
 
 /* sub_802E69C(r7 = object) -> r0 */
@@ -19772,27 +19813,23 @@ Next eventFlags_ClearRangeAt2C8_802F0F4(void) {
 }
 
 /* ── SetEventFlagRangeFromImmediate ── */
-/* register form: SetEventFlagRangeFromImmediate falls through into SetEventFlagRange and has no
- * generated wrapper for it. This helper makes that one call, and the callee's r1-r5 are left
- * as it returns them. */
-static void set_event_flag_range_call(u32 first_flag, u32 flag_index, u32 count) {
-    R0 = first_flag;
-    R1 = flag_index;
-    R2 = count;
-    GUEST_CALL(SetEventFlagRange);
-}
+SetFlagRangeResult set_event_flag_range_SetEventFlagRange(u32 first_flag, u32 count);
 
-/* Set a run of event flags, with the first flag's number given as two immediates:
+/* Set a run of consecutive event flags, with the first flag's number given as two bytes:
  * the high part (flag_group) and the low byte (flag_index). */
-void set_event_flag_range_from_immediate(u32 flag_group, u32 flag_index, u32 count) {
+SetFlagRangeResult set_event_flag_range_from_immediate(u32 flag_group, u32 flag_index, u32 count) {
     u32 first_flag = (flag_group << 8) | flag_index;
 
-    set_event_flag_range_call(first_flag, flag_index, count);
+    return set_event_flag_range_SetEventFlagRange(first_flag, count);
 }
 
-/* SetEventFlagRangeFromImmediate(r0 = flag group, r1 = flag index, r2 = count) */
+/* SetEventFlagRangeFromImmediate(r0 = flag group, r1 = flag index, r2 = count)
+ * -> r1 = last flag's bit mask, r2 = remaining count, r3 = last flag's byte address */
 Next SetEventFlagRangeFromImmediate(void) {
-    set_event_flag_range_from_immediate(R0, R1, R2);
+    SetFlagRangeResult r = set_event_flag_range_from_immediate(R0, R1, R2);
+    R1 = r.last_mask;
+    R2 = r.remaining;
+    R3 = r.last_byte;
     RETURN_TO_CALLER();
 }
 
@@ -19832,26 +19869,23 @@ Next SetEventFlagRange(void) {
 }
 
 /* ── ClearEventFlagRangeFromImmediate ── */
-/* register form: no generated wrapper covers the fall-through into ClearEventFlagRange.
- * r0-r3 are left exactly as ClearEventFlagRange leaves them. */
-static void clear_flag_range(u32 flag, u32 r1, u32 r2) {
-    R0 = flag;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ClearEventFlagRange);
-}
+ClearedFlags clear_event_flag_range_ClearEventFlagRange(u32 flag, u32 count);
 
-/* Clear a range of event flags whose first flag ID is given as two immediate parts:
- * the high byte and the low byte. r1 and r2 are passed on unchanged. */
-void clear_event_flag_range_from_immediate(u32 flag_high, u32 flag_low, u32 range_arg) {
+/* Clear a run of consecutive event flags whose first flag ID is given as two
+ * immediate parts: the high byte and the low byte. Returns where the clearing ended. */
+ClearedFlags clear_event_flag_range_from_immediate(u32 flag_high, u32 flag_low, u32 flag_count) {
     u32 first_flag = (flag_high << 8) | flag_low;
 
-    clear_flag_range(first_flag, flag_low, range_arg);
+    return clear_event_flag_range_ClearEventFlagRange(first_flag, flag_count);
 }
 
-/* ClearEventFlagRangeFromImmediate(r0 = flag high byte, r1 = flag low byte, r2 = range argument) */
+/* ClearEventFlagRangeFromImmediate(r0 = flag high byte, r1 = flag low byte, r2 = flag count) */
 Next ClearEventFlagRangeFromImmediate(void) {
-    clear_event_flag_range_from_immediate(R0, R1, R2);
+    ClearedFlags last = clear_event_flag_range_from_immediate(R0, R1, R2);
+    R0 = last.byte;
+    R1 = last.mask;
+    R2 = last.remaining;
+    R3 = last.address;
     RETURN_TO_CALLER();
 }
 
@@ -19891,28 +19925,24 @@ Next ClearEventFlagRange(void) {
 }
 
 /* ── TestEventFlagRangeFromImmediate ── */
-/* register form: falls through into TestEventFlagRange, which has no typed wrapper and
- * leaves its results in r1-r5, r7 and the N/Z flags for our caller. */
-static void tail_test_event_flag_range(u32 firstFlag, u32 flagLow, u32 count) {
-    R0 = firstFlag;
-    R1 = flagLow;
-    R2 = count;
-    SET_FLAGS_NZ(firstFlag); /* flags as the ORR leaves them on entry */
-    GUEST_CALL(TestEventFlagRange);
-}
+EventFlagRange test_event_flag_range(u32 flag, u32 count);
 
-/* Test a run of event flags whose first flag ID is given as two immediate bytes
+/* Test a run of consecutive event flags whose first flag ID is given as two immediate bytes
  * (high byte, low byte). */
-void test_event_flag_range_from_immediate(u32 flagHigh, u32 flagLow, u32 count) {
+EventFlagRange test_event_flag_range_from_immediate(u32 flagHigh, u32 flagLow, u32 count) {
     u32 firstFlag = (flagHigh << 8) | flagLow;
 
-    tail_test_event_flag_range(firstFlag, flagLow, count);
+    return test_event_flag_range(firstFlag, count);
 }
 
 /* TestEventFlagRangeFromImmediate(r0 = flag high byte, r1 = flag low byte, r2 = count)
  * -> N/Z and registers as TestEventFlagRange leaves them */
 Next TestEventFlagRangeFromImmediate(void) {
-    test_event_flag_range_from_immediate(R0, R1, R2);
+    EventFlagRange r = test_event_flag_range_from_immediate(R0, R1, R2);
+    R1 = r.lastMask;
+    R2 = r.remaining;
+    R3 = r.lastByte;
+    SET_FLAGS_NZ(r.allSet);
     RETURN_TO_CALLER();
 }
 

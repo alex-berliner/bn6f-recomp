@@ -12,21 +12,24 @@
 /* Address just after the original's `bl m4aSoundMain`, with the Thumb bit set. */
 #define SOUND_MAIN_RETURN_ADDR 0x080005B3u
 
-/* Run the sound driver. This calls m4aSoundMain directly because its typed wrapper would share
- * this entry point's name. The driver's registers and flags stay as it leaves them. */
-static void run_sound_driver(void) { /* register form: calls m4aSoundMain, which has no typed C interface yet (noted by the tool) */
-    GUEST_CALL(m4aSoundMain);
-}
+SoundFrameResult run_sound_frame(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12, u32 return_address);
 
-/* Per-frame sound update. Returns what the original leaves in r0: m4aSoundMain returns through
- * r0, so it holds the return address of that call. */
-static u32 update_sound(void) {
-    run_sound_driver();
-    return SOUND_MAIN_RETURN_ADDR;
+/* Per-frame sound update: run one frame of the m4a sound driver. The values held by the
+ * interrupted code are handed on to the driver unchanged. */
+static SoundFrameResult update_sound(u32 interrupted_value_1, u32 interrupted_value_2, u32 interrupted_value_3,
+                                     u32 interrupted_value_4, u32 interrupted_value_5, u32 interrupted_value_6,
+                                     u32 interrupted_value_7, u32 interrupted_value_8) {
+    return run_sound_frame(interrupted_value_1, interrupted_value_2, interrupted_value_3, interrupted_value_4,
+                           interrupted_value_5, interrupted_value_6, interrupted_value_7, interrupted_value_8,
+                           SOUND_MAIN_RETURN_ADDR);
 }
 
 Next call_m4aSoundMain(void) {
-    R0 = update_sound();
+    u32 return_target = LR;
+    SoundFrameResult result = update_sound(R4, R5, R6, R7, R8, R9, R11, R12);
+    R0 = result.r0;
+    R3 = result.r3;
+    LR = return_target;
     RETURN_TO_CALLER();
 }
 
@@ -159,88 +162,34 @@ Next PlayMusic(void) {
 }
 
 /* ── music_80005F2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r10; bool c, v; } call_sound_dispatchTask_8000630_result_music_80005F2;
-/* register form: generated wrapper: sound_dispatchTask_8000630 has no typed C interface yet */
-static inline call_sound_dispatchTask_8000630_result_music_80005F2 call_sound_dispatchTask_8000630_music_80005F2(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(sound_dispatchTask_8000630);
-    return (call_sound_dispatchTask_8000630_result_music_80005F2){ R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SoundQueueFlags sound_dispatchTask(u32 song, u32 request_arg);
+SoundQueueFlags m4a_forward_to_sound(u32 song, u32 parameter);
 
-typedef struct { u32 r10; bool z, n, c, v; } call_m4a_800061E_result_music_80005F2;
-/* register form: generated wrapper: m4a_800061E has no typed C interface yet */
-static inline call_m4a_800061E_result_music_80005F2 call_m4a_800061E_music_80005F2(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(m4a_800061E);
-    return (call_m4a_800061E_result_music_80005F2){ R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Operands for SET_FLAGS_ADD(lhs, rhs). ADDS sets C to the carry out and V to the
- * signed overflow, so a pair of operands can reproduce any (C, V) combination. */
-typedef struct {
-    u32 lhs;
-    u32 rhs;
-} AddFlagOperands;
-
-/* Returns operands whose ADDS sets C = c and V = v. N and Z are clobbered by the
- * original's callee anyway, so they do not matter here. */
-static AddFlagOperands flag_operands_for_cv(bool c, bool v) {
-    AddFlagOperands ops;
-    if (c && v) {
-        ops.lhs = 0x80000000u;      /* carry out, signed overflow */
-        ops.rhs = 0x80000000u;
-    } else if (c) {
-        ops.lhs = 0xFFFFFFFFu;      /* carry out, no overflow */
-        ops.rhs = 1;
-    } else if (v) {
-        ops.lhs = 0x7FFFFFFFu;      /* no carry, signed overflow */
-        ops.rhs = 1;
-    } else {
-        ops.lhs = 0;                /* no carry, no overflow */
-        ops.rhs = 0;
-    }
-    return ops;
-}
-
-/* What the routine hands back to the adapter: the entry values of r1 and r3 (the
- * original's pop restores them after the callee runs) and the operands that
- * reproduce the callee's C and V flags. */
-typedef struct {
-    u32 r1;
-    u32 r3;
-    AddFlagOperands flags;
-} MusicResult;
+enum {
+    /* the one background music id that is started through the sound task dispatcher */
+    BG_MUSIC_SOUND_TASK = 0x63
+};
 
 /* Record the background music indicator in the game state, then start the matching
- * track: indicator 0x63 uses the sound dispatch task, anything else uses the m4a driver.
- * r1 and r3 are passed in and returned unchanged, as the original restores them. */
-static MusicResult set_bg_music(u32 indicator, u32 r2, u32 r1, u32 r3) {
-    GameState *gameState = eToolkit.GameStatePtr;
-    gameState->BGMusicIndicator = indicator;
+ * track: one id goes through the sound task dispatcher, any other through the m4a driver.
+ * Returns the flag operands left by whichever one ran. */
+static SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg) {
+    GameState *game_state = eToolkit.GameStatePtr;
+    game_state->BGMusicIndicator = indicator;
 
-    MusicResult result;
-    result.r1 = r1;
-    result.r3 = r3;
-
-    if (indicator == 0x63) {
-        call_sound_dispatchTask_8000630_result_music_80005F2 callee = call_sound_dispatchTask_8000630_music_80005F2(indicator, r2);
-        result.flags = flag_operands_for_cv(callee.c, callee.v);
-    } else {
-        call_m4a_800061E_result_music_80005F2 callee = call_m4a_800061E_music_80005F2(indicator, r2);
-        result.flags = flag_operands_for_cv(callee.c, callee.v);
-    }
-    return result;
+    if (indicator == BG_MUSIC_SOUND_TASK)
+        return sound_dispatchTask(indicator, request_arg);
+    return m4a_forward_to_sound(indicator, request_arg);
 }
 
 /* music_80005F2(r0 = bg_music_indicator, r2) -> flags C, V; r1 and r3 restored */
 Next music_80005F2(void) {
-    MusicResult result = set_bg_music(R0, R2, R1, R3);
-    R1 = result.r1;
-    R3 = result.r3;
-    SET_FLAGS_ADD(result.flags.lhs, result.flags.rhs);
+    u32 saved_r1 = R1;
+    u32 saved_r3 = R3;
+    SoundQueueFlags flags = set_bg_music(R0, R2);
+    R1 = saved_r1;
+    R3 = saved_r3;
+    SET_FLAGS_ADD(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -264,7 +213,7 @@ static u32 sfx_volume_arg(void) {
 
 /* Appends the request to the sound queue and returns the push's flag operands;
  * the callback argument is the Thumb address of sound_8000822. */
-static SoundQueueFlags push_sfx_request(u32 sfx_id, u32 request_arg) {
+SoundQueueFlags push_sfx_request(u32 sfx_id, u32 request_arg) {
     u32 volume = sfx_volume_arg();
     u32 callback = A_sound_8000822 + 1;
     return sound_queue_push(sfx_id, volume, request_arg, callback);
@@ -409,11 +358,6 @@ enum {
 };
 
 /* What the last queued sound request was built from; callers can still see these values. */
-typedef struct {
-    u32 channel_arg;
-    u32 request_word2;
-    u32 request_function;
-} PlayBgmResult;
 
 /* Play a BGM track on one MML channel slot.
  * Records the song id in the game state, then queues five sound engine requests
@@ -4451,50 +4395,47 @@ Next copyPalletesToIWRAM_8001808(void) {
 }
 
 /* ── zeroFill_e2009740 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByWord_result_zeroFill_e2009740;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_zeroFill_e2009740 call_ZeroFillByWord_zeroFill_e2009740(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_zeroFill_e2009740){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SCRATCH_BUFFER_SIZE = 8, /* bytes in the toolkit's scratch struct */
+};
 
-/* zeroFill_e2009740: clears the 8-byte buffer at toolkit->Unk2009740_Ptr.
- * Calls ZeroFillByWord(buffer, 8 bytes). The original leaves r2 holding the
- * toolkit pointer it copied from r10, so the adapter restores that value after the call. */
+void zero_fill_by_word(u32 dest, u32 size);
+
+/* zeroFill_e2009740: clears the 8-byte scratch buffer at toolkit->Unk2009740_Ptr.
+ * Returns the toolkit's address, which the original leaves behind for its caller. */
 u32 zero_fill_toolkit_buffer(void) {
     S2009740 *buffer = eToolkit.Unk2009740_Ptr;
-    call_ZeroFillByWord_zeroFill_e2009740((uintptr_t)buffer, 8);
-    return (u32)(uintptr_t)&eToolkit;
+    zero_fill_by_word((uintptr_t)buffer, SCRATCH_BUFFER_SIZE);
+    return (uintptr_t)&eToolkit;
 }
 
-/* zeroFill_e2009740(r10 = toolkit) -> returns to lr; r2 = toolkit */
+/* zeroFill_e2009740(r10 = toolkit) -> r0 = buffer, r1 = size, r2 = toolkit, flags as the fill leaves them */
 Next zeroFill_e2009740(void) {
     R2 = zero_fill_toolkit_buffer();
+    R0 = (u32)(uintptr_t)eToolkit.Unk2009740_Ptr;
+    R1 = SCRATCH_BUFFER_SIZE;
+    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── zeroFill_e200F3A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void zero_fill_by_word(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
-static inline void call_ZeroFillByWord_zeroFill_e200F3A0(u32 dest, u32 size) {
-    zero_fill_by_word(dest, size);
-}
+
+enum {
+    UNK200F3A0_BLOCK_SIZE = 0xC
+};
 
 /* Zero the 12-byte block whose pointer is stored in the toolkit's
- * Unk200f3a0 slot. The caller passes the toolkit pointer in r10. */
+ * Unk200f3a0 slot. */
 void zero_fill_unk200f3a0_block(void) {
     S200F3A0 *block = eToolkit.Unk200f3a0_Ptr;
-    call_ZeroFillByWord_zeroFill_e200F3A0((uintptr_t)block, 0xC);
+    zero_fill_by_word((uintptr_t)block, UNK200F3A0_BLOCK_SIZE);
 }
 
-/* zeroFill_e200F3A0(r10 = toolkit) -> r2 = toolkit (ZeroFillByWord keeps it). */
+/* Entry point: callers also get the toolkit's address back. */
 Next zeroFill_e200F3A0(void) {
     zero_fill_unk200f3a0_block();
-    R2 = R10;
+    R2 = A_eToolkit;
     RETURN_TO_CALLER();
 }
 
@@ -4506,15 +4447,17 @@ static inline void call_ZeroFillByEightWords_ZeroFillGFX30025c0(u32 dest, u32 si
     zero_fill_by_eight_words(dest, size);
 }
 
-/* Clear the BG tile ID block table of the toolkit with 0x2000 words of zeros.
- * Takes the toolkit pointer (the original's r10). */
+enum {
+    BG_TILE_ID_BLOCKS_SIZE = 0x2000 /* bytes */
+};
+
+/* Zero the toolkit's BG tile ID block buffer, resetting the background tilemap data. */
 void zero_fill_bg_tile_id_blocks(void) {
     u32 blocks = eToolkit.iBGTileIdBlocks_Ptr;
-    call_ZeroFillByEightWords_ZeroFillGFX30025c0(blocks, 0x2000);
+    call_ZeroFillByEightWords_ZeroFillGFX30025c0(blocks, BG_TILE_ID_BLOCKS_SIZE);
 }
 
-/* ZeroFillGFX30025c0: r10 = toolkit -> clears the BG tile ID blocks.
- * The callee leaves r1-r3 as they are, so nothing is written here. */
+/* ZeroFillGFX30025c0: clears the BG tile ID blocks. */
 Next ZeroFillGFX30025c0(void) {
     zero_fill_bg_tile_id_blocks();
     RETURN_TO_CALLER();

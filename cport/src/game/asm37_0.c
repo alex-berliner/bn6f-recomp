@@ -504,16 +504,7 @@ Next navicust_clearPartListEntry_813BA48(void) {
 }
 
 /* ── textScript_resetBuffers ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 control_word, scratch; bool carry; } call_CopyWords_result_textScript_resetBuffers;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_textScript_resetBuffers call_CopyWords_textScript_resetBuffers(u32 source, u32 dest, u32 control) {
-    R0 = source;
-    R1 = dest;
-    R2 = control;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result_textScript_resetBuffers){ R2, R3, CARRY_FLAG() };
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 enum {
     TEXT_BUFFER_200414C_SIZE = 0x40,  /* bytes */
@@ -523,113 +514,93 @@ enum {
 /* Copy the two work areas the toolkit points to (Unk200414c and Unk2004190)
  * into the text script buffers at eTextScript201BA00 and byte_201BA40. */
 void reset_text_script_buffers(void) {
-    call_CopyWords_textScript_resetBuffers(eToolkit.Unk200414c_Ptr,
-                   A_eTextScript201BA00,
-                   TEXT_BUFFER_200414C_SIZE);
-    call_CopyWords_textScript_resetBuffers(eToolkit.Unk2004190_Ptr,
-                   A_byte_201BA40,
-                   TEXT_BUFFER_2004190_SIZE);
+    copy_words_CopyWords(eToolkit.Unk200414c_Ptr,
+                         A_eTextScript201BA00,
+                         TEXT_BUFFER_200414C_SIZE);
+    copy_words_CopyWords(eToolkit.Unk2004190_Ptr,
+                         A_byte_201BA40,
+                         TEXT_BUFFER_2004190_SIZE);
 }
 
-/* textScript_resetBuffers(r10 = toolkit) */
+/* textScript_resetBuffers() */
 Next textScript_resetBuffers(void) {
+    u32 saved_r3 = R3;
     reset_text_script_buffers();
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_813BA80 ── */
-/* Unit counts for the two toolkit buffers, in the units CopyWords takes. */
+/* Byte counts of the two toolkit buffers. */
 enum {
-    TEXT_SCRIPT_BLOCK_UNITS = 0x40,
-    NAVI_CUST_TABLE_UNITS = 0x188,
+    TEXT_SCRIPT_BLOCK_SIZE = 0x40,
+    NAVI_CUST_TABLE_SIZE = 0x188,
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 control_out, aux_out; } call_CopyWords_result_sub_813BA80;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_sub_813BA80 call_CopyWords_sub_813BA80(u32 src_addr, u32 dst_addr, u32 control) {
-    R0 = src_addr;
-    R1 = dst_addr;
-    R2 = control;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result_sub_813BA80){ R2, R3 };
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 /* Refills the two toolkit-owned buffers: the text script block,
  * then the navi customizer table. Each destination is read from the
  * toolkit just before its copy, as the original does. */
 void refill_text_script_buffers(void) {
-    u32 text_dest = eToolkit.Unk200414c_Ptr;
-    call_CopyWords_sub_813BA80(A_eTextScript201BA00, text_dest, TEXT_SCRIPT_BLOCK_UNITS);
-
-    u32 table_dest = eToolkit.Unk2004190_Ptr;
-    call_CopyWords_sub_813BA80(A_byte_201BA40, table_dest, NAVI_CUST_TABLE_UNITS);
+    copy_words_CopyWords(A_eTextScript201BA00, eToolkit.Unk200414c_Ptr, TEXT_SCRIPT_BLOCK_SIZE);
+    copy_words_CopyWords(A_byte_201BA40, eToolkit.Unk2004190_Ptr, NAVI_CUST_TABLE_SIZE);
 }
 
 /* sub_813BA80: no arguments, no results. */
 Next sub_813BA80(void) {
+    u32 kept_value = R3;
     refill_text_script_buffers();
+    R3 = kept_value;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_813BAA8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c; } call_CopyWords_result;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result){ R1, R2, R3, CARRY_FLAG() };
-}
+/* Byte sizes of the two staging buffers. */
+enum {
+    BUFFER_200414C_SIZE = 0x40,
+    BUFFER_2004190_SIZE = 0x188
+};
+
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 /* Copy the two toolkit staging buffers into their fixed work RAM areas. */
 void copy_toolkit_buffers(void) {
     u32 first_src = eToolkit.Unk200414c_Ptr;
-    call_CopyWords(first_src, A_byte_201BC40, 0x40);
+    copy_words_CopyWords(first_src, A_byte_201BC40, BUFFER_200414C_SIZE);
 
     u32 second_src = eToolkit.Unk2004190_Ptr;
-    call_CopyWords(second_src, A_byte_201BC80, 0x188);
+    copy_words_CopyWords(second_src, A_byte_201BC80, BUFFER_2004190_SIZE);
 }
 
 /* sub_813BAA8(r10 = toolkit) -> (no outputs) */
 Next sub_813BAA8(void) {
+    u32 saved_r3 = R3;
     copy_toolkit_buffers();
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 
 /* ── t4_loadToolkitSceneBuffers ── */
-/* Copy lengths for the two toolkit scene buffers. */
+/* Byte counts of the two scene buffer copies. */
 enum {
-    SCENE_BUFFER_A_COPY_LENGTH = 0x40,   /* first buffer copy size (0x40 words) */
-    SCENE_BUFFER_B_COPY_LENGTH = 0x188   /* second buffer copy size (bytes) */
+    SCENE_BUFFER_A_SIZE = 0x40,
+    SCENE_BUFFER_B_SIZE = 0x188
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 source_end, control_after, scratch; bool carry; } call_CopyWords_result_t4_loadToolkitSceneBuffers;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_t4_loadToolkitSceneBuffers call_CopyWords_t4_loadToolkitSceneBuffers(u32 dest, u32 source, u32 count) {
-    R0 = dest;
-    R1 = source;
-    R2 = count;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result_t4_loadToolkitSceneBuffers){ R1, R2, R3, CARRY_FLAG() };
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
-/* Copies the two toolkit scene buffers from the toolkit's saved source pointers
- * into their fixed work areas. */
+/* Copies the two fixed scene work areas into the buffers the toolkit points to. */
 void load_toolkit_scene_buffers(void) {
-    u32 first_source = eToolkit.Unk200414c_Ptr;
-    call_CopyWords_t4_loadToolkitSceneBuffers(A_byte_201BC40, first_source, SCENE_BUFFER_A_COPY_LENGTH);
-
-    u32 second_source = eToolkit.Unk2004190_Ptr;
-    call_CopyWords_t4_loadToolkitSceneBuffers(A_byte_201BC80, second_source, SCENE_BUFFER_B_COPY_LENGTH);
+    copy_words_CopyWords(A_byte_201BC40, eToolkit.Unk200414c_Ptr, SCENE_BUFFER_A_SIZE);
+    copy_words_CopyWords(A_byte_201BC80, eToolkit.Unk2004190_Ptr, SCENE_BUFFER_B_SIZE);
 }
 
-/* t4_loadToolkitSceneBuffers: no inputs or outputs; the original leaves r3 preserved. */
+/* t4_loadToolkitSceneBuffers: no inputs or outputs; r3 is preserved across the copies. */
 Next t4_loadToolkitSceneBuffers(void) {
+    u32 saved_r3 = R3;
     load_toolkit_scene_buffers();
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 
@@ -1907,6 +1878,13 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
 
+enum {
+    SECRET_CODE_LENGTH = 10,          /* button presses in one code */
+    SECRET_CODE_NO_STEP = 0xFF,       /* table entry with no button */
+    SECRET_CODE_FIRST_FLAG = 0x2660,  /* first event flag toggled by the codes */
+    SECRET_CODE_FLAG_COUNT = 4        /* event flags toggled per code */
+};
+
 /* Secret-code entry: the player must press the buttons listed for this code
  * slot in order. A wrong press resets progress to 0. A press that matches the
  * next entry advances it, and the tenth correct press toggles the slot's event
@@ -1916,34 +1894,34 @@ u32 check_secret_code(u32 code_slot, u32 progress) {
     if (pressed == 0)
         return progress;
 
-    /* Each code slot has a row of 10 button steps. */
-    const u8 *row = &beastSpSecretCodeTable_813B522[(code_slot >> 2) * 10];
-    if (progress == 10)
+    /* Each code has a row of button steps. */
+    u32 code_index = code_slot >> 2;
+    const u8 *row = &beastSpSecretCodeTable_813B522[code_index * SECRET_CODE_LENGTH];
+    if (progress == SECRET_CODE_LENGTH)
         return progress;
 
-    u8 expected = row[progress];   /* 0xFF = no entry at this step */
-    if (expected == 0xFF)
+    u8 expected = row[progress];
+    if (expected == SECRET_CODE_NO_STEP)
         return 0;
 
-    u16 button_mask = LD16(A_byte_813C3A4 + expected);
+    /* A step is stored as a byte offset into the button mask table. */
+    u16 button_mask = byte_813C3A4[expected / sizeof(u16)];
     if ((pressed & button_mask) == 0)
         return 0;
 
     progress++;
-    if (progress != 10)
+    if (progress != SECRET_CODE_LENGTH)
         return progress;
 
-    /* Full code entered: toggle this slot's flag range, then play the OK sound.
-     * PlaySoundEffect leaves the progress value untouched, so it is returned
-     * directly rather than read back from the callee. */
-    u32 flag_base = 0x2660 + ((code_slot >> 2) << 2);
-    u32 range_r2;
+    /* Full code entered: toggle this code's flag range, then play the OK sound. */
+    u32 flag_base = SECRET_CODE_FIRST_FLAG + code_index * SECRET_CODE_FLAG_COUNT;
+    u32 flags_remaining;
     if (call_TestEventFlag_beastsp_checkSecretCode(flag_base))
-        range_r2 = call_SetEventFlagRange(flag_base, 4);
+        flags_remaining = call_SetEventFlagRange(flag_base, SECRET_CODE_FLAG_COUNT);
     else
-        range_r2 = call_ClearEventFlagRange(flag_base, 4);
+        flags_remaining = call_ClearEventFlagRange(flag_base, SECRET_CODE_FLAG_COUNT);
 
-    call_PlaySoundEffect(SOUND_OK_8B, range_r2);
+    call_PlaySoundEffect(SOUND_OK_8B, flags_remaining);
     return progress;
 }
 
@@ -4180,62 +4158,57 @@ Next sub_813CD10(void) {
 }
 
 /* ── pet_resetCurNaviStatsByte19 ── */
-/* Passed to pet_clearCurNaviStatsByte19, which hands it back unchanged. */
+/* Passed to clear_cur_navi_stats_byte19; the call leaves it in place for the caller. */
 enum { CLEAR_BYTE19_PASSTHROUGH_VALUE = 2 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_navi_stats_for_round(void);
 
-/* register form: pet_clearCurNaviStatsByte19 has no typed C interface yet.
- * It takes the passthrough value and returns it unchanged, with the flags it leaves. */
-static u32 clear_cur_navi_stats_byte19_pet_resetCurNaviStatsByte19(u32 passthrough_value) {
-    R2 = passthrough_value;
-    GUEST_CALL(pet_clearCurNaviStatsByte19);
-    return R2;
-}
+NaviStatsSlot clear_cur_navi_stats_byte19(u32 value);
+
+typedef struct {
+    u32 passthrough_value;
+    u8 *stats_entry; /* the current navi's stats record */
+} ResetNaviStatsResult;
 
 /* Re-initialize the current navi's per-round stats, then clear stats byte 19.
- * Returns the passthrough value; the flags are those left by the final clear call. */
-static u32 reset_cur_navi_stats_byte19(void) {
+ * Returns the passthrough value and the address of the navi's stats record. */
+static ResetNaviStatsResult reset_cur_navi_stats_byte19(void) {
     init_navi_stats_for_round();
-    return clear_cur_navi_stats_byte19_pet_resetCurNaviStatsByte19(CLEAR_BYTE19_PASSTHROUGH_VALUE);
+    NaviStatsSlot slot = clear_cur_navi_stats_byte19(CLEAR_BYTE19_PASSTHROUGH_VALUE);
+    ResetNaviStatsResult result = { CLEAR_BYTE19_PASSTHROUGH_VALUE, slot.entry };
+    return result;
 }
 
 Next pet_resetCurNaviStatsByte19(void) {
-    R2 = reset_cur_navi_stats_byte19();
+    ResetNaviStatsResult result = reset_cur_navi_stats_byte19();
+    R2 = result.passthrough_value;
+    R3 = (u32)(uintptr_t)result.stats_entry;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_813CD22 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_navi_stats_for_round(void);
-/* generated wrapper: pet_initCurNaviStatsRoundControl calls its typed function init_navi_stats_for_round directly (C values, no guest registers) */
-static inline void call_pet_initCurNaviStatsRoundControl_sub_813CD22(void) {
-    init_navi_stats_for_round();
-}
+NaviStatsSlot clear_cur_navi_stats_byte19(u32 value);
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte19_result_sub_813CD22;
-/* register form: generated wrapper: pet_clearCurNaviStatsByte19 has no typed C interface yet */
-static inline call_pet_clearCurNaviStatsByte19_result_sub_813CD22 call_pet_clearCurNaviStatsByte19_sub_813CD22(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(pet_clearCurNaviStatsByte19);
-    return (call_pet_clearCurNaviStatsByte19_result_sub_813CD22){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Value the original hands to pet_clearCurNaviStatsByte19 in r2. */
+/* Value handed to clear_cur_navi_stats_byte19; callers still see it afterwards. */
 #define NAVI_STATS_BYTE19_CLEAR_ARG_sub_813CD22 3
 
 /* Per-round reset of the current navi's stats: set up round control, then
- * clear stats byte 0x19. The registers and flags callers see are the ones
- * left behind by the second call. */
-static void reset_cur_navi_round_stats(void) {
-    call_pet_initCurNaviStatsRoundControl_sub_813CD22();
-    call_pet_clearCurNaviStatsByte19_sub_813CD22(NAVI_STATS_BYTE19_CLEAR_ARG_sub_813CD22);
+ * clear stats byte 0x19. Returns the current navi's stats slot and, through
+ * clear_arg, the value that was handed to the clearing call. */
+static NaviStatsSlot reset_cur_navi_round_stats(u32 *clear_arg) {
+    init_navi_stats_for_round();
+    *clear_arg = NAVI_STATS_BYTE19_CLEAR_ARG_sub_813CD22;
+    return clear_cur_navi_stats_byte19(*clear_arg);
 }
 
-/* sub_813CD22() -> r0-r3 and N/Z/C/V as left by pet_clearCurNaviStatsByte19 */
+/* sub_813CD22() -> r2 = argument of the clearing call, r3 = address of the current navi's stats record */
 Next sub_813CD22(void) {
-    reset_cur_navi_round_stats();
+    u32 clear_arg;
+    NaviStatsSlot slot = reset_cur_navi_round_stats(&clear_arg);
+    R2 = clear_arg;
+    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -4247,31 +4220,26 @@ static inline void call_pet_initCurNaviStatsRoundControl(void) {
     init_navi_stats_for_round();
 }
 
-typedef struct { u32 result, aux1, passthrough, aux3; bool zero, negative, carry, overflow; } call_pet_clearCurNaviStatsByte19_result;
-/* register form: generated wrapper: pet_clearCurNaviStatsByte19 has no typed C interface yet */
-static inline call_pet_clearCurNaviStatsByte19_result call_pet_clearCurNaviStatsByte19(u32 passthrough) {
-    R2 = passthrough;
-    GUEST_CALL(pet_clearCurNaviStatsByte19);
-    return (call_pet_clearCurNaviStatsByte19_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+NaviStatsSlot clear_cur_navi_stats_byte19(u32 value);
 
-/* Value passed to the byte-19 clear. The callee leaves it unchanged, so it comes back as the result. */
+/* Value passed to the byte-19 clear. The callee leaves it unchanged. */
 enum { NAVI_STATS_BYTE19_CLEAR_ARG = 4 };
 
 /* Reset the current navi's per-round control stats and its battle flags
- * (byte 0x19 of the navi stats) for a new round. Returns the value the
- * byte-19 clear passed back. The r0, r1, r3 values and the flags are left
- * by the byte-19 callee through the wrapper and are not touched here. */
-static u32 clear_cur_navi_round_and_battle_flags(void) {
+ * (byte 0x13 of the navi stats) for a new round. Returns the address of the
+ * navi's stats record, as found by the byte-19 clear. */
+static u8 *clear_cur_navi_round_and_battle_flags(void) {
     call_pet_initCurNaviStatsRoundControl();
-    call_pet_clearCurNaviStatsByte19_result cleared = call_pet_clearCurNaviStatsByte19(NAVI_STATS_BYTE19_CLEAR_ARG);
-    return cleared.passthrough;
+    NaviStatsSlot slot = clear_cur_navi_stats_byte19(NAVI_STATS_BYTE19_CLEAR_ARG);
+    return slot.entry;
 }
 
-/* pet_clearCurNaviRoundAndBattleFlags() -> r2 is the passthrough value;
- * r0, r1, r3 and the flags are those left by the byte-19 callee. */
+/* pet_clearCurNaviRoundAndBattleFlags() -> r2 is the value passed to the
+ * byte-19 clear, r3 the address of the current navi's stats record. */
 Next pet_clearCurNaviRoundAndBattleFlags(void) {
-    R2 = clear_cur_navi_round_and_battle_flags();
+    u8 *stats_entry = clear_cur_navi_round_and_battle_flags();
+    R2 = NAVI_STATS_BYTE19_CLEAR_ARG;
+    R3 = (u32)(uintptr_t)stats_entry;
     RETURN_TO_CALLER();
 }
 
@@ -4372,76 +4340,62 @@ Next sub_813CD58(void) {
 /* Value written into byte 0x63 of the selected PET navi's NaviStats record. */
 #define NAVI_STAT_BYTE63_VALUE 4
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 first_out, second_out, value_out, third_out; bool z, n, c, v; } call_pet_clearCurNaviStatsByte63_result_pet_setCurNaviStatsByte63;
-/* register form: generated wrapper: pet_clearCurNaviStatsByte63 has no typed C interface yet */
-static inline call_pet_clearCurNaviStatsByte63_result_pet_setCurNaviStatsByte63 call_pet_clearCurNaviStatsByte63_pet_setCurNaviStatsByte63(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(pet_clearCurNaviStatsByte63);
-    return (call_pet_clearCurNaviStatsByte63_result_pet_setCurNaviStatsByte63){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+NaviStatsSlot clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 value);
 
 /* Writes NAVI_STAT_BYTE63_VALUE into byte 0x63 of the selected PET navi's NaviStats record
- * (through pet_clearCurNaviStatsByte63) and returns the value the callee leaves behind. */
+ * (through pet_clearCurNaviStatsByte63) and returns the value written. */
 static u32 set_cur_navi_stats_byte63(void) {
-    return call_pet_clearCurNaviStatsByte63_pet_setCurNaviStatsByte63(NAVI_STAT_BYTE63_VALUE).value_out;
+    clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(NAVI_STAT_BYTE63_VALUE);
+    return NAVI_STAT_BYTE63_VALUE;
 }
 
-/* pet_setCurNaviStatsByte63(void): returns the callee's leftover value */
+/* pet_setCurNaviStatsByte63(void): leaves the written value as its result */
 Next pet_setCurNaviStatsByte63(void) {
     R2 = set_cur_navi_stats_byte63();
     RETURN_TO_CALLER();
 }
 
 /* ── sub_813CD66 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 result, aux1, aux2, aux3;
-    bool zero, negative, carry, overflow;
-} call_pet_clearCurNaviStatsByte63_result;
-/* register form: generated wrapper: pet_clearCurNaviStatsByte63 has no typed C interface yet */
-static inline call_pet_clearCurNaviStatsByte63_result call_pet_clearCurNaviStatsByte63(u32 level) {
-    R2 = level;
-    GUEST_CALL(pet_clearCurNaviStatsByte63);
-    return (call_pet_clearCurNaviStatsByte63_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+NaviStatsSlot clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 value);
 
 /* Level argument that pet_clearCurNaviStatsByte63 takes for this stat clear. */
 enum { NAVI_STAT_BYTE63_CLEAR_LEVEL = 3 };
 
-/* Clear byte 0x63 of the current navi's stats at the clear level. */
-static void clear_cur_navi_stats_byte63(void) {
-    call_pet_clearCurNaviStatsByte63(NAVI_STAT_BYTE63_CLEAR_LEVEL);
+/* Clear byte 0x63 of the current navi's stats at the clear level; returns where that navi's stats record is. */
+static NaviStatsSlot clear_cur_navi_stats_byte63(void) {
+    return clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(NAVI_STAT_BYTE63_CLEAR_LEVEL);
 }
 
-/* pet_clearNaviStatByte63AtLevel3: the callee's results and flags are left as they come back */
+/* pet_clearNaviStatByte63AtLevel3: the level and the stats record address are left for the caller */
 Next sub_813CD66(void) {
-    clear_cur_navi_stats_byte63();
+    NaviStatsSlot slot = clear_cur_navi_stats_byte63();
+    R2 = NAVI_STAT_BYTE63_CLEAR_LEVEL;
+    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_813CD70 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, extra1, extra2, extra3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte63_result_sub_813CD70;
-/* register form: generated wrapper: pet_clearCurNaviStatsByte63 has no typed C interface yet */
-static inline call_pet_clearCurNaviStatsByte63_result_sub_813CD70 call_pet_clearCurNaviStatsByte63_sub_813CD70(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(pet_clearCurNaviStatsByte63);
-    return (call_pet_clearCurNaviStatsByte63_result_sub_813CD70){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+NaviStatsSlot clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 value);
+
+/* Argument this caller hands to the byte 0x63 clearing routine. */
+enum { CLEAR_BYTE63_CALLER_ARG = 2 };
+
+typedef struct {
+    u32 arg;   /* argument given to the clearing routine, still held on return */
+    u8 *entry; /* address of the current navi's stats record */
+} ClearByte63Result;
+
+/* Clear byte 0x63 of the current PET navi's stats record. */
+static ClearByte63Result clear_cur_navi_stats_byte63_sub_813CD70(void) {
+    NaviStatsSlot slot = clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(CLEAR_BYTE63_CALLER_ARG);
+    return (ClearByte63Result){ CLEAR_BYTE63_CALLER_ARG, slot.entry };
 }
 
-/* Level argument passed to pet_clearCurNaviStatsByte63 (its level 2 argument). */
-enum { CLEAR_BYTE63_LEVEL_ARG = 2 };
-
-/* Clear byte 0x63 of the current Navi's stats, passing CLEAR_BYTE63_LEVEL_ARG to the callee.
- * The callee's results and flags are left as pet_clearCurNaviStatsByte63 returns them. */
-static void clear_cur_navi_stats_byte63_sub_813CD70(void) {
-    call_pet_clearCurNaviStatsByte63_sub_813CD70(CLEAR_BYTE63_LEVEL_ARG);
-}
-
-/* sub_813CD70() */
+/* sub_813CD70() -> r2 = argument passed on, r3 = current navi's stats record */
 Next sub_813CD70(void) {
-    clear_cur_navi_stats_byte63_sub_813CD70();
+    ClearByte63Result result = clear_cur_navi_stats_byte63_sub_813CD70();
+    R2 = result.arg;
+    R3 = (u32)(uintptr_t)result.entry;
     RETURN_TO_CALLER();
 }
 
@@ -7001,10 +6955,6 @@ typedef struct {
 
 /* Result of rfu_setLinkCommand's typed core: the command value left for the
  * caller (0 if it changed) and the previous command byte. */
-typedef struct {
-    u32 command_left;
-    u32 previous_command;
-} LinkCommandChange;
 
 /* Store a new RFU link command byte. If it differs from the previous one,
  * clear the link status bytes that belong to the old command. */

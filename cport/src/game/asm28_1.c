@@ -280,14 +280,13 @@ static inline Rec_set_record_byte_pair_record *call_sub_809FADE_sub_809FACE(u32 
     return table_entry_address(index);
 }
 
-/* Look up the record that mysteryData_getFlagEntryAddr_809FADE selects for `key` (it also reads r10,
- * which the wrapper leaves as on entry), then store the two byte values into
- * its first two fields. */
+/* Look up the mystery data flag entry for `key`, then store the two byte values
+ * into its first two fields. */
 void set_record_byte_pair(u32 key, u32 first, u32 second) {
     Rec_set_record_byte_pair_record *record = call_sub_809FADE_sub_809FACE(key);
 
-    ST8((u32)(uintptr_t)record, first);
-    ST8((u32)(uintptr_t)record + 1, second);
+    record->unk_00 = first;
+    record->unk_01 = second;
 }
 
 /* mysteryData_writeFlagPairAtOffset_809FACE(r0 = key, r1 = first byte, r2 = second byte)

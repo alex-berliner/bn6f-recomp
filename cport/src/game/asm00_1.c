@@ -996,7 +996,7 @@ InitStructsResult initialize_structs_of_object_type(u32 object_type);
 
 /* InitializeOWPlayerObjectStruct (08003534): initialize the overworld player object's structs.
  * Returns the generic initializer's results unchanged. */
-static InitStructsResult init_ow_player_object_struct(void) {
+InitStructsResult init_ow_player_object_struct(void) {
     return initialize_structs_of_object_type(OVERWORLD_PLAYER_OBJECT);
 }
 
@@ -1451,9 +1451,12 @@ Next ZeroFillObjectInteractionAreas_800378C(void) {
 /* ── createOWObjectInteractionArea_80037ac ── */
 #define MAX_OW_OBJECT_INTERACTION_AREAS 0x20
 
+/* One half in 16.16 fixed point, added before truncating so the value rounds. */
+enum { FIXED_POINT_HALF = 0x8000 };
+
 /* Round a 16.16 fixed-point coordinate to the nearest integer. */
 static u32 round_fixed_coord(u32 coord) {
-    return (coord + 0x8000) >> 16;
+    return (coord + FIXED_POINT_HALF) >> 16;
 }
 
 /* Append an overworld object interaction area. The request is dropped if the
@@ -1466,18 +1469,18 @@ InteractionAreaPacked create_ow_object_interaction_area(
     packed.radiusReach = radiusAndReach << 16;
     packed.zRadiusReach = round_fixed_coord(z) | packed.radiusReach;
 
-    u32 count = LD32(A_eNumOWObjectInteractionAreas);
+    u32 count = eNumOWObjectInteractionAreas;
     if ((s32)count >= MAX_OW_OBJECT_INTERACTION_AREAS)
         return packed;
 
-    u32 area = A_eOWObjectInteractionAreas + count * oOWObjectInteractionArea_Size;
-    ST32(area + oOWObjectInteractionArea_xyPacked_00, xyPacked);
-    ST32(area + oOWObjectInteractionArea_Z_Radius_ZReachAmount, packed.zRadiusReach);
-    ST32(area + oOWObjectInteractionArea_Flags, flags);
-    ST32(area + oOWObjectInteractionArea_InteractionFlagMask, interactionFlagMask);
-    ST32(area + oOWObjectInteractionArea_InteractionFlags, interactionFlags);
+    OWObjectInteractionArea *area = &eOWObjectInteractionAreas[count];
+    area->xyPacked_00 = xyPacked;
+    area->Z_Radius_ZReachAmount = packed.zRadiusReach;
+    area->Flags = flags;
+    area->InteractionFlagMask = interactionFlagMask;
+    area->InteractionFlags = interactionFlags;
 
-    ST32(A_eNumOWObjectInteractionAreas, LD32(A_eNumOWObjectInteractionAreas) + 1);
+    eNumOWObjectInteractionAreas++;
     return packed;
 }
 
@@ -3523,39 +3526,55 @@ Next SpawnOverworldMapObject(void) {
 /* ── map_allocObject_8004822 ── */
 /* Allocate an overworld map object: scan the 56-slot pool from slot 55 down to 0
  * for a slot whose bit is clear in eActiveOverworldMapObjectsBitfield.  If one
- * is found, claim the bit, initialise the 0x78-byte object and return its
- * address.  If every slot is taken, return 0.
+ * is found, claim the bit, initialise the object and return its address.  If
+ * every slot is taken, return 0.
  *
  * The header (flags, index, parameter word, state word) matches the battle
- * object layout.  The three words after it are taken to be the map position;
- * they are addressed with the battle object names for the same offsets, which
- * do not describe what a map object keeps there.
+ * object layout.  The three words after it are taken to be the map position.
  * All values stored are the caller's originals. */
+enum {
+    LAST_MAP_OBJECT_SLOT = 55,
+    SLOT_BIT_INDEX_MASK = 31
+};
+
+#define FIRST_SLOT_BIT_map_allocObject_8004822 0x80000000u
+
+/* Overworld map object, layout as this function uses it (one 0x78-byte pool slot). */
+typedef struct {
+    u8 Flags;          /* 0x00 */
+    u8 Index;          /* 0x01 */
+    u8 pad_02[2];
+    u32 Params;        /* 0x04 */
+    u32 StateWord;     /* 0x08 */
+    u32 PosX;          /* 0x0C */
+    u32 PosY;          /* 0x10 */
+    u32 PosZ;          /* 0x14 */
+    u8 pad_18[0x60];
+} MapObjectRecord;
+
 u32 alloc_overworld_map_object(u32 object_index, u32 pos_x,
                                       u32 pos_y, u32 pos_z,
                                       u32 param) {
-    u32 bitfield = A_eActiveOverworldMapObjectsBitfield;
-
-    for (s32 slot = 0x37; slot >= 0; slot--) {
-        u32 slot_mask   = 0x80000000u >> (slot & 0x1F);
-        u32 word_offset = (slot >> 5) * 4;
-        u32 used_slots  = LD32(bitfield + word_offset);
+    for (s32 slot = LAST_MAP_OBJECT_SLOT; slot >= 0; slot--) {
+        u32 slot_mask  = FIRST_SLOT_BIT_map_allocObject_8004822 >> (slot & SLOT_BIT_INDEX_MASK);
+        s32 word_index = slot >> 5;
+        u32 used_slots = eActiveOverworldMapObjectsBitfield[word_index];
 
         if ((used_slots & slot_mask) == 0) {
             /* Claim the slot */
-            ST32(bitfield + word_offset, used_slots | slot_mask);
+            eActiveOverworldMapObjectsBitfield[word_index] = used_slots | slot_mask;
 
-            /* Slot 55 is the anchor; each lower slot is 0x78 bytes earlier */
-            BattleObject *object = G(BattleObject, A_eOverworldMapObject55
-                         - (0x37 - slot) * 0x78);
+            /* Slot 55 is the anchor; each lower slot is one object earlier */
+            MapObjectRecord *object = (MapObjectRecord *)&eOverworldMapObject55
+                                      - (LAST_MAP_OBJECT_SLOT - slot);
 
-            object->Flags = 9;
+            object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_STOP_SPRITE_UPDATE;
             object->Index = object_index;
             object->Params = param;
-            object->CurStateActionPhaseAndPhaseInitialized = 0;
-            ST32((uintptr_t)object + oBattleObject_DirectionAngle, pos_x); /* map x position */
-            ST32((uintptr_t)object + oBattleObject_CurAnim, pos_y);        /* map y position */
-            ST32((uintptr_t)object + oBattleObject_FuturePanelX, pos_z);   /* map z position */
+            object->StateWord = 0;
+            object->PosX = pos_x;
+            object->PosY = pos_y;
+            object->PosZ = pos_z;
             return (uintptr_t)object;
         }
     }
@@ -9755,21 +9774,24 @@ static inline void call_zeroFill_8003AB2_gamestate_openPetMenuOnStartPress_8005A
     init_struct_2001010();
 }
 
-/* Event flag bank passed as r0 to TestEventFlagFromImmediate for every flag checked here. */
-#define PET_MENU_FLAG_BANK 0x17
+enum {
+    PET_MENU_FLAG_BANK = 0x17,       /* high part of every event flag checked here */
+    SUBSYSTEM_OVERWORLD_gamestate_openPetMenuOnStartPress_8005AF4 = 4,
+    SUBSYSTEM_PET_MENU = 0x18,
+    CHATBOX_INPUT_BLOCK_MASK = 0x80  /* chatbox flag that blocks opening the menu */
+};
 
 /* TestEventFlagFromImmediate: Z clear when the flag is set. */
 static bool pet_menu_flag_is_set(u32 flag) {
     return !call_TestEventFlagFromImmediate_gamestate_openPetMenuOnStartPress_8005AF4(PET_MENU_FLAG_BANK, flag);
 }
 
-/* Opens the PET menu when Start is pressed on the overworld (subsystem 4) and nothing
- * blocks it. If the PET menu data flag is already set, only the subsystem index changes.
- * Returns nothing; r10 is preserved. */
+/* Opens the PET menu when Start is pressed on the overworld and nothing blocks it.
+ * If the PET menu data flag is already set, only the subsystem index changes. */
 void open_pet_menu_on_start(void) {
     GameState *gamestate = eToolkit.GameStatePtr;
 
-    if (gamestate->SubsystemIndex != 4)    /* not on the overworld */
+    if (gamestate->SubsystemIndex != SUBSYSTEM_OVERWORLD_gamestate_openPetMenuOnStartPress_8005AF4)
         return;
     if (pet_menu_flag_is_set(EVENT_1717_PLAYER_ADVANCE_FORWARD))
         return;
@@ -9783,7 +9805,7 @@ void open_pet_menu_on_start(void) {
     call_TestPETMenuDataFlag_result menu = call_TestPETMenuDataFlag(1);
     if (!menu.z) {
         /* PET menu data is already set up: go straight to the PET menu state. */
-        gamestate->SubsystemIndex = 0x18;
+        gamestate->SubsystemIndex = SUBSYSTEM_PET_MENU;
         return;
     }
 
@@ -9791,22 +9813,22 @@ void open_pet_menu_on_start(void) {
         return;
     if (!call_IsCutsceneScriptNonNull())                   /* cutscene running */
         return;
-    if (!call_chatbox_mask_eFlags2009F38(0x80))            /* chatbox blocking input */
+    if (!call_chatbox_mask_eFlags2009F38(CHATBOX_INPUT_BLOCK_MASK))  /* chatbox blocking input */
         return;
     if (call_IsButtonPressed(JOYPAD_START))                /* Start not pressed */
         return;
     if (pet_menu_flag_is_set(EVENT_PET_DISABLED))
         return;
 
-    /* PlaySoundEffect takes r2 as input. The original passes the r2 that
-     * TestPETMenuDataFlag left behind. */
+    /* The sound parameter is the value the PET menu data flag test left behind,
+     * as in the original. */
     call_PlaySoundEffect_gamestate_openPetMenuOnStartPress_8005AF4(SOUND_SELECT_79, menu.base);
     call_updatePlayerGameState_800107A_gamestate_openPetMenuOnStartPress_8005AF4();
     call_pet_initMenu_811EC10();
     call_scenario_initEffectState_8003962_gamestate_openPetMenuOnStartPress_8005AF4();
 
     call_zeroFill_8003AB2_gamestate_openPetMenuOnStartPress_8005AF4();
-    gamestate->SubsystemIndex = 0x18;
+    gamestate->SubsystemIndex = SUBSYSTEM_PET_MENU;
 }
 
 /* gamestate_openPetMenuOnStartPress_8005AF4(r10 = toolkit) */

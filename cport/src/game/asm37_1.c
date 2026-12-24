@@ -198,54 +198,56 @@ Next battle_getAIDataVersionFields_81418E4(void) {
 }
 
 /* ── battle_sumBeastSpFlagGroups_81418F0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r4, r5; } call_getSetFlagCount_result;
-/* register form: generated wrapper: getSetFlagCount has no typed C interface yet */
-static inline call_getSetFlagCount_result call_getSetFlagCount(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getSetFlagCount);
-    return (call_getSetFlagCount_result){ R0, R3, R4, R5 };
-}
+/* Groups of byte_8142120 whose set event flags are totalled. */
+enum {
+    BEAST_SP_FLAG_GROUP_FIRST = 0,
+    BEAST_SP_FLAG_GROUP_SECOND = 1,
+    BEAST_SP_FLAG_GROUP_THIRD = 2,
+};
 
-/* getSetFlagCount(0), (1), (2) summed into one byte at
- * eStruct2001010 + 0x16. Returns the two popped counts and the
- * partial sum needed for the final flag-setting add. */
+FlagGroupTally tally_flag_group(u32 table_index, u32 last_flag_address);
+
+/* Result of totalling the three flag groups: two of the counts, the sum before
+ * the last add (for the final flags) and the last flag byte tested. */
 typedef struct {
-    u32 count1;   /* popped into r1: getSetFlagCount(1) */
-    u32 count0;   /* popped into r2: getSetFlagCount(0) */
-    u32 partial;  /* getSetFlagCount(2) + getSetFlagCount(1), before the last add */
+    u32 second_count;
+    u32 first_count;
+    u32 partial;            /* third group + second group, before the last add */
+    u32 last_flag_address;
 } FlagSumResult;
 
-static FlagSumResult sum_flag_counts_and_store(void) {
-    u32 count0 = call_getSetFlagCount(0).r0;
-    u32 count1 = call_getSetFlagCount(1).r0;
-    u32 count2 = call_getSetFlagCount(2).r0;
+/* Count the set event flags of the three groups and store the low byte of the
+ * total at eStruct2001010 + 0x16. */
+static FlagSumResult sum_flag_counts_and_store(u32 last_flag_address) {
+    FlagGroupTally first = tally_flag_group(BEAST_SP_FLAG_GROUP_FIRST, last_flag_address);
+    FlagGroupTally second = tally_flag_group(BEAST_SP_FLAG_GROUP_SECOND, first.last_flag_address);
+    FlagGroupTally third = tally_flag_group(BEAST_SP_FLAG_GROUP_THIRD, second.last_flag_address);
 
-    u32 total = count2 + count1 + count0;
-    ST8(A_eStruct2001010 + (A_dword_2001024 + 2 - 0x2001010), total);
+    u32 partial = third.set_count + second.set_count;
+    dword_2001024.unk_02 = partial + first.set_count;
 
     FlagSumResult result;
-    result.count1 = count1;
-    result.count0 = count0;
-    result.partial = count2 + count1;
+    result.second_count = second.set_count;
+    result.first_count = first.set_count;
+    result.partial = partial;
+    result.last_flag_address = third.last_flag_address;
     return result;
 }
 
-/* battle_sumBeastSpFlagGroups_81418F0: sums three getSetFlagCount results, stores the low byte,
+/* battle_sumBeastSpFlagGroups_81418F0: sums three flag group counts, stores the low byte,
  * and sets C/V from the final add, as the original's ADDS does. */
 Next battle_sumBeastSpFlagGroups_81418F0(void) {
-    /* register form: getSetFlagCount clobbers r4/r5; the original pops them back on return */
     u32 entry_r4 = R4, entry_r5 = R5;
 
-    FlagSumResult sum = sum_flag_counts_and_store();
-    R1 = sum.count1;
-    R2 = sum.count0;
+    FlagSumResult sum = sum_flag_counts_and_store(R3);
+    R1 = sum.second_count;
+    R2 = sum.first_count;
+    R3 = sum.last_flag_address;
 
-    /* register form: restore r4/r5 to their entry values, as the original's pop does */
-    R4 = entry_r4;
-    R5 = entry_r5;
+    /* keep r4/r5 at their entry values, as the original's pop does */
+    R4 = entry_r4, R5 = entry_r5;
 
-    SET_FLAGS_ADD(sum.partial, sum.count0);
+    SET_FLAGS_ADD(sum.partial, sum.first_count);
     RETURN_TO_CALLER();
 }
 
@@ -301,7 +303,7 @@ Next ow_setWarpTrigger(void) {
 
 /* ── e_getField18Ptr ── */
 /* Address of field 0x18 inside the eStruct2001010 block. */
-static u8 *eStruct2001010_field18_address(void) {
+u8 *eStruct2001010_field18_address(void) {
     return &eStruct2001010.Unk_18;
 }
 
@@ -692,15 +694,22 @@ static inline bool call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(u3
     return (result.value & result.mask) == 0;
 }
 
+/* The two bytes of the event flag that must be set for Beast Out to be usable. */
+enum {
+    BEAST_OUT_ENABLE_FLAG_HIGH = 7,
+    BEAST_OUT_ENABLE_FLAG_LOW = 1
+};
+
 /* Map groups where Beast Out is allowed (zero-terminated u16 list at byte_8141B08):
  * 0x0091, 0x0191, 0x0291, 0x0388. */
 
 /* Returns 0 if Beast Out can be used now, 1 if it is blocked.
- * Allowed only when event flag 701 is set, byte 0x11 of the battle
+ * Allowed only when the enabling event flag is set, byte 0x11 of the battle
  * object is zero, and the current map group is in the table above. */
 u32 can_beast_out(Rec_can_beast_out_battle_object *battle_object) {
-    /* EVENT_701 (movflag: r0 = 7, r1 = 1); Z set means the flag is clear */
-    if (call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(7, 1))
+    /* the wrapper is true when the flag is clear */
+    if (call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(BEAST_OUT_ENABLE_FLAG_HIGH,
+                                                                   BEAST_OUT_ENABLE_FLAG_LOW))
         return 1;
 
     if (battle_object->unk_11 != 0)
@@ -709,8 +718,8 @@ u32 can_beast_out(Rec_can_beast_out_battle_object *battle_object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u16 map_group = game_state->MapId;
 
-    for (u32 offset = 0; ; offset += 2) {
-        u16 allowed_group = byte_8141B08[offset / sizeof(*byte_8141B08)];
+    for (u32 i = 0; ; i++) {
+        u16 allowed_group = byte_8141B08[i];
         if (allowed_group == 0)
             return 1;
         if (allowed_group == map_group)
@@ -1061,13 +1070,9 @@ enum {
     GROUP_HALFWORDS = 2
 };
 
-typedef struct {
-    u32 set_count;
-    u32 last_flag_address; /* byte of the last flag tested; unchanged if the group is empty */
-} FlagGroupTally;
 
 /* Count how many of a group's contiguous event flags are set. */
-static FlagGroupTally tally_flag_group(u32 table_index, u32 last_flag_address) {
+FlagGroupTally tally_flag_group(u32 table_index, u32 last_flag_address) {
     const u16 *group = &byte_8142120[table_index * GROUP_HALFWORDS];
     FlagGroupTally tally = { 0, last_flag_address };
 
@@ -1098,7 +1103,7 @@ u32 find_enemy_index_for_map_group(void);
 
 /* ID base for the current map group: the value from a small ROM table, picked by
  * the map group's table index, plus the caller's local index. */
-static u32 map_group_id_base(u32 local_index) {
+u32 map_group_id_base(u32 local_index) {
     u32 enemy_index = find_enemy_index_for_map_group();
     u32 group_base = byte_8142120[(enemy_index << 2) / sizeof(*byte_8142120)]; /* ROM table of ID bases, 4-byte entries */
     return group_base + local_index;
@@ -1124,15 +1129,17 @@ static inline void call_ClearEventFlagRange_battle_clearEnemyFlagRange_8142102(u
     clear_event_flag_range_ClearEventFlagRange(flag, count);
 }
 
+/* each table entry is two halfwords: the first event flag, then the number of flags */
+enum { FLAG_RANGE_HALFWORDS = 2 };
+
 /* Clear the event flags for the current enemy group.
- * The group's index selects a 4-byte entry in the table at A_byte_8142120.
- * The entry's first halfword is passed as r0 and its second as r2 to ClearEventFlagRange. */
+ * The group's index selects an entry of byte_8142120, which holds the run of flags to clear. */
 void clear_enemy_flag_range(void) {
     u32 enemy_index = call_battle_getEnemyIndexFromMapGroup_8142080_battle_clearEnemyFlagRange_8142102();
-    u16 *entry = G(u16, A_byte_8142120 + enemy_index * 4);
-    u32 first_flag = *entry;
-    u32 second_flag = entry[1];
-    call_ClearEventFlagRange_battle_clearEnemyFlagRange_8142102(first_flag, second_flag);
+    u32 range_start = enemy_index * FLAG_RANGE_HALFWORDS;
+    u32 first_flag = byte_8142120[range_start];
+    u32 flag_count = byte_8142120[range_start + 1];
+    call_ClearEventFlagRange_battle_clearEnemyFlagRange_8142102(first_flag, flag_count);
 }
 
 /* 08142102: battle_clearEnemyFlagRange_8142102 (no inputs, no outputs) */
@@ -1480,7 +1487,7 @@ typedef struct {
 } ScenarioEffectStack;
 
 /* Pop the newest scenario effect entry. Returns 0 if the stack is empty. */
-static u32 pop_scenario_effect_entry(void) {
+u32 pop_scenario_effect_entry(void) {
     s32 count = byte_20007A8;
     if (count <= 0)
         return 0;
@@ -1502,7 +1509,7 @@ Next e_popScenarioEffectEntry(void) {
 /* ── e_clearScenarioEffectStateFlag ── */
 /* Clear the scenario-effect state flag: zero the word at byte_20007A8 in the
  * scenario-effect state block. */
-static void clear_scenario_effect_state_flag(void) {
+void clear_scenario_effect_state_flag(void) {
     byte_20007A8 = 0;
 }
 
@@ -2052,14 +2059,14 @@ Next nullsub_37(void) {
 #define NO_SOUL_WEAPONS_MAP 0xFF
 
 static u32 find_soul_weapons_map_index(u32 map_id) {
-    u32 offset = 0;
+    u32 index = 0;
     for (;;) {
-        u16 entry = SoulWeaponsMaps[offset / sizeof(*SoulWeaponsMaps)];
+        u16 entry = SoulWeaponsMaps[index];
         if (entry == 0)                        /* table is zero-terminated */
             return NO_SOUL_WEAPONS_MAP;
         if (entry == map_id)
-            return offset / 2;                 /* entries are halfwords */
-        offset += 2;
+            return index;
+        index++;
     }
 }
 
@@ -2919,14 +2926,6 @@ Next owMapObject_countByChipOrSomething_8142B04(void) {
 }
 
 /* ── battleObject_getPanelChipByIndexAtPlayerPos_8142B28 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_battleObject_getPanelChipByIndexAtPlayerPos_8142B28;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_battleObject_getPanelChipByIndexAtPlayerPos_8142B28 call_ReadOWPlayerObjectCoords_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_battleObject_getPanelChipByIndexAtPlayerPos_8142B28){ R1, R2, R3 };
-}
-
 u32 battleObject_slotAddress(u32 index);
 typedef struct { Rec_battleObject_getByIndex_81428C2_result_result *result; u32 value; } call_battleObject_getByIndex_81428C2_result;
 /* generated wrapper: battleObject_getByIndex_81428C2 calls its typed function battleObject_slotAddress directly (C values, no guest registers) */
@@ -2935,41 +2934,59 @@ static inline call_battleObject_getByIndex_81428C2_result call_battleObject_getB
     return (call_battleObject_getByIndex_81428C2_result){ result, 8 };
 }
 
-/* battleObject_getPanelChipByIndexAtPlayerPos_8142B28: returns the panel chip index
- * of the player-position battle object's panel, or 0 when the object is not an
- * active player object standing on the queried position. r1 is 1 when no lookup
- * was made; after a lookup it is the value the last callee left in r1. */
+OWPlayerCoords read_ow_player_coords(void);
 
-PanelChipLookup find_player_panel_chip(OverworldMapObject *obj) {
-    PanelChipLookup out;
-    out.chip = 0;
-    out.r1 = 1;
+enum {
+    PANEL_CHIP_OBJECT_INDEX = 0xF,  /* object kind that carries a panel chip */
+    NO_LOOKUP_DETAIL = 1            /* second result when the player position was never read */
+};
 
-    /* Only an active object (byte 0 nonzero) with type 0xF qualifies. */
+typedef struct {
+    u32 chip;          /* panel chip, or 0 when nothing matched */
+    u32 detail;        /* second result: depends on how far the lookup got */
+    u32 playerZ;       /* player's Z, once the position was read */
+    u32 playerObject;  /* address of the player object, once the position was read */
+} PlayerPanelSearch;
+
+/* Returns the panel chip of an active panel chip object at the player's height,
+ * or chip 0. The player values passed in are kept when the position is not read. */
+static PlayerPanelSearch search_player_panel(OverworldMapObject *obj, u32 playerZ, u32 playerObject) {
+    PlayerPanelSearch search = { 0, NO_LOOKUP_DETAIL, playerZ, playerObject };
+
     if (obj->Flags == 0)
-        return out;
-    if (obj->Index != 0xF)
-        return out;
+        return search;
+    if (obj->Index != PANEL_CHIP_OBJECT_INDEX)
+        return search;
 
-    /* Compare the object's stored position with the player's current coordinates. */
-    call_ReadOWPlayerObjectCoords_result_battleObject_getPanelChipByIndexAtPlayerPos_8142B28 coords = call_ReadOWPlayerObjectCoords_battleObject_getPanelChipByIndexAtPlayerPos_8142B28();
-    out.r1 = coords.r1;
-    if (obj->Z != coords.r2)
-        return out;
+    /* Compare the object's stored height with the player's current one. */
+    OWPlayerCoords coords = read_ow_player_coords();
+    search.detail = coords.y;
+    search.playerZ = coords.z;
+    search.playerObject = (uintptr_t)coords.object;
+    if (obj->Z != coords.z)
+        return search;
 
-    /* Look up the panel object by index and read its chip index. */
+    /* Look up the panel object by index and read its chip. */
     call_battleObject_getByIndex_81428C2_result panel = call_battleObject_getByIndex_81428C2(obj->Param1);
-    out.r1 = panel.value;
-    out.chip = panel.result->unk_04;
-    return out;
+    search.detail = panel.value;
+    search.chip = panel.result->unk_04;
+    return search;
 }
 
-/* Thin adapter: r5 = battle object pointer -> r0 = panel chip, r1 as described above.
- * nz reflects r0. r2/r3 are left as the callees left them. */
+/* The panel chip lookup for callers that only need the chip and the second result. */
+PanelChipLookup find_player_panel_chip(OverworldMapObject *obj) {
+    PlayerPanelSearch search = search_player_panel(obj, 0, 0);
+    return (PanelChipLookup){ search.chip, search.detail };
+}
+
+/* Thin adapter: r5 = overworld map object -> r0 = panel chip, r1 = second result,
+ * r2/r3 = player Z and object (kept when the position is not read). nz reflects r0. */
 Next battleObject_getPanelChipByIndexAtPlayerPos_8142B28(void) {
-    PanelChipLookup found = find_player_panel_chip(G(OverworldMapObject, R5));
+    PlayerPanelSearch found = search_player_panel(G(OverworldMapObject, R5), R2, R3);
     R0 = found.chip;
-    R1 = found.r1;
+    R1 = found.detail;
+    R2 = found.playerZ;
+    R3 = found.playerObject;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4203,7 +4220,7 @@ EventFlagByte story_flag_test(u32 flag);
 /* Count how many event flags are set, walking the flag list from the first id.
  * Returns the number of set flags and the total number of flags.
  * Also reports the address of the flag byte used by the last test. */
-static FlagCount count_flags_from_first_id(u32 *last_flag_address) {
+FlagCount count_flags_from_first_id(u32 *last_flag_address) {
     FlagCount result;
     u32 remaining = call_e_getFlagTotal();
     u32 flag_id = call_ow_getEventFlagIds(0);
@@ -4257,17 +4274,7 @@ static inline void call_ZeroFillByWord_clearCybercrowLesson(u32 dest, u32 size) 
     zero_fill_by_word(dest, size);
 }
 
-typedef struct {
-    u32 first_entry_flags;   /* event flag bits for the first entry */
-    u32 second_entry_flags;  /* event flag bits for the second entry */
-    u32 extra_a, extra_b, extra_c;  /* not used by this caller */
-} call_ow_getEventFlagIds_result_clearCybercrowLesson;
-/* register form: generated wrapper: ow_getEventFlagIds has no typed C interface yet */
-static inline call_ow_getEventFlagIds_result_clearCybercrowLesson call_ow_getEventFlagIds_clearCybercrowLesson(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_getEventFlagIds);
-    return (call_ow_getEventFlagIds_result_clearCybercrowLesson){ R0, R1, R4, R6, R7 };
-}
+event_flag_ids_result event_flag_ids_for_area(u32 base);
 
 ClearedFlags clear_event_flag_range_ClearEventFlagRange(u32 flag, u32 count);
 /* generated wrapper: ClearEventFlagRange calls its typed function clear_event_flag_range_ClearEventFlagRange directly (C values, no guest registers) */
@@ -4282,17 +4289,17 @@ enum {
 };
 
 /* Clears the cybercrow lesson flags. Runs the effect-slot init, zero-fills the
- * lesson buffer (byte_2000D20), then clears the event flag range for each of the
- * two entry flag bitfields returned by ow_getEventFlagIds. */
+ * lesson buffer (byte_2000D20), then clears the event flag range starting at each
+ * of the two flag ids of area 0. */
 void clear_cybercrow_lesson_flags(void) {
     call_e_initMinigameEffectSlot2();
     call_ZeroFillByWord_clearCybercrowLesson(A_byte_2000D20, LESSON_BUFFER_BYTES);
 
-    u32 first_entry_flags = call_ow_getEventFlagIds_clearCybercrowLesson(0).first_entry_flags;
-    call_ClearEventFlagRange(first_entry_flags, LESSON_FLAGS_PER_RANGE);
+    u32 first_flag_id = event_flag_ids_for_area(0).first_flag_id;
+    call_ClearEventFlagRange(first_flag_id, LESSON_FLAGS_PER_RANGE);
 
-    u32 second_entry_flags = call_ow_getEventFlagIds_clearCybercrowLesson(0).second_entry_flags;
-    call_ClearEventFlagRange(second_entry_flags, LESSON_FLAGS_PER_RANGE);
+    u32 second_flag_id = event_flag_ids_for_area(0).second_flag_id;
+    call_ClearEventFlagRange(second_flag_id, LESSON_FLAGS_PER_RANGE);
 }
 
 /* clearCybercrowLesson: 081431C6-081431F8 THUMB */

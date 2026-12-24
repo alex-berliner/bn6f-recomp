@@ -1870,28 +1870,35 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_s
  * Reads two script bytes and stores them as the enter-map fade parameters in the game state.
  * Advances the script cursor past the three bytes of the command. */
 
+/* Layout of the script command: the command byte, then the two fade parameters */
+enum {
+    FADE_PARAM1_OFFSET = 1,
+    FADE_PARAM2_OFFSET = 2,
+    FADE_COMMAND_SIZE = 3
+};
+
 typedef struct {
-    u32 game_state;  /* r1: game state pointer, unchanged by the callees */
-    u32 last_byte;   /* r4: second script byte read */
-    u32 cursor;      /* r7: script cursor after the command */
+    u32 game_state;  /* game state address, unchanged by the callees */
+    u32 last_byte;   /* second script byte read */
+    u32 cursor;      /* script cursor after the command */
 } EnterMapFadeResult;
 
 static EnterMapFadeResult set_enter_map_fade(u8 *cursor) {
     EnterMapFadeResult result;
     GameState *game_state = eToolkit.GameStatePtr;
 
-    /* First parameter: script byte 1 */
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade first = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(1, cursor);
+    /* First fade parameter */
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade first = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(FADE_PARAM1_OFFSET, cursor);
     game_state->EnterMapFadeParam1 = first.result;
 
-    /* Second parameter: script byte 2, read from the cursor the first read left behind */
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade second = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(2, first.base);
+    /* Second fade parameter, read from the cursor the first read left behind */
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade second = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(FADE_PARAM2_OFFSET, first.base);
     game_state->EnterMapFadeParam2 = second.result;
 
-    /* The command consumes three bytes in total (the command byte plus two parameters) */
+    /* Step over the whole command */
     result.game_state = (uintptr_t)game_state;
     result.last_byte = second.result;
-    result.cursor = (u32)(uintptr_t)second.base + 3;
+    result.cursor = (uintptr_t)second.base + FADE_COMMAND_SIZE;
     return result;
 }
 
@@ -2624,19 +2631,25 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct20
     return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte){ result, base };
 }
 
-/* Reads a script byte (offset 1) to get a byte offset, then reads a second
- * script byte (offset 2) and stores it through the toolkit's S2001c04 pointer
- * at that offset. Returns the script position advanced past the three bytes. */
+/* Layout of the script command: the command byte, then its two arguments. */
+enum {
+    WORK_OFFSET_ARG = 1, /* byte offset into the S2001c04 work area */
+    WORK_VALUE_ARG = 2,  /* byte to store there */
+    COMMAND_SIZE_MapScriptCutsceneCmd_write_eStruct2001c04_byte = 3
+};
+
+/* Reads a byte offset and a value from the script and stores the value at that
+ * offset in the S2001c04 work area. Returns the script position advanced past
+ * the command. */
 static u32 write_eStruct2001c04_byte(u8 *script_pos) {
-    S2001c04 *base = eToolkit.S2001c04_Ptr;
+    u8 *work_bytes = (u8 *)eToolkit.S2001c04_Ptr;
 
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte offset_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(1, script_pos);
-    u8 *target = G(u8, (uintptr_t)base + offset_read.result);
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte offset_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(WORK_OFFSET_ARG, script_pos);
 
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte value_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(2, offset_read.base);
-    ST8((u32)(uintptr_t)target, value_read.result);
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte value_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(WORK_VALUE_ARG, offset_read.base);
+    work_bytes[offset_read.result] = value_read.result;
 
-    return (u32)(uintptr_t)value_read.base + 3;
+    return (uintptr_t)value_read.base + COMMAND_SIZE_MapScriptCutsceneCmd_write_eStruct2001c04_byte;
 }
 
 /* MapScriptCutsceneCmd_write_eStruct2001c04_byte: r7 = script position, r10 = toolkit.
@@ -3342,28 +3355,27 @@ Next playCertainMapMusicBasedOnEventByte_8036e44(void) {
 }
 
 /* ── PlayMapMusic ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlayMusic_result_PlayMapMusic;
-/* register form: generated wrapper: PlayMusic has no typed C interface yet */
-static inline call_PlayMusic_result_PlayMapMusic call_PlayMusic_PlayMapMusic(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlayMusic);
-    return (call_PlayMusic_result_PlayMapMusic){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
 
 /* Play the map's background music. The song id is stored in the S2001c04
- * block, which the toolkit pointer (r10) leads to. r2 is passed through to
+ * block, which the toolkit leads to. The extra value is handed on to
  * PlayMusic unchanged. */
 void play_map_music(u32 pass_through_r2) {
     S2001c04 *script_block = eToolkit.S2001c04_Ptr;
     u8 map_song = script_block->MapMusic;
-    call_PlayMusic_PlayMapMusic(map_song, pass_through_r2);
+    /* The result is unused, so the other passthrough values are irrelevant. */
+    play_music_PlayMusic(map_song, pass_through_r2, 0, pass_through_r2, 0);
 }
 
-/* PlayMapMusic: () -> (); r10 = toolkit pointer, r2 passed through to PlayMusic */
+/* PlayMapMusic: () -> (); r2 passed through to PlayMusic, r1-r3 kept */
 Next PlayMapMusic(void) {
-    play_map_music(R2);
+    u32 kept_first = R1;
+    u32 passed_on = R2;
+    u32 kept_third = R3;
+    play_map_music(passed_on);
+    R1 = kept_first;
+    R2 = passed_on;
+    R3 = kept_third;
     RETURN_TO_CALLER();
 }
 
@@ -3382,16 +3394,11 @@ Next ow_setMapMusic(void) {
 }
 
 /* ── StartCutscene ── */
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_by_word(u32 dest, u32 num_bytes) {
-    R0 = dest;
-    R1 = num_bytes;
-    GUEST_CALL(ZeroFillByWord);
-}
+void zero_fill_by_word(u32 dest, u32 size);
 
 /* Start a cutscene from the top of `script`, passing it `param`.
- * `toolkit` is the Toolkit (kept in r10) that owns the cutscene state.
- * Returns the default Unk_34 table -- the value the original leaves in r0. */
+ * The cutscene state being set up is the one the Toolkit points to.
+ * Returns the default Unk_34 table. */
 u32 start_cutscene_StartCutscene(u32 script, u32 param) {
     CutsceneState *state = eToolkit.CutsceneStatePtr;
 
@@ -3400,7 +3407,8 @@ u32 start_cutscene_StartCutscene(u32 script, u32 param) {
 
     state->CutsceneScriptPos = script;
     state->originalCutsceneScriptPos_40 = script;
-    ST32((uintptr_t)state + oCutsceneState_CutsceneParam32, param);
+    /* The param is stored as a full word, covering the param byte and the three bytes after it. */
+    *(u32 *)&state->CutsceneParam32 = param;
 
     /* The three secondary script slots start out parked on the dummy script. */
     state->CutsceneScriptPos2 = A_DummyCutsceneScript;
@@ -3414,15 +3422,14 @@ u32 start_cutscene_StartCutscene(u32 script, u32 param) {
     return A_off_8036EC4;
 }
 
-/* StartCutscene(r0 = script, r1 = param, r10 = Toolkit) -> r0 = default Unk_34 table.
- * r1 is preserved (the original pushes it across the fill call and pops it back);
- * r2/r3 and the flags keep whatever ZeroFillByWord left behind, exactly as in the
- * original, so they are not rewritten here. */
+/* StartCutscene(r0 = script, r1 = param) -> r0 = default Unk_34 table.
+ * r1 keeps the param; the flags end as the zero fill leaves them. */
 Next StartCutscene(void) {
     u32 script = R0;
     u32 param = R1;
     R0 = start_cutscene_StartCutscene(script, param);
     R1 = param;
+    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -3479,7 +3486,7 @@ enum {
 /* Force the current cutscene to end: point its script position and skip-continuation
  * at the dummy script, clear the continuation, then clear the cutscene-active event flag.
  * Returns where that flag lives. */
-static EventFlagByte cutscene_force_end_current_cutscene_forceEndCurrent_8036EFE(void) {
+EventFlagByte cutscene_force_end_current_cutscene_forceEndCurrent_8036EFE(void) {
     CutsceneState *cutscene = eToolkit.CutsceneStatePtr;
     u32 dummy_script = A_DummyCutsceneScript;
 
@@ -3667,31 +3674,34 @@ Next SetCutsceneCameraScript(void) {
 }
 
 /* ── cutsceneCamera_focusCameraOnPlayerMaybe_8036faa ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa;
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline call_camera_writeUnk03_14_80301b2_result_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa call_camera_writeUnk03_14_80301b2_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-    return (call_camera_writeUnk03_14_80301b2_result_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa){ R2 };
-}
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
 
-/* Points the camera at the overworld player's coordinates.
- * Takes the toolkit pointer (r10) and returns the coords pointer,
- * which the original leaves in r1 across the call to camera_writeUnk03_14_80301b2. */
-u32 focus_camera_on_player_coords(void) {
+typedef struct {
+    u32 coords;     /* address of the overworld player's coordinates */
+    Camera *camera; /* the camera that now follows them */
+} CameraFocus;
+
+/* Points the camera at the overworld player's coordinates. */
+static CameraFocus focus_camera_on_player(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
-    u32 coords = (uintptr_t)player + oOWPlayerObject_Coords;
+    CameraFocus focus;
 
-    call_camera_writeUnk03_14_80301b2_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(1, coords);   /* 1 is the original's first argument */
-    return coords;
+    focus.coords = (uintptr_t)&player->Coords;
+    focus.camera = set_camera_shake_and_source(1, focus.coords);   /* shake effect 1 */
+    return focus;
 }
 
-/* cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(r10 = toolkit) -> r1 (coords); r2 comes from the callee */
+/* Points the camera at the overworld player and returns the address of the coordinates it follows. */
+u32 focus_camera_on_player_coords(void) {
+    return focus_camera_on_player().coords;
+}
+
+/* cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(r10 = toolkit) -> r1 (coords), r2 (camera) */
 Next cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(void) {
-    R1 = focus_camera_on_player_coords();
+    CameraFocus focus = focus_camera_on_player();
+    R1 = focus.coords;
+    R2 = (uintptr_t)focus.camera;
     RETURN_TO_CALLER();
 }
 
@@ -3872,77 +3882,43 @@ Next CutsceneCameraCmd_end(void) {
 }
 
 /* ── CutsceneCameraCmd_wait ── */
-/* Size of one cutscene camera wait instruction in the script: opcode + halfword duration. */
-#define CUTSCENE_CAMERA_WAIT_CMD_BYTES 3
+u32 read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(const u8 *bytes);
 
-/* Result of one run of the cutscene camera "wait" command.
- * flag_a/flag_b are the operands the adapter compares to set N/Z/C/V
- * the same way the original's last compare did. */
-typedef struct {
-    u32 consumed_updates;
-    u32 script_cursor;
-    u32 timer_remaining;
-    u32 flag_a;
-    u32 flag_b;
-} CutsceneCameraWaitResult;
-
-/* register form: calls ReadCutsceneCameraScriptHalfword outside this file, which has no typed C interface yet */
-static u32 read_cutscene_camera_script_halfword(u32 channel) {
-    R0 = channel;
-    GUEST_CALL(ReadCutsceneCameraScriptHalfword);
-    return R0;
-}
+enum {
+    WAIT_DURATION_OFFSET = 1, /* the halfword duration follows the opcode */
+    WAIT_CMD_BYTES = 3        /* opcode + halfword duration */
+};
 
 /* Cutscene camera "wait" command. On the first run of the command the wait
  * duration is read from the camera script into the timer; every run then
  * ticks the timer down. Once it underflows the command slot is reset and the
- * script cursor advances past the wait instruction. */
-static CutsceneCameraWaitResult cutscene_camera_wait(u32 script_pos, CutsceneCameraInfo *camera)
+ * script cursor advances past the wait instruction.
+ * Returns how many bytes the script cursor advances: 0 while still waiting. */
+static u32 cutscene_camera_wait(const u8 *script, CutsceneCameraInfo *camera)
 {
-    CutsceneCameraWaitResult out;
+    /* Only the low byte of CommandInitialized is read and written here. */
+    u8 *initialized = (u8 *)&camera->CommandInitialized;
 
-    /* The original accesses CommandInitialized as a byte; the header types it as a halfword. */
-    if (camera->CommandInitialized == 0) {
-        camera->CommandInitialized = TRUE;
-        camera->Timer = read_cutscene_camera_script_halfword(1);
+    if (*initialized == 0) {
+        *initialized = TRUE;
+        camera->Timer = read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(
+            script + WAIT_DURATION_OFFSET);
     }
 
-    /* Tick the countdown; 0 in the timer means "fire this frame". */
-    {
-        u32 remaining = (u32)camera->Timer - 1;
-        camera->Timer = remaining;
+    /* The timer underflows on the run that finds it already at zero. */
+    if (camera->Timer-- != 0)
+        return 0;
 
-        if ((s32)remaining >= 0) {
-            /* Still waiting: the cursor stays put. The flags are those of
-             * comparing 1 with 0 (N=0, Z=0, C=1, V=0). */
-            out.consumed_updates = 1;
-            out.script_cursor = script_pos;
-            out.timer_remaining = remaining;
-            out.flag_a = 1;
-            out.flag_b = 0;
-        } else {
-            /* Countdown expired: clear the command slot and consume the
-             * wait instruction. The flags match a compare of 0 with the
-             * negated new cursor (same N/Z from the new cursor, C=0, V=0). */
-            camera->CommandInitialized = 0;
-            out.consumed_updates = 1;
-            out.script_cursor = script_pos + CUTSCENE_CAMERA_WAIT_CMD_BYTES;
-            out.timer_remaining = 0;
-            out.flag_a = 0;
-            out.flag_b = -out.script_cursor;
-        }
-    }
-    return out;
+    *initialized = 0;
+    return WAIT_CMD_BYTES;
 }
 
-/* CutsceneCameraCmd_wait: script cursor in, camera info in, preserved register kept.
- * Always returns 1 (the command consumed one update). */
+/* CutsceneCameraCmd_wait: script cursor and camera info in; returns 1 and the
+ * new script cursor. */
 Next CutsceneCameraCmd_wait(void) {
-    CutsceneCameraWaitResult out = cutscene_camera_wait(R1, G(CutsceneCameraInfo, R5));
-    R0 = out.consumed_updates;
-    R1 = out.script_cursor;
-    R2 = out.timer_remaining;
-    SET_FLAGS_CMP(out.flag_a, out.flag_b);
+    u32 advance = cutscene_camera_wait(G(u8, R1), G(CutsceneCameraInfo, R5));
+    R0 = 1;
+    R1 += advance;
     RETURN_TO_CALLER();
 }
 
@@ -4001,78 +3977,40 @@ static inline u32 call_auto_scroll_delta_for_coord(u32 distance) {
     return ((u32)result);
 }
 
-/* Everything the cutscene dispatcher observes after this command runs. */
-typedef struct {
-    u32 counter;          /* r1: caller's counter, +1 once the camera has arrived */
-    u32 differing_coord;  /* r2: player coordinate that still differs, 0 when done */
-    u32 camera_z;         /* r3: camera Z after the scroll step */
-    u32 camera;           /* r6: camera object */
-    u32 player;           /* r7: overworld player object */
-    u32 flag_cmp_a;       /* exit flags come from CMP(flag_cmp_a, flag_cmp_b) */
-    u32 flag_cmp_b;
-} AutoScrollResult;
-
-/* Advance the camera one auto-scroll step toward the overworld player on all
- * three axes, then check whether the camera now sits exactly on the player.
- * While it does not, the command stays active; once it has arrived, clear the
- * command's wait fields and bump the caller's counter. */
-static AutoScrollResult run_auto_scroll_to_player(u32 counter, Rec_run_auto_scroll_to_player_cmd_state *cmd_state)
+/* Move one camera coordinate a single auto-scroll step toward the player's. */
+static void scroll_camera_axis(u32 *camera_coord, const u32 *player_coord)
 {
-    static const u32 camera_offset[3] = { oCamera_X, oCamera_Y, oCamera_Z };
-    static const u32 player_offset[3] = { oOWPlayerObject_X, oOWPlayerObject_Y, oOWPlayerObject_Z };
+    u32 coord = *camera_coord;
+    u32 target = *player_coord;
 
-    AutoScrollResult out;
-    Camera *camera = eToolkit.CameraPtr;
-    OWPlayerObject *player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
-    u32 cam_coord[3], player_coord[3];
-    int axis;
-
-    for (axis = 0; axis < 3; axis++) {
-        u32 coord = LD32((uintptr_t)camera + camera_offset[axis]);
-        u32 target = LD32((uintptr_t)player + player_offset[axis]);
-        coord += call_auto_scroll_delta_for_coord(target - coord);
-        ST32((uintptr_t)camera + camera_offset[axis], coord);
-        cam_coord[axis] = coord;
-        player_coord[axis] = target;
-    }
-
-    out.camera = (uintptr_t)camera;
-    out.player = (uintptr_t)player;
-    out.camera_z = cam_coord[2];
-
-    for (axis = 0; axis < 3; axis++) {
-        if (cam_coord[axis] != player_coord[axis])
-            break;
-    }
-
-    if (axis == 3) {
-        /* Camera has arrived: end the wait and advance the script counter.
-         * CMP(0, ~counter) reproduces the exact nz/c/v of the original's
-         * ADDS counter,#1 (0 - ~n == n + 1, with matching carry/overflow). */
-        cmd_state->unk_06 = 0;
-        cmd_state->unk_04 = 0;
-        out.counter = counter + 1;
-        out.differing_coord = 0;
-        out.flag_cmp_a = 0;
-        out.flag_cmp_b = ~counter;
-    } else {
-        /* Still scrolling: the original exits right after comparing the first
-         * differing axis, so its flags are that axis' camera-vs-player CMP. */
-        out.counter = counter;
-        out.differing_coord = player_coord[axis];
-        out.flag_cmp_a = cam_coord[axis];
-        out.flag_cmp_b = player_coord[axis];
-    }
-    return out;
+    *camera_coord = coord + call_auto_scroll_delta_for_coord(target - coord);
 }
 
-/* CutsceneCameraCmd_auto_scroll_to_player(r1 = counter, r5 = command state, r10 = toolkit)
- * Always answers r0 = 1; r1/r2/r3/r6/r7 carry the dispatcher's live state
- * onward, and the flags are whatever the final compare left behind. */
+/* Advance the camera one auto-scroll step toward the overworld player on all
+ * three axes. Once the camera sits exactly on the player, clear the command's
+ * wait fields and return the script cursor advanced by one; until then, return
+ * it unchanged so the command stays active. */
+static u32 run_auto_scroll_to_player(u32 script_cursor, Rec_run_auto_scroll_to_player_cmd_state *cmd_state)
+{
+    Camera *camera = eToolkit.CameraPtr;
+    OWPlayerObject *player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
+
+    scroll_camera_axis(&camera->X, &player->X);
+    scroll_camera_axis(&camera->Y, &player->Y);
+    scroll_camera_axis(&camera->Z, &player->Z);
+
+    if (camera->X != player->X || camera->Y != player->Y || camera->Z != player->Z)
+        return script_cursor;
+
+    cmd_state->unk_06 = 0;
+    cmd_state->unk_04 = 0;
+    return script_cursor + 1;
+}
+
+/* CutsceneCameraCmd_auto_scroll_to_player(r1 = script cursor, r5 = command state) -> r0 = 1, r1 = script cursor */
 Next CutsceneCameraCmd_auto_scroll_to_player(void) {
-    AutoScrollResult out = run_auto_scroll_to_player(R1, G(Rec_run_auto_scroll_to_player_cmd_state, R5));
-    R0 = 1, R1 = out.counter, R2 = out.differing_coord, R3 = out.camera_z, R6 = out.camera, R7 = out.player;
-    SET_FLAGS_CMP(out.flag_cmp_a, out.flag_cmp_b);
+    R1 = run_auto_scroll_to_player(R1, G(Rec_run_auto_scroll_to_player_cmd_state, R5));
+    R0 = 1;
     RETURN_TO_CALLER();
 }
 
@@ -4766,113 +4704,92 @@ Next CutsceneCameraCmd_call_sub_8001B6C(void) {
 }
 
 /* ── CutsceneCameraCmd_set_screen_fade ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_cutscene_camera_script_byte(u8 *script_base, u32 offset);
-typedef struct { u32 result; u8 *script_base; } call_ReadCutsceneCameraScriptByte_result_CutsceneCameraCmd_set_screen_fade;
-/* generated wrapper: ReadCutsceneCameraScriptByte calls its typed function read_cutscene_camera_script_byte directly (C values, no guest registers) */
-static inline call_ReadCutsceneCameraScriptByte_result_CutsceneCameraCmd_set_screen_fade call_ReadCutsceneCameraScriptByte_CutsceneCameraCmd_set_screen_fade(u32 offset, u8 *script_base) {
-    u32 result = read_cutscene_camera_script_byte(script_base, offset);
-    return (call_ReadCutsceneCameraScriptByte_result_CutsceneCameraCmd_set_screen_fade){ result, script_base };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-typedef struct { u32 r2, r3, r5; } call_SetScreenFade_result_CutsceneCameraCmd_set_screen_fade;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_CutsceneCameraCmd_set_screen_fade call_SetScreenFade_CutsceneCameraCmd_set_screen_fade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_CutsceneCameraCmd_set_screen_fade){ R2, R3, R5 };
-}
+/* Layout of the set-screen-fade script command, in bytes from its start, and
+ * the fade slot that the command uses. */
+enum {
+    FADE_ID_OFFSET = 1,
+    FADE_TIMER_OFFSET = 2,
+    SET_SCREEN_FADE_COMMAND_SIZE = 3,
+    CUTSCENE_FADE_SLOT_OFFSET = 0,
+};
 
-/* Reads the two script bytes of a set-screen-fade command and starts the fade.
- * The first byte is the fade parameter; the second is passed as the first
- * argument to SetScreenFade. Returns the script pointer advanced past the
- * command's three bytes (the original leaves r1 = entry r1 + 3). */
-static u32 cutscene_set_screen_fade_command(u8 *script_r1) {
-    call_ReadCutsceneCameraScriptByte_result_CutsceneCameraCmd_set_screen_fade first_byte =
-        call_ReadCutsceneCameraScriptByte_CutsceneCameraCmd_set_screen_fade(2, script_r1);
-    u32 fade_param = first_byte.result;
+/* Reads the fade timer and fade id of a set-screen-fade command and starts the
+ * fade. The two middle parameters are only handed through to SetScreenFade.
+ * Returns the script pointer advanced past the command. */
+static u8 *cutscene_set_screen_fade_command(u8 *script, u32 fade_params, u32 cutscene_context) {
+    u32 timer = read_cutscene_camera_script_byte(script, FADE_TIMER_OFFSET);
+    u32 fade_id = read_cutscene_camera_script_byte(script, FADE_ID_OFFSET);
 
-    call_ReadCutsceneCameraScriptByte_result_CutsceneCameraCmd_set_screen_fade second_byte =
-        call_ReadCutsceneCameraScriptByte_CutsceneCameraCmd_set_screen_fade(1, first_byte.script_base);
+    set_screen_fade(fade_id, timer, fade_params, cutscene_context, CUTSCENE_FADE_SLOT_OFFSET);
 
-    call_SetScreenFade_CutsceneCameraCmd_set_screen_fade(second_byte.result, fade_param);
-
-    return (u32)(uintptr_t)script_r1 + 3;
+    return script + SET_SCREEN_FADE_COMMAND_SIZE;
 }
 
 /* CutsceneCameraCmd_set_screen_fade: r1 = script pointer -> r0 = 1, r1 = r1 + 3 */
 Next CutsceneCameraCmd_set_screen_fade(void) {
-    R1 = cutscene_set_screen_fade_command(G(u8, R1));
+    R1 = (u32)(uintptr_t)cutscene_set_screen_fade_command(G(u8, R1), R2, R5);
     R0 = 1;
     RETURN_TO_CALLER();
 }
 
 /* ── CutsceneCameraCmd_wait_screen_fade ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
 
-/* CutsceneCameraCmd_wait_screen_fade: 080373B6-080373CC THUMB, bn6f map_script_cutscene.s:3609
- * While a screen fade is active (callee Z set) the command holds its position: r1 is unchanged.
- * Once the fade ends it advances r1 by 1. Either way r0 = 1.
- *
- * Flags, as the original leaves them:
- *   waiting: MOV r0,#1 sets N=0, Z=0; C and V are still the callee's.
- *   advancing: ADDS r1,#1 sets N and Z from r1+1, and C (carry) and V (signed overflow).
- *
- * The adapter sets C and V with CMP on operands chosen to give the wanted carry and overflow,
- * then sets N and Z with NZ on the value the original's last flag-setting instruction gives.
- * SET_FLAGS_NZ only changes N and Z (as Thumb MOV/TST do), so C and V survive that step. */
+/* The largest s32 value: adding 1 to it overflows. */
+#define LARGEST_SIGNED_WORD 0x7FFFFFFFu
+
+enum {
+    SCREEN_FADE_SLOT = 0,     /* the first screen fade slot, the one that is checked */
+    SCREEN_FADE_RUNNING = 1,  /* the slot's active flag while the fade runs */
+};
 
 typedef struct {
-    u32 new_pos;   /* r1 after the command */
-    u32 cmp_lhs;   /* CMP operands that produce the wanted C and V */
-    u32 cmp_rhs;
-    u32 nz_value;  /* value whose N and Z the original leaves: 1 (waiting) or r1 + 1 */
+    u32 result;      /* command result, 1 on both paths */
+    u32 script_pos;  /* camera script position after the command */
+    u32 fade_slot;   /* screen fade slot left behind by the fade check */
+    u32 nz_value;    /* value that decides the N and Z flags */
+    bool carry;
+    bool overflow;
 } ScreenFadeWaitResult;
 
-/* Pick CMP operands whose result has the given carry and overflow.
- * Only N, which is set afterwards by SET_FLAGS_NZ, depends on the choice. */
-static void choose_cmp_operands(ScreenFadeWaitResult *out, bool carry, bool overflow) {
-    if (carry) {
-        out->cmp_lhs = overflow ? 0x80000000u : 1u;  /* C=1, V=1 or C=1, V=0 */
-        out->cmp_rhs = overflow ? 1u : 0u;
-    } else {
-        out->cmp_lhs = overflow ? 0x7FFFFFFFu : 0u;  /* C=0, V=1 or C=0, V=0 */
-        out->cmp_rhs = overflow ? 0x80000000u : 1u;
-    }
-}
-
+/* CutsceneCameraCmd_wait_screen_fade: 080373B6-080373CC THUMB, bn6f map_script_cutscene.s:3609
+ * While a screen fade is running, the camera script holds its position. Once the fade
+ * has finished, it moves past this one-byte command.
+ *
+ * Flags: while waiting, N and Z come from the result (1), and C and V from the fade
+ * check's comparison of equal values. When advancing, all four come from the addition
+ * of 1 to the script position. */
 static ScreenFadeWaitResult cutscene_wait_screen_fade(u32 script_pos) {
-    call_IsScreenFadeActive_result fade = call_IsScreenFadeActive();
     ScreenFadeWaitResult out;
 
-    if (fade.z) {
-        /* Fade still active: hold position. C and V stay as the callee left them. */
-        out.new_pos = script_pos;
-        out.nz_value = 1;                       /* MOV r0,#1 gives N=0, Z=0 */
-        choose_cmp_operands(&out, fade.c, fade.v);
+    out.result = 1;
+    out.fade_slot = SCREEN_FADE_SLOT;
+
+    if (screen_fade_active_flag() == SCREEN_FADE_RUNNING) {
+        out.script_pos = script_pos;
+        out.nz_value = out.result;
+        out.carry = true;
+        out.overflow = false;
     } else {
-        /* Fade finished: r1 += 1. C is the carry out of r1 + 1, V the signed overflow. */
-        u32 next = script_pos + 1;
-        out.new_pos = next;
-        out.nz_value = next;
-        choose_cmp_operands(&out, script_pos == 0xFFFFFFFFu, script_pos == 0x7FFFFFFFu);
+        out.script_pos = script_pos + 1;
+        out.nz_value = out.script_pos;
+        out.carry = out.script_pos == 0;  /* the addition wrapped around */
+        out.overflow = script_pos == LARGEST_SIGNED_WORD;
     }
     return out;
 }
 
 Next CutsceneCameraCmd_wait_screen_fade(void) {
     ScreenFadeWaitResult res = cutscene_wait_screen_fade(R1);
-    R0 = 1;
-    R1 = res.new_pos;
-    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);  /* sets C and V */
-    SET_FLAGS_NZ(res.nz_value);               /* sets N and Z, keeps C and V */
+    R0 = res.result;
+    R1 = res.script_pos;
+    R3 = res.fade_slot;
+    SET_FLAGS_NZ(res.nz_value);
+    cpu.c = res.carry;
+    cpu.v = res.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -8510,74 +8427,83 @@ Next MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(void) {
 }
 
 /* ── MapScriptSubCmd_free_ow_map_object ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_FreeOverworldMapObject_result_MapScriptSubCmd_free_ow_map_object;
-/* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
-static inline call_FreeOverworldMapObject_result_MapScriptSubCmd_free_ow_map_object call_FreeOverworldMapObject_MapScriptSubCmd_free_ow_map_object(OverworldMapObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(FreeOverworldMapObject);
-    return (call_FreeOverworldMapObject_result_MapScriptSubCmd_free_ow_map_object){ R1, R2, R3 };
-}
+UnscalableResult free_overworld_map_object_FreeOverworldMapObject(u32 object);
 
 /* MapScriptSubCmd_free_ow_map_object: 08037F6E-08037F90 THUMB, bn6f map_script_cutscene.s:5533 */
 
-/* Results of the typed body. r1 is 0xF when the slot is empty, else the callee's r1. */
+enum {
+    MAP_OBJECT_SLOT_MASK = 0xF, /* bits of the sub-command argument that pick the slot */
+    SUBCMD_SIZE = 2             /* bytes the script cursor advances */
+};
 
-/* Frees the overworld map object in cutscene slot (r4 & 0xF), if one is set.
- * r4 gets the computed slot offset, r5 comes back unchanged, r7 advances by 2.
- * The clear is stored through the loaded object pointer, as the original does. */
-FreeOwMapObjectResult free_ow_map_object_slot(u32 r4, CutsceneState *r5, u32 r7) {
-    FreeOwMapObjectResult res;
-    u32 index = ((r4 & 0xF) << 2) + oCutsceneState_owMapObjectPtrs_44;
-    OverworldMapObject *object = G(OverworldMapObject, LD32((u32)(uintptr_t)r5 + index));
+typedef struct {
+    u32 slot_offset;   /* byte offset of the chosen slot in the cutscene state */
+    u32 script_pos;    /* script cursor after this sub-command */
+    u32 free_mask;     /* second output of the free; the slot mask when the slot is empty */
+    u32 free_pass;     /* third output of the free; unchanged when the slot is empty */
+    u32 free_offset;   /* fourth output of the free; unchanged when the slot is empty */
+} FreedMapObjectSlot;
 
-    res.r4 = index;
-    res.r5 = (u32)(uintptr_t)r5;
-    res.r7 = r7 + 2;
+/* Frees the overworld map object in the chosen cutscene slot, if one is set, and advances the script cursor. */
+static FreedMapObjectSlot free_cutscene_map_object(u32 argument, CutsceneState *state, u32 script_pos,
+                                                   u32 pass, u32 offset) {
+    u32 slot = argument & MAP_OBJECT_SLOT_MASK;
+    OverworldMapObject **slots = (OverworldMapObject **)state->owMapObjectPtrs_44;
+    OverworldMapObject *object = slots[slot];
+    FreedMapObjectSlot result;
 
-    if (object == 0) {
-        res.r1 = 0xF;
-        return res;
+    result.slot_offset = (u8 *)&slots[slot] - (u8 *)state;
+    result.script_pos = script_pos + SUBCMD_SIZE;
+    result.free_mask = MAP_OBJECT_SLOT_MASK;
+    result.free_pass = pass;
+    result.free_offset = offset;
+
+    if (object != NULL) {
+        /* The original clears the slot's offset from the object pointer, not from the cutscene state. */
+        OverworldMapObject **object_slots = (OverworldMapObject **)((CutsceneState *)object)->owMapObjectPtrs_44;
+        object_slots[slot] = NULL;
+
+        UnscalableResult freed = free_overworld_map_object_FreeOverworldMapObject((uintptr_t)object);
+        result.free_mask = freed.mask_or_addr;
+        result.free_pass = freed.pass_or_after;
+        result.free_offset = freed.offset_or_mask;
     }
-
-    ST32((u32)(uintptr_t)object + index, 0);
-    call_FreeOverworldMapObject_result_MapScriptSubCmd_free_ow_map_object freed = call_FreeOverworldMapObject_MapScriptSubCmd_free_ow_map_object(object);
-    res.r1 = freed.r1;
-    return res;
+    return result;
 }
 
 /* MapScriptSubCmd_free_ow_map_object(r4 = slot, r5 = cutscene state, r7 = script pointer)
  * Flags: nz from the final mov r0, #1 (always nonzero). */
 Next MapScriptSubCmd_free_ow_map_object(void) {
-    FreeOwMapObjectResult res = free_ow_map_object_slot(R4, G(CutsceneState, R5), R7);
-    R1 = res.r1;
-    R4 = res.r4;
-    R5 = res.r5;
-    R7 = res.r7;
+    FreedMapObjectSlot res = free_cutscene_map_object(R4, G(CutsceneState, R5), R7, R2, R3);
+    R1 = res.free_mask;
+    R2 = res.free_pass;
+    R3 = res.free_offset;
+    R4 = res.slot_offset;
+    R7 = res.script_pos;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── MapScriptSubCmd_free_all_spawned_ow_map_objects ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result_word0, result_word1, result_word2; } call_FreeOverworldMapObject_result;
-/* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
-static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(OverworldMapObject *object) {
-    R5 = (u32)(uintptr_t)object;
-    GUEST_CALL(FreeOverworldMapObject);
-    return (call_FreeOverworldMapObject_result){ R1, R2, R3 };
-}
+UnscalableResult free_overworld_map_object_FreeOverworldMapObject(u32 object);
 
 /* The script pointer steps past this sub-command, which is one halfword. */
 enum { SCRIPT_SUBCMD_BYTES = 2 };
 
-/* Results of the free-all loop: end_offset is the offset one past the last slot,
- * script_pos is the script pointer stepped past this command. */
+/* The loop's results plus the values left by the last object freed. */
+typedef struct {
+    FreeMapObjectsResult loop;
+    u32 mask_or_addr;
+    u32 pass_or_after;
+    u32 offset_or_mask;
+} FreeMapObjectsLeftovers;
 
 /* Free every overworld map object pointer in the cutscene state. Each slot from
- * owMapObjectPtrs_44 to the end of the array is cleared and its object freed if non-null. */
-FreeMapObjectsResult free_all_spawned_ow_map_objects(CutsceneState *state, u32 script_pos) {
-    FreeMapObjectsResult res;
+ * owMapObjectPtrs_44 to the end of the array is cleared and its object freed if non-null.
+ * The three values from the last free are returned unchanged if no slot was in use. */
+static FreeMapObjectsLeftovers free_map_object_slots(CutsceneState *state, u32 script_pos, u32 mask_or_addr,
+                                                     u32 pass_or_after, u32 offset_or_mask) {
+    FreeMapObjectsLeftovers res;
     u32 *slots = (u32 *)state->owMapObjectPtrs_44;
     u32 slot_count = sizeof(state->owMapObjectPtrs_44) / sizeof(u32);
     u32 i;
@@ -8585,27 +8511,40 @@ FreeMapObjectsResult free_all_spawned_ow_map_objects(CutsceneState *state, u32 s
     for (i = 0; i < slot_count; i++) {
         u32 object = slots[i];
         if (object != 0) {
+            UnscalableResult freed;
+
             slots[i] = 0;
-            call_FreeOverworldMapObject(G(OverworldMapObject, object));
+            freed = free_overworld_map_object_FreeOverworldMapObject(object);
+            mask_or_addr = freed.mask_or_addr;
+            pass_or_after = freed.pass_or_after;
+            offset_or_mask = freed.offset_or_mask;
         }
     }
 
     /* the offset one past the last slot: the start of the array plus its size */
-    res.end_offset = offsetof(CutsceneState, owMapObjectPtrs_44) + sizeof(state->owMapObjectPtrs_44);
-    res.script_pos = script_pos + SCRIPT_SUBCMD_BYTES;
+    res.loop.end_offset = offsetof(CutsceneState, owMapObjectPtrs_44) + sizeof(state->owMapObjectPtrs_44);
+    res.loop.script_pos = script_pos + SCRIPT_SUBCMD_BYTES;
+    res.mask_or_addr = mask_or_addr;
+    res.pass_or_after = pass_or_after;
+    res.offset_or_mask = offset_or_mask;
     return res;
+}
+
+/* Free all spawned overworld map objects and step the script pointer past this command. */
+FreeMapObjectsResult free_all_spawned_ow_map_objects(CutsceneState *state, u32 script_pos) {
+    return free_map_object_slots(state, script_pos, 0, 0, 0).loop;
 }
 
 /* MapScriptSubCmd_free_all_spawned_ow_map_objects: r5 = cutscene state base, r7 = script pointer.
  * Returns with r0 = 1 and N/Z from that value (N=0, Z=0). */
 Next MapScriptSubCmd_free_all_spawned_ow_map_objects(void) {
-    u32 state_base = R5;
-    FreeMapObjectsResult res = free_all_spawned_ow_map_objects(G(CutsceneState, state_base), R7);
-    R0 = 1;
-    R4 = res.end_offset;
-    R5 = state_base;
-    R7 = res.script_pos;
-    SET_FLAGS_NZ(1);
+    FreeMapObjectsLeftovers res = free_map_object_slots(G(CutsceneState, R5), R7, R1, R2, R3);
+    R1 = res.mask_or_addr;
+    R2 = res.pass_or_after;
+    R3 = res.offset_or_mask;
+    R4 = res.loop.end_offset;
+    R7 = res.loop.script_pos;
+    SET_FLAGS_NZ(R0 = 1);
     RETURN_TO_CALLER();
 }
 
@@ -11424,19 +11363,22 @@ Next SetCutsceneFlag(void) {
 }
 
 /* ── ClearCutsceneFlag ── */
+enum {
+    FLAG_WORD_BITS = 32, /* number of flags held in the cutscene flags word */
+};
+
 /* Clear one flag bit in the cutscene state's flags word.
  * Only the low byte of the bit index counts; indices of 32 or more clear nothing. */
-void clear_cutscene_flag(u32 cutsceneState, u32 flagIndex) {
+void clear_cutscene_flag(CutsceneState *cutscene, u32 flagIndex) {
     u32 bit = flagIndex & 0xFF;
-    u32 mask = bit < 32 ? 1u << bit : 0;
-    u32 flags = LD32(cutsceneState + oCutsceneState_CutsceneFlags);
+    u32 mask = bit < FLAG_WORD_BITS ? 1u << bit : 0;
 
-    ST32(cutsceneState + oCutsceneState_CutsceneFlags, flags & ~mask);
+    cutscene->CutsceneFlags &= ~mask;
 }
 
 /* ClearCutsceneFlag(r0 = flag bit index, r5 = cutscene state); r1 is preserved */
 Next ClearCutsceneFlag(void) {
-    clear_cutscene_flag(R5, R0);
+    clear_cutscene_flag(G(CutsceneState, R5), R0);
     RETURN_TO_CALLER();
 }
 

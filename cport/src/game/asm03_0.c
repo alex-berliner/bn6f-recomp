@@ -4132,29 +4132,39 @@ Next customScreen_chipSelectTick_8027406(void) {
 enum {
     LIST_OFFSET = 0x60,
     LIST_ENTRIES = 8,
-    LIST_EMPTY = 0xFFFF
+    LIST_EMPTY = 0xFFFF,
+    /* Starting step timer of the chip-select screen; not the AI attack timer's charge/fire step. */
+    INITIAL_STEP_TIMER = 0x18,
+    /* Halfword value of the state byte and menu step after a reset. */
+    STATE_AFTER_RESET = 4
 };
 
-/* Reset the work state at `work`: initialise its counters, empty its 8-entry
- * halfword list and set the halfword at +2 to 4.
- * Returns the address of the list (the original leaves it in r2). */
-static u32 reset_work_state(S20364C0 *work) {
-    u16 *list = G(u16, (uintptr_t)work + LIST_OFFSET);
+/* Selection list inside the custom screen work state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[LIST_OFFSET];
+    u16 Entries[LIST_ENTRIES];
+} ChipSelectList;
 
-    work->StepTimer = 0x18;
+/* Reset the chip-select work state: initialise its step timers and discard count,
+ * empty its selection list and set the state for the next menu step.
+ * Returns the selection list. */
+static u16 *reset_work_state(S20364C0 *work) {
+    ChipSelectList *selection = (ChipSelectList *)work;
+
+    work->StepTimer = INITIAL_STEP_TIMER;
     work->StepTimer2 = 0;
     work->DiscardCount = 0;
 
     for (u32 i = 0; i < LIST_ENTRIES; i++)
-        list[i] = LIST_EMPTY;
+        selection->Entries[i] = LIST_EMPTY;
 
-    work->StateHandledAndCustMenuStep = 4;
-    return (u32)(uintptr_t)list;
+    work->StateHandledAndCustMenuStep = STATE_AFTER_RESET;
+    return selection->Entries;
 }
 
 /* customScreen_resetChipSelectState_8027434(r5 = work state) -> r2 = address of its list */
 Next customScreen_resetChipSelectState_8027434(void) {
-    R2 = reset_work_state(G(S20364C0, R5));
+    R2 = (u32)(uintptr_t)reset_work_state(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4765,7 +4775,7 @@ enum {
  * screen fade is running, move the object to STATE_AFTER_WAIT.
  * fade_slot is passed through unchanged until the wait is over; checking the
  * fade leaves it at 0, the first screen fade slot. */
-static u32 wait_frames_then_set_state_c(S20364C0 *object, u32 fade_slot) {
+u32 wait_frames_then_set_state_c(S20364C0 *object, u32 fade_slot) {
     u32 frames = ++object->StepTimer;
 
     if ((s32)frames < WAIT_FRAMES)
@@ -5122,7 +5132,7 @@ enum {
  * `leftover` is an output the original only changes through the screen fade
  * check: it is returned unchanged while the timer is still short, and as 0
  * once the check has been made. */
-static u32 tick_fade_hold_counter(S20364C0 *obj, u32 leftover) {
+u32 tick_fade_hold_counter(S20364C0 *obj, u32 leftover) {
     u32 count = obj->StepTimer + 1;
     obj->StepTimer = count;
 
@@ -7782,7 +7792,7 @@ GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 sr
 #define GFX_TRANSFER_SRC  (A_byte_86E79CC + 0x200u)
 #define GFX_TRANSFER_SIZE 0x100u
 
-static GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_gfx_transfer_sub_80282C2(u32 dest) {
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_gfx_transfer_sub_80282C2(u32 dest) {
     return queue_eight_word_transfer(GFX_TRANSFER_SRC, dest, GFX_TRANSFER_SIZE);
 }
 
@@ -7982,14 +7992,10 @@ GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 sr
 /* Each indexed battle graphics chunk is 0x180 bytes of tile data. */
 #define INDEXED_GFX_CHUNK_SIZE 0x180
 
-typedef struct {
-    u32 next_dest;                                            /* destination just past the chunk */
-    GfxQueueResult_QueueEightWordAlignedGFXTransfer transfer; /* what the transfer queueing left behind */
-} IndexedGfxChunkResult;
 
 /* Queue the record's graphics chunk for transfer to `dest`.
  * Returns the destination just past the chunk, ready for the next one. */
-static IndexedGfxChunkResult queue_indexed_gfx_chunk(Rec_queue_indexed_gfx_chunk_record *record, u32 dest) {
+IndexedGfxChunkResult queue_indexed_gfx_chunk(Rec_queue_indexed_gfx_chunk_record *record, u32 dest) {
     u32 chunk_index = record->unk_07;
     u32 src = A_battleIndexedGfxChunks_86E4D9C + chunk_index * INDEXED_GFX_CHUNK_SIZE;
     IndexedGfxChunkResult result;
@@ -11630,26 +11636,30 @@ Next sub_8029488(void) {
 }
 
 /* ── battle_refillFolderFromDiscardPile ── */
-#define FOLDER_SLOTS          30
-#define EMPTY_FOLDER_SLOT     (-1)
-#define DISCARD_COUNT_OFFSET  0x5F   /* u8: number of cards in the discard pile */
-#define DISCARD_PILE_OFFSET   0x60   /* u16[]: the discarded cards */
+enum {
+    FOLDER_SLOTS = 30,
+    EMPTY_FOLDER_SLOT = -1
+};
+
+/* The discard pile inside S20364C0 (a gap in the header struct); layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x60];
+    u16 DiscardPile[]; /* the discarded cards, S20364C0.DiscardCount of them */
+} DiscardPileRecord;
 
 /* Move cards from the discard pile back into the empty slots of the battle folder,
  * newest discard first. The pile and its count are left as they are.
  * The first pass runs even when the count is 0 (it then reads the halfword just
  * before the pile), as in the original. */
 void refill_folder_from_discard_pile(S20364C0 *owner) {
+    DiscardPileRecord *pile = (DiscardPileRecord *)owner;
     s32 remaining = owner->DiscardCount;
 
     do {
         /* put this discarded card in the first empty folder slot, if there is one */
         for (s32 slot = 0; slot < FOLDER_SLOTS; slot++) {
-            u16 *slot_addr = &eBattleFolder[slot];
-
-            if ((s16)*slot_addr == EMPTY_FOLDER_SLOT) {
-                u16 *card_addr = G(u16, (u32)(uintptr_t)owner + DISCARD_PILE_OFFSET + (remaining - 1) * 2);
-                *slot_addr = *card_addr;
+            if ((s16)eBattleFolder[slot] == EMPTY_FOLDER_SLOT) {
+                eBattleFolder[slot] = pile->DiscardPile[remaining - 1];
                 break;
             }
         }

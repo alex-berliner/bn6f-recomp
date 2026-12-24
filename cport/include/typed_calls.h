@@ -9637,4 +9637,382 @@ typedef struct {
     u32 unchanged_input;  /* the input value the original saves and restores with push/pop */
 } find_ring_capture_result;
 
+/* IsNotSlipRunningAndNotInCutscene */
+typedef struct {
+    bool allowed;       /* neither slip-running nor in a cutscene */
+    u32 sliprun_mask;   /* bit of the slip-run flag in its flag byte */
+} SlipRunCutsceneCheck;
+
+/* SetCustGauge */
+typedef struct {
+    u32 gauge;          /* the value stored in the gauge */
+    u32 comparedValue;  /* operands of the comparison that leaves the same C and V flags */
+    u32 comparedLimit;
+} SetCustGaugeResult;
+
+/* aiAttack_spawnChargeAfterimage_80FCFA8 */
+typedef struct { u32 x; u32 y; u32 z; u32 parent; } call_spawnIllusionObject_80E33FA_result_aiAttack_spawnChargeAfterimage_80FCFA8;
+
+/* aiAttack_windupCountdownTick_8100EC0 */
+typedef struct {
+    u32 actor_type_or_mask;
+    u32 collision_address;
+} AttackWindupTickResult_8100EC0;
+
+/* ai_attackWindupStep */
+typedef struct { u32 actor_type_or_mask; u32 collision_address; } AttackWindupResult_ai_attackWindupStep;
+
+/* ai_beginWoodStrikeAttack */
+typedef struct {
+    u32 actor_type_or_mask;
+    u32 collision_address;
+} WoodStrikeCounterLeftovers;
+
+/* ai_checkUnk48FlagSet_802DD4A */
+typedef struct { u32 flag; u32 copy; u32 ai_data_address; } AIUnk48FlagCheck;
+
+/* ai_clearPwrAtkStateFromBattleObject_801011A */
+typedef struct {
+    AIData *aiData;
+    u32 targetClearValue; /* second value handed back by the AI-data clear */
+} ClearPwrAtkResult;
+
+/* ai_isPosInModeArea */
+typedef struct {
+    u32 inside;      /* 1 when the position is in the area, else 0 */
+    u32 table_index; /* index of the upper bound once it was read, else the value passed in */
+} ModeAreaCheck;
+
+/* ai_tenguPickAnimationIndex_80F90BA */
+typedef struct {
+    u32 animation;
+    u32 seed_sign;   /* left by the random roll; the entry value when no roll is made */
+} TenguAnimationPick;
+
+/* applyHeatOnGrassDamage_300766c */
+typedef struct {
+    u32 damage;       /* self-damage the attacker takes, 0 for none */
+    u32 checkedIndex; /* left over from the panel lookup's range check */
+} HeatOnGrassDamage;
+
+/* battleObject_runFloatingAnim_811CAEC */
+typedef struct {
+    u32 done;  /* 1 when the animation ended this frame, else 0 */
+    u32 obj;   /* the object pointer after this frame (r5) */
+} FloatingAnimResult;
+
+/* battleObject_runPanelLineAttack_80BB9F0 */
+typedef struct {
+    u32 r0;
+    /* operands of an addition that produces the carry/overflow flags left on exit */
+    u32 flag_a;
+    u32 flag_b;
+} PanelLineResult;
+
+/* battleObject_tickTimerAndAdvanceAction_80DD8D2 */
+typedef struct {
+    CountdownResult_battleObject_tickTimerAndAdvanceAction_80DD8D2 countdown;
+    u32 collision_value; /* 0 once the region is cleared, else the value passed in */
+} ActionTickRecord_sub_80DD8D2;
+
+/* battle_animEndSelectNextAnim */
+typedef struct {
+    u32 status;             /* FRAME_END_FLAG_battle_animEndSelectNextAnim if nothing was consumed, else QUEUE_CONSUMED_RESULT */
+    ObjectSprite *sprite;   /* sprite reported by the frame parameter read */
+} EndSelectNextAnimResult;
+
+/* battle_checkCutShortChargeAnimSetGuard_81154B8 */
+typedef struct {
+    u32 test_value;     /* the cut-off bit, or the collision data address once the guard flag is set */
+    u32 sprite_address; /* sprite data found by the frame lookup */
+} CutShortResult;
+
+/* battle_checkObjectAction6Flag_801BABE */
+typedef struct {
+    u32 state;
+    u32 hitClearResult;
+} CheckObjectAction6Result;
+
+/* battle_findFilteredPanelCountAhead */
+typedef struct {
+    u32 column; /* first column ahead with a matching panel, else the far edge column */
+    u32 found;  /* 1 if a matching panel was found, else 0 */
+} PanelColumnSearch;
+
+/* battle_getPhaseMode_800A152 */
+typedef struct {
+    u32 mode;
+    u32 last_checked;
+    u32 player_side;
+} BattlePhaseModeInfo;
+
+/* battle_getPlayerEmotionPriority */
+typedef struct {
+    u32 priority;
+    u32 transformation;
+    u32 mood;
+    u32 beast_out_counter;
+} PlayerEmotionPriority;
+
+/* battle_initAIChipQueueSlots_8093212 */
+typedef struct {
+    u32 last_offset;
+    u32 last_data;
+} AiChipQueueSlotsSetup;
+
+/* battle_loadBeastSpDmg_809BA14 */
+typedef struct {
+    u32 value_00;
+    u32 value_04;
+    u32 value_08;
+    u32 value_0C;
+    u32 count;       /* capped at 16 (signed compare) */
+} BeastSpDmg;
+
+/* battle_pickTableDelay */
+typedef struct {
+    u32 delay;
+    u32 seed_sign; /* top bit of the RNG seed before this step, which callers still receive */
+} TableDelayPick;
+
+/* battle_queueIndexedGfxChunk */
+typedef struct {
+    u32 next_dest;                                            /* destination just past the chunk */
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer transfer; /* what the transfer queueing left behind */
+} IndexedGfxChunkResult;
+
+/* battle_regenSpawnEffectObject */
+typedef struct {
+    u32 second;
+    u32 fourth;
+} RegenSpawnValues;
+
+/* battle_scanForwardForFlaggedPanel */
+typedef struct {
+    u32 column;             /* column of the flagged panel, 0 if none */
+    u32 row;                /* row of the flagged panel; if none, what the column check returned */
+    u32 side_by_alliance;   /* alliance XOR not_right_of_object */
+    u32 not_right_of_object; /* 1 if the panel's column is not greater than the object's */
+    bool found;
+} FlaggedPanelAhead;
+
+/* battle_setDropEntry */
+typedef struct {
+    u32 offsetOrResetValue;     /* entry's offset in the battle state, or what the reset returned */
+    BattleObject *oldObject;    /* object the entry held before */
+    BattleObject **entry;       /* the entry that was written */
+    u32 stateAddress;           /* the two terms of the entry's address sum */
+    u32 entryOffset;
+} SetDropEntryResult;
+
+/* battle_setFieldsFromObj_81340FC */
+typedef struct {
+    SetFieldsResult setter;         /* what the three-entry setter returned */
+    u32 entryIndex;                 /* the battle-table entry that was used */
+} BattleFieldsResult;
+
+/* battle_slideXMovePhase */
+typedef struct {
+    u32 r0;
+    u32 flag_value;      /* value whose N/Z flags are left */
+    u32 cmp_a, cmp_b;    /* a comparison that leaves the right C and V */
+} SlideXMoveResult;
+
+/* battle_spawnType4Obj71 */
+typedef struct {
+    SpawnedBattleObject spawned;
+    BattleObject *caller_object;
+} Type4Obj71Spawn;
+
+/* battle_timerToEndBattle */
+typedef struct {
+    u32 value;                 /* frames left while counting, 1 once expired */
+    u32 player_struct_address; /* from the player-struct helper; passed through while counting */
+    u32 timer_before;          /* timer before this tick, for the flags */
+} BattleEndTimerResult;
+
+/* battle_updateNaviAIJoypad_8012DFC */
+typedef struct {
+    u32 lastValue;      /* 0, the navi stats address or the time-stop mask, by exit path */
+    u32 previousHeld;   /* the held buttons before the last edge update, 0 on an early exit */
+    u32 buttonsOrState; /* the new buttons, or the battle state address on an early exit */
+    u32 alliance;
+} JoypadResult;
+
+/* chatbox_80411C8 */
+typedef struct {
+    u32 next_entry;   /* address of the entry after this one */
+    u32 flag_mask;    /* the toggled flag's bit in its byte */
+    u32 flag_address; /* address of the byte holding the toggled flag */
+} ChatboxFlagStep;
+
+/* chatbox_ClearEntryWaitFlagAndAdvanceEntry_80411BC */
+typedef struct {
+    u32 next_entry;   /* address of the following chatbox entry */
+    u32 flag_address; /* address of the byte that holds the cleared event flag */
+} ChatboxEntryAdvance;
+
+/* chatbox_setCutsceneStateByte_8042FF4 */
+typedef struct {
+    u32 status;                                                         /* always 1 */
+    u8 *scriptVars;                                                     /* table the value was stored in */
+    Rec_chatbox_set_cutscene_state_byte_script_ptr *nextCommand;        /* script position after this command */
+} SetCutsceneScriptVarResult;
+
+/* chatbox_setEventFlagAndAdvanceEventCursor_80411B0 */
+typedef struct {
+    u32 flagAddress; /* address of the byte holding the flag that was set */
+    u32 eventCursor; /* the next event-script entry */
+} SetEventFlagStep;
+
+/* game_startBgScrollYFromScript_81384E0 */
+typedef struct {
+    u32 started;
+    u32 step_result;
+} StartBgScrollYResult;
+
+/* getSetFlagCount */
+typedef struct {
+    u32 set_count;
+    u32 last_flag_address; /* byte of the last flag tested; unchanged if the group is empty */
+} FlagGroupTally;
+
+/* handleDriveOutEvents_803522E */
+typedef struct {
+    u16 end_trigger;    /* the trigger that ended the scan */
+    u32 flag_address;   /* address of the last flag byte set, else as passed in */
+} DriveOutScan;
+
+/* link_getSlotHalfwordByMode */
+typedef struct {
+    u32 value;
+    u32 not_found;
+} SlotHalfwordResult;
+
+/* navicust_getPlacementGridOffset_8136318 */
+typedef struct {
+    u32 min_position;
+    u32 max_position;
+} PlacementBounds;
+
+/* object_blinkOutUpdate */
+typedef struct {
+    u32 old_timer; /* timer value before the decrement; adapter sets flags from old_timer - 1 */
+    u32 flag_bit;  /* the blinking flag bit the object is marked with */
+} BlinkOutResult;
+
+/* object_findNearestPanelAheadFiltered */
+typedef struct {
+    u32 x;
+    u32 y;
+} FoundPanel;
+
+/* object_updateMoveStep */
+struct move_step_result_object_updateMoveStep {
+    u32 r1;
+    u32 r5;
+};
+
+/* rand_pickTable2bit */
+typedef struct {
+    u32 value;          /* the picked 2-bit value */
+    u32 rng_sign_bit;   /* top bit of the old RNG seed, left over from GetRNG */
+} TablePick;
+
+/* rfu_initConnState */
+typedef struct {
+    ConnStateRegs cleared; /* what clearing the connection state left behind */
+    u32 hasFlagByte;       /* the record's byte at +0x10 */
+} InitConnStateResult;
+
+/* rfu_setLinkCommand */
+typedef struct {
+    u32 command_left;
+    u32 previous_command;
+} LinkCommandChange;
+
+/* selectPlayerSide_801EA5A */
+typedef struct {
+    u32 ram_base;
+    u32 vram_base;
+} PlayerSideBases;
+
+/* snakearmAI_rollRandomFlipBit_8114D44 */
+typedef struct {
+    u8 flip_bit;
+    u32 rng_seed_sign; /* top bit of the RNG seed before this roll */
+} SnakeArmFlipRoll;
+
+/* sound_80006A2 */
+typedef struct {
+    u32 channel_arg;
+    u32 request_word2;
+    u32 request_function;
+} PlayBgmResult;
+
+/* sprite_setScaleParameters */
+typedef struct {
+    u32 result;
+    u32 x_after;
+    u32 y_after;
+} ScaleParameters;
+
+/* sub_8015C94 */
+typedef struct {
+    u32 panel_x;
+    u32 panel_y;
+    u32 seed_or_required;       /* random pick: old RNG seed << 1; otherwise the required mask */
+    u32 quotient_or_forbidden;  /* random pick: RNG value / panel count; otherwise the forbidden mask */
+    u32 flag_value;             /* value the final N and Z flags describe */
+} PanelPick_sub_8015C94;
+
+/* sub_803F664 */
+typedef struct {
+    u16 Slot0;
+    u16 Slot1;
+    u16 Slot2;
+    u16 Slot3;
+} LinkSlotWords;
+
+/* sub_8086FA4 */
+typedef struct {
+    u32 is_set;        /* 1 if the slot's event flag is set, else 0 */
+    u32 flag_mask;     /* the flag's bit in its byte */
+    u32 flag_address;  /* the address of the flag's byte */
+} SlotFlagTest;
+
+/* sub_80E8D92 */
+typedef struct {
+    u32 column;
+    u32 row;
+} PanelPick_sub_80E8D92;
+
+/* sub_810BDF4 */
+typedef struct {
+    u32 panelY;     /* panel row used for the pick */
+    u32 rngSignBit; /* sign bit of the old RNG seed, as GetRNG reports it */
+} PanelRefreshResult;
+
+/* sub_810C4EE */
+typedef struct {
+    u32 triggerMask;       /* the frame flag that was tested */
+    ObjectSprite *sprite;  /* sprite the frame parameters were read from */
+} HitElementCheck;
+
+/* sub_8115F74 */
+typedef struct { u32 r1, r3, r5; AIState *r6; u32 r8, r9, r10, r11, r12; } call_ai_sweepAttackRunStep_result_sub_8115F74;
+
+/* sub_8146888 */
+typedef struct {
+    u32 status;
+    u8 request;
+    u8 mode_index;
+} RfuModeRequestResult;
+
+/* t4_drawPlayerBox */
+typedef struct {
+    u32 r0;        /* value of r0 on return */
+    u32 nz_value;  /* N and Z are set from this value */
+} PlayerBoxResult;
+
 #endif

@@ -127,11 +127,6 @@ enum {
     FALLBACK_FLAG_SLOT = 3,     /* table slot used outside the Beast Out map group */
 };
 
-typedef struct {
-    u32 is_set;        /* 1 if the slot's event flag is set, else 0 */
-    u32 flag_mask;     /* the flag's bit in its byte */
-    u32 flag_address;  /* the address of the flag's byte */
-} SlotFlagTest;
 
 /* Event-flag ID table at byte_8086FD0: halfwords, indexed by a slot number. */
 
@@ -354,33 +349,33 @@ Next startScreen_runBeastCutscene_8086FD8(void) {
 }
 
 /* ── battle_beastSpStartCutscene ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_StartCutscene_result_battle_beastSpStartCutscene;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_battle_beastSpStartCutscene call_StartCutscene_battle_beastSpStartCutscene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_battle_beastSpStartCutscene){ R5 };
-}
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
+
+enum {
+    HIGH_VALUE_MIN = 0x32,       /* compared values from here up are lowered before the match */
+    HIGH_VALUE_REBASE = 0x28,    /* amount a high compared value is lowered by */
+    SCRIPT_START_OFFSET = 0x20   /* where the cutscene script starts past its label */
+};
 
 /* Start the beast special-attack cutscene. Picks one of two scripts depending on
- * whether the object's byte at +0xC matches its byte at +6 (adjusted down by 0x28
- * when that value is 0x32 or more). Returns r5 as StartCutscene leaves it. */
+ * whether the object's selector byte matches its compared byte (lowered first when
+ * it is in the high range). The selector is also the cutscene's parameter.
+ * Returns the object's address. */
 u32 battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_cutscene_obj *obj) {
-    u32 param = obj->unk_0C;
-    u32 compare = obj->unk_06;
+    u32 selector = obj->unk_0C;
+    u32 compared = obj->unk_06;
     u32 script;
 
-    if (compare >= 0x32)
-        compare -= 0x28;
+    if (compared >= HIGH_VALUE_MIN)
+        compared -= HIGH_VALUE_REBASE;
 
-    if (param == compare)
-        script = A_byte_80868C8 + 0x20;
+    if (selector == compared)
+        script = A_byte_80868C8 + SCRIPT_START_OFFSET;
     else
-        script = A_battleBeastSpCameraScript_8086678 + 0x20;
+        script = A_battleBeastSpCameraScript_8086678 + SCRIPT_START_OFFSET;
 
-    return call_StartCutscene_battle_beastSpStartCutscene(script, param).r5;
+    start_cutscene_StartCutscene(script, selector);
+    return (uintptr_t)obj;
 }
 
 /* battle_beastSpStartCutscene(r5 = object pointer, r10 unchanged) -> r5 */
@@ -495,28 +490,18 @@ Next battle_beastSpRefreshAIDataFromBattleObject_8087184(void) {
 }
 
 /* ── npc_checkStateEventFlag_80871C0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_sub_80871C0;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_sub_80871C0 call_TestEventFlag_sub_80871C0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_sub_80871C0){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+EventFlagByte story_flag_test(u32 flag);
 
-/* Check the event flag selected by the caller's state.
- * The byte at r5+0xC, doubled, indexes a table of u16 flag ids at
- * npcStateEventFlagTable; TestEventFlag is called with that id.  This function's
- * only observable result is the N/Z state TestEventFlag leaves behind
- * (Z clear when the flag is set), so the typed function just performs
- * the call and lets those flags stand. */
-void check_state_event_flag(Rec_beast_cutscene_transition_state *statePtr) {
-    u32 offset = (u32)statePtr->unk_0C << 1;
-    u32 flagId = npcStateEventFlagTable[offset / sizeof(*npcStateEventFlagTable)];
-    call_TestEventFlag_sub_80871C0(flagId);
+/* Test the story flag that belongs to the NPC's current state: the state index
+ * selects a flag id from npcStateEventFlagTable. Returns the flag's bit within
+ * its byte, which is nonzero when the flag is set. */
+static u32 check_state_event_flag(const Rec_beast_cutscene_transition_state *state) {
+    EventFlagByte flag = story_flag_test(npcStateEventFlagTable[state->unk_0C]);
+    return flag.value & flag.mask;
 }
 
 Next npc_checkStateEventFlag_80871C0(void) {
-    check_state_event_flag(G(Rec_beast_cutscene_transition_state, R5));
+    u32 flag_bit = check_state_event_flag(G(Rec_beast_cutscene_transition_state, R5));
+    SET_FLAGS_NZ(flag_bit);
     RETURN_TO_CALLER();
 }

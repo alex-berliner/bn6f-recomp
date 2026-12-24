@@ -930,7 +930,7 @@ static inline Rec_lookup_enemy_struct2_header *call_GetVerActorTyAndAIIdx_80182B
 
 /* enemy_getStruct2: 0800F23C-0800F26C THUMB, bn6f asm00_2.s:727
  * Looks up the 6-byte version record for an enemy by its actor type and AI index.
- * Returns the record address in r0 and 6 (the record size) in r3, as the original leaves it. */
+ * Returns the record address and the record size. */
 
 
 #define VERSION_RECORD_SIZE 6
@@ -949,10 +949,10 @@ Struct2Lookup lookup_enemy_struct2(u32 enemy_idx) {
     u32 ai_table = actor_type_table[ai_index];
 
     /* Version records are VERSION_RECORD_SIZE bytes each */
-    Struct2Lookup result;
-    result.r0 = ai_table + version * VERSION_RECORD_SIZE;
-    result.r3 = VERSION_RECORD_SIZE;
-    return result;
+    u32 record_address = ai_table + version * VERSION_RECORD_SIZE;
+
+    /* Record address, then record size */
+    return (Struct2Lookup){ record_address, VERSION_RECORD_SIZE };
 }
 
 /* enemy_getStruct2(r0 = enemy_idx) -> r0 = record address, r3 = record size */
@@ -971,47 +971,55 @@ static inline u8 *call_enemy_getStruct1(u32 enemy_index) {
     return lookup_enemy_struct1(enemy_index);
 }
 
-/* Arm position record returned by get_arm_position: five byte-sized values
- * (the table entries, or the struct-derived pair with zeroed tail). */
+/* Arm ids from 0xCD to 0xFF index the arm position table. */
+enum {
+    ARM_ID_FIRST = 0xCD,
+    ARM_ID_MAX_OFFSET = 0x32
+};
 
-/* Arm ids 0xCD..0xFF (offset 0..0x32) index a 5-byte-per-entry table. */
-#define ARM_ID_FIRST        0xCD
-#define ARM_ID_MAX_OFFSET   0x32
-#define ARM_TABLE_ENTRY_SIZE 5
+/* Five values describing an arm position: the table entry, or the first two
+ * bytes of the enemy struct with the rest filled in. */
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 unk_02;
+    u32 unk_03;
+    u32 unk_04;
+} ArmPositionValues;
 
 /* Looks up the position record for an arm id. Ids outside the table range
- * go through enemy_getStruct1 instead. In that case v4 is passed through unchanged. */
-ArmPosition get_arm_position(u32 armId, BattleObject *v4In) {
-    ArmPosition pos;
-    u32 offset = armId - ARM_ID_FIRST;
+ * go through enemy_getStruct1 instead; the last value is then passed through unchanged. */
+static ArmPositionValues lookup_arm_position(u32 arm_id, u32 unchanged_unk_04) {
+    ArmPositionValues position;
+    u32 table_index = arm_id - ARM_ID_FIRST;
 
-    if (offset > ARM_ID_MAX_OFFSET) {
-        u8 *st = call_enemy_getStruct1(armId);
-        pos.v0 = *st;
-        pos.v1 = st[1];
-        pos.v2 = 0;
-        pos.v3 = 0;
-        pos.v4 = v4In;
-        return pos;
+    if (table_index > ARM_ID_MAX_OFFSET) {
+        u8 *enemy_struct = call_enemy_getStruct1(arm_id);
+        position.x = enemy_struct[0];
+        position.y = enemy_struct[1];
+        position.unk_02 = 0;
+        position.unk_03 = 0;
+        position.unk_04 = unchanged_unk_04;
+        return position;
     }
 
-    const Rec_enemyArmPositionTable_8021220 *entry = &enemyArmPositionTable_8021220[offset];
-    pos.v0 = entry->unk_00;
-    pos.v1 = entry->unk_01;
-    pos.v2 = entry->unk_02;
-    pos.v3 = entry->unk_03;
-    pos.v4 = G(BattleObject, entry->unk_04);
-    return pos;
+    const Rec_enemyArmPositionTable_8021220 *entry = &enemyArmPositionTable_8021220[table_index];
+    position.x = entry->unk_00;
+    position.y = entry->unk_01;
+    position.unk_02 = entry->unk_02;
+    position.unk_03 = entry->unk_03;
+    position.unk_04 = entry->unk_04;
+    return position;
 }
 
 /* enemy_getArmPosition_800F26C(r0 = arm id, r4 = passed through) -> r0..r4 */
 Next enemy_getArmPosition_800F26C(void) {
-    ArmPosition pos = get_arm_position(R0, G(BattleObject, R4));
-    R0 = pos.v0;
-    R1 = pos.v1;
-    R2 = pos.v2;
-    R3 = pos.v3;
-    R4 = (u32)(uintptr_t)pos.v4;
+    ArmPositionValues position = lookup_arm_position(R0, R4);
+    R0 = position.x;
+    R1 = position.y;
+    R2 = position.unk_02;
+    R3 = position.unk_03;
+    R4 = position.unk_04;
     RETURN_TO_CALLER();
 }
 
@@ -4763,6 +4771,20 @@ Next battle_getAiDifficultyTier_800FE36(void) {
 }
 
 /* ── countActiveNaviBonuses_800FE52 ── */
+/* NaviStats offsets checked for a bonus, numbered in the order they are checked. */
+enum {
+    NAVI_BONUS_1_STAT = 0x31,   /* counts only when equal to 1 */
+    NAVI_BONUS_2_STAT = 0x13,
+    NAVI_BONUS_3_STAT = 0x14,
+    NAVI_BONUS_4_STAT = 0x16,
+    NAVI_BONUS_5_STAT = 0x54,   /* halfword stat */
+    NAVI_BONUS_6_STAT = 0x24,
+    NAVI_BONUS_7_STAT = 0x18,
+    NAVI_BONUS_8_STAT = 0x19,
+    NAVI_BONUS_9_STAT = 0x1A,
+    NAVI_BONUS_10_STAT = 0x63
+};
+
 u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
 /* generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject calls its typed function get_alliance_navi_stats_byte directly (C values, no guest registers) */
 static inline u32 call_battle_navi_stats_byte(BattleObject *r5_arg, u32 offset) {
@@ -4775,30 +4797,27 @@ static inline u32 call_battle_navi_stats_hword(BattleObject *r5_arg, u32 offset)
     return navi_stats_hword_for_object(r5_arg, offset);
 }
 
-/* Counts how many Navi-bonus stat fields are active on the allied BattleObject (R5).
- * Field 0x31 counts only when equal to 1; the rest count when non-zero.
- * Output: r0 = the count. */
-u32 count_active_navi_bonuses(BattleObject *r5_in) {
+/* Counts how many Navi bonus stats are active for the battle object's alliance.
+ * The first stat counts only when equal to 1; the rest count when non-zero. */
+u32 count_active_navi_bonuses(BattleObject *battle_object) {
     u32 count = 0;
 
-    if (call_battle_navi_stats_byte(r5_in, 0x31) == 1) count++;
-    if (call_battle_navi_stats_byte(r5_in, 0x13) != 0) count++;
-    if (call_battle_navi_stats_byte(r5_in, 0x14) != 0) count++;
-    if (call_battle_navi_stats_byte(r5_in, 0x16) != 0) count++;
-    if (call_battle_navi_stats_hword(r5_in, 0x54) != 0) count++;
-    if (call_battle_navi_stats_byte(r5_in, 0x24) != 0) count++;
-    if (call_battle_navi_stats_byte(r5_in, 0x18) != 0) count++;
-    if (call_battle_navi_stats_byte(r5_in, 0x19) != 0) count++;
-    if (call_battle_navi_stats_byte(r5_in, 0x1A) != 0) count++;
-    if (call_battle_navi_stats_byte(r5_in, 0x63) != 0) count++;
+    if (call_battle_navi_stats_byte(battle_object, NAVI_BONUS_1_STAT) == 1) count++;
+    if (call_battle_navi_stats_byte(battle_object, NAVI_BONUS_2_STAT) != 0) count++;
+    if (call_battle_navi_stats_byte(battle_object, NAVI_BONUS_3_STAT) != 0) count++;
+    if (call_battle_navi_stats_byte(battle_object, NAVI_BONUS_4_STAT) != 0) count++;
+    if (call_battle_navi_stats_hword(battle_object, NAVI_BONUS_5_STAT) != 0) count++;
+    if (call_battle_navi_stats_byte(battle_object, NAVI_BONUS_6_STAT) != 0) count++;
+    if (call_battle_navi_stats_byte(battle_object, NAVI_BONUS_7_STAT) != 0) count++;
+    if (call_battle_navi_stats_byte(battle_object, NAVI_BONUS_8_STAT) != 0) count++;
+    if (call_battle_navi_stats_byte(battle_object, NAVI_BONUS_9_STAT) != 0) count++;
+    if (call_battle_navi_stats_byte(battle_object, NAVI_BONUS_10_STAT) != 0) count++;
 
     return count;
 }
 
 Next countActiveNaviBonuses_800FE52(void) {
     R0 = count_active_navi_bonuses(G(BattleObject, R5));
-    /* r4 is restored from the stack by the original `pop {r4,pc}`; the typed function
-     * never touched R4, so it still holds the caller's saved value. */
     RETURN_TO_CALLER();
 }
 
@@ -5413,12 +5432,8 @@ enum {
     AI_ATTACK_VARS_OFFSET_ai_clearPwrAtkStateFromBattleObject_801011A = 0xA0, /* attack variables within the AI data */
 };
 
-typedef struct {
-    AIData *aiData;
-    u32 targetClearValue; /* second value handed back by the AI-data clear */
-} ClearPwrAtkResult;
 
-static ClearPwrAtkResult clear_pwr_atk_fields(BattleObject *battleObj) {
+ClearPwrAtkResult clear_pwr_atk_fields(BattleObject *battleObj) {
     AIData *aiData = battleObj->AIDataPtr;
     /* the header holds the attack variables as raw bytes */
     AIAttackVars *attackVars = (AIAttackVars *)aiData->AttackVars;
@@ -5739,42 +5754,42 @@ Next battle_resetCollisionState_80101C4(void) {
 }
 
 /* ── sub_80101D4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_80101D4;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_80101D4 call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_80101D4(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_80101D4){ R0, R1, R6 };
-}
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
 
-/* Alliance codes that count as a match for this animation update:
- * 0x0C, 0x12..0x16 (inclusive), and 0x18. */
-static bool alliance_matches_anim_group(s32 alliance) {
-    if (alliance == 0x0C)
+enum {
+    NAVI_STAT_ANIM_FORM = 0x2C,  /* NaviStats byte that decides whether the animation is set */
+    ANIM_FORM_SINGLE = 0x0C,     /* matching form code outside the range */
+    ANIM_FORM_RANGE_FIRST = 0x12,
+    ANIM_FORM_RANGE_LAST = 0x16,
+    ANIM_FORM_AFTER_RANGE = 0x18, /* matching form code above the range */
+    BATTLE_NAVI_STATS_TABLE = 0x0203CE00 /* address of the battle NaviStats, left over from the stat lookup */
+};
+
+/* Form codes that count as a match for this animation update. */
+static bool form_matches_anim_group(s32 form) {
+    if (form == ANIM_FORM_SINGLE)
         return true;
-    if (alliance < 0x12)
+    if (form < ANIM_FORM_RANGE_FIRST)
         return false;
-    if (alliance <= 0x16)
+    if (form <= ANIM_FORM_RANGE_LAST)
         return true;
-    return alliance == 0x18;
+    return form == ANIM_FORM_AFTER_RANGE;
 }
 
-/* Set the battle object's current animation to `anim` (and its copy to 0xFF) when its
- * alliance matches. Returns 0xFF when the animation was set, otherwise the r1 value the
- * alliance lookup left behind (the original leaves r1 from that call on this path). */
+/* Set the current animation of the battle object's second related object to `anim` (and
+ * its copy to "none") when the form stat of the object's side matches. Returns
+ * BATTLE_OBJ_ANIM_NONE when the animation was set, otherwise the battle NaviStats
+ * address that the stat lookup leaves behind. */
 u32 set_anim_if_alliance_matches(u32 anim, BattleObject *battleObject) {
-    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_80101D4 stats =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_80101D4(0x2C, battleObject);
+    s32 form = get_alliance_navi_stats_byte((uintptr_t)battleObject, NAVI_STAT_ANIM_FORM);
 
-    if (!alliance_matches_anim_group(stats.r0))
-        return stats.r1;
+    if (!form_matches_anim_group(form))
+        return BATTLE_NAVI_STATS_TABLE;
 
     BattleObject *relatedObject = battleObject->RelatedObject2Ptr;
     relatedObject->CurAnim = anim;
     relatedObject->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
-    return 0xFF;
+    return BATTLE_OBJ_ANIM_NONE;
 }
 
 /* sub_80101D4(r0 = anim, r5 = battle object) -> r1 */
@@ -6358,17 +6373,9 @@ Next battle_lookupAllianceTableEntry_8010368(void) {
 }
 
 /* ── battle_GetAllianceFactionFromBattleObject_80103A8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 allianceByte, calleeLeftover; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_GetAllianceFactionFromBattleObject_80103A8;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_GetAllianceFactionFromBattleObject_80103A8 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_GetAllianceFactionFromBattleObject_80103A8(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_GetAllianceFactionFromBattleObject_80103A8){ R0, R6 };
-}
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
 
-/* Stat index that GetBattleNaviStatsByte_AllianceFromBattleObject reads. */
+/* Stat index of the alliance byte in NaviStats. */
 #define NAVI_STAT_ALLIANCE_BYTE 0x31
 
 /* Faction value for a battle object that has an alliance set. */
@@ -6376,14 +6383,13 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
 
 /* Maps a battle object's alliance byte to a faction: 0 if the byte is zero, FACTION_ALLIANCE_SET otherwise. */
 u32 alliance_faction_from_battle_object(BattleObject *battleObject) {
-    u32 allianceByte = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_GetAllianceFactionFromBattleObject_80103A8(NAVI_STAT_ALLIANCE_BYTE, battleObject).allianceByte;
+    u8 allianceByte = get_alliance_navi_stats_byte((uintptr_t)battleObject, NAVI_STAT_ALLIANCE_BYTE);
     if (allianceByte == 0)
         return 0;
     return FACTION_ALLIANCE_SET;
 }
 
-/* battle_GetAllianceFactionFromBattleObject_80103A8(battle object in R5) -> faction in R0.
- * The callee's second output is only left behind, so it is not written here. */
+/* battle_GetAllianceFactionFromBattleObject_80103A8(battle object in R5) -> faction in R0. */
 Next battle_GetAllianceFactionFromBattleObject_80103A8(void) {
     R0 = alliance_faction_from_battle_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -6606,7 +6612,7 @@ enum { SOUND_BATTLE_INVISIBLE = 0x93 };
 
 /* Start the object's flashing-invisibility timer, set its invisible flag and
  * play the sound effect. Returns the object's collision data. */
-static CollisionData *make_object_invisible(u32 timer, BattleObject *object) {
+CollisionData *make_object_invisible(u32 timer, BattleObject *object) {
     CollisionData *collision = object->CollisionDataPtr;
     collision->FlashingInvisTimer = timer;
 
@@ -6866,25 +6872,16 @@ Next battle_aiAddTotalDamageTaken_8010548(void) {
 }
 
 /* ── battle_getPlayerTotalDamageTaken ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { BattleObject *r0; u32 r2, r4, r5, r6; } call_battle_findPlayer_result_battle_getPlayerTotalDamageTaken;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_battle_getPlayerTotalDamageTaken call_battle_findPlayer_battle_getPlayerTotalDamageTaken(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_getPlayerTotalDamageTaken){ G(BattleObject, R0), R2, R4, R5, R6 };
-}
+FindPlayerResult find_player_actor(u32 alliance);
 
-/* battle_findPlayer(alliance) returns the player's BattleObject. Read the total damage
- * taken from that object's AI data. The original does not check for a null object. */
+/* Total damage the player on the given side has taken in this battle, read from the
+ * player's AI data. The original does not check for a missing player object. */
 u32 get_player_total_damage_taken(u32 alliance) {
-    BattleObject *player = call_battle_findPlayer_battle_getPlayerTotalDamageTaken(alliance).r0;
-    AIData *ai_data = G(BattleObject, player)->AIDataPtr;
-    return ai_data->TotalDamageTaken;
+    BattleObject *player = find_player_actor(alliance).actor;
+    return player->AIDataPtr->TotalDamageTaken;
 }
 
-/* battle_getPlayerTotalDamageTaken(r0 = alliance) -> r0 = total damage taken.
- * r4-r6 are left as battle_findPlayer returned them, so the adapter does not touch them. */
+/* battle_getPlayerTotalDamageTaken(r0 = alliance) -> r0 = total damage taken */
 Next battle_getPlayerTotalDamageTaken(void) {
     R0 = get_player_total_damage_taken(R0);
     RETURN_TO_CALLER();
@@ -8573,57 +8570,34 @@ static inline Rec_charge_power_attack_chip *call_getChip8021DA8_battle_chargePwr
     return G(Rec_charge_power_attack_chip, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result;
-/* register form: generated wrapper: battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 has no typed C interface yet */
-static inline call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_beastPwrAtk_addScaledBaseFromIndex_8010D04);
-    return (call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object);
 
-/* battle_chargePwrAtk_8010C50 (08010C50): look up the battle object for the
- * alliance in r1. If there is one, take the chip's power value (u16 at chip+0x1A,
- * minus 0x3FF) and add the scaled base for it.
- * The original pops r4-r6 on exit, so r5 and r6 come back as they went in.
- * r3 is not handled here: on the object path the callee wrapper leaves it,
- * and on the no-object path nothing writes it. */
-typedef struct {
-    u32 r0;
-    u32 r5;
-    u32 r6;
-} ChargePwrAtkResult;
+enum {
+    /* subtracted from the chip's value at 0x1A to get the index of its power-attack base entry */
+    CHARGE_ATTACK_INDEX_BASE = 0x3FF
+};
 
-static ChargePwrAtkResult charge_power_attack(u32 alliance, u32 chipIndex, u32 r5In, u32 r6In) {
-    ChargePwrAtkResult out;
+/* Find the player object on the given side. If there is one, add the scaled
+ * power-attack base selected by the chip and return the new total; with no
+ * player object, return 0. */
+static u32 charge_power_attack(u32 alliance, u32 chip_id) {
     u32 player = call_battle_findPlayer_battle_chargePwrAtk_8010C50(alliance);
-
-    /* r5 and r6 are restored to their entry values on every path. */
-    out.r5 = r5In;
-    out.r6 = r6In;
-
-    /* No battle object: r0 is the (zero) object pointer. */
-    out.r0 = player;
     if (player == 0)
-        return out;
+        return player;
 
-    /* The chip index is the entry r0, which the original keeps in r4. */
-    Rec_charge_power_attack_chip *chip = call_getChip8021DA8_battle_chargePwrAtk_8010C50(chipIndex);
-    u32 chipPower = (u32)chip->unk_1A - 0x3FF;
+    Rec_charge_power_attack_chip *chip = call_getChip8021DA8_battle_chargePwrAtk_8010C50(chip_id);
+    u32 base_index = chip->unk_1A - CHARGE_ATTACK_INDEX_BASE;
 
-    /* The object pointer is passed as r5. */
-    call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result scaled =
-        call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(chipPower, player);
-    out.r0 = scaled.r0;
-    return out;
+    return add_scaled_base_from_index(base_index, player).total;
 }
 
-/* battle_chargePwrAtk_8010C50(r0 = chip index, r1 = alliance, r5, r6 pass-through) -> r0, r5, r6 */
+/* battle_chargePwrAtk_8010C50(r0 = chip index, r1 = alliance) -> r0; r5 and r6 keep their entry values */
 Next battle_chargePwrAtk_8010C50(void) {
-    ChargePwrAtkResult res = charge_power_attack(R1, R0, R5, R6);
-    R0 = res.r0;
-    R5 = res.r5;
-    R6 = res.r6;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    R0 = charge_power_attack(R1, R0);
+    R5 = saved_r5;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -10141,41 +10115,32 @@ Next battle_spawnRelatedObject2Variant2(void) {
 }
 
 /* ── battle_spawnRelatedObject2Arg4 ── */
-/* Variant set by this entry point (0 would also call object_setFlag after spawning). */
-#define SPAWN_VARIANT 4
+enum {
+    SPAWN_VARIANT = 4,          /* variant set by this entry point */
+    SPAWN_FIRST_EXTRA_VAR = 1,  /* first extra var given to the spawner */
+    SPAWN_PARAM_BASE = 0x0A0C   /* low halfword of the spawn parameter word; the caller's halfword goes on top */
+};
 
-/* Constant low halfword of the spawn parameter word; the caller's halfword goes on top. */
-#define SPAWN_PARAM_BASE 0x0A0C
-
-/* register form: the spawner takes its arguments in r4 and r6 as well, which this function
- * must hand back unchanged; r0 is passed through from our caller untouched. */
-static BattleObject *spawn_t1_object47(u32 spawnArg, u32 packedParam, u32 variant) {
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-
-    R1 = spawnArg;
-    R2 = 1;
-    R3 = variant;
-    R4 = packedParam;
-    R6 = variant;
-    GUEST_CALL(spawn_t1_0x47_probablyGeneric_80C468C);
-    R4 = savedR4;
-    R6 = savedR6;
-    return G(BattleObject, R0);
-}
+ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y, u32 z, u32 params, BattleObject *parent);
 
 /* Spawn a type-1 battle object (kind 0x47) and attach it to `parent` as its second
- * related object. */
-static void spawn_related_object2(u32 spawnArg, u32 param, BattleObject *parent) {
+ * related object (0 is stored if none could be spawned). */
+static ChildSpawn spawn_related_object2(u32 spawnArg, u32 param, BattleObject *parent) {
     u32 packedParam = SPAWN_PARAM_BASE | (param << 16);
-    BattleObject *object = spawn_t1_object47(spawnArg, packedParam, SPAWN_VARIANT);
+    ChildSpawn spawn = spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(
+        spawnArg, SPAWN_FIRST_EXTRA_VAR, SPAWN_VARIANT, packedParam, parent);
 
-    parent->RelatedObject2Ptr = object;
+    parent->RelatedObject2Ptr = spawn.object;
+    return spawn;
 }
 
 /* battle_spawnRelatedObject2Arg4(r1 = spawner arg, r2 = halfword param, r5 = battle object) */
 Next battle_spawnRelatedObject2Arg4(void) {
-    spawn_related_object2(R1, R2, G(BattleObject, R5));
+    u32 held_r4 = R4, object = R5;
+    ChildSpawn spawn = spawn_related_object2(R1, R2, G(BattleObject, object));
+    R0 = (u32)(uintptr_t)spawn.object, R1 = spawn.r1;
+    R2 = spawn.r2, R3 = spawn.extra_var1;
+    R4 = held_r4, R5 = object;
     SET_FLAGS_CMP(SPAWN_VARIANT, 0);
     RETURN_TO_CALLER();
 }
@@ -10186,36 +10151,26 @@ enum {
     RELATED_SPAWN_PARAMS = 0x0A0C,  /* low halfword of the spawn parameter word */
 };
 
-/* register form: the spawn routine takes its packed parameter word in r4 (and sees the
- * variant in r3/r6), and no generated wrapper covers it; r4/r6 are restored afterwards. */
-static BattleObject *spawn_t1_0x47_with_params(u32 spawnArg, u32 params, u32 variant) {
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-
-    R1 = spawnArg;
-    R2 = 1;
-    R3 = variant;
-    R4 = params;
-    R6 = variant;
-    GUEST_CALL(spawn_t1_0x47_probablyGeneric_80C468C);
-    R4 = savedR4;
-    R6 = savedR6;
-    return G(BattleObject, R0);
-}
+ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y, u32 z, u32 params, BattleObject *parent);
 
 /* Spawn a t1 battle object (kind 0x47) carrying the caller's halfword parameter and
- * remember it as the battle object's second related object. Returns the spawned object. */
-static u32 spawn_related_object2_variant6(u32 spawnArg, u32 param, BattleObject *object) {
+ * remember it as the battle object's second related object. Returns the spawn result. */
+static ChildSpawn spawn_related_object2_variant6(u32 spawnArg, u32 param, BattleObject *object) {
     u32 params = RELATED_SPAWN_PARAMS | (param << 16);
-    BattleObject *spawned = spawn_t1_0x47_with_params(spawnArg, params, RELATED_VARIANT_6);
+    ChildSpawn spawn = spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(spawnArg, 1, RELATED_VARIANT_6,
+                                                                                params, object);
 
-    object->RelatedObject2Ptr = spawned;
-    return (u32)(uintptr_t)spawned;
+    object->RelatedObject2Ptr = spawn.object;
+    return spawn;
 }
 
 /* battle_spawnRelatedObject2Variant6_801135A(r1 = spawner arg, r2 = halfword param, r5 = battle object) -> r0 = spawned object */
 Next battle_spawnRelatedObject2Variant6_801135A(void) {
-    R0 = spawn_related_object2_variant6(R1, R2, G(BattleObject, R5));
+    u32 savedR4 = R4, object = R5;  /* the spawn code can leave both changed */
+    ChildSpawn spawn = spawn_related_object2_variant6(R1, R2, G(BattleObject, object));
+    R0 = (u32)(uintptr_t)spawn.object;
+    R1 = spawn.r1, R2 = spawn.r2, R3 = spawn.extra_var1;
+    R4 = savedR4, R5 = object;
     SET_FLAGS_CMP(RELATED_VARIANT_6, 0);  /* the original ends on "cmp variant, #0" */
     RETURN_TO_CALLER();
 }
@@ -10227,38 +10182,28 @@ Next battle_spawnRelatedObject2Variant6_801135A(void) {
 /* Constant low halfword of the spawn parameter word; the caller supplies the high halfword. */
 #define RELATED_OBJECT_PARAMS_LOW 0x0A0C
 
-/* register form: no wrapper covers the spawner, which takes its parameter word in r4.
- * r4 and r6 are preserved for our caller. */
-static BattleObject *spawn_type47_object(u32 spawner_arg, u32 variant, u32 params) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-    BattleObject *spawned;
-
-    R1 = spawner_arg;
-    R2 = 1;
-    R3 = variant;
-    R4 = params;
-    R6 = variant;
-    GUEST_CALL(spawn_t1_0x47_probablyGeneric_80C468C);
-    spawned = G(BattleObject, R0);
-
-    R4 = saved_r4;
-    R6 = saved_r6;
-    return spawned;
-}
+ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y, u32 z, u32 params, BattleObject *parent);
 
 /* Spawn a type 1 battle object (kind 0x47) and link it to `object` as its second related object.
  * Unlike the variant 0 entry, this one does not go on to call object_setFlag. */
-static void spawn_related_object2_variant8(BattleObject *object, u32 spawner_arg, u32 halfword_param) {
+static ChildSpawn spawn_related_object2_variant8(BattleObject *object, u32 spawner_arg, u32 halfword_param) {
     u32 params = RELATED_OBJECT_PARAMS_LOW | (halfword_param << 16);
-    BattleObject *spawned = spawn_type47_object(spawner_arg, RELATED_OBJECT_VARIANT, params);
+    ChildSpawn spawn = spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(
+        spawner_arg, 1, RELATED_OBJECT_VARIANT, params, object);
 
-    object->RelatedObject2Ptr = spawned;
+    object->RelatedObject2Ptr = spawn.object;
+    return spawn;
 }
 
-/* battle_spawnRelatedObject2Variant8_801135E(r1 = spawner arg, r2 = halfword param, r5 = battle object) -> c, v */
+/* battle_spawnRelatedObject2Variant8_801135E(r1 = spawner arg, r2 = halfword param, r5 = battle object)
+ * -> r1, r2, r3 as the spawn leaves them, c, v; r4 and r5 are kept for the caller */
 Next battle_spawnRelatedObject2Variant8_801135E(void) {
-    spawn_related_object2_variant8(G(BattleObject, R5), R1, R2);
+    u32 saved_r4 = R4, object = R5;
+    ChildSpawn spawn = spawn_related_object2_variant8(G(BattleObject, object), R1, R2);
+    R1 = spawn.r1;
+    R2 = spawn.r2;
+    R3 = spawn.extra_var1;
+    R4 = saved_r4, R5 = object;
     SET_FLAGS_CMP(RELATED_OBJECT_VARIANT, 0);   /* the original ends on `cmp variant, #0` */
     RETURN_TO_CALLER();
 }
@@ -11267,29 +11212,28 @@ Next object_setAttack2(void) {
 }
 
 /* ── object_setAttack3 ── */
-/* register form: The shared attack setup calls the power attack reset
- * directly, with no generated wrapper for this entry point. */
-static void clear_power_attack_state(u32 attackVars) {
-    R0 = 0;
-    R1 = attackVars;
-    R2 = 3;
-    GUEST_CALL(ai_clearPwrAtkStateFromBattleObject_801011A);
-}
+ClearPwrAtkResult clear_pwr_atk_fields(BattleObject *battleObj);
 
-/* Start a type 3 attack and reset its phase and hit element. */
-static void set_attack3(u8 action, BattleObject *object) {
+enum {
+    AI_ATTACK_VARS_OFFSET_object_setAttack3 = 0xA0, /* attack variables inside the AI data */
+    ATTACK3_UNK_1C = 3            /* value of Unk_1c for a type 3 attack */
+};
+
+/* Start a type 3 attack: set the action, reset its phase and hit element, then clear the
+ * power attack state. Returns the second value handed back by that clear. */
+static u32 set_attack3(u8 action, BattleObject *object) {
     object->CurAction = action;
     object->CurPhaseAndPhaseInitialized = 0;
 
-    AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)object->AIDataPtr + 0xA0);
+    AIAttackVars *attackVars = (AIAttackVars *)((u8 *)object->AIDataPtr + AI_ATTACK_VARS_OFFSET_object_setAttack3);
     attackVars->HitElementAndAttackElement = 0;
-    attackVars->Unk_1c = 3;
+    attackVars->Unk_1c = ATTACK3_UNK_1C;
 
-    clear_power_attack_state((uintptr_t)attackVars);
+    return clear_pwr_atk_fields(object).targetClearValue;
 }
 
 Next object_setAttack3(void) {
-    set_attack3((u8)R0, G(BattleObject, R5));
+    R1 = set_attack3((u8)R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -13216,26 +13160,13 @@ enum {
     AI_NEXT_STATE_BEAST_PWR_INIT = 0x4A,
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 damage_total;            /* running total returned by the helper */
-    u32 helper_out1, helper_out2, helper_out3, helper_out4, helper_out5, helper_out6;
-    bool carry, overflow;
-} call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastPwrAttackVars;
-/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
-static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastPwrAttackVars call_battle_beastPwrAtk_addScaledBase_8012642_ai_initBeastPwrAttackVars(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
-    return (call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastPwrAttackVars){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
 
 /* Beast Out power attack: reset the AI's per-attack state and compute the
  * attack's base damage. The attack-vars block holds the persistent state;
- * the battle context is read by the damage-scaling helper and passed
- * through unchanged. Returns the next AI state. */
-static u32 init_beast_pwr_attack_vars(AIAttackVars *attack_vars, u32 battle_ctx) {
+ * the battle object is read by the damage-scaling helper. Returns the next
+ * AI state. */
+static u32 init_beast_pwr_attack_vars(AIAttackVars *attack_vars, u32 battle_object) {
     /* Clear the persistent attack state. */
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->ChipUseDelay = 0;
@@ -13244,18 +13175,23 @@ static u32 init_beast_pwr_attack_vars(AIAttackVars *attack_vars, u32 battle_ctx)
     /* Fixed extra damage for this attack. */
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SPECIAL;
 
-    /* Base damage: the base scaled by the beast-out multiplier via the shared helper. */
-    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_ai_initBeastPwrAttackVars(
-        BEAST_PWR_BASE_DAMAGE, BEAST_OUT_MULTI_RAW, battle_ctx).damage_total;
-    attack_vars->Damage = damage;
+    /* Base damage: the base scaled by the beast-out multiplier via the shared helper.
+     * The object the helper hands back is not needed here. */
+    u32 unused_object;
+    BeastScaledPower power = add_scaled_base(
+        BEAST_PWR_BASE_DAMAGE, BEAST_OUT_MULTI_RAW, battle_object, &unused_object);
+    attack_vars->Damage = power.total;
 
     return AI_NEXT_STATE_BEAST_PWR_INIT;
 }
 
-/* ai_initBeastPwrAttackVars: takes the battle context and the attack-vars
- * pointer from the guest registers and returns the next AI state. */
+/* ai_initBeastPwrAttackVars: takes the battle object and the attack-vars
+ * pointer from the guest registers and returns the next AI state. The battle
+ * object register is left as it was on entry. */
 Next ai_initBeastPwrAttackVars(void) {
-    R0 = init_beast_pwr_attack_vars(G(AIAttackVars, R7), R5);
+    u32 battle_object = R5;
+    R0 = init_beast_pwr_attack_vars(G(AIAttackVars, R7), battle_object);
+    R5 = battle_object;
     RETURN_TO_CALLER();
 }
 
@@ -13577,69 +13513,41 @@ Next battle_initBeastPwrAtkVars(void) {
 }
 
 /* ── ai_beastSpAtkInit ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 damageTotal;      /* running damage total returned by the helper */
-    u32 helperScratch1;
-    u32 helperScratch2;
-    u32 helperScratch3;
-    u32 helperScratch4;
-    u32 basePowerLeft;    /* base power value the helper leaves behind */
-    u32 helperScratch6;
-    bool carry;
-    bool overflow;
-} call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit;
-/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
-static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit call_battle_beastPwrAtk_addScaledBase_8012642_ai_beastSpAtkInit(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
-    return (call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
 
 /* Named values for the Beast-Out special attack setup. */
 enum {
-    BEAST_SP_ATK_SCALE_SEED = 0x32,      /* first argument to the scaled-base helper */
-    BEAST_SP_ATK_SCALE_BASE = 0xA,       /* second argument to the scaled-base helper */
-    BEAST_SP_ATK_CHARGE_CYCLES = 2,      /* charge cycles set at init */
-    AI_OPCODE_NEXT_BEAST_SP_ATK = 0x52,  /* AI script opcode returned to the script engine */
+    BEAST_SP_ATK_BASE_DAMAGE = 0x32,           /* damage before the Beast-Out bonus */
+    BEAST_SP_ATK_DAMAGE_PER_MULTIPLIER = 0xA,  /* bonus per step of the damage multiplier */
+    BEAST_SP_ATK_CHARGE_CYCLES = 2,            /* charge cycles set at init */
+    AI_OPCODE_NEXT_BEAST_SP_ATK = 0x52,        /* AI script opcode returned to the script engine */
 };
-
-/* Result of the typed init: the next AI-script opcode plus the base power
- * value handed back by the damage helper. */
-typedef struct {
-    u32 nextOpcode;
-    u32 basePowerLeft;
-} BeastSpAtkInitResult;
 
 /* Initialise the Beast-Out special-attack state of the AI whose attack vars
  * are passed in: clear the charge/delay bookkeeping, seed the extra damage,
- * compute the base damage from the AI's power (the helper also reads the
- * toolkit itself), and mark the attack as initialised. */
-static BeastSpAtkInitResult beast_sp_atk_init(AIAttackVars *aiVars, u32 basePower) {
+ * compute the damage with the attacker's Beast-Out multiplier, and mark the
+ * attack as initialised. Returns the next AI-script opcode. */
+static u32 beast_sp_atk_init(AIAttackVars *aiVars, u32 battleObject) {
     aiVars->ChargeReadyFlag = 0;
     aiVars->ChipUseDelay = 0;
     aiVars->AttackBoost = 0;
     aiVars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SPECIAL;
 
-    call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit scaled =
-        call_battle_beastPwrAtk_addScaledBase_8012642_ai_beastSpAtkInit(BEAST_SP_ATK_SCALE_SEED, BEAST_SP_ATK_SCALE_BASE, basePower);
-    aiVars->Damage = scaled.damageTotal;
+    u32 helperBattleObject; /* handed back by the damage helper, not needed here */
+    BeastScaledPower power = add_scaled_base(BEAST_SP_ATK_BASE_DAMAGE, BEAST_SP_ATK_DAMAGE_PER_MULTIPLIER,
+                                             battleObject, &helperBattleObject);
+    aiVars->Damage = power.total;
 
     aiVars->InitFlag = 0;
     aiVars->ChargeCycles = BEAST_SP_ATK_CHARGE_CYCLES;
 
-    BeastSpAtkInitResult out = { .nextOpcode = AI_OPCODE_NEXT_BEAST_SP_ATK, .basePowerLeft = scaled.basePowerLeft };
-    return out;
+    return AI_OPCODE_NEXT_BEAST_SP_ATK;
 }
 
-/* ai_beastSpAtkInit(r5 = base power, r7 = AI attack vars, r10 read by the helper)
- * -> r0 = next script opcode (0x52), r5 = base power left by the damage helper */
+/* ai_beastSpAtkInit(r5 = battle object, r7 = AI attack vars, r10 = toolkit)
+ * -> r0 = next script opcode (0x52); r5 is left unchanged */
 Next ai_beastSpAtkInit(void) {
-    BeastSpAtkInitResult out = beast_sp_atk_init(G(AIAttackVars, R7), R5);
-    R0 = out.nextOpcode;
-    R5 = out.basePowerLeft;
+    R0 = beast_sp_atk_init(G(AIAttackVars, R7), R5);
     RETURN_TO_CALLER();
 }
 
@@ -14181,79 +14089,52 @@ Next ai_megamanChargeShotBPrepAttack(void) {
 }
 
 /* ── aiAttack_setupNextChargeShot_8011FCE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_setupAIAttackVars_8011AF2_result;
-/* register form: generated wrapper: battle_setupAIAttackVars_8011AF2 has no typed C interface yet */
-static inline call_battle_setupAIAttackVars_8011AF2_result call_battle_setupAIAttackVars_8011AF2(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(battle_setupAIAttackVars_8011AF2);
-    return (call_battle_setupAIAttackVars_8011AF2_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+sub_8011AF2_ret setup_ai_attack_vars_battle_setupAIAttackVars_8011AF2(BattleObject *battle_obj, AIAttackVars *ai_vars);
 
-/* Per-step shot bytes, stored in AIData right after this offset */
-#define AI_DATA_SHOT_LIST 0x6C
-
-typedef struct {
-    u32 r0, r1;
-    u32 flag_add_a;         /* an addition whose C/V match the flags on return */
-    u32 flag_add_b;
-} NextShotResult;
+enum {
+    SHOT_PARAM_INDEX_MASK = 0xF,        /* shot byte bits that select its parameter */
+    SCRIPTED_SHOT_DAMAGE = 200,
+    SCRIPTED_SHOT_DIFFICULTY_TIER = 2,
+    SCRIPTED_SHOT_NEXT_STATE = 0x11     /* battle state that follows a scripted shot */
+};
 
 /* Set up the attack variables for the next charge shot. While scripted shots remain in
- * AIData, take the next one (counting down); otherwise use the normal attack setup. */
-static NextShotResult setup_next_charge_shot(u32 r5, AIData *ai_data, AIAttackVars *attack_vars) {
-    NextShotResult result;
+ * AIData, take the next one (counting down); otherwise use the normal attack setup.
+ * Returns the next battle state, the timer value and the operands of the final compare. */
+static sub_8011AF2_ret setup_next_charge_shot(BattleObject *battle_obj, AIData *ai_data, AIAttackVars *attack_vars) {
     u32 step = ai_data->ChargeShotStepIndex;
 
-    if (step == 0) {
-        call_battle_setupAIAttackVars_8011AF2_result setup =
-            call_battle_setupAIAttackVars_8011AF2(r5, (uintptr_t)attack_vars);
-
-        result.r0 = setup.r0;
-        result.r1 = setup.r1;
-
-        /* hand the callee's flags back unchanged */
-        if (setup.c) {
-            result.flag_add_a = setup.v ? 0x80000000u : 0xFFFFFFFFu;
-            result.flag_add_b = setup.v ? 0x80000000u : 1;
-        } else {
-            result.flag_add_a = setup.v ? 0x7FFFFFFFu : 0;
-            result.flag_add_b = setup.v ? 1 : 0;
-        }
-        return result;
-    }
+    if (step == 0)
+        return setup_ai_attack_vars_battle_setupAIAttackVars_8011AF2(battle_obj, attack_vars);
 
     step--;
     ai_data->ChargeShotStepIndex = step;
 
-    /* the shot byte's low nibble selects a halfword from the table */
-    u32 shot = LD8((uintptr_t)ai_data + AI_DATA_SHOT_LIST + step);
-    u32 shot_param = byte_80E98C0[(shot & 0xF)];
+    /* per-step shot bytes; the low nibble selects a halfword from the table */
+    const u8 *shot_list = (const u8 *)&ai_data->Unk_6c;
+    u32 shot = shot_list[step];
+    u32 shot_param = byte_80E98C0[shot & SHOT_PARAM_INDEX_MASK];
     attack_vars->ScratchVarWord = shot | (shot_param << 16);
 
-    attack_vars->Damage = 200;
+    attack_vars->Damage = SCRIPTED_SHOT_DAMAGE;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
     attack_vars->InitFlag = 0;
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
     attack_vars->ExtraDamage = 0;
     attack_vars->ChipUseDelay = 0;
-    attack_vars->AiDifficultyTier = 2;
+    attack_vars->AiDifficultyTier = SCRIPTED_SHOT_DIFFICULTY_TIER;
 
-    result.r0 = 0x11;
-    result.r1 = 2;
-    result.flag_add_a = 0;
-    result.flag_add_b = 0;
-    return result;
+    /* comparing 0 with 1 leaves carry and overflow clear */
+    return (sub_8011AF2_ret){ SCRIPTED_SHOT_NEXT_STATE, SCRIPTED_SHOT_DIFFICULTY_TIER, 0, 1 };
 }
 
 /* aiAttack_setupNextChargeShot_8011FCE(r5 = battle object, r6 = AI data, r7 = AI attack vars) */
 Next aiAttack_setupNextChargeShot_8011FCE(void) {
-    NextShotResult result = setup_next_charge_shot(R5, G(AIData, R6), G(AIAttackVars, R7));
+    sub_8011AF2_ret result = setup_next_charge_shot(G(BattleObject, R5), G(AIData, R6), G(AIAttackVars, R7));
     R0 = result.r0;
     R1 = result.r1;
-    SET_FLAGS_ADD(result.flag_add_a, result.flag_add_b);
+    SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
     RETURN_TO_CALLER();
 }
 
@@ -15185,34 +15066,38 @@ Next battle_setupBeastPwrAttackVars(void) {
 }
 
 /* ── battle_aiAtkESetupDamageVars ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_battle_aiAtkESetupDamageVars;
-/* register form: generated wrapper: battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 has no typed C interface yet */
-static inline call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_battle_aiAtkESetupDamageVars call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_battle_aiAtkESetupDamageVars(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_beastPwrAtk_addScaledBaseFromIndex_8010D04);
-    return (call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_battle_aiAtkESetupDamageVars){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* battle_aiAtkESetupDamageVars: stores the beast-power base damage and a fixed extra damage of 0x8A
+/* battle_aiAtkESetupDamageVars: stores the beast-power base damage and a fixed extra damage
  * into the AI attack vars, then clears the init flag. */
-#define AI_EXTRA_DAMAGE_DEFAULT 0x8A
-#define AI_ATTACK_SETUP_RESULT 9
+BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object);
 
-static u32 setup_ai_attack_damage_vars(u32 battle_object, Rec_setup_ai_attack_damage_vars_attack_vars *attack_vars) {
-    /* The beast-power scaling helper takes the battle object in r5 and selector 0xE in r0. */
-    u32 base_damage = call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_battle_aiAtkESetupDamageVars(0xE, battle_object).r0;
+enum {
+    SETUP_DAMAGE_BEAST_POWER_ENTRY = 0xE,  /* beast-power Atk base table entry used by this attack */
+    SETUP_DAMAGE_EXTRA_DAMAGE = 0x8A,      /* fixed extra damage of this attack */
+    SETUP_DAMAGE_DONE_RESULT = 9           /* value handed back to the caller after setup */
+};
 
-    attack_vars->Damage = (u16)base_damage;
-    attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
+typedef struct {
+    u32 result;
+    u32 base_power;     /* damage total before the scaled addition */
+    u32 scaled_addend;  /* amount the attacker's multiplier added */
+} AiAttackDamageSetup;
+
+static AiAttackDamageSetup setup_ai_attack_damage_vars(u32 battle_object,
+                                                       Rec_setup_ai_attack_damage_vars_attack_vars *attack_vars) {
+    BeastScaledPower power = add_scaled_base_from_index(SETUP_DAMAGE_BEAST_POWER_ENTRY, battle_object);
+
+    attack_vars->Damage = power.total;
+    attack_vars->ExtraDamage = SETUP_DAMAGE_EXTRA_DAMAGE;
     attack_vars->InitFlag = 0;
 
-    return AI_ATTACK_SETUP_RESULT;
+    return (AiAttackDamageSetup){ SETUP_DAMAGE_DONE_RESULT, power.base, power.addend };
 }
 
 Next battle_aiAtkESetupDamageVars(void) {
-    R0 = setup_ai_attack_damage_vars(R5, G(Rec_setup_ai_attack_damage_vars_attack_vars, R7));
+    AiAttackDamageSetup setup = setup_ai_attack_damage_vars(R5, G(Rec_setup_ai_attack_damage_vars_attack_vars, R7));
+    R0 = setup.result;
+    R1 = setup.scaled_addend;
+    SET_FLAGS_ADD(setup.base_power, setup.scaled_addend);
     RETURN_TO_CALLER();
 }
 
@@ -15361,45 +15246,38 @@ Next battle_bPwrAtk_setScaledDamageStep2_8012240(void) {
 }
 
 /* ── tomahawkmanBPwrAtk_init_8012258 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_tomahawkmanBPwrAtk_init_8012258;
-/* register form: generated wrapper: battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 has no typed C interface yet */
-static inline call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_tomahawkmanBPwrAtk_init_8012258 call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_tomahawkmanBPwrAtk_init_8012258(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_beastPwrAtk_addScaledBaseFromIndex_8010D04);
-    return (call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_tomahawkmanBPwrAtk_init_8012258){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object);
+
+enum {
+    TOMAHAWK_BPWR_DAMAGE_INDEX = 0xC,     /* entry in the beast power attack base damage table */
+    TOMAHAWK_BPWR_ATTACK_BOOST2 = 0x1E,
+    TOMAHAWK_BPWR_TIMER = 0x1E,
+    TOMAHAWK_BPWR_NEXT_STEP = 9           /* step id handed back to the caller */
+};
+
+/* Sets up Tomahawkman's BPwr attack: base damage from the scaled table entry,
+ * the beast power extra damage, the init flag, the attack boost and the timer.
+ * The damage lookup's breakdown is handed back through `power`.
+ * Returns the next step id. */
+static u32 tomahawkman_bpwr_init_body(u32 battleObject, Rec_tomahawkman_bpwr_init_body_attackVars *attackVars,
+                                      BeastScaledPower *power) {
+    *power = add_scaled_base_from_index(TOMAHAWK_BPWR_DAMAGE_INDEX, battleObject);
+
+    attackVars->Damage = power->total;
+    attackVars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_POWER_BASE;
+    attackVars->InitFlag = AI_ATTACK_INIT_AI_SETUP;
+    attackVars->AttackBoost2 = TOMAHAWK_BPWR_ATTACK_BOOST2;
+    attackVars->TimerOrCycles = TOMAHAWK_BPWR_TIMER;
+
+    return TOMAHAWK_BPWR_NEXT_STEP;
 }
 
-/* tomahawkmanBPwrAtk_init_8012258: 08012258-08012278 THUMB, bn6f asm00_2.s:8140
- * Sets up Tomahawkman's BPwr attack: base damage from the scaled table entry
- * (index 0xC), a fixed extra damage of 0x8A, the init flag, and two timers.
- * Returns 9, the value the original leaves in r0. */
-static u32 tomahawkman_bpwr_init(u32 battleObject, u32 attackVars) {
-    /* The callee's register contract takes r0 (table index) and r5 (object) only;
-     * the original's ldrb r1 of the alliance is dead, so it is not reproduced. */
-    struct_placeholder_unused: ;
-    s32 unused_placeholder = 0;
-    (void)unused_placeholder;
-    return 9;
-}
-
-/* Placeholder-free version of the body, kept as the real implementation. */
-static u32 tomahawkman_bpwr_init_body(u32 battleObject, Rec_tomahawkman_bpwr_init_body_attackVars *attackVars) {
-    u32 damage = call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_tomahawkmanBPwrAtk_init_8012258(0xC, battleObject).r0;
-
-    attackVars->Damage = (u16)damage;
-    attackVars->ExtraDamage = 0x8A;
-    attackVars->InitFlag = 4;
-    attackVars->AttackBoost2 = 0x1E;
-    attackVars->TimerOrCycles = 0x1E;
-
-    return 9;
-}
-
-/* tomahawkmanBPwrAtk_init_8012258(r5 = battle object, r7 = attack vars) -> r0 */
+/* tomahawkmanBPwrAtk_init_8012258(r5 = battle object, r7 = attack vars) -> r0, r1, c, v */
 Next tomahawkmanBPwrAtk_init_8012258(void) {
-    R0 = tomahawkman_bpwr_init_body(R5, G(Rec_tomahawkman_bpwr_init_body_attackVars, R7));
+    BeastScaledPower power;
+    R0 = tomahawkman_bpwr_init_body(R5, G(Rec_tomahawkman_bpwr_init_body_attackVars, R7), &power);
+    SET_FLAGS_ADD(power.base, power.addend);
+    R1 = power.addend;
     RETURN_TO_CALLER();
 }
 
@@ -15624,32 +15502,39 @@ Next aiAttack_setupBeastPowerVars_80122C2(void) {
 }
 
 /* ── battle_aiAttackSetBeastPwrDamage ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_battle_aiAttackSetBeastPwrDamage;
-/* register form: generated wrapper: battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 has no typed C interface yet */
-static inline call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_battle_aiAttackSetBeastPwrDamage call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_battle_aiAttackSetBeastPwrDamage(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_beastPwrAtk_addScaledBaseFromIndex_8010D04);
-    return (call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_battle_aiAttackSetBeastPwrDamage){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object);
 
-/* Beast Power attack setup: store the scaled base damage, a fixed extra damage
- * of 0x8A, and clear the init flag in the AI attack variables.
- * Returns 9, the value the original leaves in r0. */
-static u32 set_beast_power_damage(u32 battle_object, Rec_set_beast_power_damage_attack_vars *attack_vars) {
+enum {
+    BEAST_POWER_ATK_BASE_INDEX = 0x10, /* entry of the Beast Power attack in the base damage table */
+    AI_ATTACK_NEXT_STATE = 9           /* AI attack step that follows the damage setup */
+};
+
+typedef struct {
+    u32 next_state;
+    u32 base_damage;  /* running damage total before the scaled addition */
+    u32 added_damage; /* scaled part added to the base */
+} BeastPowerDamageSetup;
+
+/* Beast Power attack setup: store the scaled base damage and the Beast Power
+ * extra damage, and clear the init flag in the AI attack variables. */
+static BeastPowerDamageSetup set_beast_power_damage(u32 battle_object, Rec_set_beast_power_damage_attack_vars *attack_vars) {
     /* Scaled base damage for the Beast Power attack, using the object's alliance */
-    u32 base_damage = call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_battle_aiAttackSetBeastPwrDamage(0x10, battle_object).r0;
+    BeastScaledPower power = add_scaled_base_from_index(BEAST_POWER_ATK_BASE_INDEX, battle_object);
 
-    attack_vars->Damage = base_damage;
-    attack_vars->ExtraDamage = 0x8A;
+    attack_vars->Damage = power.total;
+    attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_POWER_BASE;
     attack_vars->InitFlag = 0;
-    return 9;
+    return (BeastPowerDamageSetup){ AI_ATTACK_NEXT_STATE, power.base, power.addend };
 }
 
-/* battle_aiAttackSetBeastPwrDamage(r5 = battle object, r7 = AI attack vars) -> r0 = 9, flags from MOV */
+/* battle_aiAttackSetBeastPwrDamage(r5 = battle object, r7 = AI attack vars) -> r0 = next state,
+ * r1 = added damage, c and v from the damage addition */
 Next battle_aiAttackSetBeastPwrDamage(void) {
-    R0 = set_beast_power_damage(R5, G(Rec_set_beast_power_damage_attack_vars, R7));
+    BeastPowerDamageSetup setup = set_beast_power_damage(R5, G(Rec_set_beast_power_damage_attack_vars, R7));
+    SET_FLAGS_ADD(setup.base_damage, setup.added_damage);
+    R0 = setup.next_state;
+    R1 = setup.added_damage;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

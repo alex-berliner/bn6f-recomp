@@ -602,7 +602,7 @@ enum {
  * While the scale is still above the limit, the sprite is scaled with the new value.
  * Once it reaches the limit, the scale is set to its finished value, the action is
  * cleared and the sprite becomes unscalable. */
-static void sprite_zoom_shrink_step(S2008450 *sprite) {
+void sprite_zoom_shrink_step(S2008450 *sprite) {
     sprite->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* The comparison is signed on the full difference, which is negative for small scales. */
@@ -3936,37 +3936,34 @@ static inline void call_sprite_setCoordinates_sprite_updatePositionAndClamp_811A
     set_sprite_coordinates(x, y, sprite);
 }
 
-typedef struct { u32 r5; } call_sub_811A51C_result;
-/* register form: generated wrapper: sprite_queueOamRow_811A51C has no typed C interface yet */
-static inline call_sub_811A51C_result call_sub_811A51C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_queueOamRow_811A51C);
-    return (call_sub_811A51C_result){ R5 };
-}
+u32 queue_sprite_oam_row(BattleObject *sprite);
 
-/* Table of 16-bit values (A_byte_811A5AC), indexed by the byte at sprite+6 (doubled). */
+enum {
+    SPRITE_STEP_X = 0x10,  /* added to the X position on each update */
+    SPRITE_STOP_X = 0x3C   /* X position at which the sprite is held */
+};
 
-/* Advance the sprite's coordinate by 0x10 and, once it reaches 0x3C, snap it to 0x3C
- * and set the coordinate from the table entry for the sprite's current index. The
- * sprite's +7 byte is cleared on snap. Finally run the per-sprite update (sprite_queueOamRow_811A51C).
- * Returns the sprite address, which the original leaves in r5. */
-static u32 sprite_updatePositionAndClamp(BattleObject *sprite) {
-    call_sprite_addCoordinates(0x10, 0, sprite);
+/* Advance the sprite's X position by one step and, once it reaches the stop position,
+ * hold it there and take Y from the table entry selected by Param3. Param4 is cleared
+ * on that snap. Finally queue the sprite's OAM row. */
+static void sprite_updatePositionAndClamp(BattleObject *sprite) {
+    call_sprite_addCoordinates(SPRITE_STEP_X, 0, sprite);
 
-    s32 coordinate = call_sprite_getCoordinates(sprite);
-    if (coordinate >= 0x3C) {
-        u32 table_offset = (u32)sprite->Param3 * 2;
-        u32 target = byte_811A5AC[table_offset / sizeof(*byte_811A5AC)];
+    s32 x = call_sprite_getCoordinates(sprite);
+    if (x >= SPRITE_STOP_X) {
+        u32 y = byte_811A5AC[sprite->Param3];
 
-        call_sprite_setCoordinates_sprite_updatePositionAndClamp_811A57C(0x3C, target, sprite);
+        call_sprite_setCoordinates_sprite_updatePositionAndClamp_811A57C(SPRITE_STOP_X, y, sprite);
         sprite->Param4 = 0;
     }
 
-    return call_sub_811A51C((u32)(uintptr_t)sprite).r5;
+    queue_sprite_oam_row(sprite);
 }
 
 Next sprite_updatePositionAndClamp_811A57C(void) {
-    R5 = sprite_updatePositionAndClamp(G(BattleObject, R5));
+    u32 object = R5;
+    sprite_updatePositionAndClamp(G(BattleObject, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -4413,58 +4410,45 @@ Next sub_811A718(void) {
 }
 
 /* ── sub_811A768 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 sprite_add_coordinates(u32 dx, u32 dy, BattleObject *obj);
-/* generated wrapper: sprite_addCoordinates calls its typed function sprite_add_coordinates directly (C values, no guest registers) */
-static inline void call_sprite_addCoordinates_sub_811A768(u32 dx, u32 dy, BattleObject *obj) {
-    sprite_add_coordinates(dx, dy, obj);
-}
+SpriteCoords sprite_get_coordinates(BattleObject *sprite);
 
-typedef struct { u32 r0, r3; } call_sprite_getCoordinates_result_sub_811A768;
-/* register form: generated wrapper: sprite_getCoordinates has no typed C interface yet */
-static inline call_sprite_getCoordinates_result_sub_811A768 call_sprite_getCoordinates_sub_811A768(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_getCoordinates);
-    return (call_sprite_getCoordinates_result_sub_811A768){ R0, R3 };
-}
+/* Shift the object's sprite sideways, then check whether it has crossed the
+ * left screen limit. If it has, set the object's state to the off-screen one. */
+enum {
+    OFFSCREEN_LIMIT_X = -48,     /* sprite X below this is off screen */
+    STATE_OFFSCREEN = 8
+};
 
-/* sub_811A768: advance a sprite's coordinates, then check whether it has
- * dropped below the screen limit. If so, mark the object (byte at +8) with
- * 8 and report that it is no longer on screen.
- *
- * The original pops r4 and r5 back to their entry values before returning,
- * so this function passes them through unchanged. Returns the r0 result
- * (1 while the sprite is still in range, else 0). */
-#define OFFSCREEN_LIMIT       (-48)   /* 0xFFFFFFD0, compared as signed */
-#define OBJECT_FLAG_OFFSET    8       /* byte offset in the object */
-#define OFFSCREEN_FLAG_VALUE  8
+typedef struct {
+    u32 on_screen;                        /* 1 while the sprite is in range, else 0 */
+    Rec_SpriteCoords_base *coords_base;   /* position block of the sprite */
+} SpriteStepLeftResult;
 
+SpriteStepLeftResult step_sprite_left_and_check_offscreen(u32 dx, BattleObject *object) {
+    SpriteStepLeftResult result;
 
-offscreen_result step_sprite_and_check_offscreen(u32 sprite, BattleObject *object,
-                                                        u32 entry_r4, u32 entry_r5) {
-    offscreen_result res;
-    u32 still_on_screen = 1;
+    sprite_add_coordinates(dx, 0, object);
+    SpriteCoords coords = sprite_get_coordinates(object);
 
-    call_sprite_addCoordinates_sub_811A768(sprite, 0, object);
-
-    u32 coord = call_sprite_getCoordinates_sub_811A768((u32)(uintptr_t)object).r0;
-    if ((s32)coord < OFFSCREEN_LIMIT) {
-        object->CurState = OFFSCREEN_FLAG_VALUE;
-        still_on_screen = 0;
+    result.on_screen = 1;
+    result.coords_base = coords.base;
+    if (coords.x < OFFSCREEN_LIMIT_X) {
+        object->CurState = STATE_OFFSCREEN;
+        result.on_screen = 0;
     }
-
-    res.result = still_on_screen;
-    res.saved_r4 = entry_r4;
-    res.saved_r5 = entry_r5;
-    return res;
+    return result;
 }
 
-/* sub_811A768(r0 = sprite, r1 = object, r4/r5 preserved) -> r0 */
+/* sub_811A768(r0 = X offset, r1 = object, r4/r5 preserved) -> r0 = still on screen, r3 = position block */
 Next sub_811A768(void) {
-    offscreen_result res = step_sprite_and_check_offscreen(R0, G(BattleObject, R1), R4, R5);
-    R0 = res.result;
-    R4 = res.saved_r4;
-    R5 = res.saved_r5;
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    SpriteStepLeftResult res = step_sprite_left_and_check_offscreen(R0, G(BattleObject, R1));
+    R0 = res.on_screen;
+    R3 = (u32)(uintptr_t)res.coords_base;
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -11078,11 +11062,17 @@ static inline void call_sprite_setCoordinates_sprite_setCoordinatesFromTable(u32
     set_sprite_coordinates(x, y, G(BattleObject, sprite));
 }
 
-/* Position the sprite relative to (176, 64) using the selected offset pair. */
+/* Screen position that the table's offset pairs are relative to. */
+enum {
+    SPRITE_BASE_X = 176,
+    SPRITE_BASE_Y = 64
+};
+
+/* Position the sprite at the base position plus the offset pair selected by index. */
 void set_sprite_coordinates_from_table(u32 index, u32 sprite) {
-    const Rec_byte_811C460 *entry = &byte_811C460[index];
-    s32 x = entry->unk_00 + 0xB0;
-    s32 y = entry->unk_02 + 0x40;
+    const Rec_byte_811C460 *offset = &byte_811C460[index];
+    s32 x = offset->unk_00 + SPRITE_BASE_X;
+    s32 y = offset->unk_02 + SPRITE_BASE_Y;
 
     call_sprite_setCoordinates_sprite_setCoordinatesFromTable(x, y, sprite);
 }

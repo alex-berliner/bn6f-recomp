@@ -615,63 +615,41 @@ Next sub_8069634(void) {
 }
 
 /* ── sub_806971C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_sub_806971C;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_sub_806971C call_ReadOWPlayerObjectCoords_sub_806971C(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_sub_806971C){ R0, R1, R2, R3 };
-}
-
+OWPlayerCoords read_ow_player_coords(void);
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
-typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_806971C;
-/* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
-static inline call_sub_809F904_result_sub_806971C call_sub_809F904_sub_806971C(OverworldNPCObject *npc) {
-    u32 result = clear_npc_byte_19(npc);
-    return (call_sub_809F904_result_sub_806971C){ result, result == 0, (s32)result < 0 };
-}
-
-#define OB_OW_X 0x24   /* object record offset: overworld X (no oBattleObject_OWX name exists) */
-#define OB_OW_Y 0x28   /* object record offset: overworld Y */
-#define OB_OW_Z 0x2C   /* object record offset: overworld Z */
 
 typedef struct {
-    u32 r0;          /* sub_809F904's result, returned in R0 */
-    u32 flags_probe; /* value whose N and Z match the flags sub_809F904 left */
-} store_ow_coords_result;
+    u32 status;             /* what clear_npc_byte_19 returned; also decides N and Z */
+    u32 player_y;           /* player's overworld Y, as copied */
+    u32 player_z;           /* player's overworld Z, as copied */
+    OWPlayerObject *player; /* the player object the coordinates came from */
+} CopyPlayerCoordsResult;
 
-/* Store the player object's overworld coordinates (x, y, z) into the object
- * record at `object`, then return sub_809F904's result along with the flags
- * it left behind. */
-static store_ow_coords_result store_player_ow_coords(OverworldNPCObject *object) {
-    call_ReadOWPlayerObjectCoords_result_sub_806971C coords = call_ReadOWPlayerObjectCoords_sub_806971C();
-    ST32((u32)(uintptr_t)object + OB_OW_X, coords.r0);
-    ST32((u32)(uintptr_t)object + OB_OW_Y, coords.r1);
-    ST32((u32)(uintptr_t)object + OB_OW_Z, coords.r2);
+/* Copy the player's overworld position into the NPC object, then clear the
+ * NPC's byte at offset 0x19. */
+static CopyPlayerCoordsResult copy_player_coords_to_npc(OverworldNPCObject *npc) {
+    OWPlayerCoords coords = read_ow_player_coords();
+    /* each coordinate is stored as a full word, wider than the u16 member */
+    *(u32 *)&npc->X = coords.x;
+    *(u32 *)&npc->Y = coords.y;
+    *(u32 *)&npc->Z = coords.z;
 
-    call_sub_809F904_result_sub_806971C result = call_sub_809F904_sub_806971C(object);
-
-    /* Encode the callee's Z and N flags as a value SET_FLAGS_NZ will reproduce:
-     * zero gives Z set; negative gives N set; otherwise both clear. */
-    u32 flags_probe;
-    if (result.z)
-        flags_probe = 0;
-    else if (result.n)
-        flags_probe = 0x80000000u;
-    else
-        flags_probe = 1;
-
-    store_ow_coords_result out;
-    out.r0 = result.result;
-    out.flags_probe = flags_probe;
-    return out;
+    CopyPlayerCoordsResult result;
+    result.status = clear_npc_byte_19(npc);
+    result.player_y = coords.y;
+    result.player_z = coords.z;
+    result.player = coords.object;
+    return result;
 }
 
-/* sub_806971C(r5 = object) -> r0, nz (flags from sub_809F904) */
+/* sub_806971C(r5 = object) -> r0, r1, r2, r3, nz */
 Next sub_806971C(void) {
-    store_ow_coords_result res = store_player_ow_coords(G(OverworldNPCObject, R5));
-    R0 = res.r0;
-    SET_FLAGS_NZ(res.flags_probe);
+    CopyPlayerCoordsResult result = copy_player_coords_to_npc(G(OverworldNPCObject, R5));
+    R0 = result.status;
+    R1 = result.player_y;
+    R2 = result.player_z;
+    R3 = (u32)(uintptr_t)result.player;
+    SET_FLAGS_NZ(result.status);
     RETURN_TO_CALLER();
 }
 

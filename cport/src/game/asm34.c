@@ -16,11 +16,24 @@ static inline void call_CopyBackgroundTiles_sub_812D378(u32 start_col, u32 start
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
+enum {
+    BACKGROUND_TILE_BLOCK = 1,
+    UPPER_REGION_WIDTH = 30,
+    UPPER_REGION_HEIGHT = 20,
+    LOWER_REGION_COLUMNS_LEFT = 30,
+    LOWER_REGION_START_ROW = 2,
+    LOWER_REGION_WIDTH = 60,
+    LOWER_REGION_HEIGHT = 17
+};
+
 /* Upload the two background tile blocks (BG tile block 1), reusing the tile id buffers
  * unk_201D620 (30x20 upper block) and unk_201DB20 (60x17 block starting 30 columns left). */
 void load_background_tile_blocks(void) {
-    call_CopyBackgroundTiles_sub_812D378(0, 0, 1, A_unk_201D620, 0x1E, 0x14);
-    call_CopyBackgroundTiles_sub_812D378(0u - 0x1Eu, 2, 1, A_unk_201DB20, 0x3C, 0x11);
+    call_CopyBackgroundTiles_sub_812D378(0, 0, BACKGROUND_TILE_BLOCK, A_unk_201D620,
+                                         UPPER_REGION_WIDTH, UPPER_REGION_HEIGHT);
+    call_CopyBackgroundTiles_sub_812D378(-LOWER_REGION_COLUMNS_LEFT, LOWER_REGION_START_ROW,
+                                         BACKGROUND_TILE_BLOCK, A_unk_201DB20,
+                                         LOWER_REGION_WIDTH, LOWER_REGION_HEIGHT);
 }
 
 /* sub_812D378(void): r4-r7 are preserved for the caller; the wrappers clobber them. */
@@ -663,36 +676,31 @@ Next battleObject_queueOamFrameAndAdvanceAnim(void) {
 }
 
 /* ── sub_812D668 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Rec_unk_2037780 *submenu_work_address(void);
-/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
-static inline u32 call_submenu_getWork_sub_812D668(void) {
-    return (u32)(uintptr_t)submenu_work_address();
-}
+void queue_oam_frame_and_advance_anim(u32 attr01, u32 pos, u32 frame_index, u32 anim_offset, u32 arg4, Rec_unk_2037780 *obj, u32 arg6, u32 arg7);
 
-/* register form: generated wrapper: battleObject_queueOamFrameAndAdvanceAnim has no typed C interface yet */
-static inline void call_battleObject_queueOamFrameAndAdvanceAnim_sub_812D668(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battleObject_queueOamFrameAndAdvanceAnim);
-}
+enum {
+    SUBMENU_WORK_ADDRESS = 0x02037780,
+    SUBMENU_SPRITE_X = 164,
+    SUBMENU_SPRITE_Y = 32,
+    SUBMENU_SPRITE_FRAME_INDEX = 0x34,
+    SUBMENU_SPRITE_ANIM_OFFSET = 0x15,
+    SUBMENU_SPRITE_ATTR_FLAGS = 0x40000000,
+    SUBMENU_SPRITE_LAYER = 2,
+};
 
-/* Queue the submenu sprite at (164, 32) and advance its animation. */
+/* Queue the submenu sprite at its fixed screen position and advance its animation. */
 void draw_submenu_sprite(void) {
-    u32 work = call_submenu_getWork_sub_812D668();
+    Rec_unk_2037780 *work = submenu_work_address();
 
-    call_battleObject_queueOamFrameAndAdvanceAnim_sub_812D668(
-        0xA4, 0x20, 0x34, 0x15, A_byte_8129178, work, 0x40000000, 2);
+    queue_oam_frame_and_advance_anim(
+        SUBMENU_SPRITE_X, SUBMENU_SPRITE_Y, SUBMENU_SPRITE_FRAME_INDEX, SUBMENU_SPRITE_ANIM_OFFSET,
+        A_byte_8129178, work, SUBMENU_SPRITE_ATTR_FLAGS, SUBMENU_SPRITE_LAYER);
 }
 
 Next sub_812D668(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    R5 = SUBMENU_WORK_ADDRESS; /* the animation advance inside the OAM queue takes the object from here */
     draw_submenu_sprite();
     R4 = saved4;
     R5 = saved5;
@@ -1040,6 +1048,14 @@ Next battle_renderChipPackScreenTiles(void) {
 }
 
 /* ── copyBgTilesToBlock0 ── */
+/* Where the patch goes in the background tile block, and its size in tiles. */
+enum {
+    PATCH_COLUMN = 21,
+    PATCH_ROW = 2,
+    PATCH_WIDTH = 8,
+    PATCH_HEIGHT = 17
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
@@ -1047,9 +1063,9 @@ static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 bl
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* Copy an 8-by-17 region to background block 0 at tile (21, 2). */
+/* Copy the 8-by-17 tile patch buffered in RAM to background block 0 at column 21, row 2. */
 void copy_bg_tiles_to_block0(void) {
-    call_CopyBackgroundTiles(21, 2, 0, A_unk_20227A0, 8, 17);
+    call_CopyBackgroundTiles(PATCH_COLUMN, PATCH_ROW, 0, A_unk_20227A0, PATCH_WIDTH, PATCH_HEIGHT);
 }
 
 Next copyBgTilesToBlock0(void) {

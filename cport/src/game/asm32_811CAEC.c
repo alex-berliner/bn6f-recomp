@@ -71,10 +71,6 @@ static inline void call_counter_addU32_r5Plus0C_811CC60_battleObject_runFloating
 
 #define FLOAT_ANIM_END_COUNTER_VALUE 0x0E  /* passed to the counter when the float ends */
 
-typedef struct {
-    u32 done;  /* 1 when the animation ended this frame, else 0 */
-    u32 obj;   /* the object pointer after this frame (r5) */
-} FloatingAnimResult;
 
 /* First-frame setup: mark the animation started and load its timer, speed and radius step. */
 static void float_anim_start(S2008450 *obj) {
@@ -89,7 +85,7 @@ static void float_anim_start(S2008450 *obj) {
     obj->RadiusStepAccel = cfg->unk_0C;
 }
 
-static FloatingAnimResult battle_object_run_floating_anim(S2008450 *obj) {
+FloatingAnimResult battle_object_run_floating_anim(S2008450 *obj) {
     FloatingAnimResult result;
     call_sprite_getCoordinates_result coords;
     Rec_update_battle_object_state_record *cfg; u32 angle, phase, radius, scale;
@@ -178,7 +174,7 @@ static inline void call_counter_addU32_r5Plus0C_811CC60_timerCountdown_step_811C
 #define TIMER_COUNT_OFFSET  0x10
 #define TIMER_EXPIRE_COUNTER_AMOUNT 4
 
-static u32 timer_countdown_step(S2008450 *obj) {
+u32 timer_countdown_step(S2008450 *obj) {
     /* First step after reset: start the timer from the object's configured value. */
     if (obj->CurAction == 0) {
         obj->CurAction = 1;
@@ -238,7 +234,7 @@ static inline void call_counter_addU32_r5Plus0C_811CC60_battle_matchTrackedSprit
 /* Snap this object to the tracked battle object's position, copy the tracked
  * sprite's size into this object, then shrink the sprite by the high byte of
  * the second size halfword and start the timer. Returns 1. */
-static u32 match_tracked_sprite_and_shrink(S2008450 *object) {
+u32 match_tracked_sprite_and_shrink(S2008450 *object) {
     /* Position the sprite at the tracked object's signed x/y. */
     Rec_update_battle_object_state_record *tracked = call_battleObject_getUnk_0cPtr_811CC68_battle_matchTrackedSpriteAndShrink_811CBD0(object);
     u32 pos_x = (s16)tracked->unk_02;
@@ -275,7 +271,7 @@ u32 object_set_state_handler(BattleObject *object);
 
 /* Installs the object's state handler (object_SetStateHandler_811CC4E), then
  * returns 1. The object is passed in and not modified by this path. */
-static u32 set_state_handler_and_return_one(BattleObject *object) {
+u32 set_state_handler_and_return_one(BattleObject *object) {
     object_set_state_handler(object);
     return 1;
 }
@@ -323,7 +319,7 @@ enum {
  * offset 2 of the entry the object's +0x0C pointer refers to), loads the
  * animation data, and advances that pointer past the entry. The object pointer
  * is returned unchanged. */
-static u32 battleObject_initSpriteAndStartAnimation(S2008450 *battleObject) {
+u32 battleObject_initSpriteAndStartAnimation(S2008450 *battleObject) {
     Rec_update_battle_object_state_record *animationEntry = call_battleObject_getUnk_0cPtr_811CC68(battleObject);
     u16 animationId = animationEntry->unk_02;
 
@@ -358,7 +354,7 @@ enum {
  * Returns the object address unchanged, so the adapter can leave it in the
  * register the caller expects. The address is passed along with the typed
  * pointer because the counter helper takes the object as an address. */
-static u32 set_status_bit1_and_add_counter(BattleObject *object, S2008450 *objectAddr) {
+u32 set_status_bit1_and_add_counter(BattleObject *object, S2008450 *objectAddr) {
     object->Flags |= OBJECT_FLAG_VISIBLE;
     call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(COUNTER_INCREMENT, objectAddr);
     return (uintptr_t)objectAddr;
@@ -386,7 +382,7 @@ enum {
 
 /* Clear the counted bit in the object's status byte, then add to its counter.
  * Always returns 1 (success). */
-static u32 clear_status_bit_and_count(S2008450 *object) {
+u32 clear_status_bit_and_count(S2008450 *object) {
     /* the status byte is the first byte of the object header */
     (object)->Flags &= ~OBJECT_STATUS_COUNTED_FLAG;
     call_counter_addU32_r5Plus0C_811CC60_sub_811CC3A(COUNTER_INCREMENT_sub_811CC3A, object);
@@ -402,13 +398,13 @@ Next sub_811CC3A(void) {
 
 /* ── object_SetStateHandler_811CC4E ── */
 /* Set an object's state handler from its state index.
- * The state byte at oBattleObject_Param1 indexes the handler table; the handler
- * pointer is stored at the object's +0xC field (oBattleObject_DirectionAngle in bn6f).
+ * The state byte Param1 indexes the handler table; the handler pointer is
+ * stored as a whole word at offset 0xC of the object.
  * Returns the handler pointer. */
 u32 object_set_state_handler(BattleObject *object) {
-    u32 state_index = object->Param1;
-    u32 handler_ptr = off_811C9C0[state_index];
-    ST32((uintptr_t)object + oBattleObject_DirectionAngle, handler_ptr);
+    u32 handler_ptr = off_811C9C0[object->Param1];
+    /* BattleObject has only a byte at 0xC; S2008450 names the full word there. */
+    ((S2008450 *)object)->AnimationWord = handler_ptr;
     return handler_ptr;
 }
 
@@ -1922,10 +1918,16 @@ Next sub_811D124(void) {
 }
 
 /* ── sub_811D148 ── */
-/* Reset an object's display-state fields: halfword at +0xC = 0xCF, byte at +9 = 4, byte at +0xA = 0. */
+/* Values written when the object's display state is reset. */
+enum {
+    RESET_STATE_09 = 4,        /* state byte (offset of CurAction) */
+    RESET_HALFWORD_0C = 0xCF   /* display halfword; meaning not shown by this code */
+};
+
+/* Reset an object's display-state fields: set the display halfword and state byte, and clear the phase byte. */
 u32 reset_object_state_sub_811D148(Rec_reset_object_state_obj *obj) {
-    obj->unk_0C = 0xCF;
-    obj->unk_09 = 4;
+    obj->unk_0C = RESET_HALFWORD_0C;
+    obj->unk_09 = RESET_STATE_09;
     obj->unk_0A = 0;
     return 0;
 }
@@ -2043,22 +2045,27 @@ Next sub_811D15C(void) {
 }
 
 /* ── sub_811D19C ── */
-/* Countdown timer at [r5+0xC]. While it is still running, store the decremented value. */
+/* Tick the object's countdown timer. While it is still running, only the decremented value is stored.
+ * When it runs out, the timer is left at 1 and the object moves on to its next state. */
 
-TimerTickResult_sub_811D19C tick_countdown_timer_sub_811D19C(Rec_tick_countdown_timer_obj_2 *obj, u32 r1_in) {
+enum {
+    STATE_AFTER_COUNTDOWN = 0xC
+};
+
+TimerTickResult_sub_811D19C tick_countdown_timer_sub_811D19C(Rec_tick_countdown_timer_obj_2 *obj, u32 caller_value) {
     u32 timer = obj->unk_0C;
     u32 remaining = timer - 1;
     obj->unk_0C = remaining;
 
     if (remaining != 0) {
-        return (TimerTickResult_sub_811D19C){ remaining, r1_in, timer, 1 };
+        return (TimerTickResult_sub_811D19C){ remaining, caller_value, timer, 1 };
     }
 
     /* Timer expired: restart it at 1 and set the state bytes. */
     obj->unk_0C = 1;
-    obj->unk_09 = 0xC;
+    obj->unk_09 = STATE_AFTER_COUNTDOWN;
     obj->unk_0A = 1;
-    return (TimerTickResult_sub_811D19C){ 1, 0xC, 0xC, 0 };
+    return (TimerTickResult_sub_811D19C){ 1, STATE_AFTER_COUNTDOWN, STATE_AFTER_COUNTDOWN, 0 };
 }
 
 Next sub_811D19C(void) {
@@ -2125,13 +2132,18 @@ Next objectDispatch(void) {
 }
 
 /* ── sub_811D1DC ── */
-/* Look up the 4-byte table row selected by the byte at obj+5, store its low halfword at obj+0xC, and
- * set the state byte at obj+9 to 4. */
+enum {
+    STATE_TIMER_SET = 4, /* dispatch state entered once the value is stored */
+};
+
+/* Look up the 4-byte table row selected by the object's selector byte, store its low halfword
+ * in the object, and move the object to its next dispatch state.
+ * Returns the byte offset of the row. */
 u32 set_timer_from_table(Rec_set_timer_from_table_obj *obj) {
-    u32 row_offset = (u32)obj->unk_05 << 2;
+    u32 row_offset = obj->unk_05 << 2;
     u32 value = byte_811D1F4[row_offset / sizeof(*byte_811D1F4)];
-    obj->unk_0C = (u16)value;
-    obj->unk_09 = 4;
+    obj->unk_0C = value;
+    obj->unk_09 = STATE_TIMER_SET;
     return row_offset;
 }
 
@@ -4678,6 +4690,11 @@ static inline void call_sprite_setCursorPosFromCoordTable(u32 entry, BattleObjec
 
 #define GFX_COMPRESSED_FLAG 0x80000000u
 
+enum {
+    DECOMPRESSED_GFX_HEADER_SIZE = 4,       /* bytes skipped at the start of unpacked graphics */
+    ENEMY_SPRITE_SLOT_LIST_HALFWORD = 0x80  /* halfword put in the enemy sprite's slot list entry */
+};
+
 /* Set up the battle GUI sprite for an enemy in the given sprite slot.
  * Does nothing further if the slot lookup fails or the enemy has no graphics entry. */
 void load_enemy_sprite(u32 enemyId, u32 slotIndex) {
@@ -4686,33 +4703,33 @@ void load_enemy_sprite(u32 enemyId, u32 slotIndex) {
         return;
 
     BattleObject *sprite = slot.address;
-    sprite->Flags = 1;
+    sprite->Flags = OBJECT_FLAG_ACTIVE;
 
     u32 wordOffset = enemyId << 2;
     u32 gfxEntry = byte_811DD94[wordOffset / sizeof(*byte_811DD94)];
     if (gfxEntry == 0)
         return;
 
-    /* Compressed graphics are unpacked to a work buffer, skipping its 4-byte header.
+    /* Compressed graphics are unpacked to a work buffer, skipping its header.
      * Otherwise the original leaves the graphics table address as the second argument. */
     u32 gfxData = A_byte_811DD94;
     if (gfxEntry & GFX_COMPRESSED_FLAG) {
         call_SWI_LZ77UnCompReadNormalWrite8bit_battle_loadEnemySprite(gfxEntry & ~GFX_COMPRESSED_FLAG, A_unk_20212F8);
-        gfxData = A_unk_20212F8 + 4;
+        gfxData = A_unk_20212F8 + DECOMPRESSED_GFX_HEADER_SIZE;
     }
 
-    call_initGuiSprite_8002770_battle_loadEnemySprite(byte_811DD14[wordOffset / sizeof(*byte_811DD14)], gfxData, (u32)(uintptr_t)sprite);
-    sprite->Flags = 0x23;
+    call_initGuiSprite_8002770_battle_loadEnemySprite(byte_811DD14[wordOffset / sizeof(*byte_811DD14)], gfxData, (uintptr_t)sprite);
+    sprite->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
 
     /* per-enemy byte tables are indexed by the id recovered from the word offset */
     u32 tableIndex = wordOffset >> 2;
 
     call_sprite_setAnimation_battle_loadEnemySprite(off_811DE18[tableIndex], ((ObjectHeader *)sprite));
-    call_sprite_loadAnimationData_battle_loadEnemySprite((u32)(uintptr_t)sprite);
+    call_sprite_loadAnimationData_battle_loadEnemySprite((uintptr_t)sprite);
     call_sprite_noShadow_battle_loadEnemySprite(((ObjectHeader *)sprite));
     call_sprite_setPalette_battle_loadEnemySprite(byte_811DE54[tableIndex], ((ObjectHeader *)sprite));
-    call_sprite_setPriority_8002E14_battle_loadEnemySprite(0, (u32)(uintptr_t)sprite);
-    call_slotList_storeHalfwordAndClearField_800306C_battle_loadEnemySprite(0x80, (u32)(uintptr_t)sprite);
+    call_sprite_setPriority_8002E14_battle_loadEnemySprite(0, (uintptr_t)sprite);
+    call_slotList_storeHalfwordAndClearField_800306C_battle_loadEnemySprite(ENEMY_SPRITE_SLOT_LIST_HALFWORD, (uintptr_t)sprite);
     call_sprite_setSubEntryPaletteBank_800304A_battle_loadEnemySprite(1, ((ObjectHeader *)sprite));
     call_sprite_setSubRecordFieldA_8003060_battle_loadEnemySprite(byte_811DE36[tableIndex], ((ObjectHeader *)sprite));
     call_sprite_setCursorPosFromCoordTable(tableIndex, sprite);
@@ -4992,8 +5009,6 @@ static inline call_sprite_update_result call_sprite_update(BattleObject *sprite)
 /* Roster slot marker written to Param1 when the slot is empty/idle. */
 #define ROSTER_SLOT_EMPTY  0xFF
 
-/* Values the update hands back to the entry point. */
-
 /*
  * Update a battle roster icon sprite.
  *
@@ -5004,7 +5019,7 @@ static inline call_sprite_update_result call_sprite_update(BattleObject *sprite)
  *         flag set   → play the alternate animation once
  *         flag clear → apply shade
  *
- * Finally, update the sprite and return its post-update values.
+ * Finally, update the sprite and return its post-update values along with the roster entry.
  */
 roster_icon_update_result update_roster_icon(BattleObject *sprite, BattleObject *roster_entry, BattleObject *entry) {
     u8 anim_state = entry->PhaseInitialized;
@@ -5012,14 +5027,13 @@ roster_icon_update_result update_roster_icon(BattleObject *sprite, BattleObject 
     if (anim_state == 0) {
         entry->Param1 = ROSTER_SLOT_EMPTY;              /* mark roster slot as empty/idle */
         call_sprite_setAnimation(0, ((ObjectHeader *)sprite));            /* animation 0: idle */
-        u32 data = call_sprite_loadAnimationData((u32)(uintptr_t)sprite);
-        sprite = G(BattleObject, data);
+        call_sprite_loadAnimationData((uintptr_t)sprite);
         call_sprite_noShadow(((ObjectHeader *)sprite));
         call_battle_rosterIconSetShade(((ObjectHeader *)sprite), roster_entry);
     } else {
-        bool flag =
+        bool flag_clear =
             call_TestEventFlagFromImmediate_sub_811DF94(FLAG_BF2_GROUP, FLAG_BF2_VALUE);
-        if (flag) {
+        if (flag_clear) {
             /* EVENT_BF2 not set – just shade the icon */
             call_battle_rosterIconSetShade(((ObjectHeader *)sprite), roster_entry);
         } else {
@@ -5033,12 +5047,11 @@ roster_icon_update_result update_roster_icon(BattleObject *sprite, BattleObject 
     return (roster_icon_update_result){ updated.value2, updated.value3, updated.sprite, (uintptr_t)roster_entry };
 }
 
-/* battle_rosterIconUpdate_811DF94(r5 = sprite ptr, r6 = roster-entry ptr) -> r2, r3, r5, r6 */
+/* battle_rosterIconUpdate_811DF94(r5 = sprite ptr, r6 = roster-entry ptr) -> r2, r3, r6; r5 is preserved */
 Next battle_rosterIconUpdate_811DF94(void) {
     roster_icon_update_result result = update_roster_icon(G(BattleObject, R5), G(BattleObject, R6), G(BattleObject, R6));
     R2 = result.value2;
     R3 = result.value3;
-    R5 = result.sprite;
     R6 = result.roster_entry;
     RETURN_TO_CALLER();
 }
@@ -5139,9 +5152,9 @@ static inline void call_sprite_noShadow_sprite_playAltAnimationOnce(ObjectHeader
  * animation has been started; once it is nonzero (already running), do
  * nothing. Otherwise bump the counter and kick off the alternate animation:
  * set the "one-shot" animation state, select animation slot 1, load its
- * graphics data, and clear the shadow. Returns the (possibly updated by
- * loadAnimationData) sprite address, which the callers expect back.
- * obj and spriteAddr are the same object: the typed view and its guest address. */
+ * graphics data, and clear the shadow. Returns the sprite, which the callers
+ * expect back.
+ * obj and spriteAddr are the same object. */
 BattleObject *play_alt_animation_once(BattleObject *obj, BattleObject *spriteAddr) {
     if (obj->CurAction != 0)
         return spriteAddr;                  /* alternate animation already in progress */
@@ -5151,8 +5164,8 @@ BattleObject *play_alt_animation_once(BattleObject *obj, BattleObject *spriteAdd
     call_sprite_setUnk0x2c_sprite_playAltAnimationOnce(1, ((ObjectHeader *)spriteAddr));      /* enable one-shot animation mode */
     call_sprite_setAnimation_sprite_playAltAnimationOnce(1, ((ObjectHeader *)spriteAddr));    /* select the alternate animation slot */
 
-    u32 loaded = call_sprite_loadAnimationData_sprite_playAltAnimationOnce((u32)(uintptr_t)spriteAddr);
-    spriteAddr = G(BattleObject, loaded);             /* loadAnimationData may update the sprite address */
+    /* loading the animation data leaves the sprite where it is */
+    call_sprite_loadAnimationData_sprite_playAltAnimationOnce((uintptr_t)spriteAddr);
 
     call_sprite_noShadow_sprite_playAltAnimationOnce(((ObjectHeader *)spriteAddr));           /* this animation has no shadow sprite */
     return spriteAddr;
@@ -5740,52 +5753,47 @@ Next battle_aiStateClearScaleStep_811E1FA(void) {
 }
 
 /* ── battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; ObjectHeader *r5; u32 r7; } call_battle_getAIDataVersionFields_81418E4_result;
-/* register form: generated wrapper: battle_getAIDataVersionFields_81418E4 has no typed C interface yet */
-static inline call_battle_getAIDataVersionFields_81418E4_result call_battle_getAIDataVersionFields_81418E4(void) {
-    GUEST_CALL(battle_getAIDataVersionFields_81418E4);
-    return (call_battle_getAIDataVersionFields_81418E4_result){ R0, R1, R2, G(ObjectHeader, R5), R7 };
-}
-
+AIDataVersionFields read_ai_data_version_fields(void);
 SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
-/* generated wrapper: sprite_setUnk0x2c calls its typed function store_script_param directly (C values, no guest registers) */
-static inline void call_sprite_setUnk0x2c_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(u32 script_param, ObjectHeader *header) {
-    store_script_param(header, script_param);
-}
 
-/* Thumb-style logical shift right by a register: only the low byte of the
- * amount counts, and a shift of 32 or more gives 0. */
+enum {
+    SHIFT_OUT_ALL_BITS = 32,
+    VERSION_DIGIT_BASE = 10,
+    INITIAL_SPRITE_FLAGS = 0x1FFFFFF8,
+    /* Each flag is the bit for digit 0; a higher digit selects a lower bit. */
+    FIRST_VERSION_TENS_FLAG = 1 << 28,
+    FIRST_VERSION_ONES_FLAG = 1 << 25,
+    SECOND_VERSION_TENS_FLAG = 1 << 15,
+    SECOND_VERSION_ONES_FLAG = 1 << 12
+};
+
+/* Thumb-style logical shift right by a variable amount: only the low byte of
+ * the amount counts, and a shift of 32 or more gives 0. */
 static u32 lsr_by_reg(u32 value, u32 amount) {
     amount &= 0xFF;
-    if (amount >= 32)
+    if (amount >= SHIFT_OUT_ALL_BITS)
         return 0;
     return value >> amount;
 }
 
 /* battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202 (0811E202):
- * Clears four sprite flag bits chosen by the two AI data version fields.
- * The flag word starts at 0x1FFFFFF8 (the original loads it into r7 before
- * the getter, and the getter hands r7 back unchanged). Each field is split
- * into v / 10 and v % 10 (the BIOS Div of svc 6, done here as C division
- * with the same truncation). Each part selects one bit: (1 << 28) and
- * (1 << 25) for the first field, (1 << 15) and (1 << 12) for the second.
- * The sprite call gets the getter's r5 result; the caller's r5 is returned
- * unchanged, as the original's pop restores it. */
-ObjectHeader *clear_sprite_flags_from_ai_version(ObjectHeader *saved_r5) {
-    call_battle_getAIDataVersionFields_81418E4_result info =
-        call_battle_getAIDataVersionFields_81418E4();
-    u32 flags = 0x1FFFFFF8;
-    s32 version_a = info.r0;
-    s32 version_b = info.r1;
+ * Clears four sprite flag bits chosen by two of the AI data version fields.
+ * Each field is split into its tens (value / 10) and ones (value % 10), and
+ * each of those selects one bit of the flag word. The result is stored in the
+ * object's sprite, and the object is returned unchanged. */
+ObjectHeader *clear_sprite_flags_from_ai_version(ObjectHeader *header) {
+    AIDataVersionFields fields = read_ai_data_version_fields();
+    u32 flags = INITIAL_SPRITE_FLAGS;
+    s32 first_version = fields.field16;
+    s32 second_version = fields.field15;
 
-    flags &= ~lsr_by_reg(1u << 28, version_a / 10);
-    flags &= ~lsr_by_reg(1u << 25, version_a % 10);
-    flags &= ~lsr_by_reg(1u << 15, version_b / 10);
-    flags &= ~lsr_by_reg(1u << 12, version_b % 10);
+    flags &= ~lsr_by_reg(FIRST_VERSION_TENS_FLAG, first_version / VERSION_DIGIT_BASE);
+    flags &= ~lsr_by_reg(FIRST_VERSION_ONES_FLAG, first_version % VERSION_DIGIT_BASE);
+    flags &= ~lsr_by_reg(SECOND_VERSION_TENS_FLAG, second_version / VERSION_DIGIT_BASE);
+    flags &= ~lsr_by_reg(SECOND_VERSION_ONES_FLAG, second_version % VERSION_DIGIT_BASE);
 
-    call_sprite_setUnk0x2c_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(flags, info.r5);
-    return saved_r5;
+    store_script_param(header, flags);
+    return header;
 }
 
 Next battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(void) {
@@ -6071,58 +6079,65 @@ Next battle_scenarioEffectClearScaleStep_811E30C(void) {
 }
 
 /* ── battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_checkScenarioEffectActive_8142190_result;
-/* register form: generated wrapper: battle_checkScenarioEffectActive_8142190 has no typed C interface yet */
-static inline call_battle_checkScenarioEffectActive_8142190_result call_battle_checkScenarioEffectActive_8142190(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_checkScenarioEffectActive_8142190);
-    return (call_battle_checkScenarioEffectActive_8142190_result){ R0, R4, R5, R6, R7 };
-}
-
 SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
 /* generated wrapper: sprite_setUnk0x2c calls its typed function store_script_param directly (C values, no guest registers) */
 static inline void call_sprite_setUnk0x2c_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(u32 script_param, ObjectHeader *header) {
     store_script_param(header, script_param);
 }
 
-/* Result of clearing scenario-effect bits: the new flag mask, and the sprite register as the
- * last callee left it (the original passes r5 on to sprite_setUnk0x2c after the calls). */
-typedef struct {
-    u32 flags;
-    BattleObject *sprite;
-} scenario_flags_state;
+u32 read_scenario_effect_byte(u8 *effect_state_address);
+
+enum {
+    /* where the per-slot effect bytes start in the scenario effect state */
+    SCENARIO_EFFECT_SLOTS_OFFSET = 0x10,
+
+    /* the scenario effect slots that affect the sprite flags */
+    EFFECT_SLOT_FIRST = 0,
+    EFFECT_SLOT_SECOND = 1,
+    EFFECT_SLOT_THIRD = 2,
+    EFFECT_SLOT_FOURTH = 3,
+
+    /* the mask before any scenario effect has cleared a bit */
+    ALL_SPRITE_FLAGS = 0x0FFFFFFF,
+
+    /* for each effect slot, the bit cleared when the slot's byte is 0 */
+    EFFECT_SLOT_FIRST_BASE_BIT = 1 << 27,
+    EFFECT_SLOT_SECOND_BASE_BIT = 1 << 20,
+    EFFECT_SLOT_THIRD_BASE_BIT = 1 << 13,
+    EFFECT_SLOT_FOURTH_BASE_BIT = 1 << 6,
+
+    /* a shift by this much or more leaves no bits */
+    SHIFT_ALL_BITS_OUT = 32
+};
 
 /* Logical shift right by the low byte of `amount`; shifts of 32 or more give 0. */
 static u32 lsr_by_low_byte(u32 value, u32 amount) {
     u32 shift = amount & 0xFF;
-    return shift >= 32 ? 0 : value >> shift;
+    return shift >= SHIFT_ALL_BITS_OUT ? 0 : value >> shift;
 }
 
-/* Checks scenario effect `effect`. Its result selects the bit (bit_base >> result) that is
+/* Reads one scenario effect slot. Its value selects the bit (base_bit >> value) that is
  * cleared from the sprite flag mask. */
-static scenario_flags_state clear_effect_bit(scenario_flags_state state, u32 effect, u32 bit_base) {
-    call_battle_checkScenarioEffectActive_8142190_result check =
-        call_battle_checkScenarioEffectActive_8142190(effect);
-    state.flags &= ~lsr_by_low_byte(bit_base, check.r0);
-    state.sprite = G(BattleObject, check.r5);
-    return state;
+static u32 clear_effect_bit(u32 flags, u8 *effect_slot, u32 base_bit) {
+    u32 effect_value = read_scenario_effect_byte(effect_slot);
+    return flags & ~lsr_by_low_byte(base_bit, effect_value);
 }
 
-/* Starts from the full mask 0x0FFFFFFF, clears one bit per scenario effect, and applies the
- * result to the sprite. */
-void update_sprite_unk_0x2c_from_scenario_flags(BattleObject *sprite) {
-    scenario_flags_state state = { 0x0FFFFFFF, sprite };
-    state = clear_effect_bit(state, 0, 1u << 27);
-    state = clear_effect_bit(state, 1, 1u << 20);
-    state = clear_effect_bit(state, 2, 1u << 13);
-    state = clear_effect_bit(state, 3, 1u << 6);
-    call_sprite_setUnk0x2c_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(state.flags, ((ObjectHeader *)state.sprite));
+/* Starts from the full mask, clears one bit per scenario effect slot, and applies the
+ * result to the object's sprite. */
+void update_sprite_unk_0x2c_from_scenario_flags(BattleObject *obj, u8 *effect_slots) {
+    u32 flags = ALL_SPRITE_FLAGS;
+    flags = clear_effect_bit(flags, &effect_slots[EFFECT_SLOT_FIRST], EFFECT_SLOT_FIRST_BASE_BIT);
+    flags = clear_effect_bit(flags, &effect_slots[EFFECT_SLOT_SECOND], EFFECT_SLOT_SECOND_BASE_BIT);
+    flags = clear_effect_bit(flags, &effect_slots[EFFECT_SLOT_THIRD], EFFECT_SLOT_THIRD_BASE_BIT);
+    flags = clear_effect_bit(flags, &effect_slots[EFFECT_SLOT_FOURTH], EFFECT_SLOT_FOURTH_BASE_BIT);
+    call_sprite_setUnk0x2c_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(flags, (ObjectHeader *)obj);
 }
 
-/* 0811E314: inputs r5 (sprite); no outputs. */
+/* 0811E314: inputs r5 (battle object); r5 is left unchanged. */
 Next battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(void) {
-    update_sprite_unk_0x2c_from_scenario_flags(G(BattleObject, R5));
+    update_sprite_unk_0x2c_from_scenario_flags(
+        G(BattleObject, R5), G(u8, A_eScenarioEffectState2000780 + SCENARIO_EFFECT_SLOTS_OFFSET));
     RETURN_TO_CALLER();
 }
 
@@ -6972,16 +6987,13 @@ Next battleObject_makeGuiSpriteUnscalable_811E5F8(void) {
 /* Bit width of a guest word: a shift by this many or more leaves nothing. */
 #define WORD_BIT_COUNT 32
 
+/* Sprite mask before any bit is cleared. */
+#define SPRITE_MASK_INITIAL 0x3FF00000u
+
 /* Top bit of the sprite event-flag mask; it is shifted down by the count of set flags. */
 #define SPRITE_MASK_TOP_BIT 0x20000000u
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 set_count, aux_value; ObjectHeader *sprite_target; u32 flag_mask; } call_e_countSetEventFlags_result;
-/* register form: generated wrapper: e_countSetEventFlags has no typed C interface yet */
-static inline call_e_countSetEventFlags_result call_e_countSetEventFlags(void) {
-    GUEST_CALL(e_countSetEventFlags);
-    return (call_e_countSetEventFlags_result){ R0, R1, G(ObjectHeader, R5), R7 };
-}
+FlagCount count_flags_from_first_id(u32 *last_flag_address);
 
 SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
 /* generated wrapper: sprite_setUnk0x2c calls its typed function store_script_param directly (C values, no guest registers) */
@@ -6989,7 +7001,8 @@ static inline void call_sprite_setUnk0x2c_sub_811E600(u32 script_param, ObjectHe
     store_script_param(header, script_param);
 }
 
-/* lsr by register: the shift is the low byte of amount; a shift of a full word or more gives 0 */
+/* Logical shift right by a variable amount: only the low byte of the amount counts,
+ * and a shift of a full word or more gives 0 */
 static u32 lsr_by_register(u32 value, u32 amount) {
     amount &= 0xFF;
     if (amount >= WORD_BIT_COUNT)
@@ -6997,30 +7010,23 @@ static u32 lsr_by_register(u32 value, u32 amount) {
     return value >> amount;
 }
 
-/* Clear one event-flag bit in the sprite mask and pass the result to the sprite.
- * The caller's argument is returned unchanged (the original pops it at the end). */
-static u32 clear_event_flag_bit_and_update(u32 caller_arg) {
-    call_e_countSetEventFlags_result events = call_e_countSetEventFlags();
+/* Clear one bit of the top-right sprite's mask, chosen by the number of set event flags,
+ * and store the mask in the sprite. */
+static void update_sprite_mask_from_event_flags(ObjectHeader *sprite_object) {
+    u32 last_flag_address;
+    FlagCount flags = count_flags_from_first_id(&last_flag_address);
 
     /* bit = the top mask bit shifted right by the count of set flags */
-    u32 bit = lsr_by_register(SPRITE_MASK_TOP_BIT, events.set_count);
+    u32 bit = lsr_by_register(SPRITE_MASK_TOP_BIT, flags.set_count);
 
-    /* Clear that bit in the flag mask the callee returned */
-    u32 mask = events.flag_mask & ~bit;
-
-    /* The sprite receives the callee's sprite target */
-    call_sprite_setUnk0x2c_sub_811E600(mask, events.sprite_target);
-    return caller_arg;
+    call_sprite_setUnk0x2c_sub_811E600(SPRITE_MASK_INITIAL & ~bit, sprite_object);
 }
 
-/* sub_811E600(r5 = caller's r5) -> r5 (unchanged) */
+/* sub_811E600(r5 = object with the sprite) -> r5 (unchanged) */
 Next sub_811E600(void) {
-    /* register form: the original loads r7 = 0x3FF00000 before the bl, and the callee's
-     * r7 result depends on it. The generated wrapper takes no r7 parameter, so set guest
-     * r7 before the call and restore the caller's r7 afterwards (r7 is preserved). */
+    /* r7 is preserved for the caller across the calls */
     u32 caller_r7 = R7;
-    R7 = 0x3FF00000;
-    R5 = clear_event_flag_bit_and_update(R5);
+    update_sprite_mask_from_event_flags(G(ObjectHeader, R5));
     R7 = caller_r7;
     RETURN_TO_CALLER();
 }
@@ -8575,23 +8581,38 @@ static inline void call_battle_resetEStructRecords_8046664(void) {
     reset_entity_records();
 }
 
+/* PET menu data, layout as this function uses it */
+typedef struct {
+    u8 pad_00[0x0A];
+    u8 EntryIndex;
+    u8 Entry;
+    u8 pad_0C[4];
+    u16 ScrollOffset;
+    u8 pad_12[6];
+} PetMenuData_pet_initMenu_811EC10;
+
+enum {
+    SUBMENU_BUFFER_SIZE = 0x80,
+    PET_MENU_DATA_FLAG_INIT = 1,
+    INITIAL_SCROLL_OFFSET = 0xFFE0
+};
+
 /* pet_initMenu_811EC10: clears the PET submenu buffer and the PET menu data,
- * raises the menu-data flag, sets up the menu's animation table and resets
- * the E-structure records. Input: toolkit (r10). No outputs of its own; r5 is
- * left as battle_resetEStructRecords_8046664 leaves it. */
+ * raises the menu-data flag, seeds the scroll offset and the first menu entry
+ * from the menu's animation table and resets the E-structure records. */
 void init_pet_menu_pet_initMenu_811EC10(void) {
-    u32 menu = A_ePETMenuData;
+    PetMenuData_pet_initMenu_811EC10 *menu = (PetMenuData_pet_initMenu_811EC10 *)ePETMenuData;
 
-    call_ZeroFillByWord_pet_initMenu_811EC10((uintptr_t)eToolkit.SubmenuPtr, 0x80);
-    call_ZeroFillByWord_pet_initMenu_811EC10(menu, 0x18);
-    call_SetPETMenuDataFlag(1);
+    call_ZeroFillByWord_pet_initMenu_811EC10((uintptr_t)eToolkit.SubmenuPtr, SUBMENU_BUFFER_SIZE);
+    call_ZeroFillByWord_pet_initMenu_811EC10(A_ePETMenuData, sizeof(PetMenuData_pet_initMenu_811EC10));
+    call_SetPETMenuDataFlag(PET_MENU_DATA_FLAG_INIT);
 
-    ST16(menu + (A_word_200DF30 - 0x200DF20), 0xFFE0);
+    menu->ScrollOffset = INITIAL_SCROLL_OFFSET;
 
     call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_pet_initMenu_811EC10 anim =
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_pet_initMenu_811EC10(0, byte_811EBDA);
-    ST8(menu + (A_byte_200DF2A - 0x200DF20), anim.index);
-    ST8(menu + (A_byte_200DF2B - 0x200DF20), anim.byte);
+    menu->EntryIndex = anim.index;
+    menu->Entry = anim.byte;
 
     call_battle_resetEStructRecords_8046664();
 }
@@ -8656,18 +8677,17 @@ Next mapName_runSequence_811EC50(void) {
 }
 
 /* ── queueGFXTransfersFromTable_811EC68 ── */
-/* Build a list of GFX resource records into the staging buffer at eDecompInitRefsBuffer and queue
- * them for DMA. The source is a table of triples whose first word is run through
- * getKeyedTableEntry_811FB84 to produce the "packed" header; then the trailing table at off_811ECB4 is
- * copied verbatim until a NULL terminator. Finally QueueGFXTransfersInList is called. */
+/* Build a GFX transfer list in eDecompInitRefsBuffer and queue it for DMA. off_811ECFC holds two
+ * records of { key, table index, destination, size }. Each becomes a transfer entry
+ * { source found by key lookup, destination, size }. The NULL-terminated list at off_811ECB4 is
+ * then appended verbatim and the whole list goes to QueueGFXTransfersInList. */
 
-/* register form: calls getKeyedTableEntry_811FB84 outside this file, which has no typed C interface yet */
-static u32 derive_packed_size(u32 src, u32 size) {
-    R0 = src;
-    R1 = size;
-    GUEST_CALL(getKeyedTableEntry_811FB84);
-    return R0;
-}
+enum {
+    KEYED_SOURCE_WORDS = 8,  /* words in off_811ECFC: two records */
+    VERBATIM_WORDS = 2       /* destination and size, copied unchanged */
+};
+
+KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
 
 void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list);
 /* generated wrapper: QueueGFXTransfersInList calls its typed function queue_gfx_transfers_in_list_QueueGFXTransfersInList directly (C values, no guest registers) */
@@ -8676,55 +8696,38 @@ static inline void call_queue_gfx_transfers_in_list(u32 *dataRefs) {
 }
 
 void build_and_queue_gfx_list(void) {
-    /* Source records live at the table whose pointer is stored at A_off_811ECFC.
-     * Each record is 4 words: { src, size, dest, size }. We produce a 4-word staging
-     * entry per record: { derive(src,size), dest, size, src }. The loop runs while
-     * srcOff < 0x20 (i.e. exactly two records). */
-    u32 srcBase = A_off_811ECFC;   /* r5 in the first loop */
-    u32 staging = A_eDecompInitRefsBuffer;   /* r4 (output buffer) */
-    u32 srcOff = 0;                /* r7 in the first loop */
-    u32 dstOff = 0;                /* r6 */
+    u32 sourceIndex = 0;
+    u32 listIndex = 0;
 
-    while (srcOff < 0x20) {
-        u32 src = LD32(srcBase + srcOff);
-        srcOff += 4;
-        u32 size = LD32(srcBase + srcOff);
-        srcOff += 4;
+    while (sourceIndex < KEYED_SOURCE_WORDS) {
+        u32 key = off_811ECFC[sourceIndex++];
+        u32 tableIndex = off_811ECFC[sourceIndex++];
 
-        ST32(staging + dstOff, derive_packed_size(src, size));
-        dstOff += 4;
+        /* The lookup's last four arguments only pass through to its result, which is unused here. */
+        eDecompInitRefsBuffer[listIndex++] = find_key_entry(key, tableIndex, 0, 0, 0, 0).value;
 
-        /* Copy the remaining two words (dest, src) verbatim. */
-        for (u32 i = 0; i < 2; i++) {
-            ST32(staging + dstOff, LD32(srcBase + srcOff));
-            dstOff += 4;
-            srcOff += 4;
+        for (u32 i = 0; i < VERBATIM_WORDS; i++) {
+            eDecompInitRefsBuffer[listIndex++] = off_811ECFC[sourceIndex++];
         }
     }
 
-    /* Append the trailing table at A_off_811ECB4 until a NULL word is seen. */
+    /* Append the fixed transfers, including the NULL terminator. */
     {
-        u32 tailBase = A_off_811ECB4;
-        u32 tailOff = 0;
+        u32 tailIndex = 0;
         u32 word;
         do {
-            word = LD32(tailBase + tailOff);
-            ST32(staging + dstOff, word);
-            tailOff += 4;
-            dstOff += 4;
+            word = off_811ECB4[tailIndex++];
+            eDecompInitRefsBuffer[listIndex++] = word;
         } while (word != 0);
     }
 
-    /* Kick off the DMA transfers described by the staging buffer. */
-    call_queue_gfx_transfers_in_list((u32 *)staging);
+    /* Queue the transfers described by the list. */
+    call_queue_gfx_transfers_in_list(eDecompInitRefsBuffer);
 }
 
 Next queueGFXTransfersFromTable_811EC68(void) {
     build_and_queue_gfx_list();
-    /* The last flag-setting instruction in the original is `tst r0, r0` with r0 == 0
-     * (the NULL terminator), so Z is set. The lifter lists nz as clobbered and the
-     * required outputs are c/v, which the body never modifies; we still set nz to
-     * match the original tail's TST behaviour. */
+    /* The original's last flag-setting instruction tests the NULL terminator. */
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -9450,12 +9453,17 @@ static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 bl
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* Copies the PET background tile block. The j argument is a signed 16-bit
- * field read from the struct passed in r5; the tile block is fixed at
- * block 0 with a 30x20 tile area. */
+/* Size of the PET screen background, in tiles. */
+enum {
+    PET_BG_WIDTH_TILES = 30,
+    PET_BG_HEIGHT_TILES = 20
+};
+
+/* Copies the PET background tile block. The start column is a signed 16-bit
+ * field of the PET state; the tile area is fixed at row 0 of block 0. */
 void copy_pet_background_tiles(Rec_copy_pet_background_tiles_pet_state *pet_state) {
-    u32 j = pet_state->unk_10;
-    call_CopyBackgroundTiles(j, 0, 0, A_PET_Gfx_tileIds, 0x1E, 0x14);
+    u32 start_col = pet_state->unk_10;
+    call_CopyBackgroundTiles(start_col, 0, 0, A_PET_Gfx_tileIds, PET_BG_WIDTH_TILES, PET_BG_HEIGHT_TILES);
 }
 
 /* CopyBackgroundTiles_PET_811EF70: 0811EF70-0811EF8C THUMB.
@@ -9707,21 +9715,9 @@ Next updateMapNameDisplay_811F014(void) {
 }
 
 /* ── drawMapNamesScreen_811F050 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 bugfrags; } call_gameState_getProtectedBugfrags_803D0F4_result;
-/* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
-static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_getProtectedBugfrags_803D0F4(void) {
-    GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
-    return (call_gameState_getProtectedBugfrags_803D0F4_result){ R0 };
-}
-
+BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1);
 u32 render_text_entry(u16 *text_base, u32 entry_index);
-
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
-/* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
-static inline void call_sprite_repackAndQueueTiles_811F5DC_drawMapNamesScreen_811F050(u32 src, u32 dst, u32 width, u32 height) {
-    transfer_tiles(src, dst, width, height);
-}
 
 /* VRAM destination and size of the map names tile upload */
 #define MAP_NAMES_TILES_VRAM_ADDR 0x6015400
@@ -9732,46 +9728,34 @@ static inline void call_sprite_repackAndQueueTiles_811F5DC_drawMapNamesScreen_81
 #define MAP_NAMES_TEXT_PALETTE 1
 #define MAP_NAMES_TEXT_SCRIPT_ENTRY 0xF2 /* text script entry: map names */
 
-/* register form: the text renderer reads its font, palette, destination and glyph
- * source from the guest argument registers, which only a register write can set */
-static void render_map_names_text(void) {
-    R0 = A_TextScriptMapNames;
-    R1 = MAP_NAMES_TEXT_SCRIPT_ENTRY;
-    R2 = A_mapNamesTextWorkBuffer;
-    R3 = 0;
-    R4 = MAP_NAMES_TEXT_FONT;
-    R5 = MAP_NAMES_TEXT_PALETTE;
-    R6 = A_textFontGlyphTiles_86A5D60;
-    R7 = 0;
-    R0 = render_text_entry(G(u16, R0), R1);
-}
-
 /* drawMapNamesScreen_811F050 (0811F050-0811F08C THUMB).
- * Stores the protected bugfrag count in the toolkit, then draws the map names
- * text and queues its tilemap upload. */
+ * Stores the protected bugfrag count for the map names screen, then draws the
+ * map names text and queues its tilemap upload. The text renderer's remaining
+ * settings (work buffer, font, palette, glyph tiles) are set up by the entry. */
 static void draw_map_names_screen(void) {
-    u32 bugfragCount = call_gameState_getProtectedBugfrags_803D0F4().bugfrags;
-    S200A220 *mapNamesState = eToolkit.Unk200a220_Ptr;
-    mapNamesState->Unk_08 = bugfragCount;
+    /* The getter's arguments only feed its state pointer, which is not used here. */
+    u32 bugfrag_count = get_protected_bugfrags(0, 0).bugfrags;
+    S200A220 *map_names_state = eToolkit.Unk200a220_Ptr;
+    map_names_state->Unk_08 = bugfrag_count;
 
     /* Render the map names text into the work buffer. */
-    render_map_names_text();
+    render_text_entry(TextScriptMapNames, MAP_NAMES_TEXT_SCRIPT_ENTRY);
 
     /* Queue the work buffer as tiles for the map names screen tilemap. */
-    call_sprite_repackAndQueueTiles_811F5DC_drawMapNamesScreen_811F050(A_mapNamesTextWorkBuffer,
-                                            A_eMapNamesScreenTilemap,
-                                            MAP_NAMES_TILES_VRAM_ADDR, MAP_NAMES_TILE_ROWS);
+    transfer_tiles(A_mapNamesTextWorkBuffer, A_eMapNamesScreenTilemap,
+                   MAP_NAMES_TILES_VRAM_ADDR, MAP_NAMES_TILE_ROWS);
 }
 
-/* Thin adapter. The original restores its saved registers, so the values the
- * text renderer setup left in them are put back to their entry values here. */
+/* Thin adapter. Sets up the text renderer's extra settings, and afterwards puts
+ * back the saved values, as the original does. */
 Next drawMapNamesScreen_811F050(void) {
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
+    R2 = A_mapNamesTextWorkBuffer, R3 = 0;
+    R4 = MAP_NAMES_TEXT_FONT, R5 = MAP_NAMES_TEXT_PALETTE;
+    R6 = A_textFontGlyphTiles_86A5D60, R7 = 0;
     draw_map_names_screen();
-    R4 = entryR4;
-    R5 = entryR5;
-    R6 = entryR6;
-    R7 = entryR7;
+    R4 = entryR4, R5 = entryR5;
+    R6 = entryR6, R7 = entryR7;
     RETURN_TO_CALLER();
 }
 
@@ -10147,79 +10131,69 @@ Next battleObject_drawAndAdvanceAnimRow_811F508(void) {
 }
 
 /* ── CopyBackgroundTiles_onNaviSelect_811F54C ── */
-/* Offsets into the navi-select background work struct (arrives in r5). */
-#define BG_SCROLL_TIMER  0xD  /* u8: frames left until the background steps one row */
-#define BG_ROW_COUNTER   0xE  /* u8: index of the 32x32 block row being copied */
-#define BG_BASE_J        0x10 /* s16: base j coordinate of the copied region */
-
-/* ROM pointer table off_811F5B8: one tile-id array per 32x32 block row. */
-#define TILE_ID_TABLE off_811F5B8
-
 CurPETNaviInfo read_cur_pet_navi(void);
 /* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
 static inline u32 call_get_cur_pet_navi(void) {
     return read_cur_pet_navi().navi;
 }
 
-/* register form: calls CopyBackgroundTiles outside this file, which has no typed C interface yet;
-   its 5th/6th arguments travel in r4/r5, so the helper puts the caller's r4-r7 back afterwards */
-static void copy_background_tiles_block(u32 j, u32 i, u32 tileBlock32x32, u32 tileIds,
-                                        u32 keepR4, u32 keepR5, u32 keepR6, u32 keepR7) {
-    R0 = j;
-    R1 = i;
-    R2 = tileBlock32x32;
-    R3 = tileIds;
-    R4 = 9; /* j_size */
-    R5 = 2; /* i_size */
-    GUEST_CALL(CopyBackgroundTiles);
-    R4 = keepR4;
-    R5 = keepR5;
-    R6 = keepR6;
-    R7 = keepR7;
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
-/* Scroll the navi select screen's background up by one 32x32 block row:
- *  - decrement the scroll timer at +0xD; when it reaches zero, reload it with
- *    2 and step the row counter at +0xE (never letting it reach 8),
+/* ROM pointer table off_811F5B8: one tile-id array per 32x32 block row. */
+#define TILE_ID_TABLE off_811F5B8
+
+enum {
+    SCROLL_STEP_FRAMES = 2,       /* frames between two steps of the row counter */
+    ROW_COUNTER_LIMIT = 8,        /* the row counter never reaches this */
+    NAVI_OVERLAY_ROW = 3,         /* row that changes while a navi is selected on the PET */
+    NAVI_OVERLAY_TABLE_INDEX = 8, /* table entry with the navi's tiles for that row */
+    COPY_COLUMN_OFFSET = 4,       /* first column, relative to the base column */
+    COPY_FIRST_ROW = 3,           /* first tile row of block row 0 */
+    COPY_WIDTH = 9,               /* tiles per copied row */
+    COPY_HEIGHT = 2,              /* tile rows per block row */
+    TILE_BLOCK_INDEX = 0          /* 32x32 background tile block written to */
+};
+
+/* Scroll the navi select screen's background up by one block row:
+ *  - tick the scroll timer; when it runs out, reload it and step the row
+ *    counter (never letting it reach the limit),
  *  - then copy every block row from the row counter down to 0, taking the
  *    tile ids from the table entry for that row; while a navi is selected on
- *    the PET, row 3 uses the extra (navi-specific) tile table instead.
- * Returns the counter value the final loop decrement consumed (always 0):
- * the original leaves that decrement's flags behind and r3 = value - 1,
- * while r0-r2 hold whatever CopyBackgroundTiles left in them. */
-u32 navi_select_scroll_background(u32 keepR4, Rec_navi_select_scroll_background_work *work, u32 keepR6, u32 keepR7) {
-    u32 extraRowTable = 0;
-    if (call_get_cur_pet_navi() != 0)
-        extraRowTable = 1;
+ *    the PET, one row uses the extra (navi-specific) tile table instead.
+ * Returns the counter value the final loop decrement consumed (always 0). */
+u32 navi_select_scroll_background(Rec_navi_select_scroll_background_work *work) {
+    bool naviSelected = call_get_cur_pet_navi() != 0;
 
-    u32 timer = work->unk_0D;
-    timer -= 1;
-    work->unk_0D = timer;
-    if (timer == 0) {
-        work->unk_0D = 2;
-        u32 nextRow = (u32)work->unk_0E + 1;
-        if (nextRow < 8)
-            work->unk_0E = nextRow;
+    if (--work->unk_0D == 0) { /* scroll timer */
+        work->unk_0D = SCROLL_STEP_FRAMES;
+        u32 nextRow = work->unk_0E + 1;
+        if (nextRow < ROW_COUNTER_LIMIT)
+            work->unk_0E = nextRow; /* row counter */
     }
 
     s32 row = work->unk_0E;
     while (row >= 0) {
-        s32 baseJ = work->unk_10;
+        s32 baseColumn = work->unk_10;
         u32 tableIndex = row;
-        if (row == 3 && extraRowTable != 0)
-            tableIndex = 8;
-        copy_background_tiles_block(baseJ + 4, 3 + 2 * (u32)row, 0,
-                                    TILE_ID_TABLE[tableIndex],
-                                    keepR4, (u32)(uintptr_t)work, keepR6, keepR7);
+        if (row == NAVI_OVERLAY_ROW && naviSelected)
+            tableIndex = NAVI_OVERLAY_TABLE_INDEX;
+        copy_background_tile_block(baseColumn + COPY_COLUMN_OFFSET,
+                                   COPY_FIRST_ROW + COPY_HEIGHT * (u32)row,
+                                   TILE_BLOCK_INDEX,
+                                   TILE_ID_TABLE[tableIndex],
+                                   COPY_WIDTH, COPY_HEIGHT);
         row--;
     }
 
     return row + 1;
 }
 
-/* CopyBackgroundTiles_onNaviSelect_811F54C(r4, r5 = work struct, r6, r7 preserved) */
+/* CopyBackgroundTiles_onNaviSelect_811F54C(r5 = work struct) */
 Next CopyBackgroundTiles_onNaviSelect_811F54C(void) {
-    u32 lastCounter = navi_select_scroll_background(R4, G(Rec_navi_select_scroll_background_work, R5), R6, R7);
+    u32 savedR4 = R4, savedR5 = R5;
+    u32 lastCounter = navi_select_scroll_background(G(Rec_navi_select_scroll_background_work, R5));
+    R4 = savedR4;
+    R5 = savedR5;
     R3 = lastCounter - 1;
     SET_FLAGS_CMP(lastCounter, 1);
     RETURN_TO_CALLER();
@@ -10307,19 +10281,23 @@ static inline void call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0(u32 dest,
     zero_fill_by_word(dest, size);
 }
 
-/* Clear the submenu buffer, store the menu state (shifted left 2) in its first byte,
- * and copy the map group into the game state's last-map-group field.
- * The original saves and restores r4 and r5 with push/pop, so they are not written here. */
+enum {
+    SUBMENU_WORK_SIZE = 0x80,    /* bytes of the submenu work area cleared on return */
+    PET_MENU_LAST_PAGE_INDEX = 4 /* byte of the PET menu data holding the last selected page */
+};
+
+/* Re-enter the PET menu: clear the submenu work area, restore the last selected page
+ * (times 4) as the cursor, and record the current map as the last one visited. */
 void prepare_menu_on_return(void) {
     SubMenu *submenu = eToolkit.SubmenuPtr;
-    call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0((uintptr_t)submenu, 0x80);
+    call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0((uintptr_t)submenu, SUBMENU_WORK_SIZE);
 
-    u8 *menu_data = ePETMenuData;
-    u8 menu_state = menu_data[4];
-    submenu->idx_00 = menu_state << 2;
+    u8 last_page = ePETMenuData[PET_MENU_LAST_PAGE_INDEX];
+    submenu->idx_00 = last_page << 2;
 
     GameState *game_state = eToolkit.GameStatePtr;
-    ST16((uintptr_t)game_state + oGameState_LastMapGroup, game_state->MapId);
+    /* one halfword store, starting at the last-map-group byte */
+    *(u16 *)&game_state->LastMapGroup = game_state->MapId;
 }
 
 /* pet_prepareMenuOnReturn_811F6C0(r10 = toolkit). r2 is left by ZeroFillByWord,
@@ -10337,20 +10315,23 @@ static inline void call_ZeroFillByWord_sub_811F6E0(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-/* Clears the submenu block, sets its header bytes (0x10 at offset 0, 1 at offset 0xD),
- * and copies the current map group into the last-map-group field of the game state.
- * toolkit: the battle toolkit pointer (r10).
- * The original saves r4/r5 on entry and restores them before returning, so they are
- * left unchanged; the adapter therefore does not write R4 or R5. */
+enum {
+    SUBMENU_BLOCK_SIZE = 0x80,      /* bytes of the submenu block that are cleared */
+    PET_MENU_INITIAL_INDEX = 0x10   /* starting value of the submenu's first index byte */
+};
+
+/* Opens the PET menu: clears the submenu block, sets its starting index and cursor,
+ * and saves the current map (group and number) as the last map in the game state. */
 void init_pet_menu(void) {
     SubMenu *submenu = eToolkit.SubmenuPtr;
-    call_ZeroFillByWord_sub_811F6E0((uintptr_t)submenu, 0x80);
+    call_ZeroFillByWord_sub_811F6E0((uintptr_t)submenu, SUBMENU_BLOCK_SIZE);
 
-    submenu->idx_00 = 0x10;
+    submenu->idx_00 = PET_MENU_INITIAL_INDEX;
     submenu->YesNoCursor = 1;
 
     GameState *game_state = eToolkit.GameStatePtr;
-    ST16((uintptr_t)game_state + oGameState_LastMapGroup, game_state->MapId);
+    /* one halfword store: it starts at the last map group and also covers the byte after it */
+    *(u16 *)&game_state->LastMapGroup = game_state->MapId;
 }
 
 /* petMenu_openSubmenuAndSaveMapGroup_811F6E0(r10 = toolkit) -> nothing; r4 and r5 are restored to their entry values */
@@ -10367,24 +10348,37 @@ static inline void call_next_exitToMap_811F728(void) {
     exit_to_map();
 }
 
+enum {
+    EXIT_MAP_FADE_PARAM = 8,      /* map-enter fade parameter used when leaving the PET */
+    PET_MENU_STATE_EXIT = 0x14,   /* PET menu state: leaving to the map */
+    PET_MENU_EXIT_UNK_09 = 3      /* value of the byte at 0x09 on exit */
+};
+
+/* PET menu data block, layout as this function uses it. */
+typedef struct {
+    u8 State;
+    u8 unk_01;
+    u8 pad_02[6];
+    u8 unk_08;
+    u8 unk_09;
+} PetMenuData;
+
 /* pet_menuExitToMap_811F708: 0811F708-0811F726 THUMB. Runs the exit-to-map sequence, sets the map-fade
- * parameter, and sets the pet menu's exit state. The callee's r2, r3, r5, c and v are left in place by
- * the wrapper call. */
+ * parameter, and resets the PET menu data to its exit state. Returns the address of the PET menu data. */
 u32 pet_menuExitToMap(void) {
     call_next_exitToMap_811F728();
 
-    /* Map transition: fade parameter 8 in the game state. */
+    /* Map transition: fade parameter in the game state. */
     GameState *gameState = eToolkit.GameStatePtr;
-    gameState->EnterMapFadeParam1 = 8;
+    gameState->EnterMapFadeParam1 = EXIT_MAP_FADE_PARAM;
 
-    /* Pet menu state: exit flag 0x14, two cleared bytes, and 3 at the last offset. */
-    u8 *petMenu = ePETMenuData;
-    *petMenu = 0x14;
-    petMenu[1] = 0;
-    petMenu[8] = 0;
-    petMenu[9] = 3;
+    PetMenuData *petMenu = (PetMenuData *)ePETMenuData;
+    petMenu->State = PET_MENU_STATE_EXIT;
+    petMenu->unk_01 = 0;
+    petMenu->unk_08 = 0;
+    petMenu->unk_09 = PET_MENU_EXIT_UNK_09;
 
-    return (u32)(uintptr_t)petMenu;
+    return A_ePETMenuData;
 }
 
 Next pet_menuExitToMap_811F708(void) {
@@ -11202,17 +11196,21 @@ Next submenu_ConfirmExitAndFade_811FB64(void) {
 }
 
 /* ── clearS2001c04Byte6_811FB78 ── */
-/* Zero one byte of the S2001c04 work area, at the given offset into that
- * block. The S2001c04 struct has no bn6f field name for offset 6, so the
- * offset is passed in rather than written as a bare number in the access. */
-void clear_s2001c04_field_byte(u32 field_offset) {
-    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
-    ST8((uintptr_t)s2001c04 + field_offset, 0);
+/* The start of the S2001c04 work area, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[6];
+    u8 unk_06;
+} S2001c04ClearRecord;
+
+/* Zero one byte of the game's S2001c04 work area. */
+void clear_s2001c04_field_byte(void) {
+    S2001c04ClearRecord *work = (S2001c04ClearRecord *)eToolkit.S2001c04_Ptr;
+    work->unk_06 = 0;
 }
 
 /* clearS2001c04Byte6_811FB78() -> nothing (zeroes byte 6 of the S2001c04 block) */
 Next clearS2001c04Byte6_811FB78(void) {
-    clear_s2001c04_field_byte(6);   /* 6: unnamed S2001c04 field, no bn6f name at this offset */
+    clear_s2001c04_field_byte();
     RETURN_TO_CALLER();
 }
 

@@ -389,10 +389,6 @@ enum {
     ACTION6_HIT_CLEARED = 2
 };
 
-typedef struct {
-    u32 state;
-    u32 hitClearResult;
-} CheckObjectAction6Result;
 
 /* Clear the object's hit state when action 6 has the required collision flag.
  * hitClearResult is what clearing the hit state returned, else the value passed in. */
@@ -433,7 +429,7 @@ static inline void call_battleObject_resetCollisionState_801A2B0(BattleObject *o
 
 /* Clears collision state for a battle object whose current action is ACTION_HIT_CLEAR
  * when its collision data holds a non-zero final damage. */
-static void battleObject_clearCollisionIfHitAction(BattleObject *battleObject, const CollisionData *collision) {
+void battleObject_clearCollisionIfHitAction(BattleObject *battleObject, const CollisionData *collision) {
     /* Only the one action triggers the reset. */
     if (battleObject->CurAction != ACTION_HIT_CLEAR)
         return;
@@ -1030,7 +1026,7 @@ enum {
  * The result has the layout of sprite_update's. When the update is skipped, it
  * carries the last flag mask tested as the palette row, and the two values passed
  * in unchanged. */
-static SpriteUpdateResult update_battle_object_sprite(BattleObject *obj, u32 kept_palette_record,
+SpriteUpdateResult update_battle_object_sprite_UpdateBattleObjectSprite(BattleObject *obj, u32 kept_palette_record,
                                                       u32 kept_last_value) {
     u8 flags = obj->Flags;
 
@@ -1067,7 +1063,7 @@ static SpriteUpdateResult update_battle_object_sprite(BattleObject *obj, u32 kep
 
 /* UpdateBattleObjectSprite(r5 = battle object) -> r1, r2, r3 */
 Next UpdateBattleObjectSprite(void) {
-    SpriteUpdateResult result = update_battle_object_sprite(G(BattleObject, R5), R2, R3);
+    SpriteUpdateResult result = update_battle_object_sprite_UpdateBattleObjectSprite(G(BattleObject, R5), R2, R3);
     R1 = result.r1;
     R2 = result.r2;
     R3 = result.r3;
@@ -2459,42 +2455,42 @@ Next renderHpDigits_801C296(void) {
 }
 
 /* ── chatbox_uploadFrameTileGFX_801C304 ── */
-/* register form: calls QueueEightWordAlignedGFXTransfer outside this file, which has no typed C interface yet */
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+
+enum {
+    DIGIT_COUNT_chatbox_uploadFrameTileGFX_801C304 = 4,
+    BLANK_DIGIT = 0xB,          /* digit slot that draws nothing */
+    TILE_BYTES_chatbox_uploadFrameTileGFX_801C304 = 0x20,          /* one 4bpp tile */
+    LOWER_TILE_OFFSET = 0x80    /* VRAM distance to a digit's second tile */
+};
+
+/* Queue a digit's two consecutive source tiles: one at the destination, the other
+ * further into VRAM. */
 static void queue_two_tiles(u32 src, u32 dst) {
-    R0 = src;
-    R1 = dst;
-    R2 = 0x20;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    R0 = R0 + R2;
-    R1 = R1 + 0x80;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    queue_eight_word_transfer(src, dst, TILE_BYTES_chatbox_uploadFrameTileGFX_801C304);
+    queue_eight_word_transfer(src + TILE_BYTES_chatbox_uploadFrameTileGFX_801C304, dst + LOWER_TILE_OFFSET, TILE_BYTES_chatbox_uploadFrameTileGFX_801C304);
 }
 
-/* Decompress tiles for a battle portrait-style effect into VRAM.
- * The effect index comes from the byte at r4+8 and selects one of three
- * source-pointer tables. r7 points to four tile-index bytes; we walk them
- * from offset 3 down to 0. For each tile index != 0xB we look up its base
- * source pointer and queue two 0x20-byte DMA copies (the first to the
- * current dst, the next to dst + 0x80). After each iteration (skip or not),
- * dst advances by 0x20. */
-void decompress_portrait_tiles(Rec_decompress_portrait_tiles_r4 *r4, u32 r5, u8 *r7) {
-    u8 effect = r4->unk_08;
-    u32 *src_table = off_801C34C[effect];
-    u32 dst = r5;
-    for (s32 i = 3; i >= 0; i--) {
-        u8 tile_index = r7[i];
-        if (tile_index != 0xB) {
-            u32 base_src = src_table[tile_index];
-            queue_two_tiles(base_src, dst);
+/* Upload the tiles of a four-digit battle overlay to VRAM.
+ * The record's style byte selects one of the tile source tables. The digits are
+ * walked from the last to the first; each non-blank one queues its two tiles.
+ * The destination advances by one tile per digit slot, blank or not. */
+void decompress_portrait_tiles(Rec_decompress_portrait_tiles_r4 *overlay, u32 tile_vram, u8 *digits) {
+    u8 style = overlay->unk_08;
+    u32 *tile_sources = off_801C34C[style];
+    u32 dest = tile_vram;
+    for (s32 i = DIGIT_COUNT_chatbox_uploadFrameTileGFX_801C304 - 1; i >= 0; i--) {
+        u8 digit = digits[i];
+        if (digit != BLANK_DIGIT) {
+            u32 digit_source = tile_sources[digit];
+            queue_two_tiles(digit_source, dest);
         }
-        dst += 0x20;
+        dest += TILE_BYTES_chatbox_uploadFrameTileGFX_801C304;
     }
 }
 
 Next chatbox_uploadFrameTileGFX_801C304(void) {
-    /* R3-R7 are inputs that the original preserves across the call (push/pop
-     * restores them). R4, R5, R6, R7 are written by the function body, so we
-     * write them back explicitly; R3 is never modified and must be preserved. */
+    /* R3-R7 are preserved by the original (push/pop restores them). */
     u32 r3 = R3;
     decompress_portrait_tiles(G(Rec_decompress_portrait_tiles_r4, R4), R5, G(u8, R7));
     R3 = r3;
@@ -3825,22 +3821,7 @@ Next syncCurrentFieldsAndNotify_801C9A4(void) {
 }
 
 /* ── background_drawPresetTileBlock_801C9C8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 copy_result_a, copy_result_b, copy_result_c, copy_end_ptr, kept_value_a, kept_value_b;
-    bool z, n, c, v;
-} call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8 call_CopyBackgroundTiles_background_drawPresetTileBlock_801C9C8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
 /* Preset tile block layout: drawn in one fixed tile row, in one tile block,
  * and 4 tiles wide by 2 tiles tall. */
@@ -3851,33 +3832,33 @@ enum {
     PRESET_BLOCK_HEIGHT_TILES = 2,
 };
 
-/* Draws one preset 32x32 tile block. Each preset is a 16-byte record in the
- * tile-id table; preset_index selects the record. The original restores the
- * two caller values from the stack on return, so they come back as they went in. */
-
+/* Draws one preset block of 4x2 tiles at the given column. Each preset is a
+ * 16-byte record in the tile-id table; preset_index selects the record. The
+ * two caller values come back as they went in. The kept values of the result
+ * are not produced here: drawing leaves them untouched. */
 DrawPresetTileBlockResult draw_preset_tile_block(u32 column, u32 preset_index,
-                                                        u32 caller_value_a, Struct2035280 *caller_value_b) {
+                                                 u32 caller_value_a, Struct2035280 *caller_value_b) {
     u32 tile_ids = A_byte_801D964 + (preset_index << 4);
-    call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8 copied =
-        call_CopyBackgroundTiles_background_drawPresetTileBlock_801C9C8(column, PRESET_BLOCK_ROW, PRESET_BLOCK_TILE_BLOCK, tile_ids, PRESET_BLOCK_WIDTH_TILES, PRESET_BLOCK_HEIGHT_TILES);
+    CopyTilesResult copied = copy_background_tile_block(column, PRESET_BLOCK_ROW, PRESET_BLOCK_TILE_BLOCK,
+                                                        tile_ids, PRESET_BLOCK_WIDTH_TILES,
+                                                        PRESET_BLOCK_HEIGHT_TILES);
 
-    DrawPresetTileBlockResult out;
-    out.copy_end_ptr = copied.copy_end_ptr;
+    DrawPresetTileBlockResult out = {0};
+    out.copy_end_ptr = copied.tile_ptr;
     out.caller_value_a = caller_value_a;
     out.caller_value_b = caller_value_b;
-    out.kept_value_a = copied.kept_value_a;
-    out.kept_value_b = copied.kept_value_b;
     return out;
 }
 
 /* Adapter: column and preset index in; copy end, caller values and kept values out. */
 Next background_drawPresetTileBlock_801C9C8(void) {
+    u32 saved_r6 = R6, saved_r7 = R7;
     DrawPresetTileBlockResult out = draw_preset_tile_block(R0, R1, R4, G(Struct2035280, R5));
     R3 = out.copy_end_ptr;
     R4 = out.caller_value_a;
     R5 = (u32)(uintptr_t)out.caller_value_b;
-    R6 = out.kept_value_a;
-    R7 = out.kept_value_b;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4811,24 +4792,31 @@ static inline void call_flags_clearFlagWordBit_802FE6A(u32 bit_index) {
     clear_flag_word_bit(bit_index);
 }
 
-/* Clear one word-slice row of the task's affine transform, and once the row index
- * reaches 5, clear the matching flag word bit and mark the task as finished (0x0C).
- * The original's push/pop of lr is replaced by RETURN_TO_CALLER in the adapter. */
+enum {
+    SLICE_AFFINE_X = 0x40,          /* horizontal affine input, the same on every step */
+    SLICE_AFFINE_Y_BASE = 0x40,     /* vertical affine input at step 0 */
+    SLICE_AFFINE_Y_PER_STEP = 0x20, /* growth of the vertical input per step */
+    SLICE_LAST_STEP = 5,            /* from this step on, the task is done */
+    SLICE_TASK_FINISHED = 0x0C      /* task state once the flag bit is cleared */
+};
+
+/* Set the affine transform for the current step of the task's slot. From the last
+ * step on, also clear the slot's flag word bit and mark the task as finished. */
 void clear_word_slices_step(Rec_clear_word_slices_step_task *task) {
-    u32 row = task->unk_07;
+    u32 step = task->unk_07;
     u32 slot = task->unk_06;
 
-    /* Affine transform at (0, 0x40) with destination offset 0x40 + row * 0x20. */
-    call_sprite_setAffineTransform_802FE7A_flags_clearWordSlicesTaskStep_801CED2(0, 0x40, 0x40 + row * 0x20, slot);
+    call_sprite_setAffineTransform_802FE7A_flags_clearWordSlicesTaskStep_801CED2(
+        0, SLICE_AFFINE_X, SLICE_AFFINE_Y_BASE + step * SLICE_AFFINE_Y_PER_STEP, slot);
 
-    /* Re-read both bytes: the call above may have changed memory. */
-    if (task->unk_07 >= 5) {
+    /* Both bytes are read again: the call above may have changed memory. */
+    if (task->unk_07 >= SLICE_LAST_STEP) {
         call_flags_clearFlagWordBit_802FE6A(task->unk_06);
-        task->unk_00 = 0x0C;
+        task->unk_00 = SLICE_TASK_FINISHED;
     }
 }
 
-/* flags_clearWordSlicesTaskStep_801CED2(r5 = task). No results; r4, r6, r7 are left as the callee leaves them. */
+/* flags_clearWordSlicesTaskStep_801CED2(r5 = task). The adapter writes no results. */
 Next flags_clearWordSlicesTaskStep_801CED2(void) {
     clear_word_slices_step(G(Rec_clear_word_slices_step_task, R5));
     RETURN_TO_CALLER();
@@ -8457,14 +8445,9 @@ typedef struct {
     u16 CustGauge;
 } CustGaugeRecord_SetCustGauge;
 
-typedef struct {
-    u32 gauge;          /* the value stored in the gauge */
-    u32 comparedValue;  /* operands of the comparison that leaves the same C and V flags */
-    u32 comparedLimit;
-} SetCustGaugeResult;
 
 /* Cap the requested custom gauge value (signed compare) and store it as a halfword. */
-static SetCustGaugeResult set_cust_gauge(u32 requested) {
+SetCustGaugeResult set_cust_gauge(u32 requested) {
     SetCustGaugeResult result;
 
     if ((s32)requested > CUST_GAUGE_CAPACITY) {
@@ -9012,23 +8995,19 @@ Next battle_eStruct2035280_postEvent_801E0A0(void) {
 }
 
 /* ── battle_syncHudShownHp ── */
-/* Note on the last check: it reported no mismatch, but all 8 captured calls were
- * out of domain, so nothing was compared. This code is therefore still unverified.
- * The report does not give the cause. One possibility is that the tracked-object
- * pointer is not a valid RAM address in those snapshots, which should be checked
- * in the harness or with snapshots taken during a battle. No guard is added here,
- * because the original reads through the pointer unconditionally. */
-
-/* Fields of the battle HUD state at eStruct2035280. */
-#define HUD_SHOWN_HP       0x24  /* u16: HP value the HUD displays */
-#define HUD_TRACKED_OBJECT 0x48  /* address of the battle object whose HP is shown */
+/* Battle HUD state at eStruct2035280, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x24];
+    u16 ShownHP;                 /* HP value the HUD displays */
+    u8 pad_26[0x22];
+    BattleObject *TrackedObject; /* battle object whose HP is shown */
+} BattleHudHpRecord;
 
 /* Snap the HUD's displayed HP to the tracked battle object's current HP. */
 void sync_hud_shown_hp(void) {
-    BattleObject *object = G(BattleObject, LD32(A_eStruct2035280 + HUD_TRACKED_OBJECT));
-    u16 hp = object->HP;
+    BattleHudHpRecord *hud = (BattleHudHpRecord *)&eStruct2035280;
 
-    ST16(A_eStruct2035280 + HUD_SHOWN_HP, hp);
+    hud->ShownHP = hud->TrackedObject->HP;
 }
 
 Next battle_syncHudShownHp(void) {
@@ -11234,16 +11213,7 @@ Next chip_renderEntryAndDecrementCounter_801E8CC(void) {
 }
 
 /* ── sub_801E8EA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_sub_801E8FA_result;
-/* register form: generated wrapper: sub_801E8FA has no typed C interface yet */
-static inline call_sub_801E8FA_result call_sub_801E8FA(u32 r1, u32 r2, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sub_801E8FA);
-    return (call_sub_801E8FA_result){ R4, R7 };
-}
+void store_bcd_fields(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_entry *display);
 
 void queue_tile_and_score(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
 /* generated wrapper: battle_queueScoreAndTiles_801E838 calls its typed function queue_tile_and_score directly (C values, no guest registers) */
@@ -11251,16 +11221,17 @@ static inline void call_battle_queueScoreAndTiles_801E838_sub_801E8EA(u32 tile_l
     queue_tile_and_score(tile_list, battle_state);
 }
 
-/* Reset the entry before preparing and queuing its score and tiles. */
-static void prepare_and_queue_score_tiles(u32 x, u32 y, Rec_prepare_and_queue_score_tiles_entry *entry) {
+/* Reset the entry, store the number pair in it as capped BCD, then queue its score and tiles. */
+static void prepare_and_queue_score_tiles(u32 first_number, u32 second_number, u32 tile_list,
+                                          Rec_prepare_and_queue_score_tiles_entry *entry) {
     entry->unk_0E = 0;
 
-    call_sub_801E8FA_result prepared = call_sub_801E8FA(x, y, (u32)(uintptr_t)entry);
-    call_battle_queueScoreAndTiles_801E838_sub_801E8EA(prepared.r4, entry);
+    store_bcd_fields(first_number, second_number, entry);
+    call_battle_queueScoreAndTiles_801E838_sub_801E8EA(tile_list, entry);
 }
 
 Next sub_801E8EA(void) {
-    prepare_and_queue_score_tiles(R1, R2, G(Rec_prepare_and_queue_score_tiles_entry, R5));
+    prepare_and_queue_score_tiles(R1, R2, R4, G(Rec_prepare_and_queue_score_tiles_entry, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11300,24 +11271,16 @@ Next sub_801E8FA(void) {
 }
 
 /* ── sub_801E914 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call_sub_801E8FA_result_sub_801E914;
-/* register form: generated wrapper: sub_801E8FA has no typed C interface yet */
-static inline call_sub_801E8FA_result_sub_801E914 call_sub_801E8FA_sub_801E914(u32 r1, u32 r2, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sub_801E8FA);
-    return (call_sub_801E8FA_result_sub_801E914){ R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void store_bcd_fields(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_entry *display);
 
-/* Apply the requested operation to the shared field buffer. */
-void update_shared_field(u32 operation, u32 value) {
-    call_sub_801E8FA_sub_801E914(operation, value, A_byte_2036840);
+/* Store a pair of numbers (the first as BCD) in the digit buffer at byte_2036840. */
+void update_shared_field(u32 first, u32 second) {
+    store_bcd_fields(first, second, (Rec_prepare_and_queue_score_tiles_entry *)&byte_2036840);
 }
 
 Next sub_801E914(void) {
     u32 saved_r5 = R5;
+    R2 = R1; /* the second number is left here unless the callee overwrites it */
     update_shared_field(R0, R1);
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -11557,14 +11520,10 @@ enum {
 };
 
 /* The pair of guest addresses that belongs to one player side. */
-typedef struct {
-    u32 ram_base;
-    u32 vram_base;
-} PlayerSideBases;
 
 /* Pick the RAM and VRAM bases of a player side: the second side's when the
  * side flag is 1, otherwise the first side's. */
-static PlayerSideBases select_player_side(const u32 *side_flag) {
+PlayerSideBases select_player_side(const u32 *side_flag) {
     PlayerSideBases bases;
     if (*side_flag == 1) {
         bases.ram_base = A_eBattleState_PanelDamage;
@@ -12046,25 +12005,21 @@ Next sub_801EBDE(void) {
 }
 
 /* ── sub_801EC2C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801EC2C;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801EC2C call_flags_clearBits_20352C4_801BEC2_sub_801EC2C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801EC2C){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 clear_flag_bits(u32 clear_mask);
 
 #define FLAG_BIT_21 (1u << 21)
 
-/* Clear flag bit 21 in the flag word handled by flags_clearBits_20352C4_801BEC2. */
-static void clear_flag_bit_21(void) {
-    call_flags_clearBits_20352C4_801BEC2_sub_801EC2C(FLAG_BIT_21);
+/* Clear bit 21 in the battle flag word of eStruct2035280.
+ * Returns what clear_flag_bits returns. */
+static u32 clear_flag_bit_21(void) {
+    return clear_flag_bits(FLAG_BIT_21);
 }
 
 /* sub_801EC2C() -> r0, r1, r2 as left by the flag-clearing call */
 Next sub_801EC2C(void) {
-    clear_flag_bit_21();
+    R2 = clear_flag_bit_21();
+    R0 = FLAG_BIT_21;
+    R1 = A_eStruct2035280;
     RETURN_TO_CALLER();
 }
 

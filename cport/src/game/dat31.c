@@ -9,34 +9,54 @@
 #include "runtime.h"
 
 /* ── aiAttack_dispatchHitElementHandler_810C448 ── */
-/* aiAttack_dispatchHitElementHandler_810C448: dispatch to the handler for this attack's hit element.
- * Looks up a code address in attackHitElementTablePtr_810C458's table by the
- * attack's HitElement byte (the original uses it as a byte offset, unscaled),
- * calls that handler with r0 = hit element and r7 = attack vars, then returns
- * to the caller. Returns the caller's return address, which the handler
- * clobbers through lr. */
+/* aiAttack_dispatchHitElementHandler_810C448: run the handler for this attack's hit element.
+ * The attack's HitElement byte is a byte offset into the handler table (unscaled). */
 
-/* Calls the handler at `handler` with r0 = hitElement and r7 = attackVars,
- * as the original's `mov lr, pc; bx r1` does. */
-static void call_hit_element_handler(u32 handler, u32 hitElement, u32 attackVars) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = hitElement;
-    R1 = handler;
-    R7 = attackVars;
-    GUEST_CALL_ADDR(handler);
+u32 attack_begin_or_end(u32 obj, u32 param_r6, AIAttackVars *attack);
+void spawn_attack_effect_and_hit(BattleObject *actor);
+HitElementCheck apply_hit_element_if_flagged(BattleObject *battleObject, AIAttackVars *attackVars);
+u32 end_attack_if_frame_flagged(BattleObject *object, u32 r6, u32 r7);
+
+/* Byte offsets of the handlers in the hit element table. */
+enum {
+    HIT_HANDLER_BEGIN_ATTACK = 0,
+    HIT_HANDLER_SPAWN_EFFECT = 4,
+    HIT_HANDLER_APPLY_ON_FRAME_FLAG = 8,
+    HIT_HANDLER_END_ON_FRAME_FLAG = 12
+};
+
+/* Calls the handler chosen by the attack's hit element. handlerValue and frameSprite
+ * are written only when the chosen handler produces them; otherwise they keep what
+ * the handler left there. */
+static void dispatch_hit_element(BattleObject *object, u32 aiData, AIAttackVars *attackVars,
+                                 u32 *handlerValue, u32 *frameSprite) {
+    switch (attackVars->HitElement) {
+    case HIT_HANDLER_BEGIN_ATTACK:
+        *handlerValue = attack_begin_or_end((uintptr_t)object, aiData, attackVars);
+        break;
+    case HIT_HANDLER_SPAWN_EFFECT:
+        spawn_attack_effect_and_hit(object);
+        break;
+    case HIT_HANDLER_APPLY_ON_FRAME_FLAG: {
+        HitElementCheck check = apply_hit_element_if_flagged(object, attackVars);
+        *handlerValue = check.triggerMask;
+        *frameSprite = (uintptr_t)check.sprite;
+        break;
+    }
+    case HIT_HANDLER_END_ON_FRAME_FLAG:
+        *handlerValue = end_attack_if_frame_flagged(object, aiData, (uintptr_t)attackVars);
+        break;
+    default:
+        /* not a hit element of the table */
+        break;
+    }
 }
 
-/* Picks the handler for the attack's hit element, calls it, and returns the
- * caller's return address so the adapter can restore lr. */
-static u32 dispatch_hit_element(AIAttackVars *attackVars, u32 returnAddress) {
-    u32 hitElement = attackVars->HitElement;
-    u32 handler = off_810C45C[hitElement / sizeof(*off_810C45C)];
-    call_hit_element_handler(handler, hitElement, (uintptr_t)attackVars);
-    return returnAddress;
-}
-
-/* aiAttack_dispatchHitElementHandler_810C448(r5, r6, r7 = attack vars, r10 = toolkit, lr = return address) */
+/* aiAttack_dispatchHitElementHandler_810C448(r5 = object, r6 = AI data, r7 = attack vars) -> r1, r3 */
 Next aiAttack_dispatchHitElementHandler_810C448(void) {
-    LR = dispatch_hit_element(G(AIAttackVars, R7), LR);
+    u32 returnAddress = LR;
+    dispatch_hit_element(G(BattleObject, R5), R6, G(AIAttackVars, R7), &R1, &R3);
+    LR = returnAddress;
     RETURN_TO_CALLER();
 }
 
@@ -221,10 +241,6 @@ enum {
     TRIGGERED_HIT_ELEMENT = 0xC        /* hit element this attack takes on the flagged frame */
 };
 
-typedef struct {
-    u32 triggerMask;       /* the frame flag that was tested */
-    ObjectSprite *sprite;  /* sprite the frame parameters were read from */
-} HitElementCheck;
 
 /* Waits for the flagged frame of the object's animation. On that frame, switches the object
  * to animation 3 and sets the attack's hit element. */
@@ -3653,64 +3669,37 @@ Next sub_810D476(void) {
 }
 
 /* ── battle_getAttackTargetCountByNameRange ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 count, alliance, arrayCursor, attackerAddr, loopState, slotState; } call_object_getEnemyByNameRange_result;
-/* register form: generated wrapper: object_getEnemyByNameRange has no typed C interface yet */
-static inline call_object_getEnemyByNameRange_result call_object_getEnemyByNameRange(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_getEnemyByNameRange);
-    return (call_object_getEnemyByNameRange_result){ R0, R3, R4, R5, R6, R7 };
-}
+u32 collect_enemies_in_name_range(u32 outList, s32 minNameId, s32 maxNameId, u32 actorSetIndex);
 
-/* Name ID ranges of the two categories of enemy objects that are counted. */
 enum {
+    /* Name ID ranges of the two categories of enemy objects that are counted. */
     FIRST_NAME_RANGE_LOW = 1,
     FIRST_NAME_RANGE_HIGH = 0x36,
     SECOND_NAME_RANGE_LOW = 0x3D,
-    SECOND_NAME_RANGE_HIGH = 0x184
+    SECOND_NAME_RANGE_HIGH = 0x184,
+    /* Actor slots of the opposing side that each search scans. */
+    SCANNED_ENEMY_SLOTS = 4
 };
 
-/* Result of battle_getAttackTargetCountByNameRange: the summed target count, plus
- * the incoming values of two registers that the original restores on return. */
-
 /* Counts the enemy objects matching two name ranges for the attacker's alliance.
- * The pointers of the first category are written to the output array first; the
- * second category continues after them (the array advances by 4 bytes per entry).
- * The attacker object is the same one for both searches. */
-struct AttackTargetCount count_attack_targets(u32 outputArray, u32 incomingCursor, BattleObject *attacker, u32 attackerAddr, u32 incomingLoopState, u32 incomingSlotState) {
-    struct AttackTargetCount out;
+ * The pointers of the first category are written to the output list first; the
+ * second category continues after them (4 bytes per entry). */
+u32 count_attack_targets(u32 outList, BattleObject *attacker) {
+    u32 firstCount = collect_enemies_in_name_range(outList, FIRST_NAME_RANGE_LOW, FIRST_NAME_RANGE_HIGH,
+                                                   attacker->Alliance);
+    u32 secondCount = collect_enemies_in_name_range(outList + (firstCount << 2), SECOND_NAME_RANGE_LOW,
+                                                    SECOND_NAME_RANGE_HIGH, attacker->Alliance);
 
-    /* First category. */
-    call_object_getEnemyByNameRange_result first =
-        call_object_getEnemyByNameRange(outputArray, FIRST_NAME_RANGE_LOW, FIRST_NAME_RANGE_HIGH, attacker->Alliance,
-                                        outputArray, attackerAddr, incomingLoopState, incomingSlotState);
-    u32 firstCount = first.count;
-
-    /* Second category, appended after the first one's entries. */
-    u32 secondAlliance = attacker->Alliance;
-    call_object_getEnemyByNameRange_result second =
-        call_object_getEnemyByNameRange((firstCount << 2) + first.arrayCursor, SECOND_NAME_RANGE_LOW, SECOND_NAME_RANGE_HIGH, secondAlliance,
-                                        first.arrayCursor, first.attackerAddr, firstCount, first.slotState);
-
-    out.count = second.count + firstCount;
-    out.savedArrayCursor = incomingCursor;
-    out.savedLoopState = incomingLoopState;
-    return out;
+    return secondCount + firstCount;
 }
 
-/* battle_getAttackTargetCountByNameRange(output array, saved cursor, attacker, loop state, slot state) -> count */
+/* battle_getAttackTargetCountByNameRange(output list, attacker) -> count;
+ * also leaves the second search's name range and the scanned slot count behind */
 Next battle_getAttackTargetCountByNameRange(void) {
-    struct AttackTargetCount res = count_attack_targets(R0, R4, G(BattleObject, R5), R5, R6, R7);
-    R0 = res.count;
-    R4 = res.savedArrayCursor;
-    R6 = res.savedLoopState;
+    R0 = count_attack_targets(R0, G(BattleObject, R5));
+    R1 = SECOND_NAME_RANGE_LOW;
+    R2 = SECOND_NAME_RANGE_HIGH;
+    R3 = SCANNED_ENEMY_SLOTS;
     RETURN_TO_CALLER();
 }
 

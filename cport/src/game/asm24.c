@@ -1998,10 +1998,6 @@ enum {
 
 #define AI_MODE_EXTRA_OFFSET (A_byte_808D104 - A_byte_808D0FC)
 
-typedef struct {
-    u32 inside;      /* 1 when the position is in the area, else 0 */
-    u32 table_index; /* index of the upper bound once it was read, else the value passed in */
-} ModeAreaCheck;
 
 /* Check whether a map position lies inside the area for the current AI mode.
  * The table holds a (min, max) byte pair per mode. The vertical mode tests the Y coordinate
@@ -2089,7 +2085,7 @@ static inline void call_sub_8142D4C(void) {
  * Fetches the current tile template address, stamps it onto the map with
  * template index 0, then refreshes the derived map state. The callees set
  * every value this function leaves behind, so nothing is returned here. */
-static void ow_setup_map_tiles(void) {
+void ow_setup_map_tiles(void) {
     u32 tile_template = call_sub_8142CB0().tile_address;
 
     call_ow_stampMapTileTemplate(tile_template, 0);

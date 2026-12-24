@@ -1032,17 +1032,12 @@ enum {
 
 /* What setting the scale parameters produces: the main result and the two
  * values that stand in place of the raw scales afterwards. */
-typedef struct {
-    u32 result;
-    u32 x_after;
-    u32 y_after;
-} ScaleParameters;
 
 /* A sprite that does not use scaling yields its sprite offset and keeps the raw
  * scales. Otherwise the affine transform selected by SpriteFlags3 is applied:
  * it yields its second scale, and leaves the sine table address and its table
  * index in place of the raw scales. */
-static ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object) {
+ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object) {
     u32 sprite_offset = object_sprite_offset(object);
     ObjectSprite *sprite = object_sprite(object);
 
@@ -1176,33 +1171,36 @@ Next sprite_setAlpha_8002c7a(void) {
  *   outputs: nz c v r0 r1 r2 r3 r7
  *   preserved: r7 (saved and restored by the original's push/pop) */
 
+enum {
+    SPRITE_BLEND_FLAGS_MASK = 0x0C,    /* sprite flag bits replaced by the caller's bits */
+    BLEND_FIRST_TARGETS_MASK = 0x3F,   /* first blend targets, without the effect mode bits */
+    BLEND_ALL_SECOND_TARGETS = 0x3F,   /* every layer is a second blend target */
+    BLEND_COEFFICIENT_MAX = 16         /* the two blend coefficients add up to this */
+};
 
+/* Set the object's sprite blend flags and write the alpha level into the toolkit's alpha block. */
 SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase) {
-    SpriteAlphaResult_sprite_setAlpha res;
-    ObjectSprite *spriteBase; u32 flags; S2009740 *block; u32 byte0, alphaMinus16;
+    ObjectSprite *sprite = object_sprite(objectBase);
+    sprite->SpriteFlags = (sprite->SpriteFlags & ~SPRITE_BLEND_FLAGS_MASK) | spriteBits;
 
-    /* The sprite block starts at the object header with the low nibble of the type byte cleared. */
-    spriteBase = G(ObjectSprite, (uintptr_t)objectBase + (objectBase->TypeAndSpriteOffset & 0xF0));
-    flags = spriteBase->SpriteFlags;
-    flags = (flags & ~0x0Cu) | spriteBits;
-    spriteBase->SpriteFlags = flags;
+    /* The first byte is written twice: first without the effect mode bits, then zeroed below.
+     * The first write is kept so the write sequence matches the original. */
+    S2009740 *blend = eToolkit.Unk2009740_Ptr;
+    u32 firstTargets = blend->Unk_00 & BLEND_FIRST_TARGETS_MASK;
+    blend->Unk_00 = firstTargets;
+    blend->Unk_02 = alpha;
+    blend->Unk_03 = BLEND_COEFFICIENT_MAX - alpha;
+    blend->Unk_00 = 0;
+    blend->Unk_01 = BLEND_ALL_SECOND_TARGETS;
 
-    /* Alpha block in the toolkit. Byte 0 is written twice: first with bits 6-7 cleared, then zeroed
-     * below. The first write is kept so the write sequence matches the original. */
-    block = eToolkit.Unk2009740_Ptr;
-    byte0 = block->Unk_00 & 0x3F;
-    block->Unk_00 = byte0;
-    block->Unk_02 = alpha;
-    alphaMinus16 = alpha - 0x10;
-    block->Unk_03 = 0u - alphaMinus16;
-    block->Unk_00 = 0;
-    block->Unk_01 = 0x3F;
-
-    res.r0 = 0x3F;
-    res.r1 = byte0;
-    res.r2 = 0;
-    res.r3 = (u32)(uintptr_t)block;
-    res.alphaMinus16 = alphaMinus16;
+    /* The values the original leaves behind, then the operand of its last negation (for the flags). */
+    SpriteAlphaResult_sprite_setAlpha res = {
+        BLEND_ALL_SECOND_TARGETS,
+        firstTargets,
+        0,
+        (uintptr_t)blend,
+        alpha - BLEND_COEFFICIENT_MAX
+    };
     return res;
 }
 

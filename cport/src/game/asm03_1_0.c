@@ -2483,11 +2483,7 @@ Next map_beginEnterMapOnWarpStep4_80342EC(void) {
 }
 
 /* ── decompJackInAnimationGfx_8034314 ── */
-/* register form: calls decompAndCopyData outside this file, which has no typed C interface yet */
-static void call_decompAndCopyData(u32 table) {
-    R0 = table;
-    GUEST_CALL(decompAndCopyData);
-}
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
 void reset_entity_records(void);
 /* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
@@ -2504,20 +2500,19 @@ static inline void call_sub_80465A0(u32 frameList) {
 /* Decompress the jack-in animation graphics (chip selection screen) and set up the
  * animation state at `obj`: reset its byte at +3, copy the frame count from the
  * animation table header, initialise the animator from that table, and hand it the
- * frame list (tile 0x39 entries for tiles 0..E, 0xFF terminator).
- * r3 and the condition flags are left exactly as the original leaves them: by the
- * callees themselves, not by this code. */
+ * frame list (tile 0x39 entries for tiles 0..E, 0xFF terminator). */
 void jack_in_animation_gfx(Rec_jack_in_animation_gfx_obj *obj) {
-    call_decompAndCopyData(A_initRefs_8034338);
+    /* the copy list is not empty, so the two carried-through arguments are unused */
+    process_copy_list(A_initRefs_8034338, 0, 0);
 
-    obj->unk_03 = 0;                            /* obj+3 = 0 */
-    obj->unk_06 = off_8034400.unk_08;     /* obj+6 = dword_8034408 */
+    obj->unk_03 = 0;
+    obj->unk_06 = off_8034400.unk_08;
 
     call_sub_8046664(A_off_8034400);
     call_sub_80465A0(A_byte_8034370);
 }
 
-/* decompJackInAnimationGfx_8034314(r5 = animation state object) -> r2 r3 r4-r7, nz c v */
+/* decompJackInAnimationGfx_8034314(r5 = animation state object) */
 Next decompJackInAnimationGfx_8034314(void) {
     jack_in_animation_gfx(G(Rec_jack_in_animation_gfx_obj, R5));
     RETURN_TO_CALLER();
@@ -3158,13 +3153,9 @@ static inline bool call_cutscene_script_non_null(void) {
     return !(result == 0);
 }
 
-typedef struct {
-    bool allowed;       /* neither slip-running nor in a cutscene */
-    u32 sliprun_mask;   /* bit of the slip-run flag in its flag byte */
-} SlipRunCutsceneCheck;
 
 /* Allowed unless the slip-run state flag is active or a cutscene is running. */
-static SlipRunCutsceneCheck check_slip_run_and_cutscene(void) {
+SlipRunCutsceneCheck check_slip_run_and_cutscene(void) {
     EventFlagByte sliprun = story_flag_test_from_immediate(EVENT_IN_SLIPRUN_STATE_HIGH,
                                                            EVENT_IN_SLIPRUN_STATE_LOW);
     SlipRunCutsceneCheck check = { false, sliprun.mask };
@@ -3808,6 +3799,16 @@ static inline void call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterA
     story_flag_clear_from_immediate(high, low);
 }
 
+/* Story flags are addressed as a high byte and a low byte. */
+enum {
+    MAP_ENTER_CUTSCENE_FLAG_HIGH = 0x17,   /* EVENT_1703: blocks the start while set */
+    MAP_ENTER_CUTSCENE_FLAG_LOW = 0x03,
+    AFTER_JACK_IN_EXTRA_FLAG_HIGH = 0x17,  /* EVENT_1724: cleared when nothing starts */
+    AFTER_JACK_IN_EXTRA_FLAG_LOW = 0x24,
+    ALT_SCRIPT_FLAG_HIGH = 0x01,           /* EVENT_127: selects the alternate script */
+    ALT_SCRIPT_FLAG_LOW = 0x27
+};
+
 /* True when the game state's current map or map group differs from the last one,
  * i.e. the player just arrived on a new map. */
 static bool map_changed_since_last(GameState *game_state_addr) {
@@ -3818,34 +3819,32 @@ static bool map_changed_since_last(GameState *game_state_addr) {
 }
 
 /* Starts the on-map-enter cutscene after a jack-in, if conditions allow.
- * The three jack-in flags are cleared on every path. */
+ * The trigger flags are cleared whether or not it starts. */
 void try_start_cutscene_on_map_enter_after_jack_in(void) {
     GameState *game_state = eToolkit.GameStatePtr;
 
-    /* Start only if the map changed, EVENT_1703 is clear and no cutscene is running.
-     * Each call's Z flag is clear when the condition is false (the flag is set, or
-     * a script is present), so we continue when Z is set. */
+    /* Start only if the map changed, EVENT_1703 is clear and no cutscene is running. */
     bool may_start = map_changed_since_last(game_state)
-                  && call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3).z        /* EVENT_1703 */
+                  && call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(MAP_ENTER_CUTSCENE_FLAG_HIGH, MAP_ENTER_CUTSCENE_FLAG_LOW).z
                   && call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8();
 
     if (!may_start) {
-        call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3);                     /* EVENT_1703 */
-        call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 0x24);                  /* EVENT_1724 */
-        call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(1, 0x27);                     /* EVENT_127 */
+        call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(MAP_ENTER_CUTSCENE_FLAG_HIGH, MAP_ENTER_CUTSCENE_FLAG_LOW);
+        call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(AFTER_JACK_IN_EXTRA_FLAG_HIGH, AFTER_JACK_IN_EXTRA_FLAG_LOW);
+        call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(ALT_SCRIPT_FLAG_HIGH, ALT_SCRIPT_FLAG_LOW);
         return;
     }
 
-    /* EVENT_127 selects the alternate script. The test's r1 result is passed on
-     * to StartCutscene as its parameter, as the original leaves it in r1. */
+    /* EVENT_127 selects the alternate script. The tested flag's bit mask is
+     * passed on to StartCutscene as the script's parameter. */
     u32 script = A_CutsceneScriptOnMapEnterAfterJackIn_809895C;
-    call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 ev127 = call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(1, 0x27);
-    if (!ev127.z)
+    call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 alt_flag = call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(ALT_SCRIPT_FLAG_HIGH, ALT_SCRIPT_FLAG_LOW);
+    if (!alt_flag.z)
         script = A_cutsceneAfterJackInAltScript_80989C1;
 
-    call_StartCutscene(script, ev127.mask);
-    call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3);                         /* EVENT_1703 */
-    call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(1, 0x27);                         /* EVENT_127 */
+    call_StartCutscene(script, alt_flag.mask);
+    call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(MAP_ENTER_CUTSCENE_FLAG_HIGH, MAP_ENTER_CUTSCENE_FLAG_LOW);
+    call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(ALT_SCRIPT_FLAG_HIGH, ALT_SCRIPT_FLAG_LOW);
 }
 
 /* cutscene_TryStartOnMapEnterAfterJackIn_8034FB8: r10 = toolkit -> (no outputs) */
@@ -4345,14 +4344,10 @@ enum {
     DRIVE_OUT_TABLE_END = 0xFF,   /* trigger that ends the drive-out event table */
 };
 
-typedef struct {
-    u16 end_trigger;    /* the trigger that ended the scan */
-    u32 flag_address;   /* address of the last flag byte set, else as passed in */
-} DriveOutScan;
 
 /* Scan the drive-out event table of {trigger, flag} pairs and set the story
  * flag of every entry whose trigger matches `event`. */
-static DriveOutScan scan_drive_out_events(u32 event, u32 flag_address) {
+DriveOutScan scan_drive_out_events(u32 event, u32 flag_address) {
     const Rec_word_8035250 *entry = word_8035250;
     DriveOutScan scan;
     u16 trigger;
@@ -4496,14 +4491,18 @@ Next ghostNaviCheck_8035274(void) {
 }
 
 /* ── initGameProgressBuffer_803532c ── */
-/* Copy the 25-entry default game-progress table into gameProgressBuffer,
+enum {
+    GAME_PROGRESS_ENTRY_COUNT = 25  /* bytes filled from the default progress table */
+};
+
+/* Copy the default game-progress table into gameProgressBuffer,
  * then reset the current game's progress byte to 0.
  * The table is read at 2-byte stride: only the first byte of each pair is used. */
 void init_game_progress_buffer(void) {
     const Rec_byte_8037694 *src = byte_8037694;
     u8 *dst = gameProgressBuffer_20010f0;
 
-    for (s32 i = 0; i < 0x19; i++) {
+    for (s32 i = 0; i < GAME_PROGRESS_ENTRY_COUNT; i++) {
         *dst = src->unk_00;
         src += 1;
         dst += 1;
@@ -4513,8 +4512,7 @@ void init_game_progress_buffer(void) {
     game_state->GameProgress = 0;
 }
 
-/* initGameProgressBuffer_803532c: reads the toolkit pointer from r10.
- * No results; r4 and r7 are restored to their entry values by the original's pop. */
+/* initGameProgressBuffer_803532c: no arguments and no results. */
 Next initGameProgressBuffer_803532c(void) {
     init_game_progress_buffer();
     RETURN_TO_CALLER();
@@ -4558,6 +4556,10 @@ Next storeGameProgressToGameProgressBuffer_8035364(void) {
  * enters a matching map. Terminated by an entry with map_group == 0. */
 struct autoinc_entry { u16 map_group; u16 event_flag; };
 
+enum {
+    MAP_GROUP_REARM_EVENT_FLAG = 0x28 /* EVENT_28: re-armed when a table entry matches the map */
+};
+
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 /* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
 static inline void call_clear_event_flag_immediate(u32 flag) {
@@ -4577,21 +4579,20 @@ static inline void call_set_event_flag_immediate(u32 flag) {
     story_flag_set_from_immediate(0, flag);
 }
 
-/* Scan the EVENT_28 auto-increment table: if the current map group has an entry whose
- * event flag is set, re-arm EVENT_28 (which we cleared first so this routine can also
- * be the trigger). tool is the value the caller had in r10 (toolkit pointer). */
+/* Clear EVENT_28, then scan the auto-increment table: if an entry for the current map
+ * group has its event flag set, set EVENT_28 again. */
 void apply_autoinc_event_28(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u16 map_group = game_state->MapId;
 
-    call_clear_event_flag_immediate(0x28);
+    call_clear_event_flag_immediate(MAP_GROUP_REARM_EVENT_FLAG);
 
     const struct autoinc_entry *tbl = (const struct autoinc_entry *)A_word_80353B8;
     for (;;) {
         if (tbl->map_group == 0)
             break;
         if (tbl->map_group == map_group && call_test_event_flag_sub_803537C(tbl->event_flag)) {
-            call_set_event_flag_immediate(0x28);
+            call_set_event_flag_immediate(MAP_GROUP_REARM_EVENT_FLAG);
             break;
         }
         tbl++;
@@ -4896,7 +4897,7 @@ enum {
 /* Update the "real-world map" flag in Navi 0's stats.
  * The flag is set to 1 if the real-world map ID is in the table of special
  * map IDs (ended by 0xFFFF), and cleared to 0 otherwise. */
-static void update_navi_stats_real_world(void) {
+void update_navi_stats_real_world(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_group = game_state->MapGroup;
     u32 map_id = game_state->MapId;

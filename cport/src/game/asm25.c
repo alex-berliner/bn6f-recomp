@@ -2269,24 +2269,24 @@ static inline void call_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 
     init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(owner, index, data);
 }
 
-/* Toggle the ally lockout state of the player's battle object (byte at +5).
- * If the PET menu data flag is set, lock the ally out (store 1).
+/* Toggle the ally lockout state of the player's battle object.
+ * If the PET menu data flag is set, lock the ally out.
  * Otherwise, if the ally was locked out, clear its AI chip queue and
- * unlock it (store 0); if it was already unlocked, do nothing. */
+ * unlock it; if it was already unlocked, do nothing. */
 Rec_battleObject_togglePlayerAllyLockout_object *battleObject_togglePlayerAllyLockout(Rec_battleObject_togglePlayerAllyLockout_object *object) {
-    /* TestPETMenuDataFlag: Z clear when the flag is set */
+    /* the wrapper returns true when the flag is clear */
     if (!call_TestPETMenuDataFlag(1)) {
-        ST8((u32)(uintptr_t)object + 5, 1);
-    } else if (LD8((u32)(uintptr_t)object + 5) != 0) {
+        object->unk_05 = 1;                       /* ally locked out */
+    } else if (object->unk_05 != 0) {
         call_sub_80468BA();
         call_battleObject_initAIChipQueueSlot_80468C6(0, 0, 0);
-        ST8((u32)(uintptr_t)object + 5, 0);
+        object->unk_05 = 0;                       /* ally unlocked */
     }
     return object;
 }
 
 /* battleObject_togglePlayerAllyLockout_808FF44(r5 = battle object) -> r5
- * The object pointer is passed through unchanged; only the flag byte is written. */
+ * The object pointer is passed through unchanged; only the lockout byte is written. */
 Next battleObject_togglePlayerAllyLockout_808FF44(void) {
     R5 = (u32)(uintptr_t)battleObject_togglePlayerAllyLockout(G(Rec_battleObject_togglePlayerAllyLockout_object, R5));
     RETURN_TO_CALLER();

@@ -267,34 +267,35 @@ Next cutscene_stepPlayerSpinUntilTarget_8089F40(void) {
 }
 
 /* ── cutscene_setWarpTriggerFromEntry_8089F5E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_ow_setWarpTrigger_result;
-/* register form: generated wrapper: ow_setWarpTrigger has no typed C interface yet */
-static inline call_ow_setWarpTrigger_result call_ow_setWarpTrigger(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(ow_setWarpTrigger);
-    return (call_ow_setWarpTrigger_result){ R1 };
+u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index);
+
+typedef struct {
+    u32 status;        /* always 0 */
+    u32 trigger_value; /* what set_warp_trigger returned */
+    u32 z;             /* the entry's Z, as passed to set_warp_trigger */
+    u32 index;         /* the entry's trigger index, as passed to set_warp_trigger */
+} WarpTriggerFromEntryResult;
+
+/* Register the warp trigger described by this overworld script/object entry:
+ * its position and its ObjectID, used as the trigger index. */
+WarpTriggerFromEntryResult set_warp_trigger_from_entry(OverworldMapObject *entry) {
+    u32 x = entry->X;
+    u32 y = entry->Y;
+    u32 z = entry->Z;
+    u32 index = entry->ObjectID;
+
+    u32 trigger_value = set_warp_trigger(x, y, z, index);
+    return (WarpTriggerFromEntryResult){ 0, trigger_value, z, index };
 }
 
-/* Register the warp trigger described by this overworld script/object entry.
- * The entry holds the trigger's parameters at +0x0C, +0x10 and +0x14, and a
- * fourth parameter at +0x04. Always returns 0. */
-u32 set_warp_trigger_from_entry(OverworldMapObject *entry) {
-    u32 param0 = entry->X;
-    u32 param1 = entry->Y;
-    u32 param2 = entry->Z;
-    u32 param3 = entry->ObjectID;
-
-    call_ow_setWarpTrigger(param0, param1, param2, param3);
-    return 0;
-}
-
-/* cutscene_setWarpTriggerFromEntry_8089F5E(r7 = entry) -> r0 = 0. r1-r3 are left as ow_setWarpTrigger leaves them. */
+/* cutscene_setWarpTriggerFromEntry_8089F5E(r7 = entry) -> r0 = 0, r1 = ow_setWarpTrigger's result,
+ * r2 = entry Z, r3 = entry trigger index */
 Next cutscene_setWarpTriggerFromEntry_8089F5E(void) {
-    R0 = set_warp_trigger_from_entry(G(OverworldMapObject, R7));
+    WarpTriggerFromEntryResult result = set_warp_trigger_from_entry(G(OverworldMapObject, R7));
+    R0 = result.status;
+    R1 = result.trigger_value;
+    R2 = result.z;
+    R3 = result.index;
     RETURN_TO_CALLER();
 }
 
@@ -499,25 +500,21 @@ Next cutsceneObject_aimAtOWPlayer_808A054(void) {
 }
 
 /* ── cutsceneObject_tickStepAndCountdown_808A084 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5; } call_sub_808A0BE_result;
-/* register form: generated wrapper: owPlayer_orbitAroundAnchor_808A0BE has no typed C interface yet */
-static inline call_sub_808A0BE_result call_sub_808A0BE(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(owPlayer_orbitAroundAnchor_808A0BE);
-    return (call_sub_808A0BE_result){ R0, R2, R3, R4, R5 };
-}
+u32 orbit_player_around_anchor(Rec_orbit_player_around_anchor_orbitObj *orbitObj, OverworldMapObject *anchor);
 
-/* Result of one update step: r0 is always 1, r1 is the decremented timer value. */
+enum {
+    STATE_ORBIT_FINISHED = 2 /* object state once the orbit is at its target and the timer has run out */
+};
 
-/* Run the step routine, count down the halfword timer at +0x18 (stopping at 0),
- * and once the step result reaches the target at [r7+0x14] with the timer
- * expired, switch the object's state byte to 2. Always reports 1. */
+/* Result of one update step: a status that is always 1, and the timer value minus one. */
+
+/* Run one orbit step, count down the object's halfword timer (stopping at 0),
+ * and once the step result reaches the target in the anchor's Z field with the
+ * timer expired, switch the object to the finished state. Always reports 1. */
 update_result update_countdown_state(Rec_orbit_player_around_anchor_orbitObj *object, OverworldMapObject *params) {
     update_result result;
     u32 target = params->Z;
-    u32 step_value = call_sub_808A0BE((u32)(uintptr_t)object, (uintptr_t)params).r0;
+    u32 step_value = orbit_player_around_anchor(object, params);
 
     u32 timer = object->unk_18;
     u32 decremented = timer - 1;
@@ -525,7 +522,7 @@ update_result update_countdown_state(Rec_orbit_player_around_anchor_orbitObj *ob
         object->unk_18 = decremented;
 
     if (step_value == target && object->unk_18 == 0)
-        object->unk_00 = 2;
+        object->unk_00 = STATE_ORBIT_FINISHED;
 
     result.status = 1;
     result.timer_minus_one = decremented;
@@ -534,9 +531,11 @@ update_result update_countdown_state(Rec_orbit_player_around_anchor_orbitObj *ob
 
 /* cutsceneObject_tickStepAndCountdown_808A084(r5 = object, r7 = params) -> r0 = 1, r1 = timer - 1 */
 Next cutsceneObject_tickStepAndCountdown_808A084(void) {
-    update_result res = update_countdown_state(G(Rec_orbit_player_around_anchor_orbitObj, R5), G(OverworldMapObject, R7));
+    u32 object_addr = R5;
+    update_result res = update_countdown_state(G(Rec_orbit_player_around_anchor_orbitObj, object_addr), G(OverworldMapObject, R7));
     R0 = res.status;
     R1 = res.timer_minus_one;
+    R5 = object_addr;
     RETURN_TO_CALLER();
 }
 

@@ -1565,31 +1565,30 @@ Next battle_drainPetNaviHp_808429C(void) {
 }
 
 /* ── battleObject_loadKindTableValues_80842D8 ── */
-/* Offsets the disassembly leaves as raw numbers. */
-#define TOOLKIT_STATE_PTR_sub_80842D8   0x3C  /* toolkit -> pointer to a state struct */
-#define STATE_VARIANT       0x05  /* state byte selecting which group of table rows to use */
-#define OBJECT_KIND         0x04  /* base index into the tables */
-#define OBJECT_VALUE2_BYTE  0x0B  /* byte copy of the second table value */
-#define OBJECT_VALUE1       0x14
-#define OBJECT_VALUE2       0x16
+/* The tables are grouped by map number: map 0's rows come first, then map 1's,
+ * then the rows shared by every later map. */
+enum {
+    MAP_ONE_ROW_OFFSET = 6,           /* from map 0's rows to map 1's */
+    LATER_MAPS_EXTRA_ROW_OFFSET = 9   /* from map 1's rows to the later maps' */
+};
 
 /* Load the object's two per-kind values from byte_8140A74 / byte_8140A8C.
- * The state's variant byte shifts the row: 0 -> +0, 1 -> +6, anything else -> +15. */
+ * The row is the object's kind, shifted by the current map number's group. */
 void load_object_table_values(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
     u32 row = object->unk_04;
-    u32 variant = eToolkit.GameStatePtr->MapNumber;
+    u32 map_number = eToolkit.GameStatePtr->MapNumber;
 
-    if (variant != 0) {
-        row += 6;
-        if (variant != 1)
-            row += 9;
+    if (map_number != 0) {
+        row += MAP_ONE_ROW_OFFSET;
+        if (map_number != 1)
+            row += LATER_MAPS_EXTRA_ROW_OFFSET;
     }
 
     object->unk_14 = byte_8140A74[row];
 
     u32 value2 = byte_8140A8C[row];
     object->unk_16 = value2;
-    object->unk_0B = value2;
+    object->unk_0B = value2;  /* byte copy of the second value */
 }
 
 /* battleObject_loadKindTableValues_80842D8(r5 = object, r10 = toolkit) */
@@ -1654,47 +1653,47 @@ Next initBattleFieldTable(void) {
 }
 
 /* ── battleObject_setupFromSetupTableEntry_8086600 ── */
-/* Each entry of the table at battleObjSetupTable_8086584 is 0x14 bytes long. */
-#define ENTRY_SIZE            0x14
-#define NO_VALUE              0xFF
+enum {
+    NO_ENTER_MAP_FADE     = 0xFF, /* entry value meaning "leave the map-enter fade as it is" */
+    ENTER_MAP_FADE_PARAM2 = 0x10  /* second fade parameter stored along with the entry's first one */
+};
 
 typedef struct {
-    u32 r1;   /* 0x10 if the entry's byte 0x12 was stored, else 0xFF */
-    u32 r2;   /* pointer read from [r10 + 0x3C] */
+    u32 fadeParam;        /* ENTER_MAP_FADE_PARAM2 if the fade was set, else NO_ENTER_MAP_FADE */
+    GameState *gameState; /* the current game state */
 } EntrySetupResult;
 
-/* Look up this object's table entry by its index (byte 4), remember the
- * entry pointer at +0x34 and copy three of its bytes into bytes 5..7.
- * If the entry's byte 0x12 is not 0xFF, store it at +0x16 of the structure
- * that [toolkit + 0x3C] points to, and store 0x10 at +0x17 next to it. */
-static EntrySetupResult setup_from_table_entry(CutsceneState *object) {
+/* Look up the setup table entry by the object's index, remember the entry
+ * and copy three of its bytes into the object. If the entry has a map-enter
+ * fade, store both fade parameters in the game state. */
+static EntrySetupResult setup_from_table_entry(CutsceneState *cutscene) {
     EntrySetupResult result;
-    u32 index = object->CutsceneParam32;
+    u32 index = cutscene->CutsceneParam32;
     const Rec_battleObjSetupTable_8086584 *entry = &battleObjSetupTable_8086584[index];
 
-    object->DefaultScriptTable = (uintptr_t)entry;
-    object->Unk_05 = entry->unk_13;
-    object->Unk_06 = entry->unk_10;
-    object->Unk_07 = entry->unk_11;
+    cutscene->DefaultScriptTable = (uintptr_t)entry;
+    cutscene->Unk_05 = entry->unk_13;
+    cutscene->Unk_06 = entry->unk_10;
+    cutscene->Unk_07 = entry->unk_11;
 
-    GameState *target = eToolkit.GameStatePtr;
-    u32 value = entry->unk_12;
-    if (value != NO_VALUE) {
-        target->EnterMapFadeParam1 = value;
-        value = 0x10;
-        target->EnterMapFadeParam2 = value;
+    GameState *state = eToolkit.GameStatePtr;
+    u32 fadeParam = entry->unk_12;
+    if (fadeParam != NO_ENTER_MAP_FADE) {
+        state->EnterMapFadeParam1 = fadeParam;
+        fadeParam = ENTER_MAP_FADE_PARAM2;
+        state->EnterMapFadeParam2 = fadeParam;
     }
 
-    result.r1 = value;
-    result.r2 = (uintptr_t)target;
+    result.fadeParam = fadeParam;
+    result.gameState = state;
     return result;
 }
 
 /* battleObject_setupFromSetupTableEntry_8086600(r5 = object, r10 = toolkit) -> r1, r2, flags from r0 = 0 */
 Next battleObject_setupFromSetupTableEntry_8086600(void) {
     EntrySetupResult result = setup_from_table_entry(G(CutsceneState, R5));
-    R1 = result.r1;
-    R2 = result.r2;
+    R1 = result.fadeParam;
+    R2 = (uintptr_t)result.gameState;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

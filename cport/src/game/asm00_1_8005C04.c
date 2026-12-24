@@ -2284,24 +2284,35 @@ static inline void call_Terminate_ePalette20097a0_Transform_effectTransformTeard
     terminate_palette_slot(slotIndex);
 }
 
+enum {
+    TRANSFORM_PALETTE_SLOT_FIRST = 0x14,
+    TRANSFORM_PALETTE_SLOT_SECOND = 0x15,
+    TRANSFORM_BG_COUNT = 3,
+    BG_CONTROL_MOSAIC_ENABLE = 0x40
+};
+
+/* RenderInfo's background control settings, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[6];
+    u16 BGControl[TRANSFORM_BG_COUNT];
+} TransformRenderSettings;
+
 /* Stop both palette transforms and clear the effect's render settings. */
 u32 teardown_transform_effect(Rec_teardown_transform_effect_effect *effect) {
-    const u32 transform_mask = 0x40;
-
-    call_Terminate_ePalette20097a0_Transform_effectTransformTeardown_8006580(0x14);
-    call_Terminate_ePalette20097a0_Transform_effectTransformTeardown_8006580(0x15);
+    call_Terminate_ePalette20097a0_Transform_effectTransformTeardown_8006580(TRANSFORM_PALETTE_SLOT_FIRST);
+    call_Terminate_ePalette20097a0_Transform_effectTransformTeardown_8006580(TRANSFORM_PALETTE_SLOT_SECOND);
 
     eRenderDirtyFlags = 0;
     effect->unk_0D = 0;
 
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    for (u32 offset = 6; offset <= 0xA; offset += 2) {
-        u16 settings = LD16((u32)(uintptr_t)render_info + offset);
-        ST16((u32)(uintptr_t)render_info + offset, settings & ~transform_mask);
+    TransformRenderSettings *settings = (TransformRenderSettings *)render_info;
+    for (u32 bg = 0; bg < TRANSFORM_BG_COUNT; bg++) {
+        settings->BGControl[bg] &= ~BG_CONTROL_MOSAIC_ENABLE;
     }
     render_info->MosaicSize = 0;
 
-    return transform_mask;
+    return BG_CONTROL_MOSAIC_ENABLE;
 }
 
 Next effectTransformTeardown_8006580(void) {
@@ -2310,27 +2321,26 @@ Next effectTransformTeardown_8006580(void) {
 }
 
 /* ── copyWordsWrapper ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c; } call_CopyWords_result;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result call_CopyWords_copyWordsWrapper(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+
+/* Copy `size` bytes from `src` to `dest` in words through CopyWords and
+ * hand back the flags the copy leaves, which callers can see. */
+static CopyWordsFlags copy_words_keeping_flags(u32 src, u32 dest, u32 size) {
+    return copy_words_CopyWords(src, dest, size);
 }
 
-/* Copy `size` 32-bit words from `src` to `dest` by calling CopyWords.
- * CopyWords leaves r0-r3 and the flags as they are, and the caller
- * relies on them, so nothing is recomputed here. */
+/* Forwarding wrapper around CopyWords. */
 void copy_words_wrapper(u32 src, u32 dest, u32 size) {
-    call_CopyWords_copyWordsWrapper(src, dest, size);
+    copy_words_keeping_flags(src, dest, size);
 }
 
-/* copyWordsWrapper(r0 = src, r1 = dest, r2 = size) -> r0-r3, flags as left by CopyWords */
+/* copyWordsWrapper(r0 = src, r1 = dest, r2 = size) -> r0-r3 unchanged, flags as left by CopyWords */
 Next copyWordsWrapper(void) {
-    copy_words_wrapper(R0, R1, R2);
+    u32 src = R0, dest = R1, size = R2, saved_r3 = R3;
+    CopyWordsFlags flags = copy_words_keeping_flags(src, dest, size);
+    R0 = src, R1 = dest, R2 = size, R3 = saved_r3;
+    SET_FLAGS_NZ(flags.control);
+    cpu.c = flags.carry;
     RETURN_TO_CALLER();
 }
 
@@ -2565,12 +2575,19 @@ static inline u32 call_sub_8006B3A(u32 centerX, u32 rowOffset, u32 radius) {
 #define MARKER_TRAVEL_END   0xFF
 #define MARKER_MAX_SIZE     0x10
 
+enum {
+    MARKER_WINDOW_INSIDE_LAYERS  = 0x3F,  /* effect setting: everything shows inside the window */
+    MARKER_WINDOW_OUTSIDE_LAYERS = 0x17,  /* effect setting: layers that show outside the window */
+    MARKER_SHAPE_X               = 0x48,  /* first fixed byte of the shape buffer */
+    MARKER_SHAPE_Y               = 0x37   /* second fixed byte of the shape buffer */
+};
+
 typedef struct {
     u32 finished;     /* 1 once the travel counter reaches the end */
     u32 travel;       /* travel counter that was compared against the end */
-    u32 size_vel;     /* left in r1 */
-    u32 size_accel;   /* left in r2 */
-    u32 size_limit;   /* left in r3 (16.16) */
+    u32 size_vel;     /* size velocity after acceleration (16.16) */
+    u32 size_accel;   /* size acceleration */
+    u32 size_limit;   /* upper bound of the size (16.16) */
 } MarkerProjResult;
 
 /* The registers the original saves on the stack around its calls */
@@ -2588,16 +2605,16 @@ static inline u32 call_project_marker(Rec_project_object_to_screen_sub_8003694_o
 }
 
 /* Advance the overworld marker projectile by one frame and set up its effect. */
-static MarkerProjResult update_marker_proj(void) {
+static MarkerProjResult update_marker_proj(Rec_project_object_to_screen_sub_8003694_obj_ptr *position) {
     MarkerProjResult result;
 
     S200F3A0 *effect = eToolkit.Unk200f3a0_Ptr;
-    effect->Unk_08 = 0x3F;
-    effect->Unk_0a = 0x17;
+    effect->Unk_08 = MARKER_WINDOW_INSIDE_LAYERS;
+    effect->Unk_0a = MARKER_WINDOW_OUTSIDE_LAYERS;
 
     /* while still travelling and on screen, update the effect from the projected position */
     u32 screen_y, on_screen;
-    u32 screen_x = call_project_marker(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, MARKER_POSITION), &screen_y, &on_screen);
+    u32 screen_x = call_project_marker(position, &screen_y, &on_screen);
     if (on_screen != 0) {
         u32 travel_now = MARKER_TRAVEL.unk_00_u16;
         if (travel_now < MARKER_TRAVEL_END) {
@@ -2610,9 +2627,9 @@ static MarkerProjResult update_marker_proj(void) {
     }
 
     S2009740 *shape = eToolkit.Unk2009740_Ptr;
-    shape->Unk_00 = 0x48;
-    shape->Unk_01 = 0x37;
-    shape->Unk_03 = 0x10;
+    shape->Unk_00 = MARKER_SHAPE_X;
+    shape->Unk_01 = MARKER_SHAPE_Y;
+    shape->Unk_03 = MARKER_MAX_SIZE;
     shape->Unk_02 = MARKER_SIZE >> 16;
 
     /* accelerate the travel; the velocity stops being saved once it passes its maximum */
@@ -2636,7 +2653,7 @@ static MarkerProjResult update_marker_proj(void) {
         MARKER_SIZE_VEL = size_vel;
 
     size += size_vel;
-    u32 size_limit = (u32)MARKER_LIMIT << 16;
+    u32 size_limit = MARKER_LIMIT << 16;
     if ((s32)size > (s32)size_limit)
         size = size_limit;
     MARKER_SIZE = size;
@@ -2655,7 +2672,7 @@ static MarkerProjResult update_marker_proj(void) {
 /* ow_updateMarkerProj(r10 = toolkit) -> r0 = finished, flags */
 Next ow_updateMarkerProj(void) {
     SavedRegs_ow_updateMarkerProj saved = { R4, R5, R6, R7, R8, R9, R12 };
-    MarkerProjResult result = update_marker_proj();
+    MarkerProjResult result = update_marker_proj(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, MARKER_POSITION));
     R4 = saved.r4, R5 = saved.r5, R6 = saved.r6, R7 = saved.r7,
         R8 = saved.r8, R9 = saved.r9, R12 = saved.r12;
     R0 = result.finished, R1 = result.size_vel, R2 = result.size_accel, R3 = result.size_limit;
@@ -6265,25 +6282,46 @@ Next battle_initForMatchStart_0800794C(void) {
 }
 
 /* ── battle_dispatchPhase_8007978 ── */
-/* Battle phase dispatch. The table at off_800798C holds one thumb handler
- * address per phase, indexed by the StatePhase byte (0x00, 0x04, 0x08, 0x0C). */
+/* Battle phase dispatch: the StatePhase byte of the battle state is a byte offset
+ * (0x00, 0x04, 0x08, 0x0C) that selects the handler of the current phase. */
 
-/* Calls a guest phase handler through its code address. The handler returns here. */
-static void call_phase_handler(u32 handler_address) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler_address);
+enum {
+    PHASE_CUE = 0x00,
+    PHASE_END_WITH_EFFECT = 0x04,
+    PHASE_FINISH_BATTLE = 0x08,
+    PHASE_REVEAL_FIELD_COLUMNS = 0x0C
+};
+
+void cue_then_set_state4(BattleState *state, u32 battle_state_address, u32 buffer_a, u32 buffer_b);
+void end_phase_with_effect(BattleState *battle_state);
+void battle_finish_phase(void);
+void reveal_field_columns(BattleState *battle_state);
+
+/* Runs the handler of the current battle phase. The address of the battle state and
+ * the two buffer values are only handed on to the cue phase. */
+static void dispatch_battle_phase(BattleState *battle_state, u32 battle_state_address,
+                                  u32 buffer_a, u32 buffer_b) {
+    switch (battle_state->StatePhase) {
+    case PHASE_CUE:
+        cue_then_set_state4(battle_state, battle_state_address, buffer_a, buffer_b);
+        break;
+    case PHASE_END_WITH_EFFECT:
+        end_phase_with_effect(battle_state);
+        break;
+    case PHASE_FINISH_BATTLE:
+        battle_finish_phase();
+        break;
+    case PHASE_REVEAL_FIELD_COLUMNS:
+        reveal_field_columns(battle_state);
+        break;
+    default:
+        break; /* past the handler table: not a battle phase */
+    }
 }
 
-/* Looks up the current phase's handler in the table and runs it.
- * battle_state is the battle state pointer (r5). */
-static void dispatch_battle_phase(BattleState *battle_state) {
-    u8 phase = battle_state->StatePhase;
-    u32 handler_address = off_800798C[phase / sizeof(*off_800798C)];
-    call_phase_handler(handler_address);
-}
-
-/* battle_dispatchPhase_8007978: r5 = battle state. Handler effects on r5-r12 are kept. */
+/* battle_dispatchPhase_8007978: r5 = battle state; r6 and r7 are passed through to the cue phase. */
 Next battle_dispatchPhase_8007978(void) {
-    dispatch_battle_phase(G(BattleState, R5));
+    dispatch_battle_phase(G(BattleState, R5), R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -6295,7 +6333,7 @@ enum { STATE_PHASE_END_WITH_EFFECT = 4 };
 
 /* Start or restart the battle-effects overlay, then set the battle state's phase to
  * end-phase-with-effect. */
-static void cue_then_set_state4(BattleState *state, u32 battle_state_address,
+void cue_then_set_state4(BattleState *state, u32 battle_state_address,
                                 u32 buffer_a, u32 buffer_b) {
     start_link_session(battle_state_address, buffer_a, buffer_b);
     state->StatePhase = STATE_PHASE_END_WITH_EFFECT;
@@ -6339,7 +6377,7 @@ enum {
 };
 
 /* Record the player side for the battle and camera, then queue the finish phase. */
-static void end_phase_with_effect(BattleState *battle_state) {
+void end_phase_with_effect(BattleState *battle_state) {
     u32 player_side = 0;
 
     if (call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8() & BATTLE_EFFECT_USE_LINK_SIDE)
@@ -6392,7 +6430,7 @@ static inline call_battle_copyStructsIncludingBattleStats_800b2d8_result call_ba
 #define BATTLE_PHASE_REVEAL_FIELD_COLUMNS 0x0Cu
 
 /* Wait for both tracked IDs before saving battle stats and revealing the field. */
-static void battle_finish_phase(void) {
+void battle_finish_phase(void) {
     if (!call_battle_doBothTrackedIdsMatch_800B46C(TRACKED_ID_PAIR).bothMatch)
         return;
 
@@ -6436,7 +6474,7 @@ enum {
 /* battle_RevealFieldColumnsStep_80079F0 (080079F0-08007A0C THUMB)
  * Applies the panel column pattern to the battle field, builds the battle
  * folder, then advances the battle-state script and resets its phase. */
-static void reveal_field_columns(BattleState *battle_state) {
+void reveal_field_columns(BattleState *battle_state) {
     /* The field byte is read after the pattern call, as in the original. */
     u32 pattern = call_GetBattlePanelColumnPattern();
     u8 battle_field = battle_state->BattleField;
@@ -8331,7 +8369,7 @@ enum {
 };
 
 /* Switch the battle engine to the requested state, unless the eS200BC50 flag byte is set. */
-static void battle_request_state_transition(BattleState *battleState) {
+void battle_request_state_transition(BattleState *battleState) {
     u32 gateResult = call_test0x200bc50_0x5_813D60C();
     if (gateResult != 0)
         return;

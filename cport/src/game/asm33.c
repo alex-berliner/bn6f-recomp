@@ -2146,17 +2146,23 @@ static inline void call_battleObject_applyAIDataToAttackTable_8123C20(u32 statId
     apply_ai_attack_entry(obj, (u8 *)(uintptr_t)statIdTable, flagMask, spawnTable, attackParam, statFieldOffset, rangeParam);
 }
 
+/* Fixed arguments this variant passes to the shared attack-entry routine. */
+enum {
+    AI_ENTRY_ATTACK_PARAM = 4,
+    AI_ENTRY_STAT_FIELD_OFFSET = 0x1C
+};
+
 /* Run the shared "apply AI data to attack table" routine with this variant's
- * fixed tables. The battle object in r5 is handed back unchanged. */
-u32 apply_ai_data_to_attack_table(u32 battle_object, u32 r6_value) {
+ * fixed tables. The battle object is handed back unchanged. */
+u32 apply_ai_data_to_attack_table(u32 battle_object, u32 range_param) {
     call_battleObject_applyAIDataToAttackTable_8123C20(
         A_dword_8123BDC,  /* word table: bytes 0x2E, 0x2F, 0x30 */
         1,
         A_byte_81233D8,   /* byte data table */
-        4,
-        0x1C,
+        AI_ENTRY_ATTACK_PARAM,
+        AI_ENTRY_STAT_FIELD_OFFSET,
         battle_object,
-        r6_value);
+        range_param);
     return battle_object;
 }
 
@@ -2176,15 +2182,22 @@ static inline void call_battleObject_applyAIDataToAttackTable_8123C20_battleObje
     apply_ai_attack_entry(obj, (u8 *)(uintptr_t)statIdTable, flagMask, spawnTable, attackParam, statFieldOffset, rangeParam);
 }
 
-/* Run the attack-table apply routine for one object (r5) with this entry point's
+/* Fixed settings this entry point hands to the attack-table apply routine. */
+enum {
+    APPLY_FLAG_MASK = 0x20,
+    APPLY_ATTACK_PARAM = 5,
+    APPLY_STAT_FIELD_OFFSET = 0x5C
+};
+
+/* Run the attack-table apply routine for one object with this entry point's
  * fixed tables and settings. The object pointer comes back unchanged. */
 u32 run_attack_table_apply(u32 object) {
     call_battleObject_applyAIDataToAttackTable_8123C20_battleObject_runAttackTableApply_8123BE0(
         A_dword_8123BFC,  /* constant bytes 0x56, 0x58, 0x5A */
-        0x20,
+        APPLY_FLAG_MASK,
         A_byte_81233E0,
-        5,
-        0x5C,
+        APPLY_ATTACK_PARAM,
+        APPLY_STAT_FIELD_OFFSET,
         object,
         0);
     return object;
@@ -2206,16 +2219,22 @@ static inline void call_battleObject_applyAIDataToAttackTable_8123C20_battleObje
     apply_ai_attack_entry(obj, (u8 *)(uintptr_t)statIdTable, flagMask, spawnTable, attackParam, statFieldOffset, rangeParam);
 }
 
+/* Arguments this AI turn phase passes when applying its attack data. */
+enum {
+    AI_PHASE_FLAG_MASK = 0x40,
+    AI_PHASE_ENTRY_COUNT = 6,
+    AI_PHASE_STAT_FIELD_OFFSET = 0x60
+};
+
 /* Run one AI turn phase: apply this phase's fixed AI data to the attack table of
- * the battle object. Returns the object pointer unchanged (the original keeps r5
- * across the call). */
+ * the battle object. Returns the object pointer unchanged. */
 u32 run_ai_turn_phase_8123C00(u32 battleObject) {
     call_battleObject_applyAIDataToAttackTable_8123C20_battleObject_runAITurnPhase_8123C00(
         A_dword_8123C1C,   /* three data bytes: 0x57, 0x59, 0x5B */
-        0x40,
+        AI_PHASE_FLAG_MASK,
         A_byte_81233E8,    /* AI data table */
-        6,
-        0x60,
+        AI_PHASE_ENTRY_COUNT,
+        AI_PHASE_STAT_FIELD_OFFSET,
         battleObject,
         1);
     return battleObject;
@@ -3907,30 +3926,28 @@ Next submenu_subchip_8124308(void) {
 }
 
 /* ── submenu_subchip_8124340 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_submenu_subchip_8124340;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_submenu_subchip_8124340 call_IsScreenFadeActive_submenu_subchip_8124340(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_submenu_subchip_8124340){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
 
-/* Byte 1 of the submenu state is its current step. */
-#define SUBMENU_STEP_OFFSET 1
-#define SUBMENU_SUBCHIP_NEXT_STEP 8
+enum {
+    SUBMENU_SUBCHIP_NEXT_STEP = 8
+};
 
-static void advance_subchip_submenu_after_fade_check(SubMenu *state) {
-    call_IsScreenFadeActive_result_submenu_subchip_8124340 fade = call_IsScreenFadeActive_submenu_subchip_8124340();
+/* Wait for the screen fade to finish, then move the SubChip submenu to its next step.
+ * Returns the fade's active flag. */
+static u32 advance_subchip_submenu_after_fade_check(SubMenu *state) {
+    u32 fade_active = screen_fade_active_flag();
 
-    if (fade.z) {
-        return;
+    if (fade_active != 1) {
+        state->JumpOffset01 = SUBMENU_SUBCHIP_NEXT_STEP;
     }
 
-    state->JumpOffset01 = SUBMENU_SUBCHIP_NEXT_STEP;
+    return fade_active;
 }
 
 Next submenu_subchip_8124340(void) {
-    advance_subchip_submenu_after_fade_check(G(SubMenu, R5));
+    u32 fade_active = advance_subchip_submenu_after_fade_check(G(SubMenu, R5));
+    R3 = 0;
+    SET_FLAGS_CMP(fade_active, 1);
     RETURN_TO_CALLER();
 }
 
@@ -4403,22 +4420,11 @@ Next mapObj_interactDispatch_81245D4(void) {
 }
 
 /* ── chatbox_textShowNextPage ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_chatbox_textShowNextPage;
-/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
-static inline call_chatbox_runScript201C100_812474C_result_chatbox_textShowNextPage call_chatbox_runScript201C100_812474C_chatbox_textShowNextPage(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript201C100_812474C);
-    return (call_chatbox_runScript201C100_812474C_result_chatbox_textShowNextPage){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* Chatbox state machine states written to byte 2 of the chatbox state. */
 #define CHATBOX_STATE_WAIT_NEXT_PAGE  0x0C
 #define CHATBOX_STATE_LAST_PAGE       0x08
 
-/* Script commands handed to chatbox_runScript201C100_812474C. */
+/* Script indices handed to the chatbox text script runner. */
 #define CHATBOX_SCRIPT_NEXT_PAGE      7
 #define CHATBOX_SCRIPT_END_OF_TEXT    6
 
@@ -4426,47 +4432,56 @@ static inline call_chatbox_runScript201C100_812474C_result_chatbox_textShowNextP
 #define CHATBOX_PAGE_MODE_FIXED       0x80
 #define CHATBOX_FIXED_PAGE_VALUE      0x32
 
+void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+
 /* Advance the chatbox text to its next page.
- * chatbox    : chatbox state (r5)
- * page_mode  : byte stored at +0x10 (r0)
- * caller_r4  : r4 on entry, forwarded to the script runner on the last-page path
- * toolkit    : r10, the toolkit block
- * If the current page (+0x18) differs from the page target (+0x1A), the chatbox
- * enters the "next page" state and runs script 7; otherwise it enters the
- * "last page" state and runs script 6. */
-void chatbox_show_next_page(SubMenu *chatbox, u32 page_mode, u32 caller_r4) {
+ * chatbox          : chatbox state
+ * page_mode        : byte stored in the chatbox's text parameter
+ * runner_arg_entry : first script runner argument on the last-page path
+ * If the current page differs from the page target, the chatbox enters the
+ * "next page" state and runs script 7; otherwise it enters the "last page"
+ * state and runs script 6.
+ * Returns the chatbox's address, which the caller of the entry gets back. */
+u32 chatbox_show_next_page(SubMenu *chatbox, u32 page_mode, u32 runner_arg_entry) {
+    u32 chatbox_address = (uintptr_t)chatbox;
+    u32 script_idx;
+    u32 runner_arg = runner_arg_entry;
+
     chatbox->TextParam = page_mode;
 
-    u16 current_page = (u16)chatbox->ScrollX;
-    u16 page_target = (u16)chatbox->ScrollXPrev;
+    u16 current_page = chatbox->ScrollX;
+    u16 page_target = chatbox->ScrollXPrev;
 
     if (current_page == page_target) {
         /* No more pages: finish the text. */
         chatbox->JumpOffset02 = CHATBOX_STATE_LAST_PAGE;
-        call_chatbox_runScript201C100_812474C_chatbox_textShowNextPage(CHATBOX_SCRIPT_END_OF_TEXT, caller_r4, (u32)(uintptr_t)chatbox);
-        return;
+        script_idx = CHATBOX_SCRIPT_END_OF_TEXT;
+    } else {
+        chatbox->JumpOffset02 = CHATBOX_STATE_WAIT_NEXT_PAGE;
+        chatbox->JumpOffset03 = 0;
+
+        Chatbox *chatbox_data = eToolkit.ChatboxPtr;
+        u8 mode = chatbox->TextParam;
+
+        /* Fixed mode stores a constant; otherwise remember the page target. */
+        u16 page_value = (mode == CHATBOX_PAGE_MODE_FIXED) ? CHATBOX_FIXED_PAGE_VALUE : page_target;
+        chatbox->HealAmountLeft = page_value;
+        chatbox_data->TextParam1 = mode;
+
+        runner_arg = (uintptr_t)chatbox_data;
+        script_idx = CHATBOX_SCRIPT_NEXT_PAGE;
     }
 
-    chatbox->JumpOffset02 = CHATBOX_STATE_WAIT_NEXT_PAGE;
-    chatbox->JumpOffset03 = 0;
-
-    Chatbox *chatbox_data = eToolkit.ChatboxPtr;
-    u8 mode = chatbox->TextParam;
-
-    /* Fixed mode stores a constant; otherwise remember the page target. */
-    u16 page_value = (mode == CHATBOX_PAGE_MODE_FIXED) ? CHATBOX_FIXED_PAGE_VALUE : page_target;
-    chatbox->HealAmountLeft = page_value;
-    chatbox_data->TextParam1 = mode;
-
-    call_chatbox_runScript201C100_812474C_chatbox_textShowNextPage(CHATBOX_SCRIPT_NEXT_PAGE, (uintptr_t)chatbox_data, (u32)(uintptr_t)chatbox);
+    chatbox_run_text_script(script_idx, runner_arg, chatbox_address);
+    return chatbox_address;
 }
 
-/* chatbox_textShowNextPage(r0 = page mode, r4, r5 = chatbox, r10 = toolkit)
- * r2/r5 outputs are left behind by the script runner call; r4 is restored
- * as the original's push/pop does. */
+/* chatbox_textShowNextPage(r0 = page mode, r4, r5 = chatbox) -> r5 = chatbox
+ * r2 is left behind by the script runner; r4 is restored as the original's
+ * push/pop does. */
 Next chatbox_textShowNextPage(void) {
     u32 saved_r4 = R4;
-    chatbox_show_next_page(G(SubMenu, R5), R0, R4);
+    R5 = chatbox_show_next_page(G(SubMenu, R5), R0, R4);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -4540,15 +4555,16 @@ static inline bool call_TestEventFlagFromImmediate_npc_showTextByStoryFlag(u32 h
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_npc_showTextByStoryFlag;
-/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
-static inline call_chatbox_runScript201C100_812474C_result_npc_showTextByStoryFlag call_chatbox_runScript201C100_812474C_npc_showTextByStoryFlag(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript201C100_812474C);
-    return (call_chatbox_runScript201C100_812474C_result_npc_showTextByStoryFlag){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+
+enum {
+    /* menu jump offsets stored in the NPC object, depending on the story flag */
+    FLAG_CLEAR_JUMP_OFFSET = 0x0C,
+    FLAG_SET_JUMP_OFFSET = 0x08,
+    /* NPC text scripts of the eTextScript201C100 archive */
+    FLAG_CLEAR_TEXT_SCRIPT = 0x07,
+    FLAG_SET_TEXT_SCRIPT = 0x0B,
+};
 
 /* npc_showTextByStoryFlag (0812469C): show one of two NPC text scripts,
  * chosen by whether the story flag EVENT_1709 is set. The text index is
@@ -4557,23 +4573,23 @@ static inline call_chatbox_runScript201C100_812474C_result_npc_showTextByStoryFl
 void show_npc_story_text(u8 text_index, SubMenu *npc) {
     npc->TextParam = text_index;
 
-    /* TestEventFlagFromImmediate: Z clear when the flag is set */
-    bool story_flag_set = !call_TestEventFlagFromImmediate_npc_showTextByStoryFlag(0x17, 9);
+    /* TestEventFlagFromImmediate: Z clear when the flag is set; the flag is passed as two bytes */
+    bool story_flag_set = !call_TestEventFlagFromImmediate_npc_showTextByStoryFlag(EVENT_1709 >> 8, EVENT_1709 & 0xFF);
 
     u32 script_id;
     if (!story_flag_set) {
-        npc->JumpOffset02 = 0x0C;
-        npc->JumpOffset03 = 0x0C;
-        script_id = 7;
+        npc->JumpOffset02 = FLAG_CLEAR_JUMP_OFFSET;
+        npc->JumpOffset03 = FLAG_CLEAR_JUMP_OFFSET;
+        script_id = FLAG_CLEAR_TEXT_SCRIPT;
     } else {
-        npc->JumpOffset02 = 8;
-        script_id = 0xB;
+        npc->JumpOffset02 = FLAG_SET_JUMP_OFFSET;
+        script_id = FLAG_SET_TEXT_SCRIPT;
     }
 
     /* Pass the text index to the chatbox, then start the script */
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = npc->TextParam;
-    call_chatbox_runScript201C100_812474C_npc_showTextByStoryFlag(script_id, (uintptr_t)chatbox, (u32)(uintptr_t)npc);
+    chatbox_run_text_script(script_id, (uintptr_t)chatbox, (uintptr_t)npc);
 }
 
 /* npc_showTextByStoryFlag: r0 = text index, r5 = NPC object.
@@ -7440,64 +7456,58 @@ Next battle_runTransition_8125444(void) {
 }
 
 /* ── battle_drawBgTileRows_812546C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r6, r7; } call_CopyBackgroundTiles_result_sub_812546C;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_sub_812546C call_CopyBackgroundTiles_sub_812546C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_sub_812546C){ R3, R4, R6, R7 };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
-/* Offsets into the BG-object struct passed in r5. */
-#define OBJ_TILE_BASE_OFF  0x74   /* base tile index from which row "j" is derived */
-#define OBJ_ALT_FLAG_OFF   0x64   /* nonzero selects the alternate pair of tile-ID tables */
+/* The graphic is a strip of 9x2 tile segments laid side by side. Each segment's column is
+ * the menu's frame timer minus that segment's offset. */
+enum {
+    SEGMENT_SPACING = 0x12,
+    SEGMENT_0_OFFSET = 0x94,
+    SEGMENT_1_OFFSET = SEGMENT_0_OFFSET - SEGMENT_SPACING,
+    SEGMENT_2_OFFSET = SEGMENT_1_OFFSET - SEGMENT_SPACING,
+    SEGMENT_3_OFFSET = SEGMENT_2_OFFSET - SEGMENT_SPACING,
+    SEGMENT_4_OFFSET = SEGMENT_3_OFFSET - SEGMENT_SPACING,
 
-/* Copy 2x3 blocks of 32x32 tiles for the background graphic owned by obj.
- * Rows 0-2 are unconditional; rows 3-4 depend on the alt-flag word.
- * The original reloads the tile-base pointer before every call. */
-void redraw_object_tiles(SubMenu *obj) {
-    u32 base;
+    SEGMENT_ROW = 2,
+    SEGMENT_TILE_BLOCK = 3,
+    SEGMENT_WIDTH = 9,
+    SEGMENT_HEIGHT = 2
+};
 
-    /* Row 0 */
-    base = obj->FrameTimer;
-    call_CopyBackgroundTiles_sub_812546C(base - 0x94, 2, 3, A_byte_812489C, 9, 2);
+/* Draw the scrolling background strip of a submenu. The first three segments are always
+ * the same; the alt flag selects a different fourth segment and adds a fifth.
+ * The frame timer is reloaded before every copy. Returns the result of the last copy. */
+CopyTilesResult redraw_object_tiles(SubMenu *obj) {
+    CopyTilesResult copy;
 
-    /* Row 1 */
-    base = obj->FrameTimer;
-    call_CopyBackgroundTiles_sub_812546C(base - 0x82, 2, 3, A_byte_81248C0, 9, 2);
-
-    /* Row 2 */
-    base = obj->FrameTimer;
-    call_CopyBackgroundTiles_sub_812546C(base - 0x70, 2, 3, A_byte_81248E4, 9, 2);
+    copy_background_tile_block(obj->FrameTimer - SEGMENT_0_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
+                               A_byte_812489C, SEGMENT_WIDTH, SEGMENT_HEIGHT);
+    copy_background_tile_block(obj->FrameTimer - SEGMENT_1_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
+                               A_byte_81248C0, SEGMENT_WIDTH, SEGMENT_HEIGHT);
+    copy_background_tile_block(obj->FrameTimer - SEGMENT_2_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
+                               A_byte_81248E4, SEGMENT_WIDTH, SEGMENT_HEIGHT);
 
     if (obj->AltFlag == 0) {
-        /* Row 3 – default tile set only */
-        base = obj->FrameTimer;
-        call_CopyBackgroundTiles_sub_812546C(base - 0x5E, 2, 3, A_byte_812492C, 9, 2);
+        copy = copy_background_tile_block(obj->FrameTimer - SEGMENT_3_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
+                                          A_byte_812492C, SEGMENT_WIDTH, SEGMENT_HEIGHT);
     } else {
-        /* Row 3 – alternate tile set */
-        base = obj->FrameTimer;
-        call_CopyBackgroundTiles_sub_812546C(base - 0x5E, 2, 3, A_byte_8124908, 9, 2);
-        /* Row 4 – default tile set */
-        base = obj->FrameTimer;
-        call_CopyBackgroundTiles_sub_812546C(base - 0x4C, 2, 3, A_byte_812492C, 9, 2);
+        copy_background_tile_block(obj->FrameTimer - SEGMENT_3_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
+                                   A_byte_8124908, SEGMENT_WIDTH, SEGMENT_HEIGHT);
+        copy = copy_background_tile_block(obj->FrameTimer - SEGMENT_4_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
+                                          A_byte_812492C, SEGMENT_WIDTH, SEGMENT_HEIGHT);
     }
+    return copy;
 }
 
-/* battle_drawBgTileRows_812546C(r5 = bg-object ptr, r10, lr) -> r3 r4 r5 r6 r7
- * r3/r4/r6/r7 come from the last CopyBackgroundTiles wrapper call.
- * r5 is saved/restored (original push/pop); r7 = original r5 (mov r7,r5 at entry). */
+/* battle_drawBgTileRows_812546C(r5 = submenu, r10, lr) -> r3 r4 r5 r6 r7
+ * r3/r4 are what the last tile copy left; r5 is kept and also returned in r7. */
 Next battle_drawBgTileRows_812546C(void) {
-    SubMenu *obj = G(SubMenu, R5);
-    redraw_object_tiles(obj);
-    R5 = (u32)(uintptr_t)obj;
-    R7 = (u32)(uintptr_t)obj;
+    u32 object = R5;
+    CopyTilesResult last_copy = redraw_object_tiles(G(SubMenu, object));
+    R3 = last_copy.tile_ptr;
+    R4 = last_copy.end_col;
+    R5 = object;
+    R7 = object;
     RETURN_TO_CALLER();
 }
 

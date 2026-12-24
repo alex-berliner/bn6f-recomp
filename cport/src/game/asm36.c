@@ -696,7 +696,7 @@ enum { ENTRY_INDEX_MASK = 0x7FFF };
 call_getStructFrom2008450_result_e_setEntryValue0C set_entry_value_0C(u32 value, u32 index);
 
 /* Write the value into field 0xC of the masked entry and pass on what the writer reports. */
-static call_getStructFrom2008450_result_e_setEntryValue0C store_entry_value(u32 entry_index_raw, u32 value) {
+call_getStructFrom2008450_result_e_setEntryValue0C store_entry_value(u32 entry_index_raw, u32 value) {
     return set_entry_value_0C(entry_index_raw & ENTRY_INDEX_MASK, value);
 }
 
@@ -1141,17 +1141,15 @@ static inline void call_battle_ClearBuffer_811FE34(u32 dst) {
 
 u32 build_pack_for_slot(u32 slot, u32 pack, u32 take_skip, Rec_unk_20343E0 *hit_list, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
 /* generated wrapper: battle_buildChipPackFromFolderEntries_811FCB8 calls its typed function build_pack_for_slot directly (C values, no guest registers) */
-static inline void call_battle_buildChipPackFromFolderEntries_811FCB8(u32 r0, Rec_register_counter_hit_source *r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    build_pack_for_slot(r0, (u32)(uintptr_t)r1, r2, G(Rec_unk_20343E0, r3), r4, r5, r6, r7);
+static inline void call_battle_buildChipPackFromFolderEntries_811FCB8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    build_pack_for_slot(r0, r1, r2, G(Rec_unk_20343E0, r3), r4, r5, r6, r7);
 }
 
-/* Outputs of t4_refreshChipPackBuffer: r5 and r7, which the original restores from
- * its push/pop, so the typed function returns the entry values of both. */
-
-/* Rebuild the chip-pack buffer from the folder returned by t4_getWork, or clear
- * it when the folder has no entries. r4..r7 are the entry values; r5 and r7 are
- * returned unchanged because the original's pop restores them on return. */
-ChipPackRegs refresh_chip_pack_buffer(u32 r4, u32 r5, u32 r6, Rec_set_cancel_flag_menu *r7) {
+/* Rebuild the chip-pack buffer from the folder in the t4 work area, or clear it
+ * when the folder has no entries. The caller's selection, scene, link state and
+ * menu values are handed to the pack builder; scene and menu are also returned
+ * unchanged. */
+ChipPackRegs refresh_chip_pack_buffer(u32 selected, u32 scene, u32 link_state, Rec_set_cancel_flag_menu *menu) {
     Rec_unk_2037780 *folder = call_t4_getWork_t4_refreshChipPackBuffer();
     u8 entry_count = folder->unk_0C;
 
@@ -1159,12 +1157,12 @@ ChipPackRegs refresh_chip_pack_buffer(u32 r4, u32 r5, u32 r6, Rec_set_cancel_fla
         call_battle_ClearBuffer_811FE34(A_unk_2023FB0);
     } else {
         call_battle_buildChipPackFromFolderEntries_811FCB8(
-            entry_count - 1, G(Rec_register_counter_hit_source, A_unk_2023FB0), 1, A_unk_2024370,
-            r4, r5, r6, (u32)(uintptr_t)folder);
+            entry_count - 1, A_unk_2023FB0, 1, A_unk_2024370,
+            selected, scene, link_state, (uintptr_t)folder);
     }
 
-    ChipPackRegs regs = { r5, r7 };
-    return regs;
+    ChipPackRegs kept = { scene, menu };
+    return kept;
 }
 
 /* t4_refreshChipPackBuffer: no results beyond the restored registers r5 and r7. */
@@ -1935,12 +1933,8 @@ static inline call_CopyBackgroundTiles_result_t4_drawPlayerBox call_CopyBackgrou
 /* t4_drawPlayerBox: when the player slot byte at work+0xC is nonzero, redraw the
  * player's chatbox row and its background tiles. */
 
-typedef struct {
-    u32 r0;        /* value of r0 on return */
-    u32 nz_value;  /* N and Z are set from this value */
-} PlayerBoxResult;
 
-static PlayerBoxResult draw_player_box(void) {
+PlayerBoxResult draw_player_box(void) {
     PlayerBoxResult result;
 
     Rec_unk_2037780 *work = call_t4_getWork_t4_drawPlayerBox();
@@ -4550,28 +4544,25 @@ Next dead_81311C8(void) {
 }
 
 /* ── t3_setStateAndFadeScreen ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void t3_remap_ids_via_lookup_table(void);
-/* generated wrapper: t3_remapIdsViaLookupTable calls its typed function t3_remap_ids_via_lookup_table directly (C values, no guest registers) */
-static inline void call_t3_remapIdsViaLookupTable(void) {
-    t3_remap_ids_via_lookup_table();
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline void call_SetScreenFade_t3_setStateAndFadeScreen(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-}
+enum {
+    NEXT_SUBMENU_STATE = 0x14,      /* submenu state entered while the screen fades */
+    LIST_ROW_START_MARKER = 0xFEDB, /* value the list row is preset to on this state change */
+    STATE_CHANGE_FADE = 0x0C,       /* fade id of the transition */
+    STATE_CHANGE_FADE_TIMER = 0x10  /* timer parameter of that fade */
+};
 
-/* Set the state byte and two halfword fields of the struct at `state`, remap the
- * lookup table, then start screen fade 0x0C with parameter 0x10. */
+/* Switch the submenu to its next state, preset its cursor and list fields, remap the
+ * ID array through the lookup table, then start the screen fade. */
 void set_state_and_fade_screen(SubMenu *state) {
-    state->JumpOffset02 = 0x14;
+    state->JumpOffset02 = NEXT_SUBMENU_STATE;
     state->CursorBPrev = 0;
-    state->ListRow = 0xFEDB;
-    call_t3_remapIdsViaLookupTable();
-    call_SetScreenFade_t3_setStateAndFadeScreen(0xC, 0x10);
+    state->ListRow = LIST_ROW_START_MARKER;
+    t3_remap_ids_via_lookup_table();
+    /* the zero arguments are pass-through values that nothing here reads back */
+    set_screen_fade(STATE_CHANGE_FADE, STATE_CHANGE_FADE_TIMER, 0, (uintptr_t)state, 0);
 }
 
 /* t3_setStateAndFadeScreen(r5 = state base) -> - */
@@ -5134,15 +5125,22 @@ static inline void call_CopyBackgroundTiles_init_loadSceneBackground(u32 start_c
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
+enum {
+    SCENE_BACKGROUND_WIDTH_TILES = 30,
+    SCENE_BACKGROUND_HEIGHT_TILES = 20
+};
+
 /* Load the scene background: copy the tile-id table at unk_2021DA0 into
  * 32x32 tile block 1, covering a 30 x 20 tile area from the origin. */
 void load_scene_background_init_loadSceneBackground(void) {
-    call_CopyBackgroundTiles_init_loadSceneBackground(0, 0, 1, A_unk_2021DA0, 0x1E, 0x14);
+    call_CopyBackgroundTiles_init_loadSceneBackground(0, 0, 1, A_unk_2021DA0,
+                                                      SCENE_BACKGROUND_WIDTH_TILES,
+                                                      SCENE_BACKGROUND_HEIGHT_TILES);
 }
 
 /* init_loadSceneBackground (0x08131440): no inputs beyond r10; returns to caller.
- * The wrapper overwrites r4 and r5 with its size arguments, and the original
- * restores them from the stack before returning, so save and put them back. */
+ * The original preserves r4 and r5 around its size arguments, so they are saved
+ * and put back here. */
 Next init_loadSceneBackground(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
@@ -5382,28 +5380,23 @@ static inline void call_CopyBackgroundTiles_e_copyBgTileBlock11x3(u32 start_col,
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* Registers r4-r7 that the caller expects back unchanged. */
+enum {
+    REDRAW_COLUMN = 0x11,   /* destination tile column */
+    REDRAW_ROW = 3,         /* destination tile row */
+    REDRAW_WIDTH = 8,       /* in tiles */
+    REDRAW_HEIGHT = 8       /* in tiles */
+};
 
-/* Copies an 11x3 block of background tiles (tile block 0, tile ids at byte_8130884).
- * The original saves r4-r7 on entry and restores them on return, so the caller's
- * values are passed in and handed back unchanged. */
-CallerSavedRegs copy_bg_tile_block_11x3(u32 saved_r4, u32 saved_r5,
-                                               u32 saved_r6, u32 saved_r7) {
-    /* 11 tiles wide (j) by 3 tall (i), 8x8 per dimension, from tile block 0. */
-    call_CopyBackgroundTiles_e_copyBgTileBlock11x3(0x11, 3, 0, A_byte_8130884, 8, 8);
-
-    /* The callee and wrapper overwrite r4/r5, so return the entry values. */
-    CallerSavedRegs regs = { saved_r4, saved_r5, saved_r6, saved_r7 };
-    return regs;
+/* Redraws an 8x8 tile rectangle of background tile block 0 at column 0x11, row 3,
+ * using the tile ids at byte_8130884. */
+void copy_bg_tile_block_11x3(void) {
+    call_CopyBackgroundTiles_e_copyBgTileBlock11x3(REDRAW_COLUMN, REDRAW_ROW, 0, A_byte_8130884,
+                                                   REDRAW_WIDTH, REDRAW_HEIGHT);
 }
 
-/* e_copyBgTileBlock11x3: no register inputs beyond r4-r7, which are preserved. */
+/* e_copyBgTileBlock11x3: takes no arguments and returns nothing. */
 Next e_copyBgTileBlock11x3(void) {
-    CallerSavedRegs regs = copy_bg_tile_block_11x3(R4, R5, R6, R7);
-    R4 = regs.r4;
-    R5 = regs.r5;
-    R6 = regs.r6;
-    R7 = regs.r7;
+    copy_bg_tile_block_11x3();
     RETURN_TO_CALLER();
 }
 
@@ -6383,58 +6376,49 @@ static inline u32 call_GetRNGSecondary_rng_pickRandomRecordSetA_8131CAC(void) {
     return advance_secondary_rng_GetRNGSecondary().new_seed;
 }
 
-/* register form: generated wrapper: sub_8131EB0 has no typed C interface yet */
-static inline call_sub_8131EB0_result call_sub_8131EB0(void) {
-    GUEST_CALL(sub_8131EB0);
-    return (call_sub_8131EB0_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+GatherResult gather_rows(void);
 
-/* rng_pickRandomRecordSetA_8131CAC: fills the 3-word record set at dword_202522C.
- * Two entries come from table off_8131CFC, one from table off_8131D40. Entries
- * from the first table never repeat the previous pick. Then it calls sub_8131EB0
- * and returns its results. The original's stack slot for the previous pick is
- * replaced by a local variable. */
+/* rng_pickRandomRecordSetA_8131CAC: fills the 3-entry record set at dword_202522C.
+ * Two entries come from table off_8131CFC, one from table off_8131D40. The second
+ * pick from the first table never repeats the first one. The set is then copied
+ * into one buffer. */
 
-#define NO_OFFSET 0xFFFFFFFFu   /* sentinel: no previous pick, never matches a real offset */
+enum {
+    RECORD_TABLE_ENTRIES = 16,   /* entries in each of the two record tables */
+    FIRST_TABLE_PICKS = 2,       /* record set slots filled from the first table */
+    SECOND_TABLE_SLOT = FIRST_TABLE_PICKS,
+    NO_PICK = -1                 /* no previous pick: never matches a real index */
+};
 
-/* Roll a random byte offset (0..60, step 4) into a 16-entry pointer table.
- * Re-rolls while the result equals avoid_offset. */
-static u32 roll_table_offset(u32 avoid_offset) {
-    u32 offset;
+/* Roll a random record table index, re-rolling while it equals avoid_index. */
+static s32 roll_record_index(s32 avoid_index) {
+    s32 index;
     do {
-        offset = (call_GetRNGSecondary_rng_pickRandomRecordSetA_8131CAC() & 0xF) << 2;
-    } while (offset == avoid_offset);
-    return offset;
+        index = call_GetRNGSecondary_rng_pickRandomRecordSetA_8131CAC() & (RECORD_TABLE_ENTRIES - 1);
+    } while (index == avoid_index);
+    return index;
 }
 
-call_sub_8131EB0_result fill_random_record_set(void) {
-    u32 previous = NO_OFFSET;
-    u32 slot;
+void fill_random_record_set(void) {
+    s32 previous = NO_PICK;
+    s32 slot;
 
     /* Two entries from the first table, each different from the one before. */
-    for (slot = 0; slot < 8; slot += 4) {
-        previous = roll_table_offset(previous);
-        dword_202522C[slot / sizeof(*dword_202522C)] = LD32(A_off_8131CFC + previous);
+    for (slot = 0; slot < FIRST_TABLE_PICKS; slot++) {
+        previous = roll_record_index(previous);
+        dword_202522C[slot] = off_8131CFC[previous];
     }
 
     /* Third entry from the second table, no repeat check. */
-    dword_202522C[2] = LD32(A_off_8131D40 + roll_table_offset(NO_OFFSET));
+    dword_202522C[SECOND_TABLE_SLOT] = off_8131D40[roll_record_index(NO_PICK)];
 
-    /* sub_8131EB0 is called with no argument registers, per its wrapper.
-     * The original sets r4/r6 before this call; if the callee reads them,
-     * this port would need them as inputs. */
-    return call_sub_8131EB0();
+    /* Copy the three picked records back to back into the record buffer. */
+    gather_rows();
 }
 
-/* Adapter. r4-r7 and lr are restored by the original's pop, so they are not written here.
- * The original's N/Z/C/V flags are those left by sub_8131EB0's last instruction.
- * No SET_FLAGS_* macro expresses that, so the flags are not set here. */
+/* Adapter: the function has no results of its own. */
 Next rng_pickRandomRecordSetA_8131CAC(void) {
-    call_sub_8131EB0_result result = fill_random_record_set();
-    R0 = result.r0;
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    fill_random_record_set();
     RETURN_TO_CALLER();
 }
 
@@ -7777,7 +7761,7 @@ enum {
 };
 
 /* The handlers view the sub-menu and the destination through their own types. */
-static void dispatch_menu_handler(SubMenu *menu, LinkState *dest) {
+void dispatch_menu_handler(SubMenu *menu, LinkState *dest) {
     switch (menu->RowIndex) {
     case HANDLER_STORE_CHOICE_FLAG:
         store_menu_choice_flag((Chatbox *)dest, (const Chatbox *)menu);
@@ -7859,7 +7843,7 @@ Next sub_813236C(void) {
 /* ── sub_8132380 ── */
 /* Look up a 16-bit value in a small table, indexed by the byte at obj+0x12
  * (two bytes per entry), and store it at dest+0xA. */
-static void store_table_value_sub_8132380(SubMenu *obj, LinkState *dest) {
+void store_table_value_sub_8132380(SubMenu *obj, LinkState *dest) {
     u32 index = obj->RowIndex;
     u16 value = byte_8132390[index];
     dest->Unk_0a = value;
@@ -8480,42 +8464,31 @@ Next sub_8132614(void) {
 }
 
 /* ── submenu_resetCursor ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandlerByByte_803EA78_result_submenu_resetCursor;
-/* register form: generated wrapper: link_dispatchModeHandlerByByte_803EA78 has no typed C interface yet */
-static inline call_link_dispatchModeHandlerByByte_803EA78_result_submenu_resetCursor call_link_dispatchModeHandlerByByte_803EA78_submenu_resetCursor(void) {
-    GUEST_CALL(link_dispatchModeHandlerByByte_803EA78);
-    return (call_link_dispatchModeHandlerByByte_803EA78_result_submenu_resetCursor){ R4, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 u32 submenu_reset_state(SubMenu *submenu);
-/* generated wrapper: submenu_resetState calls its typed function submenu_reset_state directly (C values, no guest registers) */
-static inline void call_submenu_resetState_submenu_resetCursor(SubMenu *submenu) {
-    submenu_reset_state(submenu);
-}
+void mode_dispatch(void);
 
-/* Value written to sSubmenu.jo_01 to reset the submenu cursor state. */
-#define SUBMENU_CURSOR_RESET_JO 0x10
-/* Value written to sSubmenu.unk_02 to clear it. */
-#define SUBMENU_CURSOR_CLEAR_UNK 0
+/* Value written to sSubmenu's first jump offset to reset the submenu cursor. */
+enum { SUBMENU_CURSOR_RESET_JUMP_OFFSET = 0x10 };
 
-/* Reset the submenu cursor: refresh the link mode handler, set the
+/* Reset the submenu cursor: run the current link mode handler, set the
  * cursor fields in sSubmenu, then reset the submenu state. */
 void reset_submenu_cursor(void) {
-    call_link_dispatchModeHandlerByByte_803EA78_submenu_resetCursor();
+    mode_dispatch();
 
-    sSubmenu.JumpOffset01 = SUBMENU_CURSOR_RESET_JO;
-    sSubmenu.JumpOffset02 = SUBMENU_CURSOR_CLEAR_UNK;
+    sSubmenu.JumpOffset01 = SUBMENU_CURSOR_RESET_JUMP_OFFSET;
+    sSubmenu.JumpOffset02 = 0;
 
-    call_submenu_resetState_submenu_resetCursor(G(SubMenu, A_sSubmenu));
+    submenu_reset_state(&sSubmenu);
 }
 
 /* submenu_resetCursor: the original pushes and pops r5, so the caller's r5
  * is saved on entry and restored before returning. */
 Next submenu_resetCursor(void) {
     u32 callerR5 = R5;
+    u32 return_addr = LR;
     reset_submenu_cursor();
     R5 = callerR5;
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -8940,25 +8913,24 @@ Next sub_81327E8(void) {
 }
 
 /* ── sub_8132810 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_setupCustomChipCursorState_803C59C_result_sub_8132810;
-/* register form: generated wrapper: battleObject_setupCustomChipCursorState_803C59C has no typed C interface yet */
-static inline call_battleObject_setupCustomChipCursorState_803C59C_result_sub_8132810 call_battleObject_setupCustomChipCursorState_803C59C_sub_8132810(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_setupCustomChipCursorState_803C59C);
-    return (call_battleObject_setupCustomChipCursorState_803C59C_result_sub_8132810){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+CustomCursorRegs update_custom_chip_cursor(u32 x, u32 y);
+
+enum {
+    CHIP_CURSOR_X = 0xDA,
+    CHIP_CURSOR_Y = 2,
+};
+
+/* Draw and animate the custom screen's chip cursor at its fixed position.
+ * Returns the cursor update's result values. */
+CustomCursorRegs setup_custom_chip_cursor(void) {
+    return update_custom_chip_cursor(CHIP_CURSOR_X, CHIP_CURSOR_Y);
 }
 
-/* Set up the custom chip cursor state with ID 0xDA (mode 2).
- * The callee leaves r0-r7 and the flags as its own return values, so nothing is copied here. */
-void setup_custom_chip_cursor(void) {
-    call_battleObject_setupCustomChipCursorState_803C59C_sub_8132810(0xDA, 2);
-}
-
-/* sub_8132810: no arguments; returns to the caller with the callee's register and flag results. */
+/* sub_8132810: no arguments; returns to the caller with the cursor update's results. */
 Next sub_8132810(void) {
-    setup_custom_chip_cursor();
+    CustomCursorRegs regs = setup_custom_chip_cursor();
+    R0 = regs.r0;
+    R1 = regs.r1;
     RETURN_TO_CALLER();
 }
 
@@ -9265,7 +9237,7 @@ enum {
 /* Save menu state dispatcher: runs the open, update or exit handler selected by
  * the menu's state byte. Returns the menu state value left by the open handler,
  * or the incoming one for the other phases. */
-static u32 dispatch_save_menu_phase(SubMenu *state, u32 menu_state) {
+u32 dispatch_save_menu_phase(SubMenu *state, u32 menu_state) {
     switch (state->JumpOffset01) {
     case SAVE_MENU_PHASE_OPEN:
         return open_save_menu(menu_state);
@@ -9828,29 +9800,40 @@ static inline void call_copy_background_tiles_saveMenu_8132EF4(u32 j, u32 i, u32
     copy_background_tile_block(j, i, tile_block_32x32, (u32)tile_ids, j_size, i_size);
 }
 
-/* Values the original passes through untouched (it pushes r4-r7 and pops them back). */
+/* Layout of the save menu's background, in tiles. */
+enum {
+    SAVE_MENU_TILE_BLOCK = 2,
+
+    HEADER_COLUMN = 6,
+    HEADER_ROW = 3,
+    HEADER_WIDTH = 8,
+    HEADER_HEIGHT = 8,
+
+    WINDOW_COLUMN = 18,
+    WINDOW_FIRST_ROW = 3,
+    WINDOW_SECOND_ROW = 7,
+    WINDOW_THIRD_ROW = 9,
+    WINDOW_WIDTH = 7,
+    WINDOW_HEIGHT = 2
+};
 
 /* Draw the save menu's background: the header text tilemap and three window
  * pieces, blitted into tile block 2 of the background at fixed positions. */
-PreservedRegs_saveMenu_8132EF4 draw_save_menu_background(u32 r4, SubMenu *r5, u32 r6, u32 r7) {
-    call_copy_background_tiles_saveMenu_8132EF4(6, 3, 2, (const u16 *)A_unk_201C400, 8, 8);
-    call_copy_background_tiles_saveMenu_8132EF4(0x12, 3, 2, (const u16 *)A_unk_201C480, 7, 2);
-    call_copy_background_tiles_saveMenu_8132EF4(0x12, 7, 2, (const u16 *)A_unk_201C4A0, 7, 2);
-    call_copy_background_tiles_saveMenu_8132EF4(0x12, 9, 2, (const u16 *)A_unk_201C4C0, 7, 2);
-    {
-        PreservedRegs_saveMenu_8132EF4 preserved = { r4, r5, r6, r7 };
-        return preserved;
-    }
+void draw_save_menu_background(void) {
+    call_copy_background_tiles_saveMenu_8132EF4(HEADER_COLUMN, HEADER_ROW, SAVE_MENU_TILE_BLOCK,
+                                                (const u16 *)unk_201C400, HEADER_WIDTH, HEADER_HEIGHT);
+    call_copy_background_tiles_saveMenu_8132EF4(WINDOW_COLUMN, WINDOW_FIRST_ROW, SAVE_MENU_TILE_BLOCK,
+                                                (const u16 *)A_unk_201C480, WINDOW_WIDTH, WINDOW_HEIGHT);
+    call_copy_background_tiles_saveMenu_8132EF4(WINDOW_COLUMN, WINDOW_SECOND_ROW, SAVE_MENU_TILE_BLOCK,
+                                                (const u16 *)A_unk_201C4A0, WINDOW_WIDTH, WINDOW_HEIGHT);
+    call_copy_background_tiles_saveMenu_8132EF4(WINDOW_COLUMN, WINDOW_THIRD_ROW, SAVE_MENU_TILE_BLOCK,
+                                                (const u16 *)A_unk_201C4C0, WINDOW_WIDTH, WINDOW_HEIGHT);
 }
 
 /* saveMenu_8132EF4() -> r2 r3 r4 r5 r6 r7
  * r4-r7 are preserved; r2/r3 are whatever CopyBackgroundTiles last leaves there. */
 Next saveMenu_8132EF4(void) {
-    PreservedRegs_saveMenu_8132EF4 preserved = draw_save_menu_background(R4, G(SubMenu, R5), R6, R7);
-    R4 = preserved.r4;
-    R5 = (u32)(uintptr_t)preserved.r5;
-    R6 = preserved.r6;
-    R7 = preserved.r7;
+    draw_save_menu_background();
     RETURN_TO_CALLER();
 }
 
@@ -9951,12 +9934,12 @@ Next sub_8132F78(void) {
 }
 
 /* ── sub_8132FB8 ── */
-/* Reads a halfword from base + index and stores it, zero-extended, at offset 8
- * of the block that the toolkit's Unk200a220 pointer refers to. */
+/* Copies the halfword at a byte offset into the submenu data, zero-extended,
+ * to the word Unk_08 of the block that the toolkit's Unk200a220 pointer refers to. */
 void store_table_halfword_sub_8132FB8(u32 index, SubMenu *base) {
     S200A220 *block = eToolkit.Unk200a220_Ptr;
-    u32 value = LD16((u32)(uintptr_t)base + index);
-    block->Unk_08 = value;
+    const u8 *submenu_bytes = (const u8 *)base;
+    block->Unk_08 = *(const u16 *)&submenu_bytes[index];
 }
 
 /* sub_8132FB8(r0 = index, r1 = table base, r10 = toolkit) -> nothing.
@@ -9967,12 +9950,13 @@ Next sub_8132FB8(void) {
 }
 
 /* ── storeTableEntryIntoUnk200a220Field8_8132FC4 ── */
-/* Copy the table entry at table_base + offset into the field at +8 of the
- * Unk200a220 block that the toolkit points to. */
+/* Copy one word of the caller's table (at a byte offset) into the field at +8 of
+ * the Unk200a220 work block that the toolkit points to. */
 void store_table_entry_into_unk200a220(SubMenu *table_base, u32 offset) {
-    S200A220 *unk200a220 = eToolkit.Unk200a220_Ptr;
-    u32 entry = LD32((u32)(uintptr_t)table_base + offset);
-    unk200a220->Unk_08 = entry;
+    S200A220 *work = eToolkit.Unk200a220_Ptr;
+    const u8 *table_bytes = (const u8 *)table_base;
+
+    work->Unk_08 = *(const u32 *)&table_bytes[offset];
 }
 
 /* storeTableEntryIntoUnk200a220Field8_8132FC4(r0 = offset, r1 = table base, r10 = toolkit) */
@@ -13824,47 +13808,51 @@ Next sub_8133D64(void) {
 }
 
 /* ── checkLeftRightInputForFolderEdit_8133E3C ── */
-#define oToolkit_JoypadPtr          4
-#define oJoypad_LowSensitivityHeld  4
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
 static inline void call_play_buzzer(u32 sound_id, u32 held_buttons, u32 view_bit, u32 dir_mask) {
     play_sound_effect(sound_id, dir_mask);
 }
 
+enum {
+    FOLDER_NAV_DENIED = 0,          /* arrow points past the current view */
+    FOLDER_NAV_ACCEPTED = 1,        /* switch between folder and pack view */
+    FOLDER_NAV_NO_INPUT = 2,        /* neither left nor right is held */
+    FOLDER_NAV_DENIED_SOUND = 0x7A  /* buzzer for a denied arrow */
+};
+
 /* Check left/right d-pad for folder-edit navigation.
- * Returns 1 = direction accepted (switch view), 0 = denied (buzzer played),
- * 2 = no direction pressed.
- *   mode_offset: byte offset into the mode table (r0)
- *   mode_base:   pointer to the mode table (r5)
- *   toolkit:     pointer to the toolkit (r10) */
+ * Returns whether the direction was accepted (switch view), denied (buzzer played)
+ * or no direction was pressed.
+ *   mode_offset: byte offset into the mode table
+ *   mode_base:   pointer to the mode table */
 s32 check_folder_edit(u32 mode_offset, u8 *mode_base) {
-    Joypad *joypad_ptr = eToolkit.JoypadPtr;
-    u32 held = joypad_ptr->LowSensitivityHeld;
+    Joypad *joypad = eToolkit.JoypadPtr;
+    u32 held = joypad->LowSensitivityHeld;
     u32 view = mode_base[mode_offset] >> 2; /* bit 2: 0=folder, 1=pack */
 
-    s32 result = 2; /* no direction pressed */
+    s32 result = FOLDER_NAV_NO_INPUT;
     u32 dir = JOYPAD_LEFT;
 
     if (held & JOYPAD_LEFT) {
+        /* Left arrow: allowed in pack view, denied in folder view */
+        result = view ? FOLDER_NAV_DENIED : FOLDER_NAV_ACCEPTED;
         /* Left arrow: allowed in folder view, denied in pack view */
-        result = view ? 0 : 1;
     } else {
         dir = JOYPAD_RIGHT;
         if (held & JOYPAD_RIGHT) {
             /* Right arrow: allowed in pack view, denied in folder view */
-            result = view ? 1 : 0;
+            result = view ? FOLDER_NAV_ACCEPTED : FOLDER_NAV_DENIED;
         }
     }
 
-    if (result == 0)
-        call_play_buzzer(0x7A, held, view, dir);
+    if (result == FOLDER_NAV_DENIED)
+        call_play_buzzer(FOLDER_NAV_DENIED_SOUND, held, view, dir);
 
     return result;
 }
 
-/* checkLeftRightInputForFolderEdit_8133E3C(r0=offset, r5=base, r10=toolkit) -> r0, nz */
+/* Left/right input check while editing the folder; N/Z follow the result. */
 Next checkLeftRightInputForFolderEdit_8133E3C(void) {
     R0 = check_folder_edit(R0, G(u8, R5));
     SET_FLAGS_NZ(R0);
@@ -13905,29 +13893,35 @@ static inline void call_sub_8134138(SubMenu *obj_ptr) {
     update_battle_sprite_pos(obj_ptr);
 }
 
+enum {
+    LAYER_TILE_BLOCK = 1,       /* background tile block both layers are drawn into */
+    BASE_LAYER_WIDTH = 30,
+    BASE_LAYER_HEIGHT = 20,
+    SCROLL_LAYER_START_ROW = 2,
+    SCROLL_LAYER_WIDTH = 60,
+    SCROLL_LAYER_HEIGHT = 17
+};
+
 /* bg_redrawScrollingLayers_8133E88: 08133E88-08133EC0 THUMB, bn6f asm36.s:8250
- * Redraws the two background tile layers from the layout block at `layout`.
+ * Redraws the two background tile layers of the submenu.
  * Layer 1: fixed 30x20 block at (0, 0).
- * Layer 2: 60x17 block at (0, 2), shifted by the signed 16-bit value at layout+0x18.
- * Then calls sprite_battleUpdatePosAndFlipSide_8134138 with the layout pointer.
- * The original pops r4-r7 on exit, so the caller's values are restored.
- * r5 is the layout pointer on return. */
+ * Layer 2: 60x17 block at row 2, its start column being the negated ScrollX.
+ * Then updates the battle sprite position and side flip from the submenu.
+ * The three caller values are handed back untouched, together with the submenu. */
 
 
-RestoredRegs_bg_redrawScrollingLayers_8133E88 reload_background_tiles(SubMenu *layout, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
-    /* Layer 1: fixed 30x20 block at (0, 0). */
-    call_CopyBackgroundTiles_sub_8133E88(0, 0, 1, A_unk_201CA20, 0x1E, 0x14);
+RestoredRegs_bg_redrawScrollingLayers_8133E88 reload_background_tiles(SubMenu *layout, u32 caller_value_a, u32 caller_value_b, u32 caller_value_c) {
+    /* Layer 1: fixed base layer at (0, 0). */
+    call_CopyBackgroundTiles_sub_8133E88(0, 0, LAYER_TILE_BLOCK, A_unk_201CA20, BASE_LAYER_WIDTH, BASE_LAYER_HEIGHT);
 
-    /* Layer 2: 60x17 block at (0, 2), shifted by the layout's signed offset (negated). */
-    s16 offset = layout->ScrollX;
-    u32 negated_offset = 0u - offset;
-    call_CopyBackgroundTiles_sub_8133E88(negated_offset, 2, 1, A_unk_2020A20, 0x3C, 0x11);
+    /* Layer 2: wide layer, scrolled horizontally against the submenu's signed offset. */
+    call_CopyBackgroundTiles_sub_8133E88(-layout->ScrollX, SCROLL_LAYER_START_ROW, LAYER_TILE_BLOCK, A_unk_2020A20,
+                                         SCROLL_LAYER_WIDTH, SCROLL_LAYER_HEIGHT);
 
     call_sub_8134138(layout);
 
-    /* The wrapper calls above overwrite r4, r6 and r7; hand back the entry values. */
-    RestoredRegs_bg_redrawScrollingLayers_8133E88 regs = { entry_r4, layout, entry_r6, entry_r7 };
-    return regs;
+    RestoredRegs_bg_redrawScrollingLayers_8133E88 kept = { caller_value_a, layout, caller_value_b, caller_value_c };
+    return kept;
 }
 
 /* bg_redrawScrollingLayers_8133E88(r5 = layout, r4/r6/r7 preserved) -> r5 */
@@ -14151,10 +14145,6 @@ enum {
 
 SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b, u32 first_index, u32 field_c);
 
-typedef struct {
-    SetFieldsResult setter;         /* what the three-entry setter returned */
-    u32 entryIndex;                 /* the battle-table entry that was used */
-} BattleFieldsResult;
 
 /*
  * Select the battle-table entry for the menu object, unpack two bit-fields
@@ -14164,7 +14154,7 @@ typedef struct {
  * indexed by the list position (ListRow + ListTop); otherwise it comes from
  * the primary table and is indexed by the cursors (CursorA + CursorB).
  */
-static BattleFieldsResult setBattleFieldsFromObject(SubMenu *obj) {
+BattleFieldsResult setBattleFieldsFromObject(SubMenu *obj) {
     BattleTableEntry *table;
     BattleFieldsResult result;
 
@@ -14886,39 +14876,36 @@ Next submenu_clearBgIfClosed_8134594(void) {
 }
 
 /* ── battleObject_runBeastStatusEffect_81345B0 ── */
-/* register form: calls battleObject_updateShieldOrStatusEffect_813468C outside this file, which has no typed C interface yet */
-static void call_813468C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 ptr, u32 flag) {
-    /* Original pushes {r4-r7} before this call and pops them after, so we save/restore. */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = arg0; R1 = arg1; R2 = arg2; R3 = arg3; R4 = ptr; R6 = flag;
-    GUEST_CALL(battleObject_updateShieldOrStatusEffect_813468C);
-    R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
-}
+ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u32 sprite_table, u32 object, u32 sprite_attr);
 
-/* Fixed arguments of the beast status effect call, taken from the ROM table.
- * Only the effect id is known to be the beast status effect; the other values have no name yet. */
+/* Fixed arguments of the beast status effect overlay. */
 enum {
-    BEAST_STATUS_EFFECT_ID = 0xF3,      /* effect id: beast status */
-    BEAST_STATUS_PARAM_1 = 0x16,        /* effect parameter 1 (meaning not yet known) */
-    BEAST_STATUS_PARAM_3 = 0x11,        /* effect parameter 3 (meaning not yet known) */
-    BEAST_STATUS_FLAG = 0x10000000      /* effect flag (meaning not yet known) */
+    BEAST_STATUS_HEIGHT = 0xF3,              /* overlay height */
+    BEAST_STATUS_BASE_POSITION = 0x16,       /* overlay base position */
+    BEAST_STATUS_STATE_OFFSET = 0x11,        /* offset of the animation state byte in the object */
+    BEAST_STATUS_SPRITE_ATTR = 0x10000000    /* sprite attribute of the overlay */
 };
 
-/* Apply the beast status effect overlay to the active battle object, using the fixed
- * effect id, parameters and flag from the ROM table at byte_81331EC.
- * The saved registers are restored by call_813468C. */
-static void invoke_813468C(void) {
-    call_813468C(BEAST_STATUS_EFFECT_ID,
-                 BEAST_STATUS_PARAM_1,
-                 0,
-                 BEAST_STATUS_PARAM_3,
-                 A_byte_81331EC,
-                 BEAST_STATUS_FLAG);
+/* Run one update of the beast status effect overlay on the active battle object,
+ * drawn with the sprite table at byte_81331EC. */
+static void apply_beast_status_effect(u32 object) {
+    update_shield_effect(BEAST_STATUS_HEIGHT,
+                         BEAST_STATUS_BASE_POSITION,
+                         0,
+                         BEAST_STATUS_STATE_OFFSET,
+                         A_byte_81331EC,
+                         object,
+                         BEAST_STATUS_SPRITE_ATTR);
 }
 
-/* battleObject_runBeastStatusEffect_81345B0: run the beast status effect update with fixed arguments. */
+/* battleObject_runBeastStatusEffect_81345B0(r5 = active object) */
 Next battleObject_runBeastStatusEffect_81345B0(void) {
-    invoke_813468C();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    apply_beast_status_effect(R5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -15019,73 +15006,40 @@ Next battle_spawnFixedArgEffect_wrapper_81345E8(void) {
 }
 
 /* ── battleObject_applyShieldStatusEffect_81345FC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, out1, out2, out3; bool z, n, c, v; } call_sub_813468C_result;
-/* register form: generated wrapper: battleObject_updateShieldOrStatusEffect_813468C has no typed C interface yet */
-static inline call_sub_813468C_result call_sub_813468C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_updateShieldOrStatusEffect_813468C);
-    return (call_sub_813468C_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field, u32 state_offset, u32 sprite_table, u32 object, u32 sprite_attr);
 
-/* Fixed arguments of the shield/status effect update. The roles are not yet
- * known from the code, so they are named by position. */
+/* The fixed settings this front end gives the shield/status effect update. */
 enum {
-    SHIELD_EFFECT_ARG_1 = 0x5A,
-    SHIELD_EFFECT_ARG_2 = 0x20,
-    SHIELD_EFFECT_ARG_3 = 0x20,
-    SHIELD_EFFECT_ARG_4 = 0x13,
+    SHIELD_HEIGHT = 0x5A,
+    SHIELD_BASE_POSITION = 0x20,
+    SHIELD_Y_OFFSET_FIELD = 0x20,
+    SHIELD_STATE_OFFSET = 0x13,
+    SHIELD_SPRITE_ATTR = 1 << 30,
+    /* Low nibble of the effect's state byte: the animation frame. */
+    SHIELD_ANIM_FRAME_MASK = 0x0F,
 };
 
-/* Flag word passed to the update: bit 30 set. */
-static const u32 SHIELD_EFFECT_FLAG_WORD = 1u << 30;
-
-/* battleObject_applyShieldStatusEffect_81345FC: fixed-argument front end for
- * battleObject_updateShieldOrStatusEffect_813468C.
- *
- * It calls the shield/status effect update with the same fixed argument
- * set, the data table byte_81331F4, the flag word above, and the caller's
- * sixth argument forwarded untouched. The results and condition flags the
- * caller sees afterwards are whatever the callee left behind.
- *
- * The caller's four saved values are kept aside across the call and handed
- * back afterwards, because the callee's arguments overwrite them. */
-
-/* register form: the original's pop {r4-r7} restores the caller's r4-r7
- * after the call; typed C may not assign guest registers outside the
- * adapter, so the restoration has to be done here in register form. */
-static void pop_saved_r4_to_r7(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7) {
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* Update the shield/status effect of a battle object with the fixed settings
+ * and the sprite table byte_81331F4. */
+static ShieldEffectUpdate apply_shield_status_effect(u32 object) {
+    return update_shield_effect(
+        SHIELD_HEIGHT,
+        SHIELD_BASE_POSITION,
+        SHIELD_Y_OFFSET_FIELD,
+        SHIELD_STATE_OFFSET,
+        A_byte_81331F4,
+        object,
+        SHIELD_SPRITE_ATTR);
 }
 
-static void run_sub_81345FC_body(u32 caller_saved_a, u32 forwarded_arg, u32 caller_saved_b, u32 caller_saved_c) {
-    /* call battleObject_updateShieldOrStatusEffect_813468C with the fixed argument set; its results and
-     * condition flags are left as the callee leaves them, so nothing is copied here. */
-    call_sub_813468C(
-        SHIELD_EFFECT_ARG_1,
-        SHIELD_EFFECT_ARG_2,
-        SHIELD_EFFECT_ARG_3,
-        SHIELD_EFFECT_ARG_4,
-        A_byte_81331F4,       /* data table of the shield/status effect */
-        forwarded_arg,        /* forwarded from the caller */
-        SHIELD_EFFECT_FLAG_WORD);
-
-    /* hand the caller's saved values back unchanged. */
-    pop_saved_r4_to_r7(caller_saved_a, forwarded_arg, caller_saved_b, caller_saved_c);
-}
-
-/* battleObject_applyShieldStatusEffect_81345FC(r5 forwarded, r10 untouched) -> r0 r1 r2 r3 nz c v lr from the callee */
+/* battleObject_applyShieldStatusEffect_81345FC(r5 = object) -> r2, r3, c, v as the update leaves them */
 Next battleObject_applyShieldStatusEffect_81345FC(void) {
-    run_sub_81345FC_body(R4, R5, R6, R7);
+    u32 saved_r4 = R4;
+    ShieldEffectUpdate update = apply_shield_status_effect(R5);
+    R2 = update.state_offset;
+    R3 = SHIELD_ANIM_FRAME_MASK; /* assumed to equal the update's SHIELD_FRAME_MASK, whose definition is not visible here */
+    R4 = saved_r4;
+    SET_FLAGS_ADD(update.flag_a, update.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -15761,44 +15715,34 @@ Next battle_aiCheckPanelRangeAndDoAttack_8134930(void) {
 }
 
 /* ── battleObject_placeSpriteAtEntryClearFlag_81349B4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4_result_battleObject_placeSpriteAtEntryClearFlag_81349B4;
-/* register form: generated wrapper: battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4 has no typed C interface yet */
-static inline call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4_result_battleObject_placeSpriteAtEntryClearFlag_81349B4 call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4_battleObject_placeSpriteAtEntryClearFlag_81349B4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4);
-    return (call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4_result_battleObject_placeSpriteAtEntryClearFlag_81349B4){ R5 };
-}
-
+u32 set_entry_sprite_coords_if_active(u32 x, u32 y, u32 index, u32 caller_value);
 u32 setBattleObjectFlags6Bit(u32 setBit, u32 objectKey);
-/* generated wrapper: battleObject_setFlags6Bit_81171F4 calls its typed function setBattleObjectFlags6Bit directly (C values, no guest registers) */
-static inline void call_battleObject_setFlags6Bit_81171F4_battleObject_placeSpriteAtEntryClearFlag_81349B4(u32 setBit, u32 objectKey) {
-    setBattleObjectFlags6Bit(setBit, objectKey);
-}
+
+enum {
+    SCROLL_X_PIXELS = 8 /* horizontal pixels per unit of ScrollX */
+};
 
 /* battleObject_placeSpriteAtEntryClearFlag_81349B4: 081349B4-081349E8 THUMB.
- * Place the object's sprite at its entry's grid position, then clear flag 0.
- *   object      : battle object pointer (r5)
- *   entryOffset : offset of the entry halfword within the object (r0)
- *   baseX, baseY: sprite base position (r1, r2)
- *   spriteArg   : sprite argument, also the flag argument (r3)
+ * Place an entry's sprite relative to the submenu, then clear the entry's flag.
+ *   object      : submenu holding the stored position offsets
+ *   entryOffset : even byte offset of the vertical position halfword in the submenu
+ *   baseX, baseY: sprite base position
+ *   spriteArg   : index of the sprite's entry
  */
 void battleObject_placeSpriteAtEntry(SubMenu *object, u32 entryOffset,
                                             u32 baseX, u32 baseY, u32 spriteArg) {
-    /* Horizontal offset: signed halfword at object+0x18, scaled by 8. */
-    u32 xOffset = ((u32)object->ScrollX) << 3;
-    u32 posX = baseX - xOffset;
+    /* Horizontal position: the base moved back by the scroll offset. */
+    u32 posX = baseX - object->ScrollX * SCROLL_X_PIXELS;
 
-    /* Vertical offset: halfword at object+entryOffset, scaled by 16. */
-    u32 entryValue = (u32)LD16((u32)(uintptr_t)object + entryOffset);
-    u32 posY = baseY + (entryValue << 4);
+    /* Vertical position: the selected halfword, in steps of 16 pixels. */
+    const u16 *halfwords = (const u16 *)object;
+    u16 row = halfwords[entryOffset / sizeof(u16)];
+    u32 posY = baseY + (row << 4);
 
-    call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4_battleObject_placeSpriteAtEntryClearFlag_81349B4(posX, posY, spriteArg);
+    set_entry_sprite_coords_if_active(posX, posY, spriteArg, (uintptr_t)object);
 
-    /* Clear flag 0 for this sprite. */
-    call_battleObject_setFlags6Bit_81171F4_battleObject_placeSpriteAtEntryClearFlag_81349B4(0, spriteArg);
+    /* Clear the entry's flag bit. */
+    setBattleObjectFlags6Bit(0, spriteArg);
 }
 
 /* Thin adapter for the original entry point. */
@@ -18426,42 +18370,29 @@ Next navicust_handleBoardInput(void) {
 }
 
 /* ── navicust_stepSnapshotCoordsThenInput_81358FC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { SubMenu *r5; u32 r8, r9, r10, r11, r12; } call_sub_8135FDC_result;
-/* register form: generated wrapper: sub_8135FDC has no typed C interface yet */
-static inline call_sub_8135FDC_result call_sub_8135FDC(u32 r2, SubMenu *r5) {
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_8135FDC);
-    return (call_sub_8135FDC_result){ G(SubMenu, R5), R8, R9, R10, R11, R12 };
-}
+SubMenu *navicust_board_handle_input_sub_8135FDC(u32 r2, SubMenu *board);
 
-/* Fields of the NaviCust screen state (r5) */
-enum {
-    NAVICUST_INPUT_LOCK = 0x0D, /* u8: nonzero skips input handling */
-    NAVICUST_STEP_FLAG  = 0x13, /* u8: cleared at the end of every step */
-    NAVICUST_X          = 0x28, /* u16 */
-    NAVICUST_PREV_X     = 0x2A, /* u16 */
-    NAVICUST_Y          = 0x2C, /* u16 */
-    NAVICUST_PREV_Y     = 0x2E  /* u16 */
-};
-
-/* Remember the current coordinates as the previous ones, then handle input
- * (unless it is locked). input_arg is passed through to the input handler. */
+/* Remember the board cursor's column and row as the previous ones, then handle
+ * input (unless it is locked). input_arg is passed through to the input handler.
+ * In this screen ListRow/ListTop hold the previous column/row, YesNoCursor is
+ * the input lock and RowIndexPrev is a flag cleared at the end of every step. */
 static void step_snapshot_coords_then_input(u32 input_arg, SubMenu *navicust) {
     navicust->ListRow = navicust->PieceXOrCount;
     navicust->ListTop = navicust->PieceY;
 
     if (navicust->YesNoCursor == 0)
-        navicust = call_sub_8135FDC(input_arg, navicust).r5;
+        navicust = navicust_board_handle_input_sub_8135FDC(input_arg, navicust);
 
     navicust->RowIndexPrev = 0;
 }
 
 /* navicust_stepSnapshotCoordsThenInput_81358FC(r2 = input handler argument,
- * r5 = NaviCust state); r8-r12 are left as the input handler leaves them */
+ * r5 = NaviCust state); r5 is kept, r8-r12 are left as the input handler
+ * leaves them */
 Next navicust_stepSnapshotCoordsThenInput_81358FC(void) {
+    u32 state_address = R5;
     step_snapshot_coords_then_input(R2, G(SubMenu, R5));
+    R5 = state_address;
     RETURN_TO_CALLER();
 }
 
@@ -19023,14 +18954,7 @@ static inline bool call_chatbox_GetState_8045F4C_t4_waitChatboxThenFadeScene(voi
     return result == 0;
 }
 
-typedef struct { u32 r3, r5; bool v; } call_SetScreenFade_result_t4_waitChatboxThenFadeScene;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_t4_waitChatboxThenFadeScene call_SetScreenFade_t4_waitChatboxThenFadeScene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_t4_waitChatboxThenFadeScene){ R3, R5, OVERFLOW_FLAG() };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
 void load_toolkit_scene_buffers(void);
 /* generated wrapper: t4_loadToolkitSceneBuffers calls its typed function load_toolkit_scene_buffers directly (C values, no guest registers) */
@@ -19044,25 +18968,36 @@ static inline void call_chatbox_8040818_t4_waitChatboxThenFadeScene(void) {
     hide_chatbox_visible();
 }
 
-/* Waits for the chatbox to close, then starts the scene fade.
- * status_base is the state block in r5: byte +1 is the phase, byte +2 the substate.
- * While either chatbox flag (0x80, 0x20) is set, nothing happens and the chatbox
- * update below is skipped. */
-static void t4_wait_chatbox_then_fade_scene(SubMenu *status_base) {
-    if (call_chatbox_mask_eFlags2009F38_t4_waitChatboxThenFadeScene(0x80))
+enum {
+    CHATBOX_GATE_FLAG_FIRST = 0x80,
+    CHATBOX_GATE_FLAG_SECOND = 0x20,
+    PHASE_SCENE_FADE = 8,
+    SUBSTATE_START = 0,
+    SUBSTATE_WAIT_CHATBOX = 4,
+    NEXT_SCENE_FADE = 0xC,
+    NEXT_SCENE_FADE_TIMER = 0x10
+};
+
+/* Waits for the chatbox to become idle, then starts the scene fade.
+ * Nothing happens (not even the chatbox update) unless both gate flags are set.
+ * submenu holds the scene's phase and substate; submenu_address is its guest
+ * address, which the screen fade call takes along. */
+static void t4_wait_chatbox_then_fade_scene(SubMenu *submenu, u32 submenu_address) {
+    if (call_chatbox_mask_eFlags2009F38_t4_waitChatboxThenFadeScene(CHATBOX_GATE_FLAG_FIRST))
         return;
-    if (call_chatbox_mask_eFlags2009F38_t4_waitChatboxThenFadeScene(0x20))
+    if (call_chatbox_mask_eFlags2009F38_t4_waitChatboxThenFadeScene(CHATBOX_GATE_FLAG_SECOND))
         return;
 
     if (call_chatbox_GetState_8045F4C_t4_waitChatboxThenFadeScene()) {
         /* Chatbox is idle: enter the fade phase and load the next scene. */
-        status_base->JumpOffset01 = 8;
-        status_base->JumpOffset02 = 0;
-        call_SetScreenFade_t4_waitChatboxThenFadeScene(0xC, 0x10);
+        submenu->JumpOffset01 = PHASE_SCENE_FADE;
+        submenu->JumpOffset02 = SUBSTATE_START;
+        /* The zeros stand for values that a started fade does not use. */
+        set_screen_fade(NEXT_SCENE_FADE, NEXT_SCENE_FADE_TIMER, 0, submenu_address, 0);
         call_t4_loadToolkitSceneBuffers();
     } else {
         /* Chatbox still busy: switch to the waiting substate. */
-        status_base->JumpOffset02 = 4;
+        submenu->JumpOffset02 = SUBSTATE_WAIT_CHATBOX;
     }
 
     /* Both paths finish by updating the chatbox. */
@@ -19070,7 +19005,7 @@ static void t4_wait_chatbox_then_fade_scene(SubMenu *status_base) {
 }
 
 Next t4_waitChatboxThenFadeScene(void) {
-    t4_wait_chatbox_then_fade_scene(G(SubMenu, R5));
+    t4_wait_chatbox_then_fade_scene(G(SubMenu, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -20594,10 +20529,6 @@ enum {
 };
 
 /* Lowest and highest placement positions of a Navi Customizer part. */
-typedef struct {
-    u32 min_position;
-    u32 max_position;
-} PlacementBounds;
 
 /* Looks up the current part's code entry and uses the empty margins of its mask
  * to work out how far the part can be moved on a grid ending at grid_last_index. */
@@ -20982,59 +20913,50 @@ static inline u16 *call_beastsp_getCodeEntry_navicust_checkPartPlacement(u32 ind
     return G(u16, beastsp_code_entry_address(index));
 }
 
-typedef struct { u32 r0, r2, r5, r7, r8, r9, r10, r11, r12; } call_navicust_validatePartPlacement_result;
-/* register form: generated wrapper: navicust_validatePartPlacement has no typed C interface yet */
-static inline call_navicust_validatePartPlacement_result call_navicust_validatePartPlacement(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(navicust_validatePartPlacement);
-    return (call_navicust_validatePartPlacement_result){ R0, R2, R5, R7, R8, R9, R10, R11, R12 };
-}
+PartPlacementResult_navicust_validatePartPlacement validate_part_placement(u32 arg0, u32 arg1, u32 arg2, u32 arg3);
 
 /* navicust_checkPartPlacement: 081364BC-081364E8 THUMB, bn6f asm36.s:13500
  *
  * Looks up the code entry for a placed part. If the entry has a nonzero
- * halfword at +2, it validates the placement and returns the shape value
- * (entry[0] - 0x90). Otherwise it returns the entry pointer.
- * The nz flags come from the last test: the entry's +2 halfword on the
- * zero path, the validation result otherwise. */
+ * second halfword, it validates the placement and returns the part id
+ * (first halfword of the entry, rebased). Otherwise it returns the entry's
+ * address. */
 
+enum {
+    ENTRY_PART_ID_BASE = 0x90, /* subtracted from the entry's first halfword */
+};
 
-PartPlacementResult_navicust_checkPartPlacement check_part_placement(Rec_check_part_placement_piece *piece) {
-    PartPlacementResult_navicust_checkPartPlacement result;
+typedef struct {
+    u32 value;                                                     /* part id, or the entry's address */
+    PartPlacementResult_navicust_validatePartPlacement validation; /* validator's verdict and detail */
+} PartCheck;
 
-    /* Code key = piece->field_0x3A + piece->field_0x38 */
-    u32 code_key = (u32)piece->unk_3A + (u32)piece->unk_38;
+PartCheck check_part_placement(Rec_check_part_placement_piece *piece, u32 previous_detail) {
+    PartCheck result;
+
+    u32 code_key = piece->unk_3A + piece->unk_38;
     u16 *entry = call_beastsp_getCodeEntry_navicust_checkPartPlacement(code_key);
 
     u32 entry_flags = entry[1];
     if (entry_flags == 0) {
-        /* No validation needed: return the entry pointer, flags from entry_flags (Z set). */
-        result.r0 = (u32)(uintptr_t)entry;
-        result.flag_value = entry_flags;
+        /* No validation needed: the verdict is the zero halfword, the detail stays. */
+        result.value = (uintptr_t)entry;
+        result.validation = (PartPlacementResult_navicust_validatePartPlacement){ entry_flags, previous_detail };
         return result;
     }
 
-    /* Shape value is the entry's first halfword minus 0x90. */
-    u32 shape = (u32)*entry - 0x90;
-    u32 validation = call_navicust_validatePartPlacement(
-        shape,
-        piece->unk_44,
-        piece->unk_28,
-        piece->unk_2C).r0;
-
-    result.r0 = shape;
-    result.flag_value = validation;
+    u32 part_id = *entry - ENTRY_PART_ID_BASE;
+    result.validation = validate_part_placement(part_id, piece->unk_44, piece->unk_28, piece->unk_2C);
+    result.value = part_id;
     return result;
 }
 
-/* navicust_checkPartPlacement(r5 = piece) -> r0; nz from the last test */
+/* navicust_checkPartPlacement(r5 = piece) -> r0, r2; nz from the last test */
 Next navicust_checkPartPlacement(void) {
-    PartPlacementResult_navicust_checkPartPlacement result = check_part_placement(G(Rec_check_part_placement_piece, R5));
-    R0 = result.r0;
-    SET_FLAGS_NZ(result.flag_value);
+    PartCheck result = check_part_placement(G(Rec_check_part_placement_piece, R5), R2);
+    R0 = result.value;
+    R2 = result.validation.r2;
+    SET_FLAGS_NZ(result.validation.r0);
     RETURN_TO_CALLER();
 }
 
@@ -22448,37 +22370,32 @@ Next e_waitChatboxThenFadeOut(void) {
 }
 
 /* ── sub_8136AE8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_camera_subScrollOffset_result;
-/* register form: generated wrapper: camera_subScrollOffset has no typed C interface yet */
-static inline call_camera_subScrollOffset_result call_camera_subScrollOffset(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(camera_subScrollOffset);
-    return (call_camera_subScrollOffset_result){ R5 };
-}
-
+void camera_subtract_scroll_offset(u16 offset);
 void requeue_battle_object_oam(BattleObject *object);
-/* generated wrapper: battleObject_requeueOamEntry_8136BE8 calls its typed function requeue_battle_object_oam directly (C values, no guest registers) */
-static inline u32 call_sub_8136BE8(BattleObject *object) {
-    requeue_battle_object_oam(object);
-    return (u32)(uintptr_t)object;
-}
 
-/* Per-frame camera update for the battle screen. If either low button bit (mask 3)
- * is held in the low-sensitivity state, set two camera fields to fixed values.
- * Always clear the byte at +0x13, then refresh the camera and return its r5 result. */
+enum {
+    STEP_BUTTONS = 0x0001 | 0x0002,   /* A or B */
+    BUTTON_PRESSED_STEP = 0x24,       /* step set when A or B is held */
+    BUTTON_PRESSED_ROW_INDEX = 0x30
+};
+
+/* Beast SP cutscene step: if A or B is held (low-sensitivity input), set the step and row index.
+ * Always clear the previous row index, lower the render scroll by 1 and re-queue the object's
+ * OAM entry. Returns the address of the object. */
 u32 camera_update_for_input(SubMenu *camera) {
     Joypad *joypad = eToolkit.JoypadPtr;
     u16 held = joypad->LowSensitivityHeld;
 
-    if ((held & 3) != 0) {
-        camera->JumpOffset03 = 0x24;
-        camera->RowIndex = 0x30;
+    if ((held & STEP_BUTTONS) != 0) {
+        camera->JumpOffset03 = BUTTON_PRESSED_STEP;
+        camera->RowIndex = BUTTON_PRESSED_ROW_INDEX;
     }
     camera->RowIndexPrev = 0;
 
-    camera = G(SubMenu, call_camera_subScrollOffset(1).r5);
-    return call_sub_8136BE8(G(BattleObject, camera));
+    camera_subtract_scroll_offset(1);
+
+    requeue_battle_object_oam((BattleObject *)camera);
+    return (uintptr_t)camera;
 }
 
 /* sub_8136AE8(r5 = camera, r10 = toolkit) -> r5 */
@@ -22545,27 +22462,31 @@ static inline void call_CopyBackgroundTiles_copy_loadBackgroundChunk(u32 start_c
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* Copy one 32x32 background chunk's tile ids into the tile buffer.
- * chunk_index selects the tile-id table entry (word table, index << 2).
- * chunk points at the chunk descriptor; its byte at +0xF indexes a
- * byte table that gives the destination tile block.
- * Returns chunk unchanged (the original restores r5 from the stack). */
-static SubMenu *load_background_chunk(u32 chunk_index, SubMenu *chunk) {
-    u32 table_offset = chunk_index << 2;
-    u32 block_index = chunk->FrameCounter;
-    u32 tile_block = dword_8136B9C[block_index];
-    u32 tile_ids = off_8136B90[table_offset / sizeof(*off_8136B90)];
+enum {
+    CHUNK_BG_TILE_BLOCK = 3,   /* background tile block the chunks are drawn into */
+    CHUNK_WIDTH_TILES = 0x20,  /* a chunk spans the whole 32-tile block width */
+    CHUNK_HEIGHT_TILES = 3
+};
 
-    /* Copy a 0x20 x 3 tile region starting at column 0 of the block. */
-    call_CopyBackgroundTiles_copy_loadBackgroundChunk(0, tile_block, 3, tile_ids, 0x20, 3);
+/* Copy one 32-wide background chunk's tile ids into the BG tile block.
+ * chunk_index selects the chunk's tile ids from a table.
+ * The chunk descriptor's byte at +0xF selects the vertical slot, which a byte
+ * table turns into the destination row.
+ * Returns the descriptor unchanged. */
+static SubMenu *load_background_chunk(u32 chunk_index, SubMenu *chunk) {
+    u32 slot = chunk->FrameCounter;
+    u32 start_row = dword_8136B9C[slot];
+    u32 tile_ids = off_8136B90[chunk_index];
+
+    call_CopyBackgroundTiles_copy_loadBackgroundChunk(0, start_row, CHUNK_BG_TILE_BLOCK, tile_ids,
+                                                      CHUNK_WIDTH_TILES, CHUNK_HEIGHT_TILES);
     return chunk;
 }
 
 /* copy_loadBackgroundChunk(r0 = chunk index, r5 = chunk) -> r5 */
 Next copy_loadBackgroundChunk(void) {
-    /* register form: the CopyBackgroundTiles wrapper overwrites r4 with its
-     * argument (0x20), but the original pops r4 back from the stack, so the
-     * adapter restores the entry value after the call. */
+    /* register form: the original pushes r4 and pops it back after the
+     * CopyBackgroundTiles call, so the adapter restores the entry value. */
     u32 entry_r4 = R4;
     R5 = (u32)(uintptr_t)load_background_chunk(R0, G(SubMenu, R5));
     R4 = entry_r4;
@@ -22880,23 +22801,22 @@ Next pet_returnToPetMenu(void) {
 }
 
 /* ── initCopyStatusData ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline void call_CopyWords_initCopyStatusData(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
-/* Copy the 0x20-word status initialisation template into the status data buffer. */
+enum {
+    STATUS_DATA_SIZE = 0x20 /* bytes in the status data block */
+};
+
+/* Initialise the status data block from its stored template. */
 static void copy_status_init_template(void) {
-    call_CopyWords_initCopyStatusData(A_statusInitTemplate_86A5D20, A_unk_30019A0, 0x20);
+    copy_words_CopyWords(A_statusInitTemplate_86A5D20, A_unk_30019A0, STATUS_DATA_SIZE);
 }
 
 /* initCopyStatusData: no arguments, no results. */
 Next initCopyStatusData(void) {
+    u32 preserved = R3;
     copy_status_init_template();
+    R3 = preserved;
     RETURN_TO_CALLER();
 }
 
@@ -25134,37 +25054,30 @@ Next chatbox_queueCmd8C_ifFlag80Clear_813759C(void) {
 }
 
 /* ── battleObject_beastSpDialogInjectKeyStep_81375AC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 keyMask; } call_ow_forceKeyState_result;
-/* register form: generated wrapper: ow_forceKeyState has no typed C interface yet */
-static inline call_ow_forceKeyState_result call_ow_forceKeyState(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_forceKeyState);
-    return (call_ow_forceKeyState_result){ R2 };
-}
+Joypad *force_keys_on(u16 keyMask);
 
-/* Values identifying the trigger entry. */
-#define OW_ENTRY_KIND_TRIGGER     0x2C
-#define OW_ENTRY_SUBKIND_TRIGGER  0x30
-
-/* Key state passed to ow_forceKeyState. */
-#define OW_FORCED_KEY_STATE       1
+enum {
+    OW_ENTRY_KIND_TRIGGER    = 0x2C,  /* kind of the trigger entry */
+    OW_ENTRY_SUBKIND_TRIGGER = 0x30,  /* subkind of the trigger entry */
+    OW_FORCED_KEY_MASK       = 1      /* keys injected into the joypad state */
+};
 
 /* If the entry is the trigger entry, force the overworld key state
  * and write the marker flags to the state object. Otherwise do nothing.
- * The callee leaves its result in a register the caller keeps, so no value is returned. */
-static void force_key_for_trigger(BattleObject *stateObj, BattleObject *entry) {
+ * Returns the joypad address left by the key injection, else the value passed in. */
+static u32 force_key_for_trigger(BattleObject *stateObj, BattleObject *entry, u32 joypadAddress) {
     if (entry->Type != OW_ENTRY_KIND_TRIGGER)
-        return;
+        return joypadAddress;
     if (entry->ListIndex != OW_ENTRY_SUBKIND_TRIGGER)
-        return;
-    call_ow_forceKeyState(OW_FORCED_KEY_STATE);
+        return joypadAddress;
+    joypadAddress = (uintptr_t)force_keys_on(OW_FORCED_KEY_MASK);
     stateObj->Flags = (OBJECT_FLAG_UPDATE_DURING_TIMESTOP | OBJECT_FLAG_UNK_80);
+    return joypadAddress;
 }
 
-/* battleObject_beastSpDialogInjectKeyStep_81375AC(r5 = state object, r7 = entry) */
+/* battleObject_beastSpDialogInjectKeyStep_81375AC(r5 = state object, r7 = entry) -> r2 */
 Next battleObject_beastSpDialogInjectKeyStep_81375AC(void) {
-    force_key_for_trigger(G(BattleObject, R5), G(BattleObject, R7));
+    R2 = force_key_for_trigger(G(BattleObject, R5), G(BattleObject, R7), R2);
     RETURN_TO_CALLER();
 }
 
@@ -26123,7 +26036,7 @@ enum {
 
 /* Once the screen fade has finished, move the submenu state machine on to its next step.
  * Returns the fade's active flag. */
-static u32 advance_state_when_fade_ends(SubMenu *submenu) {
+u32 advance_state_when_fade_ends(SubMenu *submenu) {
     u32 fade_active = screen_fade_active_flag();
 
     if (fade_active != FADE_RUNNING)
@@ -26752,6 +26665,12 @@ Next t4_drawNaviChipNameTiles(void) {
 }
 
 /* ── t4_copyNaviChipNameToBg ── */
+enum {
+    NAVI_NAME_TILE_BLOCK = 2,   /* background tile block the name is drawn into */
+    NAVI_NAME_WIDTH = 8,        /* size of the name's tile rectangle, in tiles */
+    NAVI_NAME_HEIGHT = 14
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
@@ -26759,14 +26678,14 @@ static inline void call_CopyBackgroundTiles_t4_copyNaviChipNameToBg(u32 start_co
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* t4_copyNaviChipNameToBg: draws a Navi chip name into background tile block 2.
- * Copies an 8 x 14 block of tile IDs to position (j, i) via CopyBackgroundTiles
- * with block 2. Returns nothing. */
+/* Draws a Navi chip name: copies its prepared rectangle of tile IDs into the
+ * name's background tile block, starting at the given column and row. */
 void copy_navi_chip_name_to_bg(u32 j, u32 i, u32 tile_ids) {
-    call_CopyBackgroundTiles_t4_copyNaviChipNameToBg(j, i, 2, tile_ids, 8, 0xE);
+    call_CopyBackgroundTiles_t4_copyNaviChipNameToBg(j, i, NAVI_NAME_TILE_BLOCK, tile_ids,
+                                                     NAVI_NAME_WIDTH, NAVI_NAME_HEIGHT);
 }
 
-/* t4_copyNaviChipNameToBg(r0 = j, r1 = i, r2 = tile_ids) -> -
+/* t4_copyNaviChipNameToBg(r0 = column, r1 = row, r2 = tile_ids) -> -
  * The original pushes and pops r4 and r5, so their values are saved and restored here. */
 Next t4_copyNaviChipNameToBg(void) {
     u32 saved_r4 = R4;
@@ -26876,16 +26795,21 @@ static inline void call_CopyBackgroundTiles_chatbox_copyTextWindowTiles(u32 star
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* chatbox_copyTextWindowTiles: copies the chatbox text window's tiles into the
- * background using 32x32 tile block 2 (7 x 14 tiles). */
-void copy_text_window_tiles(u32 j, u32 i, u32 tileIds) {
-    /* CopyBackgroundTiles(j, i, tile block 2, tile ids, j size 7, i size 14) */
-    call_CopyBackgroundTiles_chatbox_copyTextWindowTiles(j, i, 2, tileIds, 7, 0xE);
+enum {
+    TEXT_WINDOW_TILE_BLOCK = 2, /* 32x32 background tile block that holds the text window */
+    TEXT_WINDOW_WIDTH = 7,      /* size of the window's tile rectangle, in tiles */
+    TEXT_WINDOW_HEIGHT = 14
+};
+
+/* Copy the tile ids of the chatbox's text window into its background tile block,
+ * with the top left corner at the given tile position. */
+void copy_text_window_tiles(u32 startColumn, u32 startRow, u32 tileIds) {
+    call_CopyBackgroundTiles_chatbox_copyTextWindowTiles(startColumn, startRow, TEXT_WINDOW_TILE_BLOCK, tileIds,
+                                                         TEXT_WINDOW_WIDTH, TEXT_WINDOW_HEIGHT);
 }
 
-/* chatbox_copyTextWindowTiles(r0 = j, r1 = i, r2 = tileIds)
- * CopyBackgroundTiles takes its sizes in r4/r5 and leaves them set, but the
- * original caller pops its own r4/r5 back, so restore the entry values. */
+/* chatbox_copyTextWindowTiles(r0 = start column, r1 = start row, r2 = tile ids)
+ * The original leaves r4 and r5 as they were on entry. */
 Next chatbox_copyTextWindowTiles(void) {
     u32 savedR4 = R4;
     u32 savedR5 = R5;
@@ -27285,36 +27209,32 @@ Next sub_813802C(void) {
 }
 
 /* ── sprite_copyGlyphTiles3x14 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result_sprite_copyGlyphTiles3x14;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_sprite_copyGlyphTiles3x14 call_CopyBackgroundTiles_sprite_copyGlyphTiles3x14(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_sprite_copyGlyphTiles3x14){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+
+enum {
+    GLYPH_TILE_BLOCK = 2,   /* background tile block the glyph is drawn into */
+    GLYPH_WIDTH_TILES = 3,
+    GLYPH_HEIGHT_TILES = 14
+};
 
 /* sprite_copyGlyphTiles3x14: copy a 3x14 block of glyph tiles into background tile block 2.
- * j and i are the origin passed through to CopyBackgroundTiles; tile_ids is the glyph tile ID list. */
-void copy_glyph_tiles_3x14(u32 j, u32 i, u32 tile_ids) {
-    /* Tile block 2, 3 tiles wide and 14 tiles tall. */
-    call_CopyBackgroundTiles_sprite_copyGlyphTiles3x14(j, i, 2, tile_ids, 3, 14);
+ * start_col and start_row are the origin in the block; tile_ids_addr is the glyph tile ID list. */
+CopyTilesResult copy_glyph_tiles_3x14(u32 start_col, u32 start_row, u32 tile_ids_addr) {
+    return copy_background_tile_block(start_col, start_row, GLYPH_TILE_BLOCK, tile_ids_addr,
+                                      GLYPH_WIDTH_TILES, GLYPH_HEIGHT_TILES);
 }
 
-/* sprite_copyGlyphTiles3x14(r0 = j, r1 = i, r2 = tile_ids) -> callee's r0-r3 and flags.
- * The callee's wrapper overwrites r4 and r5 with the block size, but the original
- * preserves them (push/pop), so the adapter writes the entry values back. */
+/* sprite_copyGlyphTiles3x14(r0 = start column, r1 = start row, r2 = tile ID list)
+ * -> the copy's last cell offset (r2), source pointer (r3) and final row compare (flags).
+ * The original preserves r4 and r5 (push/pop), so the adapter writes the entry values back. */
 Next sprite_copyGlyphTiles3x14(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    copy_glyph_tiles_3x14(R0, R1, R2);
+    u32 saved_r4 = R4, saved_r5 = R5;
+    CopyTilesResult copy = copy_glyph_tiles_3x14(R0, R1, R2);
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
     R4 = saved_r4;
     R5 = saved_r5;
+    SET_FLAGS_CMP(copy.row, copy.end_row);
     RETURN_TO_CALLER();
 }
 
@@ -28281,16 +28201,12 @@ enum {
     STATE_SCROLL_Y_WITH_TIMER = 4
 };
 
-typedef struct {
-    u32 started;
-    u32 step_result;
-} StartBgScrollYResult;
 
 /* Start a vertical background scroll step from a script command.
  * The command's argument byte is the duration in units of 0x40 frames.
  * Stores the timer, switches the scroll object to the timed Y scroll state and runs the first step right away.
  * Then saves the position of the next command and returns 1, along with what the first step returned. */
-static StartBgScrollYResult start_bg_scroll_y_with_timer(Rec_start_bg_scroll_y_with_timer_command *command,
+StartBgScrollYResult start_bg_scroll_y_with_timer(Rec_start_bg_scroll_y_with_timer_command *command,
                                                          Rec_bg_scroll_y_with_timer_obj *scroll) {
     StartBgScrollYResult result;
     u32 duration = command->unk_01;
@@ -28325,7 +28241,7 @@ enum {
 /* Script command with a one-byte argument: store the argument in the object,
  * switch the object to the scroll timer state, tick the timer once, then save
  * the position of the next command. Always returns 1. */
-static u32 start_script_command(Rec_start_script_command_script *script, Rec_bg_scroll_y_with_timer_obj *obj) {
+u32 start_script_command(Rec_start_script_command_script *script, Rec_bg_scroll_y_with_timer_obj *obj) {
     u8 argument = script->unk_01;
 
     obj->unk_04 = argument;
@@ -28363,7 +28279,7 @@ static inline call_object_freeAllOfType25_result call_object_freeAllOfType25(u32
 /* Move the controller to state 0xC, free every type 25 object, then record the
  * callee's r3 result plus one in the controller. Always returns 1.
  * r4, r6 and r7 are only handed through to the free routine. */
-static u32 clear_type25_and_advance(u32 r4, Rec_clear_type25_and_advance_controller *controller, u32 r6, u32 r7) {
+u32 clear_type25_and_advance(u32 r4, Rec_clear_type25_and_advance_controller *controller, u32 r6, u32 r7) {
     controller->unk_01 = CLEAR25_NEXT_STATE;
 
     call_object_freeAllOfType25_result freed =
@@ -28380,54 +28296,43 @@ Next object_clearType25AndAdvance(void) {
 }
 
 /* ── sub_8138528 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_copyBgTileBand_result;
-/* register form: generated wrapper: copyBgTileBand has no typed C interface yet */
-static inline call_copyBgTileBand_result call_copyBgTileBand(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(copyBgTileBand);
-    return (call_copyBgTileBand_result){ R2, R3, R4, R5, R6, R7 };
-}
+BgBandSavedRegs copy_bg_tile_band(u32 entry_r3, u32 entry_r4, Rec_copy_bg_tile_band_record *record);
 
-/* Offsets in the work struct pointed to by r5 (names inferred from use here). */
-#define WORK_STEP        0x08   /* u8: step/state of the routine */
-#define WORK_NEXT_VALUE  0x18   /* u32: one past the value left by the tile copy */
+/* Values the work record's step byte takes. */
+enum {
+    STEP_BAND_COPIED = 1
+};
 
-/* Copy one band of background tiles, record the position following it and
- * move the routine to step 1. Always returns 0. */
-static u32 copy_tile_band_and_advance(Rec_copy_bg_tile_band_record *work) {
-    u32 last = call_copyBgTileBand((u32)(uintptr_t)work).r3;
+/* Sequence op: copy one band of background tiles, record the position following
+ * the current one and move the routine to its next step. Always returns 0. */
+u32 copy_tile_band_and_advance(u32 script_pos, u32 carried_value, Rec_copy_bg_tile_band_record *work) {
+    copy_bg_tile_band(script_pos, carried_value, work);
 
-    work->unk_18 = last + 1;
-    work->unk_08 = 1;
+    work->unk_18 = script_pos + 1;
+    work->unk_08 = STEP_BAND_COPIED;
     return 0;
 }
 
-/* sub_8138528(r5 = work struct) -> r0 = 0; r2, r4-r7 as copyBgTileBand leaves them */
+/* sub_8138528(r3 = script position, r5 = work record) -> r0 = 0; r2 as the tile copy leaves it */
 Next sub_8138528(void) {
-    R0 = copy_tile_band_and_advance(G(Rec_copy_bg_tile_band_record, R5));
+    u32 carried_value = R4;
+    u32 record = R5;
+    R0 = copy_tile_band_and_advance(R3, carried_value, G(Rec_copy_bg_tile_band_record, record));
+    R4 = carried_value;
+    R5 = record;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_loadFrameParamsAndAdvance_813853C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result;
-/* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
-static inline call_sprite_advanceAnimFrame_result call_sprite_advanceAnimFrame(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(sprite_advanceAnimFrame);
-    return (call_sprite_advanceAnimFrame_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_frame_animEntry *animEntry, u32 r4, u32 sprite, u32 r6, u32 r7);
 
 /* Publish the object's bytes at +0xA and +0xB as two words in the toolkit's
  * unk200a220 block, then step the sprite animation by one frame.
- * r1 and r3 are only forwarded to sprite_advanceAnimFrame. The registers it
- * leaves behind are this function's results. */
-static void publish_params_and_animate(u32 r1, u32 r3, Rec_publish_and_advance_anim_object *object) {
+ * The other arguments are only forwarded to the animation step, whose result
+ * is returned. */
+static u32 publish_params_and_animate(u32 forwardedAddress, Rec_sprite_advance_anim_frame_animEntry *animEntry,
+                                      Rec_publish_and_advance_anim_object *object,
+                                      u32 forwardedValueA, u32 forwardedValueB, u32 forwardedValueC) {
     S200A220 *block = eToolkit.Unk200a220_Ptr;
     u32 first = object->unk_0A;
     u32 second;
@@ -28436,108 +28341,92 @@ static void publish_params_and_animate(u32 r1, u32 r3, Rec_publish_and_advance_a
     second = object->unk_0B;
     block->Unk_0c = second;
 
-    /* r0 and r2 still hold the second byte and the block pointer at the call */
-    call_sprite_advanceAnimFrame(second, r1, (uintptr_t)block, r3, (u32)(uintptr_t)object);
+    /* the second byte and the block address are also handed on to the animation step */
+    return sprite_advance_anim_frame(second, forwardedAddress, (uintptr_t)block, animEntry, forwardedValueA,
+                                     (uintptr_t)object, forwardedValueB, forwardedValueC);
 }
 
-/* sprite_loadFrameParamsAndAdvance_813853C(r1, r3, r5 = object, r10 = toolkit) */
+/* sprite_loadFrameParamsAndAdvance_813853C(r1, r3, r5 = object) -> r0; r2 = unk200a220 block unless the animation step changes it */
 Next sprite_loadFrameParamsAndAdvance_813853C(void) {
-    publish_params_and_animate(R1, R3, G(Rec_publish_and_advance_anim_object, R5));
+    R2 = (u32)(uintptr_t)eToolkit.Unk200a220_Ptr;
+    R0 = publish_params_and_animate(R1, G(Rec_sprite_advance_anim_frame_animEntry, R3),
+                                    G(Rec_publish_and_advance_anim_object, R5), R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_copyHalfwordAndAdvanceAnim_8138550 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result_sub_8138550;
-/* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
-static inline call_sprite_advanceAnimFrame_result_sub_8138550 call_sprite_advanceAnimFrame_sub_8138550(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(sprite_advanceAnimFrame);
-    return (call_sprite_advanceAnimFrame_result_sub_8138550){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_frame_animEntry *animEntry, u32 r4, u32 sprite, u32 r6, u32 r7);
 
 /* Publish the object's halfword at +0xE to word 8 of the toolkit's 0x200A220 block,
  * then advance the object's sprite animation by one frame.
- * The published value and the block pointer are still in r0/r2 when the animation
- * routine is entered, so they are passed on to it. */
-static void publish_value_and_advance_anim(Rec_publish_and_advance_anim_object *object, u32 r1, u32 r3) {
+ * The published value and the block address are also handed to the animation routine;
+ * the other arguments are passed through from the caller. Returns the routine's result. */
+static u32 publish_value_and_advance_anim(Rec_publish_and_advance_anim_object *object,
+                                          u32 passthrough_a,
+                                          Rec_sprite_advance_anim_frame_animEntry *anim_entry,
+                                          u32 passthrough_b, u32 passthrough_c, u32 passthrough_d) {
     S200A220 *block = eToolkit.Unk200a220_Ptr;
     u32 value = object->unk_0E;
 
     block->Unk_08 = value;
-    call_sprite_advanceAnimFrame_sub_8138550(value, r1, (uintptr_t)block, r3, (u32)(uintptr_t)object);
+    return sprite_advance_anim_frame(value, passthrough_a, (uintptr_t)block, anim_entry,
+                                     passthrough_b, (uintptr_t)object, passthrough_c, passthrough_d);
 }
 
-/* sprite_copyHalfwordAndAdvanceAnim_8138550(r5 = object, r10 = toolkit; r1, r3 passed through to the animation routine)
- * Output registers are whatever sprite_advanceAnimFrame leaves in them. */
+/* sprite_copyHalfwordAndAdvanceAnim_8138550(r5 = object; r1, r3, r4, r6, r7 passed through to the animation routine)
+ * r0 is the animation routine's result. */
 Next sprite_copyHalfwordAndAdvanceAnim_8138550(void) {
-    publish_value_and_advance_anim(G(Rec_publish_and_advance_anim_object, R5), R1, R3);
+    R0 = publish_value_and_advance_anim(G(Rec_publish_and_advance_anim_object, R5), R1,
+                                        G(Rec_sprite_advance_anim_frame_animEntry, R3), R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_copyHalfwordAndAdvanceAnim_8138560 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result_sub_8138560;
-/* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
-static inline call_sprite_advanceAnimFrame_result_sub_8138560 call_sprite_advanceAnimFrame_sub_8138560(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(sprite_advanceAnimFrame);
-    return (call_sprite_advanceAnimFrame_result_sub_8138560){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_frame_animEntry *animEntry, u32 r4, u32 sprite, u32 r6, u32 r7);
 
 /* Publish the object's current animation halfword (object +0x10) to the
  * Unk200a220 work area (+8), then advance its sprite animation by one frame.
- * The callee's output registers are left as it returns them. */
-static void record_anim_and_advance_sprite(u32 r1, u32 r3, Rec_publish_and_advance_anim_object *object) {
+ * Returns what the animation advance returns. The other arguments are only
+ * passed on to it. */
+u32 record_anim_and_advance_sprite(u32 frame_arg, Rec_sprite_advance_anim_frame_animEntry *anim_entry,
+                                   Rec_publish_and_advance_anim_object *object,
+                                   u32 passed_value4, u32 passed_value6, u32 passed_value7) {
     S200A220 *work = eToolkit.Unk200a220_Ptr;
     u32 anim = object->unk_10;
 
     work->Unk_08 = anim;
-    call_sprite_advanceAnimFrame_sub_8138560(anim, r1, (uintptr_t)work, r3, (u32)(uintptr_t)object);
+    return sprite_advance_anim_frame(anim, frame_arg, (uintptr_t)work, anim_entry, passed_value4,
+                                     (uintptr_t)object, passed_value6, passed_value7);
 }
 
-/* sprite_copyHalfwordAndAdvanceAnim_8138560(r5 = object, r10 = toolkit; r1, r3 passed on to sprite_advanceAnimFrame) */
+/* sprite_copyHalfwordAndAdvanceAnim_8138560(r5 = object; r1, r3, r4, r6, r7 passed on to sprite_advanceAnimFrame) -> r0 */
 Next sprite_copyHalfwordAndAdvanceAnim_8138560(void) {
-    record_anim_and_advance_sprite(R1, R3, G(Rec_publish_and_advance_anim_object, R5));
+    R0 = record_anim_and_advance_sprite(R1, G(Rec_sprite_advance_anim_frame_animEntry, R3),
+                                        G(Rec_publish_and_advance_anim_object, R5), R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_copyHalfwordAndAdvanceAnim_8138570 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result_sub_8138570;
-/* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
-static inline call_sprite_advanceAnimFrame_result_sub_8138570 call_sprite_advanceAnimFrame_sub_8138570(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(sprite_advanceAnimFrame);
-    return (call_sprite_advanceAnimFrame_result_sub_8138570){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_frame_animEntry *animEntry, u32 r4, u32 sprite, u32 r6, u32 r7);
 
 /* Copy the object's halfword at +0x12 into word 8 of the toolkit's
  * Unk200a220 block, then advance the object's sprite animation by one frame.
- * The callee's results are left in the registers for the caller. */
-static void publish_and_advance_anim(u32 r1, u32 r3, Rec_publish_and_advance_anim_object *object) {
+ * The other arguments are only handed on to the frame advance, whose result is returned. */
+static u32 publish_and_advance_anim(u32 anim_data, Rec_sprite_advance_anim_frame_animEntry *anim_entry,
+                                    Rec_publish_and_advance_anim_object *object,
+                                    u32 carried_first, u32 carried_second, u32 carried_third) {
     S200A220 *unk_block = eToolkit.Unk200a220_Ptr;
     u32 value = object->unk_12;
 
     unk_block->Unk_08 = value;
-    call_sprite_advanceAnimFrame_sub_8138570(value, r1, (uintptr_t)unk_block, r3, (u32)(uintptr_t)object);
+    return sprite_advance_anim_frame(value, anim_data, (uintptr_t)unk_block, anim_entry, carried_first,
+                                     (uintptr_t)object, carried_second, carried_third);
 }
 
-/* sprite_copyHalfwordAndAdvanceAnim_8138570(r1, r3, r5 = object, r10 = toolkit) */
+/* sprite_copyHalfwordAndAdvanceAnim_8138570(r1, r3, r5 = object) -> r0 */
 Next sprite_copyHalfwordAndAdvanceAnim_8138570(void) {
-    publish_and_advance_anim(R1, R3, G(Rec_publish_and_advance_anim_object, R5));
+    R0 = publish_and_advance_anim(R1, G(Rec_sprite_advance_anim_frame_animEntry, R3),
+                                  G(Rec_publish_and_advance_anim_object, R5), R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -28546,13 +28435,13 @@ Next sprite_copyHalfwordAndAdvanceAnim_8138570(void) {
  * straight back into PC, so the net effect is returning to the caller. The
  * push/pop of the saved LR is not reproduced, since it only round-trips LR
  * through the stack. */
-static void stub_return_to_caller(void) {
+void stub_return_to_caller_sub_8138580(void) {
     /* Nothing to do: the caller's return address is already in LR. */
 }
 
 /* sub_8138580(lr = return address) -> (no outputs) */
 Next sub_8138580(void) {
-    stub_return_to_caller();
+    stub_return_to_caller_sub_8138580();
     RETURN_TO_CALLER();
 }
 
@@ -28573,7 +28462,7 @@ static inline call_SetScreenFade_result_scriptCmdFadeScreen call_SetScreenFade_s
 /* Script command: start a screen fade.
  * Format: [opcode][fade speed], 2 bytes. The fade type is always 0xC.
  * Returns 0. */
-static u32 run_fade_screen_command(Rec_run_fade_screen_command_script_state *script_state, Rec_run_fade_screen_command_cmd *cmd) {
+u32 run_fade_screen_command(Rec_run_fade_screen_command_script_state *script_state, Rec_run_fade_screen_command_cmd *cmd) {
     u32 fade_speed = cmd->unk_01;
 
     /* advance past this command before starting the fade */
@@ -28608,7 +28497,7 @@ static inline call_SetScreenFade_result_sub_8138598 call_SetScreenFade_sub_81385
 /* Script command, 2 bytes: [opcode, fade speed].
  * Saves the cursor past the command, then starts the screen fade.
  * Always returns 0. */
-static u32 script_cmd_start_fade(Rec_script_cmd_start_fade_cursor *cursor, Rec_script_cmd_start_fade_script_state *script_state) {
+u32 script_cmd_start_fade(Rec_script_cmd_start_fade_cursor *cursor, Rec_script_cmd_start_fade_script_state *script_state) {
     u8 fade_speed = cursor->unk_01;
 
     script_state->unk_18 = (u32)(uintptr_t)cursor + 2;
@@ -28638,7 +28527,7 @@ enum {
 /* Script command with one byte of argument (command byte at `script`, argument
  * after it): store the argument and move the cursor past the 2-byte command.
  * Always returns 0. */
-static u32 store_script_byte_arg(Rec_store_script_byte_arg_script *script, Rec_store_script_byte_arg_state *state) {
+u32 store_script_byte_arg(Rec_store_script_byte_arg_script *script, Rec_store_script_byte_arg_state *state) {
     u8 argument = script->unk_01;
 
     state->unk_09 = argument;
@@ -28710,32 +28599,41 @@ Next loc_81385F0(void) {
 /* Overworld NPC script interpreter.
  * The script cursor is stored in the actor's work area. Each command starts with
  * an opcode byte, which is the byte offset of its handler in the table at
- * off_8138618: spawn NPC group, set state and wait frames, or sub_81386E4.
+ * off_8138618: spawn NPC group, set state and wait frames, or stop.
  * A handler returns 0 to run the next command right away, or nonzero to stop
  * for this frame. */
 
-enum { NPC_SCRIPT_CURSOR = 0x1C };
+u32 ow_spawn_npc_group(Rec_ow_spawn_npc_group_script *script);
+u32 set_state_and_wait_frames(Rec_set_state_and_wait_frames_command *command, Rec_set_state_and_wait_frames_object *object);
+u32 always_true_sub_81386E4(void);
 
-/* register form: calls a script command handler through its table address.
- * r1 (table) and r3 (script cursor) are live on entry to the handler. */
-static u32 run_npc_script_command(u32 handler, u32 table, u32 cursor) {
-    R0 = handler;
-    R1 = table;
-    R3 = cursor;
-    GUEST_CALL_ADDR(handler);
-    return R0;
-}
+/* Opcodes: byte offsets into the handler table. */
+enum {
+    OPCODE_SPAWN_NPC_GROUP = 0,
+    OPCODE_SET_STATE_AND_WAIT = 4,
+    OPCODE_STOP = 8
+};
 
-static void run_npc_script(Rec_run_npc_script_actor *actor_addr) {
-    Rec_run_npc_script_actor *actor = actor_addr;
-    u32 yield;
+static void run_npc_script(Rec_run_npc_script_actor *actor) {
+    u32 yield = 0;
 
     do {
         u8 *cursor = actor->unk_1C;
-        u32 opcode = *cursor;
-        u32 handler = off_8138618[opcode / sizeof(*off_8138618)];
 
-        yield = run_npc_script_command(handler, A_off_8138618, (u32)(uintptr_t)cursor);
+        switch (*cursor) {
+        case OPCODE_SPAWN_NPC_GROUP:
+            yield = ow_spawn_npc_group((Rec_ow_spawn_npc_group_script *)cursor);
+            break;
+        case OPCODE_SET_STATE_AND_WAIT:
+            yield = set_state_and_wait_frames((Rec_set_state_and_wait_frames_command *)cursor,
+                                              (Rec_set_state_and_wait_frames_object *)actor);
+            break;
+        case OPCODE_STOP:
+            yield = always_true_sub_81386E4();
+            break;
+        default: /* past the end of the handler table: not a valid script */
+            break;
+        }
     } while (yield == 0);
 }
 

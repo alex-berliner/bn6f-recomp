@@ -1810,27 +1810,56 @@ Next object_syncField24ToMinOrReset(void) {
 }
 
 /* ── e_dispatchUpdateByState ── */
-/* Register form: the handler is a code address (THUMB, bit 0 set), so it is
- * called with mov lr, pc; bx rN. The handler takes the state offset in r0
- * and the object in r5 (r5 is untouched here). */
-static void call_state_handler_e_dispatchUpdateByState(u32 state_offset, u32 handler) {
-    R0 = state_offset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+u32 winner_announce_state(u32 obj);
+TimerStepResult step_timer(Rec_step_timer_obj *obj_addr);
+u32 cross_net_intro_wait_tick(u32 state, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7);
+void battle_end_countdown(Rec_battle_end_countdown_obj *obj);
 
-/* Run the update routine for the object's current state. The state byte at
- * object+2 is a byte offset into the handler table at A_off_8008678. */
-static void dispatch_update_by_state(Rec_dispatch_update_by_state_object *object) {
-    u32 state_offset = object->unk_02;
-    u32 handler = off_8008678[state_offset / sizeof(*off_8008678)];
-    call_state_handler_e_dispatchUpdateByState(state_offset, handler);
+/* Update states, as byte offsets into the handler table at A_off_8008678. */
+enum {
+    STATE_WINNER_ANNOUNCE = 0,
+    STATE_TIMED_WAIT = 4,
+    STATE_CROSS_NET_INTRO_WAIT = 8,
+    STATE_BATTLE_END_WAIT = 12
+};
+
+/* Run the update routine for the object's current state.
+ * The carried values are only handed on to the Cross net intro tick.
+ * Returns true when the winner announcement ran (the caller's value must
+ * then be kept across it). */
+static bool dispatch_update_by_state(Rec_dispatch_update_by_state_object *object, u32 object_address,
+                                     u32 carried_a, u32 carried_b, u32 carried_c,
+                                     u32 carried_d, u32 carried_e) {
+    switch (object->unk_02) {
+    case STATE_WINNER_ANNOUNCE:
+        winner_announce_state(object_address);
+        return true;
+    case STATE_TIMED_WAIT:
+        step_timer((Rec_step_timer_obj *)object);
+        break;
+    case STATE_CROSS_NET_INTRO_WAIT:
+        /* the intro tick is also handed its own table entry */
+        cross_net_intro_wait_tick(object_address,
+                                  off_8008678[STATE_CROSS_NET_INTRO_WAIT / sizeof(*off_8008678)],
+                                  carried_a, carried_b, carried_c, carried_d, carried_e);
+        break;
+    case STATE_BATTLE_END_WAIT:
+        battle_end_countdown((Rec_battle_end_countdown_obj *)object);
+        break;
+    default:
+        break; /* past the handler table: out of domain */
+    }
+    return false;
 }
 
 /* e_dispatchUpdateByState: 08008664-08008688 THUMB, bn6f asm00_1.s:12177
  * inputs:  r5 (object); outputs: unchanged, as the handler leaves them */
 Next e_dispatchUpdateByState(void) {
-    dispatch_update_by_state(G(Rec_dispatch_update_by_state_object, R5));
+    u32 entry_r4 = R4;
+    u32 entry_r6 = R6;
+    bool winner_ran = dispatch_update_by_state(G(Rec_dispatch_update_by_state_object, R5), R5, R2, R3, R4, R6, R7);
+    R4 ^= (R4 ^ entry_r4) & -(u32)winner_ran;
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
@@ -2408,28 +2437,53 @@ Next battle_effectWaitDispatch(void) {
 
 /* ── battle_introStepDispatch ── */
 /* battle_introStepDispatch: 08008840-08008864 THUMB, bn6f asm00_1.s:12455
- * Calls the intro step handler selected by the byte at [stepState+2].
- * The table is indexed by that raw byte, not scaled, as in the original.
- * The handler is called with r0 = step index and r1 = handler address.
- * Results are whatever the handler returns in r0. */
+ * Runs the current step of the battle intro/end sequence. The byte at offset 2
+ * of the step state is the handler's byte offset into the step table. */
 
-/* Call a step handler through its code address (mov lr, pc; bx r1). */
-static u32 dispatch_step_handler(u32 stepIndex, u32 handlerAddr) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = stepIndex;
-    R1 = handlerAddr;
-    GUEST_CALL_ADDR(handlerAddr);
-    return R0;
-}
+void cross_net_intro_step(Rec_cross_net_intro_step_state *state);
+void countdown_state(Rec_countdown_state_obj *obj);
+void intro_wait_cross_net_ready(u32 r1, u32 r2, u32 r3, u32 r4, u32 battle, u32 r6, u32 r7);
+void battle_end_countdown_tick(Rec_battle_end_countdown_tick_state *state);
 
-/* Look up the step handler for this intro state and run it. */
-static u32 battle_introStepDispatch_typed(Rec_battle_introStepDispatch_typed_stepState *stepState) {
-    u32 stepIndex = stepState->unk_02;
-    u32 handlerAddr = off_8008854[stepIndex / sizeof(*off_8008854)];
-    return dispatch_step_handler(stepIndex, handlerAddr);
+/* Byte offsets of the handlers in the step table. */
+enum {
+    STEP_CROSS_NET_INTRO = 0,
+    STEP_WAIT_THEN_ADVANCE = 4,
+    STEP_WAIT_CROSS_NET_READY_battle_introStepDispatch = 8,
+    STEP_BATTLE_END_COUNTDOWN = 0xC
+};
+
+/* Run the handler for the current step. The values besides the step state and its
+ * address are only handed on to the cross-net ready wait. */
+static void battle_introStepDispatch_typed(Rec_battle_introStepDispatch_typed_stepState *stepState,
+                                           u32 battle, u32 effectY, u32 effectZ,
+                                           u32 effectParam, u32 effectExtraA,
+                                           u32 effectExtraB) {
+    u32 stepOffset = stepState->unk_02;
+
+    switch (stepOffset) {
+    case STEP_CROSS_NET_INTRO:
+        cross_net_intro_step((Rec_cross_net_intro_step_state *)stepState);
+        break;
+    case STEP_WAIT_THEN_ADVANCE:
+        countdown_state((Rec_countdown_state_obj *)stepState);
+        break;
+    case STEP_WAIT_CROSS_NET_READY_battle_introStepDispatch:
+        /* the first value is the handler's own address, as the step table holds it */
+        intro_wait_cross_net_ready(off_8008854[stepOffset / sizeof(*off_8008854)], effectY,
+                                   effectZ, effectParam, battle, effectExtraA, effectExtraB);
+        break;
+    case STEP_BATTLE_END_COUNTDOWN:
+        battle_end_countdown_tick((Rec_battle_end_countdown_tick_state *)stepState);
+        break;
+    default:
+        break; /* past the step table: never selected by the game */
+    }
 }
 
 Next battle_introStepDispatch(void) {
-    R0 = battle_introStepDispatch_typed(G(Rec_battle_introStepDispatch_typed_stepState, R5));
+    battle_introStepDispatch_typed(G(Rec_battle_introStepDispatch_typed_stepState, R5),
+                                   R5, R2, R3, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -3588,27 +3642,50 @@ Next sub_8008BF0(void) {
 }
 
 /* ── battle_effectStepByType ── */
-/* Call a step handler through its table address. The handler sees r0 = its table
- * offset and r1 = its own address; r5 and the other registers pass through, and
- * whatever it leaves in registers and flags goes back to our caller. */
-static void call_step_handler(u32 step_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = step_offset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+void cross_net_battle_start_step(u32 state);
+void tick_state_timer_sub_8008CAC(Rec_tick_state_timer_obj *obj);
+void wait_cross_net_ready_battle_effectWaitCrossNetReady(u32 a1, u32 a2, u32 a3, u32 a4, u32 obj, u32 a6, u32 a7);
+void battle_end_countdown_sub_8008CEE(Rec_battle_end_countdown_sub_8008CEE_obj *obj);
 
-/* Run the current step of the battle effect. The byte at effect+2 is a byte
- * offset into the handler table (cross-network battle start and wait steps). */
-static void step_battle_effect(Rec_step_battle_effect_effect *effect) {
+/* The effect's step is a byte offset into the handler table. */
+enum {
+    STEP_CROSS_NET_BATTLE_START = 0,
+    STEP_WAIT_THEN_SET_TYPE = 4,
+    STEP_WAIT_CROSS_NET_READY = 8,
+    STEP_WAIT_THEN_END_BATTLE = 12
+};
+
+/* Run the current step of the battle effect (cross-network battle start and wait steps).
+ * The values after the effect's address are only handed on to the cross-network wait step. */
+static void step_battle_effect(Rec_step_battle_effect_effect *effect, u32 effect_addr,
+                               u32 wait_arg2, u32 wait_arg3, u32 wait_arg4,
+                               u32 wait_arg6, u32 wait_arg7) {
     u32 step_offset = effect->unk_02;
     u32 handler = off_8008C6C[step_offset / sizeof(*off_8008C6C)];
 
-    call_step_handler(step_offset, handler);
+    switch (step_offset) {
+    case STEP_CROSS_NET_BATTLE_START:
+        cross_net_battle_start_step(effect_addr);
+        break;
+    case STEP_WAIT_THEN_SET_TYPE:
+        tick_state_timer_sub_8008CAC((Rec_tick_state_timer_obj *)effect);
+        break;
+    case STEP_WAIT_CROSS_NET_READY:
+        /* the wait step also receives its own code address */
+        wait_cross_net_ready_battle_effectWaitCrossNetReady(handler, wait_arg2, wait_arg3, wait_arg4,
+                                                            effect_addr, wait_arg6, wait_arg7);
+        break;
+    case STEP_WAIT_THEN_END_BATTLE:
+        battle_end_countdown_sub_8008CEE((Rec_battle_end_countdown_sub_8008CEE_obj *)effect);
+        break;
+    default: /* past the handler table: not a valid step */
+        break;
+    }
 }
 
 /* battle_effectStepByType(r5 = effect state) -> registers and flags of the step handler */
 Next battle_effectStepByType(void) {
-    step_battle_effect(G(Rec_step_battle_effect_effect, R5));
+    step_battle_effect(G(Rec_step_battle_effect_effect, R5), R5, R2, R3, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -4183,28 +4260,61 @@ Next battle_stepMainStateRunning_8008DDC(void) {
 }
 
 /* ── battle_dispatchStateUpdate ── */
-/* Call a state handler through its address. As in the original, r0 holds the
- * table offset and r1 the handler address on entry; the handler's other
- * registers pass straight through to it and back to our caller. */
-static void call_state_handler_battle_dispatchStateUpdate(u32 stateOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = stateOffset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+void step_defeat_sequence(u32 sequence);
+TimerStepResult_sub_8008F10 timer_step_sub_8008F10(Rec_timer_step_record *record);
+void battle_linkIntroWaitStep(u32 obj, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7);
+void wait_then_end_battle(NaviStats *step);
+
+/* The state phase is a byte offset into the state handler table. */
+enum {
+    STATE_PHASE_DEFEAT_SEQUENCE = 0,
+    STATE_PHASE_TIMER_STEP = 4,
+    STATE_PHASE_LINK_INTRO_WAIT = 8,
+    STATE_PHASE_WAIT_END_BATTLE = 12
+};
 
 /* Run this frame's update for the current battle state (defeat sequence,
- * link battle intro wait, and so on). The state phase byte is already a byte
- * offset into the handler table (0, 4, 8, 12). */
-static void dispatch_battle_state_update(BattleState *battleState) {
+ * timed step, link battle intro wait, or the wait before the battle ends).
+ * The state record is also given as its address and as the views that the
+ * handlers work on; the remaining values are handed on to the link intro wait.
+ * Returns the mask of the saved work value that must be put back afterwards:
+ * all ones after the defeat sequence, which must leave it as it was. */
+static u32 dispatch_battle_state_update(BattleState *battleState, u32 stateAddress,
+                                        Rec_timer_step_record *timerRecord, NaviStats *endStep,
+                                        u32 introWork2, u32 introWork3, u32 introWork4,
+                                        u32 introWork6, u32 introWork7) {
     u32 stateOffset = battleState->StatePhase;
     u32 handler = off_8008E90[stateOffset / sizeof(*off_8008E90)]; /* State handler table of code addresses */
 
-    call_state_handler_battle_dispatchStateUpdate(stateOffset, handler);
+    switch (stateOffset) {
+    case STATE_PHASE_DEFEAT_SEQUENCE:
+        step_defeat_sequence(stateAddress);
+        return -1;
+    case STATE_PHASE_TIMER_STEP:
+        timer_step_sub_8008F10(timerRecord);
+        break;
+    case STATE_PHASE_LINK_INTRO_WAIT:
+        /* the link intro wait also receives its own handler address */
+        battle_linkIntroWaitStep(stateAddress, handler, introWork2, introWork3, introWork4,
+                                 introWork6, introWork7);
+        break;
+    case STATE_PHASE_WAIT_END_BATTLE:
+        wait_then_end_battle(endStep);
+        break;
+    default: /* past the table: never happens */
+        break;
+    }
+    return 0;
 }
 
 /* battle_dispatchStateUpdate(r5 = battle state) */
 Next battle_dispatchStateUpdate(void) {
-    dispatch_battle_state_update(G(BattleState, R5));
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    u32 restoreMask = dispatch_battle_state_update(G(BattleState, R5), R5, G(Rec_timer_step_record, R5),
+                                                   G(NaviStats, R5), R2, R3, R4, R6, R7);
+    R4 ^= (R4 ^ savedR4) & restoreMask;
+    R6 = savedR6;
     RETURN_TO_CALLER();
 }
 
@@ -4735,28 +4845,50 @@ Next battle_stepEndFadeWait(void) {
 }
 
 /* ── battle_dispatchMainStateHandler_8009058 ── */
-/* Offset in the battle state (r5) of the main state: a byte offset into the handler table. */
-#define BATTLE_MAIN_STATE 0x02
+/* Byte offsets into the main-state handler table, as stored in the battle state. */
+enum {
+    MAIN_STATE_SETUP = 0,            /* start the opening effect and wait for the cross-net */
+    MAIN_STATE_DELAY = 4,            /* wait a fixed number of frames */
+    MAIN_STATE_WAIT_CROSS_NET = 8,   /* launch an effect and wait for the linked battle */
+    MAIN_STATE_END_BATTLE = 0xC      /* count down, then end the battle */
+};
 
-/* Call one main-state handler through its address, with r0 = state offset and r1 = handler
- * as the handlers receive them. Whatever the handler leaves in registers and flags stays. */
-static void call_main_state_handler(u32 state_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state_offset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+void setup_and_wait_cross_net(Rec_setup_and_wait_cross_net_state *state);
+u32 step_phase_timer(Rec_step_phase_timer_obj *obj);
+void step_wait_cross_net_ready(u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 obj, u32 arg6, u32 arg7);
+BattleEndTimerResult tick_battle_end_timer(Rec_battle_timer_tick_battle *battle, u32 passed_address);
 
-/* Run this frame's handler for the battle's current main state. */
-static void dispatch_battle_main_state(Rec_dispatch_battle_main_state_battle_state *battle_state) {
+/* Run this frame's handler for the battle's current main state. The extra values are
+ * handed on unchanged to the cross-net wait step. */
+static void dispatch_battle_main_state(Rec_dispatch_battle_main_state_battle_state *battle_state,
+                                       u32 battle_state_address, u32 wait_arg2, u32 wait_arg3,
+                                       u32 wait_arg4, u32 wait_arg6, u32 wait_arg7) {
     u32 state_offset = battle_state->unk_02;
     u32 handler = off_800906C[state_offset / sizeof(*off_800906C)];
 
-    call_main_state_handler(state_offset, handler);
+    switch (state_offset) {
+    case MAIN_STATE_SETUP:
+        setup_and_wait_cross_net((Rec_setup_and_wait_cross_net_state *)battle_state);
+        break;
+    case MAIN_STATE_DELAY:
+        step_phase_timer((Rec_step_phase_timer_obj *)battle_state);
+        break;
+    case MAIN_STATE_WAIT_CROSS_NET:
+        /* the step also receives its own code address */
+        step_wait_cross_net_ready(handler, wait_arg2, wait_arg3, wait_arg4, battle_state_address,
+                                  wait_arg6, wait_arg7);
+        break;
+    case MAIN_STATE_END_BATTLE:
+        tick_battle_end_timer((Rec_battle_timer_tick_battle *)battle_state, handler);
+        break;
+    default:
+        break; /* past the end of the table: not a valid state */
+    }
 }
 
 /* battle_dispatchMainStateHandler_8009058(r5 = battle state) */
 Next battle_dispatchMainStateHandler_8009058(void) {
-    dispatch_battle_main_state(G(Rec_dispatch_battle_main_state_battle_state, R5));
+    dispatch_battle_main_state(G(Rec_dispatch_battle_main_state_battle_state, R5), R5, R2, R3, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -4964,13 +5096,8 @@ enum {
     BATTLE_END_SUB_STATE_FINISH = 7
 };
 
-typedef struct {
-    u32 value;                 /* frames left while counting, 1 once expired */
-    u32 player_struct_address; /* from the player-struct helper; passed through while counting */
-    u32 timer_before;          /* timer before this tick, for the flags */
-} BattleEndTimerResult;
 
-static BattleEndTimerResult tick_battle_end_timer(Rec_battle_timer_tick_battle *battle, u32 passed_address) {
+BattleEndTimerResult tick_battle_end_timer(Rec_battle_timer_tick_battle *battle, u32 passed_address) {
     BattleEndTimerResult result;
     result.player_struct_address = passed_address;
 
@@ -7959,27 +8086,40 @@ Next battle_pauseIntroResumeStateStep(void) {
 }
 
 /* ── battle_stateDispatchStep_8009A88 ── */
-/* register form: the handler address comes from the phase table, not a known
- * function, so this call must go through GUEST_CALL_ADDR. It receives
- * r0 = phase, r1 = handler address and leaves the handler's register results
- * (r2-r12) in place for our caller. */
-static u32 call_battle_state_handler_sub_8009A88(u32 handler, u32 phase) {
-    R0 = phase;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    return R0;
-}
+void battle_state4_event_wait_or_skip(BattleState *state);
+void cross_net_battle_intro_step(u32 r2, u32 r3, u32 r4, BattleState *battle_state, u32 r6, u32 r7);
+void wait10_then_goto_phase_c(BattleState *state);
 
 /* The battle phase is a byte offset into the step handler table. */
-static void battle_state_dispatch_step(BattleState *battle_state,
-                                       const u32 *phase_handlers) {
-    u32 phase = battle_state->StatePhase;
-    u32 handler = phase_handlers[phase / sizeof(*phase_handlers)];
-    call_battle_state_handler_sub_8009A88(handler, phase);
+enum {
+    PHASE_EVENT_WAIT_OR_SKIP = 0,
+    PHASE_CROSS_NET_INTRO = 4,
+    PHASE_WAIT_THEN_GOTO_PHASE_C = 8
+};
+
+/* Run the step handler of the current battle phase. The intro values are only
+ * handed on to the cross-net battle intro step. */
+static void battle_state_dispatch_step(u32 intro_first, u32 intro_second, u32 intro_third,
+                                       BattleState *battle_state,
+                                       u32 intro_fourth, u32 intro_fifth) {
+    switch (battle_state->StatePhase) {
+    case PHASE_EVENT_WAIT_OR_SKIP:
+        battle_state4_event_wait_or_skip(battle_state);
+        break;
+    case PHASE_CROSS_NET_INTRO:
+        cross_net_battle_intro_step(intro_first, intro_second, intro_third,
+                                    battle_state, intro_fourth, intro_fifth);
+        break;
+    case PHASE_WAIT_THEN_GOTO_PHASE_C:
+        wait10_then_goto_phase_c(battle_state);
+        break;
+    default:
+        break; /* no such phase in the handler table */
+    }
 }
 
 Next battle_stateDispatchStep_8009A88(void) {
-    battle_state_dispatch_step(G(BattleState, R5), G(u32, A_off_8009A9C));
+    battle_state_dispatch_step(R2, R3, R4, G(BattleState, R5), R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -7995,7 +8135,7 @@ Next battle_stateDispatchStep_8009A88(void) {
  * With a sub-phase active, count the countdown down and leave the state once it
  * goes negative. Otherwise start the countdown if there are state-4 events to show,
  * or move straight to state 0xC when there are none. */
-static void battle_state4_event_wait_or_skip(BattleState *state) {
+void battle_state4_event_wait_or_skip(BattleState *state) {
     if (state->SubPhaseInitFlag != 0) {
         s32 timer = state->CountdownTimer - 1;
         state->CountdownTimer = timer;
@@ -8049,7 +8189,7 @@ static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_stateCros
 /* battle_stateCrossNetBattleIntroStep (0x08009AD8): intro step of a cross-net battle. If the sub-phase
  * init flag is clear, run the intro event dispatch and set the flag to 4. Otherwise wait for the
  * cross-net link to be ready; once it is, advance the state to 8. */
-static void cross_net_battle_intro_step(u32 r2, u32 r3, u32 r4, BattleState *battle_state, u32 r6, u32 r7) {
+void cross_net_battle_intro_step(u32 r2, u32 r3, u32 r4, BattleState *battle_state, u32 r6, u32 r7) {
     u8 sub_phase_init = battle_state->SubPhaseInitFlag;
 
     if (sub_phase_init == 0) {
@@ -8084,7 +8224,7 @@ enum {
     BATTLE_PHASE_AFTER_WAIT = 0xC,
 };
 
-static void wait10_then_goto_phase_c(BattleState *state) {
+void wait10_then_goto_phase_c(BattleState *state) {
     /* First call: arm the countdown and mark the sub-phase as initialised. */
     if (state->SubPhaseInitFlag == 0) {
         state->CountdownTimer = WAIT_FRAMES_battle_stateWait10FramesThenGotoPhaseC;
@@ -8260,27 +8400,37 @@ Next battle_runBattleStep_8009B20(void) {
 }
 
 /* ── sub_8009BAC ── */
-/* Calls a guest code address (mov lr, pc; bx rN). The callee sees and leaves
- * the guest registers as they are; the result is the callee's R0. */
-static u32 call_guest_code(u32 target) {
-    /* register form: indirect call through a code address, which C cannot express */
-    GUEST_CALL_ADDR(target);
-    return R0;
+WaitSyncResult battle_wait_link_sync_tick(Rec_battle_wait_link_sync_tick_battle *battle);
+void run_result_screen_state(Rec_run_result_screen_state_state *state, u32 r4, u32 r6, u32 r7);
+
+/* The battle state's phase byte is a byte offset into the handler table. */
+enum {
+    PHASE_WAIT_LINK_RESULT_SYNC = 0,
+    PHASE_RESULT_SCREEN = 4
+};
+
+/* Runs the handler for the current result phase of the battle: the link result
+ * sync wait or the result screen. The three inherited values are not used here;
+ * they are handed on to the result screen handler. */
+static void run_state_phase_handler_sub_8009BAC(Rec_run_state_phase_handler_sub_8009BAC_battleState *battleState,
+                                                u32 inheritedArg0, u32 inheritedArg1, u32 inheritedArg2) {
+    switch (battleState->StatePhase) {
+    case PHASE_WAIT_LINK_RESULT_SYNC:
+        battle_wait_link_sync_tick((Rec_battle_wait_link_sync_tick_battle *)battleState);
+        break;
+    case PHASE_RESULT_SCREEN:
+        run_result_screen_state((Rec_run_result_screen_state_state *)battleState,
+                                inheritedArg0, inheritedArg1, inheritedArg2);
+        break;
+    default:
+        break; /* no handler: the table has only two entries */
+    }
 }
 
-/* Runs the handler for the current battle state phase. The handler table is
- * indexed by the phase byte as a byte offset (the original reads the word at
- * table + phase), and the handler runs with the battle state in r5. */
-static void run_state_phase_handler_sub_8009BAC(Rec_run_state_phase_handler_sub_8009BAC_battleState *battleState) {
-    u8 phase = battleState->StatePhase;
-    u32 handler = off_8009BC0[phase / sizeof(*off_8009BC0)];
-    call_guest_code(handler);
-}
-
-/* sub_8009BAC: runs the state phase handler for the battle state in r5, then
- * returns to the caller. Flags and r1-r4 are left as the handler left them. */
+/* sub_8009BAC: runs the state phase handler for the battle state, then returns
+ * to the caller. */
 Next sub_8009BAC(void) {
-    run_state_phase_handler_sub_8009BAC(G(Rec_run_state_phase_handler_sub_8009BAC_battleState, R5));
+    run_state_phase_handler_sub_8009BAC(G(Rec_run_state_phase_handler_sub_8009BAC_battleState, R5), R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -9988,24 +10138,28 @@ Next battle_DecrementAllianceCounterSlot4_800A104(void) {
 /* ── relatedToIsBattleOver_800A11C ── */
 /* Remove a battle object from the battle state: decrement its alliance's alive
  * count, then clear every AliveBattleActors slot that holds it.
- * Returns the slot count scanned (8), which the original leaves in r2. */
+ * Returns the slot count scanned, which the original leaves behind for its caller. */
 #define BATTLE_ACTOR_SLOTS 8
+
+/* The alive-actor list inside BattleState, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[oBattleState_AliveBattleActors];
+    BattleObject *AliveBattleActors[BATTLE_ACTOR_SLOTS];
+} BattleAliveActorList;
 
 u32 remove_actor_from_battle(BattleObject *battle_object) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 alliance = battle_object->Alliance;
 
-    /* One fewer living actor in this alliance (byte counter, wraps like the original) */
-    u8 *count_addr = G(u8, (uintptr_t)battle_state + alliance + oBattleState_AliveAllianceCount);
-    u8 alive_count = *count_addr;
-    *count_addr = alive_count - 1;
+    /* One fewer living actor in this alliance (byte counter per alliance, wraps like the original) */
+    (&battle_state->AliveAllianceCount)[alliance]--;
 
     /* Clear this object from the alive-actor list */
-    u32 actor_addr = (uintptr_t)battle_state + oBattleState_AliveBattleActors;
+    BattleAliveActorList *actor_list = (BattleAliveActorList *)battle_state;
     u32 slot;
-    for (slot = 0; slot < BATTLE_ACTOR_SLOTS; slot++, actor_addr += 4) {
-        if (LD32(actor_addr) == (u32)(uintptr_t)battle_object)
-            ST32(actor_addr, 0);
+    for (slot = 0; slot < BATTLE_ACTOR_SLOTS; slot++) {
+        if (actor_list->AliveBattleActors[slot] == battle_object)
+            actor_list->AliveBattleActors[slot] = NULL;
     }
     return slot;
 }
@@ -10086,11 +10240,6 @@ enum {
 
 /* The phase mode, the last value examined to decide it, and the player's side
  * (all three are handed back to the caller). */
-typedef struct {
-    u32 mode;
-    u32 last_checked;
-    u32 player_side;
-} BattlePhaseModeInfo;
 
 /* Picks the side-dependent mode: the player side (side == 0) gets `on_player_side`,
  * the other side gets the other mode. */
@@ -10100,7 +10249,7 @@ static u32 mode_for_side(u32 player_side, u32 on_player_side, u32 on_other_side)
 
 /* Derives the battle phase mode from the battle state. `incoming_side` is handed
  * back untouched when time is stopped, because the side is not read then. */
-static BattlePhaseModeInfo get_battle_phase_mode(u32 incoming_side) {
+BattlePhaseModeInfo get_battle_phase_mode(u32 incoming_side) {
     BattlePhaseModeInfo info;
 
     /* While time is stopped there is no phase. */
@@ -11672,58 +11821,36 @@ Next getBattleSettingsFromList1(void) {
 }
 
 /* ── isSameSubsystem_800A732 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 in_use_flag, in_use_detail; bool z, n; } call_IsCurSubsystemInUse_result;
-/* register form: generated wrapper: IsCurSubsystemInUse has no typed C interface yet */
-static inline call_IsCurSubsystemInUse_result call_IsCurSubsystemInUse(void) {
-    GUEST_CALL(IsCurSubsystemInUse);
-    return (call_IsCurSubsystemInUse_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+CurSubsystemResult check_cur_subsystem_in_use(void);
 
 /* Bit 1 of the shared subsystem state byte: set while the subsystems count as the same. */
 #define SAME_SUBSYSTEM_FLAG (1u << 1)
-/* Argument the check passes on the fall-through (busy) path. */
-#define FALL_THROUGH_SUBSYSTEM_ARG 2u
-/* All bits set: selects the fall-through values in the adapter's bit-merge. */
-#define ALL_BITS_SET 0xFFFFFFFFu
-
-/* isSameSubsystem_800A732: returns TRUE (1) or FALSE (0) as its result, with N/Z set from that value.
- * If nothing is in use, the result is TRUE and the callee's extra result values are kept as they are.
- * Otherwise the adapter sets the fall-through argument and the subsystem table pointer, and the result
- * is TRUE when bit 1 of the shared subsystem state byte is set. The original pushes and pops the
- * preserved register, so it is left unchanged. */
 
 typedef struct {
-    u32 result;             /* 1 = TRUE, 0 = FALSE */
-    u32 fall_through_mask;  /* all ones when the adapter sets the fall-through values, zero when it keeps the callee's values */
+    u32 is_same;        /* 1 = TRUE, 0 = FALSE */
+    u32 tested_bit;     /* the callee's in-use bit, or the state bit tested here when busy */
+    u32 state_address;  /* the incoming value, or the address of the shared subsystem state when busy */
 } SubsystemCheck;
 
-static SubsystemCheck is_same_subsystem(void) {
-    SubsystemCheck out;
-    call_IsCurSubsystemInUse_result in_use = call_IsCurSubsystemInUse();
+/* TRUE when nothing is in use, or when the shared subsystem state byte still has
+ * the "same subsystem" bit set. */
+static SubsystemCheck is_same_subsystem(u32 state_address) {
+    CurSubsystemResult current = check_cur_subsystem_in_use();
 
-    if (in_use.z) {
-        /* Nothing in use: TRUE, and the callee's extra results are kept as the callee left them. */
-        out.result = 1u;
-        out.fall_through_mask = 0u;
-        return out;
-    }
+    if (!current.is_in_use)
+        return (SubsystemCheck){ 1, current.in_use_bit, state_address };
 
-    /* Busy: TRUE only when bit 1 of the shared subsystem state byte is set. */
-    u32 subsystem_flags = eStruct203F7D8.Unk_01;
-    out.fall_through_mask = ALL_BITS_SET;
-    out.result = ((subsystem_flags & SAME_SUBSYSTEM_FLAG) != 0) ? 1u : 0u;
-    return out;
+    bool is_same = (eStruct203F7D8.Unk_01 & SAME_SUBSYSTEM_FLAG) != 0;
+    return (SubsystemCheck){ is_same, SAME_SUBSYSTEM_FLAG, A_eStruct203F7D8 };
 }
 
-/* isSameSubsystem_800A732: no inputs; sets the flags and the two result values, and leaves the preserved value unwritten. */
+/* isSameSubsystem_800A732() -> nz, r2, r3 */
 Next isSameSubsystem_800A732(void) {
-    SubsystemCheck check = is_same_subsystem();
-    /* On the fall-through path the second result is FALL_THROUGH_SUBSYSTEM_ARG and the third is the
-     * address of eStruct203F7D8; otherwise the callee's values are kept. */
-    R2 = (check.fall_through_mask & FALL_THROUGH_SUBSYSTEM_ARG) | (~check.fall_through_mask & R2);
-    R3 = (check.fall_through_mask & A_eStruct203F7D8) | (~check.fall_through_mask & R3);
-    SET_FLAGS_NZ(check.result);
+    SubsystemCheck check = is_same_subsystem(R3);
+    R0 = check.is_same;
+    R2 = check.tested_bit;
+    R3 = check.state_address;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -12845,10 +12972,13 @@ static inline void call_setTwoStructs_800A840_battle_stateGotoPhase14_800AABC(u3
  * Returns the battle state block so the adapter can return it in r0.
  * The original's r5 load and save/restore are dead and omitted; r5 is left as it was. */
 
-#define BATTLE_STATE_PHASE14 0x14
+enum {
+    PHASE14_BATTLE_RESULT = 4,     /* battle result stored on entering this phase */
+    BATTLE_STATE_PHASE14 = 0x14
+};
 
 u32 battle_state_goto_phase14(void) {
-    call_setTwoStructs_800A840_battle_stateGotoPhase14_800AABC(4);
+    call_setTwoStructs_800A840_battle_stateGotoPhase14_800AABC(PHASE14_BATTLE_RESULT);
 
     BattleState *state = eToolkit.BattleStatePtr;
     state->Index_01 = BATTLE_STATE_PHASE14;
@@ -13560,14 +13690,18 @@ Next battle_updatePhaseState_800AE0C(void) {
 }
 
 /* ── battle_bumpTimerAndReloadSubcount_800AE44 ── */
+enum {
+    MESSAGE_TIMER_FRAMES = 10 /* value the phase message timer is reloaded with */
+};
+
 /* Advance the phase message delay counter (wrapping at 8 bits) and reload the
- * message timer to 10. Returns the battle state pointer. */
+ * message timer. Returns the battle state pointer. */
 u32 bump_message_delay_and_reload_timer(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u8 delay_counter = battle_state->PhaseMessageDelayCounter;
 
     battle_state->PhaseMessageDelayCounter = delay_counter + 1;
-    battle_state->MessageTimer = 10;
+    battle_state->MessageTimer = MESSAGE_TIMER_FRAMES;
 
     return (uintptr_t)battle_state;
 }
@@ -14454,10 +14588,11 @@ static inline u32 call_GetBattleEffects_battle_copyStructsIncludingBattleStats_8
 }
 
 void nand_byte_array40(u8 *src_a, u8 *src_b, u8 *dst);
-/* generated wrapper: util_nandByteArray40_80AAB88 calls its typed function nand_byte_array40 directly (C values, no guest registers) */
-static inline void call_util_nandByteArray40_80AAB88(u8 *src_a, u8 *src_b, u8 *dst) {
-    nand_byte_array40(src_a, src_b, dst);
-}
+
+enum {
+    BATTLE_EFFECT_COPY_SECONDARY_STATS = 8, /* battle-effect bit 3 */
+    NAVI_AUX_DATA_SIZE = 0x28,              /* bytes in each auxiliary data array */
+};
 
 /* Write one side's word into a two-entry (one word per side) battle-result table. */
 static void store_side_word(u32 *table, u32 side, u32 value) {
@@ -14469,13 +14604,13 @@ static void store_side_word(u32 *table, u32 side, u32 value) {
  * auxiliary battle data: RNG seed, 40-byte arrays, counter and result pairs. */
 void copy_battle_structs(void) {
     /* Copy working stats into the four active navi slots */
-    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats0,        sizeof(NaviStats));
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats0,       sizeof(NaviStats));
     call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203CB10, sizeof(NaviStats));
     call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats2034A60, sizeof(NaviStats));
     call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203C9E4, sizeof(NaviStats));
 
     /* If battle-effect bit 3 is set, also propagate the secondary stats buffer */
-    if (call_GetBattleEffects_battle_copyStructsIncludingBattleStats_800b2d8() & 8) {
+    if (call_GetBattleEffects_battle_copyStructsIncludingBattleStats_800b2d8() & BATTLE_EFFECT_COPY_SECONDARY_STATS) {
         call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats1,       sizeof(NaviStats));
         call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats203CB74, sizeof(NaviStats));
         call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats2034AC4, sizeof(NaviStats));
@@ -14485,23 +14620,23 @@ void copy_battle_structs(void) {
     /* Snapshot the RNG seed from the working copy */
     ePrimaryRngSeed = byte_203F4A4;
 
-    /* Copy four auxiliary 0x28-byte data arrays */
-    call_CopyWords(A_sBattleNaviAuxData, A_byte_203EB00, 0x28);
-    call_CopyWords(A_byte_203F610, A_byte_203EB28, 0x28);
-    call_CopyWords(A_byte_203F538, A_unk_2036790,  0x28);
-    call_CopyWords(A_byte_203F638, A_unk_20367B8,  0x28);
+    /* Copy four auxiliary data arrays */
+    call_CopyWords(A_sBattleNaviAuxData, A_byte_203EB00, NAVI_AUX_DATA_SIZE);
+    call_CopyWords(A_byte_203F610,       A_byte_203EB28, NAVI_AUX_DATA_SIZE);
+    call_CopyWords(A_byte_203F538,       A_unk_2036790,  NAVI_AUX_DATA_SIZE);
+    call_CopyWords(A_byte_203F638,       A_unk_20367B8,  NAVI_AUX_DATA_SIZE);
 
     /* Copy a single dword counter */
     byte_203CA50 = dword_203F568;
 
     /* NAND the 40-byte battle-availability arrays: two sources into one destination */
-    call_util_nandByteArray40_80AAB88(byte_203F56C, byte_203F66C, unk_2036750);
+    nand_byte_array40(byte_203F56C, byte_203F66C, unk_2036750);
 
     /* Write each side's word into the three battle-result tables */
-    store_side_word(dword_203CDF0,     0, byte_203F594);
-    store_side_word(dword_203CDF0,     1, byte_203F694);
-    store_side_word(dword_203CFA0,     0, dword_203F560);
-    store_side_word(dword_203CFA0,     1, dword_203F660);
+    store_side_word(dword_203CDF0,       0, byte_203F594);
+    store_side_word(dword_203CDF0,       1, byte_203F694);
+    store_side_word(dword_203CFA0,       0, dword_203F560);
+    store_side_word(dword_203CFA0,       1, dword_203F660);
     store_side_word(battleAllianceLists, 0, dword_203F564);
     store_side_word(battleAllianceLists, 1, byte_203F664);
 }
@@ -14532,28 +14667,35 @@ static inline void call_battle_requestSetBattleMode_80200A4(u32 value) {
     set_struct_byte_and_flag((u8)value);
 }
 
-/* Backs up the battle state so it can be restored on restart, then requests battle mode 0x32.
- * Entry: r10 = toolkit pointer. Clobbers r0-r3, flags, lr. */
+enum {
+    WORK_AREA_BACKUP_SIZE = 0x50,       /* bytes of the first working area that are saved */
+    NAVI_STATS_BACKUP_SIZE = 0x64,      /* bytes of the player's NaVi stats entry */
+    TRAILER_BACKUP_SIZE = 0x10,         /* bytes of the trailing block */
+    RESTART_BACKUP_MARKER = 0x56789123, /* stamps the backup as valid */
+    RESTART_BATTLE_MODE = 0x32          /* battle mode requested once the backup is made */
+};
+
+/* Backs up the battle state so it can be restored on restart, then requests the restart battle mode. */
 void backup_battle_state_for_restart(void) {
-    /* Copy the 0x50-byte snapshot of the first working area. */
-    call_CopyWords_battle_backupStateForRestart_800B3A2(A_byte_20366C0, A_dword_203CBE4, 0x50);
+    /* Copy the snapshot of the first working area. */
+    call_CopyWords_battle_backupStateForRestart_800B3A2(A_byte_20366C0, A_dword_203CBE4, WORK_AREA_BACKUP_SIZE);
 
     /* Write the restart marker word. */
-    dword_203CBE0.Unk_00 = 0x56789123;
+    dword_203CBE0.Unk_00 = RESTART_BACKUP_MARKER;
 
-    /* Look up the NaVi stats block for this battle state's alliance. */
+    /* Look up the NaVi stats block for the player's side of the battle. */
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u8 alliance = battle_state->PlayerSide;
     u32 navi_stats = call_GetBattleNaviStatsAddr(alliance);
 
-    /* Copy the 0x64-byte NaVi stats block into the backup area. */
-    call_CopyWords_battle_backupStateForRestart_800B3A2(navi_stats, A_byte_203CC34, 0x64);
+    /* Copy the NaVi stats block into the backup area. */
+    call_CopyWords_battle_backupStateForRestart_800B3A2(navi_stats, A_byte_203CC34, NAVI_STATS_BACKUP_SIZE);
 
-    /* Copy the 0x10-byte trailer block. */
-    call_CopyWords_battle_backupStateForRestart_800B3A2(A_byte_203CED0, A_byte_203CC98, 0x10);
+    /* Copy the trailer block. */
+    call_CopyWords_battle_backupStateForRestart_800B3A2(A_byte_203CED0, A_byte_203CC98, TRAILER_BACKUP_SIZE);
 
-    /* Ask the battle system to switch to mode 0x32. */
-    call_battle_requestSetBattleMode_80200A4(0x32);
+    /* Ask the battle system to switch modes. */
+    call_battle_requestSetBattleMode_80200A4(RESTART_BATTLE_MODE);
 }
 
 /* battle_backupStateForRestart_800B3A2 (r10 = toolkit) -> no results */
@@ -15799,46 +15941,65 @@ Next battle_removeHandCardEntry(void) {
 }
 
 /* ── sub_800B79A ── */
-/* sub_800B79A: dispatches navi stat index r0 through the 5-entry handler table at
- * off_800B7BC for indices 0x11E..0x122. Any other index returns at once, with r1
- * clamped to the nearest table bound (0x11E or 0x122). */
+/* sub_800B79A: for ids 0x11E..0x122, runs one of five handlers on the battle object's
+ * NaviStats byte 0x18 (add 2, add 1, set 7, nothing, add 4). Any other id does nothing. */
 
-#define NAVI_STAT_INDEX_MIN    0x11E
-#define NAVI_STAT_INDEX_MAX    0x122
-#define NAVI_STAT_HANDLER_SIZE 4
+enum {
+    NAVI_STAT_ID_MIN = 0x11E,
+    NAVI_STAT_ID_MAX = 0x122,
 
-/* Clamp the index into the table range. On an early exit this is the value r1 keeps. */
-static u32 clamp_navi_stat_index(s32 index) {
-    if (index < NAVI_STAT_INDEX_MIN)
-        return NAVI_STAT_INDEX_MIN;
-    if (index > NAVI_STAT_INDEX_MAX)
-        return NAVI_STAT_INDEX_MAX;
-    return index;
-}
+    /* position of each handler in the game's table (off_800B7BC) */
+    HANDLER_RAISE_BY_TWO = 0,
+    HANDLER_RAISE_BY_ONE = 1,
+    HANDLER_SET_TO_SEVEN = 2,
+    HANDLER_NOTHING = 3,
+    HANDLER_RAISE_BY_FOUR = 4
+};
 
-/* Call a table handler the way the original does: r0 = handler address,
- * r1 = table base, lr = return point (set by GUEST_CALL_ADDR). */
-static void call_navi_stat_handler(u32 handler, u32 table_base) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = table_base;
-    GUEST_CALL_ADDR(handler);
-}
+void raise_navi_stat_by_two_capped(BattleObject *battle_object);
+u32 increment_navi_stat_byte18_saturating(BattleObject *battle_object);
+u32 set_navi_stats_byte_18_to_7(BattleObject *battle_object);
+void do_nothing_nullsub_2(void);
+void raise_navi_stat_by_four_capped(BattleObject *alliance);
 
-/* Look up and call the handler for an in-range index; do nothing otherwise. */
-static void dispatch_navi_stat(s32 index) {
-    const u32 *table = off_800B7BC;
-    u32 handler;
-
-    if (index < NAVI_STAT_INDEX_MIN || index > NAVI_STAT_INDEX_MAX)
+/* Run the handler for an id in range. left_value receives what the routine leaves behind:
+ * the nearest range bound for an id out of range, otherwise the handler table's address
+ * unless the handler produces a value of its own. */
+static void dispatch_navi_stat(BattleObject *battle_object, s32 id, u32 *left_value) {
+    if (id > NAVI_STAT_ID_MAX) {
+        *left_value = NAVI_STAT_ID_MAX;
         return;
-    handler = table[(index - NAVI_STAT_INDEX_MIN)];
-    call_navi_stat_handler(handler, (u32)(uintptr_t)table);
+    }
+    if (id < NAVI_STAT_ID_MIN) {
+        *left_value = NAVI_STAT_ID_MIN;
+        return;
+    }
+
+    *left_value = A_off_800B7BC;
+    switch (id - NAVI_STAT_ID_MIN) {
+    case HANDLER_RAISE_BY_TWO:
+        raise_navi_stat_by_two_capped(battle_object);
+        break;
+    case HANDLER_RAISE_BY_ONE:
+        *left_value = increment_navi_stat_byte18_saturating(battle_object);
+        break;
+    case HANDLER_SET_TO_SEVEN:
+        *left_value = set_navi_stats_byte_18_to_7(battle_object);
+        break;
+    case HANDLER_NOTHING:
+        do_nothing_nullsub_2();
+        break;
+    case HANDLER_RAISE_BY_FOUR:
+        raise_navi_stat_by_four_capped(battle_object);
+        break;
+    default: /* not reachable: the range check above covers the whole table */
+        break;
+    }
 }
 
-/* sub_800B79A(r0 = index) -> r1 is the clamped index on early exits; the handler's r1 otherwise */
+/* sub_800B79A(r0 = id, r5 = battle object) -> r1 = range bound on early exits, else the table or handler value */
 Next sub_800B79A(void) {
-    R1 = clamp_navi_stat_index((s32)R0);   /* pre-set r1 for early exits; a dispatched handler overwrites it */
-    dispatch_navi_stat((s32)R0);
+    dispatch_navi_stat(G(BattleObject, R5), (s32)R0, &R1);
     RETURN_TO_CALLER();
 }
 

@@ -37,44 +37,87 @@ Next reqBBS_813E07C(void) {
 
 /* ── reqBBS_cb_draw_813E0A4 ── */
 /* Draw callback for the BBS request screen: dispatch on the current screen state.
- * The state byte is used directly as a byte offset into the table of draw handlers
- * (the stored values are already multiples of 4). */
+ * The state byte is a byte offset into the original table of draw handlers
+ * (the stored values are multiples of 4). */
 
-/* register form: the draw handlers expect r5 = &eReqBBS2001150, r1 = state offset
- * and r0 = handler address as the original leaves them, and they may change
- * r4-r9/r12, which the original saves and restores around the call. */
-static void call_draw_handler(u32 handler, u32 state) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-    u32 saved_r8 = R8;
-    u32 saved_r9 = R9;
-    u32 saved_r12 = R12;
+enum {
+    DRAW_STATE_SETUP = 0x00,
+    DRAW_STATE_BOARD = 0x04,
+    DRAW_STATE_EXIT = 0x08,
+    DRAW_STATE_SHOW_REQUEST = 0x0C,
+    DRAW_STATE_CONFIRM_REQUEST = 0x10,
+    DRAW_STATE_CLOSE_WINDOW = 0x14,
+    DRAW_STATE_FADE_CHECK = 0x18,
+    DRAW_STATE_SCROLL_IN = 0x1C,
+    DRAW_STATE_FINISH_TEXT = 0x20,
+    DRAW_STATE_SLIDE_PANEL = 0x24,
+    DRAW_STATE_WAIT_FADE = 0x28
+};
 
-    R0 = handler;
-    R1 = state;
-    R5 = A_eReqBBS2001150;
-    GUEST_CALL_ADDR(handler);
+void reqBBS_static_draw(u32 gui);
+void reqBBS_draw_body(ReqBBSGui *gui, u32 r2);
+void draw_request_bbs(ReqBBSGui *gui);
+void reqBBS_draw_step(ReqBBSGui *gui);
+void reqbbs_draw_step(ReqBBSGui *gui);
+void reqBBS_draw_frame(u32 gui);
+void request_bbs_draw(ReqBBSGui *state_ptr);
+void reqBBS_draw_frame_reqBBS_draw_813E450(u32 request);
+void reqBBS_draw_step_reqBBS_draw_813E4AC(u32 req);
+void reqBBS_draw_frame_reqBBS_draw_813E4F4(u32 obj);
+void request_bbs_draw_reqBBS_draw_813E3F4(ReqBBSGui *requestState);
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    R8 = saved_r8;
-    R9 = saved_r9;
-    R12 = saved_r12;
-}
-
-static void reqBBS_draw_dispatch(void) {
-    u32 state = eReqBBS2001150;
-    u32 handler = reqBBS_jtDraw_813E0CC[state / sizeof(*reqBBS_jtDraw_813E0CC)];
-    call_draw_handler(handler, state);
+/* Run this frame's draw step. The board step also receives a value carried over
+ * from the caller of the draw callback. */
+static void reqBBS_draw_dispatch(ReqBBSGui *gui, u32 carried_value) {
+    switch (eReqBBS2001150) {
+    case DRAW_STATE_SETUP:
+        reqBBS_static_draw(A_eReqBBS2001150);
+        break;
+    case DRAW_STATE_BOARD:
+        reqBBS_draw_body(gui, carried_value);
+        break;
+    case DRAW_STATE_EXIT:
+        draw_request_bbs(gui);
+        break;
+    case DRAW_STATE_SHOW_REQUEST:
+        reqBBS_draw_step(gui);
+        break;
+    case DRAW_STATE_CONFIRM_REQUEST:
+        reqbbs_draw_step(gui);
+        break;
+    case DRAW_STATE_CLOSE_WINDOW:
+        reqBBS_draw_frame(A_eReqBBS2001150);
+        break;
+    case DRAW_STATE_FADE_CHECK:
+        request_bbs_draw(gui);
+        break;
+    case DRAW_STATE_SCROLL_IN:
+        reqBBS_draw_frame_reqBBS_draw_813E450(A_eReqBBS2001150);
+        break;
+    case DRAW_STATE_FINISH_TEXT:
+        reqBBS_draw_step_reqBBS_draw_813E4AC(A_eReqBBS2001150);
+        break;
+    case DRAW_STATE_SLIDE_PANEL:
+        reqBBS_draw_frame_reqBBS_draw_813E4F4(A_eReqBBS2001150);
+        break;
+    case DRAW_STATE_WAIT_FADE:
+        request_bbs_draw_reqBBS_draw_813E3F4(gui);
+        break;
+    default:
+        /* not a screen state: past the handler table */
+        break;
+    }
 }
 
 /* reqBBS_cb_draw_813E0A4() */
 Next reqBBS_cb_draw_813E0A4(void) {
-    reqBBS_draw_dispatch();
+    u32 held4 = R4, held5 = R5, held6 = R6, held7 = R7, held8 = R8, held9 = R9, held12 = R12;
+    R5 = A_eReqBBS2001150;
+    reqBBS_draw_dispatch(G(ReqBBSGui, R5), held9);
+    R4 = held4, R5 = held5;
+    R6 = held6, R7 = held7;
+    R8 = held8, R9 = held9;
+    R12 = held12;
     RETURN_TO_CALLER();
 }
 
@@ -1283,13 +1326,7 @@ static inline void call_ZeroFill_byte_3001960_reqBBS_vram_813E6D0(void) {
     zero_fill_palette_3001960();
 }
 
-typedef struct { u32 r2, r3, r4; Rec_load_bbs_board_vram_board_r5 *r5; u32 r6, r7; } call_decompAndCopyData_result_reqBBS_vram_813E6D0;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_reqBBS_vram_813E6D0 call_decompAndCopyData_reqBBS_vram_813E6D0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_reqBBS_vram_813E6D0){ R2, R3, R4, G(Rec_load_bbs_board_vram_board_r5, R5), R6, R7 };
-}
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
 void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
@@ -1303,29 +1340,26 @@ static inline void call_battle_resetEStructRecords_8046664(void) {
     reset_entity_records();
 }
 
-/* Loads the BBS board's graphics and palettes into VRAM and palette RAM.
- * Returns r5 unchanged (the original pops it back from the stack). */
-u32 load_bbs_board_vram(u32 entry_r5) {
+/* Loads the BBS board's graphics and palettes into VRAM and palette RAM. */
+void load_bbs_board_vram(Rec_load_bbs_board_vram_board_r5 *board) {
     call_zeroFillVRAM_reqBBS_vram_813E6D0();
     call_ZeroFill_byte_3001960_reqBBS_vram_813E6D0();
 
-    /* The decompression call leaves its own r5 result behind, and the
-     * board-variant byte is read from that value, not from the entry r5. */
-    Rec_load_bbs_board_vram_board_r5 *board_r5 = call_decompAndCopyData_reqBBS_vram_813E6D0(A_byte_813E6FC).r5;
+    /* Tiles and palettes common to every board. The list is not empty, so its
+     * entries replace both starting values of 0. */
+    process_copy_list(A_byte_813E6FC, 0, 0);
 
-    /* The board variant (byte at [r5 + 4]) selects one of five data blocks. */
-    u32 variant = board_r5->unk_04;
-    u32 variant_data = off_813E758[variant];
-    call_decompAndCopyData_reqBBS_vram_813E6D0(variant_data);
+    /* The board variant selects one of five copy lists, none of them empty. */
+    u8 variant = board->unk_04;
+    process_copy_list(off_813E758[variant], 0, 0);
 
     call_ZeroFillGFX30025c0_reqBBS_vram_813E6D0();
     call_battle_resetEStructRecords_8046664();
-    return entry_r5;
 }
 
 /* reqBBS_vram_813E6D0: inputs r5 r10 lr, outputs r5 */
 Next reqBBS_vram_813E6D0(void) {
-    R5 = load_bbs_board_vram(R5);
+    load_bbs_board_vram(G(Rec_load_bbs_board_vram_board_r5, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1728,14 +1762,13 @@ Next reqBBS_static_813EC10(void) {
 }
 
 /* ── reqBBS_static_813EC54 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result_reqBBS_static_813EC54;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_reqBBS_static_813EC54 call_SetScreenFade_reqBBS_static_813EC54(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_reqBBS_static_813EC54){ R1, R2, R3, R5 };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers);
+ * returns the address of the started fade's parameters */
+static inline u32 call_SetScreenFade_reqBBS_static_813EC54(u32 fade_index, u32 timer, u32 incoming_fade_params,
+                                                           u32 menu_address) {
+    /* the slot offset is computed by the fade itself for this fade id */
+    return set_screen_fade(fade_index, timer, incoming_fade_params, menu_address, 0).r2;
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -1752,19 +1785,19 @@ enum {
 
 /* Leave the request BBS: start the closing screen fade, switch the menu to
  * its closing state and play the cancel sound. */
-void reqbbs_begin_close(ReqBBSGui *menu_state_addr) {
-    call_SetScreenFade_result_reqBBS_static_813EC54 fade =
-        call_SetScreenFade_reqBBS_static_813EC54(REQBBS_CLOSE_FADE_MODE, REQBBS_CLOSE_FADE_SPEED);
+void reqbbs_begin_close(ReqBBSGui *menu_state_addr, u32 incoming_fade_params, u32 menu_address) {
+    u32 fade_params = call_SetScreenFade_reqBBS_static_813EC54(REQBBS_CLOSE_FADE_MODE, REQBBS_CLOSE_FADE_SPEED,
+                                                               incoming_fade_params, menu_address);
 
     menu_state_addr->SubsystemJumpTableOffset = REQBBS_STATE_CLOSING;
 
-    /* PlaySoundEffect also takes r2, as SetScreenFade left it */
-    call_PlaySoundEffect(SOUND_UNSELECT_68, fade.r2);
+    /* the sound effect's second argument is the address of the fade parameters */
+    call_PlaySoundEffect(SOUND_UNSELECT_68, fade_params);
 }
 
-/* reqBBS_static_813EC54(r5 = menu state); r10 is left as PlaySoundEffect leaves it */
+/* reqBBS_static_813EC54(r2, r5 = menu state); r10 is left as PlaySoundEffect leaves it */
 Next reqBBS_static_813EC54(void) {
-    reqbbs_begin_close(G(ReqBBSGui, R5));
+    reqbbs_begin_close(G(ReqBBSGui, R5), R2, R5);
     RETURN_TO_CALLER();
 }
 
@@ -1908,20 +1941,24 @@ static inline void call_CopyBackgroundTiles_dead_813ECF4(u32 start_col, u32 star
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* Copies the eTileIds2018A04 tile map into background tile block 1 at (j = 3, i = 5),
- * a 0x18 x 0xA region. Returns nothing. */
+/* Where the tile map goes, and its size in tiles. */
+enum {
+    TILE_MAP_START_COLUMN = 3,
+    TILE_MAP_START_ROW = 5,
+    TILE_MAP_BG_BLOCK = 1,
+    TILE_MAP_WIDTH = 0x18,
+    TILE_MAP_HEIGHT = 0xA
+};
+
+/* Copies the eTileIds2018A04 tile map into its rectangle of a background tile block. */
 static void load_tile_map_block_1(void) {
-    call_CopyBackgroundTiles_dead_813ECF4(3, 5, 1, A_eTileIds2018A04, 0x18, 0xA);
+    call_CopyBackgroundTiles_dead_813ECF4(TILE_MAP_START_COLUMN, TILE_MAP_START_ROW, TILE_MAP_BG_BLOCK,
+                                          A_eTileIds2018A04, TILE_MAP_WIDTH, TILE_MAP_HEIGHT);
 }
 
-/* dead_813ECF4: no inputs or outputs. The wrapper overwrites r4 and r5 with its
- * arguments, but the original pushes and pops them, so restore both before returning. */
+/* dead_813ECF4: no inputs or outputs. */
 Next dead_813ECF4(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
     load_tile_map_block_1();
-    R4 = saved_r4;
-    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -2302,14 +2339,22 @@ static inline void call_CopyBackgroundTiles_reqBBS_drawRequestBBS(u32 start_col,
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* Draw the request-list background tiles: a 12 x 2 block of tile IDs from
- * tileIds_813DF44 into 32x32 tile block 2 at (j=1, i=0).
- * The original pushes r4-r7 and pops them after the call, so the caller's
- * r4 and r5 are passed in and returned unchanged. */
+enum {
+    REQUEST_LIST_COLUMN = 1,
+    REQUEST_LIST_ROW = 0,
+    REQUEST_LIST_TILE_BLOCK = 2,    /* 32x32 background tile block */
+    REQUEST_LIST_WIDTH = 12,
+    REQUEST_LIST_HEIGHT = 2
+};
 
-request_bbs_saved_regs draw_request_bbs_tiles(u32 saved_r4, u32 saved_r5) {
-    call_CopyBackgroundTiles_reqBBS_drawRequestBBS(1, 0, 2, A_tileIds_813DF44, 12, 2);
-    request_bbs_saved_regs saved = { saved_r4, saved_r5 };
+/* Draw the request-list background tiles: a 12 x 2 block of tile IDs from
+ * tileIds_813DF44 into 32x32 tile block 2 at column 1, row 0.
+ * The caller's two saved values are passed in and returned unchanged. */
+
+request_bbs_saved_regs draw_request_bbs_tiles(u32 caller_value, u32 caller_bbs) {
+    call_CopyBackgroundTiles_reqBBS_drawRequestBBS(REQUEST_LIST_COLUMN, REQUEST_LIST_ROW, REQUEST_LIST_TILE_BLOCK,
+                                                   A_tileIds_813DF44, REQUEST_LIST_WIDTH, REQUEST_LIST_HEIGHT);
+    request_bbs_saved_regs saved = { caller_value, caller_bbs };
     return saved;
 }
 
@@ -4169,64 +4214,62 @@ Next reqBBS_813FBC0(void) {
 }
 
 /* ── reqBBS_813FC30 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { ReqBBSGui *r5; u32 r7; } call_reqBBS_813FEB0_result_reqBBS_813FC30;
-/* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
-static inline call_reqBBS_813FEB0_result_reqBBS_813FC30 call_reqBBS_813FEB0_reqBBS_813FC30(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813FEB0);
-    return (call_reqBBS_813FEB0_result_reqBBS_813FC30){ G(ReqBBSGui, R5), R7 };
-}
-
 ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel);
 /* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
 static inline void call_reqBBS_813F8F0_reqBBS_813FC30(ReqBBSGui *panel) {
     reqBBS_drawRequestPanel(panel);
 }
 
-/* Request-state step for the BBS request. Advances the toolkit's frame counter
- * and the sprite, counts the request timer down, and on expiry resets the
- * request and the sprite before the final call. */
-static void request_bbs_step(ReqBBSGui *request) {
-    /* Drop the toolkit's counter by 8 and store its high nibble alongside it.
-     * The counter stays 32-bit so the shift sees the same bits as the original. */
-    S2009740 *toolkit_state = eToolkit.Unk2009740_Ptr;
-    u32 counter = toolkit_state->Unk_06 - 8;
-    toolkit_state->Unk_06 = counter;
-    toolkit_state->Unk_04 = counter >> 4;
+RequestBbsDrawResult draw_request_bbs_background(ReqBBSGui *menu, u32 caller_r4);
 
-    /* Set the sprite's animation frame and nudge its position by 8 units. */
-    S200F3A0 *sprite = eToolkit.Unk200f3a0_Ptr;
-    sprite->Unk_09 = 0x1B;
-    sprite->Unk_07 = sprite->Unk_07 + 8;
-    sprite->Unk_06 = sprite->Unk_06 - 8;
+enum {
+    PANEL_SLIDE_STEP = 8,        /* how far the panel slides shut each frame */
+    SLIDING_LAYER_MASK = 0x1B,   /* layers shown while the panel is sliding */
+    ALL_LAYERS_MASK = 0x3F,      /* every layer shown again once it is shut */
+    WINDOW_FAR_EDGE = 0xFF,      /* far edge of a screen window when it is reset */
+    STATE_PANEL_CLOSED = 4       /* menu state entered when the timer runs out */
+};
+
+/* Panel-close step of the BBS request menu. Slides the panel shut a little,
+ * counts the timer down, and on expiry moves the menu to its next state,
+ * redraws the background and resets the screen settings. */
+static void request_bbs_step(ReqBBSGui *request, u32 incoming_value) {
+    /* Step the slide counter down and store its high nibble alongside it.
+     * The counter stays 32-bit so the shift sees the same bits as the original. */
+    S2009740 *slide = eToolkit.Unk2009740_Ptr;
+    u32 counter = slide->Unk_06 - PANEL_SLIDE_STEP;
+    slide->Unk_06 = counter;
+    slide->Unk_04 = counter >> 4;
+
+    /* Choose the visible layers and move the two panel edges. */
+    S200F3A0 *screen = eToolkit.Unk200f3a0_Ptr;
+    screen->Unk_09 = SLIDING_LAYER_MASK;
+    screen->Unk_07 += PANEL_SLIDE_STEP;
+    screen->Unk_06 -= PANEL_SLIDE_STEP;
 
     /* Count the request timer down; keep waiting while it is still positive. */
-    s32 timer = (s32)request->AnimationTimer0 - 1;
+    s32 timer = request->AnimationTimer0 - 1;
     request->AnimationTimer0 = timer;
     if (timer <= 0) {
-        /* Timer expired: switch the request to phase 4 and run the reset step. */
-        request->SubsystemJumpTableOffset = 4;
-        request = call_reqBBS_813FEB0_reqBBS_813FC30((u32)(uintptr_t)request).r5;
+        request->SubsystemJumpTableOffset = STATE_PANEL_CLOSED;
+        request = draw_request_bbs_background(request, incoming_value).menu;
 
-        /* The original reads the sprite through the toolkit pointer in r7 here,
-         * and r7 holds the toolkit at this point, so read it through A_eToolkit. */
-        S200F3A0 *reset_sprite = eToolkit.Unk200f3a0_Ptr;
-        reset_sprite->Unk_09 = 0x3F;
-        reset_sprite->Unk_0a = 0x3F;
-        reset_sprite->Unk_03 = 0xFF;
-        reset_sprite->Unk_02 = 0;
-        reset_sprite->Unk_07 = 0xFF;
-        reset_sprite->Unk_06 = 0;
+        S200F3A0 *reset_screen = eToolkit.Unk200f3a0_Ptr;
+        reset_screen->Unk_09 = ALL_LAYERS_MASK;
+        reset_screen->Unk_0a = ALL_LAYERS_MASK;
+        reset_screen->Unk_03 = WINDOW_FAR_EDGE;
+        reset_screen->Unk_02 = 0;
+        reset_screen->Unk_07 = WINDOW_FAR_EDGE;
+        reset_screen->Unk_06 = 0;
     }
 
     call_reqBBS_813F8F0_reqBBS_813FC30(request);
 }
 
-/* reqBBS_813FC30: r5 = request pointer. The outputs r10/r11 are left by the
- * final callee, and the flags are clobbered, so nothing else is written. */
+/* reqBBS_813FC30: takes the request menu; its only outputs are left as they
+ * were or set by the final callee, so nothing else is written. */
 Next reqBBS_813FC30(void) {
-    request_bbs_step(G(ReqBBSGui, R5));
+    request_bbs_step(G(ReqBBSGui, R5), R4);
     RETURN_TO_CALLER();
 }
 
@@ -4928,10 +4971,6 @@ Next reqBBS_renderRankStars(void) {
 /* ── reqBBS_81402CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 reqBBS_selected_entry_id(ReqBBSGui *board_state);
-/* generated wrapper: reqBBS_81408C8 calls its typed function reqBBS_selected_entry_id directly (C values, no guest registers) */
-static inline u32 call_reqBBS_81408C8_reqBBS_81402CC(ReqBBSGui *board_state) {
-    return reqBBS_selected_entry_id(board_state);
-}
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
@@ -4939,29 +4978,36 @@ static inline void call_CopyBackgroundTiles_reqBBS_81402CC(u32 start_col, u32 st
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* reqBBS_81402CC (081402CC): loads a run of background tile rows, one 32x32
- * tile block at a time. The row count comes from a lookup table indexed by the
- * value reqBBS_81408C8 returns in r0 (stored as count - 1). */
-static void load_bbs_tile_rows(ReqBBSGui *selector) {
-    u32 lookup = call_reqBBS_81408C8_reqBBS_81402CC(selector);
+enum {
+    STRIP_FIRST_COLUMN = 0x1A, /* rightmost strip; the following ones go leftward */
+    STRIP_TILE_ROW = 6,
+    STRIP_BLOCK_INDEX = 1,     /* 32x32 background tile block drawn into */
+    STRIP_WIDTH_reqBBS_81402CC = 1,
+    STRIP_HEIGHT_reqBBS_81402CC = 2
+};
 
-    /* The table stores count - 1, and the original adds 1, so the count is 1..256. */
-    u32 rowCount = (u32)byte_813F380[lookup] + 1;
+/* reqBBS_81402CC (081402CC): draws a run of 1x2 background tile strips on the
+ * BBS board. The number of strips comes from a lookup table indexed by the
+ * e-Request ID of the selected entry (stored as count - 1). */
+static void draw_bbs_tile_strips(ReqBBSGui *selector) {
+    u32 request_id = reqBBS_selected_entry_id(selector);
 
-    /* Rows fill from the bottom of the block upward. */
-    for (u32 row = 0; row < rowCount; row++) {
-        call_CopyBackgroundTiles_reqBBS_81402CC(0x1A - row, 6, 1, A_dword_8140308, 1, 2);
+    /* The table stores count - 1, so the count is 1..256. */
+    u32 strip_count = byte_813F380[request_id] + 1;
+
+    for (u32 strip = 0; strip < strip_count; strip++) {
+        call_CopyBackgroundTiles_reqBBS_81402CC(STRIP_FIRST_COLUMN - strip, STRIP_TILE_ROW, STRIP_BLOCK_INDEX,
+                                                A_dword_8140308, STRIP_WIDTH_reqBBS_81402CC, STRIP_HEIGHT_reqBBS_81402CC);
     }
 }
 
 /* reqBBS_81402CC(r5 = selector) -> no results.
- * register form: the CopyBackgroundTiles wrapper loads r4 and r5 with its own
- * arguments, but the original restores r4-r5 from the stack before returning,
+ * register form: the original restores r4-r5 from the stack before returning,
  * so the adapter saves them on entry and writes them back after the call. */
 Next reqBBS_81402CC(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    load_bbs_tile_rows(G(ReqBBSGui, R5));
+    draw_bbs_tile_strips(G(ReqBBSGui, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -4975,22 +5021,30 @@ static inline void call_CopyBackgroundTiles_reqBBS_814030C(u32 start_col, u32 st
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* Draws the reqBBS tile rows. The row count is table[gui[0xF]] + 1, so the
- * loop always runs at least once; the original's zero test can never fire
- * because a byte plus one is never zero, so it is omitted. */
+/* Placement of the tile strips on the BBS screen. */
+enum {
+    STRIP_RIGHTMOST_COLUMN = 0x1A,
+    STRIP_TOP_ROW = 6,
+    STRIP_TILE_BLOCK = 1,
+    STRIP_WIDTH = 1,
+    STRIP_HEIGHT = 2
+};
+
+/* Draws the reqBBS tile strips, one column each, from right to left. The strip
+ * count is the table entry selected by the BBS GUI state plus one, so at least
+ * one strip is always drawn. */
 void draw_reqbbs_tile_rows(void) {
     u32 gui_index = eReqBBSGui.Unk_0F;
-    u32 row_count = byte_813F380[gui_index] + 1;
+    u32 strip_count = byte_813F380[gui_index] + 1;
 
-    /* Each row copies one 1x2 strip of tiles, counting j down from 0x1A. */
-    for (u32 row = 0; row < row_count; row++) {
-        call_CopyBackgroundTiles_reqBBS_814030C(0x1A - row, 6, 1, A_dword_8140354, 1, 2);
+    for (u32 strip = 0; strip < strip_count; strip++) {
+        call_CopyBackgroundTiles_reqBBS_814030C(STRIP_RIGHTMOST_COLUMN - strip, STRIP_TOP_ROW, STRIP_TILE_BLOCK,
+                                                A_dword_8140354, STRIP_WIDTH, STRIP_HEIGHT);
     }
 }
 
-/* reqBBS_814030C: no inputs, no outputs, no flags. The tile-copy wrapper
- * overwrites r4 and r5 as its arguments, so restore them as the original's
- * push/pop does. */
+/* reqBBS_814030C: no inputs, no outputs, no flags. r4 and r5 are preserved,
+ * as the original's push/pop does. */
 Next reqBBS_814030C(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
@@ -5093,14 +5147,14 @@ Next reqBBS_8140358(void) {
 }
 
 /* ── reqBBS_81403A8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fadeValue1, leftoverSoundArg, fadeValue3, menuStateAddr; } call_SetScreenFade_result_reqBBS_81403A8;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_reqBBS_81403A8 call_SetScreenFade_reqBBS_81403A8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_reqBBS_81403A8){ R1, R2, R3, R5 };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+
+typedef struct { u32 fadeParamsAddr; } call_SetScreenFade_result_reqBBS_81403A8;
+/* Calls set_screen_fade and hands back the address of the fade parameters it used.
+ * The fade id used here always starts a fade, so the carried-over arguments
+ * (the last three) have no effect on that address. */
+static inline call_SetScreenFade_result_reqBBS_81403A8 call_SetScreenFade_reqBBS_81403A8(u32 fadeIndex, u32 timer) {
+    return (call_SetScreenFade_result_reqBBS_81403A8){ set_screen_fade(fadeIndex, timer, 0, 0, 0).r2 };
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -5112,8 +5166,8 @@ static inline void call_PlaySoundEffect_reqBBS_81403A8(u32 sound_id, u32 sound_p
 /* Request handler for the BBS menu: start a screen fade, mark the caller's
  * menu-state byte as "leaving", and play the "unselect" sound.
  *
- * The sound call receives the second argument exactly as the screen fade
- * setup left it behind. */
+ * The sound call receives as its second argument the fade parameter address
+ * that the screen fade setup left behind. */
 void reqBBS_run(u8 *menuState) {
     enum {
         BBS_EXIT_FADE_ID = 0xC,
@@ -5126,7 +5180,7 @@ void reqBBS_run(u8 *menuState) {
 
     *menuState = MENU_STATE_LEAVING;
 
-    call_PlaySoundEffect_reqBBS_81403A8(SOUND_UNSELECT_68, fade.leftoverSoundArg);
+    call_PlaySoundEffect_reqBBS_81403A8(SOUND_UNSELECT_68, fade.fadeParamsAddr);
 }
 
 /* reqBBS_81403A8(r5 = menu state byte pointer) -> r10 (as PlaySoundEffect leaves it) */
@@ -5993,7 +6047,7 @@ static u32 build_sprite_mask(ReqBBSGui *gui) {
 }
 
 /* Apply the request-count mask to the first sprite of the eStructArr2008450 array. */
-static void show_request_counts(ReqBBSGui *gui) {
+void show_request_counts(ReqBBSGui *gui) {
     u32 mask = build_sprite_mask(gui);
     call_sprite_setUnk0x2c(mask, (ObjectHeader *)eStructArr2008450);
 }
@@ -6668,37 +6722,28 @@ static inline u32 call_ClearEventFlagFromImmediate_reqBBS_clearFlag_8140A0C(u32 
 /* reqBBS_clearFlag_8140A0C: finish a bulletin-board request.
  *
  * Clears the request's event flag (EVENT_1700), then copies the request's
- * state halfword from offset 0x14 of the save work area onto offset 0x12 --
- * the slot the game checks to treat the request as resolved.
+ * state halfword in the save work area onto the slot the game checks to treat
+ * the request as resolved.
  *
- * Register effects visible to callers:
- *   r1     - as left by ClearEventFlagFromImmediate
- *   r3     - 0x12, the destination halfword offset (the original's final r3)
- *   c/v    - as left by ClearEventFlagFromImmediate (the closing
- *            `movs r3, #0x12` only refreshes n/z, which is a clobber here)
- *   r4/r5  - preserved, as by the original's push/pop
- *   lr     - as left by ClearEventFlagFromImmediate; pop {pc} returns through
- *            the stacked value, so the adapter leaves lr alone */
+ * Besides that, callers get back the flag clear's mask and the position of the
+ * resolved slot in the work area. */
 
-/* Results of the typed worker that the adapter distributes to the registers. */
+enum {
+    RESOLVED_SLOT_POSITION = 0x12 /* where the resolved slot sits in the save work area */
+};
 
 /* Clear the request's event flag and fold its state onto the "resolved" slot. */
 BbsClearResult bbs_clear_request_flag(void) {
-    BbsClearResult out;
-
-    /* movflag EVENT_1700: ClearEventFlagFromImmediate takes the flag number
-     * split across registers -- high byte in r0, low byte in r1. */
-    u32 cleared =
+    /* The flag number is passed split into its high and low bytes. */
+    u32 cleared_mask =
         call_ClearEventFlagFromImmediate_reqBBS_clearFlag_8140A0C(EVENT_1700 >> 8, EVENT_1700 & 0xFF);
 
-    /* Copy the request state halfword 0x14 -> 0x12 in the 2001c04 work area. */
+    /* Copy the request state onto the resolved slot of the save work area. */
     S2001c04 *work = eToolkit.S2001c04_Ptr;
     u32 state = work->EncounterRollValue;
     work->EncounterStepAccumulator = state;
 
-    out.r1 = cleared;
-    out.r3 = 0x12;
-    return out;
+    return (BbsClearResult){ cleared_mask, RESOLVED_SLOT_POSITION };
 }
 
 Next reqBBS_clearFlag_8140A0C(void) {

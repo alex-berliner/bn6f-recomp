@@ -1347,7 +1347,7 @@ enum {
 };
 
 /* Run the robot-control handler for the current map (both entries are empty routines). */
-static void robot_control_run_map_handler(void) {
+void robot_control_run_map_handler(void) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 tableOffset = gameState->MapNumber << 2;
 
@@ -1649,7 +1649,7 @@ enum {
 
 /* Run the Aquarium Comp handler for the current map.
  * The map number indexes a table of code pointers (all three entries are empty stubs). */
-static void aquarium_comp_run_map_handler(void) {
+void aquarium_comp_run_map_handler(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     /* ROM table of per-map handler code pointers */
@@ -1959,7 +1959,7 @@ enum {
 };
 
 /* Run the JudgeTree comp routine that belongs to the current map number. */
-static void run_judge_tree_comp_map_handler(void) {
+void run_judge_tree_comp_map_handler(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 table_offset = game_state->MapNumber * MAP_HANDLER_ENTRY_SIZE;
 
@@ -2285,7 +2285,7 @@ enum {
 };
 
 /* Run the Mr. Weather's comp routine that belongs to the current map. */
-static void run_mr_weather_comp_map_handler(void) {
+void run_mr_weather_comp_map_handler(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 table_offset = game_state->MapNumber * HANDLER_TABLE_ENTRY_SIZE;
 

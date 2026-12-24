@@ -242,7 +242,7 @@ enum { DISPATCH_REQUEST_TIMEFREEZE = 0x40 };
  * queue the time-freeze dispatch first. If the alliance check passes, set the
  * time-freeze battle flag. Then clear the alliance's freeze counter and move the
  * object to the freeze-update state. */
-static void object_timefreeze_begin(BattleObject *obj) {
+void object_timefreeze_begin(BattleObject *obj) {
     if (call_battle_networkInvert_object_timefreezeBegin(obj->Alliance) == 0)
         call_dispatch_801DACC_object_timefreezeBegin(DISPATCH_REQUEST_TIMEFREEZE);
 
@@ -262,40 +262,29 @@ Next object_timefreezeBegin(void) {
 /* ── object_dimScreen ── */
 /* Constants for the screen-dim phase. */
 enum {
-    SCREEN_DIM_FADE_ID = 0x3C,      /* fade slot id for the dim-to-dark fade */
-    SCREEN_DIM_FADE_MODE = 4,       /* SetScreenFade mode argument for the dim fade */
+    SCREEN_DIM_FADE_ID = 0x3C,      /* fade id for the dim-to-dark fade */
+    SCREEN_DIM_FADE_TIMER = 4,      /* timer argument of the dim fade */
+    DIM_PHASE_INITIALIZED = 4,      /* PhaseInitialized value once the fade is started */
     CUR_ACTION_STEP_AFTER_DIM = 4,  /* action step: move to the state after the dim */
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fade_result_a, fade_result_b; } call_SetScreenFade_result_object_dimScreen;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_object_dimScreen call_SetScreenFade_object_dimScreen(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_object_dimScreen){ R2, R5 };
-}
-
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 u32 screen_fade_active_flag(void);
-/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline u32 call_IsScreenFadeActive_object_dimScreen(void) {
-    return screen_fade_active_flag();
-}
 
 /* object_dimScreen: advance an object's screen-dim phase.
  * On first entry, start the fade and reset the timer. Each call bumps the timer.
  * When the fade finishes, advance the action by one step and clear the phase counter. */
 void update_dim_screen(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
-        call_SetScreenFade_object_dimScreen(SCREEN_DIM_FADE_ID, SCREEN_DIM_FADE_MODE);
+        /* the last three arguments are only carried through to the unused result */
+        set_screen_fade(SCREEN_DIM_FADE_ID, SCREEN_DIM_FADE_TIMER, 0, 0, 0);
         obj->Timer = 0;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = DIM_PHASE_INITIALIZED;
     }
 
     obj->Timer++;
 
-    if (call_IsScreenFadeActive_object_dimScreen() == 0) {
+    if (screen_fade_active_flag() == 0) {
         obj->CurAction += CUR_ACTION_STEP_AFTER_DIM;
         obj->CurPhaseAndPhaseInitialized = 0;
     }
@@ -1101,6 +1090,20 @@ static inline void call_battle_clearFlags(u32 flags_to_clear) {
     battle_clear_flags(flags_to_clear);
 }
 
+enum {
+    FREEZE_STATE_ENDING = 5,            /* side's freeze entry state while its freeze is being ended */
+    FREEZE_LINKED_STATE_END = 8,        /* written to the linked record's state word to end it */
+    FREEZE_LINKED_PHASE_END = 4,        /* written to the linked record's byte at 0x0B to end it */
+    TIME_FREEZE_BATTLE_FLAG = 0x4       /* battle state flag dropped when the freeze ends */
+};
+
+/* One side's entry in the byte_203CF00 table, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    Rec_clear_opposing_freeze_entry_linked *linked;
+    u32 unk_0C;
+} FreezeEntry;
+
 /* Alliance byte of a battle object, and the opposing side (alliance ^ 1). */
 static u32 alliance_of(BattleObject *obj) {
     return obj->Alliance;
@@ -1110,32 +1113,32 @@ static u32 opposing_side(BattleObject *obj) {
     return alliance_of(obj) ^ 1;
 }
 
-/* Clear the opposing side's freeze entry: relink its timer and zero its link field. */
+/* Clear the opposing side's freeze entry: end the record it links to, if any, and zero the entry's word at 0x0C. */
 static void clear_opposing_freeze_entry(BattleObject *obj) {
-    Rec_clear_opposing_freeze_entry_entry *entry = call_byte_203CF00_getEntryPtr_800BF5C(opposing_side(obj));
-    Rec_clear_opposing_freeze_entry_linked *linked = G(Rec_clear_opposing_freeze_entry_linked, entry->unk_08);
-    if (linked != 0) {
-        linked->unk_08 = 8;
-        linked->unk_0B = 4;
+    FreezeEntry *entry = (FreezeEntry *)call_byte_203CF00_getEntryPtr_800BF5C(opposing_side(obj));
+    Rec_clear_opposing_freeze_entry_linked *linked = entry->linked;
+    if (linked != NULL) {
+        linked->unk_08 = FREEZE_LINKED_STATE_END;
+        linked->unk_0B = FREEZE_LINKED_PHASE_END;
     }
     entry->unk_0C = 0;
 }
 
-/* Ends the time freeze for battle object obj. Returns obj (the original's r5),
- * or the value returned by object_freeMemory when that path is taken. */
+/* Ends the time freeze for battle object obj. Returns obj, or the value
+ * returned by object_freeMemory when the object is released. */
 u32 end_time_freeze(BattleObject *obj) {
     if (obj->PhaseInitialized != 0)
         return call_object_freeMemory((uintptr_t)obj);
 
-    call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(alliance_of(obj), 5);
-    u32 index = call_battleObject_getIndex_800B892(opposing_side(obj));
-    if (index != 5 && index != 0)
+    call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(alliance_of(obj), FREEZE_STATE_ENDING);
+    u32 opposing_state = call_battleObject_getIndex_800B892(opposing_side(obj));
+    if (opposing_state != FREEZE_STATE_ENDING && opposing_state != 0)
         return (uintptr_t)obj;
 
     if (call_sub_800B8D8(alliance_of(obj)) != 0) {
         clear_opposing_freeze_entry(obj);
         call_battle_resetObjAnimState_800B89C(opposing_side(obj));
-        call_battle_clearFlags(4);
+        call_battle_clearFlags(TIME_FREEZE_BATTLE_FLAG);
     }
 
     call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(alliance_of(obj), 0);
@@ -1152,38 +1155,43 @@ Next object_timefreezeEnd(void) {
 }
 
 /* ── battleObject_dispatchPhaseHandler_800BDB2 ── */
-/* battleObject_dispatchPhaseHandler_800BDB2 — battle object phase dispatcher.
+/* battleObject_dispatchPhaseHandler_800BDB2: battle object phase dispatcher.
  *
- * Reads the object's current phase byte and jumps through the table at
- * off_800BDC4 to that phase's handler:
- *   phase 0 -> battleObject_tryStartAttackSetup_800BDD0, phase 1 -> battle_phaseWait30Frames, phase 2 -> battleObject_flipAllianceOnCrossNetSync_800BE2C.
- *
- * The jump is effectively a tail call: the original sets lr to the following
- * `pop {pc}`, which restores this function's caller, so the handler returns
- * straight to whoever called battleObject_dispatchPhaseHandler_800BDB2. The handler's results are exactly
- * the outputs of this function (r5, r8-r12); it receives the object in r5 and
- * whatever r10 held, both of which pass through untouched.
+ * Runs the handler for the object's current phase (the jump table at
+ * off_800BDC4): attack setup, the 30-frame wait, or the alliance flip on
+ * cross-network sync. The phase byte is a byte offset into that table.
  */
 
-/* register form: the handler address is data loaded from the jump table
- * A_off_800BDC4, not a named game function, so no generated wrapper exists
- * and GUEST_CALL_ADDR is the only way to reach it. The guest call leaves the
- * handler's r5/r8-r12 results in the guest registers, which is what the
- * adapter must hand back to the caller. */
-static void call_phase_handler_sub_800BDB2(u32 target, u32 phase) {
-    R0 = phase;   /* the original keeps the phase byte in r0 across the jump */
-    R1 = target;  /* ...and the table entry itself in r1 */
-    GUEST_CALL_ADDR(target);
-}
+void battle_object_try_setup(BattleObject *object);
+void battle_wait30Frames_step(Rec_battle_wait30Frames_step_obj *obj);
+void flip_alliance_on_cross_net_sync(BattleObject *obj, u32 entry_r4, u32 entry_r6, u32 entry_r7);
 
-static void dispatch_object_phase(BattleObject *object) {
-    u32 phase  = object->CurPhase;
-    u32 target = off_800BDC4[phase / sizeof(*off_800BDC4)];
-    call_phase_handler_sub_800BDB2(target, phase);
+enum {
+    PHASE_ATTACK_SETUP   = 0,
+    PHASE_WAIT_30_FRAMES = 4,
+    PHASE_CROSS_NET_SYNC = 8,
+};
+
+/* The three caller values are only handed on to the cross-network sync handler. */
+static void dispatch_object_phase(BattleObject *object, u32 caller_value_a, u32 caller_value_b,
+                                  u32 caller_value_c) {
+    switch (object->CurPhase) {
+    case PHASE_ATTACK_SETUP:
+        battle_object_try_setup(object);
+        break;
+    case PHASE_WAIT_30_FRAMES:
+        battle_wait30Frames_step((Rec_battle_wait30Frames_step_obj *)object);
+        break;
+    case PHASE_CROSS_NET_SYNC:
+        flip_alliance_on_cross_net_sync(object, caller_value_a, caller_value_b, caller_value_c);
+        break;
+    default:
+        break; /* past the table: not a phase of this object */
+    }
 }
 
 Next battleObject_dispatchPhaseHandler_800BDB2(void) {
-    dispatch_object_phase(G(BattleObject, R5));
+    dispatch_object_phase(G(BattleObject, R5), R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -1201,52 +1209,44 @@ static inline void call_object_setBattleEffectParam2_800B884(u32 entryKey, u32 v
     set_battle_effect_param2(entryKey, (u8)value);
 }
 
-typedef struct { u32 r1, r2, r3; BattleObject *r5; u32 r6, r7, r10; } call_sub_800ABC6_result;
-/* register form: generated wrapper: battle_spawnPanelEffectWithSound_800ABC6 has no typed C interface yet */
-static inline call_sub_800ABC6_result call_sub_800ABC6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_spawnPanelEffectWithSound_800ABC6);
-    return (call_sub_800ABC6_result){ R1, R2, R3, G(BattleObject, R5), R6, R7, R10 };
-}
+void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY);
 
-/* Battle-object step: if the object's chip ID is in range and the side's table
- * accepts it, run the attack setup and move the object to phase 4. Otherwise
- * advance its action by 4 and reset its phase. */
+/* Battle-object step: if the object's chip ID is in range and the opposing side's
+ * table entry accepts it, run the attack setup and move the object to the setup
+ * phase. Otherwise advance its action and reset its phase. */
 
-#define CHIP_ID_RANGE_BASE 0xDD   /* chip IDs 0xDD..0xDD+0x3B are candidates */
-#define CHIP_ID_RANGE_MAX  0x3B
-#define TABLE_ACCEPT_VALUE 0xBA   /* getTable2036720EntryFields result meaning "accept" */
-#define SETUP_PHASE        4      /* value stored once setup has run */
-#define ACTION_ADVANCE     4      /* CurAction step taken when setup is rejected */
+enum {
+    CHIP_ID_RANGE_BASE = 0xDD,     /* chip IDs 0xDD..0xDD+0x3B are candidates */
+    CHIP_ID_RANGE_MAX = 0x3B,
+    TABLE_ACCEPT_VALUE = 0xBA,     /* table entry value meaning "accept" */
+    ATTACK_SETUP_EFFECT_PARAM = 4, /* battle effect parameter set for the object's side */
+    SETUP_PHASE = 4,               /* phase stored once setup has run */
+    ACTION_ADVANCE = 4             /* CurAction step taken when setup is rejected */
+};
 
 void battle_object_try_setup(BattleObject *object) {
     /* Unsigned wrap-around: IDs below the base become huge and fail the range test. */
-    u32 chip_index = (u32)object->ChipID - CHIP_ID_RANGE_BASE;
-    u32 side = object->Alliance ^ 1;
+    u32 chip_index = object->ChipID - CHIP_ID_RANGE_BASE;
 
     bool accepted = chip_index <= CHIP_ID_RANGE_MAX
-        && call_getTable2036720EntryFields_802CE78(side) == TABLE_ACCEPT_VALUE;
+        && call_getTable2036720EntryFields_802CE78(object->Alliance ^ 1) == TABLE_ACCEPT_VALUE;
 
     if (!accepted) {
-        object->CurAction = (u32)object->CurAction + ACTION_ADVANCE;
+        object->CurAction += ACTION_ADVANCE;
         object->CurPhaseAndPhaseInitialized = 0;
         return;
     }
 
-    call_object_setBattleEffectParam2_800B884(object->Alliance, 4);
-
-    /* battle_spawnPanelEffectWithSound_800ABC6 may change r5 (the object pointer), so store through the
-     * r5 value it returns, as the original does. */
-    call_sub_800ABC6_result after = call_sub_800ABC6(
-        object->PanelX,
-        object->PanelY);
-    after.r5->CurPhaseAndPhaseInitialized = SETUP_PHASE;
+    call_object_setBattleEffectParam2_800B884(object->Alliance, ATTACK_SETUP_EFFECT_PARAM);
+    spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(object->PanelX, object->PanelY);
+    object->CurPhaseAndPhaseInitialized = SETUP_PHASE;
 }
 
 /* battleObject_tryStartAttackSetup_800BDD0: r5 = battle object. Result is in the object itself. */
 Next battleObject_tryStartAttackSetup_800BDD0(void) {
+    u32 savedR4 = R4;
     battle_object_try_setup(G(BattleObject, R5));
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 
@@ -1771,7 +1771,7 @@ static void erase_panel_row(u32 panel_x, u32 panel_y) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 player_side = battle_state->PlayerSide;
 
-    u32 tile_x = LD8(A_byte_800C182 + player_side * PANEL_COLUMNS_PER_SIDE + panel_x);
+    u32 tile_x = byte_800C182[player_side * PANEL_COLUMNS_PER_SIDE + panel_x];
     u32 tile_y = panel_y * PANEL_ROW_TILE_HEIGHT + PANEL_FIELD_TOP_TILE;
 
     /* byte_800C178 is all zeroes: blank tile ids */
@@ -1951,12 +1951,17 @@ static inline u32 call_GetBattleMode(void) {
     return get_battle_mode();
 }
 
-/* The value depends on the battle mode: 0x1E0 (480) in mode 1, otherwise 0x258 (600).
- * Callers store it as a halfword in their battle structure; it is likely a frame count. */
+/* Durations, apparently in frames, that callers keep as a halfword. */
+enum {
+    PANEL_DURATION_MODE_1 = 480,
+    PANEL_DURATION_OTHER_MODES = 600
+};
+
+/* The panel duration depends on the battle mode: mode 1 has the shorter one. */
 u32 pick_battle_mode_duration(void) {
     if (call_GetBattleMode() == 1)
-        return 0x1E0;
-    return 0x258;
+        return PANEL_DURATION_MODE_1;
+    return PANEL_DURATION_OTHER_MODES;
 }
 
 /* battle_panelGridFinalizeOrPickDimension_800C488() -> r1; r0, r2 and r3 are preserved */
@@ -3788,7 +3793,7 @@ enum {
 /* Highlights the panel region that the object's collision data describes, around
  * the collision's panel. The object's direction flip is XORed into its alliance
  * to pick the mirroring of the region. */
-static HighlightRegionLeftovers highlight_collision_region(BattleObject *object) {
+HighlightRegionLeftovers highlight_collision_region(BattleObject *object) {
     CollisionData *collision = object->CollisionDataPtr;
     u32 panelX = collision->PanelX;
     u32 panelY = collision->PanelY;
@@ -4369,74 +4374,53 @@ Next object_getPanelsInRowIgnoreColumnFiltered(void) {
 }
 
 /* ── object_getPanelsIgnoreRowFiltered ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_object_getPanelsIgnoreRowFiltered;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_object_getPanelsIgnoreRowFiltered call_object_checkPanelParameters_object_getPanelsIgnoreRowFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_object_getPanelsIgnoreRowFiltered){ R0, R4, R5 };
-}
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 
-/* Result of scanning the panel grid: the number of panel entries written (r0) and
- * the column index after the scan (r1). */
+enum {
+    LAST_PANEL_COLUMN_object_getPanelsIgnoreRowFiltered = 6,
+    LAST_PANEL_ROW_object_getPanelsIgnoreRowFiltered = 3
+};
+
+/* Result of scanning the panel grid: the number of panel entries written and
+ * the row index after the scan. */
 typedef struct {
     u32 count;
-    u32 column;
+    u32 row;
 } PanelScanResult_object_getPanelsIgnoreRowFiltered;
 
-/* register form: the row to skip must be in r4 while object_checkPanelParameters runs, because
- * the callee can return r4 unchanged and the wrapper only sets r0-r3. */
-static call_object_checkPanelParameters_result_object_getPanelsIgnoreRowFiltered check_panel_with_skip_row(u32 skip, u32 row, u32 column, u32 r2, u32 r3) {
-    u32 saved_r4 = R4;
-    R4 = skip;
-    call_object_checkPanelParameters_result_object_getPanelsIgnoreRowFiltered check = call_object_checkPanelParameters_object_getPanelsIgnoreRowFiltered(row, column, r2, r3);
-    R4 = saved_r4;
-    return check;
-}
-
-/* Scan rows 1..6, skipping the row given by skipRow (which checkPanelParameters can
- * change), and columns 1..3. For each valid panel, store one byte at outBuf[count]
- * holding row | (column << 4). Returns the count and the final column. */
-static PanelScanResult_object_getPanelsIgnoreRowFiltered scan_panels_ignore_row(u32 skipRow, u8 *outBuf, u32 r2, u32 r3) {
+/* Scan every panel column except skipColumn, and every row in it. For each panel that
+ * passes the flag check, store one byte in outBuf holding column | (row << 4).
+ * Returns the count and the final row. */
+static PanelScanResult_object_getPanelsIgnoreRowFiltered scan_panels_ignore_row(u32 skipColumn, u8 *outBuf, u32 wantedSet, u32 wantedClear) {
     PanelScanResult_object_getPanelsIgnoreRowFiltered scan = {0, 0};
-    u32 skip = skipRow;      /* r4: row to ignore; the callee's r4 becomes the new value */
-    u32 row;
-    u32 column = 1;
+    u32 column;
+    u32 row = 1;
 
-    for (row = 1; row <= 6; row++) {
-        if (row == skip)
+    for (column = 1; column <= LAST_PANEL_COLUMN_object_getPanelsIgnoreRowFiltered; column++) {
+        if (column == skipColumn)
             continue;
 
-        for (column = 1; column <= 3; column++) {
-            call_object_checkPanelParameters_result_object_getPanelsIgnoreRowFiltered check =
-                check_panel_with_skip_row(skip, row, column, r2, r3);
-            skip = check.r4;
-
-            if (check.r0 != 0) {
-                outBuf[scan.count] = row | (column << 4);
+        for (row = 1; row <= LAST_PANEL_ROW_object_getPanelsIgnoreRowFiltered; row++) {
+            if (check_panel_flags(column, row, wantedSet, wantedClear).result != 0) {
+                outBuf[scan.count] = column | (row << 4);
                 scan.count++;
             }
         }
     }
 
-    /* The inner loop always runs at least once, so column ends at 4. */
-    scan.column = column;
+    /* At most one column is skipped, so the row loop has run and row is past the last one. */
+    scan.row = row;
     return scan;
 }
 
-/* object_getPanelsIgnoreRowFiltered(r0 = row to ignore, r2, r3, r7 = output buffer)
- * -> r0 = count, r1 = column. r2 and r3 are restored to their entry values, as the
- * original's push/pop around each call does. r5 is left as the last callee set it. */
+/* object_getPanelsIgnoreRowFiltered(r0 = column to ignore, r2 = wanted flags, r3 = unwanted flags,
+ * r7 = output buffer) -> r0 = count, r1 = row after the scan. r2 and r3 keep their entry values. */
 Next object_getPanelsIgnoreRowFiltered(void) {
     u32 entry_r2 = R2;
     u32 entry_r3 = R3;
     PanelScanResult_object_getPanelsIgnoreRowFiltered scan = scan_panels_ignore_row(R0, G(u8, R7), entry_r2, entry_r3);
     R0 = scan.count;
-    R1 = scan.column;
+    R1 = scan.row;
     R2 = entry_r2;
     R3 = entry_r3;
     RETURN_TO_CALLER();
@@ -4765,62 +4749,45 @@ Next object_getFirstPanelInDirectionFiltered(void) {
 }
 
 /* ── object_getFirstPanelInDirectionWithinDistanceFiltered ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_object_getFirstPanelInDirectionWithinDistanceFiltered;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_object_getFirstPanelInDirectionWithinDistanceFiltered call_object_checkPanelParameters_object_getFirstPanelInDirectionWithinDistanceFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_object_getFirstPanelInDirectionWithinDistanceFiltered){ R0, R4, R5 };
-}
-
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 PanelOnGrid panel_on_grid(u32 column, u32 row);
-/* generated wrapper: object_isValidPanel calls its typed function panel_on_grid directly (C values, no guest registers) */
-static inline u32 call_object_isValidPanel_object_getFirstPanelInDirectionWithinDistanceFiltered(u32 column, u32 row) {
-    return panel_on_grid(column, row).valid;
-}
 
 /* object_getFirstPanelInDirectionWithinDistanceFiltered: 0800D0DC-0800D100 THUMB, bn6f object.s:3648
  *
- * Walks up to max_steps panels from `panel` in the direction given by the step
- * that object_checkPanelParameters reports (r4). A panel the check accepts is
- * returned as the result. The walk returns 0 if it runs out of distance or
- * reaches an invalid panel.
+ * Walks along `row`, starting at `column` (which is tested too) and moving by
+ * column_step, for up to max_steps panels. Returns the first column whose panel
+ * passes the flag filter (all of wanted_set, none of wanted_clear). Returns 0 if
+ * the walk runs out of distance or leaves the battle grid.
  */
-static u32 find_first_panel_in_direction_object_getFirstPanelInDirectionWithinDistanceFiltered(u32 panel, u32 arg1, u32 arg2, u32 arg3, u32 max_steps) {
+static u32 find_first_panel_in_direction_object_getFirstPanelInDirectionWithinDistanceFiltered(u32 column, u32 row, u32 wanted_set, u32 wanted_clear, u32 column_step, u32 max_steps) {
     u32 steps_left = max_steps;
 
     for (;;) {
-        call_object_checkPanelParameters_result_object_getFirstPanelInDirectionWithinDistanceFiltered check =
-            call_object_checkPanelParameters_object_getFirstPanelInDirectionWithinDistanceFiltered(panel, arg1, arg2, arg3);
+        PanelCheckResult_object_checkPanelParameters check = check_panel_flags(column, row, wanted_set, wanted_clear);
 
-        if (check.r0 != 0)          /* this panel passes the filter: it is the answer */
-            return panel;
+        if (check.result != 0)          /* this panel passes the filter: it is the answer */
+            return column;
 
-        panel += check.r4;          /* advance one panel in the reported direction */
+        column += column_step;          /* advance one panel in the search direction */
 
-        if ((s32)steps_left <= 1)   /* no distance left */
+        if ((s32)steps_left <= 1)       /* no distance left */
             return 0;
-        steps_left -= 1;
+        steps_left--;
 
-        if (call_object_isValidPanel_object_getFirstPanelInDirectionWithinDistanceFiltered(panel, arg1) == 0)  /* ran off the valid area */
+        if (panel_on_grid(column, row).valid == 0)  /* ran off the grid */
             return 0;
     }
 }
 
-/* object_getFirstPanelInDirectionWithinDistanceFiltered(r0 = panel, r1-r3 = check args,
- * r4 = direction step set by the caller, r6 = max distance) -> r0.
- * The wrappers overwrite r1-r3 with their own arguments, so save them and restore
- * them afterwards, as the original's push/pop does. */
+/* object_getFirstPanelInDirectionWithinDistanceFiltered(r0 = column, r1 = row, r2 = flags wanted set,
+ * r3 = flags wanted clear, r4 = column step, r6 = max distance) -> r0.
+ * r1-r3 are kept across the search, as the original's push/pop does. */
 Next object_getFirstPanelInDirectionWithinDistanceFiltered(void) {
-    u32 saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
-    R0 = find_first_panel_in_direction_object_getFirstPanelInDirectionWithinDistanceFiltered(R0, R1, R2, R3, R6);
-    R1 = saved_r1;
-    R2 = saved_r2;
-    R3 = saved_r3;
+    u32 row = R1, wanted_set = R2, wanted_clear = R3;
+    R0 = find_first_panel_in_direction_object_getFirstPanelInDirectionWithinDistanceFiltered(R0, row, wanted_set, wanted_clear, R4, R6);
+    R1 = row;
+    R2 = wanted_set;
+    R3 = wanted_clear;
     RETURN_TO_CALLER();
 }
 
@@ -4915,41 +4882,25 @@ Next battle_scanRowForLastMatchingPanel_800D120(void) {
 }
 
 /* ── battle_scanPanelColumnForMatch ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 matches, rowStep, auxValue; } call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch call_object_checkPanelParameters_battle_scanPanelColumnForMatch(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch){ R0, R4, R5 };
-}
-
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 PanelOnGrid panel_on_grid(u32 column, u32 row);
-/* generated wrapper: object_isValidPanel calls its typed function panel_on_grid directly (C values, no guest registers) */
-static inline u32 call_object_isValidPanel_battle_scanPanelColumnForMatch(u32 column, u32 row) {
-    return panel_on_grid(column, row).valid;
-}
 
 /* Result of a column scan: the last matching row, and the column (0 if that row is the start row). */
 
-/* Walk down a panel column from (panelX, startY), moving by the row step reported by the
- * parameter check, until leaving the field. Remember the last panel that passes the parameter
- * check. If that is still the starting row (nothing further matched), the returned column is 0. */
-ColumnScanResult scan_panel_column_battle_scanPanelColumnForMatch(u32 panelX, u32 startY, u32 requiredFlags, u32 forbiddenFlags) {
+/* Walk a panel column from (panelX, startY), moving by rowStep, until leaving the field.
+ * Remember the last panel that passes the flag check. If that is still the starting row
+ * (nothing further matched), the returned column is 0. */
+ColumnScanResult scan_panel_column_battle_scanPanelColumnForMatch(u32 panelX, u32 startY, u32 requiredFlags,
+                                                                  u32 forbiddenFlags, u32 rowStep) {
     ColumnScanResult result;
     u32 panelY = startY;
     u32 matchY = startY;
 
     do {
-        call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch check =
-            call_object_checkPanelParameters_battle_scanPanelColumnForMatch(panelX, panelY, requiredFlags, forbiddenFlags);
-        if (check.matches != 0)
+        if (check_panel_flags(panelX, panelY, requiredFlags, forbiddenFlags).result != 0)
             matchY = panelY;
-        panelY += check.rowStep;
-    } while (call_object_isValidPanel_battle_scanPanelColumnForMatch(panelX, panelY) != 0);
+        panelY += rowStep;
+    } while (panel_on_grid(panelX, panelY).valid != 0);
 
     result.column = (matchY == startY) ? 0 : panelX;
     result.row = matchY;
@@ -4961,7 +4912,7 @@ ColumnScanResult scan_panel_column_battle_scanPanelColumnForMatch(u32 panelX, u3
 Next battle_scanPanelColumnForMatch(void) {
     u32 requiredFlags = R2;
     u32 forbiddenFlags = R3;
-    ColumnScanResult result = scan_panel_column_battle_scanPanelColumnForMatch(R0, R1, requiredFlags, forbiddenFlags);
+    ColumnScanResult result = scan_panel_column_battle_scanPanelColumnForMatch(R0, R1, requiredFlags, forbiddenFlags, R4);
     R0 = result.column;
     R1 = result.row;
     R2 = requiredFlags;
@@ -5406,7 +5357,7 @@ FlipPanel get_panel_in_flip_direction(u32 alliance, u32 flip, u32 row);
 
 /* Find the edge panel in the object's current row, with the side chosen by its
  * alliance and facing flip. Returns the panel the flip-direction scan reaches. */
-static FlipPanel get_edge_panel_matching_row(BattleObject *object) {
+FlipPanel get_edge_panel_matching_row(BattleObject *object) {
     u32 alliance = object->Alliance;
     u32 direction_flip = object->DirectionFlip;
     u32 panel_y = object->PanelY;

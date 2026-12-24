@@ -759,35 +759,28 @@ Next getByteInStructArray(void) {
 }
 
 /* ── sub_8021D36 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void zero_fill_halfwords(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByHalfword calls its typed function zero_fill_halfwords directly (C values, no guest registers) */
-static inline void call_ZeroFillByHalfword_sub_8021D36(u32 dest, u32 size) {
-    zero_fill_halfwords(dest, size);
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
-typedef struct { u32 r3; } call_CopyWords_result_sub_8021D36;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_sub_8021D36 call_CopyWords_sub_8021D36(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result_sub_8021D36){ R3 };
-}
+enum {
+    WORK_BUFFER_BYTES = 0x40,
+    TEXT_BUFFER_INIT_BYTES = 8
+};
 
 /* Clear the work buffer and initialize both pairs of text buffers. */
 void reset_text_buffers(void) {
-    call_ZeroFillByHalfword_sub_8021D36(A_unk_2000AF0, 0x40);
+    zero_fill_halfwords(A_unk_2000AF0, WORK_BUFFER_BYTES);
 
-    call_CopyWords_sub_8021D36(A_TextScriptJap8021D88, A_unk_2001184, 8);
-    call_CopyWords_sub_8021D36(A_TextScriptJap8021D88, A_unk_200119C, 8);
+    copy_words_CopyWords(A_TextScriptJap8021D88, A_unk_2001184, TEXT_BUFFER_INIT_BYTES);
+    copy_words_CopyWords(A_TextScriptJap8021D88, A_unk_200119C, TEXT_BUFFER_INIT_BYTES);
 
-    call_CopyWords_sub_8021D36(A_byte_8021D8A, A_byte_20007D6, 8);
-    call_CopyWords_sub_8021D36(A_byte_8021D8A, A_byte_200083A, 8);
+    copy_words_CopyWords(A_byte_8021D8A, A_byte_20007D6, TEXT_BUFFER_INIT_BYTES);
+    copy_words_CopyWords(A_byte_8021D8A, A_byte_200083A, TEXT_BUFFER_INIT_BYTES);
 }
 
 Next sub_8021D36(void) {
+    u32 preserved = R3;
     reset_text_buffers();
+    R3 = preserved;
     RETURN_TO_CALLER();
 }

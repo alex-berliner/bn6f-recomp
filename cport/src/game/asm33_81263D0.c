@@ -2547,26 +2547,25 @@ Next sub_8126F40(void) {
 }
 
 /* ── t3_clearWhileScreenFade ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_t3_clearWhileScreenFade;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_t3_clearWhileScreenFade call_IsScreenFadeActive_t3_clearWhileScreenFade(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_t3_clearWhileScreenFade){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
 
-/* Clear the three state bytes while a screen fade is active. */
-static void clear_while_screen_fade(Rec_clear_while_screen_fade_state *state) {
-    if (call_IsScreenFadeActive_t3_clearWhileScreenFade().z)
-        return;
+/* Clear the three state bytes unless the first screen fade slot's flag reads 1.
+ * Returns that flag, which callers' carry and overflow come from. */
+static u32 clear_while_screen_fade(Rec_clear_while_screen_fade_state *state) {
+    u32 fade_flag = screen_fade_active_flag();
 
-    state->unk_01 = 0;
-    state->unk_02 = 0;
-    state->unk_03 = 0;
+    if (fade_flag != 1) {
+        state->unk_01 = 0;
+        state->unk_02 = 0;
+        state->unk_03 = 0;
+    }
+    return fade_flag;
 }
 
 Next t3_clearWhileScreenFade(void) {
-    clear_while_screen_fade(G(Rec_clear_while_screen_fade_state, R5));
+    u32 fade_flag = clear_while_screen_fade(G(Rec_clear_while_screen_fade_state, R5));
+    R3 = 0;
+    SET_FLAGS_CMP(fade_flag, 1);
     RETURN_TO_CALLER();
 }
 
@@ -2824,56 +2823,62 @@ Next pet_menuScreenTick_8126FF0(void) {
 }
 
 /* ── battle_petNaviDisplayDrawRowTiles_8127060 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
-/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_sub_8127060(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+
+/* Tile positions and sizes (in tiles) of the backdrop and the four panels drawn over it. */
+enum {
+    BACKDROP_TILE_BLOCK = 1,
+    BACKDROP_WIDTH = 30,
+    BACKDROP_HEIGHT = 20,
+
+    PANEL_TILE_BLOCK = 2,
+    PANEL_ROW = 2,
+    LAST_PANEL_ROW = 4,
+
+    FIRST_PANEL_COLUMN = 15,
+    SECOND_PANEL_COLUMN = 34,
+    THIRD_PANEL_COLUMN = 48,
+    LAST_PANEL_COLUMN = 1,
+
+    WIDE_PANEL_WIDTH = 14,
+    THIRD_PANEL_WIDTH = 13,
+    LAST_PANEL_WIDTH = 12,
+    PANEL_HEIGHT = 10,
+    LAST_PANEL_HEIGHT = 8
+};
+
+/* Draw the full-screen backdrop, then four panels whose columns are shifted by the
+ * submenu's signed column offset (re-read before each panel). */
+void copy_list_row_tiles(SubMenu *submenu) {
+    s8 column_offset;
+
+    copy_background_tile_block(0, 0, BACKDROP_TILE_BLOCK, A_eTextScript201BA20, BACKDROP_WIDTH, BACKDROP_HEIGHT);
+
+    column_offset = submenu->YesNoCursor;
+    copy_background_tile_block(column_offset + FIRST_PANEL_COLUMN, PANEL_ROW, PANEL_TILE_BLOCK,
+                               A_unk_201CF20, WIDE_PANEL_WIDTH, PANEL_HEIGHT);
+
+    column_offset = submenu->YesNoCursor;
+    copy_background_tile_block(column_offset + SECOND_PANEL_COLUMN, PANEL_ROW, PANEL_TILE_BLOCK,
+                               A_unk_201D120, WIDE_PANEL_WIDTH, PANEL_HEIGHT);
+
+    column_offset = submenu->YesNoCursor;
+    copy_background_tile_block(column_offset + THIRD_PANEL_COLUMN, PANEL_ROW, PANEL_TILE_BLOCK,
+                               A_unk_201D320, THIRD_PANEL_WIDTH, PANEL_HEIGHT);
+
+    column_offset = submenu->YesNoCursor;
+    copy_background_tile_block(column_offset + LAST_PANEL_COLUMN, LAST_PANEL_ROW, PANEL_TILE_BLOCK,
+                               A_unk_201D520, LAST_PANEL_WIDTH, LAST_PANEL_HEIGHT);
 }
 
-/* Bundle of registers the original frame preserves via push/pop. We pass
- * them through the typed function so the call wrappers (which write r4/r5
- * as call arguments and let CopyBackgroundTiles clobber them) cannot leak
- * stale values out past the function. */
-
-/* CopyBackgroundTiles on the five slots that make up one row of the folder
- * list. The first copy draws the 30x20 folder-name banner at absolute
- * (0,0). The next four are icon strips whose horizontal position is
- * offset by the column byte (offset 0xD) of the row-descriptor record
- * that was passed in r5. */
-PreservedRegs_battle_petNaviDisplayDrawRowTiles_8127060 copy_list_row_tiles(u32 r4_in, SubMenu *row_ptr, u32 r6_in, u32 r7_in, u32 r10_in) {
-    (void)r4_in; (void)r6_in; (void)r7_in; (void)r10_in;
-
-    /* Folder-name banner: 30x20 tiles from tile-block 1 at (0,0). */
-    call_CopyBackgroundTiles_sub_8127060(0, 0, 1, A_eTextScript201BA20, 0x1E, 0x14);
-
-    /* Icon strip #1: column + 0x0F, 2x2 tiles. */
-    s8 col = (s8)row_ptr->YesNoCursor;
-    call_CopyBackgroundTiles_sub_8127060(col + 0x0F, 2, 2, A_unk_201CF20, 0x0E, 0x0A);
-
-    /* Icon strip #2: column + 0x22, 2x2 tiles. */
-    col = (s8)row_ptr->YesNoCursor;
-    call_CopyBackgroundTiles_sub_8127060(col + 0x22, 2, 2, A_unk_201D120, 0x0E, 0x0A);
-
-    /* Icon strip #3: column + 0x30, 2x2 tiles (one column narrower). */
-    col = (s8)row_ptr->YesNoCursor;
-    call_CopyBackgroundTiles_sub_8127060(col + 0x30, 2, 2, A_unk_201D320, 0x0D, 0x0A);
-
-    /* Icon strip #4: column + 1, 4x2 tiles (wider). */
-    col = (s8)row_ptr->YesNoCursor;
-    call_CopyBackgroundTiles_sub_8127060(col + 1, 4, 2, A_unk_201D520, 0x0C, 8);
-
-    return (PreservedRegs_battle_petNaviDisplayDrawRowTiles_8127060){ r4_in, (u32)(uintptr_t)row_ptr, r6_in, r7_in, r10_in };
-}
-
-/* battle_petNaviDisplayDrawRowTiles_8127060(r5 = row-descriptor record, r10) -> r5, r7 preserved */
+/* battle_petNaviDisplayDrawRowTiles_8127060(r5 = submenu); r4-r7 keep their entry values */
 Next battle_petNaviDisplayDrawRowTiles_8127060(void) {
-    PreservedRegs_battle_petNaviDisplayDrawRowTiles_8127060 p = copy_list_row_tiles(R4, G(SubMenu, R5), R6, R7, R10);
-    R4  = p.r4;
-    R5  = p.r5;
-    R6  = p.r6;
-    R7  = p.r7;          /* output: r7 = entry r5 ("mov r7, r5"), untouched otherwise */
-    R10 = p.r10;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    copy_list_row_tiles(G(SubMenu, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3649,7 +3654,7 @@ static void render_chip_slot(u32 glyph, u32 dest_offset, u32 chip, ChipSlotRende
 
 /* Render the three chip slots of a battle selection row, each from its own
  * selected-chip byte in the submenu. */
-static void render_chip_slots(SubMenu *submenu) {
+void render_chip_slots(SubMenu *submenu) {
     ChipSlotRenderRecord *record = (ChipSlotRenderRecord *)eToolkit.Unk200a220_Ptr;
 
     render_chip_slot(FIRST_CHIP_SLOT_GLYPH, FIRST_CHIP_SLOT_OFFSET, submenu->PetSlot, record);
@@ -3845,78 +3850,47 @@ Next battle_getCurNaviTableEntry(void) {
 }
 
 /* ── chatbox_printPendingChars_8127718 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void store_value_for_id(u32 id, SubMenu *dest);
-/* generated wrapper: sub_8127760 calls its typed function store_value_for_id directly (C values, no guest registers) */
-static inline void call_sub_8127760(u32 id, SubMenu *dest) {
-    store_value_for_id(id, dest);
-}
-
-typedef struct { SubMenu *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_chatbox_renderGlyph_8127580_result;
-/* register form: generated wrapper: chatbox_renderGlyph_8127580 has no typed C interface yet */
-static inline call_chatbox_renderGlyph_8127580_result call_chatbox_renderGlyph_8127580(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, SubMenu *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(chatbox_renderGlyph_8127580);
-    return (call_chatbox_renderGlyph_8127580_result){ G(SubMenu, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
+void render_chatbox_glyph(u32 glyph, u32 dest_offset, u32 dest_a, u32 render_param, u32 dest_b);
 
 /* chatbox_printPendingChars_8127718: draw the text rows of one chat box.
- * Walks row slots from the box's first row index up to its last one, drawing each glyph.
- * The original pops r4-r7 at exit, so those registers come back as they were on entry. */
+ * Starting at the box's first row index, draws one glyph per row slot until the
+ * tile area is full. Draws nothing when the first index equals the previous one. */
 
-#define TEXT_TILE_BASE   0x600A000u  /* VRAM base for the glyph tiles */
-#define TEXT_ROW_STRIDE  0x200u      /* VRAM offset advance per drawn row */
-#define TEXT_ROW_LIMIT   0x600       /* keep drawing while offset <= this */
+enum {
+    TEXT_TILE_BASE = 0x600A000,     /* VRAM base for the glyph tiles */
+    TEXT_ROW_STRIDE = 0x200,        /* VRAM offset advance per drawn row */
+    TEXT_ROW_LIMIT = 0x600,         /* keep drawing while offset <= this */
+    FIRST_VALUE_GLYPH = 0x40        /* glyphs from here on have a table value stored in the box first */
+};
 
-/* Guest register values to restore on return (the original's pop of r4-r7). */
-typedef struct {
-    u32 r4;
-    SubMenu *r5;
-    u32 r6;
-    u32 r7;
-} entry_regs;
-
-/* Caveat: the glyph byte is passed again as r0 for the chatbox call. The original passes
- * whatever r0 is after sub_8127760, which the generated wrapper does not return. */
 static void draw_chatbox_rows(SubMenu *box) {
     u32 row = box->CursorB;     /* first row index */
-    u32 offset = 0;                 /* VRAM offset of the current row */
+    s32 offset = 0;             /* VRAM offset of the current row */
 
     if (row == box->CursorBPrev)    /* nothing to draw */
         return;
 
     do {
         u32 glyph = byte_201D74C[row];
-        if (glyph >= 0x40)
-            call_sub_8127760(glyph, box);
+        if (glyph >= FIRST_VALUE_GLYPH)
+            store_value_for_id(glyph, box);
 
-        call_chatbox_renderGlyph_8127580_result res =
-            call_chatbox_renderGlyph_8127580(glyph, offset, TEXT_TILE_BASE,
-                                             A_TextScript873EA50, A_byte_2019A00,
-                                             box, offset, row);
-        box = res.r5;
-        row = res.r7 + 1;
-        offset = res.r6 + TEXT_ROW_STRIDE;
-    } while ((s32)offset <= TEXT_ROW_LIMIT);
+        render_chatbox_glyph(glyph, offset, TEXT_TILE_BASE,
+                             A_TextScript873EA50, A_byte_2019A00);
+        row++;
+        offset += TEXT_ROW_STRIDE;
+    } while (offset <= TEXT_ROW_LIMIT);
 }
 
-/* Thin adapter. r8-r12 are left by the last callee, as in the original.
- * register form: the chatbox wrapper overwrites r4, r6 and r7 with its callee's values,
- * and the original's pop restores r4-r7 to their entry values, which a typed function cannot do. */
+/* Thin adapter: r4-r7 come back as they were on entry, as the original's pop leaves them. */
 Next chatbox_printPendingChars_8127718(void) {
-    entry_regs saved = { R4, G(SubMenu, R5), R6, R7 };
-    draw_chatbox_rows(saved.r5);
-    R4 = saved.r4;
-    R5 = (u32)(uintptr_t)saved.r5;
-    R6 = saved.r6;
-    R7 = saved.r7;
+    u32 entry_r4 = R4, chatbox = R5, entry_r6 = R6, entry_r7 = R7;
+    draw_chatbox_rows(G(SubMenu, chatbox));
+    R4 = entry_r4;
+    R5 = chatbox;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5812,40 +5786,37 @@ Next npc_checkEntryEventFlagOrHidden_812818C(void) {
 }
 
 /* ── bg_ReloadBackgroundRegion_5_3_81281C0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result_bg_ReloadBackgroundRegion_5_3_81281C0;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_bg_ReloadBackgroundRegion_5_3_81281C0 call_CopyBackgroundTiles_bg_ReloadBackgroundRegion_5_3_81281C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_bg_ReloadBackgroundRegion_5_3_81281C0){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
-/* bg_ReloadBackgroundRegion_5_3_81281C0: reloads one 32x32 tile block region (5, 3)
- * from the tile-id table at 0x02026700, but only when the halfword at +0x1E of the
- * object passed in r5 is non-zero. The original pops r4-r5 back on both paths. */
+enum {
+    REGION_START_COLUMN = 5,
+    REGION_START_ROW = 3,
+    REGION_TILE_BLOCK = 2,
+    REGION_WIDTH_TILES = 0x17,
+    REGION_HEIGHT_TILES = 8
+};
 
-BgRegionRegs reload_bg_region(SubMenu *object, u32 entry_r4, SubMenu *entry_r5) {
-    BgRegionRegs kept = { entry_r4, entry_r5 };
+/* Redraws a 23x8 tile region of one background tile block from the tile id table
+ * at unk_2026700, only when the submenu's entry count is non-zero.
+ * Returns the offset of the last cell the copy visited, or last_cell_offset
+ * unchanged when there is nothing to redraw. */
+static u32 redraw_submenu_region(const SubMenu *submenu, u32 last_cell_offset) {
+    if (submenu->EntryCount == 0)   /* nothing to reload */
+        return last_cell_offset;
 
-    if (object->EntryCount == 0)   /* nothing to reload */
-        return kept;
-
-    /* CopyBackgroundTiles(j = 5, i = 3, block = 2, tile_ids, j_size = 0x17, i_size = 8) */
-    call_CopyBackgroundTiles_bg_ReloadBackgroundRegion_5_3_81281C0(5, 3, 2, A_unk_2026700, 0x17, 8);
-    return kept;                    /* r4 and r5 are restored to their entry values */
+    CopyTilesResult copy = copy_background_tile_block(REGION_START_COLUMN, REGION_START_ROW,
+                                                      REGION_TILE_BLOCK, A_unk_2026700,
+                                                      REGION_WIDTH_TILES, REGION_HEIGHT_TILES);
+    return copy.offset;
 }
 
 /* sub_81281C0(r5 = object) -> r2 r4 r5 r6 r7 */
 Next bg_ReloadBackgroundRegion_5_3_81281C0(void) {
-    BgRegionRegs kept = reload_bg_region(G(SubMenu, R5), R4, G(SubMenu, R5));
-    R4 = kept.r4;
-    R5 = (u32)(uintptr_t)kept.r5;
+    u32 entry_r4 = R4;
+    u32 object = R5;
+    R2 = redraw_submenu_region(G(SubMenu, object), R2);
+    R4 = entry_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -7567,8 +7538,14 @@ static inline void call_chatbox_runScript_803FD78(u32 archive, u32 scriptIdx) {
     chatbox_run_and_queue_next(archive, scriptIdx);
 }
 
-/* Script that asks CheckKeyItem first and stores the answer in the chatbox. */
-#define TEXT_SCRIPT_CHECK_KEY_ITEM 0x2C
+enum {
+    /* Script that asks CheckKeyItem first and stores the answer in the chatbox. */
+    TEXT_SCRIPT_CHECK_KEY_ITEM = 0x2C,
+    /* Cells in one row of the cell grid. */
+    CELLS_PER_ROW = 2,
+    /* Bytes per cell in the script table; the first one is the script index. */
+    SCRIPT_ENTRY_SIZE = 2,
+};
 
 /* Run the text script for the battle object's current cell on the chatbox.
  * Does nothing while the object is inactive or when its cell state is unchanged. */
@@ -7580,10 +7557,9 @@ void run_cell_text_script(SubMenu *battle_object) {
         && battle_object->CursorA == battle_object->CursorAPrev)
         return;
 
-    /* Two-byte entries, indexed by the object's cell coordinates. */
-    u32 cell_index = (battle_object->CursorB + battle_object->CursorA) * 2
+    u32 cell_index = (battle_object->CursorB + battle_object->CursorA) * CELLS_PER_ROW
                    + battle_object->YesNoCursor;
-    u32 script_index = eTextScript201BF00[cell_index * 2];
+    u32 script_index = eTextScript201BF00[cell_index * SCRIPT_ENTRY_SIZE];
 
     if (script_index == TEXT_SCRIPT_CHECK_KEY_ITEM) {
         u32 key_item_result = call_CheckKeyItem(script_index);
@@ -8370,13 +8346,23 @@ static inline u32 call_CopyBackgroundTiles_e_renderBgTilemapLayers(u32 start_col
     return copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height).offset;
 }
 
-/* Redraw both background tilemap layers from their decompressed tile-id buffers:
- * block 3 (15 x 20 entries) and block 2 (30 x 20 entries), both starting at (0, 0).
- * Returns r2 as left by the second CopyBackgroundTiles call. The wrappers overwrite
- * r4-r7 with their own arguments and callee results, so the adapter restores them. */
+/* Background tile blocks of the scene's two layers and the size of each tile rectangle. */
+enum {
+    NARROW_LAYER_BLOCK = 3,
+    NARROW_LAYER_WIDTH = 15,
+    WIDE_LAYER_BLOCK = 2,
+    WIDE_LAYER_WIDTH = 30,
+    LAYER_HEIGHT = 20
+};
+
+/* Redraw both background tilemap layers from their decompressed tile-id buffers,
+ * the narrow one first, both starting at column 0, row 0.
+ * Returns the offset left by the copy of the wide layer. */
 u32 render_background_tilemap_layers(void) {
-    call_CopyBackgroundTiles_e_renderBgTilemapLayers(0, 0, 3, A_byte_201BB60, 15, 20);
-    return call_CopyBackgroundTiles_e_renderBgTilemapLayers(0, 0, 2, A_byte_201BDF8, 30, 20);
+    call_CopyBackgroundTiles_e_renderBgTilemapLayers(0, 0, NARROW_LAYER_BLOCK, A_byte_201BB60,
+                                                     NARROW_LAYER_WIDTH, LAYER_HEIGHT);
+    return call_CopyBackgroundTiles_e_renderBgTilemapLayers(0, 0, WIDE_LAYER_BLOCK, A_byte_201BDF8,
+                                                            WIDE_LAYER_WIDTH, LAYER_HEIGHT);
 }
 
 /* e_renderBgTilemapLayers: outputs r2 (from the redraw) and r5. The original's pop
@@ -12473,26 +12459,29 @@ Next object_allClearedRunScriptFade(void) {
 }
 
 /* ── sub_8129ECC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8129ECC;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_8129ECC call_IsScreenFadeActive_sub_8129ECC(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_8129ECC){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
 
-/* While the screen fade is active, switch to state 8 and clear flag bit 0. */
-void update_screen_fade_state(Rec_update_screen_fade_state_object *object) {
-    if (call_IsScreenFadeActive_sub_8129ECC().z)
-        return;
+enum {
+    FADE_STILL_RUNNING = 1,     /* screen fade flag while the first fade slot is running */
+    STATE_AFTER_FADE = 8        /* state entered once the fade is over */
+};
 
-    object->unk_03 = 8;
-    u8 flags = object->unk_1B;
-    object->unk_1B = flags & ~1u;
+/* Once the screen fade is no longer running, switch to the next state and clear flag bit 0.
+ * Returns the screen fade flag that was checked. */
+u32 update_screen_fade_state(Rec_update_screen_fade_state_object *object) {
+    u32 fade_flag = screen_fade_active_flag();
+
+    if (fade_flag != FADE_STILL_RUNNING) {
+        object->unk_03 = STATE_AFTER_FADE;
+        object->unk_1B &= ~1u;
+    }
+    return fade_flag;
 }
 
 Next sub_8129ECC(void) {
-    update_screen_fade_state(G(Rec_update_screen_fade_state_object, R5));
+    u32 fade_flag = update_screen_fade_state(G(Rec_update_screen_fade_state_object, R5));
+    R3 = 0;
+    SET_FLAGS_CMP(fade_flag, FADE_STILL_RUNNING);
     RETURN_TO_CALLER();
 }
 
@@ -12759,7 +12748,7 @@ static inline call_sub_81322E8_result call_sub_81322E8(u32 r5) {
  * resets the link state and runs the init sequence in order, then hands the
  * object to the object dispatcher. Returns the object address the dispatcher
  * leaves for the caller. */
-static u32 setup_link_state(BattleObject *obj, u32 state_addr) {
+u32 setup_link_state(BattleObject *obj, u32 state_addr) {
     call_crt0_entry_trampoline_8000288();
     obj->Type = LINK_OBJECT_TYPE;
     call_eLinkState_ResetForNewUse_803DE88_sub_8129F48(LINK_RESET_ARG);
@@ -12830,7 +12819,7 @@ static inline void call_submenu_resetState(SubMenu *submenu) {
 /* Body of submenu_waitCancelButton. `submenu` is r5, the submenu state struct.
  * The in_r* parameters are the registers the original passes through to
  * link_dispatchModeHandler_803EAE4. Offsets are into the submenu struct. */
-static void submenu_waitCancelButton_body(SubMenu *submenu,
+void submenu_waitCancelButton_body(SubMenu *submenu,
                                           u32 in_r3, u32 in_r4, u32 in_r6,
                                           u32 in_r8, u32 in_r9, u32 in_r11,
                                           u32 in_r12) {
@@ -15022,59 +15011,28 @@ Next battle_object_updateDispatcher_812AEE0(void) {
 }
 
 /* ── chatbox_checkMaskPollInputs_812AEFC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_sub_812AEFC(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
-typedef struct {
-    u32 scratch0, scratch1, scratch2, scratch3, scratch4, menu_record, aux_a, scratch7, scratch8, scratch9, toolkit_out, aux_b, scratch12;
-    bool z, n, c, v;
-} call_sub_8132614_result;
-/* register form: generated wrapper: sub_8132614 has no typed C interface yet */
-static inline call_sub_8132614_result call_sub_8132614(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_8132614);
-    return (call_sub_8132614_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
 
 /* Bits of the chatbox event word (eFlags2009F38) that the poll reads. */
 enum {
-    CHATBOX_FLAG_GATE = 0x80,  /* when set, the skip flag is checked too */
-    CHATBOX_FLAG_SKIP = 0x08,  /* when set together with the gate, the step is skipped */
+    CHATBOX_FLAG_GATE = 0x80,  /* when set, the menu step also needs the allow flag */
+    CHATBOX_FLAG_ALLOW = 0x08, /* lets the menu step run while the gate flag is set */
 };
 
-/* Values the poll leaves behind: the menu record and the two auxiliary values. */
-typedef struct {
-    u32 menu_record;
-    u32 aux_a;
-    u32 aux_b;
-} ChatboxRegs;
+/* Advances the menu's choice sub-state unless the gate flag is set and the allow
+ * flag is clear. Returns the menu record's address as the step leaves it, or
+ * unchanged when the step is skipped. */
+static u32 poll_menu_sub_state(u32 menu_addr, BattleObject *menu) {
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_GATE) != 0 && chatbox_mask_eFlags(CHATBOX_FLAG_ALLOW) == 0)
+        return menu_addr;
 
-/* Runs the chatbox step (sub_8132614) unless the gate flag is set and the skip
- * flag is clear. Returns the values unchanged when it skips the step. */
-static ChatboxRegs run_chatbox_step(u32 menu_record, u32 aux_a, u32 aux_b) {
-    /* Gate flag set (result nonzero) means we also test the skip flag. */
-    bool gate_set = !call_chatbox_mask_eFlags2009F38_sub_812AEFC(CHATBOX_FLAG_GATE);
-    if (gate_set && call_chatbox_mask_eFlags2009F38_sub_812AEFC(CHATBOX_FLAG_SKIP)) {
-        ChatboxRegs unchanged = { menu_record, aux_a, aux_b };
-        return unchanged;
-    }
-
-    call_sub_8132614_result step = call_sub_8132614(menu_record);
-    ChatboxRegs out = { step.menu_record, step.aux_a, step.aux_b };
-    return out;
+    return update_menu_sub_state(menu_addr, menu).objectAddr;
 }
 
-/* chatbox_checkMaskPollInputs_812AEFC: passes the menu record and two auxiliary values through the poll */
+/* chatbox_checkMaskPollInputs_812AEFC(r5 = menu record) -> r5 */
 Next chatbox_checkMaskPollInputs_812AEFC(void) {
-    ChatboxRegs out = run_chatbox_step(R5, R6, R11);
-    R5 = out.menu_record;
-    R6 = out.aux_a;
-    R11 = out.aux_b;
+    R5 = poll_menu_sub_state(R5, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -15315,17 +15273,8 @@ Next sprite_decompressInitRefAssets_812AFA4(void) {
 }
 
 /* ── bg_LoadFullScreenTilesAndSetup_812AFB0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
-/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_bg_LoadFullScreenTilesAndSetup_812AFB0(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
-}
-
-/* register form: generated wrapper: battle_submenuOpenTextWindows_812B4AC has no typed C interface yet */
-static inline void call_battle_submenuOpenTextWindows_812B4AC(void) {
-    GUEST_CALL(battle_submenuOpenTextWindows_812B4AC);
-}
+struct sub_812B4AC_kept open_submenu_windows(u32 first, u32 second, u32 third, u32 fourth);
 
 /* Size of the background screen in 8x8 tiles */
 enum {
@@ -15334,25 +15283,28 @@ enum {
 };
 
 /* bg_LoadFullScreenTilesAndSetup_812AFB0: copies the full screen of tile IDs
- * into background block 1, then runs the setup routine. The three values the
- * caller keeps are passed in and returned unchanged, because the calls below
- * overwrite the registers they live in. */
+ * into background block 1, then opens the battle submenu's text windows. The
+ * caller's three saved values are passed in and returned unchanged. */
 
-BgLoadSavedValues bg_LoadFullScreenTilesAndSetup(u32 kept_first, SubMenu *kept_second, u32 kept_third) {
+BgLoadSavedValues bg_LoadFullScreenTilesAndSetup(u32 kept_first, SubMenu *kept_second, u32 kept_third, u32 kept_fourth) {
     /* Copy the whole screen of tile IDs, starting at (0,0), into block 1 */
-    call_CopyBackgroundTiles_bg_LoadFullScreenTilesAndSetup_812AFB0(0, 0, 1, A_unk_201FDA0, SCREEN_TILE_COLUMNS, SCREEN_TILE_ROWS);
-    call_battle_submenuOpenTextWindows_812B4AC();
+    copy_background_tile_block(0, 0, 1, A_unk_201FDA0, SCREEN_TILE_COLUMNS, SCREEN_TILE_ROWS);
+
+    /* The window setup is entered with the screen size still held as its first two values */
+    open_submenu_windows(SCREEN_TILE_COLUMNS, SCREEN_TILE_ROWS, kept_third, kept_fourth);
 
     BgLoadSavedValues saved = { kept_first, kept_second, kept_third };
     return saved;
 }
 
-/* bg_LoadFullScreenTilesAndSetup_812AFB0: no arguments; the caller's three saved values are kept */
+/* bg_LoadFullScreenTilesAndSetup_812AFB0: no arguments; the caller's saved values are kept */
 Next bg_LoadFullScreenTilesAndSetup_812AFB0(void) {
-    BgLoadSavedValues saved = bg_LoadFullScreenTilesAndSetup(R4, G(SubMenu, R5), R6);
+    u32 kept_fourth = R7;
+    BgLoadSavedValues saved = bg_LoadFullScreenTilesAndSetup(R4, G(SubMenu, R5), R6, kept_fourth);
     R4 = saved.kept_first;
     R5 = (u32)(uintptr_t)saved.kept_second;
     R6 = saved.kept_third;
+    R7 = kept_fourth;
     RETURN_TO_CALLER();
 }
 
@@ -16203,7 +16155,7 @@ enum {
 /* Looks up the jump-offset-00 graphics source, decompresses it into the shared
  * decompression buffer, queues it for upload to VRAM, and sets the flag bit
  * in the entity's flags byte. Returns the size of the queued upload. */
-static u32 load_entity_jump_offset00_gfx(SubMenu *entity) {
+u32 load_entity_jump_offset00_gfx(SubMenu *entity) {
     u32 table_offset = call_eStruct200BC30_getJumpOffset00();
     u32 src = off_812B55C[table_offset / sizeof(*off_812B55C)];
     u32 decomp_buf = A_eDecompBuffer2013A00;
@@ -18949,26 +18901,38 @@ Next rfu_menuHandleCancelBtn(void) {
 }
 
 /* ── sub_812BF6C ── */
-/* sub_812BF6C: dispatches to one of the handlers in the table at A_off_812BF80.
- * The table index is the byte at state+3. Returns nothing; the handler's results stay in the registers. */
+/* sub_812BF6C: runs one of the two sub-menu event steps, picked by the byte offset in
+ * the state's JumpOffset03. Returns nothing. */
 
-/* Calls the guest routine at `handler` with R0 = handler and R1 = table, as the original's
- * `mov lr, pc; bx r0` does with r1 still pointing at the table. */
-static void call_event_handler(u32 handler, u32 table) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler);
+enum {
+    STEP_CHATBOX_CLEANUP = 0,
+    STEP_INIT_SCENE_WHEN_MENU_DONE = 4
+};
+
+void chatbox_cleanup_step(void);
+u32 init_scene_when_menu_done(u32 r2, u32 scene);
+
+/* Dispatches the current sub-step. `scene` is the address of `state`, and `scene_arg` is
+ * handed on unchanged to the scene setup step. */
+static void run_event_handler(const SubMenu *state, u32 scene_arg, u32 scene) {
+    switch (state->JumpOffset03) {
+    case STEP_CHATBOX_CLEANUP:
+        chatbox_cleanup_step();
+        break;
+    case STEP_INIT_SCENE_WHEN_MENU_DONE:
+        init_scene_when_menu_done(scene_arg, scene);
+        break;
+    default:
+        /* past the end of the two-entry table: out of domain */
+        break;
+    }
 }
 
-/* Looks up the handler for the byte at state+3 and calls it. */
-static void run_event_handler(SubMenu *state) {
-    u32 table = A_off_812BF80;
-    u32 index = state->JumpOffset03;
-    u32 handler = LD32(table + index);
-    call_event_handler(handler, table);
-}
-
-/* sub_812BF6C: inputs r5 (state pointer); the original's push {lr} / pop {pc} is RETURN_TO_CALLER. */
+/* sub_812BF6C: inputs r2 (passed on to the scene setup step), r5 (state pointer) */
 Next sub_812BF6C(void) {
-    run_event_handler(G(SubMenu, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    run_event_handler(G(SubMenu, R5), R2, R5);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -19123,28 +19087,42 @@ Next ow_eventInitSceneOnMenuDone_812BFAC(void) {
 }
 
 /* ── sub_812BFF4 ── */
-/* sub_812BFF4: dispatches on the byte at [r5+3] into the handler table at
- * A_off_812C008. The handler's result is left in the registers as the callee
- * returns them. The original pushes LR on entry and pops it on exit, so the
- * adapter restores the caller's LR after the handler returns. */
+/* sub_812BFF4: runs the custom screen's current sub-step, picked by the byte at
+ * offset 3 of the submenu state. That byte is a byte offset into the handler
+ * table. */
 
-/* Calls the Thumb handler at a table-supplied code address. */
-static void call_chat_handler(u32 handler_entry) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler_entry);
+void wait_fade_then_close_chat(Rec_wait_fade_then_close_chat_state *state);
+void init_custom_screen_scene(u32 arg2, u32 arg3, u32 arg4, SubMenu *scene, u32 arg6, u32 arg8, u32 arg9, u32 arg11, u32 arg12);
+
+enum {
+    STEP_WAIT_FADE_THEN_CLOSE_CHAT = 0,
+    STEP_INIT_CUSTOM_SCREEN_SCENE = 4
+};
+
+/* The numbered arguments are entry values that only the scene setup takes. */
+static void run_selected_chat_handler(u32 arg2, u32 arg3, u32 arg4, SubMenu *submenu, u32 arg6, u32 arg8, u32 arg9,
+                                      u32 arg11, u32 arg12) {
+    switch (submenu->JumpOffset03) {
+    case STEP_WAIT_FADE_THEN_CLOSE_CHAT:
+        wait_fade_then_close_chat((Rec_wait_fade_then_close_chat_state *)submenu);
+        break;
+    case STEP_INIT_CUSTOM_SCREEN_SCENE:
+        init_custom_screen_scene(arg2, arg3, arg4, submenu, arg6, arg8, arg9, arg11, arg12);
+        break;
+    default: /* past the end of the handler table: out of domain */
+        break;
+    }
 }
 
-/* Looks up the handler selected by the byte at state+3 and runs it. The index
- * is a byte offset into the table, as the original's ldr r0, [r1, r0] uses it. */
-static void run_selected_chat_handler(Rec_run_selected_chat_handler_state *state) {
-    u32 table_offset = state->unk_03;
-    u32 handler_entry = off_812C008[table_offset / sizeof(*off_812C008)];
-    call_chat_handler(handler_entry);
-}
-
-/* r5 = chat state pointer; returns to the caller with LR unchanged. */
+/* Runs the selected sub-step; the caller's saved registers and return address
+ * are put back afterwards. */
 Next sub_812BFF4(void) {
-    u32 return_lr = LR;
-    run_selected_chat_handler(G(Rec_run_selected_chat_handler_state, R5));
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7, return_lr = LR;
+    run_selected_chat_handler(R2, R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     LR = return_lr;
     RETURN_TO_CALLER();
 }

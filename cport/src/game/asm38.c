@@ -354,7 +354,8 @@ void set_interrupt_callback__SetInterruptCallback(u32 interrupt_idx, u32 callbac
 
     /* Disable interrupts while the table entry is written. */
     REG_IME = 0;
-    ST32(A_iInterruptCallbackTable + interrupt_idx, callback);
+    /* interrupt_idx is the entry's byte offset in the table. */
+    iInterruptCallbackTable[interrupt_idx / sizeof(u32)] = callback;
 
     /* Restore the previous interrupt enable state. */
     REG_IME = saved_ime;
@@ -3552,10 +3553,6 @@ enum {
     SELF_DAMAGE_PANEL_GRASS = 6, /* panel type on which a heat hit costs the attacker */
 };
 
-typedef struct {
-    u32 damage;       /* self-damage the attacker takes, 0 for none */
-    u32 checkedIndex; /* left over from the panel lookup's range check */
-} HeatOnGrassDamage;
 
 /* Heat hitting grass deals its self-damage to the attacker; any other hit deals none.
  * collision: the object's collision data (panel X/Y), attack: the attack's collision data
