@@ -1754,48 +1754,48 @@ Next fadeScreenAndAdvanceState_802A2E8(void) {
 }
 
 /* ── sound_stepFadeSequence ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r10; } call_sound_dispatchSoundRequest_8000642_result_sound_stepFadeSequence;
-/* register form: generated wrapper: sound_dispatchSoundRequest_8000642 has no typed C interface yet */
-static inline call_sound_dispatchSoundRequest_8000642_result_sound_stepFadeSequence call_sound_dispatchSoundRequest_8000642_sound_stepFadeSequence(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sound_dispatchSoundRequest_8000642);
-    return (call_sound_dispatchSoundRequest_8000642_result_sound_stepFadeSequence){ R4, R5, R6, R7, R10 };
-}
+void sound_dispatch_request(u32 request_idx, u32 arg1, u32 arg2);
+u32 screen_fade_active_flag(void);
+ScreenFadeCheck check_default_screen_fade_active(void);
 
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline void call_IsScreenFadeActive_sound_stepFadeSequence(void) {
-    GUEST_CALL(IsScreenFadeActive);
-}
+enum {
+    FIRST_FADE_SOUND_REQUEST = 0x1F,
+    SECOND_FADE_SOUND_REQUEST = 0x16,
+    FADE_SOUND_REQUEST_ARG = 0xFFFF,
+    FADE_SEQ_ENTRY_SIZE = sizeof(u16), /* the sequence index is a byte offset into the fade tables */
+    JUMP_OFFSET_FADE_DONE = 8
+};
 
-typedef struct { u32 r0, r1, r3; } call_isScreenFadeActive_80062FC_result_sound_stepFadeSequence;
-/* register form: generated wrapper: isScreenFadeActive_80062FC has no typed C interface yet */
-static inline call_isScreenFadeActive_80062FC_result_sound_stepFadeSequence call_isScreenFadeActive_80062FC_sound_stepFadeSequence(void) {
-    GUEST_CALL(isScreenFadeActive_80062FC);
-    return (call_isScreenFadeActive_80062FC_result_sound_stepFadeSequence){ R0, R1, R3 };
-}
+typedef struct { u32 second_sound_arg; u32 fade_offset; } FadeSequenceStep;
 
 /* Advance the screen-fade sound sequence by one step. Each step sends the two
- * fade sound requests for the current table index, moves the index on by 2,
+ * fade sound requests for the current table entry, moves on to the next entry,
  * and once the screen fade has finished, arms the jump offset to end the sequence. */
-static void step_fade_sequence(Rec_step_fade_sequence_fadeSeq *fadeSeq) {
-    u32 index = fadeSeq->FadeSeqIndex;
+static FadeSequenceStep step_fade_sequence(Rec_step_fade_sequence_fadeSeq *fadeSeq) {
+    u32 offset = fadeSeq->FadeSeqIndex;
+    FadeSequenceStep step;
+    ScreenFadeCheck fade;
 
-    call_sound_dispatchSoundRequest_8000642_sound_stepFadeSequence(0x1F, 0xFFFF, LD16(A_byte_802A3F4 + index));
-    call_sound_dispatchSoundRequest_8000642_sound_stepFadeSequence(0x16, 0xFFFF, LD16(A_byte_802A400 + index));
+    sound_dispatch_request(FIRST_FADE_SOUND_REQUEST, FADE_SOUND_REQUEST_ARG,
+                           byte_802A3F4[offset / FADE_SEQ_ENTRY_SIZE]);
+    step.second_sound_arg = byte_802A400[offset / FADE_SEQ_ENTRY_SIZE];
+    sound_dispatch_request(SECOND_FADE_SOUND_REQUEST, FADE_SOUND_REQUEST_ARG, step.second_sound_arg);
 
-    index += 2;
-    fadeSeq->FadeSeqIndex = (u8)index;
+    fadeSeq->FadeSeqIndex = offset + FADE_SEQ_ENTRY_SIZE;
 
-    call_IsScreenFadeActive_sound_stepFadeSequence();
-    if (call_isScreenFadeActive_80062FC_sound_stepFadeSequence().r0 == 0)
-        fadeSeq->JumpOffset12 = 8;
+    screen_fade_active_flag();
+    fade = check_default_screen_fade_active();
+    if (fade.active_flag == 0)
+        fadeSeq->JumpOffset12 = JUMP_OFFSET_FADE_DONE;
+
+    step.fade_offset = fade.fade_offset;
+    return step;
 }
 
 Next sound_stepFadeSequence(void) {
-    step_fade_sequence(G(Rec_step_fade_sequence_fadeSeq, R5));
+    FadeSequenceStep step = step_fade_sequence(G(Rec_step_fade_sequence_fadeSeq, R5));
+    R2 = step.second_sound_arg;
+    R3 = step.fade_offset;
     RETURN_TO_CALLER();
 }
 
@@ -1861,60 +1861,53 @@ Next chipSelect_startFadeForSlotChip(void) {
 }
 
 /* ── sound_playFadeSoundStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r10; } call_sound_dispatchSoundRequest_8000642_result_sound_playFadeSoundStep;
-/* register form: generated wrapper: sound_dispatchSoundRequest_8000642 has no typed C interface yet */
-static inline call_sound_dispatchSoundRequest_8000642_result_sound_playFadeSoundStep call_sound_dispatchSoundRequest_8000642_sound_playFadeSoundStep(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sound_dispatchSoundRequest_8000642);
-    return (call_sound_dispatchSoundRequest_8000642_result_sound_playFadeSoundStep){ R4, R5, R6, R7, R10 };
-}
-
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline void call_IsScreenFadeActive_sound_playFadeSoundStep(void) {
-    GUEST_CALL(IsScreenFadeActive);
-}
-
-typedef struct { u32 r0, r1, r3; } call_isScreenFadeActive_80062FC_result;
-/* register form: generated wrapper: isScreenFadeActive_80062FC has no typed C interface yet */
-static inline call_isScreenFadeActive_80062FC_result call_isScreenFadeActive_80062FC(void) {
-    GUEST_CALL(isScreenFadeActive_80062FC);
-    return (call_isScreenFadeActive_80062FC_result){ R0, R1, R3 };
-}
+void sound_dispatch_request(u32 request_idx, u32 arg1, u32 arg2);
+u32 screen_fade_active_flag(void);
+ScreenFadeCheck check_default_screen_fade_active(void);
 
 /* Sound request ids and the "no parameter" argument used by the fade sound steps. */
 #define SOUND_FADE_REQ_A      0x1F
 #define SOUND_FADE_REQ_B      0x16
 #define SOUND_FADE_NO_PARAM   0xFFFF
 
-/* Play one step of the fade sound sequence and advance its index by 2. Clears the
- * jump offset when the screen fade has finished. Returns the fade-active value so the
- * adapter can set the flags. */
-static u32 advance_fade_sound_step(Rec_advance_fade_sound_step_fadeState *fadeState) {
-    u8 seqIndex = fadeState->FadeSeqIndex;
+enum {
+    FADE_SEQ_ENTRY_BYTES = 2    /* the sequence index is a byte offset into halfword tables */
+};
 
-    call_sound_dispatchSoundRequest_8000642_sound_playFadeSoundStep(SOUND_FADE_REQ_A, SOUND_FADE_NO_PARAM,
-                                            LD16(A_byte_802A400 + seqIndex));
-    call_sound_dispatchSoundRequest_8000642_sound_playFadeSoundStep(SOUND_FADE_REQ_B, SOUND_FADE_NO_PARAM,
-                                            LD16(A_byte_802A3F4 + seqIndex));
+typedef struct {
+    u32 last_sound_value;    /* table value sent with the second sound request */
+    u32 fade_offset;         /* from the second screen fade check */
+} FadeSoundStepResult;
 
-    fadeState->FadeSeqIndex = seqIndex + 2;
+/* Play the next pair of sounds of the fade sound sequence and advance its index.
+ * Clears the state byte once the screen fade has finished. */
+static FadeSoundStepResult advance_fade_sound_step(Rec_advance_fade_sound_step_fadeState *fadeState) {
+    u8 seqOffset = fadeState->FadeSeqIndex;
+    FadeSoundStepResult result;
 
-    call_IsScreenFadeActive_sound_playFadeSoundStep();
-    u32 fadeActive = call_isScreenFadeActive_80062FC().r0;
+    sound_dispatch_request(SOUND_FADE_REQ_A, SOUND_FADE_NO_PARAM,
+                           byte_802A400[seqOffset / FADE_SEQ_ENTRY_BYTES]);
 
-    /* When the fade is no longer active, end the jump sequence. */
-    if (fadeActive == 0)
+    result.last_sound_value = byte_802A3F4[seqOffset / FADE_SEQ_ENTRY_BYTES];
+    sound_dispatch_request(SOUND_FADE_REQ_B, SOUND_FADE_NO_PARAM, result.last_sound_value);
+
+    fadeState->FadeSeqIndex = seqOffset + FADE_SEQ_ENTRY_BYTES;
+
+    screen_fade_active_flag();
+    ScreenFadeCheck fade = check_default_screen_fade_active();
+    result.fade_offset = fade.fade_offset;
+
+    if (fade.active_flag == 0)
         fadeState->JumpOffset12 = 0;
 
-    return fadeActive;
+    return result;
 }
 
-/* sound_playFadeSoundStep(r5 = fade state) -> flags from the fade-active test */
+/* sound_playFadeSoundStep(r5 = fade state) -> r2 = last sound value, r3 = fade offset */
 Next sound_playFadeSoundStep(void) {
-    u32 fadeActive = advance_fade_sound_step(G(Rec_advance_fade_sound_step_fadeState, R5));
+    FadeSoundStepResult result = advance_fade_sound_step(G(Rec_advance_fade_sound_step_fadeState, R5));
+    R2 = result.last_sound_value;
+    R3 = result.fade_offset;
     RETURN_TO_CALLER();
 }
 
@@ -3780,30 +3773,9 @@ static inline u32 call_chatbox_GetState_8045F4C(void) {
     return chatbox_get_state();
 }
 
-typedef struct { u32 saved4, object, saved6, saved7; } call_RunTextScriptBattleRunDialog_result_object_drawNextArrowOam;
-/* register form: generated wrapper: RunTextScriptBattleRunDialog has no typed C interface yet */
-static inline call_RunTextScriptBattleRunDialog_result_object_drawNextArrowOam call_RunTextScriptBattleRunDialog_object_drawNextArrowOam(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RunTextScriptBattleRunDialog);
-    return (call_RunTextScriptBattleRunDialog_result_object_drawNextArrowOam){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 saved4, object, saved6, saved7; } call_sub_802B15C_result_object_drawNextArrowOam;
-/* register form: generated wrapper: battle_drawListRowMarker_802B15C has no typed C interface yet */
-static inline call_sub_802B15C_result_object_drawNextArrowOam call_sub_802B15C_object_drawNextArrowOam(u32 r0, S20364C0 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_drawListRowMarker_802B15C);
-    return (call_sub_802B15C_result_object_drawNextArrowOam){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 result, second, third, fourth, saved4, object, saved6, saved7; bool z, n, c, v; } call_object_queueOamEntryFromBase_result_object_drawNextArrowOam;
-/* register form: generated wrapper: object_queueOamEntryFromBase has no typed C interface yet */
-static inline call_object_queueOamEntryFromBase_result_object_drawNextArrowOam call_object_queueOamEntryFromBase_object_drawNextArrowOam(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_queueOamEntryFromBase);
-    return (call_object_queueOamEntryFromBase_result_object_drawNextArrowOam){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void run_battle_run_dialog_script(u16 *archive, u32 script_idx);
+u32 draw_list_row_marker(S20364C0 *list, u32 entryField, u32 callerR4);
+void queue_oam_entry_from_base(S20364C0 *object);
 
 /* Chatbox event flag tested before the arrow updates its state */
 enum {
@@ -3821,33 +3793,37 @@ enum {
     BATTLE_RUN_DIALOG_SCRIPT = 1,
 };
 
-/* Pieces of the list row marker drawn for the arrow */
+/* Entry fields of the list whose row markers are drawn for the arrow */
 enum {
-    LIST_ROW_MARKER_FIRST_PIECE = 0x10,
-    LIST_ROW_MARKER_SECOND_PIECE = 0x11,
+    LIST_ROW_MARKER_FIRST_ENTRY_FIELD = 0x10,
+    LIST_ROW_MARKER_SECOND_ENTRY_FIELD = 0x11,
 };
 
 /* Update the arrow object's state according to the chatbox, then draw the two list row markers and
- * queue the arrow's OAM entry. The object is given both as a pointer (for field access) and as its
- * address (for the game calls that pass it along). */
-static void draw_next_arrow_oam(ObjectHeader *object, u32 objectAddr) {
+ * queue the arrow's OAM entry. The marker value is handed from the first marker drawing to the second. */
+static void draw_next_arrow_oam(S20364C0 *object, u16 *dialogArchive, u32 markerValue) {
     if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_BUSY)) {
         if (call_chatbox_GetState_8045F4C() != 0) {
-            object->Index = ARROW_STATE_CHATBOX_ACTIVE;
+            object->JumpOffset01 = ARROW_STATE_CHATBOX_ACTIVE;
         } else {
             /* chatbox idle: run battle dialog script */
-            objectAddr = call_RunTextScriptBattleRunDialog_object_drawNextArrowOam(BATTLE_RUN_DIALOG_SCRIPT).object;
-            object->Index = ARROW_STATE_DIALOG_STARTED;
+            run_battle_run_dialog_script(dialogArchive, BATTLE_RUN_DIALOG_SCRIPT);
+            object->JumpOffset01 = ARROW_STATE_DIALOG_STARTED;
         }
     }
 
-    objectAddr = call_sub_802B15C_object_drawNextArrowOam(LIST_ROW_MARKER_FIRST_PIECE, G(S20364C0, objectAddr)).object;
-    objectAddr = call_sub_802B15C_object_drawNextArrowOam(LIST_ROW_MARKER_SECOND_PIECE, G(S20364C0, objectAddr)).object;
-    call_object_queueOamEntryFromBase_object_drawNextArrowOam(G(S20364C0, objectAddr));
+    markerValue = draw_list_row_marker(object, LIST_ROW_MARKER_FIRST_ENTRY_FIELD, markerValue);
+    draw_list_row_marker(object, LIST_ROW_MARKER_SECOND_ENTRY_FIELD, markerValue);
+    queue_oam_entry_from_base(object);
 }
 
 Next object_drawNextArrowOam(void) {
-    draw_next_arrow_oam(G(ObjectHeader, R5), R5);
+    u32 saved4 = R4, object = R5, saved6 = R6, saved7 = R7;
+    draw_next_arrow_oam(G(S20364C0, R5), G(u16, A_TextScriptBattleRunDialog), R4);
+    R4 = saved4;
+    R5 = object;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -4750,17 +4726,12 @@ enum {
 };
 
 /* How far the drawing got, and what the last tile copy left behind. */
-typedef struct {
-    u32 rows;                   /* rows drawn */
-    u32 last_dest;              /* VRAM address of the last tile queued */
-    GfxQueueResult last_copy;   /* result of the last queued copy */
-} BcdTilesResult;
 
 /* Draw the three 4-digit numbers of the selected list entry into VRAM.
  * digit_tiles: graphics for 0-9 followed by a blank tile.
  * entry_list:  u16 entry ids.
  * menu:        holds the list position as two halfwords. */
-static BcdTilesResult draw_bcd_digit_rows(u32 digit_tiles, u16 *entry_list, S20364C0 *menu) {
+BcdTilesResult draw_bcd_digit_rows(u32 digit_tiles, u16 *entry_list, S20364C0 *menu) {
     BcdTilesResult result = {0};
     u32 tile_count = 0;
     u32 row = 0;
@@ -9848,55 +9819,41 @@ Next hiveBlockHappensHere_802CEF4(void) {
 }
 
 /* ── battleObject_handleImpact_802CFF8 ── */
-/* Returns true if the battle object has the 0x40 bit set in its collision
- * data field at offset 0x76 (the "shockwave / impact" trigger flag). */
+TableEntryFields read_table_entry(u32 index);
+u32 clear_impact_slot(u32 slotIndex, u32 r2);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum {
+    IMPACT_DAMAGE_ELEMENT_FLAG = 0x40, /* damage element bit that triggers the impact reaction */
+    IMPACT_SOUND_EFFECT = 0x8E         /* sound played when the impact slot is cleared */
+};
+
+/* Returns true if the battle object's collision data has the impact
+ * (shockwave) bit set among its damage elements. */
 static bool has_impact_flag(BattleObject *battle_object) {
     CollisionData *collision_data = battle_object->CollisionDataPtr;
-    u8 flags = collision_data->DamageElements;
-    return (flags & 0x40) != 0;
-}
-
-/* register form: calls getTable2036720EntryFields_802CE78 outside this file,
- * which has no typed C interface yet */
-static u32 get_table_entry_fields(u8 alliance) {
-    R0 = alliance;
-    GUEST_CALL(getTable2036720EntryFields_802CE78);
-    return R0;
-}
-
-/* register form: calls battle_clearImpactSlot outside this file, which has no typed C
- * interface yet */
-static void apply_impact_to_table(u8 alliance) {
-    R0 = alliance;
-    GUEST_CALL(battle_clearImpactSlot);
-}
-
-/* register form: calls PlaySoundEffect outside this file, which has no typed
- * C interface yet */
-static void play_sound_effect(u32 effect_id) {
-    R0 = effect_id;
-    GUEST_CALL(PlaySoundEffect);
+    u8 elements = collision_data->DamageElements;
+    return (elements & IMPACT_DAMAGE_ELEMENT_FLAG) != 0;
 }
 
 /* Handle the "impact" reaction for a battle object: if the impact flag in its
- * collision data is set, look up its alliance in the table; if an entry is
- * found, apply the impact effect and play the impact sound. */
+ * collision data is set, look up its alliance in the impact-effect table; if
+ * the entry is in use, clear that slot and play the impact sound. */
 void handle_battle_object_impact(BattleObject *battle_object) {
     if (!has_impact_flag(battle_object))
         return;
 
-    u8 alliance = battle_object->Alliance;
-    if (get_table_entry_fields(alliance) == 0)
+    TableEntryFields entry = read_table_entry(battle_object->Alliance);
+    if (entry.hw_00 == 0)
         return;
 
-    apply_impact_to_table(alliance);
-    play_sound_effect(0x8E);
+    /* the entry's second halfword and then the slot clear's result are handed on to the next call */
+    u32 sound_param = clear_impact_slot(battle_object->Alliance, entry.hw_02);
+    play_sound_effect(IMPACT_SOUND_EFFECT, sound_param);
 }
 
 Next battleObject_handleImpact_802CFF8(void) {
     handle_battle_object_impact(G(BattleObject, R5));
-    /* Original's final instruction is a function epilogue (pop {r4,pc}); it
-     * leaves flags from PlaySoundEffect (c/v) and leaves R2 untouched. */
     RETURN_TO_CALLER();
 }
 
@@ -12126,53 +12083,42 @@ Next sub_802D658(void) {
 }
 
 /* ── battle_clearObjectIndexedByte ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_battle_clearObjectIndexedByte;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_battle_clearObjectIndexedByte call_TestEventFlagFromImmediate_battle_clearObjectIndexedByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_battle_clearObjectIndexedByte){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_test(u32 flag);
+u32 set_indexed_table_byte(u32 index, u32 offset, u8 value);
+
+enum {
+    /* Event flag OBJECT_KEEP_FLAG_BASE + index protects that object index from being cleared. */
+    OBJECT_KEEP_FLAG_BASE = 0x196,
+    /* Object indices that are never cleared. */
+    FIRST_EXEMPT_INDEX = 0xD,
+    SECOND_EXEMPT_INDEX = 0xA,
+    /* Entry of the 16-byte-per-entry table that holds one byte per object index. */
+    OBJECT_BYTE_TABLE_ENTRY = 0xA
+};
+
+/* While event 0x1D8 is set, zero this object's byte in the object byte table entry,
+ * unless the object's own keep flag is set or its index is exempt.
+ * Returns what the last callee leaves for the caller: the address of the tested flag byte
+ * after a flag test, or the result of the table write. */
+static u32 clear_object_indexed_byte(u32 index) {
+    /* The event flag number is passed as its high and low bytes. */
+    EventFlagByte gate = story_flag_test_from_immediate(EVENT_1D8 >> 8, EVENT_1D8 & 0xFF);
+    if ((gate.value & gate.mask) == 0)
+        return gate.address;
+
+    EventFlagByte keep = story_flag_test(OBJECT_KEEP_FLAG_BASE + index);
+    if ((keep.value & keep.mask) != 0)
+        return keep.address;
+    if (index == FIRST_EXEMPT_INDEX || index == SECOND_EXEMPT_INDEX)
+        return keep.address;
+
+    return set_indexed_table_byte(0, OBJECT_BYTE_TABLE_ENTRY, index);
 }
 
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_battle_clearObjectIndexedByte;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_battle_clearObjectIndexedByte call_TestEventFlag_battle_clearObjectIndexedByte(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_battle_clearObjectIndexedByte){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r3; } call_setIndexedTableByte_result;
-/* register form: generated wrapper: setIndexedTableByte has no typed C interface yet */
-static inline call_setIndexedTableByte_result call_setIndexedTableByte(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(setIndexedTableByte);
-    return (call_setIndexedTableByte_result){ R3 };
-}
-
-/* Event flags 0x196 + index each protect one object index from being cleared. */
-#define OBJECT_KEEP_FLAG_BASE 0x196
-
-/* While event 0x1D8 is set, set byte 0xA of the indexed table entry for this object to 0,
- * unless the object's own keep flag is set or the index is 0xA or 0xD. */
-void clear_object_indexed_byte(u32 index) {
-    /* The flag number 0x1D8 is passed as its high and low bytes. */
-    if (call_TestEventFlagFromImmediate_battle_clearObjectIndexedByte(1, 0xD8).z)
-        return;
-    if (!call_TestEventFlag_battle_clearObjectIndexedByte(OBJECT_KEEP_FLAG_BASE + index).z)
-        return;
-    if (index == 0xD || index == 0xA)
-        return;
-    call_setIndexedTableByte(0, 0xA, index);
-}
-
-/* battle_clearObjectIndexedByte(r0 = object index); r2/r3 are left as the callees leave them */
+/* battle_clearObjectIndexedByte(r0 = object index) -> r3 */
 Next battle_clearObjectIndexedByte(void) {
-    clear_object_indexed_byte(R0);
+    R3 = clear_object_indexed_byte(R0);
     RETURN_TO_CALLER();
 }
 

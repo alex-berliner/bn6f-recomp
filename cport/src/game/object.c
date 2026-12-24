@@ -4592,82 +4592,81 @@ Next object_getEnemyPlayerPanels(void) {
 }
 
 /* ── object_getClosestPanelMatchingRowFiltered ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 direction; } call_object_getAllianceDirection_result;
-/* register form: generated wrapper: object_getAllianceDirection has no typed C interface yet */
-static inline call_object_getAllianceDirection_result call_object_getAllianceDirection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(object_getAllianceDirection);
-    return (call_object_getAllianceDirection_result){ R0 };
-}
+u32 alliance_direction_offset(u32 alliance);
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PanelOnGrid panel_on_grid(u32 column, u32 row);
 
-typedef struct { u32 matches, extraA, extraB; bool c, v; } call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered call_object_checkPanelParameters_object_getClosestPanelMatchingRowFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered){ R0, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 isValid; bool c, v; } call_object_isValidPanel_result_object_getClosestPanelMatchingRowFiltered;
-/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
-static inline call_object_isValidPanel_result_object_getClosestPanelMatchingRowFiltered call_object_isValidPanel_object_getClosestPanelMatchingRowFiltered(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_isValidPanel);
-    return (call_object_isValidPanel_result_object_getClosestPanelMatchingRowFiltered){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* The search's start panel is START_PANEL_BASE - START_PANEL_SIDE_STEP * object. */
+/* The search's start column is START_COLUMN_BASE - START_COLUMN_SIDE_STEP * alliance. */
 enum {
-    START_PANEL_BASE = 6,
-    START_PANEL_SIDE_STEP = 5,
+    START_COLUMN_BASE = 6,
+    START_COLUMN_SIDE_STEP = 5,
 };
 
-/* Result of the panel search. The filter arguments and the two caller values
- * are carried through because the original restores them on every path. */
+/* The search result plus the operands of the last comparison made by a panel
+ * test, which decide the final C and V flags. */
+typedef struct {
+    PanelSearchResult_object_getClosestPanelMatchingRowFiltered search;
+    u32 compareLeft;
+    u32 compareRight;
+} PanelSearchWithCompare;
 
-/* Walks outward from the object's row, stepping by the negated alliance
- * direction, until checkPanelParameters reports a match. Returns the matching
- * position, or 0 once isValidPanel reports the search has ended. */
-PanelSearchResult_object_getClosestPanelMatchingRowFiltered find_closest_panel_object_getClosestPanelMatchingRowFiltered(u32 object, u32 filterArg1, u32 filterArg2, u32 filterArg3,
-                                            u32 callerValueA, BattleObject *callerValueB) {
-    /* The step stays negated for the whole search: the match call's result
-     * never replaces it. */
-    u32 step = -call_object_getAllianceDirection(object).direction;
-    u32 pos = START_PANEL_BASE - START_PANEL_SIDE_STEP * object;
+/* Walks the columns of one row, starting from the column given by the alliance,
+ * until a panel has the wanted flags. The result holds the matching column and
+ * the match value, or 0 for both once the walk leaves the grid. The filter
+ * arguments and the two caller values are carried through unchanged. */
+static PanelSearchWithCompare search_row_for_panel_object_getClosestPanelMatchingRowFiltered(u32 alliance, u32 row, u32 wantedSet, u32 wantedClear,
+                                                   u32 callerValueA, BattleObject *callerValueB) {
+    u32 step = alliance_direction_offset(alliance);
+    u32 column = START_COLUMN_BASE - START_COLUMN_SIDE_STEP * alliance;
     u32 position = 0;
-    u32 flagValue = 0;
+    u32 matchValue = 0;
+    u32 compareLeft;
+    u32 compareRight;
 
     for (;;) {
-        call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered panelCheck =
-            call_object_checkPanelParameters_object_getClosestPanelMatchingRowFiltered(pos, filterArg1, filterArg2, filterArg3);
-        if (panelCheck.matches != 0) {
-            position = pos;
-            flagValue = panelCheck.matches;
+        PanelCheckResult_object_checkPanelParameters check = check_panel_flags(column, row, wantedSet, wantedClear);
+        compareLeft = check.cmp_lhs;
+        compareRight = check.cmp_rhs;
+        if (check.result != 0) {
+            position = column;
+            matchValue = check.result;
             break;
         }
 
-        pos += step;
-        if (call_object_isValidPanel_object_getClosestPanelMatchingRowFiltered(pos, filterArg1).isValid == 0)
-            break;   /* search over: not found, so position and flagValue stay 0 */
+        column += step;
+        PanelOnGrid next = panel_on_grid(column, row);
+        compareLeft = next.compared;
+        compareRight = next.limit;
+        if (next.valid == 0)
+            break;   /* off the grid: no panel found */
     }
 
-    PanelSearchResult_object_getClosestPanelMatchingRowFiltered result = { position, flagValue, filterArg1, filterArg2, filterArg3, callerValueA, callerValueB };
+    PanelSearchWithCompare result = {
+        { position, matchValue, row, wantedSet, wantedClear, callerValueA, callerValueB },
+        compareLeft,
+        compareRight,
+    };
     return result;
 }
 
-/* object_getClosestPanelMatchingRowFiltered(object, filter args) -> position
- * Z is clear when a panel was found. c and v are left by the last wrapper call,
- * as in the original. The filter arguments and caller values are restored. */
+/* Finds the first panel of the row, seen from the alliance's start column, that
+ * passes the flag filter. */
+PanelSearchResult_object_getClosestPanelMatchingRowFiltered find_closest_panel_object_getClosestPanelMatchingRowFiltered(u32 object, u32 filterArg1, u32 filterArg2, u32 filterArg3,
+                                            u32 callerValueA, BattleObject *callerValueB) {
+    return search_row_for_panel_object_getClosestPanelMatchingRowFiltered(object, filterArg1, filterArg2, filterArg3, callerValueA, callerValueB).search;
+}
+
+/* object_getClosestPanelMatchingRowFiltered(alliance, row, filter masks) -> column
+ * Z is clear when a panel was found. c and v come from the last panel test's
+ * comparison. The filter arguments and caller values are restored. */
 Next object_getClosestPanelMatchingRowFiltered(void) {
-    PanelSearchResult_object_getClosestPanelMatchingRowFiltered found = find_closest_panel_object_getClosestPanelMatchingRowFiltered(R0, R1, R2, R3, R4, G(BattleObject, R5));
-    R0 = found.position;
-    R1 = found.filterArg1, R2 = found.filterArg2, R3 = found.filterArg3, R4 = found.callerValueA, R5 = (u32)(uintptr_t)found.callerValueB;
-    SET_FLAGS_NZ(found.flagValue);
+    u32 row = R1, wantedSet = R2, wantedClear = R3;
+    u32 callerValueA = R4, callerObject = R5;
+    PanelSearchWithCompare found = search_row_for_panel_object_getClosestPanelMatchingRowFiltered(R0, row, wantedSet, wantedClear, callerValueA, G(BattleObject, callerObject));
+    R0 = found.search.position;
+    R1 = row, R2 = wantedSet, R3 = wantedClear, R4 = callerValueA, R5 = callerObject;
+    SET_FLAGS_CMP(found.compareLeft, found.compareRight);
+    SET_FLAGS_NZ(found.search.flagValue);
     RETURN_TO_CALLER();
 }
 
@@ -7783,11 +7782,6 @@ typedef struct {
 } CollisionHitArea;
 
 /* what the clear leaves for the caller: the zeroed block and the flag update's result */
-typedef struct {
-    u32 clearedAddress;
-    u32 clearedSize;
-    u32 flags;
-} CollisionClearResult;
 
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 void zero_fill_halfwords(u32 dest, u32 size);

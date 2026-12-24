@@ -1668,94 +1668,54 @@ Next reqBBS_static_813EA94(void) {
 }
 
 /* ── reqBBS_static_813EC10 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r10; } call_reqBBS_static_813EC54_result;
-/* register form: generated wrapper: reqBBS_static_813EC54 has no typed C interface yet */
-static inline call_reqBBS_static_813EC54_result call_reqBBS_static_813EC54(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(reqBBS_static_813EC54);
-    return (call_reqBBS_static_813EC54_result){ R10 };
-}
+void reqbbs_begin_close(ReqBBSGui *menu_state_addr, u32 incoming_fade_params, u32 menu_address);
+void reqBBS_static_setup(u32 r2, ReqBBSGui *r5);
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u32 base);
 
-typedef struct { u32 r10, r11; } call_reqBBS_static_813EC6C_result;
-/* register form: generated wrapper: reqBBS_static_813EC6C has no typed C interface yet */
-static inline call_reqBBS_static_813EC6C_result call_reqBBS_static_813EC6C(u32 r2, ReqBBSGui *r5) {
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(reqBBS_static_813EC6C);
-    return (call_reqBBS_static_813EC6C_result){ R10, R11 };
-}
-
-typedef struct { u32 r2, r3, r5, r7, r8, r9, r10, r12; bool v; } call_menu_adjustCursorOrValue_811F7F8_result;
-/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
-static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCursorOrValue_811F7F8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
-    return (call_menu_adjustCursorOrValue_811F7F8_result){ R2, R3, R5, R7, R8, R9, R10, R12, OVERFLOW_FLAG() };
-}
-
-/* Results of reqBBS_static_813EC10: the registers the original leaves behind.
- * r5 is always the entry value (the original pops it back), so it is returned unchanged. */
+enum {
+    BBS_KEY_CONFIRM = 0x1,       /* A button */
+    BBS_KEY_CANCEL = 0x2,        /* B button */
+    BBS_CURSOR_KEYS = 0x3C0,     /* Up, Down, R and L */
+    BBS_CURSOR_OPTIONS = 8       /* options argument of the request list's cursor */
+};
 
 /* Handle joypad input for the BBS request screen.
- *   A (bit 1) held: request handler 813EC54.
- *   B (bit 0) held, and obj+0x1E nonzero: request handler 813EC6C.
- *   Otherwise, if obj+0x1E is nonzero and any of 0x3C0 is held on joypad+4:
- *     call the cursor/value menu adjuster with (held, 8, 0, 0) and store the
- *     joypad pointer's low byte at obj+0xB (the original's r7 at that store). */
-ReqBbsResult bbs_request_from_input(u32 request_arg, ReqBBSGui *obj, u32 r11_in) {
-    ReqBbsResult out;
+ *   B pressed: close the screen.
+ *   With no requests listed, nothing else happens.
+ *   A pressed: set up the screen for the chosen request.
+ *   Otherwise Up, Down, L or R move the list cursor. */
+void bbs_request_from_input(u32 fade_params, ReqBBSGui *gui) {
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->Pressed;
+    u32 held;
 
-    /* Default: nothing changes. r10 is always the toolkit. */
-    out.r5 = obj;
-    out.r10 = A_eToolkit;
-    out.r11 = r11_in;
-
-    if (pressed & 0x2) {
-        out.r10 = call_reqBBS_static_813EC54(request_arg, (uintptr_t)obj).r10;
-        return out;
+    if (pressed & BBS_KEY_CANCEL) {
+        reqbbs_begin_close(gui, fade_params, (uintptr_t)gui);
+        return;
     }
 
-    /* obj+0x1E is a count/flag: nothing to do when it is zero. */
-    if (obj->TotalNewRequests == 0)
-        return out;
+    if (gui->TotalNewRequests == 0)
+        return;
 
-    if (pressed & 0x1) {
-        call_reqBBS_static_813EC6C_result r = call_reqBBS_static_813EC6C(request_arg, obj);
-        out.r10 = r.r10;
-        out.r11 = r.r11;
-        return out;
+    if (pressed & BBS_KEY_CONFIRM) {
+        reqBBS_static_setup(fade_params, gui);
+        return;
     }
 
-    {
-        u32 held = joypad->LowSensitivityHeld;
-        call_menu_adjustCursorOrValue_811F7F8_result m;
+    held = joypad->LowSensitivityHeld;
+    if ((held & BBS_CURSOR_KEYS) == 0)
+        return;
 
-        if ((held & 0x3C0) == 0)
-            return out;
-
-        m = call_menu_adjustCursorOrValue_811F7F8(held, 8, 0, 0, (uintptr_t)obj);
-        obj->UnkState_0B = (uintptr_t)joypad;
-        out.r10 = m.r10;
-        return out;
-    }
+    adjust_menu_cursor(held, BBS_CURSOR_OPTIONS, 0, 0, (uintptr_t)gui);
+    /* the original stores the low byte of the joypad pointer here */
+    gui->UnkState_0B = (uintptr_t)joypad;
 }
 
 /* reqBBS_static_813EC10(r2, r5, r10, r11) -> r5, r10, r11
  * r4 and r7 are restored on return, as the original's push/pop does. */
 Next reqBBS_static_813EC10(void) {
     u32 saved_r4 = R4, saved_r7 = R7;
-    ReqBbsResult res = bbs_request_from_input(R2, G(ReqBBSGui, R5), R11);
-    R5 = (u32)(uintptr_t)res.r5;
-    R10 = res.r10;
-    R11 = res.r11;
+    bbs_request_from_input(R2, G(ReqBBSGui, R5));
     R4 = saved_r4;
     R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -4105,28 +4065,9 @@ static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_813FBC0(u32 flag_mask)
     return result == 0;
 }
 
-typedef struct { ReqBBSGui *r5; } call_chatbox_8040818_result_reqBBS_813FBC0;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_reqBBS_813FBC0 call_chatbox_8040818_reqBBS_813FBC0(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_reqBBS_813FBC0){ G(ReqBBSGui, R5) };
-}
-
-typedef struct { ReqBBSGui *r5; } call_reqBBS_813FE54_result_reqBBS_813FBC0;
-/* register form: generated wrapper: reqBBS_813FE54 has no typed C interface yet */
-static inline call_reqBBS_813FE54_result_reqBBS_813FBC0 call_reqBBS_813FE54_reqBBS_813FBC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813FE54);
-    return (call_reqBBS_813FE54_result_reqBBS_813FBC0){ G(ReqBBSGui, R5) };
-}
-
-typedef struct { ReqBBSGui *r5; u32 r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FBC0;
-/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
-static inline call_reqBBS_813F8F0_result_reqBBS_813FBC0 call_reqBBS_813F8F0_reqBBS_813FBC0(ReqBBSGui *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813FBC0){ G(ReqBBSGui, R5), R10, R11 };
-}
+u32 hide_chatbox_visible(void);
+void load_request_entries(ReqBBSGui *menu);
+ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel);
 
 void queue_bbs_tile_block_transfer(void);
 /* generated wrapper: reqBBS_8140588 calls its typed function queue_bbs_tile_block_transfer directly (C values, no guest registers) */
@@ -4140,30 +4081,26 @@ static inline void call_reqBBS_814030C(void) {
     draw_reqbbs_tile_rows();
 }
 
-typedef struct { u32 r5, r7; } call_reqBBS_813FEB0_result_reqBBS_813FBC0;
-/* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
-static inline call_reqBBS_813FEB0_result_reqBBS_813FBC0 call_reqBBS_813FEB0_reqBBS_813FBC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813FEB0);
-    return (call_reqBBS_813FEB0_result_reqBBS_813FBC0){ R5, R7 };
-}
+RequestBbsDrawResult draw_request_bbs_background(ReqBBSGui *menu, u32 caller_r4);
 
 /* reqBBS_813FBC0: 0813FBC0-0813FC30 THUMB, bn6f reqBBS.s:3092
- * Steps the chatbox request progress, then either finishes the request
- * (chatbox flag clear) or opens the chatbox window and runs the completion calls.
- * r5 is the request record, passed in. */
+ * Slides the chatbox panel open, then either redraws the BBS screen
+ * (chatbox flag clear) or hides the chatbox, reloads the request list and
+ * moves to the next menu state. */
 
-#define CHATBOX_PROGRESS_MAX      0x40   /* progress byte at +6 stops stepping here */
-#define CHATBOX_PROGRESS_STEP     8
-#define CHATBOX_WINDOW_MODE       0x1B   /* mode byte at window_state+9 */
-#define CHATBOX_MASK_FLAG         8      /* argument to the chatbox flag test */
-#define REQ_STATE_DONE            0x3C   /* request state byte at record+0 */
-#define REQ_FRAME_COUNT           6      /* frame counter at record+8 */
-#define REQ_LOCK_VALUE            0xF7   /* toolkit lock block byte at +0 */
-#define REQ_LOCK_LEVEL            4      /* toolkit lock block byte at +4 */
+enum {
+    CHATBOX_PROGRESS_MAX = 0x40,   /* the panel stops sliding here */
+    CHATBOX_PROGRESS_STEP = 8,
+    CHATBOX_WINDOW_MODE = 0x1B,
+    CHATBOX_MASK_FLAG = 8,         /* chatbox event flag bit that is tested */
+    NEXT_MENU_STATE = 0x3C,        /* jump table offset of the following menu step */
+    MENU_STATE_FRAMES = 6,
+    OPEN_PANEL_UNK_00 = 0xF7,      /* stored in the first byte of the panel block */
+    OPEN_PANEL_UNK_04 = 4          /* panel row value once the menu state advances */
+};
 
-/* Advance the chatbox progress counter by one step while it is below the maximum.
- * The counter's high nibble is mirrored to +4 and the window mode is set. */
+/* Advance the chatbox slide progress by one step while it is below the maximum.
+ * The progress's high nibble is mirrored to a second byte and the window mode is set. */
 static void advance_chatbox_progress(void) {
     S2009740 *progress_block = eToolkit.Unk2009740_Ptr;
     u8 progress = progress_block->Unk_06;
@@ -4176,40 +4113,43 @@ static void advance_chatbox_progress(void) {
     }
 }
 
-/* Chatbox request step. r5 is the request record on entry. */
-static void chatbox_request_step(ReqBBSGui *r5) {
+/* One step of the BBS panel opening. The saved value is only handed through to
+ * the background draw routine. */
+static void chatbox_request_step(ReqBBSGui *menu, u32 background_saved_value) {
     advance_chatbox_progress();
 
     if (call_chatbox_mask_eFlags2009F38_reqBBS_813FBC0(CHATBOX_MASK_FLAG)) {
-        /* Flag is set: nothing to open, finish the request without the chatbox. */
-        r5 = call_reqBBS_813F8F0_reqBBS_813FBC0(r5).r5;
+        /* Flag is clear: only redraw the BBS screen. */
+        reqBBS_drawRequestPanel(menu);
         call_reqBBS_8140588_reqBBS_813FBC0();
         call_reqBBS_814030C();
         return;
     }
 
-    /* Flag is clear: open the chatbox, mark the request done, and lock the toolkit. */
-    r5 = call_chatbox_8040818_reqBBS_813FBC0().r5;
-    r5 = call_reqBBS_813FE54_reqBBS_813FBC0((u32)(uintptr_t)r5).r5;
+    /* Flag is set: hide the chatbox, rebuild the list and advance the menu state. */
+    hide_chatbox_visible();
+    load_request_entries(menu);
 
-    r5->SubsystemJumpTableOffset = REQ_STATE_DONE;
+    menu->SubsystemJumpTableOffset = NEXT_MENU_STATE;
     eToolkit.Unk200f3a0_Ptr->Unk_09 = CHATBOX_WINDOW_MODE;
-    r5->AnimationTimer0 = REQ_FRAME_COUNT;
+    menu->AnimationTimer0 = MENU_STATE_FRAMES;
 
     {
-        S2009740 *lock_block = eToolkit.Unk2009740_Ptr;
-        lock_block->Unk_00 = REQ_LOCK_VALUE;
-        lock_block->Unk_04 = REQ_LOCK_LEVEL;
-        lock_block->Unk_06 = CHATBOX_PROGRESS_MAX;
+        S2009740 *panel_block = eToolkit.Unk2009740_Ptr;
+        panel_block->Unk_00 = OPEN_PANEL_UNK_00;
+        panel_block->Unk_04 = OPEN_PANEL_UNK_04;
+        panel_block->Unk_06 = CHATBOX_PROGRESS_MAX;
     }
 
-    r5 = call_reqBBS_813F8F0_reqBBS_813FBC0(r5).r5;
-    call_reqBBS_813FEB0_reqBBS_813FBC0((u32)(uintptr_t)r5);
+    menu = reqBBS_drawRequestPanel(menu);
+    draw_request_bbs_background(menu, background_saved_value);
 }
 
-/* Thin adapter: r5 is the only input; r0 is clobbered and no flags are returned. */
+/* Thin adapter: the request menu is the input and is kept for the caller. */
 Next reqBBS_813FBC0(void) {
-    chatbox_request_step(G(ReqBBSGui, R5));
+    u32 menu_address = R5;
+    chatbox_request_step(G(ReqBBSGui, R5), R4);
+    R5 = menu_address;
     RETURN_TO_CALLER();
 }
 
@@ -4419,85 +4359,73 @@ static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_813FD14(u32 flag_mask)
     return result == 0;
 }
 
-typedef struct { ReqBBSGui *r5; } call_chatbox_8040818_result_reqBBS_813FD14;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_reqBBS_813FD14 call_chatbox_8040818_reqBBS_813FD14(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_reqBBS_813FD14){ G(ReqBBSGui, R5) };
-}
+u32 hide_chatbox_visible(void);
+void load_request_entries(ReqBBSGui *menu);
+ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel);
+RequestBbsDrawResult draw_request_bbs_background(ReqBBSGui *menu, u32 caller_r4);
 
-typedef struct { ReqBBSGui *r5; } call_reqBBS_813FE54_result_reqBBS_813FD14;
-/* register form: generated wrapper: reqBBS_813FE54 has no typed C interface yet */
-static inline call_reqBBS_813FE54_result_reqBBS_813FD14 call_reqBBS_813FE54_reqBBS_813FD14(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813FE54);
-    return (call_reqBBS_813FE54_result_reqBBS_813FD14){ G(ReqBBSGui, R5) };
-}
-
-typedef struct { ReqBBSGui *r5; u32 r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FD14;
-/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
-static inline call_reqBBS_813F8F0_result_reqBBS_813FD14 call_reqBBS_813F8F0_reqBBS_813FD14(ReqBBSGui *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813FD14){ G(ReqBBSGui, R5), R10, R11 };
-}
-
-typedef struct { u32 r5, r7; } call_reqBBS_813FEB0_result_reqBBS_813FD14;
-/* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
-static inline call_reqBBS_813FEB0_result_reqBBS_813FD14 call_reqBBS_813FEB0_reqBBS_813FD14(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813FEB0);
-    return (call_reqBBS_813FEB0_result_reqBBS_813FD14){ R5, R7 };
-}
+enum {
+    REQUEST_COUNTER_FULL = 0x40,
+    REQUEST_COUNTER_STEP = 8,
+    REQUEST_SEND_CHATBOX_FLAG = 8,
+    REQUEST_GUI_STEP_SETTING = 0x1B,
+    REQUEST_SENT_MENU_STATE = 0x14,   /* jump table offset of the next menu state */
+    REQUEST_SENT_TIMER_FRAMES = 6,
+    REQUEST_SENT_BOARD_VALUE = 0xF7,
+    REQUEST_COUNTER_FULL_NIBBLE = 4   /* high nibble of the full counter */
+};
 
 /* reqBBS_813FD14: 0813FD14-0813FDA8 THUMB, bn6f reqBBS.s:3158
  *
- * entry   = request entry pointer (r5)
+ * entry   = request entry pointer
  *
- * While the request counter is below 0x40, advance it by 8 and mirror
- * its high nibble. Then, if the chatbox mask is set, send the request
+ * While the request counter is below full, advance it one step and mirror
+ * its high nibble. Then, if the chatbox flag is set, send the request
  * and reset the toolkit state. Otherwise just run the request pump. */
 static void req_bbs_step(ReqBBSGui *entry) {
     S2009740 *state = eToolkit.Unk2009740_Ptr;
     u32 counter = state->Unk_06;
     S200F3A0 *gui;
+    ReqBBSGui *panel;
 
-    if (counter < 0x40) {
-        counter += 8;
+    if (counter < REQUEST_COUNTER_FULL) {
+        counter += REQUEST_COUNTER_STEP;
         state->Unk_06 = counter;
         state->Unk_04 = counter >> 4;
         gui = eToolkit.Unk200f3a0_Ptr;
-        gui->Unk_09 = 0x1B;
+        gui->Unk_09 = REQUEST_GUI_STEP_SETTING;
     }
 
-    if (call_chatbox_mask_eFlags2009F38_reqBBS_813FD14(8)) {
-        /* Mask clear: nothing to send, just run the request pump. */
-        call_reqBBS_813F8F0_reqBBS_813FD14(entry);
+    if (call_chatbox_mask_eFlags2009F38_reqBBS_813FD14(REQUEST_SEND_CHATBOX_FLAG)) {
+        /* Flag clear: nothing to send, just run the request pump. */
+        reqBBS_drawRequestPanel(entry);
         return;
     }
 
-    /* Mask set: send the request. The callees can change memory and
-     * the entry pointer, so re-read both after each call. */
-    entry = call_chatbox_8040818_reqBBS_813FD14().r5;
-    entry = call_reqBBS_813FE54_reqBBS_813FD14((u32)(uintptr_t)entry).r5;
+    /* Flag set: send the request. */
+    hide_chatbox_visible();
+    load_request_entries(entry);
 
-    entry->SubsystemJumpTableOffset = 0x14;
+    entry->SubsystemJumpTableOffset = REQUEST_SENT_MENU_STATE;
     gui = eToolkit.Unk200f3a0_Ptr;
-    gui->Unk_09 = 0x1B;
-    entry->AnimationTimer0 = 6;
+    gui->Unk_09 = REQUEST_GUI_STEP_SETTING;
+    entry->AnimationTimer0 = REQUEST_SENT_TIMER_FRAMES;
 
     state = eToolkit.Unk2009740_Ptr;
-    state->Unk_00 = 0xF7;
-    state->Unk_04 = 4;
-    state->Unk_06 = 0x40;
+    state->Unk_00 = REQUEST_SENT_BOARD_VALUE;
+    state->Unk_04 = REQUEST_COUNTER_FULL_NIBBLE;
+    state->Unk_06 = REQUEST_COUNTER_FULL;
 
-    entry = call_reqBBS_813F8F0_reqBBS_813FD14(entry).r5;
-    call_reqBBS_813FEB0_reqBBS_813FD14((u32)(uintptr_t)entry);
+    panel = reqBBS_drawRequestPanel(entry);
+    /* The background draw only hands its second argument back, unused here. */
+    draw_request_bbs_background(panel, 0);
 }
 
 /* reqBBS_813FD14: r5 r10 in; r10 r11 out (left by the callees). */
 Next reqBBS_813FD14(void) {
-    req_bbs_step(G(ReqBBSGui, R5));
+    u32 request_gui = R5;
+    req_bbs_step(G(ReqBBSGui, request_gui));
+    R5 = request_gui;
     RETURN_TO_CALLER();
 }
 
@@ -6124,16 +6052,10 @@ u32 reqBBS_flagIsSet(u32 flagIndex, EventFlagByte *flag);
 #define EVENT_173A_HI 0x17
 #define EVENT_173A_LO 0x3A
 
-typedef struct {
-    u32 advanced;     /* 1 if the point index was advanced, else 0 */
-    u32 maskOrLimit;  /* last flag's bit mask, or the point limit once it has been read */
-    u32 pointIndex;   /* point index once read (after any advance), else the value passed in */
-    u32 flagAddress;  /* byte address of the last flag tested */
-} BbsAdvance;
 
 /* Gate on event flag 0x173A and the BBS GUI's own story flag, then advance the
  * point index if its table entry is nonzero and not above the number of points. */
-static BbsAdvance try_advance_bbs_request(u32 pointIndexIn) {
+BbsAdvance try_advance_bbs_request(u32 pointIndexIn) {
     BbsAdvance out = { 0, 0, pointIndexIn, 0 };
 
     EventFlagByte gate = story_flag_test_from_immediate(EVENT_173A_HI, EVENT_173A_LO);
@@ -6381,140 +6303,71 @@ Next reqBBS_81408DC(void) {
 }
 
 /* ── reqBBS_81408F0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_reqBBS_81408F0(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
 u32 reqBBS_selected_entry_id(ReqBBSGui *board_state);
-typedef struct { u32 result; ReqBBSGui *board_state; } call_reqBBS_81408C8_result_reqBBS_81408F0;
-/* generated wrapper: reqBBS_81408C8 calls its typed function reqBBS_selected_entry_id directly (C values, no guest registers) */
-static inline call_reqBBS_81408C8_result_reqBBS_81408F0 call_reqBBS_81408C8_reqBBS_81408F0(ReqBBSGui *board_state) {
-    u32 result = reqBBS_selected_entry_id(board_state);
-    return (call_reqBBS_81408C8_result_reqBBS_81408F0){ result, board_state };
-}
-
-typedef struct { u32 r0; ReqBBSGui *r5; } call_reqBBS_8140868_result;
-/* register form: generated wrapper: reqBBS_8140868 has no typed C interface yet */
-static inline call_reqBBS_8140868_result call_reqBBS_8140868(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(reqBBS_8140868);
-    return (call_reqBBS_8140868_result){ R0, G(ReqBBSGui, R5) };
-}
-
+u32 reqbbs_flag_set(u32 text_index);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
-static inline bool call_TestEventFlagFromImmediate_reqBBS_81408F0(u32 high, u32 low) {
-    EventFlagByte result = story_flag_test_from_immediate(high, low);
-    return (result.value & result.mask) == 0;
-}
-
-typedef struct { u32 r0; ReqBBSGui *r5; } call_reqBBS_8140884_result;
-/* register form: generated wrapper: reqBBS_8140884 has no typed C interface yet */
-static inline call_reqBBS_8140884_result call_reqBBS_8140884(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(reqBBS_8140884);
-    return (call_reqBBS_8140884_result){ R0, G(ReqBBSGui, R5) };
-}
-
+ReqBBSResult_reqBBS_8140884 req_bbs_rank_below_threshold(u32 threshold_index, ReqBBSGui *kept_value);
 CurPETNaviInfo read_cur_pet_navi(void);
-/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
-static inline u32 call_GetCurPETNavi_reqBBS_81408F0(void) {
-    return read_cur_pet_navi().navi;
-}
-
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
-/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
-static inline void call_SetEventFlagFromImmediate_reqBBS_81408F0(u32 high, u32 low) {
-    story_flag_set_from_immediate(high, low);
-}
-
-typedef struct { ReqBBSGui *r5; } call_reqBBS_81408A0_result;
-/* register form: generated wrapper: reqBBS_81408A0 has no typed C interface yet */
-static inline call_reqBBS_81408A0_result call_reqBBS_81408A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(reqBBS_81408A0);
-    return (call_reqBBS_81408A0_result){ G(ReqBBSGui, R5) };
-}
-
+ReqBBSGui *set_bbs_request_flag(u32 requestIndex, ReqBBSGui *bbsGui);
 u32 store_req_bbs_gui_byte(ReqBBSGui *board_state);
-/* generated wrapper: reqBBS_81408DC calls its typed function store_req_bbs_gui_byte directly (C values, no guest registers) */
-static inline void call_reqBBS_81408DC(ReqBBSGui *board_state) {
+
+enum {
+    /* chatbox flag masks checked before a request can be taken */
+    CHATBOX_MASK_REFUSE_IF_CLEAR = 0x80,
+    CHATBOX_MASK_WAIT_IF_CLEAR = 0x20,
+    CHATBOX_MASK_WAIT_IF_SET = 0x110,
+
+    /* result codes of the request */
+    BBS_REQUEST_WAIT = 0,
+    BBS_REQUEST_FINISHED = 0xD,
+    BBS_REQUEST_REFUSED = 0xE,
+    BBS_REQUEST_ALREADY_TAKEN = 0xF,
+    BBS_REQUEST_RANK_TOO_LOW = 0x10
+};
+
+/* Try to take the request selected on the BBS board. It is checked against the chatbox
+ * state, the story flags, the player's request rank and the PET navi, then registered.
+ * Returns a BBS_REQUEST_* code. */
+u32 bbs_request(ReqBBSGui *board_state) {
+    if (chatbox_mask_eFlags(CHATBOX_MASK_REFUSE_IF_CLEAR) == 0)
+        return BBS_REQUEST_REFUSED;
+    if (chatbox_mask_eFlags(CHATBOX_MASK_WAIT_IF_CLEAR) == 0)
+        return BBS_REQUEST_WAIT;
+    if (chatbox_mask_eFlags(CHATBOX_MASK_WAIT_IF_SET) != 0)
+        return BBS_REQUEST_WAIT;
+
+    if (reqbbs_flag_set(reqBBS_selected_entry_id(board_state)) != 0)
+        return BBS_REQUEST_REFUSED;
+
+    /* a request is already taken */
+    EventFlagByte taken = story_flag_test_from_immediate(EVENT_173A >> 8, EVENT_173A & 0xFF);
+    if ((taken.value & taken.mask) != 0)
+        return BBS_REQUEST_ALREADY_TAKEN;
+
+    ReqBBSResult_reqBBS_8140884 rank =
+        req_bbs_rank_below_threshold(reqBBS_selected_entry_id(board_state), board_state);
+    board_state = rank.kept_value;
+    if (rank.rank_below_threshold != 0)
+        return BBS_REQUEST_RANK_TOO_LOW;
+
+    /* registering needs the PET navi flag set and navi 0 selected */
+    EventFlagByte navi_active = story_flag_test_from_immediate(EVENT_PET_NAVI_ACTIVE >> 8,
+                                                              EVENT_PET_NAVI_ACTIVE & 0xFF);
+    if ((navi_active.value & navi_active.mask) == 0)
+        return BBS_REQUEST_FINISHED;
+    if (read_cur_pet_navi().navi != 0)
+        return BBS_REQUEST_FINISHED;
+
+    story_flag_set_from_immediate(EVENT_173A >> 8, EVENT_173A & 0xFF);
+    story_flag_set_from_immediate(EVENT_173C >> 8, EVENT_173C & 0xFF);
+
+    /* mark the selected request as accepted and refresh the board's byte */
+    board_state = set_bbs_request_flag(reqBBS_selected_entry_id(board_state), board_state);
     store_req_bbs_gui_byte(board_state);
-}
 
-/* BBS request handler: gates on chatbox/EFLAGS mask bits, tests event flags
- * and PET/Navi state, then on success sets flags 0x173A/0x173C and runs the
- * BBS sub-request helper chain.  Returns a result code in r0.
- * r5 is tracked locally for intermediate helper calls but is preserved
- * (pop restores it) so it is not a computed output. */
-u32 bbs_request(ReqBBSGui *r5) {
-    /* Gate: chatbox mask bit 0x80 – if Z (bit absent), bail with 0xE. */
-    if (call_chatbox_mask_eFlags2009F38_reqBBS_81408F0(0x80))
-        return 0xE;
-
-    /* Gate: chatbox mask bit 0x20 – if Z (bit absent), bail with 0. */
-    if (call_chatbox_mask_eFlags2009F38_reqBBS_81408F0(0x20))
-        return 0;
-
-    /* Gate: chatbox mask bit 0x110 – if NOT Z (bit present), bail with 0. */
-    if (!call_chatbox_mask_eFlags2009F38_reqBBS_81408F0(0x110))
-        return 0;
-
-    /* Helper pair 1: 81408C8(r5)→r0,r5; 8140868(r0)→r0,r5. */
-    call_reqBBS_81408C8_result_reqBBS_81408F0 c1 = call_reqBBS_81408C8_reqBBS_81408F0(r5);
-    r5 = c1.board_state;
-    u32 r0_val = c1.result;
-
-    call_reqBBS_8140868_result c2 = call_reqBBS_8140868(r0_val);
-    r5 = c2.r5;
-    r0_val = c2.r0;
-
-    if (r0_val != 0)
-        return 0xE;
-
-    /* Event flag 0x173A must be clear (Z set) to continue. */
-    if (!call_TestEventFlagFromImmediate_reqBBS_81408F0(0x17, 0x3A))
-        return 0xF;
-
-    /* Helper pair 2: 81408C8(r5)→r0,r5; 8140884(r0)→r0,r5. */
-    call_reqBBS_81408C8_result_reqBBS_81408F0 c3 = call_reqBBS_81408C8_reqBBS_81408F0(r5);
-    r5 = c3.board_state;
-    r0_val = c3.result;
-
-    call_reqBBS_8140884_result c4 = call_reqBBS_8140884(r0_val);
-    r5 = c4.r5;
-    r0_val = c4.r0;
-
-    if (r0_val != 0)
-        return 0x10;
-
-    /* EVENT_PET_NAVI_ACTIVE must be set (Z clear) to continue. */
-    if (call_TestEventFlagFromImmediate_reqBBS_81408F0(0x17, 0x1D))
-        return 0xD;
-
-    /* No current PET/Navi required. */
-    if (call_GetCurPETNavi_reqBBS_81408F0() != 0)
-        return 0xD;
-
-    /* Success path: set event flags 0x173A and 0x173C. */
-    call_SetEventFlagFromImmediate_reqBBS_81408F0(0x17, 0x3A);
-    call_SetEventFlagFromImmediate_reqBBS_81408F0(0x17, 0x3C);
-
-    /* Helper chain 3: 81408C8(r5)→r0,r5; 81408A0(r0)→r5; 81408DC(r5). */
-    call_reqBBS_81408C8_result_reqBBS_81408F0 c5 = call_reqBBS_81408C8_reqBBS_81408F0(r5);
-    r5 = c5.board_state;
-    r0_val = c5.result;
-
-    call_reqBBS_81408A0_result c6 = call_reqBBS_81408A0(r0_val);
-    r5 = c6.r5;
-
-    call_reqBBS_81408DC(r5);
-
-    return 0xD;
+    return BBS_REQUEST_FINISHED;
 }
 
 /* reqBBS_81408F0(r5 = BBS toolkit ptr) -> r0 (result code) */

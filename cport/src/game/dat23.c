@@ -294,21 +294,9 @@ Next cutscene_setWarpTriggerFromEntry_8089F5E(void) {
 }
 
 /* ── cutscene_spinPlayerAroundCenterStep_8089F70 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ReadOWPlayerObjectCoords_result_sub_8089F70;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_sub_8089F70 call_ReadOWPlayerObjectCoords_sub_8089F70(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_sub_8089F70){ R2 };
-}
-
-/* register form: generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 has no typed C interface yet */
-static inline void call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
-}
+OWPlayerCoords read_ow_player_coords(void);
+u32 set_player_coords(u32 x, u32 y, u32 z);
+u32 set_ow_player_facing_direction(u8 facing);
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
 /* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
@@ -316,31 +304,25 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 an
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
-typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result;
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline call_SetOWPlayerFacingDirection_result call_SetOWPlayerFacingDirection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-    return (call_SetOWPlayerFacingDirection_result){ R3 };
-}
+enum {
+    SPIN_ANGLE_STEP = 4,               /* 256 angle units per turn */
+    SPIN_RISE_PER_FRAME = 0x8000,      /* half a pixel, 16.16 fixed point */
+    SPIN_ANIMATION_BASE = 0x10,        /* first of the 8 directional animations */
+    FACING_DIRECTION_COUNT = 8,
+    FACING_DIRECTION_OFFSET = 2        /* turns the facing relative to the spin angle */
+};
 
-/* Offsets in the spin state (r5) */
-#define SPIN_ANGLE          0x01    /* u8, 256 units per turn */
-#define SPIN_RADIUS         0x18    /* u16, in eighths of a table-scaled unit */
-
-/* Offsets of the spin's center point (r7), 16.16 fixed point */
-#define CENTER_X            0x0C
-#define CENTER_Y            0x10
-
-#define SPIN_ANGLE_STEP     4
-#define SPIN_RISE_PER_FRAME 0x8000  /* half a pixel */
-#define SPIN_ANIMATION_BASE 0x10    /* first of the 8 directional animations */
+typedef struct {
+    u32 z;              /* the player's new Z coordinate */
+    u32 facing_value;   /* what setting the facing direction left behind */
+} SpinStepResult;
 
 /* One frame of the overworld player spiralling around a center point while rising:
  * place the player on the circle, advance the angle and turn them to match.
- * Returns the player's new Z coordinate. */
-u32 spin_player_around_center(Rec_spin_player_around_center_spin *spin, OverworldMapObject *center) {
-    u32 z = call_ReadOWPlayerObjectCoords_sub_8089F70().r2;
+ * In the spin state, unk_01 is the angle and unk_18 the radius in eighths of a
+ * table-scaled unit. The center point is in 16.16 fixed point. */
+static SpinStepResult spin_player_around_center(Rec_spin_player_around_center_spin *spin, OverworldMapObject *center) {
+    u32 z = read_ow_player_coords().z;
 
     u32 angle = spin->unk_01;
     spin->unk_01 = angle - SPIN_ANGLE_STEP;
@@ -354,20 +336,24 @@ u32 spin_player_around_center(Rec_spin_player_around_center_spin *spin, Overworl
     u32 x = (x_offset << 8) + center->X;
     u32 y = (y_offset << 8) + center->Y;
     z += SPIN_RISE_PER_FRAME;
-    call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(x, y, z);
+    set_player_coords(x, y, z);
 
     /* The facing direction (0-7) follows the updated angle, in the opposite sense */
     u32 new_angle = spin->unk_01;
-    u32 direction = (~(new_angle >> 5) - 2) & 7;
+    u32 direction = (~(new_angle >> 5) - FACING_DIRECTION_OFFSET) & (FACING_DIRECTION_COUNT - 1);
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(SPIN_ANIMATION_BASE + direction);
-    call_SetOWPlayerFacingDirection(direction);
+    u32 facing_value = set_ow_player_facing_direction(direction);
 
-    return z;
+    return (SpinStepResult){ z, facing_value };
 }
 
-/* cutscene_spinPlayerAroundCenterStep_8089F70(r5 = spin state, r7 = center point) -> r0 = new player Z */
+/* cutscene_spinPlayerAroundCenterStep_8089F70(r5 = spin state, r7 = center point) -> r0, r2 = new player Z,
+ * r3 = left by setting the facing direction */
 Next cutscene_spinPlayerAroundCenterStep_8089F70(void) {
-    R0 = spin_player_around_center(G(Rec_spin_player_around_center_spin, R5), G(OverworldMapObject, R7));
+    SpinStepResult result = spin_player_around_center(G(Rec_spin_player_around_center_spin, R5), G(OverworldMapObject, R7));
+    R0 = result.z;
+    R2 = result.z;
+    R3 = result.facing_value;
     RETURN_TO_CALLER();
 }
 

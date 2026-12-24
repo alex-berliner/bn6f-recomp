@@ -3651,97 +3651,89 @@ Next sub_3007692(void) {
 }
 
 /* ── object_applyElementPanelRules_3007708 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r1, r3; } call__object_getPanelDataOffset_result_object_applyElementPanelRules_3007708;
-/* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
-static inline call__object_getPanelDataOffset_result_object_applyElementPanelRules_3007708 call__object_getPanelDataOffset_object_applyElementPanelRules_3007708(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result_object_applyElementPanelRules_3007708){ G(PanelData, R0), R1, R3 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5; } call__object_setPanelType_result;
-/* register form: generated wrapper: _object_setPanelType has no typed C interface yet */
-static inline call__object_setPanelType_result call__object_setPanelType(u32 r0, u32 r1, u32 r2, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R7 = r7;
-    GUEST_CALL(_object_setPanelType);
-    return (call__object_setPanelType_result){ R0, R1, R2, R3, R5 };
-}
-
-/* Result registers r0-r2 of this rule function. The adapter writes them back. */
-typedef struct {
-    u32 r0, r1, r2;
-} PanelRuleRegs;
-
 BattlePauseQuery query_battle_paused(void);
-/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
-static inline u32 call_battle_isPaused_addr(void) {
-    return query_battle_paused().paused;
-}
+PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY);
+SetPanelTypeResult set_panel_type__object_setPanelType(u32 x, u32 y, u32 type, u32 r7);
 
-/* Converts the panel at (x, y) to type 2. The original sets r7 to y before this call. */
-static PanelRuleRegs convert_panel_to_type2(u32 x, u32 y) {
-    call__object_setPanelType_result r = call__object_setPanelType(x, y, 2, y);
-    return (PanelRuleRegs){ r.r0, r.r1, r.r2 };
+enum {
+    /* collision type flags that exempt the object from the panel rules */
+    PANEL_RULE_EXEMPT_TYPE_FLAGS = 0xC000000,
+    /* panel type that every rule turns the panel into */
+    PANEL_RULE_RESULT_TYPE = 2,
+    /* panel types that have a rule, by the element that triggers it */
+    PANEL_RULE_HEAT_TARGET = 6,
+    PANEL_RULE_AQUA_TARGET = 8,
+    PANEL_RULE_WOOD_TARGET_FIRST = 9,
+    PANEL_RULE_WOOD_TARGET_LAST = 12,
+    /* primary elements other than Heat that trigger a rule */
+    PANEL_RULE_ELEMENT_AQUA = 2,
+    PANEL_RULE_ELEMENT_WOOD = 4
+};
+
+/* Converts the panel at (x, y). The values passed to the panel type change are
+ * stored in the results first, so whatever it does not overwrite keeps them. */
+static void convert_panel(u32 x, u32 y, u32 *outValue, u32 *outDetail, u32 *outTypeFlags, SetPanelTypeResult *outChange) {
+    *outValue = x;
+    *outDetail = y;
+    *outTypeFlags = PANEL_RULE_RESULT_TYPE;
+    *outChange = set_panel_type__object_setPanelType(x, y, PANEL_RULE_RESULT_TYPE, y);
 }
 
 /* Applies the element rules to the panel under (x, y) for the given collision data.
  * Nothing happens while the battle is paused, when there is no panel, or when the
- * collision already has the 0xC000000 type flags set. */
-static PanelRuleRegs object_applyElementPanelRules(u32 x, u32 y, CollisionData *collision) {
-    if (call_battle_isPaused_addr())
-        return (PanelRuleRegs){ x, y, (uintptr_t)collision };
+ * collision has the exempting type flags set. */
+static void object_applyElementPanelRules(u32 x, u32 y, CollisionData *collision, u32 *outValue, u32 *outDetail,
+                                          u32 *outTypeFlags, SetPanelTypeResult *outChange) {
+    if (query_battle_paused().paused)
+        return;
 
-    call__object_getPanelDataOffset_result_object_applyElementPanelRules_3007708 panel = call__object_getPanelDataOffset_object_applyElementPanelRules_3007708(x, y);
-    if (panel.r0 == 0)
-        return (PanelRuleRegs){ 0, panel.r1, (uintptr_t)collision };
-
-    u32 flags = collision->SelfCollisionTypeFlags;
-    if (flags & 0xC000000)
-        return (PanelRuleRegs){ (u32)(uintptr_t)panel.r0, 0xC000000, flags };
-
-    u32 panelType = panel.r0->Type;
-
-    if (panelType == 6) {
-        /* Type 6 panels are converted only by a Heat element hit. */
-        u32 element = collision->PrimaryElement;
-        if (element != ELEM_HEAT)
-            return (PanelRuleRegs){ element, 0xC000000, flags };
-        return convert_panel_to_type2(x, y);
+    PanelDataLookup panel = lookup_panel_data(x, y);
+    /* without a panel change, the checked index of the lookup is what remains */
+    *outChange = (SetPanelTypeResult){ panel.checkedIndex, 0 };
+    if (panel.panelData == NULL) {
+        *outValue = 0;
+        *outDetail = panel.auxValue;
+        return;
     }
 
-    if (panelType == 8) {
-        /* Type 8 panels are converted by element 2. */
-        u32 element = collision->PrimaryElement;
-        if (element != 2)
-            return (PanelRuleRegs){ element, 0xC000000, flags };
-        return convert_panel_to_type2(x, y);
+    u32 typeFlags = collision->SelfCollisionTypeFlags;
+    *outDetail = PANEL_RULE_EXEMPT_TYPE_FLAGS;
+    *outTypeFlags = typeFlags;
+    if (typeFlags & PANEL_RULE_EXEMPT_TYPE_FLAGS) {
+        *outValue = (uintptr_t)panel.panelData;
+        return;
     }
 
-    /* Only panel types 9 through 12 have a rule left. */
-    if (panelType < 9 || panelType > 0xC)
-        return (PanelRuleRegs){ panelType, 0xC000000, flags };
+    u32 panelType = panel.panelData->Type;
+    u32 triggerElement;
 
-    /* Panel types 9 through 12 are converted by element 4. */
+    if (panelType == PANEL_RULE_HEAT_TARGET) {
+        triggerElement = ELEM_HEAT;
+    } else if (panelType == PANEL_RULE_AQUA_TARGET) {
+        triggerElement = PANEL_RULE_ELEMENT_AQUA;
+    } else if (panelType >= PANEL_RULE_WOOD_TARGET_FIRST && panelType <= PANEL_RULE_WOOD_TARGET_LAST) {
+        triggerElement = PANEL_RULE_ELEMENT_WOOD;
+    } else {
+        /* no rule for this panel type */
+        *outValue = panelType;
+        return;
+    }
+
     u32 element = collision->PrimaryElement;
-    if (element != 4)
-        return (PanelRuleRegs){ element, 0xC000000, flags };
-    return convert_panel_to_type2(x, y);
+    if (element != triggerElement) {
+        *outValue = element;
+        return;
+    }
+    convert_panel(x, y, outValue, outDetail, outTypeFlags, outChange);
 }
 
-/* object_applyElementPanelRules_3007708(r0 = x, r1 = y, r2 = collision) -> r0, r1, r2 */
+/* object_applyElementPanelRules_3007708(r0 = x, r1 = y, r2 = collision) -> r0, r1, r2, r3 */
 Next object_applyElementPanelRules_3007708(void) {
-    /* The original pops r7 on every return, so save its entry value and restore it. */
-    u32 savedR7 = R7;
-    PanelRuleRegs out = object_applyElementPanelRules(R0, R1, G(CollisionData, R2));
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R7 = savedR7;
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    SetPanelTypeResult panelChange = { R3, 0 };
+    object_applyElementPanelRules(R0, R1, G(CollisionData, R2), &R0, &R1, &R2, &panelChange);
+    R3 = panelChange.r3;
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

@@ -7785,43 +7785,30 @@ Next battle_queueChipIconGfx(void) {
 }
 
 /* ── battle_endActionSetup_8028310 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 dest);
+void queue_next_64_byte_chunk(u32 record_id, u32 dest);
 
-/* Battle counter value that the end-of-action bookkeeping resets to. */
-enum { BATTLE_COUNTER_RESET_VALUE = 0x1FF };
+enum {
+    END_OF_ACTION_GFX_ELEMENT_ID = 0x1FF, /* graphics of the 0x80-byte chunk */
+    END_OF_ACTION_GFX_RECORD_ID = 0x1D,   /* graphics of the 0x40-byte chunk that follows it */
+    LAST_CHUNK_BYTES = 0x40
+};
 
-/* Scripted action that the end of a battle action fires. */
-enum { END_OF_ACTION_SCRIPT_ACTION = 0x1D };
-
-typedef struct { u32 next_dest, aux2, aux3, aux4, aux5, aux6, aux7; } call_gfx_QueueNextChunkedGfxTransfer_80281C4_result;
-/* register form: generated wrapper: gfx_QueueNextChunkedGfxTransfer_80281C4 has no typed C interface yet */
-static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result call_gfx_QueueNextChunkedGfxTransfer_80281C4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(gfx_QueueNextChunkedGfxTransfer_80281C4);
-    return (call_gfx_QueueNextChunkedGfxTransfer_80281C4_result){ R1, R2, R3, R4, R5, R6, R7 };
+/* Queue the two graphics chunks of the end-of-action setup, one after the other.
+ * Returns the destination just past the second chunk. */
+static u32 battle_end_action_setup(u32 dest) {
+    u32 next_dest = queue_next_chunked_gfx_transfer(END_OF_ACTION_GFX_ELEMENT_ID, dest);
+    queue_next_64_byte_chunk(END_OF_ACTION_GFX_RECORD_ID, next_dest);
+    return next_dest + LAST_CHUNK_BYTES;
 }
 
-typedef struct { u32 result, next_dest, aux2, aux3, aux4, aux5, aux6, aux7; bool zero, negative, carry, overflow; } call_gfx_QueueNext64ByteChunk_8028204_result;
-/* register form: generated wrapper: gfx_QueueNext64ByteChunk_8028204 has no typed C interface yet */
-static inline call_gfx_QueueNext64ByteChunk_8028204_result call_gfx_QueueNext64ByteChunk_8028204(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(gfx_QueueNext64ByteChunk_8028204);
-    return (call_gfx_QueueNext64ByteChunk_8028204_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Queue the 0x1FF chunked transfer, then the 64-byte chunk that fires the end-of-action script.
- * The second transfer takes the destination pointer the first one left behind. */
-void battle_end_action_setup(u32 dest_ptr) {
-    call_gfx_QueueNextChunkedGfxTransfer_80281C4_result first =
-        call_gfx_QueueNextChunkedGfxTransfer_80281C4(BATTLE_COUNTER_RESET_VALUE, dest_ptr);
-    call_gfx_QueueNext64ByteChunk_8028204(END_OF_ACTION_SCRIPT_ACTION, first.next_dest);
-}
-
-/* battle_endActionSetup_8028310: r1 in; r1 r3 r4 r7 are left by the callees. */
+/* battle_endActionSetup_8028310(r1 = graphics destination) -> r1 = destination past the queued chunks */
 Next battle_endActionSetup_8028310(void) {
-    battle_end_action_setup(R1);
+    u32 saved_r2 = R2;
+    u32 saved_r3 = R3;
+    R1 = battle_end_action_setup(R1);
+    R2 = saved_r2;
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 
@@ -7837,13 +7824,9 @@ enum {
     BATTLE_GFX_ROWS_SIZE = BATTLE_GFX_ROW_COUNT * BATTLE_GFX_ROW_SIZE
 };
 
-typedef struct {
-    u32 destination;
-    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued; /* what the queueing leaves behind for callers */
-} BattleGfxChunkResult;
 
 /* Queue the fixed graphics chunk (selector 1) or else three rows from the graphics table. */
-static BattleGfxChunkResult load_gfx_chunk_by_selector(u32 destination, u32 selector) {
+BattleGfxChunkResult load_gfx_chunk_by_selector(u32 destination, u32 selector) {
     BattleGfxChunkResult result;
 
     if (selector == 1) {
@@ -9036,15 +9019,10 @@ u32 fifo_push_record16(u32 word0, u32 word1, u32 word2, u32 word3);
 #define FIFO_RECORD_ADDR       0x80020064
 #define FIFO_RECORD_VALUE      0xB766
 
-typedef struct {
-    u32 record_addr;   /* first word of the pushed record, 0 when nothing is done */
-    u32 record_word2;
-    u32 record_word3;
-} FrameTileUploadResult;
 
 /* The last two record words come back as passed in when the effect is inactive,
  * else as the words of the pushed record. */
-static FrameTileUploadResult upload_frame_tiles(S20364C0 *object_ptr, u32 word2, u32 word3) {
+FrameTileUploadResult upload_frame_tiles(S20364C0 *object_ptr, u32 word2, u32 word3) {
     if (eToolkit.BattleStatePtr->BeastOutFlag == 0)
         return (FrameTileUploadResult){ 0, word2, word3 };
 

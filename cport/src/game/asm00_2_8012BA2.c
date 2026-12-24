@@ -4894,11 +4894,6 @@ enum {
 
 /* Result of the chance roll, plus the two RNG working values the function
  * leaves behind (unchanged from entry when no roll is made). */
-typedef struct {
-    u32 success;
-    u32 rng_shifted;
-    u32 rng_sign_bit;
-} NaviStatRoll;
 
 u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
 RngStep advance_rng_GetRNG(void);
@@ -4932,75 +4927,32 @@ Next battle_RollNaviStatChance_8013FAE(void) {
 }
 
 /* ── battle_damagePlayerLeave1HP_8013FD0 ── */
-typedef struct {
-    BattleObject *playerAddress; u32 soundContext, searchState, searchData;
-    BattleObject *player;
-} call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0;
-
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0 call_battle_findPlayer_battle_damagePlayerLeave1HP_8013FD0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0){
-        G(BattleObject, R0), R2, R4, R6, R0 ? G(BattleObject, R0) : NULL
-    };
-}
-
-typedef struct {
-    u32 value, statData;
-} call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0;
-
-/* register form: generated wrapper: GetBattleNaviStatsHword_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0 call_GetBattleNaviStatsHword_AllianceFromBattleObject_battle_damagePlayerLeave1HP_8013FD0(u32 r1, u32 r5) {
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(GetBattleNaviStatsHword_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0){ R0, R6 };
-}
-
-typedef struct {
-    u32 hpResult, damageState;
-} call_object_subtractHP_result_battle_damagePlayerLeave1HP_8013FD0;
-
+FindPlayerResult find_player_actor(u32 alliance);
+u32 navi_stats_hword_for_object(BattleObject *battle_object, u32 stat_offset);
 HPSubtractResult subtract_object_hp(BattleObject *object, u32 damage);
-/* generated wrapper: object_subtractHP calls its typed function subtract_object_hp directly (C values, no guest registers) */
-static inline void call_object_subtractHP_battle_damagePlayerLeave1HP_8013FD0(u32 damage, BattleObject *object) {
-    subtract_object_hp(object, damage);
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct {
-    u32 soundContext, soundData, playbackState, audioData, audioState, toolkit;
-} call_PlaySoundEffect_result_battle_damagePlayerLeave1HP_8013FD0;
+enum {
+    NAVI_STAT_HIT_DAMAGE_OFFSET = 0x54, /* byte offset of the damage amount in the navi stats */
+    HIT_SOUND_PARAM = 0                 /* second argument of the hit sound request */
+};
 
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_damagePlayerLeave1HP_8013FD0 call_PlaySoundEffect_battle_damagePlayerLeave1HP_8013FD0(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_damagePlayerLeave1HP_8013FD0){ R2, R3, R4, R6, R7, R10 };
-}
-
-#define BATTLE_STAT_HWORD_INDEX 0x54
-
-/* Apply the alliance's damage stat while leaving the player with at least 1 HP. */
+/* Damage the alliance's player by its navi stat amount, leaving at least 1 HP, and play the hit sound. */
 void damage_player_leave_1hp(u32 alliance) {
-    call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0 found =
-        call_battle_findPlayer_battle_damagePlayerLeave1HP_8013FD0(alliance);
-    BattleObject *player = found.player;
+    BattleObject *player = find_player_actor(alliance).actor;
     if (player == NULL)
         return;
 
-    u32 damage = call_GetBattleNaviStatsHword_AllianceFromBattleObject_battle_damagePlayerLeave1HP_8013FD0(
-        BATTLE_STAT_HWORD_INDEX, (u32)(uintptr_t)found.playerAddress).value;
+    u32 damage = navi_stats_hword_for_object(player, NAVI_STAT_HIT_DAMAGE_OFFSET);
     if (damage == 0)
         return;
 
     u32 current_hp = player->HP;
-    if ((s32)current_hp <= (s32)damage)
+    if (current_hp <= damage)
         damage = current_hp - 1;
 
-    call_object_subtractHP_battle_damagePlayerLeave1HP_8013FD0(damage, found.playerAddress);
-    call_PlaySoundEffect_battle_damagePlayerLeave1HP_8013FD0(SOUND_HIT_6B, found.soundContext);
+    subtract_object_hp(player, damage);
+    play_sound_effect(SOUND_HIT_6B, HIT_SOUND_PARAM);
 }
 
 Next battle_damagePlayerLeave1HP_8013FD0(void) {
@@ -17449,11 +17401,6 @@ u32 set_color_shader(u32 color_shader, ObjectHeader *header);
 /* The one form that uses its own colour cycle (byte_8016A9C). */
 #define FORM_WITH_ALTERNATE_CYCLE 0x18
 
-typedef struct {
-    u32 color;         /* shader colour of the current step */
-    u32 color_offset;  /* byte offset of that step in the colour table */
-    u32 sprite_offset; /* what set_color_shader returns */
-} FormColorCycleResult;
 
 /* Tint the sprite with the current step of its form's colour cycle. */
 FormColorCycleResult apply_form_color_cycle(u32 form, ObjectHeader *header) {
@@ -19733,14 +19680,10 @@ u32 screen_fade_active_flag(void);
 FinalPaletteResult force_white_palette_sprite_forceWhitePalette(ObjectHeader *object);
 
 /* Values left over for the caller: from the fade check, or from the palette write when it runs. */
-typedef struct {
-    u32 palette;        /* 1 after the fade check, else the palette bits written */
-    u32 sprite_address; /* 0 after the fade check, else the object's sprite data */
-} FadeEndResult;
 
 /* While the screen fade is running, make the sprite flicker white. Once the fade
  * has ended, move the object into its destroy state. */
-static FadeEndResult step_on_fade_end(BattleObject *object) {
+FadeEndResult step_on_fade_end(BattleObject *object) {
     u32 fade_status = screen_fade_active_flag();
     FadeEndResult result = { 1, 0 };
 

@@ -1669,94 +1669,62 @@ Next folderHasFlaggedChip(void) {
 }
 
 /* ── sub_81307BC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4, r5; } call_folderHasFlaggedChip_result;
-/* register form: generated wrapper: folderHasFlaggedChip has no typed C interface yet */
-static inline call_folderHasFlaggedChip_result call_folderHasFlaggedChip(void) {
-    GUEST_CALL(folderHasFlaggedChip);
-    return (call_folderHasFlaggedChip_result){ R0, R1, R4, R5 };
-}
+FlaggedChipSearch find_flagged_chip_in_folder(void);
+ChipLimitCheck check_element_chip_limits(u32 element);
+void run_chatbox_text_script(u32 script_idx, u32 r4_arg, u32 r5_arg);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_petNaviCheckElementChipLimits_result;
-/* register form: generated wrapper: petNaviCheckElementChipLimits has no typed C interface yet */
-static inline call_petNaviCheckElementChipLimits_result call_petNaviCheckElementChipLimits(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(petNaviCheckElementChipLimits);
-    return (call_petNaviCheckElementChipLimits_result){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    /* Message shown when the folder has a flagged chip. */
+    MSG_FLAGGED_CHIP_FOUND = 0x3E,
+    /* Message shown when the Navi's element chip limit is reached. */
+    MSG_ELEMENT_LIMIT_REACHED = 0x3F,
+    /* State the object enters once one of these messages has been started. */
+    STATE_CHIP_RULE_MESSAGE = 0x1C
+};
 
-typedef struct { u32 r2, r3, r4; Rec_reset_object_state_object *r5; u32 r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81307BC;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81307BC call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_81307BC(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81307BC){ R2, R3, R4, G(Rec_reset_object_state_object, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Message shown when the folder has a flagged chip. */
-#define MSG_FLAGGED_CHIP_FOUND 0x3E
-/* Message shown when the Navi's element chip limit is reached. */
-#define MSG_ELEMENT_LIMIT_REACHED 0x3F
-
-typedef struct {
-    u32 r0, r1, r4, r5;
-} MessageResult;
-
-/* Saves the object's byte at +2 to +0x49, then resets its state fields.
- * (Field meanings are not known yet; this keeps the original stores in order.) */
+/* Saves the object's current state, then switches it to the message state.
+ * (The meanings of the other cleared fields are not known yet.) */
 static void reset_object_state(Rec_reset_object_state_object *object) {
     u32 saved_state = object->unk_02;
     object->unk_49 = saved_state;
-    object->unk_02 = 0x1C;
+    object->unk_02 = STATE_CHIP_RULE_MESSAGE;
     object->unk_0C = 0;
     object->unk_03 = 0;
 }
 
 /* If the folder has a flagged chip, show that message. Otherwise, if the Navi's
- * element chip limits are exceeded, show the limit message. Returns r0 = 1 when a
- * message was shown and the object state was reset, else r0 = 0 with no changes. */
-static MessageResult show_flagged_chip_message(void) {
-    MessageResult res;
-    call_folderHasFlaggedChip_result folder = call_folderHasFlaggedChip();
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81307BC chatbox;
+ * element chip limits are exceeded, show the limit message. Returns 1 if a message
+ * was started; when neither applies, returns 0 and leaves the object alone.
+ * detail receives the chip list address, which the limit check may replace with
+ * its own leftover value; after a message it is the offset of the saved state. */
+static u32 show_flagged_chip_message(Rec_reset_object_state_object *object,
+                                     u32 script_arg, u32 object_address, u32 *detail) {
+    FlaggedChipSearch folder = find_flagged_chip_in_folder();
+    *detail = folder.chips;
 
-    if (folder.r0 != 0) {
-        chatbox = call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_81307BC(
-            MSG_FLAGGED_CHIP_FOUND, folder.r4, folder.r5);
+    if (folder.found != 0) {
+        run_chatbox_text_script(MSG_FLAGGED_CHIP_FOUND, script_arg, object_address);
     } else {
-        call_petNaviCheckElementChipLimits_result limits =
-            call_petNaviCheckElementChipLimits(folder.r1);
-        if (limits.r0 == 0) {
-            /* Limits not exceeded: nothing to show, r0 = 0. */
-            res.r0 = 0;
-            res.r1 = limits.r1;
-            res.r4 = limits.r4;
-            res.r5 = limits.r5;
-            return res;
-        }
-        chatbox = call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_81307BC(
-            MSG_ELEMENT_LIMIT_REACHED, limits.r4, limits.r5);
+        ChipLimitCheck limits = check_element_chip_limits(folder.chips);
+        if (limits.over_limit == 0)
+            return 0;
+        run_chatbox_text_script(MSG_ELEMENT_LIMIT_REACHED, script_arg, object_address);
     }
 
-    reset_object_state(chatbox.r5);
-    res.r0 = 1;
-    res.r1 = 0x49;
-    res.r4 = chatbox.r4;
-    res.r5 = (u32)(uintptr_t)chatbox.r5;
-    return res;
+    reset_object_state(object);
+    *detail = offsetof(Rec_reset_object_state_object, unk_49);
+    return 1;
 }
 
-/* sub_81307BC(r4, r5, r10 = A_eToolkit, lr) -> r0 r1 r4 r5, nz set from r0.
- * C and V are left as the last callee set them, as in the original. */
+/* sub_81307BC(r4, r5, r10 = A_eToolkit, lr) -> r0 r1, nz set from r0.
+ * C and V stay as the text script left them when a message is shown, and are
+ * clear when the limit check finds nothing. */
 Next sub_81307BC(void) {
-    MessageResult res = show_flagged_chip_message();
-    R0 = res.r0;
-    R1 = res.r1;
-    R4 = res.r4;
-    R5 = res.r5;
+    u32 message_shown = show_flagged_chip_message(G(Rec_reset_object_state_object, R5), R4, R5, &R1);
+    R0 = message_shown;
     SET_FLAGS_NZ(R0);
+    cpu.c = message_shown && CARRY_FLAG();
+    cpu.v = message_shown && OVERFLOW_FLAG();
     RETURN_TO_CALLER();
 }
 
@@ -6797,87 +6765,71 @@ Next t4_tickSubsystemE290(void) {
 }
 
 /* ── linkMenu_stepCancelOrJackInStart_8132080 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_IsButtonPressed_result_linkMenu_stepCancelOrJackInStart_8132080;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result_linkMenu_stepCancelOrJackInStart_8132080 call_IsButtonPressed_linkMenu_stepCancelOrJackInStart_8132080(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_linkMenu_stepCancelOrJackInStart_8132080){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 void set_rfu_state_ended(void);
 /* generated wrapper: rfu_setStateEnded calls its typed function set_rfu_state_ended directly (C values, no guest registers) */
 static inline void call_rfu_setStateEnded(void) {
     set_rfu_state_ended();
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_rfu_testStatusFlags_result;
-/* register form: generated wrapper: rfu_testStatusFlags has no typed C interface yet */
-static inline call_rfu_testStatusFlags_result call_rfu_testStatusFlags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_testStatusFlags);
-    return (call_rfu_testStatusFlags_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 read_pressed_buttons(void);
+u32 test_rfu_status_flags(u32 mask, u32 *status, u32 *state);
+u32 read_jack_in_flag(void);
 
-typedef struct { u32 r0; bool z, n; } call_ow_checkJackInFlag_result;
-/* register form: generated wrapper: ow_checkJackInFlag has no typed C interface yet */
-static inline call_ow_checkJackInFlag_result call_ow_checkJackInFlag(void) {
-    GUEST_CALL(ow_checkJackInFlag);
-    return (call_ow_checkJackInFlag_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    MENU_STATE_JACK_IN = 4,       /* link menu state: start jack-in */
+    MENU_STATE_CANCEL = 0xC,      /* link menu state: link cancelled */
+    RFU_STATUS_LINK_READY = 2     /* wireless status bit needed before jack-in */
+};
 
-/* Result of one step of the link menu: the R0 value the original leaves, and the
- * value whose N/Z flags match the flags the original leaves (SET_FLAGS_NZ input). */
+/* Result of one step of the link menu. */
 typedef struct {
-    u32 r0;
-    u32 nz_value;
+    u32 value;        /* value the step hands back to its caller */
+    u32 nzValue;      /* value the N/Z flags reflect */
 } CancelOrJackInResult;
 
-/* Encode a Z/N flag pair as a value for SET_FLAGS_NZ: zero sets Z, bit 31 sets N. */
-static u32 nz_value_from_flags(bool z, bool n) {
-    if (z)
-        return 0;
-    if (n)
-        return 0x80000000u;
-    return 1;
-}
-
 /* Link menu step: B cancels the link. Otherwise, if the link is ready and the
- * jack-in flag is set, start jack-in. Sets the menu state byte at +0xC (and +0xD). */
-static CancelOrJackInResult cancel_or_jack_in_start(Rec_cancel_or_jack_in_start_menuState *menuState) {
+ * jack-in flag is set, start jack-in.
+ * inputStatus receives the pressed buttons, then the wireless status word once it
+ * has been tested; rfuState receives the wireless state from that test. Ending the
+ * link session may replace both, so neither is written after it. */
+static CancelOrJackInResult cancel_or_jack_in_start(SubMenu *menu, u32 *inputStatus, u32 *rfuState) {
     CancelOrJackInResult result;
+    u32 pressed = read_pressed_buttons();
+    *inputStatus = pressed;
 
-    /* B pressed: end the link session and move the menu to the cancel state (0xC) */
-    if (!call_IsButtonPressed_linkMenu_stepCancelOrJackInStart_8132080(JOYPAD_B).z) {
+    /* B pressed: end the link session and move the menu to the cancel state */
+    if ((JOYPAD_B & pressed) != 0) {
         call_rfu_setStateEnded();
-        menuState->unk_0C = 0xC;
-        result.r0 = 0xC;
-        result.nz_value = 0xC;
+        menu->SubStateOffset = MENU_STATE_CANCEL;
+        result.value = MENU_STATE_CANCEL;
+        result.nzValue = MENU_STATE_CANCEL;
         return result;
     }
 
-    /* B not pressed: continue only if the link status flags are set */
-    call_rfu_testStatusFlags_result status = call_rfu_testStatusFlags(2);
-    if (status.z) {
-        result.r0 = 2;
-        result.nz_value = nz_value_from_flags(status.z, status.n);
+    /* B not pressed: continue only if the link status flag is set */
+    u32 status, state;
+    u32 matched = test_rfu_status_flags(RFU_STATUS_LINK_READY, &status, &state);
+    *inputStatus = status;
+    *rfuState = state;
+    if (matched == 0) {
+        result.value = RFU_STATUS_LINK_READY;
+        result.nzValue = matched;
         return result;
     }
 
     /* Jack-in must be flagged on the overworld side */
-    call_ow_checkJackInFlag_result jackIn = call_ow_checkJackInFlag();
-    if (jackIn.z) {
-        result.r0 = jackIn.r0;
-        result.nz_value = nz_value_from_flags(jackIn.z, jackIn.n);
+    u32 jackInFlag = read_jack_in_flag();
+    if (jackInFlag == 0) {
+        result.value = jackInFlag;
+        result.nzValue = jackInFlag;
         return result;
     }
 
-    /* Start jack-in: menu state 4, sub-state 0 */
-    menuState->unk_0C = 4;
-    menuState->unk_0D = 0;
-    result.r0 = 0;
-    result.nz_value = 0;
+    /* Start jack-in with the yes/no cursor reset */
+    menu->SubStateOffset = MENU_STATE_JACK_IN;
+    menu->YesNoCursor = 0;
+    result.value = 0;
+    result.nzValue = 0;
     return result;
 }
 
@@ -6887,9 +6839,9 @@ static CancelOrJackInResult cancel_or_jack_in_start(Rec_cancel_or_jack_in_start_
  *   clobbers: -
  *   preserved: - */
 Next linkMenu_stepCancelOrJackInStart_8132080(void) {
-    CancelOrJackInResult result = cancel_or_jack_in_start(G(Rec_cancel_or_jack_in_start_menuState, R5));
-    R0 = result.r0;
-    SET_FLAGS_NZ(result.nz_value);
+    CancelOrJackInResult result = cancel_or_jack_in_start(G(SubMenu, R5), &R1, &R3);
+    R0 = result.value;
+    SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
 }
 
@@ -7149,75 +7101,60 @@ Next rfu_initOrRestartSession(void) {
 }
 
 /* ── sub_8132168 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_test0x200bc50_0x5_813D60C_result;
-/* register form: generated wrapper: test0x200bc50_0x5_813D60C has no typed C interface yet */
-static inline call_test0x200bc50_0x5_813D60C_result call_test0x200bc50_0x5_813D60C(void) {
-    GUEST_CALL(test0x200bc50_0x5_813D60C);
-    return (call_test0x200bc50_0x5_813D60C_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+FlagByteRead read_eS200BC50_flag_byte(void);
+TableLookup_sub_81325F4 lookup_table_byte_sub_81325F4(u32 index);
+u32 lookup_table_byte_sub_81325E4(u32 index);
 
-typedef struct { u32 r0, r1; } call_sub_81325F4_result_sub_8132168;
-/* register form: generated wrapper: sub_81325F4 has no typed C interface yet */
-static inline call_sub_81325F4_result_sub_8132168 call_sub_81325F4_sub_8132168(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_81325F4);
-    return (call_sub_81325F4_result_sub_8132168){ R0, R1 };
-}
+enum {
+    SUBMENU_NEXT_STATE = 8,     /* state the submenu advances to */
+    SUBMENU_INITIAL_UNK_03 = 4  /* starting value of the byte at 0x03 */
+};
 
-typedef struct { u32 r0, r1; } call_sub_81325E4_result;
-/* register form: generated wrapper: sub_81325E4 has no typed C interface yet */
-static inline call_sub_81325E4_result call_sub_81325E4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_81325E4);
-    return (call_sub_81325E4_result){ R0, R1 };
-}
-
-/* Result of sub_8132168: the value left in r0, plus the value whose sign and
- * zero-ness set the N/Z flags (0x80000000 or 1 for a negative or positive
- * non-zero test result, 4 for the normal path, which ends in "mov r0, #4"). */
+/* What sub_8132168 leaves for its caller: the value that also sets the N/Z
+ * flags, and the address of the last data block or table that was read. */
 typedef struct {
-    u32 r0;
-    u32 nz_source;
+    u32 value;
+    u32 data_address;
 } Sub8132168Result;
 
-/* Update the object's animation state from its current mode.
- * Returns the r0 and flag source that the original leaves behind. */
+/* Unless the eS200BC50 flag byte is set, advance the submenu to its next state
+ * and look up the byte at 0x02 from one of two tables, chosen by the mode. */
 static Sub8132168Result update_object_state(Rec_update_object_state_obj *obj) {
-    Sub8132168Result res;
-    call_test0x200bc50_0x5_813D60C_result test = call_test0x200bc50_0x5_813D60C();
+    Sub8132168Result result;
+    FlagByteRead flag = read_eS200BC50_flag_byte();
 
-    if (!test.z) {
-        /* Original returns early with the test's flags: Z clear, N from the test. */
-        res.r0 = test.r0;
-        res.nz_source = test.n ? 0x80000000u : 1u;
-        return res;
+    if (flag.value != 0) {
+        /* Flag set: write nothing and hand back the flag byte. */
+        result.value = flag.value;
+        result.data_address = flag.block;
+        return result;
     }
 
-    obj->unk_01 = 8;
+    obj->unk_01 = SUBMENU_NEXT_STATE;
 
     u32 mode = obj->unk_0E;
     if (mode == 0) {
-        /* Mode 0: look up the value from the object's byte at +0x12. */
-        call_sub_81325F4_result_sub_8132168 lookup = call_sub_81325F4_sub_8132168(obj->unk_12);
-        obj->unk_02 = lookup.r0;
+        /* Mode 0: look up by the byte at 0x12. */
+        TableLookup_sub_81325F4 lookup = lookup_table_byte_sub_81325F4(obj->unk_12);
+        obj->unk_02 = lookup.value;
+        result.data_address = (uintptr_t)lookup.table;
     } else {
-        /* Other modes: the mode byte itself is the argument. */
-        call_sub_81325E4_result lookup = call_sub_81325E4(mode);
-        obj->unk_02 = lookup.r0;
+        /* Other modes: the mode byte itself is the index. */
+        obj->unk_02 = lookup_table_byte_sub_81325E4(mode);
+        result.data_address = A_dword_81325F0;
     }
-    obj->unk_03 = 4;
+    obj->unk_03 = SUBMENU_INITIAL_UNK_03;
 
-    res.r0 = 4;
-    res.nz_source = 4;
-    return res;
+    result.value = SUBMENU_INITIAL_UNK_03;
+    return result;
 }
 
-/* sub_8132168(r5 = object) -> r0, flags N/Z */
+/* sub_8132168(r5 = object) -> r0, r1, flags N/Z */
 Next sub_8132168(void) {
-    Sub8132168Result res = update_object_state(G(Rec_update_object_state_obj, R5));
-    R0 = res.r0;
-    SET_FLAGS_NZ(res.nz_source);
+    Sub8132168Result result = update_object_state(G(Rec_update_object_state_obj, R5));
+    R0 = result.value;
+    R1 = result.data_address;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -11188,29 +11125,56 @@ Next sub_81335D8(void) {
 }
 
 /* ── object_dispatchState ── */
-/* register form: calls a state handler through its code address. r0 = handler,
- * r1 = the state's table offset, as the original sets them before bx r0. */
-static u32 call_state_handler_object_dispatchState(u32 handler, u32 stateOffset) {
-    R0 = handler;
-    R1 = stateOffset;
-    GUEST_CALL_ADDR(handler);
-    return R0;
+u32 handle_jack_in_result(SubMenu *chatAddress);
+u32 react_to_jack_in_check(SubMenu *battleObj);
+void run_script_12_once(u32 script_context, SubMenu *chatbox);
+u32 submenu_chatbox_input(SubMenu *obj);
+void step_run_script_12_if_flag_80_clear(SubMenu *submenu, u32 script_arg);
+void checkFlagAndAdvanceState(SubMenu *submenu);
+
+/* The submenu's state is a byte offset into the handler table. */
+enum {
+    STATE_JACK_IN_RESULT = 0x0,
+    STATE_JACK_IN_CHECK = 0x4,
+    STATE_RUN_SCRIPT_ONCE = 0x8,
+    STATE_CHATBOX_INPUT = 0xC,
+    STATE_STEP_RUN_SCRIPT = 0x10,
+    STATE_WAIT_FLAG_AND_ADVANCE = 0x14
+};
+
+/* Runs the handler for the submenu's current state. Handlers that select a new
+ * active submenu store it in active_submenu; the others leave it alone. */
+static void run_object_state_handler(SubMenu *submenu, u32 script_context, u32 *active_submenu) {
+    switch (submenu->SpawnState) {
+    case STATE_JACK_IN_RESULT:
+        *active_submenu = handle_jack_in_result(submenu);
+        break;
+    case STATE_JACK_IN_CHECK:
+        *active_submenu = react_to_jack_in_check(submenu);
+        break;
+    case STATE_RUN_SCRIPT_ONCE:
+        run_script_12_once(script_context, submenu);
+        break;
+    case STATE_CHATBOX_INPUT:
+        *active_submenu = submenu_chatbox_input(submenu);
+        break;
+    case STATE_STEP_RUN_SCRIPT:
+        step_run_script_12_if_flag_80_clear(submenu, script_context);
+        break;
+    case STATE_WAIT_FLAG_AND_ADVANCE:
+        checkFlagAndAdvanceState(submenu);
+        break;
+    default:
+        break; /* past the handler table: never happens in the game */
+    }
 }
 
-/* Looks up this object's state handler in the table (indexed by the object's
- * state offset at +0x68) and runs it with the object in r5. */
-static void run_object_state_handler(Rec_run_object_state_handler_object_3 *object) {
-    u32 stateOffset = object->unk_68;
-    u32 handler = off_8133600[stateOffset / sizeof(*off_8133600)];
-    call_state_handler_object_dispatchState(handler, stateOffset);
-}
-
-/* object_dispatchState (0x081335EC): r5 = object. The handler may change the
- * registers it outputs, so the adapter only restores the return address the
- * call overwrote in lr. */
+/* object_dispatchState (0x081335EC): r5 = submenu. The handler may change the
+ * registers this function outputs, so the adapter only restores the return
+ * address. */
 Next object_dispatchState(void) {
     u32 returnAddress = LR;
-    run_object_state_handler(G(Rec_run_object_state_handler_object_3, R5));
+    run_object_state_handler(G(SubMenu, R5), R4, &R5);
     LR = returnAddress;
     RETURN_TO_CALLER();
 }
@@ -11563,7 +11527,7 @@ enum {
 /* Chat box step: if flag 0x80 is clear, reset the battle object's slot fields,
  * advance the spawn state and run the follow-up text script. If the flag is set,
  * do nothing. */
-static void step_run_script_12_if_flag_80_clear(SubMenu *submenu, u32 script_arg) {
+void step_run_script_12_if_flag_80_clear(SubMenu *submenu, u32 script_arg) {
     if (!call_chatbox_mask_eFlags2009F38_chatbox_stepRunScript12IfFlag80Clear(CHATBOX_FLAG_SKIP_SLOT_RESET))
         return;
 
@@ -16931,7 +16895,7 @@ enum {
 /* Show the chip-move error line in the chatbox, play the error sound, and
  * mark the folder editor's submenu as rejected. On the unflagged own-kind
  * path the chatbox is not reloaded, so the script gets the one passed in. */
-static void chip_move_error_show(u32 flag, u32 message, u32 mode, u32 index,
+void chip_move_error_show(u32 flag, u32 message, u32 mode, u32 index,
                                  Chatbox *chatbox, Rec_chip_move_error_show_slot *submenu) {
     u32 script;
 
@@ -20719,90 +20683,57 @@ static inline bool call_TestEventFlag(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r0, r5, r7; } call_req_queueAddEntry_result;
-/* register form: generated wrapper: req_queueAddEntry has no typed C interface yet */
-static inline call_req_queueAddEntry_result call_req_queueAddEntry(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(req_queueAddEntry);
-    return (call_req_queueAddEntry_result){ R0, R5, R7 };
-}
-
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_ai_stampAreaPattern_result;
-/* register form: generated wrapper: ai_stampAreaPattern has no typed C interface yet */
-static inline call_ai_stampAreaPattern_result call_ai_stampAreaPattern(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(ai_stampAreaPattern);
-    return (call_ai_stampAreaPattern_result){ R5, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r2; SubMenu *r5; u32 r6; } call_submenu_rebuildKeyItemList_result_navicust_installSelectedPart;
-/* register form: generated wrapper: submenu_rebuildKeyItemList has no typed C interface yet */
-static inline call_submenu_rebuildKeyItemList_result_navicust_installSelectedPart call_submenu_rebuildKeyItemList_navicust_installSelectedPart(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(submenu_rebuildKeyItemList);
-    return (call_submenu_rebuildKeyItemList_result_navicust_installSelectedPart){ R2, G(SubMenu, R5), R6 };
-}
+u32 req_queueAddEntry_body(u32 attr01, u32 attr2, u32 layer, u32 position, u32 extra);
+void stamp_area_pattern(u32 area_id, u32 pattern_id, u32 center_x, u32 center_y);
+void rebuild_key_item_list(u8 *record);
 
 /* navicust_installSelectedPart: 081364E8-0813652C THUMB, bn6f asm36.s:13529
- * Installs the navi-cust part whose id is in r0 into the placement record in r5.
- * The original pops r4 and r7 on return, so their entry values are handed back.
- * The stamping and menu calls leave r5 and r8-r12 in the guest registers. */
+ * Installs the selected navi-cust part into the placement record: queues the
+ * placement, stamps it on the board and rebuilds the part list. */
 
-#define NAVICUST_PART_FLAG_BASE 0x2660
+enum {
+    NAVICUST_PART_FLAG_BASE = 0x2660,             /* event flag of part 0 */
+    NAVICUST_SUBSTATE_PART_INSTALLED = 0x10,      /* menu sub-state after an install */
+    NAVICUST_JUMP_OFFSET_PART_INSTALLED = 8       /* menu handler offset after an install */
+};
 
-/* Entry values of the registers the original restores with its pop. */
-typedef struct {
-    u32 r4, r7;
-} PreservedRegs_navicust_installSelectedPart;
-
-static PreservedRegs_navicust_installSelectedPart install_selected_part(u32 part, SubMenu *record, u32 entryR4, u32 entryR7) {
-    PreservedRegs_navicust_installSelectedPart kept = { entryR4, entryR7 };
-
+static void install_selected_part(u32 part, SubMenu *record) {
     /* A part whose event flag is already set is queued as "already owned" (flag = 1). */
     u32 alreadyOwned = 0;
     if (!call_TestEventFlag(NAVICUST_PART_FLAG_BASE + part))
         alreadyOwned = 1;
 
-    call_req_queueAddEntry_result queued = call_req_queueAddEntry(
+    u32 slot = req_queueAddEntry_body(
         part,
         record->PieceXOrCount,
         record->PieceY,
         record->PaletteStep,
         alreadyOwned);
-    record = G(SubMenu, queued.r5);
 
-    call_ai_stampAreaPattern_result stamped = call_ai_stampAreaPattern(
-        queued.r0,
+    stamp_area_pattern(
+        slot,
         part,
         record->PieceXOrCount,
         record->PieceY);
-    record = G(SubMenu, stamped.r5);
 
-    record = call_submenu_rebuildKeyItemList_navicust_installSelectedPart(record).r5;
+    rebuild_key_item_list((u8 *)record);
 
     /* Mark the record as ready and copy the placement fields into the display slots. */
-    record->SubStateOffset = 0x10;
-    record->JumpOffset02 = 8;
+    record->SubStateOffset = NAVICUST_SUBSTATE_PART_INSTALLED;
+    record->JumpOffset02 = NAVICUST_JUMP_OFFSET_PART_INSTALLED;
     record->TileIndexHigh = record->CursorB;
     record->TileIndexLow = record->CursorA;
-
-    return kept;
 }
 
 Next navicust_installSelectedPart(void) {
-    /* register form: the req_queueAddEntry wrapper overwrites r4 with the
-     * "already owned" flag, and r7 is clobbered by the callees. The original
-     * restores both from its stack, so the entry values are written back here. */
-    PreservedRegs_navicust_installSelectedPart kept = install_selected_part(R0, G(SubMenu, R5), R4, R7);
-    R4 = kept.r4;
-    R7 = kept.r7;
+    /* The callees' register code may change these; the original keeps them. */
+    u32 record_address = R5;
+    u32 entry_r6 = R6;
+    u32 entry_r7 = R7;
+    install_selected_part(R0, G(SubMenu, R5));
+    R5 = record_address;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -25257,15 +25188,11 @@ enum {
     LOADER_LEFTOVER = 1         /* third argument value left behind by loading the record */
 };
 
-typedef struct {
-    u32 rotated;  /* 1 if the rotation ran, else 0 */
-    u32 leftover; /* third argument value left after the last call, else the value passed in */
-} ChipRotation;
 
 /* Rotates the two saved chip state bytes. When the high nibble of the newer byte asks for it,
  * shifts the chip record in slot 1 to slot 2, loads the new record into slot 1 and
  * promotes PET stat 0x2D from 1 to 2. */
-static ChipRotation rotate_chip_slots(u32 record, u32 leftover) {
+ChipRotation rotate_chip_slots(u32 record, u32 leftover) {
     ChipRotation out = { 0, leftover };
 
     u32 state = byte_20018EE;

@@ -139,7 +139,7 @@ ChipPackUpdate store_chip_slot_and_decrement(u32 base, u32 index);
 enum { CHIP_EVENT_FLAG_BASE = 0x1E20 };
 
 /* priorStatus is handed back as the status when nothing is given. */
-static GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus) {
+GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus) {
     GiveChipsResult out;
 
     encryption_apply_pack_byte(chipIdx);
@@ -197,7 +197,7 @@ ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount);
 
 /* Marks the chip as seen in the library, then adds `count` copies to the pack.
  * With count == 0 nothing is added, the result is 0 and the status stays `status`. */
-static PackAddResult pack_add_chip(u32 chip_idx, u32 search_item, u32 count, u32 status) {
+PackAddResult pack_add_chip(u32 chip_idx, u32 search_item, u32 count, u32 status) {
     PackAddResult out;
 
     encryption_apply_pack_byte(chip_idx);

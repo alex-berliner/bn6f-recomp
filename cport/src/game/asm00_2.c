@@ -3089,73 +3089,50 @@ Next battle_objectDestroyBlinkStep(void) {
 }
 
 /* ── battle_buildSpawnAttrsFromObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* Typed functions of the game functions this part calls. */
 u32 get_object_flags2(BattleObject *object);
-/* generated wrapper: object_getFlag2 calls its typed function get_object_flags2 directly (C values, no guest registers) */
-static inline u32 call_object_getFlag2(BattleObject *object) {
-    return get_object_flags2(object);
-}
-
 u32 sprite_palette_of_object(ObjectHeader *object);
-/* generated wrapper: sprite_getPalette calls its typed function sprite_palette_of_object directly (C values, no guest registers) */
-static inline u32 call_sprite_getPalette(ObjectHeader *object) {
-    return sprite_palette_of_object(object);
-}
-
 SpriteScriptParam get_sprite_script_param(ObjectHeader *header);
-/* generated wrapper: sprite_getUnk0x2c calls its typed function get_sprite_script_param directly (C values, no guest registers) */
-static inline u32 call_sprite_getUnk0x2c(u32 header) {
-    return get_sprite_script_param(G(ObjectHeader, header)).scriptParam;
-}
+SpawnInheritResult spawn_type87_inherit(u32 extraValue, BattleObject *parent, u32 r1, u32 r2, u32 r3, u32 r4);
 
-typedef struct { u32 r2, r3, r5, r7; bool c, v; } call_sub_80E996E_result;
-/* register form: generated wrapper: sub_80E996E has no typed C interface yet */
-static inline call_sub_80E996E_result call_sub_80E996E(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(sub_80E996E);
-    return (call_sub_80E996E_result){ R2, R3, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Object flag bit (object_getFlag2) that adds SPAWN_ATTR_FLAG_BIT to the spawn attributes. */
+/* Object flag bit (ObjectFlags2) that adds SPAWN_ATTR_FLAG_BIT to the spawn attributes. */
 #define OBJ_FLAG2_SPAWN_BIT      0x200000u
 #define SPAWN_ATTR_FLAG_BIT      0x100u     /* bit 8 */
 #define SPAWN_ATTR_ANIM_SHIFT    16         /* current animation id in bits 16..23 */
 #define SPAWN_ATTR_PALETTE_SHIFT 24         /* sprite palette in bits 24..31 */
-#define OBJ_SPRITE_ATTR_OFFSET   0x34       /* sprite parameter block: three words at +0x34 */
 
 /* Build the spawn attribute word for battle object `object`, starting from `attrs`,
- * and hand it to sub_80E996E together with the object's three parameter words.
- * The callee's results are left in the guest registers by its wrapper call. */
-void build_spawn_attrs_from_object(u32 attrs, BattleObject *object_addr) {
-    BattleObject *object = object_addr;
-    u32 flags = call_object_getFlag2(object_addr);
-    if (flags & OBJ_FLAG2_SPAWN_BIT)
+ * and spawn the type 4 object 0x87 with it, the object's sprite script parameter
+ * and the object's coordinates. */
+static SpawnInheritResult spawn_with_object_attrs(u32 attrs, BattleObject *object) {
+    if (get_object_flags2(object) & OBJ_FLAG2_SPAWN_BIT)
         attrs |= SPAWN_ATTR_FLAG_BIT;
 
-    attrs |= (u32)object->CurAnim << SPAWN_ATTR_ANIM_SHIFT;
-    attrs |= call_sprite_getPalette(((ObjectHeader *)object_addr)) << SPAWN_ATTR_PALETTE_SHIFT;
+    attrs |= object->CurAnim << SPAWN_ATTR_ANIM_SHIFT;
+    attrs |= sprite_palette_of_object((ObjectHeader *)object) << SPAWN_ATTR_PALETTE_SHIFT;
 
-    /* Its result is r0 for the next call; the original reads the parameter words only afterwards. */
-    u32 unk = call_sprite_getUnk0x2c((u32)(uintptr_t)object_addr);
-    u32 param0 = object->XCoord;
-    u32 param1 = object->YCoord;
-    u32 param2 = object->ZCoord;
+    /* The coordinates are read only after the sprite script parameter. */
+    u32 scriptParam = get_sprite_script_param((ObjectHeader *)object).scriptParam;
+    u32 x = object->XCoord;
+    u32 y = object->YCoord;
+    u32 z = object->ZCoord;
 
-    call_sub_80E996E(unk, param0, param1, param2, attrs, (u32)(uintptr_t)object_addr);
+    return spawn_type87_inherit(scriptParam, object, x, y, z, attrs);
 }
 
-/* battle_buildSpawnAttrsFromObject(r0 = attrs, r5 = object); r4 and r6 are restored on return. */
+void build_spawn_attrs_from_object(u32 attrs, BattleObject *object_addr) {
+    spawn_with_object_attrs(attrs, object_addr);
+}
+
+/* battle_buildSpawnAttrsFromObject(r0 = attrs, r5 = object); r4, r5 and r7 are restored on return. */
 Next battle_buildSpawnAttrsFromObject(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-    build_spawn_attrs_from_object(R0, G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
+    SpawnInheritResult res = spawn_with_object_attrs(R0, G(BattleObject, R5));
+    R2 = res.r2;
+    R3 = res.r3;
     R4 = saved_r4;
-    R6 = saved_r6;
+    R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3388,69 +3365,57 @@ Next dirOffsetFromAlliance_800F9DE(void) {
 }
 
 /* ── battle_findPanelInAllianceDir ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 dx, dy, extra; } call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir;
-/* register form: generated wrapper: dirOffsetFromAlliance_800F9DE has no typed C interface yet */
-static inline call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir call_dirOffsetFromAlliance_800F9DE_battle_findPanelInAllianceDir(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(dirOffsetFromAlliance_800F9DE);
-    return (call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir){ R0, R1, R4 };
-}
+DirOffset direction_lookup(u32 index, u32 src_dir);
+Sub8010368Entry lookup_alliance_entry(BattleObject *object);
+u32 find_last_matching_panel_x(u32 startX, u32 startY, u32 requiredFlags, u32 forbiddenFlags, u32 xStep);
+ColumnScanResult scan_panel_column_battle_scanPanelColumnForMatch(u32 panelX, u32 startY, u32 requiredFlags, u32 forbiddenFlags, u32 rowStep);
 
-typedef struct { u32 match_required, match_forbidden; } call_sub_8010368_result;
-/* register form: generated wrapper: battle_lookupAllianceTableEntry_8010368 has no typed C interface yet */
-static inline call_sub_8010368_result call_sub_8010368(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_lookupAllianceTableEntry_8010368);
-    return (call_sub_8010368_result){ R2, R3 };
-}
-
-typedef struct { u32 last_match_x, scan_out1, scan_out2, scan_out3, scan_out4, scan_out5, scan_out6, scan_out7; } call_sub_800D120_result;
-/* register form: generated wrapper: battle_scanRowForLastMatchingPanel_800D120 has no typed C interface yet */
-static inline call_sub_800D120_result call_sub_800D120(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battle_scanRowForLastMatchingPanel_800D120);
-    return (call_sub_800D120_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 column_x, last_match_y, scan_out2, scan_out3, scan_out4, scan_out5, scan_out6, scan_out7; } call_battle_scanPanelColumnForMatch_result;
-/* register form: generated wrapper: battle_scanPanelColumnForMatch has no typed C interface yet */
-static inline call_battle_scanPanelColumnForMatch_result call_battle_scanPanelColumnForMatch(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battle_scanPanelColumnForMatch);
-    return (call_battle_scanPanelColumnForMatch_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+/* The panel found, the flags it was matched against and the step the search walked with. */
+typedef struct {
+    u32 column;
+    u32 row;
+    u32 requiredFlags;
+    u32 forbiddenFlags;
+    u32 step;
+} PanelSearchResult_battle_findPanelInAllianceDir;
 
 /* Search for a matching panel from the object's own panel, in a direction taken relative to its
- * alliance. battle_lookupAllianceTableEntry_8010368 supplies the match parameters for the object. A direction with no second
- * step component is searched with battle_scanRowForLastMatchingPanel_800D120; otherwise the column scan is used.
- * The search routine's results stay in the guest result registers. */
-void find_panel_in_alliance_dir(u32 direction, u32 object_addr, BattleObject *object) {
-    u32 alliance = object->Alliance;
-    call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir step =
-        call_dirOffsetFromAlliance_800F9DE_battle_findPanelInAllianceDir(direction, alliance);
-    call_sub_8010368_result match = call_sub_8010368(object_addr);
+ * alliance. The object's alliance table entry supplies the required and forbidden panel flags.
+ * A direction with no row step is searched along the row; otherwise along the column. */
+static PanelSearchResult_battle_findPanelInAllianceDir find_panel_in_alliance_dir(u32 direction, BattleObject *object) {
+    DirOffset offset = direction_lookup(direction, object->Alliance);
+    /* the lookup's first value steps along the row (X), its second along the column (Y) */
+    u32 columnStep = offset.dy;
+    u32 rowStep = offset.dx;
+    Sub8010368Entry match = lookup_alliance_entry(object);
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
+    PanelSearchResult_battle_findPanelInAllianceDir result;
 
-    if (step.dy == 0)
-        call_sub_800D120(panelX, panelY, match.match_required, match.match_forbidden, step.dx);
-    else
-        call_battle_scanPanelColumnForMatch(panelX, panelY, match.match_required, match.match_forbidden, step.dy);
+    result.requiredFlags = match.first;
+    result.forbiddenFlags = match.second;
+    if (rowStep == 0) {
+        result.step = columnStep;
+        result.column = find_last_matching_panel_x(panelX, panelY, match.first, match.second, columnStep);
+        result.row = panelY;
+    } else {
+        ColumnScanResult found =
+            scan_panel_column_battle_scanPanelColumnForMatch(panelX, panelY, match.first, match.second, rowStep);
+        result.step = rowStep;
+        result.column = found.column;
+        result.row = found.row;
+    }
+    return result;
 }
 
 /* Entry point: the direction and the battle object come from the guest registers. */
 Next battle_findPanelInAllianceDir(void) {
-    find_panel_in_alliance_dir(R0, R5, G(BattleObject, R5));
+    PanelSearchResult_battle_findPanelInAllianceDir found = find_panel_in_alliance_dir(R0, G(BattleObject, R5));
+    R0 = found.column;
+    R1 = found.row;
+    R2 = found.requiredFlags;
+    R3 = found.forbiddenFlags;
+    R4 = found.step;
     RETURN_TO_CALLER();
 }
 
@@ -5263,72 +5228,62 @@ Next battle_pickPaletteIndexForNavi_801002C(void) {
 }
 
 /* ── battle_refreshNaviSpritePaletteFromForm_80100EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py).
- * They stay until the callees have typed C interfaces; only the result field names are changed here. */
-typedef struct { u32 value, extra1, extra6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_refreshNaviSpritePaletteFromForm_80100EC;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_refreshNaviSpritePaletteFromForm_80100EC call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_refreshNaviSpritePaletteFromForm_80100EC(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_refreshNaviSpritePaletteFromForm_80100EC){ R0, R1, R6 };
-}
-
-typedef struct { u32 shader_value, extra1, extra2, extra3, extra4; bool z, n, c, v; } call_battle_applyFormColorCyclingShader_result;
-/* register form: generated wrapper: battle_applyFormColorCyclingShader has no typed C interface yet */
-static inline call_battle_applyFormColorCyclingShader_result call_battle_applyFormColorCyclingShader(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_applyFormColorCyclingShader);
-    return (call_battle_applyFormColorCyclingShader_result){ R0, R1, R2, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 palette_index, extra1, extra2, extra4, battle_object, extra6, extra7; } call_battle_pickPaletteIndexForNavi_801002C_result;
-/* register form: generated wrapper: battle_pickPaletteIndexForNavi_801002C has no typed C interface yet */
-static inline call_battle_pickPaletteIndexForNavi_801002C_result call_battle_pickPaletteIndexForNavi_801002C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_pickPaletteIndexForNavi_801002C);
-    return (call_battle_pickPaletteIndexForNavi_801002C_result){ R0, R1, R2, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 extra3; bool z, n, c, v; } call_sprite_setPalette_result;
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline call_sprite_setPalette_result call_sprite_setPalette(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-    return (call_sprite_setPalette_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
+FormColorCycleResult apply_form_color_cycle(u32 form, ObjectHeader *header);
+NaviPaletteChoice pick_palette_index_for_navi(BattleObject *battle_obj);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 
 /* battle_refreshNaviSpritePaletteFromForm_80100EC: 080100EC-0801010C THUMB, bn6f asm00_2.s:3038
  *
- * Looks up the navi's alliance byte. If it is 0x17 or 0x18 (a form), applies the
- * form color-cycling shader and returns its value. Otherwise picks a palette index,
- * sets the sprite palette to it, and returns that index (sprite_setPalette leaves its
- * palette argument unchanged). The flags and other output registers are those of the
- * last callee, as in the original. */
+ * Looks up the navi's form in the NaviStats of the object's side. For form 0x17 or 0x18
+ * it applies the form color-cycling shader. Otherwise it picks a palette index and sets
+ * the sprite palette to it. */
 
-#define NAVI_ALLIANCE_FIELD_ARG 0x2C   /* field argument for GetBattleNaviStatsByte_AllianceFromBattleObject */
-#define FORM_ALLIANCE_MIN       0x17
-#define FORM_ALLIANCE_MAX       0x18
+enum {
+    NAVI_STATS_FORM_OFFSET = 0x2C,  /* NaviStats byte holding the navi's form */
+    FORM_COLOR_CYCLE_FIRST = 0x17,  /* first form drawn with the color-cycling shader */
+    FORM_COLOR_CYCLE_LAST = 0x18,   /* last form drawn with the color-cycling shader */
+    PICK_BONUS_SCRATCH = 5          /* scratch value the palette pick leaves on its bonus path */
+};
 
-/* Returns the value left by the last step: the shader value for a form,
- * otherwise the palette index that was set. */
-u32 refresh_navi_sprite_palette(BattleObject *battle_object) {
-    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_refreshNaviSpritePaletteFromForm_80100EC(NAVI_ALLIANCE_FIELD_ARG, battle_object).value;
+typedef struct {
+    u32 value;          /* shader color for a color-cycling form, else the palette index that was set */
+    u32 scratch_bits;   /* bits of the second value set by the color cycle or by the palette pick */
+    u32 scratch_kept;   /* bits of the second value that stay as the stats lookup left them */
+    u32 sprite_offset;  /* offset of the sprite struct within the object */
+} NaviPaletteRefresh;
 
-    if (alliance >= FORM_ALLIANCE_MIN && alliance <= FORM_ALLIANCE_MAX)
-        return call_battle_applyFormColorCyclingShader(alliance, (u32)(uintptr_t)battle_object).shader_value;
+static NaviPaletteRefresh refresh_navi_sprite_palette(u32 object_address, BattleObject *battle_object) {
+    u8 form = get_alliance_navi_stats_byte(object_address, NAVI_STATS_FORM_OFFSET);
+    NaviPaletteRefresh refresh;
 
-    call_battle_pickPaletteIndexForNavi_801002C_result pick =
-        call_battle_pickPaletteIndexForNavi_801002C((u32)(uintptr_t)battle_object);
-    call_sprite_setPalette(pick.palette_index, pick.battle_object);
-    return pick.palette_index;
+    if (form >= FORM_COLOR_CYCLE_FIRST && form <= FORM_COLOR_CYCLE_LAST) {
+        FormColorCycleResult cycle = apply_form_color_cycle(form, (ObjectHeader *)battle_object);
+
+        refresh.value = cycle.color;
+        refresh.scratch_bits = cycle.color_offset;
+        refresh.scratch_kept = 0;
+        refresh.sprite_offset = cycle.sprite_offset;
+        return refresh;
+    }
+
+    NaviPaletteChoice choice = pick_palette_index_for_navi(battle_object);
+
+    refresh.value = choice.palette;
+    refresh.scratch_bits = (A_naviPaletteIndexTable_80203EA & choice.table_mask)
+                         | (PICK_BONUS_SCRATCH & choice.bonus_mask);
+    refresh.scratch_kept = ~(choice.table_mask | choice.bonus_mask);
+    refresh.sprite_offset = set_sprite_palette(choice.palette, (ObjectHeader *)battle_object);
+    return refresh;
 }
 
-/* Thin adapter: the battle object comes in as an argument register; the result goes out. */
+/* Thin adapter: the battle object comes in as an argument register; the results go out. */
 Next battle_refreshNaviSpritePaletteFromForm_80100EC(void) {
-    R0 = refresh_navi_sprite_palette(G(BattleObject, R5));
+    NaviPaletteRefresh refresh = refresh_navi_sprite_palette(R5, G(BattleObject, R5));
+    R0 = refresh.value;
+    R1 = refresh.scratch_bits | (R1 & refresh.scratch_kept);
+    R3 = R5 + refresh.sprite_offset;
+    SET_FLAGS_ADD(refresh.sprite_offset, R5);
     RETURN_TO_CALLER();
 }
 
@@ -5769,47 +5724,55 @@ Next sub_80101D4(void) {
 }
 
 /* ── getPetNaviStatus_80101F8 ── */
-/* getPetNaviStatus_80101F8: Determines the PET Navi battle status code.
- * Returns the PET Navi index (0xD if the fallback byte at 200AD04 is non-zero,
- * 0 if event flag 0x163 is set or the byte is zero, or the raw Navi ID otherwise). */
+/* getPetNaviStatus_80101F8: the PET Navi id used for battle status.
+ * A non-zero Navi id is returned as it is. With no Navi id, the result is 0 if event flag 0x163 is set.
+ * Otherwise it is 0xD when the event byte at 0x200AD04 is non-zero, and 0 when it is not. */
 
-#define PET_NAVI_EVENT_BANK   1
-#define PET_NAVI_EVENT_OFFSET 0x63
-#define PET_NAVI_FALLBACK     0xD
+enum {
+    PET_NAVI_EVENT_HIGH = 1,     /* event flag 0x163, passed as two bytes */
+    PET_NAVI_EVENT_LOW  = 0x63,
+    PET_NAVI_FALLBACK   = 0xD
+};
 
-/* register form: calls GetCurPETNavi outside this file, which has no typed C interface yet */
-static u32 get_cur_pet_navi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return R0;
-}
+typedef struct {
+    u32 navi;           /* the PET Navi status */
+    u32 lookup_key;     /* the flag's mask or the event byte's address, from the last lookup made */
+    u32 lookup_address; /* the game state or the event flag's byte address, from the last lookup made */
+} PetNaviStatus;
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool pet_navi_event_set(void) {
-    R0 = PET_NAVI_EVENT_BANK;
-    R1 = PET_NAVI_EVENT_OFFSET;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 read_event_byte_200AD04(void);
 
-/* register form: calls notZero_eByte200AD04 outside this file, which has no typed C interface yet */
-static bool pet_navi_byte_nonzero(void) {
-    GUEST_CALL(notZero_eByte200AD04);
-    return !ZERO_FLAG();
+/* lookup_key is returned unchanged when the PET already has a Navi selected. */
+static PetNaviStatus look_up_pet_navi_status(u32 lookup_key) {
+    CurPETNaviInfo current = read_cur_pet_navi();
+    PetNaviStatus status = { current.navi, lookup_key, current.game_state };
+    if (status.navi != 0)
+        return status;
+
+    EventFlagByte flag = story_flag_test_from_immediate(PET_NAVI_EVENT_HIGH, PET_NAVI_EVENT_LOW);
+    status.lookup_key = flag.mask;
+    status.lookup_address = flag.address;
+    if ((flag.value & flag.mask) != 0)
+        return status;
+
+    u32 event_byte = read_event_byte_200AD04();
+    status.lookup_key = A_word_200AD04;
+    if (event_byte != 0)
+        status.navi = PET_NAVI_FALLBACK;
+    return status;
 }
 
 u32 resolve_pet_navi_status(void) {
-    u32 navi = get_cur_pet_navi();
-    if (navi != 0)
-        return navi;
-    if (pet_navi_event_set())
-        return 0;
-    if (pet_navi_byte_nonzero())
-        return PET_NAVI_FALLBACK;
-    return 0;
+    return look_up_pet_navi_status(0).navi;
 }
 
 Next getPetNaviStatus_80101F8(void) {
-    R0 = resolve_pet_navi_status();
+    PetNaviStatus status = look_up_pet_navi_status(R1);
+    R0 = status.navi;
+    R1 = status.lookup_key;
+    R3 = status.lookup_address;
     SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
@@ -5935,148 +5898,103 @@ Next battleObject_processPoisonTick_801026A(void) {
 }
 
 /* ── handleCustHPBug_80102AC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 BattleByteResult get_battle_byte_at_14(u32 index);
-typedef struct { u32 value; u32 state_ptr; bool c; bool v; } call_battle_GetObjectByteAt14_800A9E2_result;
-/* generated wrapper: battle_GetObjectByteAt14_800A9E2 calls its typed function get_battle_byte_at_14 directly (C values, no guest registers) */
-static inline call_battle_GetObjectByteAt14_800A9E2_result call_battle_GetObjectByteAt14_800A9E2(u32 index) {
-    BattleByteResult result = get_battle_byte_at_14(index);
-    return (call_battle_GetObjectByteAt14_800A9E2_result){ result.value, (u32)(uintptr_t)result.state_ptr, (u32)index + (u32)0x14 < (u32)index, ((~((u32)index ^ (u32)0x14) & ((u32)index ^ ((u32)index + (u32)0x14))) >> 31) != 0 };
-}
-
-typedef struct { u32 r0; bool c, v; } call_GetBattleNaviStatsByte_result_handleCustHPBug_80102AC;
-/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_result_handleCustHPBug_80102AC call_GetBattleNaviStatsByte_handleCustHPBug_80102AC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetBattleNaviStatsByte);
-    return (call_GetBattleNaviStatsByte_result_handleCustHPBug_80102AC){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { BattleObject *r0; u32 r1, r2, r6; } call_battle_findPlayer_result_handleCustHPBug_80102AC;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_handleCustHPBug_80102AC call_battle_findPlayer_handleCustHPBug_80102AC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_handleCustHPBug_80102AC){ G(BattleObject, R0), R1, R2, R6 };
-}
-
+u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
+FindPlayerResult find_player_actor(u32 alliance);
 HPSubtractResult subtract_object_hp(BattleObject *object, u32 damage);
-typedef struct { u32 new_hp; bool c; bool v; } call_object_subtractHP_result_handleCustHPBug_80102AC;
-/* generated wrapper: object_subtractHP calls its typed function subtract_object_hp directly (C values, no guest registers) */
-static inline call_object_subtractHP_result_handleCustHPBug_80102AC call_object_subtractHP_handleCustHPBug_80102AC(u32 damage, BattleObject *object) {
-    HPSubtractResult result = subtract_object_hp(object, damage);
-    return (call_object_subtractHP_result_handleCustHPBug_80102AC){ result.new_hp, (u32)result.old_hp >= (u32)damage, ((((u32)result.old_hp ^ (u32)damage) & ((u32)result.old_hp ^ ((u32)result.old_hp - (u32)damage))) >> 31) != 0 };
-}
 
-/* Custom HP Bug table: how many turns pass between 1-HP drains,
- * indexed by the bug level (0 = no bug). */
-#define CUST_HP_BUG_TABLE A_byte_80102F8
+enum {
+    BATTLE_BYTE_BASE = 0x14,      /* battle state offset of the per-side bytes */
+    CUST_HP_BUG_STATE_MASK = 5,   /* bits of that byte under which the bug is active */
+    PLAYER_SEARCH_LEFTOVER = 0x10, /* second value of the player search, before it runs */
+    HP_DRAIN = 1,                 /* HP lost each time the interval is reached */
+    MIN_DRAINABLE_HP = 1          /* the drain only happens above this HP */
+};
 
-/* What the adapter needs to leave the guest flags exactly as the original does:
- * C and V come from "CMP cmp_lhs, cmp_rhs", then N and Z from flag_value. */
+/* The values and flags the check leaves behind for its caller. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r3;
-    u32 cmp_lhs;
-    u32 cmp_rhs;
-    u32 flag_value;
+    u32 value;          /* last value examined: state byte, bug level, HP or 0 */
+    u32 state_or_turns; /* battle state byte address, or the new turn count */
+    u32 flag_value;     /* N and Z follow this */
+    bool carry;
+    bool overflow;
+    bool keep_flags;    /* carry and overflow stay as the last call left them */
 } CustHPBugResult;
 
-/* Fill in compare operands whose CMP gives the requested carry/overflow
- * (used where the original's C/V were left by a callee or by MOVS). */
-static void set_carry_overflow(CustHPBugResult *res, bool carry, bool overflow) {
-    if (carry && overflow) {
-        res->cmp_lhs = 0x80000000u; res->cmp_rhs = 1;           /* C=1 V=1 */
-    } else if (carry) {
-        res->cmp_lhs = 0; res->cmp_rhs = 0;                     /* C=1 V=0 */
-    } else if (overflow) {
-        res->cmp_lhs = 0x7FFFFFFFu; res->cmp_rhs = 0xFFFFFFFFu; /* C=0 V=1 */
-    } else {
-        res->cmp_lhs = 0; res->cmp_rhs = 1;                     /* C=0 V=0 */
-    }
-}
+/* Custom HP Bug: every N turns (N from the bug level, 0 = no bug) the navi
+ * loses 1 HP, as long as it has more than 1 HP left.
+ * detail receives the second value left for the caller: mask, table address,
+ * player search leftover or HP after the drain. */
+static CustHPBugResult handle_cust_hp_bug(u32 alliance, u32 *detail) {
+    CustHPBugResult res = {0};
 
-/* Custom HP Bug: every N turns (N from the bug level) the navi loses 1 HP,
- * as long as it has more than 1 HP left. */
-static CustHPBugResult handle_cust_hp_bug(u32 alliance) {
-    CustHPBugResult res;
+    BattleByteResult state_byte = get_battle_byte_at_14(alliance);
+    res.state_or_turns = (uintptr_t)state_byte.state_ptr;
 
-    call_battle_GetObjectByteAt14_800A9E2_result obj_byte =
-        call_battle_GetObjectByteAt14_800A9E2(alliance);
-    res.r3 = obj_byte.state_ptr;   /* r3 survives the following calls unchanged */
-
-    if ((obj_byte.value & 5) == 0) {
-        res.r0 = obj_byte.value;
-        res.r1 = 5;
-        res.flag_value = 0;
-        set_carry_overflow(&res, obj_byte.c, obj_byte.v);
+    if ((state_byte.value & CUST_HP_BUG_STATE_MASK) == 0) {
+        u32 byte_offset = alliance + BATTLE_BYTE_BASE;
+        res.value = state_byte.value;
+        *detail = CUST_HP_BUG_STATE_MASK;
+        /* carry and overflow of the byte's offset addition */
+        res.carry = byte_offset < alliance;
+        res.overflow = ((~(alliance ^ BATTLE_BYTE_BASE) & (alliance ^ byte_offset)) >> 31) != 0;
         return res;
     }
 
-    call_GetBattleNaviStatsByte_result_handleCustHPBug_80102AC bug_level =
-        call_GetBattleNaviStatsByte_handleCustHPBug_80102AC(alliance, oNaviStats_CustHPBug);
-    u32 turn_interval = byte_80102F8[bug_level.r0];
+    u32 bug_level = get_navi_stats_byte_GetBattleNaviStatsByte(alliance, offsetof(NaviStats, CustHPBug));
+    u32 turn_interval = byte_80102F8[bug_level];
     if (turn_interval == 0) {
-        res.r0 = bug_level.r0;
-        res.r1 = CUST_HP_BUG_TABLE;
-        res.flag_value = 0;
-        set_carry_overflow(&res, bug_level.c, bug_level.v);
+        res.value = bug_level;
+        *detail = A_byte_80102F8;
+        res.keep_flags = true;
         return res;
     }
 
-    call_battle_findPlayer_result_handleCustHPBug_80102AC found = call_battle_findPlayer_handleCustHPBug_80102AC(alliance);
-    BattleObject *player = found.r0;
-    res.r1 = found.r1;
-    if (player == 0) {
-        res.r0 = 0;
-        res.flag_value = 0;
-        set_carry_overflow(&res, false, false);   /* MOVS r5, r0 */
+    /* The search may replace this with a value of its own. */
+    *detail = PLAYER_SEARCH_LEFTOVER;
+    BattleObject *player = find_player_actor(alliance).actor;
+    if (player == NULL)
         return res;
-    }
 
-    AIData *ai_data = G(AIData, G(BattleObject, player)->AIDataPtr);
+    AIData *ai_data = player->AIDataPtr;
     u32 hp = player->HP;
-    if (hp <= 1) {
-        res.r0 = hp;
-        res.cmp_lhs = hp;
-        res.cmp_rhs = 1;
-        res.flag_value = hp - 1;
+    if (hp <= MIN_DRAINABLE_HP) {
+        res.value = hp;
+        res.flag_value = hp - MIN_DRAINABLE_HP;
+        res.carry = hp >= MIN_DRAINABLE_HP;
         return res;
     }
 
-    u32 turns = (u32)ai_data->SelfDestructTurnCounter + 1;
+    u32 turns = ai_data->SelfDestructTurnCounter + 1;
     ai_data->SelfDestructTurnCounter = turns;
-    res.r3 = turns;
-    if ((s32)turns < (s32)turn_interval) {
-        res.r0 = hp;
-        res.cmp_lhs = turns;
-        res.cmp_rhs = turn_interval;
+    res.state_or_turns = turns;
+    if (turns < turn_interval) {
+        res.value = hp;
         res.flag_value = turns - turn_interval;
+        res.carry = turns >= turn_interval;
+        res.overflow = (((turns ^ turn_interval) & (turns ^ (turns - turn_interval))) >> 31) != 0;
         return res;
     }
 
     /* Interval reached: drain 1 HP and restart the turn count. */
-    call_object_subtractHP_result_handleCustHPBug_80102AC drained = call_object_subtractHP_handleCustHPBug_80102AC(1, player);
+    HPSubtractResult drained = subtract_object_hp(player, HP_DRAIN);
     ai_data->SelfDestructTurnCounter = 0;
-    res.r0 = 0;
-    res.r1 = drained.new_hp;
-    res.flag_value = 0;
-    set_carry_overflow(&res, drained.c, drained.v);
+    u32 old_hp = drained.old_hp;
+    *detail = drained.new_hp;
+    res.carry = old_hp >= HP_DRAIN;
+    res.overflow = (((old_hp ^ HP_DRAIN) & (old_hp ^ (old_hp - HP_DRAIN))) >> 31) != 0;
     return res;
 }
 
-/* handleCustHPBug_80102AC(r0 = alliance) -> r0, r1, r3, flags; r4-r6 preserved
- * (the original pushes/pops them, the callees' wrappers change them). */
+/* handleCustHPBug_80102AC(r0 = alliance) -> r0, r1, r3, flags; r4-r6 preserved */
 Next handleCustHPBug_80102AC(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    CustHPBugResult res = handle_cust_hp_bug(R0);
+    CustHPBugResult res = handle_cust_hp_bug(R0, &R1);
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
-    R0 = res.r0;
-    R1 = res.r1, R3 = res.r3;
-    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
+    R0 = res.value, R3 = res.state_or_turns;
     SET_FLAGS_NZ(res.flag_value);
+    cpu.c = res.carry | (res.keep_flags & CARRY_FLAG());
+    cpu.v = res.overflow | (res.keep_flags & OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 
@@ -6596,6 +6514,20 @@ Next battle_startObjectInvisible(void) {
 
 /* ── battle_onHit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+enum {
+    HIT_RECORD_SIZE = 0x1D0,
+    HIT_TALLY_OFFSET = 0x36,
+    INVINCIBLE_HIT_SOUND = 0x157,
+    HIT_IMPACT_SOUND = 0x90,
+    HIT_EFFECT_HEIGHT = 48 << 16,   /* 48 pixels in 16.16 fixed point */
+};
+
+/* One of the fixed-stride records at unk_2036120, layout as this function uses it: halfword damage tallies. */
+typedef struct {
+    u8 pad_00[HIT_TALLY_OFFSET];
+    u16 DamageTally[(HIT_RECORD_SIZE - HIT_TALLY_OFFSET) / sizeof(u16)];
+} HitTallyRecord;
+
 EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_getEntryPtr_2036120_1D0_802E070(u32 index) {
@@ -6631,23 +6563,26 @@ static inline call_sub_80E1D7A_result_battle_onHit call_sub_80E1D7A_battle_onHit
 }
 
 
+/* A battle object was hit: tally the damage if it is invincible, else show the impact effect. */
 battle_hit_result handle_battle_hit(BattleObject *object) {
-    AIAttackVars *attack = G(AIAttackVars, (uintptr_t)object->AIDataPtr + oAIData_AttackVars);
+    AIAttackVars *attack = (AIAttackVars *)object->AIDataPtr->AttackVars;
 
     if (attack->IsInvincible) {
-        /* Accumulate the hit damage in the alliance's selected damage slot. */
+        /* Accumulate the hit damage in the alliance's selected damage tally. */
         u32 alliance = object->Alliance;
         u32 entry = call_getEntryPtr_2036120_1D0_802E070(alliance);
-        u32 slotOffset = 0x36 + 2 * attack->AttackBoost2;
-        u16 *slot = G(u16, entry + slotOffset);
-        u32 damage = attack->Damage
-                   + LD16((uintptr_t)attack + oAIAttackVars_SubStepIndex);
-        u32 total = (u32)*slot + damage;
+        HitTallyRecord *records = (HitTallyRecord *)&unk_2036120;
+        HitTallyRecord *record = &records[(entry - A_unk_2036120) / HIT_RECORD_SIZE];
+        u32 tallyOffset = HIT_TALLY_OFFSET + sizeof(record->DamageTally[0]) * attack->AttackBoost2;
+        u16 *tally = &record->DamageTally[attack->AttackBoost2];
+        /* The sub-step index is read as a halfword here. */
+        u32 damage = attack->Damage + *(u16 *)&attack->SubStepIndex;
+        u32 total = *tally + damage;
 
-        *slot = total;
-        call_PlaySoundEffect_battle_onHit(0x157, damage);
-        /* The original leaves the slot offset in r1 and the new total in r3. */
-        return (battle_hit_result){ slotOffset, total };
+        *tally = total;
+        call_PlaySoundEffect_battle_onHit(INVINCIBLE_HIT_SOUND, damage);
+        /* The results are the tally's offset in its record and the new total. */
+        return (battle_hit_result){ tallyOffset, total };
     }
 
     /* Place the hit effect four pixels toward the enemy, 48 pixels above the panel. */
@@ -6658,10 +6593,10 @@ battle_hit_result handle_battle_hit(BattleObject *object) {
     u32 direction = call_object_getEnemyDirection_battle_onHit((uintptr_t)object);
     u32 hitX = position.x + (direction << 18);
     call_sub_80E1D7A_result_battle_onHit effect =
-        call_sub_80E1D7A_battle_onHit(hitX, position.y, 48u << 16, 0);
+        call_sub_80E1D7A_battle_onHit(hitX, position.y, HIT_EFFECT_HEIGHT, 0);
 
-    call_PlaySoundEffect_battle_onHit(0x90, effect.value2);
-    /* The sound call preserves r1 and r3, so they keep what the effect spawn left there. */
+    call_PlaySoundEffect_battle_onHit(HIT_IMPACT_SOUND, effect.value2);
+    /* The results are the first and third values left by the effect spawn. */
     return (battle_hit_result){ effect.value, effect.value3 };
 }
 
@@ -7757,104 +7692,69 @@ Next battle_addNaviStatByteAndSpawnArmEffect(void) {
 }
 
 /* ── battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; bool c, v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C){ R0, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r2; } call_battleObject_setElement_8019F8C_result;
-/* register form: generated wrapper: battleObject_setElement_8019F8C has no typed C interface yet */
-static inline call_battleObject_setElement_8019F8C_result call_battleObject_setElement_8019F8C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_setElement_8019F8C);
-    return (call_battleObject_setElement_8019F8C_result){ R2 };
-}
-
 void set_secondary_element_weakness(BattleObject *battle_object, u8 weakness);
 /* generated wrapper: battleObject_SetSecondaryElementWeakness_8019F9E calls its typed function set_secondary_element_weakness directly (C values, no guest registers) */
 static inline void call_battleObject_SetSecondaryElementWeakness_8019F9E(u32 weakness, BattleObject *battle_object) {
     set_secondary_element_weakness(battle_object, (u8)weakness);
 }
 
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
+u32 battle_object_set_element(BattleObject *object, u32 element);
+
 /* battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C: 0801086C-080108FC THUMB, bn6f asm00_2.s:4206
  * Looks up the primary and secondary element of a battle object's navi stats, applies
- * the element, then applies the secondary weakness from the stat tables.
- * Inputs: r5 = battle object. Clobbers r0, r1, lr; preserves r4 and r6. */
+ * the element, then applies the secondary weakness from the stat tables. */
 
-/* Navi stat byte offsets read by GetBattleNaviStatsByte_AllianceFromBattleObject. */
+/* Navi stat byte offsets read by get_alliance_navi_stats_byte. */
 #define NAVI_STAT_PRIMARY_ELEMENT    0x29
 #define NAVI_STAT_SECONDARY_ELEMENT  0x2C
 #define NAVI_STAT_FALLBACK_ELEMENT   0x10
 
-/* A CMP lhs, rhs whose C and V flags are the ones the function returns with. */
+typedef struct {
+    u32 set_element_result;       /* what battle_object_set_element returned */
+    bool has_secondary_stat;      /* the weakness came straight from the secondary stat */
+} ElementWeaknessSetup;
 
-/* Operands of a compare that produces the given C and V flags. */
-static WeaknessSetupFlags compare_operands_for_flags_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(bool c, bool v) {
-    WeaknessSetupFlags flags;
-    if (v) {
-        flags.lhs = c ? 0x80000000u : 0x7FFFFFFFu;
-        flags.rhs = c ? 1u : 0xFFFFFFFFu;
-    } else {
-        flags.lhs = 0;
-        flags.rhs = c ? 0u : 1u;
-    }
-    return flags;
-}
-
-WeaknessSetupFlags setup_secondary_element_weakness(BattleObject *battle_object) {
+static ElementWeaknessSetup apply_navi_element_weakness(BattleObject *battle_object) {
+    u32 object_address = (uintptr_t)battle_object;
     u32 element;
     u32 weakness_index;
-    WeaknessSetupFlags flags;
+    ElementWeaknessSetup setup;
 
     /* Element: the primary stat indexes the element table; if it is zero, try the
      * secondary stat; if that is also zero, use the fallback stat as the element. */
-    u32 primary_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
-        NAVI_STAT_PRIMARY_ELEMENT, battle_object).r0;
+    u32 primary_index = get_alliance_navi_stats_byte(object_address, NAVI_STAT_PRIMARY_ELEMENT);
     if (primary_index != 0) {
         element = byte_80108B8[primary_index];
     } else {
-        u32 secondary_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
-            NAVI_STAT_SECONDARY_ELEMENT, battle_object).r0;
+        u32 secondary_index = get_alliance_navi_stats_byte(object_address, NAVI_STAT_SECONDARY_ELEMENT);
         if (secondary_index != 0) {
             element = byte_80108B8[secondary_index];
         } else {
-            element = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
-                NAVI_STAT_FALLBACK_ELEMENT, battle_object).r0;
+            element = get_alliance_navi_stats_byte(object_address, NAVI_STAT_FALLBACK_ELEMENT);
         }
     }
-    call_battleObject_setElement_8019F8C(element, (uintptr_t)battle_object);
+    setup.set_element_result = battle_object_set_element(battle_object, element);
 
     /* Secondary weakness: the secondary stat indexes the weakness table; if it is
      * zero, fall back to the primary stat. */
-    weakness_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
-        NAVI_STAT_SECONDARY_ELEMENT, battle_object).r0;
-    if (weakness_index == 0) {
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C fallback =
-            call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
-                NAVI_STAT_PRIMARY_ELEMENT, battle_object);
-        weakness_index = fallback.r0;
-        /* The fallback lookup's C and V stand. */
-        flags = compare_operands_for_flags_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(fallback.c, fallback.v);
-    } else {
-        /* C and V come from comparing the secondary stat with zero. */
-        flags.lhs = weakness_index;
-        flags.rhs = 0;
+    weakness_index = get_alliance_navi_stats_byte(object_address, NAVI_STAT_SECONDARY_ELEMENT);
+    setup.has_secondary_stat = weakness_index != 0;
+    if (!setup.has_secondary_stat) {
+        weakness_index = get_alliance_navi_stats_byte(object_address, NAVI_STAT_PRIMARY_ELEMENT);
     }
     call_battleObject_SetSecondaryElementWeakness_8019F9E(
         byte_80108D1[weakness_index], battle_object);
-    return flags;
+    return setup;
 }
 
-/* Thin adapter: r5 = battle object. Registers left by the callees stand; sets C and V. */
+/* Thin adapter: r5 = battle object. C and V are those of comparing a non-zero secondary
+ * stat with zero, else what the fallback stat lookup left. */
 Next battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(void) {
-    WeaknessSetupFlags flags = setup_secondary_element_weakness(G(BattleObject, R5));
-    SET_FLAGS_CMP(flags.lhs, flags.rhs);
+    ElementWeaknessSetup setup = apply_navi_element_weakness(G(BattleObject, R5));
+    R2 = setup.set_element_result;
+    cpu.c = setup.has_secondary_stat || CARRY_FLAG();
+    cpu.v = !setup.has_secondary_stat && OVERFLOW_FLAG();
     RETURN_TO_CALLER();
 }
 

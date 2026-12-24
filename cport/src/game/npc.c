@@ -1516,7 +1516,7 @@ void reset_npc_standard_state(OverworldNPCObject *npc);
 /* Wait-close action for an in-chatbox overworld NPC.
  * Does nothing while the direction-lock event is set or the player is busy or in a cutscene.
  * Otherwise clears the NPC's sub-state byte and puts it back into its standard state. */
-static void npc_wait_close(OverworldNPCObject *npc) {
+void npc_wait_close(OverworldNPCObject *npc) {
     EventFlagByte dir_locked =
         story_flag_test_from_immediate(EVENT_CUR_DIR_LOCKED_HIGH, EVENT_CUR_DIR_LOCKED_LOW);
     if ((dir_locked.value & dir_locked.mask) != 0)
@@ -1799,25 +1799,15 @@ Next NPCCommand_jump_if_flag_set(void) {
 }
 
 /* ── NPCCommand_jump_if_flag_clear ── */
-/* register form: calls ReadNPCScriptHalfword outside this file, which has no typed C interface yet */
-static u16 read_npc_script_halfword(u32 addr) {
-    R0 = addr;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return (u16)R0;
-}
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *addr);
+EventFlagByte story_flag_test(u32 flag);
+struct NPCScriptWord read_npc_script_word_ReadNPCScriptWord(u32 script);
 
-/* register form: calls TestEventFlag outside this file, which has no typed C interface yet */
+/* True when the event flag is set. */
 bool test_event_flag(u16 flag) {
-    R0 = flag;
-    GUEST_CALL(TestEventFlag);
-    return !ZERO_FLAG(); /* Z set when the flag is clear */
-}
+    EventFlagByte flag_byte = story_flag_test(flag);
 
-/* register form: calls ReadNPCScriptWord outside this file, which has no typed C interface yet */
-static u32 read_npc_script_word(u32 addr) {
-    R0 = addr;
-    GUEST_CALL(ReadNPCScriptWord);
-    return R0;
+    return (flag_byte.value & flag_byte.mask) != 0;
 }
 
 enum {
@@ -1826,19 +1816,40 @@ enum {
     NPC_JUMP_IF_FLAG_CLEAR_SIZE = 7
 };
 
+typedef struct {
+    u32 script_ptr;   /* where the script continues */
+    u32 target_byte1; /* second byte of the jump target if it was read, else the value passed in */
+} NpcJumpIfFlagClearResult;
+
 /* Skip the command if the event flag is set, otherwise jump to its target. */
-static u32 npc_jump_if_flag_clear(u32 script_ptr) {
-    u16 flag = read_npc_script_halfword(script_ptr + NPC_JUMP_IF_FLAG_CLEAR_FLAG_OFFSET);
+static NpcJumpIfFlagClearResult npc_jump_if_flag_clear(
+    u32 script_ptr,
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *flag_operand,
+    u32 target_byte1) {
+    NpcJumpIfFlagClearResult result;
+    u16 flag = read_npc_script_halfword_ReadNPCScriptHalfword(flag_operand);
 
-    if (test_event_flag(flag))
-        return script_ptr + NPC_JUMP_IF_FLAG_CLEAR_SIZE;
+    result.target_byte1 = target_byte1;
+    if (test_event_flag(flag)) {
+        result.script_ptr = script_ptr + NPC_JUMP_IF_FLAG_CLEAR_SIZE;
+    } else {
+        struct NPCScriptWord target =
+            read_npc_script_word_ReadNPCScriptWord(script_ptr + NPC_JUMP_IF_FLAG_CLEAR_TARGET_OFFSET);
 
-    return read_npc_script_word(script_ptr + NPC_JUMP_IF_FLAG_CLEAR_TARGET_OFFSET);
+        result.script_ptr = target.value;
+        result.target_byte1 = target.byte1;
+    }
+    return result;
 }
 
-/* NPCCommand_jump_if_flag_clear(r6 = script_ptr, r10, lr) -> r6 */
+/* NPCCommand_jump_if_flag_clear(r6 = script_ptr, r10, lr) -> r2, r6 */
 Next NPCCommand_jump_if_flag_clear(void) {
-    R6 = npc_jump_if_flag_clear(R6);
+    NpcJumpIfFlagClearResult result = npc_jump_if_flag_clear(
+        R6,
+        G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, R6 + NPC_JUMP_IF_FLAG_CLEAR_FLAG_OFFSET),
+        R2);
+    R2 = result.target_byte1;
+    R6 = result.script_ptr;
     SET_FLAGS_NZ(R6);
     RETURN_TO_CALLER();
 }

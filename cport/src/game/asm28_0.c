@@ -3132,68 +3132,45 @@ Next scenario_initScreenFromPendingRequest_809A8E4(void) {
 }
 
 /* ── battle_setupSceneOnEventF5_809A950 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_809A950;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_809A950 call_TestEventFlagFromImmediate_sub_809A950(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_809A950){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 spawn_emotion_records(u32 record);
-/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
-static inline void call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A950(u32 record) {
-    spawn_emotion_records(record);
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b, u32 first_index, u32 field_c);
+IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue);
 
-typedef struct { u32 r4, r5, r6, r7; } call_setFieldsInThreeTableEntries_811980C_result_sub_809A950;
-/* register form: generated wrapper: setFieldsInThreeTableEntries_811980C has no typed C interface yet */
-static inline call_setFieldsInThreeTableEntries_811980C_result_sub_809A950 call_setFieldsInThreeTableEntries_811980C_sub_809A950(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(setFieldsInThreeTableEntries_811980C);
-    return (call_setFieldsInThreeTableEntries_811980C_result_sub_809A950){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A950;
-/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
-static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A950 call_sprite_setPositionForIdRange3_8119854_sub_809A950(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
-    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A950){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Fields of the object in r5 that this routine touches. */
 enum {
-    OBJ_STATE_BYTE   = 0x04,
-    OBJ_TABLE_ARG_0  = 0x7C,
-    OBJ_TABLE_ARG_1  = 0x80,
+    SCENE_SPRITES_X = -48,
+    SCENE_SPRITES_Y = 0x58,
+    SCENE_FIRST_SPRITE_ID = 0,
+    SCENE_FIRST_ENTRY = 0,
+    SCENE_ENTRY_THIRD_VALUE = 0,
 };
 
 /* If event flag F5 is set, reset the object's state byte, spawn the records listed at
  * byte_809A898, set up the three table entries from the object's two stored values and
- * place sprite ID range 3. Returns 0 if that was done, 1 if the flag is clear. */
-static u32 setup_scene_on_event_f5(Rec_setup_scene_on_event_f5_object *object) {
-    if (call_TestEventFlagFromImmediate_sub_809A950(EVENT_F5 >> 8, EVENT_F5 & 0xFF).z)
+ * place sprite ID range 3. Returns 0 if that was done. If the flag is clear, returns 1
+ * and reports the flag's bit and byte address; otherwise those two are not written. */
+static u32 setup_scene_on_event_f5(Rec_setup_scene_on_event_f5_object *object, u32 objectAddress,
+                                   u32 *flagMask, u32 *flagAddress) {
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_F5 >> 8, EVENT_F5 & 0xFF);
+    if ((flag.value & flag.mask) == 0) {
+        *flagMask = flag.mask;
+        *flagAddress = flag.address;
         return 1;
+    }
 
     object->unk_04 = 0;
-    call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A950(A_byte_809A898);
-    call_setFieldsInThreeTableEntries_811980C_sub_809A950(object->unk_7C,
-                                              object->unk_80, 0, 0);
-    call_sprite_setPositionForIdRange3_8119854_sub_809A950(-48, 0x58, 0);
+    spawn_emotion_records(A_byte_809A898);
+    set_fields_in_three_entries(object->unk_7C, object->unk_80,
+                                SCENE_FIRST_ENTRY, SCENE_ENTRY_THIRD_VALUE);
+    setPositionForIdRange3(SCENE_SPRITES_X, SCENE_SPRITES_Y, SCENE_FIRST_SPRITE_ID, objectAddress);
     return 0;
 }
 
 /* battle_setupSceneOnEventF5_809A950(r5 = object) -> r0, with NZ set from it */
 Next battle_setupSceneOnEventF5_809A950(void) {
-    R0 = setup_scene_on_event_f5(G(Rec_setup_scene_on_event_f5_object, R5));
+    u32 object = R5;
+    R0 = setup_scene_on_event_f5(G(Rec_setup_scene_on_event_f5_object, object), object, &R1, &R3);
+    R5 = object;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3467,14 +3444,7 @@ Next pet_endState(void) {
 }
 
 /* ── chatbox_stepScriptAdvance ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
 
 u32 chatbox_get_state(void);
 /* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
@@ -3482,74 +3452,56 @@ static inline u32 call_chatbox_GetState_8045F4C(void) {
     return chatbox_get_state();
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_chatbox_stepScriptAdvance;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_chatbox_stepScriptAdvance call_chatbox_runScript_chatbox_stepScriptAdvance(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_chatbox_stepScriptAdvance){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r3; bool c, v; } call_ClearEventFlagFromImmediate_result_chatbox_stepScriptAdvance;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_chatbox_stepScriptAdvance call_ClearEventFlagFromImmediate_chatbox_stepScriptAdvance(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_chatbox_stepScriptAdvance){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 /* chatbox_stepScriptAdvance (0809AADC): advance the chatbox's text-script step.
- * Returns (result, r1). The result is 0 when a script ran or the step is done, 1 when
- * the mask check says to wait. The caller reads the Z flag from the result. */
-#define CHATBOX_DONE_FLAG_OFS  0x08   /* byte: set to 1 when the intro script is started, 0 when it has finished */
-#define CHATBOX_MODE_OFS       0x84   /* word: mode written once the intro script completes */
-#define EVENT_1725_R0          0x17   /* EVENT_1725 is passed as two halves: r0 = 0x17, r1 = 0x25 */
-#define EVENT_1725_R1          0x25
+ * Returns 0 when a script was started, 1 when the chatbox-active flag is clear.
+ * The caller reads the Z flag from the result. */
+enum {
+    CHATBOX_ACTIVE_FLAG = 0x8,          /* bit of the chatbox event flag word */
+    ADVANCE_SCRIPT = 0xC,               /* script queued when the chatbox state is 0 */
+    BUSY_SCRIPT = 0xB,                  /* script queued again while the chatbox is busy */
+    NEXT_CONTROLLER_STATE = 8,
+    EVENT_1725_HIGH = 0x17,             /* EVENT_1725 is passed as two bytes */
+    EVENT_1725_LOW = 0x25
+};
 
-typedef struct {
-    u32 r1;
-    u32 result;
-} chatbox_step_result;
-
-static chatbox_step_result chatbox_step_script_advance(Rec_chatbox_step_script_advance_chatbox *chatbox) {
-    chatbox_step_result out;
-    call_chatbox_mask_eFlags2009F38_result mask = call_chatbox_mask_eFlags2009F38(8);
-
-    if (mask.z) {
-        /* Mask bit not set: nothing to do this frame. */
-        out.r1 = mask.r1;
-        out.result = 1;
-        return out;
+/* second_value and flag_byte_address are further outputs: each is written only on the
+ * paths that set it here, otherwise it keeps what is already there. */
+static u32 chatbox_step_script_advance(Rec_chatbox_step_script_advance_chatbox *chatbox,
+                                       u16 *text_archive,
+                                       u32 *second_value, u32 *flag_byte_address) {
+    if (chatbox_mask_eFlags(CHATBOX_ACTIVE_FLAG) == 0) {
+        /* Chatbox-active flag clear: nothing to do this frame. */
+        return 1;
     }
 
     if (call_chatbox_GetState_8045F4C() == 0) {
-        /* Start the intro script, mark the chatbox busy, and clear EVENT_1725. */
-        call_chatbox_runScript_chatbox_stepScriptAdvance(A_eTextScript2033404, 0xC);
+        /* Start the follow-up script, set the chatbox byte, clear EVENT_1725 and advance the controller. */
+        *second_value = ADVANCE_SCRIPT;
+        chatbox_runScript_impl(text_archive, ADVANCE_SCRIPT);
         chatbox->unk_08 = 1;
-        call_ClearEventFlagFromImmediate_chatbox_stepScriptAdvance(EVENT_1725_R0, EVENT_1725_R1);
-        chatbox->unk_84 = 8;
-        out.r1 = 0x84;
-        out.result = 0;
-        return out;
+        EventFlagByte event_flag = story_flag_clear_from_immediate(EVENT_1725_HIGH, EVENT_1725_LOW);
+        chatbox->unk_84 = NEXT_CONTROLLER_STATE;
+        *second_value = offsetof(Rec_chatbox_step_script_advance_chatbox, unk_84);
+        *flag_byte_address = event_flag.address;
+        return 0;
     }
 
-    /* Otherwise run the follow-up script and mark the chatbox idle. */
-    {
-        call_chatbox_runScript_result_chatbox_stepScriptAdvance script = call_chatbox_runScript_chatbox_stepScriptAdvance(A_eTextScript2033404, 0xB);
-        out.r1 = script.r1;
-    }
+    /* Otherwise queue the busy script again and clear the chatbox byte. */
+    *second_value = BUSY_SCRIPT;
+    chatbox_runScript_impl(text_archive, BUSY_SCRIPT);
     chatbox->unk_08 = 0;
-    out.result = 0;
-    return out;
+    return 0;
 }
 
 /* chatbox_stepScriptAdvance: inputs r5 r10 lr; outputs nz r1 r2 r3 r4 r5 r7 */
 Next chatbox_stepScriptAdvance(void) {
-    chatbox_step_result res = chatbox_step_script_advance(G(Rec_chatbox_step_script_advance_chatbox, R5));
-    R0 = res.result;
-    R1 = res.r1;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = chatbox_step_script_advance(G(Rec_chatbox_step_script_advance_chatbox, R5),
+                                     G(u16, A_eTextScript2033404), &R1, &R3);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5052,70 +5004,67 @@ Next cutscene_stepMoveByPhaseTableThenSound_809B890(void) {
 }
 
 /* ── ow_mapObject_refreshCameraFocus_809B910 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result_sub_809B910;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_809B910 call_SetEventFlagFromImmediate_sub_809B910(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_809B910){ R3 };
-}
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear(u32 flag);
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
 
-typedef struct { u32 r3; } call_ClearEventFlag_result_sub_809B910;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_sub_809B910 call_ClearEventFlag_sub_809B910(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result_sub_809B910){ R3 };
-}
+enum {
+    CAMERA_FOCUS_FLAG_HIGH = 0,           /* high byte of both event flags below */
+    CAMERA_FOCUS_FIRST_FLAG_LOW = 0x38,   /* EVENT_38 */
+    CAMERA_FOCUS_SECOND_FLAG_LOW = 0x39,  /* EVENT_39 */
+    CAMERA_REQUEST_INITIAL_UNK_14 = 0x10
+};
 
-typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result_sub_809B910;
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline call_camera_writeUnk03_14_80301b2_result_sub_809B910 call_camera_writeUnk03_14_80301b2_sub_809B910(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-    return (call_camera_writeUnk03_14_80301b2_result_sub_809B910){ R2 };
-}
+typedef struct {
+    u32 request_address;     /* the camera request record inside the object */
+    Camera *camera;
+    u32 flag_byte_address;   /* byte of the last event flag changed */
+} CameraFocusRefresh;
 
-/* Sign-extended 16-bit value as 16.16 fixed point (ldrsh, then lsl #16). */
+/* Sign-extended 16-bit value as 16.16 fixed point. */
 static u32 fixed16_from_s16(s32 v) {
     return v << 16;
 }
 
-/* Fill this object's camera request record (obj + 0x70) from the object's
- * data block (obj + 0x34), set two event flags, clear the flag named in the
- * data block if one is given, then hand the record to the camera. */
-static void refresh_camera_focus(Rec_refresh_camera_focus_obj *obj) {
+/* Fill this object's camera request record from the object's data block, set
+ * two event flags, clear the flag named in the data block if one is given,
+ * then hand the record to the camera. */
+static CameraFocusRefresh refresh_camera_focus(Rec_refresh_camera_focus_obj *obj) {
     Rec_refresh_camera_focus_data *data = obj->unk_34;     /* per-object data block */
-    Rec_refresh_camera_focus_cam *cam = G(Rec_refresh_camera_focus_cam, (u32)(uintptr_t)obj + 0x70);            /* camera request record */
+    CameraFocusRefresh result;
+    EventFlagByte flag_byte;
     u32 entry_flag;
 
     /* Focus position in 16.16 fixed point, then the remaining record fields. */
-    cam->unk_00 = fixed16_from_s16(data->unk_22);
-    cam->unk_04 = fixed16_from_s16(data->unk_24);
-    cam->unk_08 = fixed16_from_s16(data->unk_26);
-    cam->unk_0C = data->unk_28 >> 1;
-    cam->unk_18 = data->unk_30;
-    cam->unk_14 = 0x10;
-    cam->unk_1C = 0;
+    obj->unk_70 = fixed16_from_s16(data->unk_22);
+    obj->unk_74 = fixed16_from_s16(data->unk_24);
+    obj->unk_78 = fixed16_from_s16(data->unk_26);
+    obj->unk_7C = data->unk_28 >> 1;
+    obj->unk_88 = data->unk_30;
+    obj->unk_84 = CAMERA_REQUEST_INITIAL_UNK_14;
+    obj->unk_8C = 0;
     obj->unk_14 = 0;
 
-    call_SetEventFlagFromImmediate_sub_809B910(0, 0x38);   /* EVENT_38 */
-    call_SetEventFlagFromImmediate_sub_809B910(0, 0x39);   /* EVENT_39 */
+    story_flag_set_from_immediate(CAMERA_FOCUS_FLAG_HIGH, CAMERA_FOCUS_FIRST_FLAG_LOW);
+    flag_byte = story_flag_set_from_immediate(CAMERA_FOCUS_FLAG_HIGH, CAMERA_FOCUS_SECOND_FLAG_LOW);
 
     entry_flag = data->unk_32;
     if (entry_flag != 0)
-        call_ClearEventFlag_sub_809B910(entry_flag);
+        flag_byte = story_flag_clear(entry_flag);
 
     obj->unk_09 = 0;
-    call_camera_writeUnk03_14_80301b2_sub_809B910(1, (u32)(uintptr_t)cam);
+    result.request_address = (uintptr_t)&obj->unk_70;
+    result.camera = set_camera_shake_and_source(1, result.request_address);
+    result.flag_byte_address = flag_byte.address;
+    return result;
 }
 
 Next ow_mapObject_refreshCameraFocus_809B910(void) {
-    refresh_camera_focus(G(Rec_refresh_camera_focus_obj, R5));
-    SET_FLAGS_NZ(0);      /* final mov r0, #0 sets N = 0, Z = 1 */
+    CameraFocusRefresh r = refresh_camera_focus(G(Rec_refresh_camera_focus_obj, R5));
+    R1 = r.request_address;
+    R2 = (u32)(uintptr_t)r.camera;
+    R3 = r.flag_byte_address;
+    SET_FLAGS_NZ(0);      /* the original ends by zeroing its return value: N = 0, Z = 1 */
     RETURN_TO_CALLER();
 }
 

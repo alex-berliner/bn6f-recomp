@@ -210,49 +210,43 @@ Next sub_8095C58(void) {
 }
 
 /* ── sub_80963C4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool c, v; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+u32 read_event_byte_200AD04(void);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
-typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result;
-/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
-static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
-    GUEST_CALL(notZero_eByte200AD04);
-    return (call_notZero_eByte200AD04_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    ENTRY_EVENT_FLAG_LOW = 0xE3,        /* with high byte 1: always set here */
+    BYTE_200AD04_EVENT_FLAG_LOW = 0x7A, /* with high byte 0: set when the byte at 0x200AD04 is nonzero */
+};
 
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+typedef struct {
+    u32 result;          /* always 0 */
+    u32 mask_or_address; /* the cleared flag's bit, or the address of the event byte if it was zero */
+    u32 flag_address;    /* address of the flag byte changed last */
+} Byte200AD04FlagUpdate;
 
-/* Sets event flag (1, 0xE3). If the byte at eByte200AD04 is nonzero, also sets
- * event flag (0, 0x7A) and clears event flag (0, 0x7B).
- * Always returns 0. r1 and r3 are left as the last callee set them. */
-static u32 update_event_flags_for_byte200AD04(void) {
-    call_SetEventFlagFromImmediate(1, 0xE3);
+/* Sets event flag (1, 0xE3). If the byte at 0x200AD04 is nonzero, also sets
+ * event flag (0, 0x7A) and clears event flag (0, 0x7B). */
+static Byte200AD04FlagUpdate update_event_flags_for_byte200AD04(void) {
+    EventFlagByte entry_flag = story_flag_set_from_immediate(1, ENTRY_EVENT_FLAG_LOW);
+    Byte200AD04FlagUpdate update = { 0, A_word_200AD04, entry_flag.address };
 
-    if (!call_notZero_eByte200AD04().z) {
-        call_SetEventFlagFromImmediate(0, 0x7A);
-        call_ClearEventFlagFromImmediate(0, EVENT_FLAG_PRESS_START_BLINK);
+    if (read_event_byte_200AD04() != 0) {
+        story_flag_set_from_immediate(0, BYTE_200AD04_EVENT_FLAG_LOW);
+        EventFlagByte blink_flag = story_flag_clear_from_immediate(0, EVENT_FLAG_PRESS_START_BLINK);
+        update.mask_or_address = blink_flag.mask;
+        update.flag_address = blink_flag.address;
     }
 
-    return 0;
+    return update;
 }
 
 /* sub_80963C4() -> Z set (r0 = 0); r1, r3 left over from the callees */
 Next sub_80963C4(void) {
-    R0 = update_event_flags_for_byte200AD04();
+    Byte200AD04FlagUpdate update = update_event_flags_for_byte200AD04();
+    R0 = update.result;
+    R1 = update.mask_or_address;
+    R3 = update.flag_address;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -376,56 +370,52 @@ Next sub_8097654(void) {
 }
 
 /* ── sub_8097660 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r12; } call_sound_80006A2_result;
-/* register form: generated wrapper: sound_80006A2 has no typed C interface yet */
-static inline call_sound_80006A2_result call_sound_80006A2(u32 r0, u32 r1, u32 r2, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R12 = r12;
-    GUEST_CALL(sound_80006A2);
-    return (call_sound_80006A2_result){ R4, R5, R6, R7, R8, R9, R10, R12 };
+PlayBgmResult play_bgm(u32 song_id, u32 channel_arg, u32 channel_index);
+void play_sound_table_entry(u32 index, u32 arg1, u32 arg2);
+SoundQueueFlags sound_8000672_impl(u32 sound_index, u32 param1, u32 param2);
+
+enum {
+    CUTSCENE_SONG_ID = 0xE,
+    CUTSCENE_BGM_CHANNEL_ARG = 8,
+    CUTSCENE_BGM_CHANNEL_INDEX = 0x1F,
+    CUTSCENE_SOUND_INDEX = 0x1F,
+    SOUND_ENTRY_ARG1 = 0xFFFF,
+    SOUND_REQUEST_ARG2 = -0x100,
+    SMASH_SOUND_PARAM1 = 0xD0
+};
+
+/* What the sound setup leaves for its caller. */
+typedef struct {
+    u32 value;
+    u32 param1;
+    u32 param2;
+    SoundQueueFlags queue_flags;
+} SmashSoundResult;
+
+/* Start the cutscene's music, queue one sound table entry and dispatch the smash
+ * handler sound. The value is always 0. */
+static SmashSoundResult smash_sound_setup(void) {
+    SmashSoundResult result;
+
+    play_bgm(CUTSCENE_SONG_ID, CUTSCENE_BGM_CHANNEL_ARG, CUTSCENE_BGM_CHANNEL_INDEX);
+    play_sound_table_entry(CUTSCENE_SOUND_INDEX, SOUND_ENTRY_ARG1, SOUND_REQUEST_ARG2);
+
+    result.param1 = SMASH_SOUND_PARAM1;
+    result.param2 = SOUND_REQUEST_ARG2;
+    result.queue_flags = sound_8000672_impl(CUTSCENE_SOUND_INDEX, result.param1, result.param2);
+    result.value = 0;
+    return result;
 }
 
-typedef struct { u32 r4, r5, r6, r10; } call_sound_800065A_result;
-/* register form: generated wrapper: sound_800065A has no typed C interface yet */
-static inline call_sound_800065A_result call_sound_800065A(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sound_800065A);
-    return (call_sound_800065A_result){ R4, R5, R6, R10 };
-}
-
-typedef struct { u32 r3, r10; bool c, v; } call_sound_dispatchSmashHandler_8000672_result;
-/* register form: generated wrapper: sound_dispatchSmashHandler_8000672 has no typed C interface yet */
-static inline call_sound_dispatchSmashHandler_8000672_result call_sound_dispatchSmashHandler_8000672(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sound_dispatchSmashHandler_8000672);
-    return (call_sound_dispatchSmashHandler_8000672_result){ R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Sound setup for the smash handler. Configures sound through three calls; the
- * original passes r12 through to the first one and returns 0 in r0. */
-static u32 smash_sound_setup(u32 caller_r12) {
-    call_sound_80006A2(0xE, 8, 0x1F, caller_r12);
-
-    /* r2 = -(0xFF + 1) = -0x100. The second call leaves r2 unchanged, so the
-     * third call receives the same value. */
-    u32 neg_0x100 = 0u - 0x100u;
-    call_sound_800065A(0x1F, 0xFFFF, neg_0x100);
-    call_sound_dispatchSmashHandler_8000672(0x1F, 0xD0, neg_0x100);
-
-    return 0;
-}
-
-/* sub_8097660(r12 = caller value) -> r0 = 0. Z is set from the zero result; C and V
- * are left as the last callee set them, since SET_FLAGS_NZ does not touch them. */
+/* sub_8097660() -> r0 = 0. Z is set from the zero result; C and V are those of the
+ * last sound dispatch, which also leaves the toolkit address in r3. */
 Next sub_8097660(void) {
-    R0 = smash_sound_setup(R12);
+    SmashSoundResult result = smash_sound_setup();
+    R0 = result.value;
+    R1 = result.param1;
+    R2 = result.param2;
+    R3 = A_eToolkit;
+    SET_FLAGS_ADD(result.queue_flags.lhs, result.queue_flags.rhs);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

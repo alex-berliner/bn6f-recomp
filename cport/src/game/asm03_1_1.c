@@ -251,38 +251,27 @@ Next battle_waitTimerThenAdvanceState(void) {
 }
 
 /* ── sub_80386B2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_80386B2;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_80386B2 call_IsScreenFadeActive_sub_80386B2(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_80386B2){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+LogoInitResult logo_screen_begin(u8 state);
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_sub_80386B2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
+enum {
+    SCREEN_FADE_RUNNING_sub_80386B2 = 1,
+    LCD_CONTROL_OBJ_1D_MAPPING_sub_80386B2 = 0x40
+};
 
-/* register form: call_803D1AC has no generated wrapper; it takes no arguments and
- * its registers and flags are left as they are for our caller. */
-static void run_803D1AC_sub_80386B2(void) {
-    GUEST_CALL(call_803D1AC);
-}
-
-/* While IsScreenFadeActive reports true (Z clear), set the LCD control value
- * to 0x40 and run call_803D1AC. */
-static void update_display_during_fade(void) {
-    if (!call_IsScreenFadeActive_sub_80386B2().z) {
-        call_SetRenderInfoLCDControl_sub_80386B2(0x40);
-        run_803D1AC_sub_80386B2();
+/* Once the screen fade is no longer running, set the LCD control value and
+ * begin the logo screen from its first state. */
+static void update_display_after_fade(void) {
+    if (screen_fade_active_flag() != SCREEN_FADE_RUNNING_sub_80386B2) {
+        set_render_info_lcd_control_SetRenderInfoLCDControl(LCD_CONTROL_OBJ_1D_MAPPING_sub_80386B2);
+        logo_screen_begin(0);
     }
 }
 
 /* sub_80386B2() */
 Next sub_80386B2(void) {
-    update_display_during_fade();
+    update_display_after_fade();
     RETURN_TO_CALLER();
 }
 
@@ -9166,7 +9155,7 @@ enum {
  * 2x2 block of background tiles. The tile set is chosen by the current step
  * (one entry per step in a per-variant table). Variant 0 selects the second
  * table. Returns the state the tile copy ends in. */
-static CopyTilesResult draw_object_tiles_sub_803A8E2(Rec_draw_object_tiles_sub_803A8E2_obj *obj) {
+CopyTilesResult draw_object_tiles_sub_803A8E2(Rec_draw_object_tiles_sub_803A8E2_obj *obj) {
     advance_object_step((uintptr_t)obj, OBJECT_STEP_OFFSET, OBJECT_STEP_TIMER_OFFSET);
 
     u32 tile_set = obj->unk_1F;
@@ -15926,44 +15915,43 @@ Next sub_803CA10(void) {
 }
 
 /* ── rfu_stateStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool c, v; } call_rfu_setStateEnded_result_rfu_stateStep;
-/* register form: generated wrapper: rfu_setStateEnded has no typed C interface yet */
-static inline call_rfu_setStateEnded_result_rfu_stateStep call_rfu_setStateEnded_rfu_stateStep(void) {
-    GUEST_CALL(rfu_setStateEnded);
-    return (call_rfu_setStateEnded_result_rfu_stateStep){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void set_rfu_state_ended(void);
+u32 rfu_or_flags(u32 mask);
+void reset_link_state_sub_803CA64(Rec_reset_link_state_sub_803CA64_state *state, u32 linkArg8, u32 linkArg9);
+void end_link_connection(u32 arg7, u32 arg8, u32 arg9);
 
-typedef struct { u32 r3; } call_rfu_orFlags_result_rfu_stateStep;
-/* register form: generated wrapper: rfu_orFlags has no typed C interface yet */
-static inline call_rfu_orFlags_result_rfu_stateStep call_rfu_orFlags_rfu_stateStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_orFlags);
-    return (call_rfu_orFlags_result_rfu_stateStep){ R3 };
-}
+enum {
+    RFU_FLAG_STATE_ENDED = 8,
+    /* handler selectors: byte offsets into the handler table */
+    RFU_STATE_RESET_LINK = 0,
+    RFU_STATE_END_CONNECTION = 4
+};
 
-/* register form: The indirect state handler needs the table address and the zero flag from the preceding test. */
-static void call_rfu_state_handler(u32 handler, u32 table) {
-    R0 = handler;
-    R1 = table;
-    SET_FLAGS_NZ(0);
-    GUEST_CALL_ADDR(handler);
-}
-
-static void step_rfu_state(Rec_step_rfu_state_self *self) {
+/* Per-frame step of the wireless link: if the status byte is set, end the RFU state and raise its flag
+ * (also reporting the address of the RFU flags block); otherwise run the handler the link state selects. */
+static void step_rfu_state(const Rec_step_rfu_state_self *self, Rec_reset_link_state_sub_803CA64_state *resetState,
+                           u32 linkStateAddress, u32 linkArg8, u32 linkArg9, u32 *flagsBlockAddress) {
     if (byte_200AF85) {
-        call_rfu_setStateEnded_rfu_stateStep();
-        call_rfu_orFlags_rfu_stateStep(8);
+        set_rfu_state_ended();
+        rfu_or_flags(RFU_FLAG_STATE_ENDED);
+        *flagsBlockAddress = A_eS200BC50;
     } else {
         /* The state stores a byte offset into the handler table. */
-        u32 offset = self->unk_03;
-        u32 handler = off_803CA58[offset / sizeof(*off_803CA58)];
-        call_rfu_state_handler(handler, A_off_803CA58);
+        switch (self->unk_03) {
+        case RFU_STATE_RESET_LINK:
+            reset_link_state_sub_803CA64(resetState, linkArg8, linkArg9);
+            break;
+        case RFU_STATE_END_CONNECTION:
+            end_link_connection(linkStateAddress, linkArg8, linkArg9);
+            break;
+        default: /* past the table: out of domain */
+            break;
+        }
     }
 }
 
 Next rfu_stateStep(void) {
-    step_rfu_state(G(Rec_step_rfu_state_self, R7));
+    step_rfu_state(G(Rec_step_rfu_state_self, R7), G(Rec_reset_link_state_sub_803CA64_state, R7), R7, R8, R9, &R3);
     R0 = 0;
     R1 = 0;
     RETURN_TO_CALLER();
@@ -16430,10 +16418,6 @@ static inline void call_sprite_initBattleFadeGfxState_80027C4_sub_803CBD0(void) 
 }
 
 u32 load_background_graphics(void);
-/* generated wrapper: copyData_803CC60 calls its typed function load_background_graphics directly (C values, no guest registers) */
-static inline u32 call_copyData_803CC60(void) {
-    return load_background_graphics();
-}
 
 SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg);
 /* generated wrapper: music_80005F2 calls its typed function set_bg_music directly (C values, no guest registers) */
@@ -16441,37 +16425,45 @@ static inline void call_music_80005F2_sub_803CBD0(u32 indicator, u32 request_arg
     set_bg_music(indicator, request_arg);
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_803CBD0;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_803CBD0 call_SetScreenFade_sub_803CBD0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_803CBD0){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-/* Set up the display, load the graphics, and start the screen fade. */
-static void init_scene(u8 *scene) {
+enum {
+    SCENE_OVERLAY_PALETTE = 0x15,
+    SCENE_LCD_CONTROL = 0x1F40,
+    SCENE_BG_MUSIC = 0x63,
+    SCENE_FADE_ID = 8,
+    SCENE_FADE_TIMER = 8,
+    SCENE_STATE_AFTER_SETUP = 4
+};
+
+/* Set up the display, load the graphics, and start the music and screen fade. */
+static void init_scene(u8 *scene_state, u32 scene_address) {
     call_chatbox_8040818_sub_803CBD0();
-    call_toolkit_applyOverlayPalette_80015FC_sub_803CBD0(0x15);
-    call_SetRenderInfoLCDControl_sub_803CBD0(0x1F40);
+    call_toolkit_applyOverlayPalette_80015FC_sub_803CBD0(SCENE_OVERLAY_PALETTE);
+    call_SetRenderInfoLCDControl_sub_803CBD0(SCENE_LCD_CONTROL);
     call_renderInfo_8001788_sub_803CBD0();
     call_renderInfo_80017A0_sub_803CBD0();
 
     call_resetAllGraphicsState_8005F40_sub_803CBD0();
     call_runSetupStepAndClearWorkArea_8005F6C_sub_803CBD0();
     call_sprite_initBattleFadeGfxState_80027C4_sub_803CBD0();
-    u32 data = call_copyData_803CC60();
+    u32 load_result = load_background_graphics();
 
-    call_music_80005F2_sub_803CBD0(0x63, data);
-    call_SetScreenFade_sub_803CBD0(8, 8);
+    call_music_80005F2_sub_803CBD0(SCENE_BG_MUSIC, load_result);
+    /* A new fade is always started here, so there is no earlier slot offset to hand on. */
+    set_screen_fade(SCENE_FADE_ID, SCENE_FADE_TIMER, load_result, scene_address, 0);
 
     /* Advance to the next scene state. */
-    *scene = 4;
+    *scene_state = SCENE_STATE_AFTER_SETUP;
 }
 
 Next sub_803CBD0(void) {
-    init_scene(G(u8, R5));
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    init_scene(G(u8, R5), R5);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -17298,42 +17290,31 @@ Next pet_syncNaviActiveNaviMaxHP_803CE44(void) {
 }
 
 /* ── SetCurNaviHPToFull ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_SetCurNaviHPToFull;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_SetCurNaviHPToFull call_GetCurPETNavi_SetCurNaviHPToFull(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_SetCurNaviHPToFull){ R0, R3 };
-}
+NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat);
+CurPETNaviInfo read_cur_pet_navi(void);
+NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value);
 
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result_SetCurNaviHPToFull;
-/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
-static inline call_GetCurPETNaviStatsHword_result_SetCurNaviHPToFull call_GetCurPETNaviStatsHword_SetCurNaviHPToFull(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsHword);
-    return (call_GetCurPETNaviStatsHword_result_SetCurNaviHPToFull){ R0, R3 };
-}
-
-typedef struct { u32 r1, r2, r3; bool c, v; } call_SetCurPETNaviStatsHword_result_SetCurNaviHPToFull;
-/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
-static inline call_SetCurPETNaviStatsHword_result_SetCurNaviHPToFull call_SetCurPETNaviStatsHword_SetCurNaviHPToFull(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsHword);
-    return (call_SetCurPETNaviStatsHword_result_SetCurNaviHPToFull){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* What the heal leaves for the caller: the stat written, the HP value and where the navi's stats entry is. */
+typedef struct {
+    u32 written_stat;
+    u32 max_hp;
+    u32 stats_entry_addr;
+} NaviHealResult;
 
 /* SetCurNaviHPToFull: set the current navi's current HP to its max HP. */
-void set_cur_navi_hp_to_full_SetCurNaviHPToFull(void) {
-    u32 navi = call_GetCurPETNavi_SetCurNaviHPToFull().r0;
-    u32 max_hp = call_GetCurPETNaviStatsHword_SetCurNaviHPToFull(navi, oNaviStats_MaxHP).r0;
-    call_SetCurPETNaviStatsHword_SetCurNaviHPToFull(navi, oNaviStats_CurHP, max_hp);
+NaviHealResult set_cur_navi_hp_to_full_SetCurNaviHPToFull(void) {
+    u32 navi = read_cur_pet_navi().navi;
+    u32 max_hp = get_cur_pet_navi_stats_hword(navi, offsetof(NaviStats, MaxHP)).value;
+    u32 current_hp_stat = offsetof(NaviStats, CurHP);
+    NaviStatsEntryAddr entry = set_cur_pet_navi_stats_hword(navi, current_hp_stat, max_hp);
+    return (NaviHealResult){ current_hp_stat, max_hp, entry.entry_addr };
 }
 
 Next SetCurNaviHPToFull(void) {
-    set_cur_navi_hp_to_full_SetCurNaviHPToFull();
+    NaviHealResult heal = set_cur_navi_hp_to_full_SetCurNaviHPToFull();
+    R1 = heal.written_stat;
+    R2 = heal.max_hp;
+    R3 = heal.stats_entry_addr;
     RETURN_TO_CALLER();
 }
 
@@ -18650,7 +18631,7 @@ enum {
 
 /* Load the Capcom logo and license message graphics and place both tilemaps.
  * Returns the offset of the last tile cell written for the license message. */
-static u32 draw_logo_screen(void) {
+u32 draw_logo_screen(void) {
     call_zeroFillVRAM_logoScreen_loadLogoTiles_803D2B8();
     call_ZeroFillGFX30025c0();
     /* Load tilesets, palettes and the logo tilemap; the carried values are unused here. */
@@ -21320,73 +21301,46 @@ Next startScreen_TstZero(void) {
 }
 
 /* ── startScreen_AnimatePressStart_803E938 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7; } call_startScreen_DecrementPressStartPauseAnimationTimer_result;
-/* register form: generated wrapper: startScreen_DecrementPressStartPauseAnimationTimer has no typed C interface yet */
-static inline call_startScreen_DecrementPressStartPauseAnimationTimer_result call_startScreen_DecrementPressStartPauseAnimationTimer(void) {
-    GUEST_CALL(startScreen_DecrementPressStartPauseAnimationTimer);
-    return (call_startScreen_DecrementPressStartPauseAnimationTimer_result){ R6, R7 };
-}
-
-typedef struct { u32 r2, r4, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_startScreen_AnimatePressStart_803E978_result;
-/* register form: generated wrapper: startScreen_AnimatePressStart_803E978 has no typed C interface yet */
-static inline call_startScreen_AnimatePressStart_803E978_result call_startScreen_AnimatePressStart_803E978(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(startScreen_AnimatePressStart_803E978);
-    return (call_startScreen_AnimatePressStart_803E978_result){ R2, R4, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r2, r6, r7, r8, r9, r10, r11, r12; } call_runPendingWorkIfFlagged_803EA1C_result;
-/* register form: generated wrapper: runPendingWorkIfFlagged_803EA1C has no typed C interface yet */
-static inline call_runPendingWorkIfFlagged_803EA1C_result call_runPendingWorkIfFlagged_803EA1C(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(runPendingWorkIfFlagged_803EA1C);
-    return (call_runPendingWorkIfFlagged_803EA1C_result){ R2, R6, R7, R8, R9, R10, R11, R12 };
-}
+u32 decrement_press_start_timer(void);
+u32 animate_press_start(void);
+void run_pending_work_if_flagged(u32 input_a, u32 input_b, u32 input_c, u32 input_d, u32 input_e, u32 input_f);
 
 enum {
     PRESS_START_NONBLINKING = 1,
     PRESS_START_BLINKING = 2,
 };
 
-static void animate_press_start_startScreen_AnimatePressStart_803E938(u32 screen, u32 arg7, u32 arg8, u32 arg9,
+/* Per-frame state machine of the "Press Start" prompt. The values after `screen` are only
+ * handed on to the pending-work routine. */
+static void animate_press_start_startScreen_AnimatePressStart_803E938(u32 screen, u32 arg8, u32 arg9,
                                 u32 arg11, u32 arg12) {
-    const u32 control = A_eStartScreenAnimationControl200B1A0;
-
-    switch (LD8(control)) {
+    switch (eStartScreenAnimationControl200B1A0) {
     case PRESS_START_NONBLINKING:
         /* Start blinking when the initial animation finishes. */
-        if (call_startScreen_AnimatePressStart_803E978(
-                arg7, arg8, arg9, arg11, arg12).z)
-            ST8(control, PRESS_START_BLINKING);
+        if (animate_press_start() == 0)
+            eStartScreenAnimationControl200B1A0 = PRESS_START_BLINKING;
         break;
 
     case PRESS_START_BLINKING:
-        call_runPendingWorkIfFlagged_803EA1C(
-            control, screen, arg8, arg9, arg11, arg12);
+        run_pending_work_if_flagged(
+            A_eStartScreenAnimationControl200B1A0, screen, arg8, arg9, arg11, arg12);
         break;
 
     default:
         /* Wait for the Press Start animation pause to expire. */
-        call_startScreen_DecrementPressStartPauseAnimationTimer();
+        decrement_press_start_timer();
         break;
     }
 }
 
 Next startScreen_AnimatePressStart_803E938(void) {
-    u32 savedR4 = R4;
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     R4 = A_eStartScreenAnimationControl200B1A0;
-    animate_press_start_startScreen_AnimatePressStart_803E938(R5, R7, R8, R9, R11, R12);
+    animate_press_start_startScreen_AnimatePressStart_803E938(R5, R8, R9, R11, R12);
     R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

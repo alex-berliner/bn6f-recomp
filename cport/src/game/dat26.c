@@ -1521,7 +1521,6 @@ OWPlayerCoords read_ow_player_coords(void);
 u32 set_player_coords(u32 x, u32 y, u32 z);
 
 /* What is left over after moving the player: the new y, the unchanged z and the coordinate setter's result. */
-typedef struct { u32 y; u32 z; u32 setter_result; } OWPlayerShift;
 
 /* Shift the overworld player's position by an (x, y) offset; z is unchanged.
  * `params` holds the x offset at +4 and the y offset at +8. */

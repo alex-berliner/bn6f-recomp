@@ -292,69 +292,45 @@ Next sub_8089234(void) {
 }
 
 /* ── submenu_loadSelectedEntryGfx ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_CopyWords_result_submenu_loadSelectedEntryGfx;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_submenu_loadSelectedEntryGfx call_CopyWords_submenu_loadSelectedEntryGfx(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result_submenu_loadSelectedEntryGfx){ R1, R2, R3 };
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum {
+    ENTRY_BLOCK_SIZE = 0x20,      /* bytes per menu entry; the block index is scaled by the same amount */
+    ENTRY_BLOCK_SHIFT = 5,
+    MENU_GFX_COPY_SIZE = 0x700    /* byte size of the only entry in the menu graphics copy list */
+};
+
+/* What the function leaves behind for its caller. */
+typedef struct {
+    CopyListResult loaded;    /* what the graphics loader left behind */
+    u32 sound_param;          /* parameter the sound was queued with */
+    SoundQueueFlags sound_flags;
+} MenuEntryGfxResult;
+
+/* Copy the graphics block for the selected menu entry into the decompression
+ * work buffer, load the menu graphics, then play the menu cursor-move sound. */
+static MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index, u32 loader_value) {
+    u32 src_block = (entry_index << ENTRY_BLOCK_SHIFT) + A_byte_87DE44C;
+
+    copy_words_CopyWords(src_block, A_gfxDecompressWorkBuffer, ENTRY_BLOCK_SIZE);
+
+    MenuEntryGfxResult result;
+    result.loaded = process_copy_list(A_byte_8089268, A_gfxDecompressWorkBuffer, loader_value);
+    /* The loader's last copy size is still in place as the sound's parameter. */
+    result.sound_param = MENU_GFX_COPY_SIZE;
+    result.sound_flags = play_sound_effect(SOUND_MENU_CUR_MOVE, result.sound_param);
+    return result;
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_submenu_loadSelectedEntryGfx;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_submenu_loadSelectedEntryGfx call_decompAndCopyData_submenu_loadSelectedEntryGfx(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_submenu_loadSelectedEntryGfx){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_submenu_loadSelectedEntryGfx;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_submenu_loadSelectedEntryGfx call_PlaySoundEffect_submenu_loadSelectedEntryGfx(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_submenu_loadSelectedEntryGfx){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* submenu_loadSelectedEntryGfx: 08089244-08089280 THUMB, bn6f asm23.s:571 */
-
-/* Registers the function leaves behind after its last call. */
-
-/* Copy the 0x20-word graphics block for the selected menu entry into the
- * decompression work buffer, decompress the menu graphics, then play the
- * menu cursor-move sound. */
-SelectedEntryGfxRegs load_selected_entry_gfx(u32 entryIndex) {
-    u32 srcBlock = (entryIndex << 5) + A_byte_87DE44C;
-
-    call_CopyWords_submenu_loadSelectedEntryGfx(srcBlock, A_gfxDecompressWorkBuffer, 0x20);
-
-    call_decompAndCopyData_result_submenu_loadSelectedEntryGfx decomp = call_decompAndCopyData_submenu_loadSelectedEntryGfx(A_byte_8089268);
-
-    /* The sound call's r2 argument is whatever decompAndCopyData left in r2. */
-    call_PlaySoundEffect_result_submenu_loadSelectedEntryGfx sound = call_PlaySoundEffect_submenu_loadSelectedEntryGfx(SOUND_MENU_CUR_MOVE, decomp.r2);
-
-    SelectedEntryGfxRegs regs;
-    /* PlaySoundEffect preserves r1 and r3, so they still hold the values
-     * decompAndCopyData left in them. */
-    regs.r1 = decomp.r1;
-    regs.r2 = sound.r2;
-    regs.r3 = decomp.r3;
-    regs.r10 = sound.r10;
-    return regs;
-}
-
-/* submenu_loadSelectedEntryGfx(r0 = entry index) -> r1 r2 r3 r10, flags c v */
+/* submenu_loadSelectedEntryGfx(r0 = entry index) -> r1 r2 r3, flags c v */
 Next submenu_loadSelectedEntryGfx(void) {
-    /* The c and v flags come from the sound call's wrapper and are left untouched here. */
-    SelectedEntryGfxRegs regs = load_selected_entry_gfx(R0);
-    R1 = regs.r1;
-    R2 = regs.r2;
-    R3 = regs.r3;
-    R10 = regs.r10;
+    MenuEntryGfxResult result = load_menu_entry_gfx(R0, R3);
+    R1 = result.loaded.r1;
+    R2 = result.sound_param;
+    R3 = result.loaded.r3;
+    SET_FLAGS_ADD(result.sound_flags.lhs, result.sound_flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -2308,20 +2284,9 @@ static inline bool call_battle_tickChipLockout_8089CB4_battle_handleBeastOutStep
     return result == 0;
 }
 
-typedef struct { u32 r1, r2; } call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result;
-/* register form: generated wrapper: cutsceneCamera_focusCameraOnPlayerMaybe_8036faa has no typed C interface yet */
-static inline call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(void) {
-    GUEST_CALL(cutsceneCamera_focusCameraOnPlayerMaybe_8036faa);
-    return (call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result){ R1, R2 };
-}
+CameraFocus focus_camera_on_player(void);
 
-typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result;
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline call_SetOWPlayerFacingDirection_result call_SetOWPlayerFacingDirection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-    return (call_SetOWPlayerFacingDirection_result){ R3 };
-}
+u32 set_ow_player_facing_direction(u8 facing);
 
 u32 get_ow_player_facing_direction(u32 unused);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
@@ -2341,38 +2306,73 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089
     set_ai_data_unk18(aiData, (u16)value);
 }
 
-/* battle_handleBeastOutStep_8089AE8 (0x08089AE8): one step of the beast-out sequence.
- * Waits while chatbox mask 0x80 is set or the chip lockout is active. Otherwise it
- * faces the player, sets the animation, and picks the next state from ai_ctx+0x10. */
-static void beast_out_step(CutsceneState *obj, Rec_beast_out_step_ai_ctx *ai_ctx) {
-    /* chatbox_mask_eFlags2009F38 returns Z set when the mask is clear. */
-    if (!call_chatbox_mask_eFlags2009F38(0x80))
-        return;
+enum {
+    BEAST_OUT_WAIT_CHATBOX_MASK = 0x80,  /* chatbox/cutscene flag that holds the step back */
+    BEAST_OUT_FACING = 4,                /* direction the player is turned to */
+    BEAST_OUT_WAIT_FRAMES = 30,          /* timer set before the waiting state */
+    STATE_AFTER_WAIT = 0x6C,             /* next state when a wait is needed */
+    STATE_NO_WAIT = 0x70,                /* next state when no wait is needed */
+    ANIMATION_SELECT_EVENT_FLAG = 0x1719, /* event flag raised by fixing the player's animation */
+    EVENT_FLAG_FIRST_BIT = 0x80,         /* mask of the first flag in an event flag byte */
+    EVENT_FLAG_BIT_INDEX_MASK = 7        /* position of a flag inside its byte */
+};
 
-    /* battle_tickChipLockout returns Z set when the lockout is idle. */
+/* layout as this function uses it: the state byte at the start of the cutscene state */
+typedef struct {
+    u8 State;
+} BeastOutStateRecord;
+
+/* What the step hands back to its caller. */
+typedef struct {
+    u32 event_mask;      /* bit of the animation event flag within its byte */
+    u32 camera;          /* address of the camera that follows the player */
+    u32 event_flag_byte; /* address of the byte holding the animation event flag */
+} BeastOutStepResult;
+
+/* One step of the beast-out sequence.
+ * Waits while the chatbox flag is set or the chip lockout is active. Otherwise it
+ * faces the player, sets the animation, and picks the next state from the AI context.
+ * While waiting, the values passed in are returned unchanged. */
+static BeastOutStepResult beast_out_step(CutsceneState *obj, Rec_beast_out_step_ai_ctx *ai_ctx,
+                                         u32 event_mask, u32 camera, u32 event_flag_byte) {
+    BeastOutStepResult result = { event_mask, camera, event_flag_byte };
+
+    /* true when the flag is clear */
+    if (!call_chatbox_mask_eFlags2009F38(BEAST_OUT_WAIT_CHATBOX_MASK))
+        return result;
+
+    /* true when the lockout is idle */
     if (call_battle_tickChipLockout_8089CB4_battle_handleBeastOutStep_8089AE8(obj))
-        return;
+        return result;
 
-    call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa();
+    CameraFocus focus = focus_camera_on_player();
+    result.camera = (uintptr_t)focus.camera;
     obj->CutsceneCameraScriptActive = 0;
 
-    call_SetOWPlayerFacingDirection(4);
+    set_ow_player_facing_direction(BEAST_OUT_FACING);
     u32 facing = call_GetOWPlayerFacingDirection_battle_handleBeastOutStep_8089AE8();
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(facing);
+    /* where the raised event flag lives, which the step also hands back */
+    result.event_mask = EVENT_FLAG_FIRST_BIT >> (ANIMATION_SELECT_EVENT_FLAG & EVENT_FLAG_BIT_INDEX_MASK);
+    result.event_flag_byte = eToolkit.EventFlagsPtr + (ANIMATION_SELECT_EVENT_FLAG >> 3);
 
     if (ai_ctx->unk_10 == 0) {
         call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(0, obj);
-        ST8(obj, 0x70);
+        ((BeastOutStateRecord *)obj)->State = STATE_NO_WAIT;
     } else {
-        call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(0x1E, obj);
-        ST8(obj, 0x6C);
+        call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(BEAST_OUT_WAIT_FRAMES, obj);
+        ((BeastOutStateRecord *)obj)->State = STATE_AFTER_WAIT;
     }
+    return result;
 }
 
 /* Entry point: r5 = obj, r7 = ai_ctx. Always returns 1 in r0. */
 Next battle_handleBeastOutStep_8089AE8(void) {
-    beast_out_step(G(CutsceneState, R5), G(Rec_beast_out_step_ai_ctx, R7));
+    BeastOutStepResult result = beast_out_step(G(CutsceneState, R5), G(Rec_beast_out_step_ai_ctx, R7), R1, R2, R3);
     R0 = 1;
+    R1 = result.event_mask;
+    R2 = result.camera;
+    R3 = result.event_flag_byte;
     RETURN_TO_CALLER();
 }
 

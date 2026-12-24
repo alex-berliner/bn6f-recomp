@@ -1489,52 +1489,31 @@ Next ow_computeAdjacentPointForObject_8084258(void) {
 }
 
 /* ── battle_drainPetNaviHp_808429C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_808429C;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_808429C call_PlaySoundEffect_sub_808429C(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_808429C){ R2, R3, R4, R5, R6, R7, R10 };
-}
-
-typedef struct { u32 r0, r4, r5, r6, r7; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result;
-/* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
-static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
-    return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result){ R0, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_80010EC_result;
-/* register form: generated wrapper: pet_clampNaviStatToCap_80010EC has no typed C interface yet */
-static inline call_sub_80010EC_result call_sub_80010EC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(pet_clampNaviStatToCap_80010EC);
-    return (call_sub_80010EC_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+NaviHp get_max_and_cur_hp(u32 which_navi);
+void cap_navi_stat_and_store(u32 navi, u32 value);
 
 #define SFX_HP_DRAIN            0x6B
-#define TOOLKIT_GAME_STATE_PTR  0x3C   /* toolkit field: pointer to the game state */
-#define GAME_STATE_MAP_GROUP    0x04   /* game state byte compared against 0x85 */
-#define MAP_GROUP_HEAVY_DRAIN   0x85
+
+enum {
+    OVERWORLD_DRAIN_HP = 100,
+    NORMAL_DRAIN_HP = 10
+};
 
 /* Play the drain sound and take HP away from the current PET navi:
- * 100 HP in map group 0x85, 10 HP anywhere else.
+ * 100 HP in the overworld map group, 10 HP anywhere else.
  * If the navi has no more HP than the drain amount, its HP is set to 1 instead.
- * sound_arg is the caller's r2, which PlaySoundEffect also reads. */
-static void drain_navi_hp(u32 sound_arg) {
-    call_PlaySoundEffect_sub_808429C(SFX_HP_DRAIN, sound_arg);
+ * sound_param is passed through to the sound effect call. */
+static void drain_navi_hp(u32 sound_param) {
+    play_sound_effect(SFX_HP_DRAIN, sound_param);
 
-    s32 cur_hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(0).r0;
+    s32 cur_hp = get_max_and_cur_hp(0).cur_hp;
 
     GameState *game_state = eToolkit.GameStatePtr;
-    s32 drain = (game_state->MapGroup == MAP_GROUP_HEAVY_DRAIN) ? 100 : 10;
+    s32 drain = (game_state->MapGroup == MAP_GROUP_OVERWORLD) ? OVERWORLD_DRAIN_HP : NORMAL_DRAIN_HP;
 
     u32 new_hp = (cur_hp > drain) ? (cur_hp - drain) : 1;
-    call_sub_80010EC(0, new_hp);   /* set current HP */
+    cap_navi_stat_and_store(0, new_hp);   /* set current HP */
 }
 
 /* battle_drainPetNaviHp_808429C(r2 = sound arg, r10 = toolkit) -> r0 = 0, flags from r0 */
@@ -1804,91 +1783,123 @@ Next cutscene_setStateBlockValueThree_8086C08(void) {
 }
 
 /* ── dead_8086C18 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline void call_SetEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
+EventFlagByte story_flag_set(u32 flag);
+EventFlagRange test_event_flag_range_from_immediate(u32 flagHigh, u32 flagLow, u32 count);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+
+/* The flag ranges, in the order they are checked. */
+enum {
+    RANGE_A = 0,
+    RANGE_B = 1,
+    RANGE_C = 2,
+    RANGE_D = 3
+};
+
+/* For each range: its first flag, its length, the flag cleared and the flag set
+ * when the whole range is set. */
+enum {
+    RANGE_A_FIRST_FLAG = 0x5F5,
+    RANGE_A_LENGTH = 3,
+    RANGE_A_CLEARED_FLAG = 0x5EE,
+    RANGE_A_SET_FLAG = 0x5EA,
+
+    RANGE_B_FIRST_FLAG = 0x5F8,
+    RANGE_B_LENGTH = 3,
+    RANGE_B_CLEARED_FLAG = 0x5EF,
+    RANGE_B_SET_FLAG = 0x5EB,
+
+    RANGE_C_FIRST_FLAG = 0x5FB,
+    RANGE_C_LENGTH = 4,
+    RANGE_C_CLEARED_FLAG = 0x5F0,
+    RANGE_C_SET_FLAG = 0x5EC,
+
+    RANGE_D_FIRST_FLAG = 0xFC2,
+    RANGE_D_LENGTH = 3,
+    RANGE_D_CLEARED_FLAG = 0xFF9,
+    RANGE_D_SET_FLAG = 0xFC1
+};
+
+/* What the last flag routine leaves behind. */
+typedef struct {
+    u32 flagMask;   /* bit mask of the last flag tested or set */
+    u32 remaining;  /* loop counter of the last range test */
+    u32 flagByte;   /* address of the byte holding that flag */
+} MapEventFlagResult;
+
+/* Clear one flag and set its counterpart. */
+static void swap_event_flags(u32 clearedFlag, u32 setFlag, MapEventFlagResult *result) {
+    EventFlagByte written;
+
+    story_flag_clear_from_immediate(clearedFlag >> 8, clearedFlag & 0xFF);
+    written = story_flag_set_from_immediate(setFlag >> 8, setFlag & 0xFF);
+    result->flagMask = written.mask;
+    result->flagByte = written.address;
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r7; bool z, n; } call_TestEventFlagRangeFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagRangeFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagRangeFromImmediate_result call_TestEventFlagRangeFromImmediate(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(TestEventFlagRangeFromImmediate);
-    return (call_TestEventFlagRangeFromImmediate_result){ R1, R2, R3, R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+/* Test a run of flags and note what the test leaves behind. True if all are set. */
+static bool is_flag_range_set(u32 firstFlag, u32 length, MapEventFlagResult *result) {
+    EventFlagRange range = test_event_flag_range_from_immediate(firstFlag >> 8, firstFlag & 0xFF, length);
 
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_dead_8086C18(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_dead_8086C18;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_dead_8086C18 call_SetEventFlagFromImmediate_dead_8086C18(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_dead_8086C18){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    result->flagMask = range.lastMask;
+    result->remaining = range.remaining;
+    result->flagByte = range.lastByte;
+    return range.allSet != 0;
 }
 
 /* Set the event flag picked by the byte at unk_2011A90+0xC, then walk four ranges of
- * flags (starting at one chosen by the map). The first range with any flag set has one
- * flag cleared and its counterpart set; the later ranges are then left alone. */
-static void update_map_event_flags(void) {
+ * flags (starting at one chosen by the map). The first range with all its flags set has
+ * one flag cleared and its counterpart set; the later ranges are then left alone. */
+static MapEventFlagResult update_map_event_flags(void) {
     u32 flagIndex = unk_2011A90.unk_0C;
     GameState *gameState;
     u32 firstRange;
+    MapEventFlagResult result;
 
-    call_SetEventFlag(mapEventFlagTable_8086CC8[flagIndex]);
+    story_flag_set(mapEventFlagTable_8086CC8[flagIndex]);
 
-    /* Map group 0x85 always starts at range 3; otherwise the map number decides. */
+    /* The overworld map group always starts at the last range; otherwise the map number decides. */
     gameState = eToolkit.GameStatePtr;
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
-        firstRange = 3;
+        firstRange = RANGE_D;
     else
         firstRange = gameState->MapNumber;
 
-    /* Each range that has no flag set falls through to the next one. */
+    /* Each range that is not fully set falls through to the next one. */
     switch (firstRange) {
+    case RANGE_A:
     default:
-        if (!call_TestEventFlagRangeFromImmediate(5, 0xF5, 3).z) {
-            call_ClearEventFlagFromImmediate_dead_8086C18(5, 0xEE);  /* EVENT_5EE */
-            call_SetEventFlagFromImmediate_dead_8086C18(5, 0xEA);    /* EVENT_5EA */
+        if (is_flag_range_set(RANGE_A_FIRST_FLAG, RANGE_A_LENGTH, &result)) {
+            swap_event_flags(RANGE_A_CLEARED_FLAG, RANGE_A_SET_FLAG, &result);
             break;
         }
         /* fallthrough */
-    case 1:
-        if (!call_TestEventFlagRangeFromImmediate(5, 0xF8, 3).z) {
-            call_ClearEventFlagFromImmediate_dead_8086C18(5, 0xEF);  /* EVENT_5EF */
-            call_SetEventFlagFromImmediate_dead_8086C18(5, 0xEB);    /* EVENT_5EB */
+    case RANGE_B:
+        if (is_flag_range_set(RANGE_B_FIRST_FLAG, RANGE_B_LENGTH, &result)) {
+            swap_event_flags(RANGE_B_CLEARED_FLAG, RANGE_B_SET_FLAG, &result);
             break;
         }
         /* fallthrough */
-    case 2:
-        if (!call_TestEventFlagRangeFromImmediate(5, 0xFB, 4).z) {
-            call_ClearEventFlagFromImmediate_dead_8086C18(5, 0xF0);  /* EVENT_5F0 */
-            call_SetEventFlagFromImmediate_dead_8086C18(5, 0xEC);    /* EVENT_5EC */
+    case RANGE_C:
+        if (is_flag_range_set(RANGE_C_FIRST_FLAG, RANGE_C_LENGTH, &result)) {
+            swap_event_flags(RANGE_C_CLEARED_FLAG, RANGE_C_SET_FLAG, &result);
             break;
         }
         /* fallthrough */
-    case 3:
-        if (!call_TestEventFlagRangeFromImmediate(0xF, 0xC2, 3).z) {
-            call_ClearEventFlagFromImmediate_dead_8086C18(0xF, 0xF9);  /* EVENT_FF9 */
-            call_SetEventFlagFromImmediate_dead_8086C18(0xF, 0xC1);    /* EVENT_FC1 */
-        }
+    case RANGE_D:
+        if (is_flag_range_set(RANGE_D_FIRST_FLAG, RANGE_D_LENGTH, &result))
+            swap_event_flags(RANGE_D_CLEARED_FLAG, RANGE_D_SET_FLAG, &result);
         break;
     }
+    return result;
 }
 
-/* dead_8086C18(r10 = toolkit) -> Z set; r1-r5, r7 as left by the last flag routine */
+/* dead_8086C18(r10 = toolkit) -> Z set; r1-r3 as left by the last flag routine */
 Next dead_8086C18(void) {
-    update_map_event_flags();
+    MapEventFlagResult result = update_map_event_flags();
+    R1 = result.flagMask;
+    R2 = result.remaining;
+    R3 = result.flagByte;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -2000,33 +2011,30 @@ static inline call_sound_queueSfxWithVolume_result_sub_8086DBC call_sound_queueS
 }
 
 enum {
-    AREA_STATE_PHASE = 9,          /* byte in the area state struct */
     AREA_PHASE_PENDING = 2,
-    TOOLKIT_GAME_STATE_PTR_sub_8086DBC = 0x3C,
-    GAME_STATE_AREA_ID = 4,
     AREA_ID_WITH_SFX = 0x81,
     AREA_DONE_SFX = 0x11
 };
 
 typedef struct {
     u32 stillWaiting;      /* 0 if the pending phase was consumed, else 1 */
-    u32 r1;                /* area ID if it was read, else r1 unchanged */
-    u32 cmpLeft, cmpRight; /* a compare that leaves the original's C and V */
+    u32 areaId;            /* area ID if it was read, else the value passed in */
+    bool carry, overflow;  /* C and V of the last compare or of the sound call */
 } AreaPhaseResult;
 
 /* If the area is in the pending phase, clear it (playing a sound in one
  * particular area) and return 0; otherwise return 1. */
-static AreaPhaseResult consume_pending_area_phase(u32 r1, u32 r2) {
+static AreaPhaseResult consume_pending_area_phase(Rec_consume_pending_area_phase_areaState *areaState,
+                                                  u32 previousAreaId, u32 sfxRequestArg) {
     AreaPhaseResult result;
-    Rec_consume_pending_area_phase_areaState *areaState = G(Rec_consume_pending_area_phase_areaState, areaStatePointer_8086D18);
     u32 phase = areaState->unk_09;
     u32 areaId;
 
     if (phase != AREA_PHASE_PENDING) {
         result.stillWaiting = 1;
-        result.r1 = r1;
-        result.cmpLeft = phase;
-        result.cmpRight = AREA_PHASE_PENDING;
+        result.areaId = previousAreaId;
+        result.carry = phase >= AREA_PHASE_PENDING;
+        result.overflow = false;   /* a byte minus a small constant never overflows */
         return result;
     }
 
@@ -2034,33 +2042,30 @@ static AreaPhaseResult consume_pending_area_phase(u32 r1, u32 r2) {
     result.stillWaiting = 0;
 
     areaId = eToolkit.GameStatePtr->MapGroup;
-    result.r1 = areaId;
+    result.areaId = areaId;
 
     if (areaId != AREA_ID_WITH_SFX) {
-        result.cmpLeft = areaId;
-        result.cmpRight = AREA_ID_WITH_SFX;
+        result.carry = areaId >= AREA_ID_WITH_SFX;
+        result.overflow = false;
     } else {
         call_sound_queueSfxWithVolume_result_sub_8086DBC sfx =
-            call_sound_queueSfxWithVolume_sub_8086DBC(AREA_DONE_SFX, r2);
-        /* C and V are whatever the sound call left: encode them as a compare */
-        if (sfx.v) {
-            result.cmpLeft = sfx.c ? 0x80000000u : 0x7FFFFFFFu;
-            result.cmpRight = sfx.c ? 1u : 0xFFFFFFFFu;
-        } else {
-            result.cmpLeft = 0;
-            result.cmpRight = sfx.c ? 0u : 1u;
-        }
+            call_sound_queueSfxWithVolume_sub_8086DBC(AREA_DONE_SFX, sfxRequestArg);
+        /* C and V are whatever the sound call left */
+        result.carry = sfx.c;
+        result.overflow = sfx.v;
     }
     return result;
 }
 
 /* sub_8086DBC(r1 passthrough, r2 = sound argument) -> r0, r1, flags */
 Next sub_8086DBC(void) {
-    AreaPhaseResult result = consume_pending_area_phase(R1, R2);
+    AreaPhaseResult result = consume_pending_area_phase(
+        G(Rec_consume_pending_area_phase_areaState, areaStatePointer_8086D18), R1, R2);
     R0 = result.stillWaiting;
-    R1 = result.r1;
-    SET_FLAGS_CMP(result.cmpLeft, result.cmpRight);
+    R1 = result.areaId;
     SET_FLAGS_NZ(R0);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 

@@ -885,57 +885,33 @@ Next battleObject_runUpdateHandlerByType_8123514(void) {
 }
 
 /* ── battle_updateFrame_8123558 ── */
-/* register form: calls battleObject_applyAIDataToAttackTable_8123BC0 outside this file, which has no typed C interface yet */
-static void call_8123bc0(void) {
-    GUEST_CALL(battleObject_applyAIDataToAttackTable_8123BC0);
-}
+u32 apply_ai_data_to_attack_table(u32 battle_object, u32 range_param);
+u32 run_attack_table_apply(u32 object);
+u32 run_ai_turn_phase_8123C00(u32 battleObject);
+u32 screen_fade_active_flag(void);
 
-/* register form: calls battleObject_runAttackTableApply_8123BE0 outside this file, which has no typed C interface yet */
-static void call_8123be0(void) {
-    GUEST_CALL(battleObject_runAttackTableApply_8123BE0);
-}
-
-/* register form: calls battleObject_runAITurnPhase_8123C00 outside this file, which has no typed C interface yet */
-static void call_8123c00(void) {
-    GUEST_CALL(battleObject_runAITurnPhase_8123C00);
-}
-
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet.
- * Returns r0 and reports whether Z was set (i.e. the beq would be taken). */
-static u32 call_is_screen_fade_active_sub_8123558(bool *beq_taken) {
-    GUEST_CALL(IsScreenFadeActive);
-    *beq_taken = ZERO_FLAG();
-    return R0;
-}
-
-/* Battle-object state phase that follows the screen fade. */
 enum {
-    BATTLE_PHASE_AFTER_FADE = 4,
+    FADE_SLOT_ACTIVE = 1,         /* screen fade flag while the fade is still running */
+    BATTLE_PHASE_AFTER_FADE = 4,  /* battle state phase that follows the screen fade */
 };
 
 /* Run three battle-update sub-routines; once the screen fade is no longer active, set the battle
  * object's state phase to BATTLE_PHASE_AFTER_FADE. */
-static void battle_state_update(BattleState *battle) {
-    call_8123bc0();
-    call_8123be0();
-    call_8123c00();
-
-    bool fade_active;
-    call_is_screen_fade_active_sub_8123558(&fade_active);
-
-    if (fade_active) {
-        /* Fade still running: leave the phase alone and pass on
-         * IsScreenFadeActive's value and flags. */
-        return;
-    }
+static void battle_state_update(u32 battle_object, BattleState *battle, u32 range_param) {
+    apply_ai_data_to_attack_table(battle_object, range_param);
+    run_attack_table_apply(battle_object);
+    run_ai_turn_phase_8123C00(battle_object);
 
     /* Fade finished: advance the battle object to the post-fade phase. */
-    battle->StatePhase = BATTLE_PHASE_AFTER_FADE;
+    if (screen_fade_active_flag() != FADE_SLOT_ACTIVE)
+        battle->StatePhase = BATTLE_PHASE_AFTER_FADE;
 }
 
-/* battle_updateFrame_8123558(battle object ptr in R5) -> R0, nz c v */
+/* battle_updateFrame_8123558(r5 = battle object, r6 = range parameter) */
 Next battle_updateFrame_8123558(void) {
-    battle_state_update(G(BattleState, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    battle_state_update(R5, G(BattleState, R5), R6);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4065,7 +4041,7 @@ CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 void decompress_navi_graphic(u32 bank_table, u8 *dest_buf, u32 *out_buf);
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
-static void subchip_initGfx_init(void) {
+void subchip_initGfx_init(void) {
     u32 out = 0;
     for (u32 in = 0; in < TEMPLATE_WORDS; in += TEMPLATE_ENTRY_WORDS) {
         u32 key = off_8124450[in + TEMPLATE_KEY];
@@ -6846,74 +6822,46 @@ Next battle_drawIntroScene(void) {
 }
 
 /* ── battle_transitionAnimUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_queueIntroRevealOamEntries_812674C_result_battle_transitionAnimUpdate;
-/* register form: generated wrapper: battle_queueIntroRevealOamEntries_812674C has no typed C interface yet */
-static inline call_battle_queueIntroRevealOamEntries_812674C_result_battle_transitionAnimUpdate call_battle_queueIntroRevealOamEntries_812674C_battle_transitionAnimUpdate(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_queueIntroRevealOamEntries_812674C);
-    return (call_battle_queueIntroRevealOamEntries_812674C_result_battle_transitionAnimUpdate){ R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r3, r4, r5, r6, r7; } call_sprite_queueBattleOamEntry_result_battle_transitionAnimUpdate;
-/* register form: generated wrapper: sprite_queueBattleOamEntry has no typed C interface yet */
-static inline call_sprite_queueBattleOamEntry_result_battle_transitionAnimUpdate call_sprite_queueBattleOamEntry_battle_transitionAnimUpdate(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_queueBattleOamEntry);
-    return (call_sprite_queueBattleOamEntry_result_battle_transitionAnimUpdate){ R3, R4, R5, R6, R7 };
-}
-
+OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+BattleOamResult queue_battle_oam_entry(u32 object, u32 r3_in);
 u32 battle_runTransition(u32 entity);
-/* generated wrapper: battle_runTransition_8125444 calls its typed function battle_runTransition directly (C values, no guest registers) */
-static inline void call_battle_runTransition_8125444_battle_transitionAnimUpdate(SubMenu *entity) {
-    battle_runTransition((u32)(uintptr_t)entity);
-}
-
 void redraw_chip_select_scroll_column(SubMenu *scroll);
-/* generated wrapper: battle_redrawChipSelectScrollColumn calls its typed function redraw_chip_select_scroll_column directly (C values, no guest registers) */
-static inline void call_battle_redrawChipSelectScrollColumn_battle_transitionAnimUpdate(SubMenu *scroll) {
-    redraw_chip_select_scroll_column(scroll);
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_transitionAnimQueueOam_result;
-/* register form: generated wrapper: battle_transitionAnimQueueOam has no typed C interface yet */
-static inline call_battle_transitionAnimQueueOam_result call_battle_transitionAnimQueueOam(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_transitionAnimQueueOam);
-    return (call_battle_transitionAnimQueueOam_result){ R2, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_transitionAnimUpdate;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_transitionAnimUpdate call_IsScreenFadeActive_battle_transitionAnimUpdate(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_transitionAnimUpdate){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 queue_transition_anim_oam(SubMenu *caller_r5);
+u32 screen_fade_active_flag(void);
 
 /* battle_transitionAnimUpdate (0812514C): run one frame of the battle transition animation on the
- * transition object in r5. Once the screen fade has finished (IsScreenFadeActive returns false), mark
- * the object as done with state 8. */
+ * transition object. Once the screen fade is no longer active, mark the object as done with state 8.
+ * The kept values and the entry detail are only handed through to the sprite queueing callees.
+ * Returns what the transition animation's OAM queueing leaves for the caller. */
 
 #define TRANSITION_ANIM_DONE_STATE 8   /* value written to transition object + 1 */
 
-static void battle_transitionAnimUpdate_impl(SubMenu *transitionObj) {
+static u32 battle_transitionAnimUpdate_impl(SubMenu *transitionObj, u32 keptFirst, u32 keptSecond,
+                                            u32 keptThird, u32 oamDetail) {
+    u32 objectAddress = (uintptr_t)transitionObj;
+
     /* Queue the sprites and draw each layer of the transition. */
-    call_battle_queueIntroRevealOamEntries_812674C_battle_transitionAnimUpdate(transitionObj);
-    call_sprite_queueBattleOamEntry_battle_transitionAnimUpdate(transitionObj);
-    call_battle_runTransition_8125444_battle_transitionAnimUpdate(transitionObj);
-    call_battle_redrawChipSelectScrollColumn_battle_transitionAnimUpdate(transitionObj);
-    call_battle_transitionAnimQueueOam(transitionObj);
+    queue_status_oam_entries(keptFirst, objectAddress, keptSecond, keptThird);
+    queue_battle_oam_entry(objectAddress, oamDetail);
+    battle_runTransition(objectAddress);
+    redraw_chip_select_scroll_column(transitionObj);
+    u32 animOamResult = queue_transition_anim_oam(transitionObj);
 
     /* Once the screen fade has finished, mark the transition as done. */
-    call_IsScreenFadeActive_result_battle_transitionAnimUpdate fade = call_IsScreenFadeActive_battle_transitionAnimUpdate();
-    if (fade.z) {
-    } else {
+    if (screen_fade_active_flag() != 1)
         transitionObj->JumpOffset01 = TRANSITION_ANIM_DONE_STATE;
-    }
+
+    return animOamResult;
 }
 
 Next battle_transitionAnimUpdate(void) {
-    battle_transitionAnimUpdate_impl(G(SubMenu, R5));
+    u32 saved4 = R4, object = R5, saved6 = R6, saved7 = R7;
+    R2 = battle_transitionAnimUpdate_impl(G(SubMenu, object), saved4, saved6, saved7, R3);
+    R3 = 0;   /* as the screen fade check leaves it */
+    R4 = saved4;
+    R5 = object;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -7624,16 +7572,12 @@ enum {
 };
 
 /* What the list cursor mover reports back to the menu's caller. */
-typedef struct {
-    u32 index;       /* selected list index */
-    u32 wrap_flag;   /* nonzero allows wrapping */
-} MenuTickListState;
 
 /* Menu input tick: Start/B leaves the menu, Right/Left start a page turn, and a
  * pending list operation temporarily replaces the cursor index while the list
  * cursor reacts to Up/Down and L/R. The list index and wrap flag are returned
  * unchanged when the cursor mover does not run. */
-static MenuTickListState tick_menu_input(u32 obj_off, u32 sound_arg, SubMenu *menu,
+MenuTickListState tick_menu_input(u32 obj_off, u32 sound_arg, SubMenu *menu,
                                          u32 list_index, u32 wrap_flag) {
     MenuTickListState list = { list_index, wrap_flag };
     Joypad *joypad = eToolkit.JoypadPtr;

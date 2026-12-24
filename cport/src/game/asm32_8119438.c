@@ -1541,42 +1541,24 @@ Next buildPetStatusIconSprite_8119AEC(void) {
 }
 
 /* ── sprite_applyComputedPaletteAndUpdate_8119BD0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 paletteIndex; ObjectHeader *spriteObject; } call_pet_getStatusIconIndex_result;
-/* register form: generated wrapper: pet_getStatusIconIndex has no typed C interface yet */
-static inline call_pet_getStatusIconIndex_result call_pet_getStatusIconIndex(void) {
-    GUEST_CALL(pet_getStatusIconIndex);
-    return (call_pet_getStatusIconIndex_result){ R0, G(ObjectHeader, R5) };
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sprite_applyComputedPaletteAndUpdate_8119BD0(u32 paletteIndex, u32 spriteObject) {
-    R0 = paletteIndex;
-    R5 = spriteObject;
-    GUEST_CALL(sprite_setPalette);
-}
-
-/* Fields the caller does not read: the original leaves them as the callee set them. */
-typedef struct { u32 result, scratchA, scratchB, scratchC, scratchD, spriteObject; bool z, n, c, v; } call_sprite_update_result_sprite_applyComputedPaletteAndUpdate_8119BD0;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sprite_applyComputedPaletteAndUpdate_8119BD0 call_sprite_update_sprite_applyComputedPaletteAndUpdate_8119BD0(u32 spriteObject) {
-    R5 = spriteObject;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_sprite_applyComputedPaletteAndUpdate_8119BD0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 pet_status_icon_index(void);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 /* sprite_applyComputedPaletteAndUpdate_8119BD0: fetch the pet's status icon palette index,
  * apply it to the sprite object, then refresh that sprite.
- * The sprite_update wrapper leaves the output registers as the original does, so nothing is returned. */
-void apply_computed_palette_and_update(void) {
-    call_pet_getStatusIconIndex_result icon = call_pet_getStatusIconIndex();
-    call_sprite_setPalette_sprite_applyComputedPaletteAndUpdate_8119BD0(icon.paletteIndex, (u32)(uintptr_t)icon.spriteObject);
-    call_sprite_update_sprite_applyComputedPaletteAndUpdate_8119BD0((u32)(uintptr_t)icon.spriteObject);
+ * Returns what the sprite update leaves behind. */
+SpriteUpdateResult apply_computed_palette_and_update(ObjectHeader *header) {
+    u32 paletteIndex = pet_status_icon_index();
+    set_sprite_palette(paletteIndex, header);
+    return sprite_update_frame(header);
 }
 
-/* sprite_applyComputedPaletteAndUpdate_8119BD0 (0x08119BD0): no register results to write */
+/* sprite_applyComputedPaletteAndUpdate_8119BD0 (0x08119BD0) */
 Next sprite_applyComputedPaletteAndUpdate_8119BD0(void) {
-    apply_computed_palette_and_update();
+    SpriteUpdateResult update = apply_computed_palette_and_update(G(ObjectHeader, R5));
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
@@ -3110,55 +3092,38 @@ Next menu_getTableEntryForStateIndex_811A268(void) {
 }
 
 /* ── object_updateSpriteUnk0x2cFromMenuState_811A29C ── */
-/* register form: calls sprite_getUnk0x2c outside this file, which has no typed C interface yet */
-static u32 sprite_get_unk2c(void) {
-    GUEST_CALL(sprite_getUnk0x2c);
-    return R0;
-}
+SpriteScriptParam get_sprite_script_param(ObjectHeader *header);
+SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
+MenuTableEntry read_state_table_entry(void);
 
-/* register form: calls sprite_setUnk0x2c outside this file, which has no typed C interface yet */
-static void sprite_set_unk2c(u32 value) {
-    R0 = value;
-    GUEST_CALL(sprite_setUnk0x2c);
-}
+enum {
+    FIRST_FLAGGED_ENTRY_ID = 0x140, /* table entry id that maps to byte_8124B1C[0] */
+    PARAM_FLAG_BITS = 0x7E,         /* the flag bits of the script parameter set here */
+    DEFAULT_PARAM_FLAGS = 0x3E,     /* flag bits used when the entry does not apply */
+    TOP_PARAM_FLAG = 0x40,          /* flag bit cleared for a table byte of 0 */
+    SHIFT_LIMIT = 32                /* a shift this large or larger leaves no bit */
+};
 
-/* register form: calls menu_getTableEntryForStateIndex_811A268 outside this file,
- * which has no typed C interface yet (returns three values in r0/r1/r2) */
-static void menu_get_table_entry(u32 *out_r0, u32 *out_r1, u32 *out_r2) {
-    GUEST_CALL(menu_getTableEntryForStateIndex_811A268);
-    *out_r0 = R0;
-    *out_r1 = R1;
-    *out_r2 = R2;
-}
+/* Update the flag bits of the object's sprite script parameter from the menu state's table entry.
+ * When the entry applies, all the flag bits are set except the one its byte_8124B1C byte selects
+ * (counted down from the top flag); otherwise the default flags replace them. */
+static void update_sprite_flags_from_menu_state(ObjectHeader *header) {
+    MenuTableEntry entry = read_state_table_entry();
+    u32 entry_id = entry.first_half;
 
-/* Tweaks a sprite's unk0x2c based on a menu-state table entry.
- *
- * Active path (taken when r0 != 0 AND (r2 != 0 OR r1 == 0)):
- *   OR in 0x7E, then clear the bit at position (6 - state_byte) of that low byte.
- * Inactive path: clear the 0x7E bits and OR in 0x3E.
- *
- * Inputs/Outputs from the original register contract are r4-r7/lr, preserved across. */
-static u32 apply_sprite_tweak(void) {
-    u32 r0, r1, r2;
-
-    menu_get_table_entry(&r0, &r1, &r2);
-
-    /* Original: tst r0,r0 (beq CA); tst r2,r2 (bne AE); tst r1,r1 (bne CA); -> AE
-     * Active (AE) iff r0 != 0 AND (r2 != 0 OR r1 == 0). */
-    if (r0 != 0 && (r2 != 0 || r1 == 0)) {
-        u32 state_byte = byte_8124B1C[(r0 - 0x140)];
-        /* ARM `lsr r2, r4` with r4 as a 32-bit register: shift by >= 32 yields 0. */
-        u32 mask = (state_byte < 32) ? (0x40u >> state_byte) : 0;
-        u32 unk2c = sprite_get_unk2c() | 0x7E;
-        sprite_set_unk2c(unk2c & ~mask);
+    if (entry_id != 0 && (entry.third_byte != 0 || entry.second_byte == 0)) {
+        u32 flag_shift = byte_8124B1C[entry_id - FIRST_FLAGGED_ENTRY_ID];
+        u32 cleared_flag = (flag_shift < SHIFT_LIMIT) ? ((u32)TOP_PARAM_FLAG >> flag_shift) : 0;
+        u32 script_param = get_sprite_script_param(header).scriptParam | PARAM_FLAG_BITS;
+        store_script_param(header, script_param & ~cleared_flag);
     } else {
-        sprite_set_unk2c((sprite_get_unk2c() & ~0x7E) | 0x3E);
+        u32 script_param = get_sprite_script_param(header).scriptParam;
+        store_script_param(header, (script_param & ~PARAM_FLAG_BITS) | DEFAULT_PARAM_FLAGS);
     }
-    return 0;
 }
 
 Next object_updateSpriteUnk0x2cFromMenuState_811A29C(void) {
-    apply_sprite_tweak();
+    update_sprite_flags_from_menu_state(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6298,34 +6263,24 @@ Next battle_objectStateClearSpriteScale_811B290(void) {
 }
 
 /* ── sprite_submenuUpdateAnimAndPos_811B298 ── */
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void call_set_animation(u8 mode) {
-    R0 = mode;
-    GUEST_CALL(sprite_setAnimation);
-}
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void call_load_animation_data(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
+enum {
+    /* Sprite animation chosen when the type's target index is 0, and for any other target */
+    SPRITE_ANIM_FOR_ZERO_TARGET = 1,
+    SPRITE_ANIM_FOR_NONZERO_TARGET = 2,
+    /* Screen y position of the submenu sprite */
+    SUBMENU_SPRITE_Y = 0x20
+};
 
-/* register form: calls sprite_noShadow outside this file, which has no typed C interface yet */
-static void call_no_shadow(void) {
-    GUEST_CALL(sprite_noShadow);
-}
-
-/* register form: calls sprite_setCoordinates outside this file, which has no typed C interface yet */
-static void call_set_coordinates(u32 x, u32 y) {
-    R0 = x;
-    R1 = y;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-/* Update a sprite's animation and position.
- * sprite_ptr: address of the sprite object (R5 from caller).
- *   offset 4  – sprite type (index into per-type data/coordinate tables)
- *   offset 0xC – current animation index
- * Returns the coordinate-table base for this type (left in R2 for the caller). */
+/* Update a submenu sprite's animation and position.
+ * sprite_ptr: the sprite object.
+ *   Param1    – sprite type (index into the per-type data and coordinate tables)
+ *   Animation – current animation index
+ * Returns the address of the coordinate table for this type. */
 u32 sprite_update_animation(S2008450 *sprite_ptr) {
     u8 type = sprite_ptr->Param1;
     Rec_sprite_update_animation_data_ptr *data_ptr = off_811B2E4[type];
@@ -6335,19 +6290,20 @@ u32 sprite_update_animation(S2008450 *sprite_ptr) {
         u8 target = data_ptr->unk_0C;
         if (sprite_ptr->Animation != target) {
             sprite_ptr->Animation = target;
-            /* Mode 2 = normal switch; mode 1 = reset (used when target index is 0) */
-            call_set_animation(target == 0 ? 1 : 2);
-            call_load_animation_data();
-            call_no_shadow();
+            set_sprite_animation_sprite_setAnimation(
+                (ObjectHeader *)sprite_ptr,
+                target == 0 ? SPRITE_ANIM_FOR_ZERO_TARGET : SPRITE_ANIM_FOR_NONZERO_TARGET);
+            load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)sprite_ptr);
+            set_sprite_no_shadow((ObjectHeader *)sprite_ptr);
         }
     }
 
     /* Pick the x-coordinate from the type's table, indexed by the data struct's animation */
     u32 *coord_table = off_811B2F0[type];
-    u32 x = coord_table[(u32)data_ptr->unk_0C];
-    call_set_coordinates(x, 0x20);
+    u32 x = coord_table[data_ptr->unk_0C];
+    set_sprite_coordinates(x, SUBMENU_SPRITE_Y, (BattleObject *)sprite_ptr);
 
-    return (u32)(uintptr_t)coord_table;
+    return (uintptr_t)coord_table;
 }
 
 Next sprite_submenuUpdateAnimAndPos_811B298(void) {
@@ -7264,69 +7220,46 @@ Next sprite_updateStateDispatch(void) {
 }
 
 /* ── battle_stateSpriteSetupHandler ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 update_object_state_sub_811B6E0(S2008450 *obj);
-/* generated wrapper: sub_811B6E0 calls its typed function update_object_state_sub_811B6E0 directly (C values, no guest registers) */
-static inline void call_sub_811B6E0(u32 obj) {
-    update_object_state_sub_811B6E0(G(S2008450, obj));
-}
+void load_queued_text_glyph(Rec_load_queued_text_glyph_glyphObj *glyphObj);
+text_entry_regs text_render_list_entry(u32 r4, S2008450 *list_entry, u32 r6, u32 r7);
+SpriteSetupResult_battle_setupObjectSpriteFromEntry setup_object_sprite_from_entry(S2008450 *sprite);
+SpriteTransformResult apply_state_sprite_transform(S2008450 *sprite, u32 entryR1, u32 entryR2, u32 entryR4, u32 entryR6, u32 entryR7);
 
-typedef struct { u32 r2, r3, r4; S2008450 *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_battle_loadQueuedTextGlyph_result;
-/* register form: generated wrapper: battle_loadQueuedTextGlyph has no typed C interface yet */
-static inline call_battle_loadQueuedTextGlyph_result call_battle_loadQueuedTextGlyph(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_loadQueuedTextGlyph);
-    return (call_battle_loadQueuedTextGlyph_result){ R2, R3, R4, G(S2008450, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
+/* Values this handler stores in the object's phase and action bytes. */
+enum {
+    SPRITE_SETUP_PHASE_RUN = 4,   /* first visit done: the next visit runs the setup */
+    SPRITE_SETUP_ACTION_DONE = 4  /* action the object moves to once its sprite is set up */
+};
 
-typedef struct { u32 r2, r3, r4; S2008450 *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_text_renderListEntry_result;
-/* register form: generated wrapper: text_renderListEntry has no typed C interface yet */
-static inline call_text_renderListEntry_result call_text_renderListEntry(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(text_renderListEntry);
-    return (call_text_renderListEntry_result){ R2, R3, R4, G(S2008450, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3, r4; S2008450 *r5; u32 r6, r7; } call_battle_setupObjectSpriteFromEntry_result;
-/* register form: generated wrapper: battle_setupObjectSpriteFromEntry has no typed C interface yet */
-static inline call_battle_setupObjectSpriteFromEntry_result call_battle_setupObjectSpriteFromEntry(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_setupObjectSpriteFromEntry);
-    return (call_battle_setupObjectSpriteFromEntry_result){ R1, R2, R3, R4, G(S2008450, R5), R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4; S2008450 *r5; u32 r6, r7; bool c, v; } call_sprite_applyStateSpriteTransform_result;
-/* register form: generated wrapper: sprite_applyStateSpriteTransform has no typed C interface yet */
-static inline call_sprite_applyStateSpriteTransform_result call_sprite_applyStateSpriteTransform(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_applyStateSpriteTransform);
-    return (call_sprite_applyStateSpriteTransform_result){ R1, R2, R3, R4, G(S2008450, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Byte offsets in the state object used by this handler. */
-#define STATE_SPRITE_SETUP_FLAG 0xA   /* 0 = sprite setup pending, 4 = a setup step ran */
-#define STATE_SPRITE_NEXT_STATE 0x9   /* next state value, set to 4 once setup completes */
-
-/* Runs the sprite setup pipeline once the object is flagged. */
-static void run_state_sprite_setup(S2008450 *obj) {
+/* The first visit only arms the phase; the next one loads the text glyph, draws the list entry,
+ * configures and transforms the sprite, then advances the object's action. */
+static void run_state_sprite_setup(S2008450 *obj, u32 carried_a, u32 carried_b, u32 carried_c) {
     if (obj->CurPhase == 0) {
-        obj->CurPhase = 4;
+        obj->CurPhase = SPRITE_SETUP_PHASE_RUN;
         return;
     }
 
-    call_sub_811B6E0((u32)(uintptr_t)obj);
-    /* Each step may hand back the object pointer in r5; carry it forward. */
-    obj = call_battle_loadQueuedTextGlyph(obj).r5;
-    obj = call_text_renderListEntry((u32)(uintptr_t)obj).r5;
-    obj = call_battle_setupObjectSpriteFromEntry(obj).r5;
-    obj = call_sprite_applyStateSpriteTransform((u32)(uintptr_t)obj).r5;
+    update_object_state_sub_811B6E0(obj);
+    load_queued_text_glyph((Rec_load_queued_text_glyph_glyphObj *)obj);
 
-    obj->CurAction = 4;
+    /* Every step keeps the object and the carried values, so they are reused as they are. */
+    text_render_list_entry(carried_a, obj, carried_b, carried_c);
+    setup_object_sprite_from_entry(obj);
+    /* The two zeros stand for leftovers of the earlier steps, which this handler does not use. */
+    apply_state_sprite_transform(obj, 0, 0, carried_a, carried_b, carried_c);
+
+    obj->CurAction = SPRITE_SETUP_ACTION_DONE;
     obj->CurPhase = 0;
 }
 
 Next battle_stateSpriteSetupHandler(void) {
-    run_state_sprite_setup(G(S2008450, R5));
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    run_state_sprite_setup(G(S2008450, savedR5), savedR4, savedR6, savedR7);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 
@@ -9586,21 +9519,16 @@ Next sprite_dispatchObjectUpdate_811BDCC(void) {
 }
 
 /* ── sub_811BDEC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 adjust_sprite_offset(S2008450 *obj);
-/* generated wrapper: adjustSpriteByOffset_811BE9C calls its typed function adjust_sprite_offset directly (C values, no guest registers) */
-static inline u32 call_adjustSpriteByOffset_811BE9C(u32 obj) {
-    return adjust_sprite_offset(G(S2008450, obj));
-}
 
 /* Repositions the object's sprite by its per-type offset and returns the callee's result. */
-u32 forward_adjust_sprite_offset(u32 object_addr) {
-    return call_adjustSpriteByOffset_811BE9C(object_addr);
+u32 forward_adjust_sprite_offset(S2008450 *obj) {
+    return adjust_sprite_offset(obj);
 }
 
 /* sub_811BDEC(r5) -> r3 */
 Next sub_811BDEC(void) {
-    R3 = forward_adjust_sprite_offset(R5);
+    R3 = forward_adjust_sprite_offset(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 

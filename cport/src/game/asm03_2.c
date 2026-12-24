@@ -9216,63 +9216,47 @@ Next chatbox_inputHandler_8049888(void) {
 }
 
 /* ── battle_preInitSetupState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_preInitSetupState;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_battle_preInitSetupState call_chatbox_mask_eFlags2009F38_battle_preInitSetupState(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_battle_preInitSetupState){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+u32 chatbox_mask_eFlags(u32 flag_mask);
 ChatboxTailResult reclaim_free_list_tail(const u8 *chatbox, u32 count_index, u8 *list, u32 list_address, u32 list_offset);
-/* generated wrapper: chatbox_reclaimFreeListTail_803C0BE calls its typed function reclaim_free_list_tail directly (C values, no guest registers) */
-static inline u32 call_chatbox_reclaimFreeListTail_803C0BE(u32 count_index, u32 list_offset, u32 chatbox) {
-    reclaim_free_list_tail(G(u8, chatbox), count_index, G(u8, chatbox + list_offset), chatbox + list_offset, list_offset);
-    return chatbox;
-}
-
-typedef struct { u32 r0, r5; } call_list_countEntriesToEndMarker_803C132_result;
-/* register form: generated wrapper: list_countEntriesToEndMarker_803C132 has no typed C interface yet */
-static inline call_list_countEntriesToEndMarker_803C132_result call_list_countEntriesToEndMarker_803C132(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(list_countEntriesToEndMarker_803C132);
-    return (call_list_countEntriesToEndMarker_803C132_result){ R0, R5 };
-}
-
+u32 count_entries_to_end_marker(const u8 *entry);
 u32 battle_module_init(SubMenu *module_state);
-/* generated wrapper: battle_moduleInit_803A820 calls its typed function battle_module_init directly (C values, no guest registers) */
-static inline void call_battle_moduleInit_803A820_battle_preInitSetupState(u32 module_state) {
-    battle_module_init(G(SubMenu, module_state));
-}
 
-/* Pre-init battle state: when chatbox flag 0x80 is set, clear the state's
+enum {
+    CHATBOX_FLAG_SKIP_LIST_SETUP = 0x80, /* when set, the list is left as it is */
+    ENTRY_COUNT_INDEX = 0x10,            /* where the state keeps the list's entry count */
+    ENTRY_LIST_OFFSET_battle_preInitSetupState = 0x30,            /* where the list starts in the state */
+    STATE_AFTER_LIST_SETUP = 0xC
+};
+
+/* layout as this function uses it, for the bytes that Joypad has no member for */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u8 pad_02[0x2E];
+    u8 Entries[]; /* two bytes per entry, closed by an end marker */
+} BattlePreInitState;
+
+/* Pre-init battle state: unless chatbox flag 0x80 is set, clear the state's
  * byte at +0x13, reclaim the free-list tail, and store the count of entries
- * in the list's end-marker chain at +0x10. Then always run battle module init.
- * Flags and r0-r3/r8-r12 come from the last callee, as in the original. */
-static void battle_pre_init_setup(u8 *state) {
-    if (call_chatbox_mask_eFlags2009F38_battle_preInitSetupState(0x80).z) {
-        state[19] = 0;
+ * up to the list's end marker. Then always run battle module init. */
+static void battle_pre_init_setup(BattlePreInitState *state) {
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_SKIP_LIST_SETUP) == 0) {
+        Joypad *fields = (Joypad *)state;
+        fields->LowSensitivityTimer = 0; /* the state's byte at +0x13 */
 
-        u32 reclaimed =
-            call_chatbox_reclaimFreeListTail_803C0BE(0x10, 0x30, (u32)(uintptr_t)state);
-        state = G(u8, reclaimed);
+        reclaim_free_list_tail((const u8 *)state, ENTRY_COUNT_INDEX, state->Entries,
+                               (uintptr_t)state->Entries, ENTRY_LIST_OFFSET_battle_preInitSetupState);
 
-        call_list_countEntriesToEndMarker_803C132_result counted =
-            call_list_countEntriesToEndMarker_803C132(0x10, 0x30, (u32)(uintptr_t)state);
-        state = G(u8, counted.r5);
-        state[16] = counted.r0;
-        state[1] = 0xC;
+        fields->RHeldTimer = count_entries_to_end_marker(state->Entries); /* the list's entry count */
+        state->State = STATE_AFTER_LIST_SETUP;
     }
 
-    call_battle_moduleInit_803A820_battle_preInitSetupState((u32)(uintptr_t)state);
+    battle_module_init((SubMenu *)state);
 }
 
 /* battle_preInitSetupState: 080498AA-080498D4 THUMB */
 Next battle_preInitSetupState(void) {
-    battle_pre_init_setup(G(u8, R5));
+    battle_pre_init_setup(G(BattlePreInitState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11830,7 +11814,7 @@ static inline call_SetScreenFade_result_sub_804A360 call_SetScreenFade_sub_804A3
 /* Set up a battle's chip-selection state: clear graphics and work memory, build
  * the chip search table, reset the display registers and start the fade-in.
  * `state` is the controlling state struct; its first byte is the current step. */
-static void init_chip_select_screen(SubMenu *state, u32 r8) {
+void init_chip_select_screen(SubMenu *state, u32 r8) {
     call_zeroFillVRAM_sub_804A360();
     call_ZeroFill_byte_3001960();
     call_ZeroFillGFX30025c0_sub_804A360();
@@ -12005,7 +11989,7 @@ static bool menu_handleButtons(u32 *menu, u32 r2) {
 
 /* Per-frame input handling and redraw of the menu. Input is ignored while a
  * screen fade is running, but the cursor and the graphics are still updated. */
-static void menu_updateInputAndDraw(u32 r2, u32 menu) {
+void menu_updateInputAndDraw(u32 r2, u32 menu) {
     bool moveCursor = true;
 
     if (!call_IsScreenFadeActive_menu_processFrameInput())
@@ -12162,7 +12146,7 @@ static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u
  * fade finishes, then leave the menu. The chip trader path also gives the player
  * the rolled reward chip.
  * r4, r6, r11 and r12 are only handed on to sub_803F798. */
-static void give_chip_step(u32 r4, SubMenu *menu, u32 r6, u32 r11, u32 r12) {
+void give_chip_step(u32 r4, SubMenu *menu, u32 r6, u32 r11, u32 r12) {
     call_battle_drawChipSelectNameAndIconRows((uintptr_t)menu);
     call_menuCopyBackgroundTiles_804A7C0((uintptr_t)menu);
     call_sub_804A9A0(menu);
@@ -12266,7 +12250,7 @@ enum {
 /* Once the chatbox is idle (both flags set), leave the current menu state:
  * either go back to the cursor-spin state or start a screen fade.
  * The scroll knob is queued for drawing either way. */
-static void chatbox_start_fade_on_idle(SubMenu *menu) {
+void chatbox_start_fade_on_idle(SubMenu *menu) {
     if (!call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(0x80) && !call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(0x20)) {
         if (call_chatbox_GetState_8045F4C_chatbox_startFadeOnIdle().r0 != 0) {
             menu->idx_00 = MENU_STATE_SPIN_CURSOR;
@@ -12387,7 +12371,7 @@ static void submenu_refreshAnimAndTail(void) {
     submenu_drawTail(anim.r5);
 }
 
-static void submenu_updateCursorStep(u32 r2, u32 menu, u32 r8) {
+void submenu_updateCursorStep(u32 r2, u32 menu, u32 r8) {
     call_submenu_toggleStateStartOrB_result_submenu_updateCursorLoop toggle = call_submenu_toggleStateStartOrB_submenu_updateCursorLoop(r2, menu);
     if (!toggle.z) {                 /* submenu not accepting cursor input: draw the tail only */
         submenu_drawTail(toggle.r5);
@@ -12422,7 +12406,7 @@ void play_confirm_sound_if_pressed(SubMenu *submenu, u32 sound_param);
 void object_riseOffscreenAndClear_body(SubMenu *object, u32 preserved_value);
 void queue_scroll_knob(u32 context);
 
-static void dispatch_anim_state(SubMenu *object, u32 object_address, u32 sound_param) {
+void dispatch_anim_state(SubMenu *object, u32 object_address, u32 sound_param) {
     switch (object->JumpOffset01) {
     case ANIM_STATE_SETUP_SPRITES:
         setup_triple_sprites_from_table((Rec_setup_triple_sprites_from_table_obj *)object, object_address);
@@ -14380,7 +14364,7 @@ static inline void call_CopyBackgroundTiles_submenu_initChipTraderFolderNameBack
 #define NAME_TILE_BLOCK          2
 
 /* Chip Trader screen: render the folder name into its tile buffer and place it on the background. */
-static void init_chip_trader_folder_name_background(void) {
+void init_chip_trader_folder_name_background(void) {
     call_chatbox_initFolderNameDisplayBuffer_81202FC(FOLDER_NAME_PALETTE_ARG0, unk_2034814,
                                                      FOLDER_NAME_ARG2, FOLDER_NAME_ARG3,
                                                      NAME_WIDTH_TILES);
@@ -14417,7 +14401,7 @@ enum {
 
 /* Set up the submenu's sprite halfword pair, then position the submenu entries.
  * The positioning call takes the caller's object value along. */
-static void setup_submenu_sprites(SubMenu *submenu, u32 object_address) {
+void setup_submenu_sprites(SubMenu *submenu, u32 object_address) {
     u32 entry_count = submenu->EntryCount;
     u32 shared_value = dword_200ACB0; /* eS200AC80 + 0x30 */
 
@@ -16116,25 +16100,70 @@ Next battle_render_setBlurAndAnimUpdate_804C478(void)
 }
 
 /* ── sub_804C510 ── */
-/* Calls the handler selected by the byte at object+0x10 (the original reads that byte
- * as a raw offset into the table, not as a word index). The table at A_off_804C524
- * holds two Thumb routine addresses: sub_804C53C and drawFullscreenBackgroundTiles.
- * Results and the return address are left as the callee sets them. */
+/* Fullscreen background step of a cutscene object: the object's step byte is a byte offset into a
+ * two-entry handler table (0 = set up the background, 4 = draw its tiles). */
 
-/* register form: calls a code address held in r0 (mov lr, pc; bx r0) */
-static void call_handler_address(u32 handler) {
-    GUEST_CALL_ADDR(handler);
+void setup_background_tiles(u32 obj, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+CopyTilesResult draw_fullscreen_background_tiles(Rec_draw_fullscreen_background_tiles_ctx *ctx);
+
+enum {
+    STEP_SETUP_BACKGROUND = 0,
+    STEP_DRAW_TILES = 4
+};
+
+/* How the step leaves the condition flags: either its own, or (keep_current) the ones already there. */
+typedef struct {
+    u32 nz_value;
+    bool carry;
+    bool overflow;
+    bool keep_current;
+} BackgroundStepFlags;
+
+/* The four output words are written only where this step produces them; the setup step's callees
+ * leave their own. saved_* are values the setup step hands through to its callees. */
+static BackgroundStepFlags run_object_handler(const Rec_run_object_handler_object_2 *object,
+                                              Rec_draw_fullscreen_background_tiles_ctx *draw_ctx,
+                                              u32 object_address, u32 saved_6, u32 saved_7, u32 saved_8,
+                                              u32 saved_9, u32 saved_11, u32 saved_12,
+                                              u32 *status, u32 *row, u32 *offset, u32 *tile_ptr) {
+    BackgroundStepFlags flags = { 0, false, false, true };
+
+    switch (object->unk_10) {
+    case STEP_SETUP_BACKGROUND:
+        *status = off_804C524[0]; /* the handler's address stays unless a callee replaces it */
+        setup_background_tiles(object_address, saved_6, saved_7, saved_8, saved_9, saved_11, saved_12);
+        break;
+    case STEP_DRAW_TILES: {
+        CopyTilesResult copy = draw_fullscreen_background_tiles(draw_ctx);
+        u32 difference = copy.row - copy.end_row;
+
+        *status = 0;
+        *row = copy.row;
+        *offset = copy.offset;
+        *tile_ptr = copy.tile_ptr;
+        /* flags of the tile loop's final row comparison */
+        flags.nz_value = difference;
+        flags.carry = copy.row >= copy.end_row;
+        flags.overflow = (((copy.row ^ copy.end_row) & (copy.row ^ difference)) >> 31) != 0;
+        flags.keep_current = false;
+        break;
+    }
+    default: /* past the two-entry table: out of domain */
+        break;
+    }
+    return flags;
 }
 
-static void run_object_handler(Rec_run_object_handler_object_2 *object) {
-    u32 index = object->unk_10;
-    u32 handler = off_804C524[index / sizeof(*off_804C524)];
-    call_handler_address(handler);
-}
-
-/* sub_804C510(r5 = object) -> returns to caller; r0-r3 and lr are left by the handler */
+/* sub_804C510(r5 = object) -> returns to caller */
 Next sub_804C510(void) {
-    run_object_handler(G(Rec_run_object_handler_object_2, R5));
+    u32 saved_r4 = R4, saved_r5 = R5;
+    BackgroundStepFlags flags = run_object_handler(G(Rec_run_object_handler_object_2, R5),
+                                                   G(Rec_draw_fullscreen_background_tiles_ctx, R5),
+                                                   R5, R6, R7, R8, R9, R11, R12, &R0, &R1, &R2, &R3);
+    R4 = saved_r4, R5 = saved_r5;
+    SET_FLAGS_NZ(flags.nz_value | (flags.keep_current & !ZERO_FLAG()));
+    cpu.c = flags.carry | (flags.keep_current & CARRY_FLAG());
+    cpu.v = flags.overflow | (flags.keep_current & OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 
@@ -16220,7 +16249,7 @@ static u32 variant_word(u32 table, Rec_variant_word_obj *obj)
  * animations for variant 1, then draws the fullscreen background.
  * Parameters r6..r12 are passed through unchanged to the draw call. The callees
  * return their final register values, so those are tracked after each call. */
-static void setup_background_tiles(u32 obj, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12)
+void setup_background_tiles(u32 obj, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12)
 {
     call_QueueEightWordAlignedGFXTransfer_result_sub_804C53C q;
     call_SetDummyBGScrollCallbacks_result scroll;
@@ -16311,7 +16340,7 @@ enum {
 /* Draw the fullscreen background tilemap for the selected screen.
  * ctx is the caller's struct; the bytes at +0xC and +0xD pick the hooks and the tilemap.
  * Background 3 is enabled in the render info before the hooks run. */
-static CopyTilesResult draw_fullscreen_background_tiles(Rec_draw_fullscreen_background_tiles_ctx *ctx) {
+CopyTilesResult draw_fullscreen_background_tiles(Rec_draw_fullscreen_background_tiles_ctx *ctx) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl |= LCD_CONTROL_BG3_ON;
 
@@ -17764,7 +17793,7 @@ enum {
 
 /* Turn on BG layer 3 for the battle background, advance its effects and
  * redraw its 32x32 tile map. Returns the result of the tile copy. */
-static CopyTilesResult render_battle_bg_layer3(Rec_init_beastsp_background_state *state) {
+CopyTilesResult render_battle_bg_layer3(Rec_init_beastsp_background_state *state) {
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
     renderInfo->LCDControl |= DISPCNT_BG3_ON;
 

@@ -445,111 +445,55 @@ Next onUpdateInRealWorld_8033A96(void) {
 }
 
 /* ── battle_runStartAnimFrame ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratch_a, anim_state, scratch_b, scratch_c; } call_sprite_queueOamByFrameIndex_8033B80_result_battle_runStartAnimFrame;
-/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
-static inline call_sprite_queueOamByFrameIndex_8033B80_result_battle_runStartAnimFrame call_sprite_queueOamByFrameIndex_8033B80_battle_runStartAnimFrame(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
-    return (call_sprite_queueOamByFrameIndex_8033B80_result_battle_runStartAnimFrame){ R4, R5, R6, R7 };
+void apply_offset_and_tick(u32 index, Rec_apply_offset_and_tick_state_ptr *state_ptr);
+void draw_battle_start_overlay(u32 table_index);
+void update_chip_slot_gfx(Rec_update_chip_slot_gfx_obj *obj);
+
+enum {
+    START_SPRITE_INDEX = 0,
+    START_OVERLAY_INDEX = 0
+};
+
+/* battle_runStartAnimFrame (08033AB0): one tick of the battle start animation.
+ * Queues the start sprite, draws the start overlay, then updates the chip slot
+ * graphics. The sprite and the chip slot updates work on the same animation state. */
+static void run_start_anim_frame(S2011E30 *anim_state) {
+    apply_offset_and_tick(START_SPRITE_INDEX, (Rec_apply_offset_and_tick_state_ptr *)anim_state);
+    draw_battle_start_overlay(START_OVERLAY_INDEX);
+    update_chip_slot_gfx((Rec_update_chip_slot_gfx_obj *)anim_state);
 }
 
-typedef struct { u32 scratch_a, anim_state, scratch_b, scratch_c; } call_battle_drawBattleStartOverlay_8033F80_result_battle_runStartAnimFrame;
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-static inline call_battle_drawBattleStartOverlay_8033F80_result_battle_runStartAnimFrame call_battle_drawBattleStartOverlay_8033F80_battle_runStartAnimFrame(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result_battle_runStartAnimFrame){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 toolkit; } call_updateChipSlotGfx_8033C68_result;
-/* register form: generated wrapper: updateChipSlotGfx_8033C68 has no typed C interface yet */
-static inline call_updateChipSlotGfx_8033C68_result call_updateChipSlotGfx_8033C68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(updateChipSlotGfx_8033C68);
-    return (call_updateChipSlotGfx_8033C68_result){ R10 };
-}
-
-/* battle_runStartAnimFrame (08033AB0): draws one frame of the battle start animation.
- * Queues the start sprite frame 0, draws the start overlay, then updates the chip slot
- * graphics. The animation state returned by each callee feeds the next call.
- * Returns the animation state handed to the chip slot update, which the entry
- * leaves in the animation state register. */
-u32 run_start_anim_frame(u32 anim_state) {
-    u32 state = anim_state;
-
-    /* Queue sprite frame 0 for the start animation. */
-    state = call_sprite_queueOamByFrameIndex_8033B80_battle_runStartAnimFrame(0, state).anim_state;
-
-    /* Draw the start overlay (frame 0). */
-    state = call_battle_drawBattleStartOverlay_8033F80_battle_runStartAnimFrame(0).anim_state;
-
-    /* Refresh the chip slot graphics using the current animation state. */
-    call_updateChipSlotGfx_8033C68(state);
-
-    return state;
-}
-
-/* battle_runStartAnimFrame: r5 = animation state in and out. */
+/* battle_runStartAnimFrame: r5 = animation state. */
 Next battle_runStartAnimFrame(void) {
-    R5 = run_start_anim_frame(R5);
+    run_start_anim_frame(G(S2011E30, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_resetState_8033AC4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
-typedef struct { u32 scratch_a, state_ptr, scratch_b, scratch_c; } call_sprite_queueOamByFrameIndex_8033B80_result;
-static inline call_sprite_queueOamByFrameIndex_8033B80_result call_sprite_queueOamByFrameIndex_8033B80(u32 frame_index, u32 work_ptr) { /* register form: calls sprite_queueOamByFrameIndex_8033B80, which has no typed C interface yet (noted by the tool) */
-    R0 = frame_index;
-    R5 = work_ptr;
-    GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
-    return (call_sprite_queueOamByFrameIndex_8033B80_result){ R4, R5, R6, R7 };
-}
-
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-typedef struct { u32 scratch_a, state_ptr, scratch_b, scratch_c; } call_battle_drawBattleStartOverlay_8033F80_result;
-static inline call_battle_drawBattleStartOverlay_8033F80_result call_battle_drawBattleStartOverlay_8033F80(u32 frame_index) { /* register form: calls battle_drawBattleStartOverlay_8033F80, which has no typed C interface yet (noted by the tool) */
-    R0 = frame_index;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result){ R4, R5, R6, R7 };
-}
-
-/* register form: generated wrapper: updateChipSlotGfx_8033C68 has no typed C interface yet */
-typedef struct { u32 toolkit; } call_updateChipSlotGfx_8033C68_result_battle_resetState_8033AC4;
-static inline call_updateChipSlotGfx_8033C68_result_battle_resetState_8033AC4 call_updateChipSlotGfx_8033C68_battle_resetState_8033AC4(u32 work_ptr) { /* register form: calls updateChipSlotGfx_8033C68, which has no typed C interface yet (noted by the tool) */
-    R5 = work_ptr;
-    GUEST_CALL(updateChipSlotGfx_8033C68);
-    return (call_updateChipSlotGfx_8033C68_result_battle_resetState_8033AC4){ R10 };
-}
-
-/* register form: generated wrapper: battleObject_queueRealWorldNaviIconOAM_8033BE8 has no typed C interface yet */
-typedef struct { u32 result_0, result_1, result_2, result_3, result_4, result_5, result_6, result_7; bool z, n, c, v; } call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result;
-static inline call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result call_battleObject_queueRealWorldNaviIconOAM_8033BE8(void) { /* register form: calls battleObject_queueRealWorldNaviIconOAM_8033BE8, which has no typed C interface yet (noted by the tool) */
-    GUEST_CALL(battleObject_queueRealWorldNaviIconOAM_8033BE8);
-    return (call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void apply_offset_and_tick(u32 index, Rec_apply_offset_and_tick_state_ptr *state_ptr);
+void draw_battle_start_overlay(u32 table_index);
+void update_chip_slot_gfx(Rec_update_chip_slot_gfx_obj *obj);
+u32 queue_real_world_navi_icon_oam(void);
 
 /* battle_resetState: queue the battle-start sprite, draw the battle-start
  * overlay, refresh the chip slot graphics and queue the Navi icon.
- * Returns the battle work-area pointer as the Navi icon call leaves it. */
-u32 battle_resetState(u32 work_ptr) {
-    /* Queue sprite frame 0. Its result carries the work-area pointer. */
-    work_ptr = call_sprite_queueOamByFrameIndex_8033B80(0, work_ptr).state_ptr;
+ * All steps that need the battle work area use the same one. */
+void battle_resetState(S2011E30 *work) {
+    /* Queue sprite frame 0. */
+    apply_offset_and_tick(0, (Rec_apply_offset_and_tick_state_ptr *)work);
 
-    /* Draw the battle-start overlay (frame 0). Its result carries the work-area pointer. */
-    work_ptr = call_battle_drawBattleStartOverlay_8033F80(0).state_ptr;
+    /* Draw the battle-start overlay (frame 0). */
+    draw_battle_start_overlay(0);
 
-    /* Refresh the chip slot graphics using the current work area. */
-    call_updateChipSlotGfx_8033C68_battle_resetState_8033AC4(work_ptr);
+    /* Refresh the chip slot graphics using the work area. */
+    update_chip_slot_gfx((Rec_update_chip_slot_gfx_obj *)work);
 
-    /* Queue the real-world Navi icon OAM entry. The work-area pointer is its result_5. */
-    return call_battleObject_queueRealWorldNaviIconOAM_8033BE8().result_5;
+    /* Queue the real-world Navi icon OAM entry. */
+    queue_real_world_navi_icon_oam();
 }
 
 Next battle_resetState_8033AC4(void) {
-    R5 = battle_resetState(R5);
+    battle_resetState(G(S2011E30, R5));
     RETURN_TO_CALLER();
 }
 
@@ -560,7 +504,7 @@ void battle_animateIntroOverlayFrame(Rec_battle_animateIntroOverlayFrame_overlay
 
 /* Step the battle-start overlay once: queue its sprite entry, draw the overlay,
  * then advance the intro animation. */
-static void step_battle_start_overlay(S2011E30 *overlay) {
+void step_battle_start_overlay(S2011E30 *overlay) {
     enum {
         OVERLAY_SPRITE_INDEX = 1,
         OVERLAY_TABLE_INDEX = 0
@@ -628,7 +572,7 @@ void render_map_name(void);
 /* Draws the internet-mode HUD: the PET navi's HP digits, the battle-start
  * overlay (table entry 1), then the map name. Returns what the HP digit drawing
  * leaves behind for the caller. */
-static hp_draw_regs draw_internet_hud(S2011E30 *self, u32 carriedValue) {
+hp_draw_regs draw_internet_hud(S2011E30 *self, u32 carriedValue) {
     hp_draw_regs hpDigits = draw_hp_digits(self, carriedValue);
     call_battle_drawBattleStartOverlay_8033F80_ow_drawInternetHud(1);
     render_map_name();
@@ -652,7 +596,7 @@ void render_map_name(void);
 /* Per-frame update while browsing the Internet: draw the navi's HP digits, draw the
  * battle-start overlay (table index 1), then draw the current map's name banner.
  * Returns what the HP digit drawing leaves behind. */
-static hp_draw_regs update_in_internet(S2011E30 *self, u32 digit_draw_value) {
+hp_draw_regs update_in_internet(S2011E30 *self, u32 digit_draw_value) {
     hp_draw_regs digits = draw_hp_digits(self, digit_draw_value);
 
     draw_battle_start_overlay(1);
@@ -789,7 +733,7 @@ void render_map_name(void);
 /* Draw the overworld HUD overlays: the PET navi's HP digits, the battle-start
  * overlay, then the current map's name banner. Returns what the HP digit
  * drawing leaves behind for the caller. */
-static hp_draw_regs draw_hud_overlays(S2011E30 *hudObject, u32 hpDigitsInput) {
+hp_draw_regs draw_hud_overlays(S2011E30 *hudObject, u32 hpDigitsInput) {
     hp_draw_regs hpDigits = draw_hp_digits(hudObject, hpDigitsInput);
     call_battle_drawBattleStartOverlay_8033F80_ow_drawHudOverlays(1);
     render_map_name();
@@ -2980,25 +2924,9 @@ Next check_playerCanAdvanceForward_8034C36(void) {
 }
 
 /* ── playerAdvanceForwardCheck_8034C6E ── */
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool screen_fade_active_sub_8034C6E(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return !ZERO_FLAG();   /* Z set → fade not active */
-}
-
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_set_sub_8034C6E(u8 page, u8 bit) {
-    R0 = page;
-    R1 = bit;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();   /* Z set → flag is clear */
-}
-
-/* register form: calls owPlayer_isBusyOrCutsceneActive_809E462 outside this file, which has no typed C interface yet */
-static bool sub_809E462_nonzero(void) {
-    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
-    return !ZERO_FLAG();
-}
+u32 screen_fade_active_flag(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+OwBusyQuery owPlayer_queryBusy(void);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -3023,26 +2951,57 @@ enum {
 /* Chatbox/cutscene flag bit that blocks automatic forward advance. */
 #define CHATBOX_ADVANCE_BLOCK_FLAG 0x80
 
-/* Return 1 if all conditions for player forward-advance are met:
- * screen fade active, advance flag clear, no blocking state. */
-u32 can_player_advance_forward(void) {
-    if (!screen_fade_active_sub_8034C6E())
-        return 0;
-    if (event_flag_set_sub_8034C6E(EVENT_PLAYER_ADVANCE_FORWARD_PAGE,
-                                   EVENT_PLAYER_ADVANCE_FORWARD_BIT))
-        return 0;
-    if (sub_809E462_nonzero())
-        return 0;
+/* The verdict, plus the leftover values of the last checks that the original hands back. */
+typedef struct {
+    u32 allowed;        /* 1 if the player may advance, else 0 */
+    u32 last_detail;    /* fade compare value, event flag bit, or game state address */
+    u32 flag_address;   /* 0 from the fade check, or the address of the event flag's byte */
+} AdvanceForwardCheck;
+
+/* The player may advance if the first screen fade is not running, the advance event flag
+ * is clear, and neither the player, the chatbox nor a cutscene script is blocking. */
+static AdvanceForwardCheck check_player_advance_forward(void) {
+    AdvanceForwardCheck check;
+    check.allowed = 0;
+
+    u32 fade_active = screen_fade_active_flag();
+    check.last_detail = 1;
+    check.flag_address = 0;
+    if (fade_active == 1)
+        return check;
+
+    EventFlagByte advance_flag = story_flag_test_from_immediate(EVENT_PLAYER_ADVANCE_FORWARD_PAGE,
+                                                                EVENT_PLAYER_ADVANCE_FORWARD_BIT);
+    check.last_detail = advance_flag.mask;
+    check.flag_address = advance_flag.address;
+    if ((advance_flag.value & advance_flag.mask) != 0)
+        return check;
+
+    OwBusyQuery query = owPlayer_queryBusy();
+    check.last_detail = (uintptr_t)query.game_state;
+    if (query.busy != 0)
+        return check;
+
     if (call_chatbox_mask_active(CHATBOX_ADVANCE_BLOCK_FLAG))
-        return 0;
+        return check;
     if (call_cutscene_script_present())
-        return 0;
-    return 1;
+        return check;
+
+    check.allowed = 1;
+    return check;
 }
 
-/* playerAdvanceForwardCheck_8034C6E() -> r0 (1 or 0), flags nz */
+/* Return 1 if all conditions for player forward-advance are met, else 0. */
+u32 can_player_advance_forward(void) {
+    return check_player_advance_forward().allowed;
+}
+
+/* playerAdvanceForwardCheck_8034C6E() -> r0 (1 or 0), r1, r3, flags nz */
 Next playerAdvanceForwardCheck_8034C6E(void) {
-    R0 = can_player_advance_forward();
+    AdvanceForwardCheck check = check_player_advance_forward();
+    R0 = check.allowed;
+    R1 = check.last_detail;
+    R3 = check.flag_address;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4677,44 +4636,22 @@ static inline void call_clearSetFlags_80355a8(void) {
     reset_story_event_flags();
 }
 
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_testSetClearFlags_803553c;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_testSetClearFlags_803553c call_TestEventFlagFromImmediate_testSetClearFlags_803553c(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_testSetClearFlags_803553c){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_testSetClearFlags_803553c(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
-
-typedef struct {
-    u32 flagIndex, flagMask;
-} call_ClearEventFlagFromImmediate_result_testSetClearFlags_803553c;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_testSetClearFlags_803553c call_ClearEventFlagFromImmediate_testSetClearFlags_803553c(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_testSetClearFlags_803553c){ R1, R3 };
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 /* Set the derived story flag when its source flag is set. */
 static void set_derived_story_flag(u32 sourceFlag, u32 derivedFlag) {
-    if (!call_TestEventFlagFromImmediate_testSetClearFlags_803553c(
-            sourceFlag >> 8, sourceFlag & 0xFF).z) {
-        call_SetEventFlagFromImmediate_testSetClearFlags_803553c(
-            derivedFlag >> 8, derivedFlag & 0xFF);
+    EventFlagByte source = story_flag_test_from_immediate(sourceFlag >> 8, sourceFlag & 0xFF);
+
+    if ((source.value & source.mask) != 0) {
+        story_flag_set_from_immediate(derivedFlag >> 8, derivedFlag & 0xFF);
     }
 }
 
-/* Rebuild the derived story flags, then clear the refresh trigger. */
-void synchronize_story_flags(void) {
+/* Rebuild the derived story flags, then clear the refresh trigger.
+ * Returns the trigger flag's byte, bit and address, as left by clearing it. */
+EventFlagByte synchronize_story_flags(void) {
     call_clearSetFlags_80355a8();
 
     set_derived_story_flag(EVENT_67B, EVENT_682);
@@ -4723,12 +4660,13 @@ void synchronize_story_flags(void) {
     set_derived_story_flag(EVENT_C6D, EVENT_CDC);
     set_derived_story_flag(EVENT_CA7, EVENT_CE0);
 
-    call_ClearEventFlagFromImmediate_testSetClearFlags_803553c(
-        EVENT_120 >> 8, EVENT_120 & 0xFF);
+    return story_flag_clear_from_immediate(EVENT_120 >> 8, EVENT_120 & 0xFF);
 }
 
 Next testSetClearFlags_803553c(void) {
-    synchronize_story_flags();
+    EventFlagByte trigger = synchronize_story_flags();
+    R1 = trigger.mask;
+    R3 = trigger.address;
     RETURN_TO_CALLER();
 }
 
@@ -4745,7 +4683,7 @@ void set_event_flag(u32 word, u32 bits) {
 }
 
 /* Reset five story flags and set EVENT_120; returns where the set flag lives. */
-static EventFlagByte reset_flags_and_set_event_120(void) {
+EventFlagByte reset_flags_and_set_event_120(void) {
     clear_event_flag(EVENT_682 >> 8, EVENT_682 & 0xFF);
     clear_event_flag(EVENT_85F >> 8, EVENT_85F & 0xFF);
     clear_event_flag(EVENT_ABA >> 8, EVENT_ABA & 0xFF);

@@ -6538,7 +6538,7 @@ enum {
 };
 
 /* Show the navi communication error text once, then wait for the message window to close. */
-static u32 navi_comm_error_msg(Rec_navi_comm_error_msg_battle_state *battle_state, u16 *error_scripts) {
+u32 navi_comm_error_msg(Rec_navi_comm_error_msg_battle_state *battle_state, u16 *error_scripts) {
     if (battle_state->SubPhaseInitFlag == 0) {
         /* First pass: open the error script for the current PET navi and mark it as shown. */
         u32 navi = read_cur_pet_navi().navi;
@@ -10347,91 +10347,85 @@ Next battle_isRareEventRollSuccess(void) {
 }
 
 /* ── battle_checkNaviFreeze_800A1D0 ── */
-/* register form: calls battle_isTimeStop outside this file, which has no typed C interface yet */
-bool time_is_stopped(u32 *r1_out) {
-    GUEST_CALL(battle_isTimeStop);
-    *r1_out = R1;                /* callee modifies r1; caller never overwrites before returning */
-    return !ZERO_FLAG();         /* bne taken when Z=0 → time is stopped */
+u32 battle_time_stop_flag(void);
+BattleOverResult check_battle_over(void);
+u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
+u32 battle_get_flags(void);
+
+enum {
+    /* Battle flag bit that the time-stop query tests; the query leaves it behind. */
+    TIME_STOP_QUERY_MASK = 4,
+
+    /* NaviStats byte holding the navi's status, and the two freeze/slowdown values. */
+    NAVI_STAT_STATUS_OFFSET = 0x2C,
+    NAVI_STATUS_FREEZE_1    = 0x17,
+    NAVI_STATUS_FREEZE_2    = 0x18,
+
+    /* Battle flag bits that confirm the effect is in force. */
+    BATTLE_FLAG_FREEZE   = 2,
+    BATTLE_FLAG_SLOWDOWN = 0x10
+};
+
+/* Is a time-stop effect freezing the battle? Also reports the mask the query used. */
+bool time_is_stopped(u32 *last_byte_out) {
+    u32 stopped = battle_time_stop_flag();
+    *last_byte_out = TIME_STOP_QUERY_MASK;
+    return stopped != 0;
 }
 
-/* register form: calls battle_isBattleOver outside this file, which has no typed C interface yet */
-bool battle_is_over(u32 *r1_out) {
-    GUEST_CALL(battle_isBattleOver);
-    *r1_out = R1;
-    return R0 != 0;             /* tst r0, r0; bne → non-zero means the battle ended */
+/* Non-zero battle-over check (the check reports 1 while the battle is still running).
+ * Also reports the last byte the check tested. */
+bool battle_is_over(u32 *last_byte_out) {
+    BattleOverResult check = check_battle_over();
+    *last_byte_out = check.lastByte;
+    return check.result != 0;
 }
-
-/* register form: calls GetBattleNaviStatsByte outside this file, which has no typed C interface yet */
-u32 get_navi_stat_byte(u32 navi, u32 offset) {
-    R0 = navi;
-    R1 = offset;
-    GUEST_CALL(GetBattleNaviStatsByte);
-    return R0;
-}
-
-/* register form: calls battle_getFlags outside this file, which has no typed C interface yet */
-static u32 get_battle_flags(void) {
-    GUEST_CALL(battle_getFlags);
-    return R0;
-}
-
-/* Freeze/slowdown status values in navi stat byte 0x2c (offset from battle navi table). */
-#define STAT_FREEZE_1   0x17
-#define STAT_FREEZE_2   0x18
-#define STAT_BYTE       0x2C
-
-/* Battle flag bits queried when a freeze status is active. */
-#define FLAG_FREEZE     2
-#define FLAG_SLOWDOWN   0x10
-
 
 /* Determine whether the battle navi freeze/slowdown condition is active.
- * Checks the player's and enemy's status byte (0x17 or 0x18 = frozen/stopped),
- * then verifies the corresponding battle flag bit.
- * The incoming value is passed through on early-exit paths when no callee replaces it. */
-struct FreezeResult check_navi_freeze(u32 incoming_value) {
-    u32 last_value = incoming_value;
+ * Checks the player's and enemy's status byte, then verifies the corresponding battle flag bit.
+ * The battle state address is updated only when the battle-over check runs. */
+struct FreezeResult check_navi_freeze(u32 *battle_state_address) {
+    u32 last_value;
 
-    /* If time is stopped, the freeze check is irrelevant – bail out. */
+    /* If time is stopped, the freeze check is irrelevant. */
     if (time_is_stopped(&last_value))
         return (struct FreezeResult){ 0, last_value };
 
-    /* If the battle already ended, same early exit. */
-    if (battle_is_over(&last_value))
-        return (struct FreezeResult){ 0, last_value };
+    /* Only continue when the battle-over check gives 0. */
+    BattleOverResult check = check_battle_over();
+    *battle_state_address = (uintptr_t)check.battleState;
+    if (check.result != 0)
+        return (struct FreezeResult){ 0, check.lastByte };
 
-    /* Player navi (index 0) must have freeze status 0x17 or 0x18,
-     * or else check enemy navi (index 1) for the same values.
-     * Neither matching → skip the bit-2 check and go straight to bit-0x10 check. */
-    u32 player_status = get_navi_stat_byte(0, STAT_BYTE);
-    bool any_freeze = (player_status == STAT_FREEZE_1 || player_status == STAT_FREEZE_2);
+    /* The player navi (side 0) is looked at first, the enemy navi (side 1) only if needed. */
+    u32 player_status = get_navi_stats_byte_GetBattleNaviStatsByte(0, NAVI_STAT_STATUS_OFFSET);
+    bool any_freeze = (player_status == NAVI_STATUS_FREEZE_1 || player_status == NAVI_STATUS_FREEZE_2);
 
     if (!any_freeze) {
-        u32 enemy_status = get_navi_stat_byte(1, STAT_BYTE);
-        any_freeze = (enemy_status == STAT_FREEZE_1 || enemy_status == STAT_FREEZE_2);
+        u32 enemy_status = get_navi_stats_byte_GetBattleNaviStatsByte(1, NAVI_STAT_STATUS_OFFSET);
+        any_freeze = (enemy_status == NAVI_STATUS_FREEZE_1 || enemy_status == NAVI_STATUS_FREEZE_2);
     }
 
-    /* Path A: at least one navi has freeze status – check FLAG_FREEZE (bit 1). */
+    /* With a freeze status, the freeze flag confirms it. */
     if (any_freeze) {
-        u32 freeze_flags = get_battle_flags();
-        if (freeze_flags & FLAG_FREEZE)
-            return (struct FreezeResult){ 1, FLAG_FREEZE };
-        /* Bit not set – fall through to the slowdown check. */
+        if (battle_get_flags() & BATTLE_FLAG_FREEZE)
+            return (struct FreezeResult){ 1, BATTLE_FLAG_FREEZE };
     }
 
-    /* Path B: check FLAG_SLOWDOWN (bit 4). */
-    u32 slowdown_flags = get_battle_flags();
-    if (slowdown_flags & FLAG_SLOWDOWN)
-        return (struct FreezeResult){ 1, FLAG_SLOWDOWN };
+    /* Otherwise the slowdown flag decides. */
+    if (battle_get_flags() & BATTLE_FLAG_SLOWDOWN)
+        return (struct FreezeResult){ 1, BATTLE_FLAG_SLOWDOWN };
 
-    return (struct FreezeResult){ 0, FLAG_SLOWDOWN };
+    return (struct FreezeResult){ 0, BATTLE_FLAG_SLOWDOWN };
 }
 
-/* battle_checkNaviFreeze_800A1D0(r6, r10) -> r0 (freeze active), r1, flags nz */
+/* battle_checkNaviFreeze_800A1D0(r3, r10) -> r0 (freeze active), r1, r3, flags nz */
 Next battle_checkNaviFreeze_800A1D0(void) {
-    struct FreezeResult res = check_navi_freeze(R1);
+    u32 battle_state_address = R3;
+    struct FreezeResult res = check_navi_freeze(&battle_state_address);
     R0 = res.active;
     R1 = res.bit_mask;
+    R3 = battle_state_address;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -13844,7 +13838,7 @@ enum {
 /* Fill the Custom Gauge. If the counter-fill battle flag is set, instead add a
  * third of a gauge to the capped counter of the object's alliance.
  * Returns the counter's cap on the counter path, else the mask of the tested flag. */
-static u32 fill_cust_gauge(BattleObject *battle_object) {
+u32 fill_cust_gauge(BattleObject *battle_object) {
     if (call_battle_testFlag0x40_800A8F8() == 0) {
         set_cust_gauge(CUST_GAUGE_FULL);
         return COUNTER_FILL_BATTLE_FLAG;

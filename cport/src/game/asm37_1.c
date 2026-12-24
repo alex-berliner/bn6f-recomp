@@ -2699,16 +2699,10 @@ SlotSearch find_effect_slot(u32 target);
 #define OVERWORLD_OBJECT_COUNT  0x38  /* entries scanned */
 
 /* The count, plus what the last lookups left behind for the caller. */
-typedef struct {
-    u32 count;
-    u32 detail;       /* second result of the last lookup made */
-    u32 playerZ;      /* player's Z, as the last panel search left it */
-    u32 playerObject; /* address of the player object, as the last panel search left it */
-} PanelChipCount;
 
 /* Counts overworld objects that have a panel chip at their player position
  * and whose chip is registered as a scenario effect. */
-static PanelChipCount count_matching_overworld_objects(u32 playerZ, u32 playerObject) {
+PanelChipCount count_matching_overworld_objects(u32 playerZ, u32 playerObject) {
     PanelChipCount result;
     result.count = 0;
     result.playerZ = playerZ;
@@ -3038,94 +3032,60 @@ Next getSoulWeaponCursorDir8ByEffect(void) {
 }
 
 /* ── battle_tickSoulWeaponCursorSlots_8142BB6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r4, r5, r6; bool z, n; } call_sub_81421E8_result_sub_8142BB6;
-/* register form: generated wrapper: scenarioEffect_isEntryRegistered_81421E8 has no typed C interface yet */
-static inline call_sub_81421E8_result_sub_8142BB6 call_sub_81421E8_sub_8142BB6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(scenarioEffect_isEntryRegistered_81421E8);
-    return (call_sub_81421E8_result_sub_8142BB6){ R1, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r6, r7; } call_GetSoulWeaponCursorCameraCoords_result_sub_8142BB6;
-/* register form: generated wrapper: GetSoulWeaponCursorCameraCoords has no typed C interface yet */
-static inline call_GetSoulWeaponCursorCameraCoords_result_sub_8142BB6 call_GetSoulWeaponCursorCameraCoords_sub_8142BB6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetSoulWeaponCursorCameraCoords);
-    return (call_GetSoulWeaponCursorCameraCoords_result_sub_8142BB6){ R0, R1, R2, R6, R7 };
-}
-
-/* register form: generated wrapper: map_allocObject_8004822 has no typed C interface yet */
-static inline void call_map_allocObject_8004822(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(map_allocObject_8004822);
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
 static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
 
+SlotSearch find_effect_slot(u32 target);
+CursorCameraPos soul_weapon_cursor_camera_pos(u32 packed_tiles);
+u32 alloc_overworld_map_object(u32 object_index, u32 pos_x, u32 pos_y, u32 pos_z, u32 param);
+
 enum {
-    SLOT_COUNT = 20,
-    SLOT_SIZE = 8,
-    SLOT_ID = 4,            /* u16: id of what occupies the slot, 0 = empty */
-    SLOT_STATE = 6,         /* u8 */
-    SLOT_STATE_TRIGGERED = 4,
-    EFFECT_OBJECT_TYPE = 0x13,
-    EFFECT_SOUND = 0x6D
+    CURSOR_SLOT_COUNT = 20,
+    CURSOR_SLOT_TRIGGERED = 4,      /* slot state once its effect has been started */
+    TRIGGER_EFFECT_OBJECT = 0x13,   /* map object spawned at the slot's cursor position */
+    TRIGGER_EFFECT_SOUND = 0x6D     /* sound played with that effect */
 };
 
-/* register form: the original brackets the spawn with push/pop {r0-r7}, so the
- * spawn calls' leftovers in r1-r7 must not reach PlaySoundEffect or the caller. */
-static void spawn_slot_effect(Rec_byte_2006670 *slot) {
-    u32 saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    call_GetSoulWeaponCursorCameraCoords_result_sub_8142BB6 coords =
-        call_GetSoulWeaponCursorCameraCoords_sub_8142BB6(LD16((u32)(uintptr_t)slot + SLOT_ID));
-    call_map_allocObject_8004822(EFFECT_OBJECT_TYPE, coords.r0, coords.r1, coords.r2, 0);
-
-    R1 = saved_r1;
-    R2 = saved_r2;
-    R3 = saved_r3;
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* Spawn the trigger effect object at the slot's on-screen cursor position. */
+static void spawn_slot_effect(const Rec_byte_2006670 *slot) {
+    CursorCameraPos pos = soul_weapon_cursor_camera_pos(slot->unk_04);
+    alloc_overworld_map_object(TRIGGER_EFFECT_OBJECT, pos.x, pos.y, 0, 0);
 }
 
-/* register form: PlaySoundEffect takes the caller's current r2, which it must be handed unchanged. */
-static void play_effect_sound(void) {
-    call_PlaySoundEffect(EFFECT_SOUND, R2);
-}
-
-/* For every occupied slot that scenarioEffect_isEntryRegistered_81421E8 accepts: mark it triggered, spawn an
- * effect object at its on-screen position and play a sound. */
-static void trigger_slot_effects(void) {
+/* For every occupied slot whose id is in the scenario effect table: mark it triggered, spawn an effect object
+ * at its on-screen position and play a sound. Returns the value left by the last table lookup, or
+ * last_lookup_value unchanged when every slot is empty. */
+static u32 trigger_slot_effects(u32 last_lookup_value, u32 sound_param) {
     Rec_byte_2006670 *slot = byte_2006670;
 
-    for (s32 i = 0; i < SLOT_COUNT; i++, slot += 1) {
+    for (s32 i = 0; i < CURSOR_SLOT_COUNT; i++, slot++) {
         u32 id = slot->unk_04;
         if (id == 0)
             continue;
-        if (call_sub_81421E8_sub_8142BB6(id).z)
+
+        SlotSearch search = find_effect_slot(id);
+        last_lookup_value = search.last;
+        if (search.found == 0)
             continue;
 
-        slot->unk_06 = SLOT_STATE_TRIGGERED;
+        slot->unk_06 = CURSOR_SLOT_TRIGGERED;
         spawn_slot_effect(slot);
-        play_effect_sound();
+        call_PlaySoundEffect(TRIGGER_EFFECT_SOUND, sound_param);
     }
+
+    return last_lookup_value;
 }
 
-/* battle_tickSoulWeaponCursorSlots_8142BB6(): r1-r3 are left as the last callee (or the caller) had them */
+/* battle_tickSoulWeaponCursorSlots_8142BB6() -> r1; r2 and r3 are handed back as they came in */
 Next battle_tickSoulWeaponCursorSlots_8142BB6(void) {
-    trigger_slot_effects();
+    u32 sound_param = R2;
+    u32 entry_r3 = R3;
+    R1 = trigger_slot_effects(R1, sound_param);
+    R2 = sound_param;
+    R3 = entry_r3;
     RETURN_TO_CALLER();
 }
 

@@ -6118,13 +6118,9 @@ FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 /* Flag bit cleared from the object by both calls below. */
 #define HIT_FLAG_BIT 0x10000
 
-typedef struct {
-    FlagUpdate flags2_update; /* what clearing the second flag word produced */
-    u32 collision_data;       /* address of the object's collision data */
-} HitClearState;
 
 /* Clears the object's hit flags in both flag words and zeroes its hit invulnerability timer. */
-static HitClearState clear_hit_state(BattleObject *object) {
+HitClearState clear_hit_state(BattleObject *object) {
     HitClearState state;
     clear_object_flags(HIT_FLAG_BIT, object);
     state.flags2_update = clear_object_flags2(HIT_FLAG_BIT, object);

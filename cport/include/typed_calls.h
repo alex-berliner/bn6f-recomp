@@ -10222,4 +10222,219 @@ typedef struct {
     u32 remaining;
 } StatusSlotRelease;
 
+/* aiAttack_startAndTickTimer_80FE240 */
+typedef struct {
+    u32 value;          /* the carried value, the ready mask, or the AI flags after clearing */
+    u32 aiDataAddress;  /* the carried address, or that of the AI data once its flags were accessed */
+} AiAttackStepResult_sub_80FE240;
+
+/* aiAttack_startAttackStep_810F310 */
+typedef struct {
+    /* first call: the counter routine's actor type or mask; later calls: the frame flag mask */
+    u32 type_or_mask;
+    /* first call: the collision data address; later calls: the object's sprite data address */
+    u32 data_address;
+} AttackStepResult_aiAttack_startAttackStep_810F310;
+
+/* ai_attackStepAnim3LoopAdvance4 */
+typedef struct {
+    u32 actor_type_or_mask;
+    u32 collision_address;
+} AttackStepResult_ai_attackStepAnim3LoopAdvance4;
+
+/* ai_attackStepPlayIntroAnim */
+typedef struct {
+    IntroAnimResult result;
+    u32 leftoverAddress;
+} IntroAnimExit;
+
+/* ai_checkAttackTargetPanelState */
+typedef struct {
+    u32 passed;  /* 1 if the target panel passed the check, else 0 */
+    u32 targetX; /* attack target panel column with the attack offset applied */
+} AttackTargetPanelCheck;
+
+/* ai_rushInitCollisionData */
+typedef struct { u32 collision_value, status_value; } RushCollisionData;
+
+/* battleObject_clearHitFlags_801A29A */
+typedef struct {
+    FlagUpdate flags2_update; /* what clearing the second flag word produced */
+    u32 collision_data;       /* address of the object's collision data */
+} HitClearState;
+
+/* battleObject_initPanelCursor_8118BC8 */
+typedef struct { u32 r2, r3, r5, r10, r11; } call_battleObject_updateByType_8118C2C_result;
+
+/* battleObject_recordDropAndAdvancePhase_80CD114 */
+typedef struct {
+    u32 phase;               /* the phase value written to the object */
+    u32 drop_flag;           /* the flag the drop entry was recorded with */
+    SetDropEntryResult drop; /* what recording the drop entry left */
+} RecordDropResult;
+
+/* battleStreamingGfxTransfer_802899C */
+typedef struct {
+    u32 record_addr;   /* first word of the pushed record, 0 when nothing is done */
+    u32 record_word2;
+    u32 record_word3;
+} FrameTileUploadResult;
+
+/* battle_RollNaviStatChance_8013FAE */
+typedef struct {
+    u32 success;
+    u32 rng_shifted;
+    u32 rng_sign_bit;
+} NaviStatRoll;
+
+/* battle_applyFormColorCyclingShader */
+typedef struct {
+    u32 color;         /* shader colour of the current step */
+    u32 color_offset;  /* byte offset of that step in the colour table */
+    u32 sprite_offset; /* what set_color_shader returns */
+} FormColorCycleResult;
+
+/* battle_clearCollisionData */
+typedef struct {
+    u32 clearedAddress;
+    u32 clearedSize;
+    u32 flags;
+} CollisionClearResult;
+
+/* battle_loadGfxChunkBySelector_8028320 */
+typedef struct {
+    u32 destination;
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued; /* what the queueing leaves behind for callers */
+} BattleGfxChunkResult;
+
+/* battle_object_onAction8EndClearExtraVars_8109FA2 */
+typedef struct {
+    u32 value;             /* the action if it is not the delay wait, else 0 */
+    u32 listLastWord;      /* left by adding to the unique list */
+    CompactResult removal; /* left by removing from the next list */
+    u32 compared;          /* operands of the comparison that decides the flags */
+    u32 comparedWith;
+} ActionEndCleanup;
+
+/* chatbox_8042418 */
+typedef struct {
+    GiveChipsResult chips;   /* what granting the chip left behind */
+    u32 entryBytes;          /* size of the command's counted entries, plus one more entry */
+} ChatboxGiveChipCommand;
+
+/* chipCycle_rotateSChipSlotsAndReapply_8137790 */
+typedef struct {
+    u32 rotated;  /* 1 if the rotation ran, else 0 */
+    u32 leftover; /* third argument value left after the last call, else the value passed in */
+} ChipRotation;
+
+/* comps1_swapStoryFlags8E8FUnlessKind4_806DC98 */
+typedef struct {
+    u32 flagMask;    /* bit of story flag 0x8F, or the parameter if nothing changed */
+    u32 flagAddress; /* byte of story flag 0x8F, or the incoming value if nothing changed */
+} StoryFlagSwapResult;
+
+/* comps2_swapStoryFlags8E8FUnlessSaved_806FF94 */
+typedef struct {
+    u32 value;        /* the set flag's bit mask, or the game state address when skipped */
+    u32 flag_address; /* the set flag's byte address, or unchanged when skipped */
+} StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94;
+
+/* event_switchFlag8EToFlag8F_806DCB6 */
+typedef struct {
+    u32 flagMask;
+    u32 flagByteAddress;
+} FlagSwitchResult;
+
+/* homePages_swapStoryFlags8E8F_806C514 */
+typedef struct { u32 mask; u32 address; } StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514;
+
+/* menu_tickInput_81255F8 */
+typedef struct {
+    u32 index;       /* selected list index */
+    u32 wrap_flag;   /* nonzero allows wrapping */
+} MenuTickListState;
+
+/* object_stepOnFadeEnd */
+typedef struct {
+    u32 palette;        /* 1 after the fade check, else the palette bits written */
+    u32 sprite_address; /* 0 after the fade check, else the object's sprite data */
+} FadeEndResult;
+
+/* ow_countPanelChipsAtPlayerPos_8142A84 */
+typedef struct {
+    u32 count;
+    u32 detail;       /* second result of the last lookup made */
+    u32 playerZ;      /* player's Z, as the last panel search left it */
+    u32 playerObject; /* address of the player object, as the last panel search left it */
+} PanelChipCount;
+
+/* ow_gatePendingTileInteraction_809DED4 */
+typedef struct {
+    u32 status;
+    u32 lookupAddress;
+} TileGateResult;
+
+/* ow_swapStoryFlags */
+typedef struct {
+    u32 flag_mask;    /* the set flag's bit; the sub area if nothing was swapped */
+    u32 flag_address; /* the set flag's byte; the incoming value if nothing was swapped */
+} StoryFlagSwapResult_ow_swapStoryFlags;
+
+/* queueBcdDigitTiles */
+typedef struct {
+    u32 rows;                   /* rows drawn */
+    u32 last_dest;              /* VRAM address of the last tile queued */
+    GfxQueueResult last_copy;   /* result of the last queued copy */
+} BcdTilesResult;
+
+/* reqBBS_81407D8 */
+typedef struct {
+    u32 advanced;     /* 1 if the point index was advanced, else 0 */
+    u32 maskOrLimit;  /* last flag's bit mask, or the point limit once it has been read */
+    u32 pointIndex;   /* point index once read (after any advance), else the value passed in */
+    u32 flagAddress;  /* byte address of the last flag tested */
+} BbsAdvance;
+
+/* snakearmAI_8114CF2 */
+typedef struct {
+    u32 decision;     /* 1 or 0 from the version's routine, 0 when the AI is suspended */
+    u32 detail;       /* second value left by the check or the routine */
+    u32 rng_seed_sign; /* updated only by the random flip roll */
+} SnakeArmAIResult;
+
+/* snakearmAI_8115074 */
+typedef struct {
+    AddStatusResult claim; /* status list claim; holds the incoming scan value if nothing was pending */
+    blind_result blind;    /* blind visual routine; holds a zero value if nothing was pending */
+} SnakearmRestoreResult;
+
+/* sprite_dispatchVariantUpdate_8116B9C */
+typedef struct {
+    SpriteUpdateResult update; /* what the common sprite update leaves */
+    u32 object;                /* object address as the variant handler leaves it */
+} VariantUpdateResult;
+
+/* storyProgress_advance8Eto8F_806DC7A */
+typedef struct {
+    u32 flag_mask;
+    u32 flag_address;
+} StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A;
+
+/* story_swapFlag8EFor8F_806FFBC */
+typedef struct {
+    u32 flagMask;    /* bit of the newly set flag, or the map number if nothing was swapped */
+    u32 flagAddress; /* byte of the newly set flag, or the value passed in if nothing was swapped */
+} FlagSwapResult;
+
+/* sub_8093258 */
+typedef struct { u32 y; u32 z; u32 setter_result; } OWPlayerShift;
+
+/* sub_80D7A0E */
+typedef struct {
+    u32 release_status;
+    u32 table_slot;
+    u32 slots_remaining;
+} DestroyObjectResult;
+
 #endif

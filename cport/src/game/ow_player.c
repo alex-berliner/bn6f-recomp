@@ -1784,70 +1784,61 @@ Next sub_809D8CC(void) {
 }
 
 /* ── owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; u8 *r7; } call_owPlayer_isJumptableIndex09At0x10_0809DF28_result;
-/* register form: generated wrapper: owPlayer_isJumptableIndex09At0x10_0809DF28 has no typed C interface yet */
-static inline call_owPlayer_isJumptableIndex09At0x10_0809DF28_result call_owPlayer_isJumptableIndex09At0x10_0809DF28(OWPlayerObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(owPlayer_isJumptableIndex09At0x10_0809DF28);
-    return (call_owPlayer_isJumptableIndex09At0x10_0809DF28_result){ R0, G(u8, R7) };
+/* The record at eStruct200ace0, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 unk_01;
+} AdvanceClearRecord;
+
+u32 check_player_jumptable_index(OWPlayerObject *player);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+void owPlayer_setJumptableIndex09AndOthers(OWPlayerObject *player, u8 value);
+void ow_player_set_facing_and_state(OWPlayerObject *player);
+u32 forced_walk_step(u32 player, u32 caller_r2);
+void ow_player_advance_forward(OWPlayerObject *player);
+
+enum {
+    /* action sub-states: byte offsets into the handler table */
+    SUB_STATE_SET_FACING = 0,
+    SUB_STATE_FORCED_WALK = 4,
+    SUB_STATE_ADVANCE_FORWARD = 8,
+
+    /* player jumptable index entered once the advance has finished */
+    JUMPTABLE_INDEX_AFTER_ADVANCE = 0x10
+};
+
+/* Runs the handler for the player's action sub-state. Once the jumptable check
+ * returns nonzero, clears the record's byte and the advance-forward event flag
+ * and moves the player to the next jumptable state. */
+static void dispatch_advance_substate(OWPlayerObject *player, AdvanceClearRecord *record,
+                                      u32 walk_step_argument) {
+    switch (player->ActionSubState) {
+    case SUB_STATE_SET_FACING:
+        ow_player_set_facing_and_state(player);
+        break;
+    case SUB_STATE_FORCED_WALK:
+        forced_walk_step((uintptr_t)player, walk_step_argument);
+        break;
+    case SUB_STATE_ADVANCE_FORWARD:
+        ow_player_advance_forward(player);
+        break;
+    default:
+        break; /* past the end of the handler table: out of domain */
+    }
+
+    if (check_player_jumptable_index(player) == 0)
+        return;
+
+    record->unk_01 = 0;
+    /* The flag number is passed split into its high and low bytes. */
+    story_flag_clear_from_immediate(EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8,
+                                    EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF);
+    owPlayer_setJumptableIndex09AndOthers(player, JUMPTABLE_INDEX_AFTER_ADVANCE);
 }
 
-typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R3 };
-}
-
-/* register form: generated wrapper: owPlayer_setJumptableIndex09AndOthers_809e004 has no typed C interface yet */
-static inline void call_owPlayer_setJumptableIndex09AndOthers_809e004(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(owPlayer_setJumptableIndex09AndOthers_809e004);
-}
-
-/* Calls the sub-state handler at handler_address. The original enters it with
- * r0 = the sub-state byte, r7 = the handler address and r5 = the object. The
- * handler may change r5, so the object it leaves there is returned. */
-/* register form: the handler is a code address reached with mov lr, pc; bx rN. */
-static OWPlayerObject *call_substate_handler(u32 handler_address, u32 sub_state, u32 object) {
-    R0 = sub_state;
-    R5 = object;
-    R7 = handler_address;
-    GUEST_CALL_ADDR(handler_address);
-    return G(OWPlayerObject, R5);
-}
-
-/* Runs the handler for the object's action sub-state. If the advance step has
- * finished (the jump-table check returns nonzero), clears the sub-state, clears
- * the advance-forward event flag and moves the object to jump-table state 0x10.
- * Returns the object pointer as the handler left it. */
-static u32 dispatch_advance_substate(OWPlayerObject *object) {
-    /* The table is indexed by the raw byte value, not scaled by 4. */
-    u32 sub_state = object->ActionSubState;
-    u32 handler = off_809D91C[sub_state / sizeof(*off_809D91C)];
-    object = call_substate_handler(handler, sub_state, (uintptr_t)object);
-
-    call_owPlayer_isJumptableIndex09At0x10_0809DF28_result check =
-        call_owPlayer_isJumptableIndex09At0x10_0809DF28(object);
-    if (check.r0 == 0)
-        return (uintptr_t)object;
-
-    /* check.r7 is the state pointer returned by the check. */
-    check.r7[1] = 0;
-    /* The flag number is passed split: high byte in r0, low byte in r1. */
-    call_ClearEventFlagFromImmediate(EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8,
-                                     EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF);
-    call_owPlayer_setJumptableIndex09AndOthers_809e004(0x10, (uintptr_t)object);
-    return (uintptr_t)object;
-}
-
-/* owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4(r5 = object) -> r5 */
+/* owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4(r2, r5 = player) */
 Next owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4(void) {
-    R5 = dispatch_advance_substate(G(OWPlayerObject, R5));
+    dispatch_advance_substate(G(OWPlayerObject, R5), G(AdvanceClearRecord, A_eStruct200ace0), R2);
     RETURN_TO_CALLER();
 }
 
@@ -2386,67 +2377,30 @@ Next owPlayer_TickCountdownOrWait_809DDCC(void) {
 }
 
 /* ── oowExitSlipRun_809DDF0 ── */
-/* Event flags (page 0x17) used by this routine */
-#define FLAG_PAGE_sub_809DDF0                  0x17
-#define FLAG_EVENT_1716            0x16
-#define FLAG_EVENT_IN_SLIPRUN      0x3D
-#define FLAG_EVENT_173E            0x3E
-#define FLAG_EVENT_173F            0x3F
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+void init_slip_run_dirs(OWPlayerObject *player);
 
-/* Bit mask indicating the player's slip-run state is still active */
+/* Bits of the player's Unk_50 that show the slip-run state is still active */
 #define SLIPRUN_ACTIVE_MASK        0xC00000u
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_set_sub_809DDF0(u32 page, u32 index) {
-    R0 = page;
-    R1 = index;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();
-}
-
-/* register form: calls ClearEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static void event_flag_clear(u32 page, u32 index) {
-    R0 = page;
-    R1 = index;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-/* register form: calls SetEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static void event_flag_set_now(u32 page, u32 index) {
-    R0 = page;
-    R1 = index;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
-
-/* register form: calls ow_initSlipRunDirs outside this file (leaf handler, no typed C interface yet) */
-static void run_sliprun_transition(void) {
-    GUEST_CALL(ow_initSlipRunDirs);
-}
-
-/* register form: equivalent of "ldr r1,[r5,#o..]; ldr r2,=0xC00000; tst r2,r1" —
- * sets R1, R2, N, Z exactly as the TST does; C and V are preserved. */
-static bool sliprun_bit_active(OWPlayerObject *player) {
-    R1 = LD32((u32)(uintptr_t)player + oOWPlayerObject_Unk_50);
-    R2 = SLIPRUN_ACTIVE_MASK;
-    u32 masked = R1 & R2;
-    SET_FLAGS_NZ(masked);
-    return masked != 0;
-}
-
 /* If the player is in a slip-run state (and the relevant event flags are set),
- * exit it: clear the slip-run and 173E flags, set 173F, and run the transition handler. */
+ * exit it: clear the slip-run and 173E flags, set 173F, and set up the slip-run directions. */
 static void sliprun_state_exit(OWPlayerObject *player) {
-    if (!event_flag_set_sub_809DDF0(FLAG_PAGE_sub_809DDF0, FLAG_EVENT_1716))
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_1716 >> 8, EVENT_1716 & 0xFF);
+    if ((flag.value & flag.mask) == 0)
         return;
-    if (!event_flag_set_sub_809DDF0(FLAG_PAGE_sub_809DDF0, FLAG_EVENT_IN_SLIPRUN))
+    flag = story_flag_test_from_immediate(EVENT_IN_SLIPRUN_STATE >> 8, EVENT_IN_SLIPRUN_STATE & 0xFF);
+    if ((flag.value & flag.mask) == 0)
         return;
-    if (!sliprun_bit_active(player))
+    if ((player->Unk_50 & SLIPRUN_ACTIVE_MASK) == 0)
         return;
 
-    event_flag_clear(FLAG_PAGE_sub_809DDF0, FLAG_EVENT_IN_SLIPRUN);
-    event_flag_clear(FLAG_PAGE_sub_809DDF0, FLAG_EVENT_173E);
-    event_flag_set_now(FLAG_PAGE_sub_809DDF0, FLAG_EVENT_173F);
-    run_sliprun_transition();
+    story_flag_clear_from_immediate(EVENT_IN_SLIPRUN_STATE >> 8, EVENT_IN_SLIPRUN_STATE & 0xFF);
+    story_flag_clear_from_immediate(EVENT_173E >> 8, EVENT_173E & 0xFF);
+    story_flag_set_from_immediate(EVENT_173F >> 8, EVENT_173F & 0xFF);
+    init_slip_run_dirs(player);
 }
 
 /* oowExitSlipRun_809DDF0(r5 = player object) → r0-r3, r6, r7, nz, c, v, lr */
@@ -2598,10 +2552,6 @@ enum {
 
 /* What the gate hands back: the interaction status, and the address left by the
  * last lookup (the PET menu data, or the end of the NPC table after a dispatch). */
-typedef struct {
-    u32 status;
-    u32 lookupAddress;
-} TileGateResult;
 
 /*
  * Gate a pending overworld tile-interaction request.

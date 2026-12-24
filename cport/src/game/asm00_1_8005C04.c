@@ -1984,65 +1984,43 @@ Next sprite_loadPalettes(void) {
 }
 
 /* ── screenFade_startOrLoadPalettes_8006444 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_loadPalettes_result;
-/* register form: generated wrapper: sprite_loadPalettes has no typed C interface yet */
-static inline call_sprite_loadPalettes_result call_sprite_loadPalettes(ScreenFade *r5, u32 r6) {
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    GUEST_CALL(sprite_loadPalettes);
-    return (call_sprite_loadPalettes_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    FIRST_PALETTE_LOAD_INDEX = 0x10,  /* indices below this start a screen fade instead */
+    GRAY_FADE_ID = 0x64,              /* screen fade started by those low indices */
+    GRAY_FADE_TIMER = 0xFF
+};
 
-typedef struct { u32 r5; } call_screenFade_InitFadeBlock_800634C_result_screenFade_startOrLoadPalettes_8006444;
-/* register form: generated wrapper: screenFade_InitFadeBlock_800634C has no typed C interface yet */
-static inline call_screenFade_InitFadeBlock_800634C_result_screenFade_startOrLoadPalettes_8006444 call_screenFade_InitFadeBlock_800634C_screenFade_startOrLoadPalettes_8006444(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(screenFade_InitFadeBlock_800634C);
-    return (call_screenFade_InitFadeBlock_800634C_result_screenFade_startOrLoadPalettes_8006444){ R5 };
-}
+void load_sprite_palettes(ScreenFade *sprite, u32 paletteArg);
+ScreenFade *init_screen_fade_block(u32 fadeOffset, ScreenFade *callerFade);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+u32 step_gray_fade(Rec_step_gray_fade_fade *fade, u32 saved_r4);
 
-typedef struct { u32 r5; } call_SetScreenFade_result_screenFade_startOrLoadPalettes_8006444;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_screenFade_startOrLoadPalettes_8006444 call_SetScreenFade_screenFade_startOrLoadPalettes_8006444(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_screenFade_startOrLoadPalettes_8006444){ R5 };
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_screenFade_stepGrayTwoSlots_800647C_result;
-/* register form: generated wrapper: screenFade_stepGrayTwoSlots_800647C has no typed C interface yet */
-static inline call_screenFade_stepGrayTwoSlots_800647C_result call_screenFade_stepGrayTwoSlots_800647C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(screenFade_stepGrayTwoSlots_800647C);
-    return (call_screenFade_stepGrayTwoSlots_800647C_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Palette/fade dispatcher (screenFade_startOrLoadPalettes_8006444).
- * A palette index below 0x10 (signed compare) starts a screen fade: reset the
- * fade block for this fade address, set the fade to 0x64 / 0xFF, then step the
- * gray two-slot fade. Otherwise pack the index into a palette-slot bit mask
- * (index/16 at bit 0, bit 5 and bit 10) and load those palettes.
- * The final call of either path leaves its results in the guest registers. */
-void screenFade_startOrLoadPalettes(u32 paletteIndex, ScreenFade *fadeAddr) {
-    if ((s32)paletteIndex < 0x10) {
-        call_screenFade_InitFadeBlock_800634C_screenFade_startOrLoadPalettes_8006444((u32)(uintptr_t)fadeAddr - A_eScreenFade);
-        u32 fadeR5 = call_SetScreenFade_screenFade_startOrLoadPalettes_8006444(0x64, 0xFF).r5;
-        call_screenFade_stepGrayTwoSlots_800647C(fadeR5);
+/* Palette/fade dispatcher.
+ * A palette index below the limit (signed compare) starts a screen fade: reset the
+ * caller's fade block, start the gray fade, then step its two-slot gray shade.
+ * Otherwise pack index/16 into all three 5-bit channels of a grey colour and load
+ * the palettes with it. */
+void screenFade_startOrLoadPalettes(u32 paletteIndex, ScreenFade *fadeAddr, u32 callerValue) {
+    if ((s32)paletteIndex < FIRST_PALETTE_LOAD_INDEX) {
+        ScreenFade *fade = init_screen_fade_block((uintptr_t)fadeAddr - A_eScreenFade, fadeAddr);
+        /* The last two arguments are only handed back when no fade is started. */
+        set_screen_fade(GRAY_FADE_ID, GRAY_FADE_TIMER, 0, (uintptr_t)fade, 0);
+        step_gray_fade((Rec_step_gray_fade_fade *)fade, callerValue);
         return;
     }
 
-    u32 slot = paletteIndex >> 4;
-    u32 paletteMask = slot | (slot << 5) | (slot << 10);
-    call_sprite_loadPalettes(fadeAddr, paletteMask);
+    u32 shade = paletteIndex >> 4;
+    u32 greyColor = shade | (shade << 5) | (shade << 10);
+    load_sprite_palettes(fadeAddr, greyColor);
 }
 
 /* screenFade_startOrLoadPalettes_8006444: r1 = palette index, r5 = fade address.
- * The original pushes and pops r6, so r6 is restored after the call. */
+ * r4 and r6 are preserved across the callees. */
 Next screenFade_startOrLoadPalettes_8006444(void) {
+    u32 savedR4 = R4;
     u32 savedR6 = R6;
-    screenFade_startOrLoadPalettes(R1, G(ScreenFade, R5));
+    screenFade_startOrLoadPalettes(R1, G(ScreenFade, R5), R4);
+    R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
 }
@@ -8267,7 +8245,7 @@ enum {
 
 /* Pause the battle and start the screen fade-out the first time through. Each later call waits for the
  * fade to finish, then moves the battle to its next phase. */
-static void pause_and_fade_out(BattleState *battle_state) {
+void pause_and_fade_out(BattleState *battle_state) {
     if (battle_state->SubPhaseInitFlag == 0) {
         /* First call: pause the battle, clear the substate, and start the fade-out. */
         call_PauseBattle();

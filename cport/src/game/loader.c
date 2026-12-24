@@ -3061,10 +3061,9 @@ EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 /* What the swap hands back: the set flag's bit mask and byte address, or the
  * caller's own values when no flag was touched. */
-typedef struct { u32 mask; u32 address; } StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514;
 
 /* If either value is non-zero, swap the story flags: clear EVENT_8E and set EVENT_8F. */
-static StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514 update_event_flags_8e_8f_sub_806C514(u32 first, u32 second, u32 untouched) {
+StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514 update_event_flags_8e_8f_sub_806C514(u32 first, u32 second, u32 untouched) {
     if (first == 0 && second == 0)
         return (StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514){ second, untouched };
 
@@ -3434,61 +3433,60 @@ Next Comps1_LoadBGAnim(void) {
 }
 
 /* ── Comps1_UnkFunction_806dc0c ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+void do_nothing_nullsub_70(void);
+StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A update_events_8e_8f(u32 mode, u32 sub_mode, u32 unchanged_address);
+StoryFlagSwapResult swap_story_flags_8e_8f(u32 kind, u32 param, u32 incomingAddress);
+FlagSwitchResult switch_event_8e_to_8f(u32 first, u32 second, u32 unchanged);
+
+/* Comps1 maps whose entry in the handler table is not the empty routine. */
+enum {
+    MAP_ADVANCES_STORY_FLAGS = 1,
+    MAP_SWAPS_STORY_FLAGS = 10,
+    MAP_SWITCHES_STORY_FLAGS = 15
+};
+
+/* Set event flag 0x8E, clear event flag 0x8F, then run the current map's handler.
+ * Returns the flag bit and flag byte address the handler leaves; a handler that
+ * changes nothing leaves `arg1` and the address of the cleared flag's byte. */
+static FlagSwitchResult comps1_run_map_handler(u32 arg0, u32 arg1) {
+    story_flag_set_from_immediate(0, EVENT_8E);
+    EventFlagByte cleared = story_flag_clear_from_immediate(0, EVENT_8F);
+
+    FlagSwitchResult result = { arg1, cleared.address };
+
+    switch (eToolkit.GameStatePtr->MapNumber) {
+    case MAP_ADVANCES_STORY_FLAGS: {
+        StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A advanced =
+            update_events_8e_8f(arg0, arg1, cleared.address);
+        result.flagMask = advanced.flag_mask;
+        result.flagByteAddress = advanced.flag_address;
+        break;
+    }
+    case MAP_SWAPS_STORY_FLAGS: {
+        StoryFlagSwapResult swapped = swap_story_flags_8e_8f(arg0, arg1, cleared.address);
+        result.flagMask = swapped.flagMask;
+        result.flagByteAddress = swapped.flagAddress;
+        break;
+    }
+    case MAP_SWITCHES_STORY_FLAGS:
+        result = switch_event_8e_to_8f(arg0, arg1, cleared.address);
+        break;
+    default:
+        /* every other map in the table has the empty handler; maps past the table do not occur */
+        do_nothing_nullsub_70();
+        break;
+    }
+
+    return result;
 }
 
-typedef struct { u32 r3; bool v; } call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R3, OVERFLOW_FLAG() };
-}
-
-/* Number of entries in the per-map handler table off_806DC38. */
-#define MAP_HANDLER_COUNT 16
-
-/* Call one per-map handler at `handler`, as the original's `mov lr, pc; bx r7`.
- * register form: call through a jump-table address. The handler sees the same registers as in
- * the original (r0/r1 = caller's arguments, r5 = game state, r6 = table offset, r7 = handler).
- * r4-r7 are restored afterwards, as the original's `pop {r4-r7,pc}` does.
- * Its other register results (r1-r3, r8-r11) are left as the handler leaves them. */
-static void call_map_handler_Comps1_UnkFunction_806dc0c(u32 arg0, u32 arg1, u32 game_state, u32 table_offset, u32 handler) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = arg0;
-    R1 = arg1;
-    R5 = game_state;
-    R6 = table_offset;
-    R7 = handler;
-    GUEST_CALL_ADDR(handler);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
-
-/* Set event flag 0x8E, clear event flag 0x8F, then run the current map's
- * handler from off_806DC38 (most maps use nullsub_70). r0/r1 are passed through to it. */
-static void comps1_run_map_handler(u32 arg0, u32 arg1) {
-    call_SetEventFlagFromImmediate(0, 0x8E);    /* EVENT_8E */
-    call_ClearEventFlagFromImmediate(0, 0x8F);  /* EVENT_8F */
-
-    GameState *game_state = eToolkit.GameStatePtr;
-    u32 table_offset = (u32)game_state->MapNumber << 2;
-    u32 handler = off_806DC38[table_offset / sizeof(*off_806DC38)];
-
-    call_map_handler_Comps1_UnkFunction_806dc0c(arg0, arg1, (u32)(uintptr_t)game_state, table_offset, handler);
-}
-
-/* Comps1_UnkFunction_806dc0c(r0, r1, r10 = toolkit); results r1-r3, r8-r11 come from the map handler */
+/* Comps1_UnkFunction_806dc0c(r0, r1, r10 = toolkit) -> r1 = flag bit, r3 = flag byte address */
 Next Comps1_UnkFunction_806dc0c(void) {
-    comps1_run_map_handler(R0, R1);
+    FlagSwitchResult result = comps1_run_map_handler(R0, R1);
+    R1 = result.flagMask;
+    R3 = result.flagByteAddress;
     RETURN_TO_CALLER();
 }
 
@@ -3515,14 +3513,10 @@ enum {
     STORY_PROGRESS_SKIP_SUBMODE = 9
 };
 
-typedef struct {
-    u32 flag_mask;
-    u32 flag_address;
-} StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A;
 
 /* Advance story progress from event 0x8E to 0x8F unless the mode pair prevents it.
  * Returns the new event's flag bit and where it lives; when skipped, both values passed in come back unchanged. */
-static StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A update_events_8e_8f(u32 mode, u32 sub_mode, u32 unchanged_address) {
+StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A update_events_8e_8f(u32 mode, u32 sub_mode, u32 unchanged_address) {
     if (mode == STORY_PROGRESS_SKIP_MODE && sub_mode == STORY_PROGRESS_SKIP_SUBMODE)
         return (StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A){ sub_mode, unchanged_address };
 
@@ -3547,13 +3541,9 @@ enum {
     COMPS1_PRESERVE_STORY_FLAGS_PARAM = 0
 };
 
-typedef struct {
-    u32 flagMask;    /* bit of story flag 0x8F, or the parameter if nothing changed */
-    u32 flagAddress; /* byte of story flag 0x8F, or the incoming value if nothing changed */
-} StoryFlagSwapResult;
 
 /* Swap story flag 0x8E for 0x8F, except for the exempt kind and parameter pair. */
-static StoryFlagSwapResult swap_story_flags_8e_8f(u32 kind, u32 param, u32 incomingAddress) {
+StoryFlagSwapResult swap_story_flags_8e_8f(u32 kind, u32 param, u32 incomingAddress) {
     if (kind == COMPS1_PRESERVE_STORY_FLAGS_KIND &&
         param == COMPS1_PRESERVE_STORY_FLAGS_PARAM)
         return (StoryFlagSwapResult){ param, incomingAddress };
@@ -3579,16 +3569,12 @@ enum {
     SKIP_FLAG_SWITCH_SECOND_ARG = 0
 };
 
-typedef struct {
-    u32 flagMask;
-    u32 flagByteAddress;
-} FlagSwitchResult;
 
 /* Advance the story from EVENT_8E to EVENT_8F unless the arguments
  * match the exception that leaves both flags unchanged.
  * Returns the mask and byte address of the flag that was set; when nothing
  * is switched, the two values passed in come back unchanged. */
-static FlagSwitchResult switch_event_8e_to_8f(u32 first, u32 second, u32 unchanged) {
+FlagSwitchResult switch_event_8e_to_8f(u32 first, u32 second, u32 unchanged) {
     if (first == SKIP_FLAG_SWITCH_FIRST_ARG &&
         second == SKIP_FLAG_SWITCH_SECOND_ARG)
         return (FlagSwitchResult){ second, unchanged };
@@ -3843,57 +3829,70 @@ Next Comps2_LoadBGAnim(void) {
 }
 
 /* ── Comps2_UnkFunction_806ff08 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_Comps2_UnkFunction_806ff08(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+StoryFlagSwapResult_ow_swapStoryFlags swap_story_flags(u32 area, u32 sub_area, u32 untouched_value);
+StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode, u32 flag_address);
+void do_nothing_nullsub_27(void);
+FlagSwapResult swap_event_8e_for_8f(u32 mapGroup, u32 mapNumber, u32 unchangedAddress);
 
-typedef struct { u32 r3; bool v; } call_ClearEventFlagFromImmediate_result_Comps2_UnkFunction_806ff08;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_Comps2_UnkFunction_806ff08 call_ClearEventFlagFromImmediate_Comps2_UnkFunction_806ff08(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_Comps2_UnkFunction_806ff08){ R3, OVERFLOW_FLAG() };
-}
+enum {
+    /* story flags (low byte; the high byte is 0) put in their default state before the map's handler */
+    ENTRY_SET_STORY_FLAG = 0x8E,
+    ENTRY_CLEARED_STORY_FLAG = 0x8F,
+    /* byte offsets of the handler table entries that do real work */
+    HANDLER_SWAP_STORY_FLAGS = 0,
+    HANDLER_SWAP_UNLESS_SAVED = 4,
+    HANDLER_SWAP_8E_FOR_8F = 32
+};
 
-/* Run one entry of the per-map handler table (jt_806FF34) with the caller's r0/r1.
- * register form: indirect call through a code address read from the jump table;
- * the original hands the handler r5 = game state, r6 = map*4, r7 = handler and
- * restores r4-r7 (push/pop) after it returns, so they are saved and written back here. */
-static void call_map_handler_Comps2_UnkFunction_806ff08(u32 handler, u32 arg0, u32 arg1, u32 game_state, u32 table_offset) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = arg0;
-    R1 = arg1;
-    R5 = game_state;
-    R6 = table_offset;
-    R7 = handler;
-    GUEST_CALL_ADDR(handler);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
+typedef struct {
+    u32 flag_mask;    /* what the handler leaves; the incoming map number if it does nothing */
+    u32 flag_address; /* the set flag's byte; the cleared flag's byte if the handler sets none */
+} MapStoryFlagsResult;
 
 /* Set story flag 0x8E, clear 0x8F, then run this area's handler for the
- * current map (only maps 0, 1 and 8 do real work, the rest are nullsubs).
- * The handler's r1..r3, r8, r9, r11 results are left in place for the caller. */
-static void update_map_story_flags(u32 arg0, u32 arg1) {
-    call_SetEventFlagFromImmediate_Comps2_UnkFunction_806ff08(0, 0x8E);
-    call_ClearEventFlagFromImmediate_Comps2_UnkFunction_806ff08(0, 0x8F);
+ * current map (only maps 0, 1 and 8 do real work, the rest are empty). */
+static MapStoryFlagsResult update_map_story_flags(u32 map_group, u32 map_number) {
+    story_flag_set_from_immediate(0, ENTRY_SET_STORY_FLAG);
+    EventFlagByte cleared = story_flag_clear_from_immediate(0, ENTRY_CLEARED_STORY_FLAG);
 
-    GameState *game_state = eToolkit.GameStatePtr;
-    u32 table_offset = (u32)game_state->MapNumber << 2;
-    u32 handler = jt_806FF34[table_offset / sizeof(*jt_806FF34)];
-    call_map_handler_Comps2_UnkFunction_806ff08(handler, arg0, arg1, (u32)(uintptr_t)game_state, table_offset);
+    MapStoryFlagsResult result = { map_number, cleared.address };
+    u32 table_offset = eToolkit.GameStatePtr->MapNumber << 2;
+    switch (table_offset) {
+    case HANDLER_SWAP_STORY_FLAGS: {
+        StoryFlagSwapResult_ow_swapStoryFlags swapped =
+            swap_story_flags(map_group, map_number, result.flag_address);
+        result.flag_mask = swapped.flag_mask;
+        result.flag_address = swapped.flag_address;
+        break;
+    }
+    case HANDLER_SWAP_UNLESS_SAVED: {
+        StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 swapped =
+            update_event_flags_8e_8f_sub_806FF94(map_group, map_number, result.flag_address);
+        result.flag_mask = swapped.value;
+        result.flag_address = swapped.flag_address;
+        break;
+    }
+    case HANDLER_SWAP_8E_FOR_8F: {
+        FlagSwapResult swapped = swap_event_8e_for_8f(map_group, map_number, result.flag_address);
+        result.flag_mask = swapped.flagMask;
+        result.flag_address = swapped.flagAddress;
+        break;
+    }
+    default:
+        /* every other entry of the 16 is the empty routine; past the table is out of domain */
+        do_nothing_nullsub_27();
+        break;
+    }
+    return result;
 }
 
-/* Comps2_UnkFunction_806ff08(r0, r1 = handler args, r10 = toolkit) */
+/* Comps2_UnkFunction_806ff08(r0, r1 = handler args, r10 = toolkit) -> r1, r3 */
 Next Comps2_UnkFunction_806ff08(void) {
-    update_map_story_flags(R0, R1);
+    MapStoryFlagsResult result = update_map_story_flags(R0, R1);
+    R1 = result.flag_mask;
+    R3 = result.flag_address;
     RETURN_TO_CALLER();
 }
 
@@ -3917,13 +3916,9 @@ enum {
     STORY_FLAG_SWAP_EXCLUDED_SUB_AREA = 0xA
 };
 
-typedef struct {
-    u32 flag_mask;    /* the set flag's bit; the sub area if nothing was swapped */
-    u32 flag_address; /* the set flag's byte; the incoming value if nothing was swapped */
-} StoryFlagSwapResult_ow_swapStoryFlags;
 
 /* Advance story progress except on the map that preserves the current flags. */
-static StoryFlagSwapResult_ow_swapStoryFlags swap_story_flags(u32 area, u32 sub_area, u32 untouched_value) {
+StoryFlagSwapResult_ow_swapStoryFlags swap_story_flags(u32 area, u32 sub_area, u32 untouched_value) {
     StoryFlagSwapResult_ow_swapStoryFlags result = { sub_area, untouched_value };
 
     if (area == STORY_FLAG_SWAP_EXCLUDED_AREA &&
@@ -3955,14 +3950,10 @@ enum {
 };
 
 /* What the flag swap leaves for its caller. */
-typedef struct {
-    u32 value;        /* the set flag's bit mask, or the game state address when skipped */
-    u32 flag_address; /* the set flag's byte address, or unchanged when skipped */
-} StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94;
 
 /* Clear story flag 8E and set story flag 8F.
  * Skipped in the keep-flags (mode, submode) when a real-world Z position is saved. */
-static StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode, u32 flag_address) {
+StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode, u32 flag_address) {
     if (mode == KEEP_FLAGS_MODE && submode == KEEP_FLAGS_SUBMODE) {
         GameState *state = eToolkit.GameStatePtr;
 
@@ -3992,10 +3983,6 @@ enum {
     STORY_FLAG_SWAP_EXCLUDED_MAP_NUMBER = 4
 };
 
-typedef struct {
-    u32 flagMask;    /* bit of the newly set flag, or the map number if nothing was swapped */
-    u32 flagAddress; /* byte of the newly set flag, or the value passed in if nothing was swapped */
-} FlagSwapResult;
 
 /* Swap story flag 0x8E for 0x8F, leaving both unchanged on the excluded map. */
 FlagSwapResult swap_event_8e_for_8f(u32 mapGroup, u32 mapNumber, u32 unchangedAddress) {
@@ -4503,74 +4490,54 @@ Next SeasideArea_LoadGFXAnims(void) {
 }
 
 /* ── SeasideArea_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_SeasideArea_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_SeasideArea_LoadBGAnim call_SetBGScrollCallbacks_SeasideArea_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_SeasideArea_LoadBGAnim){ R2, R3, R4 };
-}
-
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_SeasideArea_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_SeasideArea_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_SeasideArea_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_SeasideArea_LoadBGAnim call_LoadBGAnimData_SeasideArea_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_SeasideArea_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: LoadBGAnimData can return with r1 as it found it, and r1 is an output here;
- * its generated wrapper only sets r0, so r1 has to be loaded separately before the call. */
-static inline void set_load_bg_anim_entry_r1_SeasideArea_LoadBGAnim(u32 r1) {
-    R1 = r1;
-}
-
-/* Per-map BG setup entry: three BG scroll callback arguments, then LCD control bits to enable. */
-enum {
-    BG_SETUP_SCROLL_ARG0_SeasideArea_LoadBGAnim = 0x0,
-    BG_SETUP_SCROLL_ARG1_SeasideArea_LoadBGAnim = 0x4,
-    BG_SETUP_SCROLL_ARG2_SeasideArea_LoadBGAnim = 0x8,
-    BG_SETUP_LCD_BITS = 0xC,
-    BG_SETUP_SIZE = 0x10
-};
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 /* Set up the background of the current Seaside Area map: install its scroll callbacks,
- * enable its LCD control bits and load its BG tile animation. */
-void load_seaside_area_bg_anim(void) {
+ * enable its LCD control bits and load its BG tile animation.
+ * The two extra values are handed through the callees and come back in the result when unchanged. */
+static BGAnimLoadResult setup_seaside_area_bg(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
-    Rec_off_8075568 *setup = (Rec_off_8075568 *)&off_8075568[game_state->MapNumber];
+    Rec_off_8075568 *setup = &off_8075568[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_SeasideArea_LoadBGAnim(setup->unk_00,
-                              setup->unk_04,
-                              setup->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(setup->unk_00,
+                                                    setup->unk_04,
+                                                    setup->unk_08,
+                                                    extra_a,
+                                                    extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_SeasideArea_LoadBGAnim();
-    call_SetRenderInfoLCDControl_SeasideArea_LoadBGAnim(lcd_control | setup->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | setup->unk_0C);
 
     /* The map number is read again to pick the animation data. */
     u32 map = game_state->MapNumber;
-    set_load_bg_anim_entry_r1_SeasideArea_LoadBGAnim(map << 2);   /* the table byte offset stays in r1 */
-    call_LoadBGAnimData_SeasideArea_LoadBGAnim(off_807559C[map]);
+    u32 table_offset = map << 2;
+    /* one animation data pointer per map */
+    Rec_load_bg_anim_data_anim *const *anim_table = (Rec_load_bg_anim_data_anim *const *)off_807559C;
+    return load_bg_anim_data_LoadBGAnimData(anim_table[map],
+                                            table_offset,
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
 }
 
-/* SeasideArea_LoadBGAnim(r10 = toolkit); r0-r3 and flags are left as LoadBGAnimData returns them */
+/* Background setup for callers that need none of the handed-through values. */
+void load_seaside_area_bg_anim(void) {
+    setup_seaside_area_bg(0, 0);
+}
+
+/* SeasideArea_LoadBGAnim(r10 = toolkit) */
 Next SeasideArea_LoadBGAnim(void) {
-    load_seaside_area_bg_anim();
+    BGAnimLoadResult loaded = setup_seaside_area_bg(R3, R4);
+    R1 = loaded.r1;
+    R2 = loaded.r2;
+    R3 = loaded.r3;
     RETURN_TO_CALLER();
 }
 

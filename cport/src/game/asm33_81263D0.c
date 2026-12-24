@@ -4860,69 +4860,59 @@ static inline void call_SetEventFlag(u32 flag) {
     story_flag_set(flag);
 }
 
-typedef struct { u32 r2, r4; SubMenu *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_npc_renderEntryRows_result;
-/* register form: generated wrapper: npc_renderEntryRows has no typed C interface yet */
-static inline call_npc_renderEntryRows_result call_npc_renderEntryRows(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_renderEntryRows);
-    return (call_npc_renderEntryRows_result){ R2, R4, G(SubMenu, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { SubMenu *r5; u32 r6, r7; } call_bg_ReloadBackgroundRegion_5_3_81281C0_result;
-/* register form: generated wrapper: bg_ReloadBackgroundRegion_5_3_81281C0 has no typed C interface yet */
-static inline call_bg_ReloadBackgroundRegion_5_3_81281C0_result call_bg_ReloadBackgroundRegion_5_3_81281C0(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(bg_ReloadBackgroundRegion_5_3_81281C0);
-    return (call_bg_ReloadBackgroundRegion_5_3_81281C0_result){ G(SubMenu, R5), R6, R7 };
-}
-
-typedef struct { u32 r5, r6, r7; } call_chatbox_runVariantScript_8127ED4_result;
-/* register form: generated wrapper: chatbox_runVariantScript_8127ED4 has no typed C interface yet */
-static inline call_chatbox_runVariantScript_8127ED4_result call_chatbox_runVariantScript_8127ED4(u32 r0, u32 r4, SubMenu *r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(chatbox_runVariantScript_8127ED4);
-    return (call_chatbox_runVariantScript_8127ED4_result){ R5, R6, R7 };
-}
+npc_entry_regs npc_render_entry_rows_body(u32 entryR4, SubMenu *entryR5, u32 entryR6, u32 entryR7, Toolkit *toolkit);
+u32 redraw_submenu_region(const SubMenu *submenu, u32 last_cell_offset);
+SubMenu *chatbox_runVariantScript(u32 scriptIdx, u32 r4, SubMenu *chatbox);
 
 /* chatbox_completeCutsceneStep: 08127B94-08127BE4 */
 
-#define CUTSCENE_CLEAR_FLAG_BASE 0x1D20
-#define CUTSCENE_SET_FLAG_BASE   0x1DA0
-#define CUTSCENE_RECORD_SIZE     0x20
-#define CUTSCENE_RECORD_FLAGS    0x18  /* u32 at +0x18; the flag index is in its upper halfword */
+enum {
+    CUTSCENE_EVENT_FLAG_MASK = 8,
+    CUTSCENE_CLEAR_FLAG_BASE = 0x1D20,
+    CUTSCENE_SET_FLAG_BASE = 0x1DA0,
+    CUTSCENE_NEXT_STEP = 4,
+    CUTSCENE_FOLLOW_UP_SCRIPT = 1,
+};
+
+/* Story event record, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x18];
+    u32 FlagWord;          /* the event flag index is in the upper halfword */
+    u8 pad_1C[4];
+} CutsceneRecord;
 
 /* Finishes a cutscene step: swaps the entry's event flags, redraws the NPC rows and
- * background, then runs the follow-up script. Returns saved_r4 unchanged, since the
- * original restores r4 from the stack on every path. */
-static u32 chatbox_complete_cutscene_step(SubMenu *chatbox, u32 saved_r4) {
-    /* Stop early unless the mask check passes (beq returns when Z is set). */
-    if (call_chatbox_mask_eFlags2009F38_chatbox_completeCutsceneStep(8))
-        return saved_r4;
+ * background, then runs the follow-up script. Returns the submenu the script runner
+ * leaves current, or the given one if the cutscene flag is not set. */
+static SubMenu *chatbox_complete_cutscene_step(SubMenu *chatbox, u32 entry_value6, u32 entry_value7) {
+    if (call_chatbox_mask_eFlags2009F38_chatbox_completeCutsceneStep(CUTSCENE_EVENT_FLAG_MASK))
+        return chatbox;
 
-    /* Find this entry's record: base + (u16 at +0x20 + u16 at +0x24) * 0x20. */
-    u32 slot = (u32)chatbox->CursorA + (u32)chatbox->CursorB;
-    u32 *record = G(u32, A_dword_2027590 + slot * CUTSCENE_RECORD_SIZE);
-    u32 flag_index = record[6] >> 16;
+    /* The selected entry is the sum of the two cursors. */
+    u32 slot = chatbox->CursorA + chatbox->CursorB;
+    const CutsceneRecord *records = (const CutsceneRecord *)dword_2027590;
+    u32 flag_index = records[slot].FlagWord >> 16;
 
     /* Clear the old flag and set the new one, both offset by the record's index. */
     call_ClearEventFlag(CUTSCENE_CLEAR_FLAG_BASE + flag_index);
     call_SetEventFlag(CUTSCENE_SET_FLAG_BASE + flag_index);
 
     /* Redraw the NPC rows, then reload the background region. */
-    SubMenu *rows_r5 = call_npc_renderEntryRows((u32)(uintptr_t)chatbox).r5;
-    SubMenu *region_r5 = call_bg_ReloadBackgroundRegion_5_3_81281C0(rows_r5).r5;
+    npc_render_entry_rows_body(flag_index, chatbox, entry_value6, entry_value7, &eToolkit);
+    redraw_submenu_region(chatbox, 0); /* the returned cell offset is not used here */
 
-    /* Mark the chatbox state as 4 and run the follow-up script with argument 1. */
-    region_r5->JumpOffset02 = 4;
-    call_chatbox_runVariantScript_8127ED4(1, 4, region_r5);
-
-    return saved_r4;
+    /* Advance the chatbox state and run the follow-up script. */
+    chatbox->JumpOffset02 = CUTSCENE_NEXT_STEP;
+    return chatbox_runVariantScript(CUTSCENE_FOLLOW_UP_SCRIPT, CUTSCENE_NEXT_STEP, chatbox);
 }
 
 Next chatbox_completeCutsceneStep(void) {
-    R4 = chatbox_complete_cutscene_step(G(SubMenu, R5), R4);
+    u32 kept4 = R4, kept6 = R6, kept7 = R7;
+    SubMenu *submenu = chatbox_complete_cutscene_step(G(SubMenu, R5), kept6, kept7);
+    R4 = kept4;
+    R5 = (u32)(uintptr_t)submenu;
+    R6 = kept6;
+    R7 = kept7;
     RETURN_TO_CALLER();
 }
 
@@ -5266,7 +5256,7 @@ enum {
  * value selected by bit 0 of the NPC's flag byte (+0xD): variant 1 when equal, 0 when not.
  * After starting the chatbox script, clears the NPC's byte at +2.
  * Returns the object pointer that the chatbox script runner hands back. */
-static SubMenu *npc_run_flag_text(SubMenu *npc) {
+SubMenu *npc_run_flag_text(SubMenu *npc) {
     u32 variant;
     SubMenu *chatbox;
 
@@ -7042,7 +7032,7 @@ enum {
 };
 
 /* Load the graphics, text and tilemap of the screen, then draw its background. */
-static void load_screen_assets(void) {
+void load_screen_assets(void) {
     u32 src = 0;
     u32 dst = 0;
 
@@ -16179,103 +16169,61 @@ Next e_beastLinkGateFrameHandler(void) {
 }
 
 /* ── pet_updateDefaultNaviSceneStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetCurPETNavi_result_pet_updateDefaultNaviSceneStep;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_pet_updateDefaultNaviSceneStep call_GetCurPETNavi_pet_updateDefaultNaviSceneStep(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_pet_updateDefaultNaviSceneStep){ R0 };
-}
-
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_pet_updateDefaultNaviSceneStep;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_pet_updateDefaultNaviSceneStep call_TestEventFlagFromImmediate_pet_updateDefaultNaviSceneStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_pet_updateDefaultNaviSceneStep){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r3; } call_SetCurPETNavi_result;
-/* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
-static inline call_SetCurPETNavi_result call_SetCurPETNavi_pet_updateDefaultNaviSceneStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCurPETNavi);
-    return (call_SetCurPETNavi_result){ R3 };
-}
-
-typedef struct { u32 r1, r2, r3; Rec_battle_startBattle_result_r5 *r5; u32 r10; bool c, v; } call_battle_startBattle_result;
-/* register form: generated wrapper: battle_startBattle has no typed C interface yet */
-static inline call_battle_startBattle_result call_battle_startBattle(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_startBattle);
-    return (call_battle_startBattle_result){ R1, R2, R3, G(Rec_battle_startBattle_result_r5, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 set_cur_pet_navi_SetCurPETNavi(u8 navi);
+void start_battle_battle_startBattle(u32 battle_settings_idx, u32 background, SubMenu *settings);
 
 /* pet_updateDefaultNaviSceneStep: 0812B608-0812B640 THUMB, bn6f asm33.s:17870.
  *
- * Stores the current PET navi into the object, resets it to 0 when EVENT_163
- * is not set, then starts a battle when the navi and the second byte of the
- * object's 16-bit field are in range. Otherwise it returns with the flags
- * from the failed range check. */
+ * Stores the current PET navi into the submenu, resets it to 0 when EVENT_163
+ * is not set, then starts a battle when the two bytes of the submenu's 16-bit
+ * field are in range. */
 
+enum {
+    EVENT_163_HIGH = 0x01,           /* story flag 0x163, as its two bytes */
+    EVENT_163_LOW = 0x63,
+    DEFAULT_NAVI = 0,
+    BATTLE_SETTINGS_LIMIT = 0xC0,    /* first battle settings index out of range */
+    BATTLE_BACKGROUND_LIMIT = 0x16,  /* first background out of range */
+    SCENE_STEP_BATTLE_STARTED = 4
+};
 
-static void carry_overflow_compare(bool carry, bool overflow, u32 *cmp_a, u32 *cmp_b) {
-    if (carry) {
-        *cmp_a = overflow ? 0x80000000u : 1u;
-        *cmp_b = overflow ? 1u : 0u;
-    } else {
-        *cmp_a = overflow ? 1u : 0u;
-        *cmp_b = overflow ? 0x80000000u : 1u;
+/* `lookup_address` receives the address each lookup leaves behind for the caller.
+ * It is written before the battle starts, which may replace it. */
+static void pet_default_navi_scene_step(SubMenu *submenu, u32 *lookup_address) {
+    CurPETNaviInfo current;
+    EventFlagByte flag;
+    u32 battle_word;
+    u32 settings_idx;
+    u32 background;
+
+    /* Store the current PET navi in the submenu. */
+    current = read_cur_pet_navi();
+    *lookup_address = current.game_state;
+    submenu->Unk_1a = current.navi;
+
+    /* Reset the navi when the story flag is clear. */
+    flag = story_flag_test_from_immediate(EVENT_163_HIGH, EVENT_163_LOW);
+    *lookup_address = flag.address;
+    if ((flag.value & flag.mask) == 0)
+        *lookup_address = set_cur_pet_navi_SetCurPETNavi(DEFAULT_NAVI);
+
+    /* Keep the 16-bit field: low byte is the battle settings, high byte the background. */
+    battle_word = submenu->ListRow;
+    submenu->PieceShapePtr = battle_word;
+    settings_idx = battle_word & 0xFF;
+    background = battle_word >> 8;
+
+    if (settings_idx < BATTLE_SETTINGS_LIMIT && background < BATTLE_BACKGROUND_LIMIT) {
+        /* In range: start the battle, then advance the scene step. */
+        start_battle_battle_startBattle(settings_idx, background, submenu);
+        ((Rec_battle_startBattle_result_r5 *)submenu)->unk_02 = SCENE_STEP_BATTLE_STARTED;
     }
-}
-
-NaviSceneStepResult pet_default_navi_scene_step(SubMenu *battle_obj) {
-    NaviSceneStepResult res;
-    u32 current_navi;
-    u32 pet_word;
-    u32 low_byte;
-    u32 high_byte;
-    call_battle_startBattle_result battle;
-
-    /* Store the current PET navi in the object. */
-    current_navi = call_GetCurPETNavi_pet_updateDefaultNaviSceneStep().r0;
-    battle_obj->Unk_1a = current_navi;
-
-    /* Reset the navi when the flag is clear. */
-    if (call_TestEventFlagFromImmediate_pet_updateDefaultNaviSceneStep(1, 0x63).z)
-        call_SetCurPETNavi_pet_updateDefaultNaviSceneStep(0);
-
-    /* Keep the 16-bit field: low byte is the battle id, high byte the scene. */
-    pet_word = battle_obj->ListRow;
-    battle_obj->PieceShapePtr = pet_word;
-    low_byte = pet_word & 0xFF;
-    high_byte = pet_word >> 8;
-
-    if (low_byte < 0xC0 && high_byte < 0x16) {
-        /* In range: start the battle, then mark the object as scene 4. */
-        battle = call_battle_startBattle(low_byte, high_byte, (u32)(uintptr_t)battle_obj);
-        battle.r5->unk_02 = 4;
-
-        carry_overflow_compare(battle.c, battle.v, &res.flag_a, &res.flag_b);
-        return res;
-    }
-
-    /* Out of range: the flags come from the compare that failed. */
-    if (low_byte >= 0xC0) {
-        res.flag_a = low_byte;
-        res.flag_b = 0xC0;
-    } else {
-        res.flag_a = high_byte;
-        res.flag_b = 0x16;
-    }
-    return res;
 }
 
 Next pet_updateDefaultNaviSceneStep(void) {
-    NaviSceneStepResult res = pet_default_navi_scene_step(G(SubMenu, R5));
+    pet_default_navi_scene_step(G(SubMenu, R5), &R3);
     RETURN_TO_CALLER();
 }
 

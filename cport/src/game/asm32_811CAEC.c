@@ -1716,49 +1716,24 @@ Next sub_811D148(void) {
 }
 
 /* ── sub_811D15C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_sub_811D15C(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811D15C;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sub_811D15C call_sprite_loadAnimationData_sub_811D15C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sub_811D15C){ R2, R4, R5 };
-}
+/* Sprite animation timer. Each sprite has a countdown. When it runs out, the sprite takes the
+ * animation step at its table offset (the table holds (animation id, next timer) halfword pairs),
+ * reapplies the sprite setup without a shadow, plays the step sound unless the sprite mutes it,
+ * and moves to a new action. */
 
-typedef struct { u32 r1, r3; } call_sprite_noShadow_result_sub_811D15C;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_sub_811D15C call_sprite_noShadow_sub_811D15C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_sub_811D15C){ R1, R3 };
-}
+enum {
+    SFX_STEP_SOUND = 0x1C6,
+    SPRITE_ACTION_AFTER_STEP = 8 /* action set once the step was applied */
+};
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_811D15C;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_811D15C call_PlaySoundEffect_sub_811D15C(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_811D15C){ R1, R2, R3, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Sprite animation timer. Each sprite has a countdown (u16 at +0xC). When it runs out, the sprite
- * moves to the next animation step: table entry index = u8 at +0xA, the table holds (animation id,
- * next timer) halfword pairs. It then reapplies the sprite setup, plays the sound effect unless flag
- * +5 is set, and sets state +9 to 8. */
-
-#define SPRITE_TIMER_OFF        0xC   /* u16 countdown */
-#define SPRITE_ANIM_INDEX_OFF   0xA   /* u8 index into the animation table */
-#define SPRITE_FLAG5_OFF        0x5   /* u8 flag: nonzero suppresses the sound */
-#define SPRITE_STATE_OFF        0x9   /* u8 state byte, set to 8 on a step */
-#define SFX_STEP_SOUND          0x1C6
-
+/* Compare operands that reproduce a given carry/overflow pair. */
+#define CMP_SIGN_BIT          0x80000000u
+#define CMP_ABOVE_SIGN_BIT    0x80000001u
 
 static void cmp_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
     if (c && !v) {
@@ -1766,59 +1741,70 @@ static void cmp_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
         *rhs = 0;
     } else if (!c && !v) {
         *lhs = 0;
-        *rhs = 0x80000001u;
+        *rhs = CMP_ABOVE_SIGN_BIT;
     } else if (c && v) {
-        *lhs = 0x80000000u;
+        *lhs = CMP_SIGN_BIT;
         *rhs = 1;
     } else {
         *lhs = 0;
-        *rhs = 0x80000001u;   /* approximation for C=0,V=1 */
+        *rhs = CMP_ABOVE_SIGN_BIT;   /* approximation for C=0,V=1 */
     }
 }
 
-SpriteTimerTick sprite_timer_tick(S2008450 *sprite_addr) {
-    S2008450 *sprite = sprite_addr;
-    SpriteTimerTick res;
+typedef struct {
+    SpriteTimerTick tick;
+    u32 paletteTable;   /* left by the animation load, else as passed in */
+    u32 spriteBlock;    /* left by the shadow removal, else as passed in */
+} SpriteTimerStep;
 
+static SpriteTimerStep step_sprite_timer(S2008450 *sprite, u32 paletteTable, u32 spriteBlock) {
     /* Count the timer down; keep ticking while it is nonzero. */
     u32 timer = sprite->ItemCount;
     u32 remaining = timer - 1;
     sprite->ItemCount = remaining;
-    if (remaining != 0) {
-        res.r0 = remaining;
-        res.cmp_lhs = timer;
-        res.cmp_rhs = 1;
-        return res;
-    }
+    if (remaining != 0)
+        return (SpriteTimerStep){ { remaining, timer, 1 }, paletteTable, spriteBlock };
 
-    /* Timer expired: read the next animation step from the table. */
-    u32 index = sprite->CurPhase;
-    u32 anim_table = A_dword_811D198;
-    u32 anim_id = LD16(anim_table + index);
-    u32 next_timer = LD16(anim_table + index + 2);
-    sprite->ItemCount = next_timer;
+    /* Timer expired: read the next animation step from the table (the sprite holds a byte offset). */
+    u32 step = sprite->CurPhase / sizeof(u16);
+    u32 animationId = dword_811D198[step];
+    sprite->ItemCount = dword_811D198[step + 1];
 
-    call_sprite_setAnimation_sub_811D15C(anim_id, ((ObjectHeader *)sprite_addr));
-    call_sprite_loadAnimationData_result_sub_811D15C loaded = call_sprite_loadAnimationData_sub_811D15C((u32)(uintptr_t)sprite_addr);
-    call_sprite_noShadow_sub_811D15C((u32)(uintptr_t)sprite_addr);
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)sprite, animationId);
+    AnimLoadResult loaded = load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)sprite);
+    SpriteNoShadowResult noShadow = set_sprite_no_shadow((ObjectHeader *)sprite);
 
-    u32 flag5 = sprite->Param2;
-    if (flag5 != 0) {
-        res.cmp_lhs = flag5;
-        res.cmp_rhs = 0;
+    u32 compareLhs;
+    u32 compareRhs;
+    u32 soundMuted = sprite->Param2;
+    if (soundMuted != 0) {
+        compareLhs = soundMuted;
+        compareRhs = 0;
     } else {
-        call_PlaySoundEffect_result_sub_811D15C sfx = call_PlaySoundEffect_sub_811D15C(SFX_STEP_SOUND, loaded.r2);
-        cmp_operands_for_cv(sfx.c, sfx.v, &res.cmp_lhs, &res.cmp_rhs);
+        SoundQueueFlags sound = play_sound_effect(SFX_STEP_SOUND, loaded.sum);
+        u32 total = sound.lhs + sound.rhs;
+        bool carry = total < sound.lhs;
+        bool overflow = ((~(sound.lhs ^ sound.rhs) & (sound.lhs ^ total)) >> 31) != 0;
+        cmp_operands_for_cv(carry, overflow, &compareLhs, &compareRhs);
     }
 
-    sprite->CurAction = 8;
-    res.r0 = 8;
-    return res;
+    sprite->CurAction = SPRITE_ACTION_AFTER_STEP;
+    return (SpriteTimerStep){
+        { SPRITE_ACTION_AFTER_STEP, compareLhs, compareRhs },
+        loaded.sum,
+        (u32)noShadow.sprite
+    };
+}
+
+SpriteTimerTick sprite_timer_tick(S2008450 *sprite_addr) {
+    return step_sprite_timer(sprite_addr, 0, 0).tick;
 }
 
 /* sub_811D15C: r5 = sprite object. */
 Next sub_811D15C(void) {
-    SpriteTimerTick tick = sprite_timer_tick(G(S2008450, R5));
+    SpriteTimerStep step = step_sprite_timer(G(S2008450, R5), R2, R3);
+    R2 = step.paletteTable;
+    R3 = step.spriteBlock;
     RETURN_TO_CALLER();
 }
 
@@ -8056,30 +8042,9 @@ Next object_initType23(void) {
 }
 
 /* ── sprite_updateDigitMaskAtFixedPos_811EA0C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 sprite; } call_sprite_storeDigitBitmask_result;
-/* register form: generated wrapper: sprite_storeDigitBitmask has no typed C interface yet */
-static inline call_sprite_storeDigitBitmask_result call_sprite_storeDigitBitmask(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_storeDigitBitmask);
-    return (call_sprite_storeDigitBitmask_result){ R5 };
-}
-
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_sprite_updateDigitMaskAtFixedPos_811EA0C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-typedef struct { u32 out0, out1, out2, out3, out4, out5; bool z, n, c, v; } call_sprite_update_result_sprite_updateDigitMaskAtFixedPos_811EA0C;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sprite_updateDigitMaskAtFixedPos_811EA0C call_sprite_update_sprite_updateDigitMaskAtFixedPos_811EA0C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_sprite_updateDigitMaskAtFixedPos_811EA0C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void store_digit_bitmask(u32 initial_flag_value, ObjectHeader *header);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 /* Fixed screen position of the digit sprite. */
 #define DIGIT_SPRITE_X 0xCE
@@ -8087,16 +8052,17 @@ static inline call_sprite_update_result_sprite_updateDigitMaskAtFixedPos_811EA0C
 
 /* Refresh the digit mask of the sprite object, pin it at its fixed screen
  * position and update the sprite. */
-static void update_digit_mask_at_fixed_pos(u32 object) {
-    u32 sprite_object = call_sprite_storeDigitBitmask(object).sprite;
-
-    call_sprite_setCoordinates_sprite_updateDigitMaskAtFixedPos_811EA0C(DIGIT_SPRITE_X, DIGIT_SPRITE_Y, sprite_object);
-    call_sprite_update_sprite_updateDigitMaskAtFixedPos_811EA0C(sprite_object); /* its return values are not needed here */
+static SpriteUpdateResult update_digit_mask_at_fixed_pos(u32 initial_flag_value, ObjectHeader *object) {
+    store_digit_bitmask(initial_flag_value, object);
+    set_sprite_coordinates(DIGIT_SPRITE_X, DIGIT_SPRITE_Y, (BattleObject *)object);
+    return sprite_update_frame(object);
 }
 
-/* sprite_updateDigitMaskAtFixedPos_811EA0C(r5 = object) -> r2, r3, r5 (as left by sprite_update) */
+/* sprite_updateDigitMaskAtFixedPos_811EA0C(r5 = object) -> r2, r3 (as left by sprite_update), r5 unchanged */
 Next sprite_updateDigitMaskAtFixedPos_811EA0C(void) {
-    update_digit_mask_at_fixed_pos(R5);
+    SpriteUpdateResult update = update_digit_mask_at_fixed_pos(R3, G(ObjectHeader, R5));
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 

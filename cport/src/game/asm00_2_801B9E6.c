@@ -959,23 +959,22 @@ static inline u32 call_sprite_update(u32 header) {
     return sprite_update_frame(G(ObjectHeader, header)).r1;
 }
 
-#define OBJ_FLAG_ACTIVE            0x01  /* object animates only when this bit is set */
 #define OBJ_FLAG_HIDDEN            0x08  /* this bit set: the object is not animated */
 #define OBJ_FLAG_IGNORES_TIME_STOP 0x10  /* object keeps animating during time stop */
 
 /* Advance a battle object's sprite animation for this frame, unless the battle
  * is paused, the object is inactive or hidden, or time is stopped for an object
  * that does not ignore it.
- * Returns the value left in r1: the flag bit that rejected the object, or
- * whatever the last game function called left there. */
-u32 tick_battle_object_sprite_anim(u32 obj) {
+ * Returns the flag bit that rejected the object, or else the value handed back
+ * by the last game function called. */
+static u32 tick_battle_object_sprite_anim(BattleObject *obj) {
     call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24 paused = call_battle_isPaused_battleObject_tickSpriteAnim_801BC24();
     if (!paused.z)
         return paused.value;
 
-    u8 flags = LD8(obj + oObjectHeader_Flags);
-    if (!(flags & OBJ_FLAG_ACTIVE))
-        return OBJ_FLAG_ACTIVE;
+    u8 flags = obj->Flags;
+    if (!(flags & OBJECT_FLAG_ACTIVE))
+        return OBJECT_FLAG_ACTIVE;
     if (flags & OBJ_FLAG_HIDDEN)
         return OBJ_FLAG_HIDDEN;
 
@@ -985,22 +984,22 @@ u32 tick_battle_object_sprite_anim(u32 obj) {
             return timeStop.value;
     }
 
-    u8 anim = LD8(obj + oBattleObject_CurAnim);
-    if (anim != LD8(obj + oBattleObject_CurAnimCopy)) {
+    u8 anim = obj->CurAnim;
+    if (anim != obj->CurAnimCopy) {
         /* The animation changed: load the new one and remember it. */
-        call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(anim, obj);
-        u32 loaded = call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(obj);
-        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+        call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(anim, (uintptr_t)obj);
+        u32 loaded = call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24((uintptr_t)obj);
+        obj->CurAnimCopy = obj->CurAnim;
         return loaded;
     }
 
     /* Same animation: advance it. */
-    return call_sprite_update(obj);
+    return call_sprite_update((uintptr_t)obj);
 }
 
 /* battleObject_tickSpriteAnim_801BC24(r5 = battle object) -> r1 */
 Next battleObject_tickSpriteAnim_801BC24(void) {
-    R1 = tick_battle_object_sprite_anim(R5);
+    R1 = tick_battle_object_sprite_anim(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4493,7 +4492,7 @@ GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 sr
  * (always when charge allowed, or when the player has navi bonuses), choosing
  * 1 or 2 presses at random. While pressing, count down each press and flash
  * a palette slot via a blank GFX transfer. */
-static void tick_pwr_atk_presses(Rec_tick_pwr_atk_presses_obj *obj) {
+void tick_pwr_atk_presses(Rec_tick_pwr_atk_presses_obj *obj) {
     u8 pressesLeft = obj->unk_1D;
 
     if (pressesLeft == 0) {
@@ -7986,30 +7985,9 @@ Next sub_801DDD8(void) {
 }
 
 /* ── setupBattleBackground_801DDF6 ── */
-/* register form: calls QueueEightWordAlignedGFXTransfer outside this file, which has no typed C interface yet */
-static void queue_gfx_transfer_sub_801DDF6(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-}
-
-/* register form: calls CopyBackgroundTiles outside this file, which has no typed C interface yet */
-void copy_bg_tiles(u32 j, u32 i, u32 block, u32 tile_ids, u32 j_size, u32 i_size) {
-    R0 = j;
-    R1 = i;
-    R2 = block;
-    R3 = tile_ids;
-    R4 = j_size;
-    R5 = i_size;
-    GUEST_CALL(CopyBackgroundTiles);
-}
-
-/* register form: calls flagSetBits_eStruct2035280_801BEB8 outside this file, which has no typed C interface yet */
-static void set_flag_bits(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
 enum {
     BATTLE_BG_GFX_SIZE = 0x20,
@@ -8021,22 +7999,43 @@ enum {
     BATTLE_BG_ENABLE_FLAG = 1 << 4
 };
 
+/* What the battle background setup hands back to its caller. */
+typedef struct {
+    u32 enable_flag;    /* the flag bit that was set */
+    u32 status_addr;    /* structure that holds the flag word */
+    u32 status_flags;   /* flag word after the bit was set */
+    u32 tile_ids_end;   /* tile id source position after the stamp */
+    u32 caller_first;   /* caller's value, handed back unchanged */
+    u32 caller_second;  /* caller's value, handed back unchanged */
+} BattleBackgroundResult;
+
 /* Queue the battle background graphics, stamp the tilemap, and enable the background. */
-static void setup_battle_background(void) {
-    queue_gfx_transfer_sub_801DDF6(A_dword_86E1C78, A_iGfxTransferBuffer,
-                                  BATTLE_BG_GFX_SIZE);
-    copy_bg_tiles(BATTLE_BG_STAMP_X, BATTLE_BG_STAMP_Y, BATTLE_BG_STAMP_BLOCK,
-                  A_battleBgStampTileIds_801ED6C,
-                  BATTLE_BG_STAMP_WIDTH, BATTLE_BG_STAMP_HEIGHT);
-    set_flag_bits(BATTLE_BG_ENABLE_FLAG);
+static BattleBackgroundResult setup_battle_background(u32 caller_first, u32 caller_second) {
+    BattleBackgroundResult result;
+    CopyTilesResult stamp;
+
+    queue_eight_word_transfer(A_dword_86E1C78, A_iGfxTransferBuffer, BATTLE_BG_GFX_SIZE);
+    stamp = copy_background_tile_block(BATTLE_BG_STAMP_X, BATTLE_BG_STAMP_Y, BATTLE_BG_STAMP_BLOCK,
+                                       A_battleBgStampTileIds_801ED6C,
+                                       BATTLE_BG_STAMP_WIDTH, BATTLE_BG_STAMP_HEIGHT);
+    result.status_flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(BATTLE_BG_ENABLE_FLAG);
+
+    result.enable_flag = BATTLE_BG_ENABLE_FLAG;
+    result.status_addr = A_eStruct2035280;
+    result.tile_ids_end = stamp.tile_ptr;
+    result.caller_first = caller_first;
+    result.caller_second = caller_second;
+    return result;
 }
 
 Next setupBattleBackground_801DDF6(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    setup_battle_background();
-    R4 = saved_r4;
-    R5 = saved_r5;
+    BattleBackgroundResult result = setup_battle_background(R4, R5);
+    R0 = result.enable_flag;
+    R1 = result.status_addr;
+    R2 = result.status_flags;
+    R3 = result.tile_ids_end;
+    R4 = result.caller_first;
+    R5 = result.caller_second;
     RETURN_TO_CALLER();
 }
 
@@ -8106,65 +8105,63 @@ Next battle_runSetupAndClearFlag_801DE64(void) {
 }
 
 /* ── battle_loadBgTileset_801DE82 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7; } call_QueueEightWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result){ R6, R7 };
-}
+u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_CopyBackgroundTiles_result;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles_sub_801DE82(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    PAGE_ZERO_STEP_BACK = 2,        /* extra step back applied to page 0 */
+    TILE_ID_BLOCK_BYTES = 0x20,     /* size of one page's entry in the tile id block table */
 
-typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801DE82;
-/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
-static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801DE82 call_flagSetBits_eStruct2035280_801BEB8_sub_801DE82(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
-    return (call_flagSetBits_eStruct2035280_801BEB8_result_sub_801DE82){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+    STAMP_START_COLUMN = 6,         /* rectangle of the stamp tiles inside the background block */
+    STAMP_START_ROW = 0,
+    STAMP_TILE_BLOCK = 3,
+    STAMP_WIDTH = 0x12,
+    STAMP_HEIGHT = 2,
 
-/* Load background tileset graphics into VRAM and mark the page as loaded.
- * The tileset page is selected by the byte at offset 0x18 of the scene struct (r5). */
-static void load_background_tileset(Rec_load_background_tileset_scene *scene) {
+    TILESET_LOADED_FLAG = 1 << 0x11 /* status bit: the battle background tileset is loaded */
+};
+
+typedef struct {
+    u32 flag_bits;       /* status bit that was set */
+    u32 status_flags;    /* status flag word after setting it */
+    u32 tile_ids_end;    /* tile id source pointer after the stamp copy */
+} TilesetLoadResult;
+
+/* Load the battle background tileset graphics and mark it as loaded.
+ * The tileset page (counted from 1) is selected by the scene's byte at 0x18. */
+static TilesetLoadResult load_background_tileset(Rec_load_background_tileset_scene *scene) {
     u32 page = scene->unk_18;
 
-    /* Page 0 is invalid; subtract 2 so the later (page-1)*32 yields a wrapped
-       negative offset into the tileset table. */
+    /* Page 0 is invalid: stepping back makes the table offset below wrap negative. */
     if (page == 0)
-        page -= 2;
+        page -= PAGE_ZERO_STEP_BACK;
 
-    /* Queue one 32-byte row from the page table into the tile transfer buffer. */
-    u32 src = (page - 1) * 0x20 + A_battleOrderBgTileIdBlocks;
-    call_QueueEightWordAlignedGFXTransfer(src, A_iGfxTransferBuffer, 0x20);
+    /* Queue the page's tile id block into the graphics transfer buffer. */
+    u32 src = (page - 1) * TILE_ID_BLOCK_BYTES + A_battleOrderBgTileIdBlocks;
+    queue_eight_word_transfer(src, A_iGfxTransferBuffer, TILE_ID_BLOCK_BYTES);
 
-    /* Blit a 6×2 grid of 32×32 tile blocks into VRAM block 3. */
-    call_CopyBackgroundTiles_sub_801DE82(6, 0, 3, A_battleBgStampTileIdsAlt_801EDB4, 0x12, 2);
+    /* Stamp the tile rectangle into the background tile block. */
+    CopyTilesResult copy = copy_background_tile_block(STAMP_START_COLUMN, STAMP_START_ROW, STAMP_TILE_BLOCK,
+                                                      A_battleBgStampTileIdsAlt_801EDB4, STAMP_WIDTH, STAMP_HEIGHT);
 
-    /* Record that tileset page 17 has been loaded. */
-    call_flagSetBits_eStruct2035280_801BEB8_sub_801DE82(1u << 0x11);
+    TilesetLoadResult result;
+    result.flag_bits = TILESET_LOADED_FLAG;
+    result.status_flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(result.flag_bits);
+    result.tile_ids_end = copy.tile_ptr;
+    return result;
 }
 
-/* battle_loadBgTileset_801DE82(r5 = scene struct pointer) -> preserves r4, r5; sets r0-r3, r6, r7 via callees */
+/* battle_loadBgTileset_801DE82(r5 = scene struct pointer) -> preserves r4, r5;
+ * leaves the flag bit, status struct address, flag word and tile id pointer in r0-r3 */
 Next battle_loadBgTileset_801DE82(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    load_background_tileset(G(Rec_load_background_tileset_scene, R5));
-    R4 = saved_r4;
-    R5 = saved_r5;
+    TilesetLoadResult result = load_background_tileset(G(Rec_load_background_tileset_scene, R5));
+    R0 = result.flag_bits;
+    R1 = A_eStruct2035280;
+    R2 = result.status_flags;
+    R3 = result.tile_ids_end;
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

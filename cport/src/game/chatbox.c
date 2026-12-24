@@ -2974,121 +2974,75 @@ Next chatbox_E8_msgbox(void) {
 }
 
 /* ── chatbox_stepOpenAnimation_804103E ── */
-/* register form: calls chatbox_setflags_3e outside this file, which has no typed C interface yet */
-static void call_setflags_3e(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(chatbox_setflags_3e);
-}
+u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
+void chatbox_clear_flags(u32 bits, Chatbox *chatbox);
+u32 mask_chatbox_flags_3e(u32 bits, const Chatbox *chatbox);
 
-/* register form: calls chatbox_clearFlags_3e outside this file, which has no typed C interface yet */
-static void call_clearflags_3e(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(chatbox_clearFlags_3e);
-}
-
-/* register form: calls chatbox_maskFlags_3e outside this file, which has no typed C interface yet.
- * chatbox_maskFlags_3e leaves Z set when the masked flag is already clear; this helper
- * returns true in that case so the typed function need not read guest flags. */
-static bool call_maskflags_3e_zero(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(chatbox_maskFlags_3e);
-    return ZERO_FLAG();
-}
-
-#define FLAGS_3E_UNK_0001_chatbox_804103E  1u
-#define FLAGS_3E_UNK_0100  0x100u
+enum {
+    CHATBOX_FLAG_OPEN_TICK = 0x1,          /* set on every tick, cleared once the box has finished opening */
+    CHATBOX_FLAG_HOLDS_FINISH = 0x4,       /* while set, an open box is not reported as finished */
+    CHATBOX_FLAG_DROPPED_OPENING = 0x100,  /* cleared on every tick before the box is fully open */
+    CHATBOX_OPEN_STATE_FULL = 3            /* open state of a fully open box */
+};
 
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-} ChatboxStepOut;
+    u32 finished;
+    u32 target_state;
+} ChatboxOpenStep;
 
-/* Advance the chatbox open animation by one tick. The chatbox ticks through OpenState (0 -> 1 -> 2 ->
- * 3). OpenState 3 means the box is fully open; intermediate states may also tick BoxY down. The flag
- * mask 0x04 is the "fully open" sentinel and mask 0x01 is the per-tick trigger cleared on completion.
- * Outputs match the original assembly exactly: - r0: 0 if the animation is still in progress, 1 if it
- * just finished. - r1: input value on the OpenState==3 fast path; BoxY-1 while scrolling; 0 once BoxY
- * has been drained (the original zeroes r1 via ldrb/mov). - r2: input value on paths that do not touch
- * r2; 3 after the "mov r2,#3" that precedes the OpenState==3 check on the drain path. */
-static ChatboxStepOut chatbox_step_animation(u32 r1_in, u32 r2_in, Chatbox *r5) {
-    ChatboxStepOut out;
-    out.r1 = r1_in;
-    out.r2 = r2_in;
+/* A fully open box finishes its opening unless the finish is being held back.
+ * Returns 1 when it finished, else 0. */
+static u32 chatbox_try_finish_open(Chatbox *chatbox) {
+    if (mask_chatbox_flags_3e(CHATBOX_FLAG_HOLDS_FINISH, chatbox) != 0)
+        return 0;
+    chatbox_clear_flags(CHATBOX_FLAG_OPEN_TICK, chatbox);
+    return 1;
+}
 
-    /* Always set the per-tick trigger flag first. */
-    call_setflags_3e(FLAGS_3E_UNK_0001_chatbox_804103E);
+/* Advance the chatbox open animation by one tick: count BoxY down to zero, then step the
+ * open state, until the box is fully open. `finished` is 1 on the tick the opening completes.
+ * `target_state` becomes the fully open state on a tick that steps the open state, and
+ * otherwise stays as passed in. */
+static ChatboxOpenStep chatbox_step_open_animation(Chatbox *chatbox, u32 target_state) {
+    ChatboxOpenStep step;
+    step.finished = 0;
+    step.target_state = target_state;
 
-    u8 open_state = r5->OpenState_10;
+    chatbox_set_flags(CHATBOX_FLAG_OPEN_TICK, chatbox);
 
-    if (open_state == 3) {
-        /* Fast path: OpenState already 3. The original branches straight to
-         * the maskFlags/finish sequence. */
-        bool mask_zero = call_maskflags_3e_zero(4);
-        if (!mask_zero) {
-            /* mask result non-zero: bne loc_8041076 -> mov r0,#0; pop. */
-            out.r0 = 0;
-        } else {
-            /* mask result zero: clear the trigger flag, return 1. */
-            call_clearflags_3e(FLAGS_3E_UNK_0001_chatbox_804103E);
-            out.r0 = 1;
-        }
-        /* r1, r2 untouched on this fast path. */
-        return out;
+    if (chatbox->OpenState_10 == CHATBOX_OPEN_STATE_FULL) {
+        step.finished = chatbox_try_finish_open(chatbox);
+        return step;
     }
 
-    /* OpenState != 3: drop the high byte of the flag word, then either
-     * tick BoxY down or advance OpenState. */
-    call_clearflags_3e(FLAGS_3E_UNK_0100);
+    chatbox_clear_flags(CHATBOX_FLAG_DROPPED_OPENING, chatbox);
 
-    u8 box_y = r5->BoxY;
+    u8 box_y = chatbox->BoxY;
     if (box_y != 0) {
-        /* Still scrolling: decrement BoxY and report not-done. */
-        r5->BoxY = box_y - 1;
-        out.r0 = 0;
-        out.r1 = box_y - 1;
-        /* r2 unchanged. */
-        return out;
+        chatbox->BoxY = box_y - 1;
+        return step;
     }
 
-    /* BoxY has reached zero: advance OpenState. The original guards a
-     * redundant reload with cmp #0 / beq, but the loaded OpenState is the
-     * same value either way. */
-    u8 new_open_state = open_state + 1;
-    r5->OpenState_10 = new_open_state;
+    u8 open_state = chatbox->OpenState_10;
+    if (open_state == 0)
+        open_state = chatbox->OpenState_10;  /* the original reads it again here */
+    open_state++;
+    chatbox->OpenState_10 = open_state;
 
-    /* The original does `mov r2, #3` before comparing new_open_state against 3,
-     * so r2 holds 3 from here on this drain path. */
-    out.r2 = 3;
-
-    if (new_open_state == 3) {
-        /* Reached OpenState 3 on this tick: same finish sequence as the
-         * fast path, but r1 has been clobbered to 0 by the earlier ldrb of
-         * BoxY (and r2 is 3 from above). */
-        bool mask_zero = call_maskflags_3e_zero(4);
-        if (!mask_zero) {
-            out.r0 = 0;
-        } else {
-            call_clearflags_3e(FLAGS_3E_UNK_0001_chatbox_804103E);
-            out.r0 = 1;
-        }
-        out.r1 = 0;
-        return out;
+    step.target_state = CHATBOX_OPEN_STATE_FULL;
+    if (open_state == CHATBOX_OPEN_STATE_FULL) {
+        step.finished = chatbox_try_finish_open(chatbox);
+        return step;
     }
 
-    /* Settled into a non-final state: reset BoxY and report not-done. */
-    r5->BoxY = 0;
-    out.r0 = 0;
-    out.r1 = 0;
-    /* out.r2 already 3. */
-    return out;
+    chatbox->BoxY = 0;
+    return step;
 }
 
 Next chatbox_stepOpenAnimation_804103E(void) {
-    ChatboxStepOut out = chatbox_step_animation(R1, R2, G(Chatbox, R5));
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
+    ChatboxOpenStep step = chatbox_step_open_animation(G(Chatbox, R5), R2);
+    R0 = step.finished;
+    R2 = step.target_state;
     RETURN_TO_CALLER();
 }
 
@@ -6238,101 +6192,80 @@ Next chatbox_F1_textspeed(void) {
  * currently being printed, reset the chatbox's print state, and resume the
  * text script at the opcode that follows this one. */
 
-/* Result of the F2 handler: the value returned in r0 plus the registers the
- * original happens to leave behind for its callers. */
+void chatbox_or_eFlags2009F38(u32 bits);
+u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
+void chatbox_clear_flags(u32 bits, Chatbox *chatbox);
+void chatbox_clear_buffers(Chatbox *chatbox);
+
+enum {
+    CLEAR_MSGBOX_EVENT_FLAGS = 0x200, /* bits raised in eFlags2009F38 when a message is cleared */
+    DEFAULT_PRINT_DELAY = 4           /* print delay a fresh message starts with */
+};
+
+/* What the F2 handler hands back to its caller. */
 typedef struct {
-    u32 result;        /* r0: always 1 (opcode handled) */
-    u32 table_ptr;     /* r1: address of the field-offset table (off_8041C48) */
-    u32 field_offset;  /* r2: last field offset read from that table (0x1D6) */
-    u32 script_ptr;    /* r4: text-script pointer advanced past the opcode */
+    u32 result;        /* always 1 (opcode handled) */
+    u32 field_offset;  /* last chatbox field offset read from the offset table */
+    u32 script_ptr;    /* text-script pointer advanced past the opcode */
 } ClearMsgboxResult;
 
-/* register form: calls chatbox_set_eFlags2009F38 outside this file, which has no typed C interface yet */
-static void set_eFlags_2009F38(u32 flags) {
-    R0 = flags;
-    GUEST_CALL(chatbox_set_eFlags2009F38);
-}
-
-/* register form: calls chatbox_setflags_3e outside this file, which has no typed C interface yet */
-static void set_flags_3e_chatbox_F2_clearmsgbox(u32 mask, Chatbox *chatbox) {
-    R0 = mask;
-    R5 = (u32)(uintptr_t)chatbox;
-    GUEST_CALL(chatbox_setflags_3e);
-}
-
-/* register form: calls chatbox_clearFlags_3e outside this file, which has no typed C interface yet */
-static void clear_flags_3e(u32 mask, Chatbox *chatbox) {
-    R0 = mask;
-    R5 = (u32)(uintptr_t)chatbox;
-    GUEST_CALL(chatbox_clearFlags_3e);
-}
-
-/* register form: calls chatbox_resetAndClearBuffers_8045F60 outside this file, which has no typed C interface yet */
-static void reset_and_clear_buffers_chatbox_F2_clearmsgbox(u32 char_idx, u32 buffer) {
-    R0 = char_idx;
-    R1 = buffer;
-    GUEST_CALL(chatbox_resetAndClearBuffers_8045F60);
-}
-
-/* script_ptr: current text-script pointer (advanced past the opcode);
+/* script_ptr: current text-script pointer (at the opcode);
  * chatbox:    the chatbox object. */
 static ClearMsgboxResult clear_msgbox(u32 script_ptr, Chatbox *chatbox) {
     ClearMsgboxResult out;
 
-    /* Mark event-flag group 0x200 as set. */
-    set_eFlags_2009F38(0x200);
+    /* Raise the message-cleared event flags. */
+    chatbox_or_eFlags2009F38(CLEAR_MSGBOX_EVENT_FLAGS);
 
     /* If a print speed is configured, mirror that in the 3E flag word:
      * set bit 0, clear bit 6. */
     if (chatbox->TextScriptPrintSpeed != 0) {
-        set_flags_3e_chatbox_F2_clearmsgbox(FLAGS_3E_UNK_0001, chatbox);
-        clear_flags_3e(FLAGS_3E_UNK_0040, chatbox);
+        chatbox_set_flags(FLAGS_3E_UNK_0001, chatbox);
+        chatbox_clear_flags(FLAGS_3E_UNK_0040, chatbox);
     }
 
     /* Stop the "text finished" / "waiting for input" 3E flags. */
-    clear_flags_3e(FLAGS_3E_UNK_0400 | FLAGS_3E_UNK_0800, chatbox);
+    chatbox_clear_flags(FLAGS_3E_UNK_0400 | FLAGS_3E_UNK_0800, chatbox);
 
     /* Step the interpreter past this opcode and reset the print state. */
     script_ptr += 1;
     chatbox->CurrTextScriptPtr = script_ptr;
 
     chatbox->TextScriptState_04 = 0;
-    ST32((uintptr_t)chatbox + oChatbox_TextScriptTimer, 0);
+    *(u32 *)&chatbox->TextScriptTimer = 0; /* word store: wider than the timer member */
     chatbox->ChoicesPageTag = 0;
     chatbox->CurrLine = 0;
     chatbox->MugshotAnimTableIdx = 0;
     chatbox->DroppedName = 0;
-    ST32((uintptr_t)chatbox + oChatbox_ChoiceSlotCount, 0);
-    chatbox->PrintDelay = 4;
+    *(u32 *)&chatbox->ChoiceSlotCount = 0; /* word store: wider than the count member */
+    chatbox->PrintDelay = DEFAULT_PRINT_DELAY;
     chatbox->JumpTableOffset_11 = 1;
     chatbox->ScriptFlags = 1;
 
     /* Carry the current character index over to Unk_94, then have the
      * shared buffer routine reset and clear the print buffers. */
-    u32 char_idx = chatbox->TextScriptCharIdx;
-    chatbox->Unk_94 = char_idx;
-    reset_and_clear_buffers_chatbox_F2_clearmsgbox(char_idx, (uintptr_t)chatbox + oChatbox_Unk_94);
+    chatbox->Unk_94 = chatbox->TextScriptCharIdx;
+    chatbox_clear_buffers(chatbox);
 
     /* Zero the two halfword scratch fields named by the offset table. */
     const Rec_off_8041C48 *field_table = &off_8041C48;
-    ST16((uintptr_t)chatbox + field_table->unk_00, 0);
+    u8 *chatbox_bytes = (u8 *)chatbox;
+    *(u16 *)&chatbox_bytes[field_table->unk_00] = 0;
     u32 last_offset = field_table->unk_04;
-    ST16((uintptr_t)chatbox + last_offset, 0);
+    *(u16 *)&chatbox_bytes[last_offset] = 0;
 
     out.result = 1;
-    out.table_ptr = (u32)(uintptr_t)field_table;
     out.field_offset = last_offset;
     out.script_ptr = script_ptr;
     return out;
 }
 
 /* chatbox_F2_clearmsgbox(r4 = text-script pointer, r5 = chatbox object)
- * -> r0 = 1 (flags NZ set), r1/r2 = leftover table pointer and offset,
+ * -> r0 = 1 (flags NZ set), r2 = leftover field offset,
  * r4 = advanced script pointer. r3 and r5 are left untouched. */
 Next chatbox_F2_clearmsgbox(void) {
     ClearMsgboxResult out = clear_msgbox(R4, G(Chatbox, R5));
     R0 = out.result;
-    R1 = out.table_ptr;
     R2 = out.field_offset;
     R4 = out.script_ptr;
     SET_FLAGS_NZ(R0);
@@ -8146,10 +8079,6 @@ enum {
     SCRIPT_CMD_FIXED_SIZE = 3   /* command bytes besides the two per counted entry */
 };
 
-typedef struct {
-    GiveChipsResult chips;   /* what granting the chip left behind */
-    u32 entryBytes;          /* size of the command's counted entries, plus one more entry */
-} ChatboxGiveChipCommand;
 
 /* Script command: plays a sound effect, stores the chip id and code that follow
  * the command as the text parameters, and gives the player one of that chip. */
