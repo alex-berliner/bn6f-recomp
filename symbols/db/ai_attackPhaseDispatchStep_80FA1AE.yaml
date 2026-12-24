@@ -1,10 +1,14 @@
 name: ai_attackPhaseDispatchStep_80FA1AE
 address: '0x080FA1AE'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_attackPhaseDispatchStep_80FA1AE. Calls the step handler for the object''s
-  current attack phase, picking one of six handlers from a table by the HitElement value. The HitElement
-  value is used directly as a byte offset into a word table, so the usable values are multiples of 4.'
+  current attack phase, running exactly one of six handlers: sub_80FA37C, sub_80FA1D8, ai_attackLungeBreakPanels,
+  ai_attackFlyOffStep, ai_waitAttackDurationTick_80FA3FA or ai_chargePanelAttackStep.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: picking the handler
+  from a table by the HitElement value; HitElement is used directly as a byte offset into a word table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +37,28 @@ evidence:
   date: '2026-12-15'
   detail: The six callees are step routines for different attack styles (charge on a panel, lunge and
     break panels, fly off), which supports the claim that this is a multi-stage attack dispatcher.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackPhaseDispatchStep_80FA1AE
+  result: 3 predictions held on every call that met their condition (24 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 6 7 31 32 62 63 83 84 93 94; scn_battles1_virus 1 2 6 7 27 28 58 59 79 80 89
+    90
+  predictions:
+  - when: '1'
+    then: calls(sub_80FA37C) + calls(sub_80FA1D8) + calls(ai_attackLungeBreakPanels) + calls(ai_attackFlyOffStep)
+      + calls(ai_waitAttackDurationTick_80FA3FA) + calls(ai_chargePanelAttackStep) == 1
+    round: 2
+  - when: '1'
+    then: AIAttackVars(r7).HitElement < 24
+    round: 2
+  - when: '1'
+    then: AIAttackVars(r7).HitElement % 4 == 0
+    round: 2
 open_questions:
 - Two of the six handlers (sub_80FA37C and sub_80FA3FA) have no description, so the full set of phases
   is not confirmed.
@@ -56,5 +82,12 @@ changes:
   what: rename sub_80FA1AE -> ai_attackPhaseDispatchStep_80FA1AE
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_attackPhaseDispatchStep_80FA1AE. Calls the step handler for the object''s
+    current attack phase, picking one of six handlers from a table by the HitElement value. The HitElement
+    value is used directly as a byte offset into a word table, so the usable values are multiples of 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FA1AE

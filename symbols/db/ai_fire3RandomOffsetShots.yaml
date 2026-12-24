@@ -1,9 +1,9 @@
 name: ai_fire3RandomOffsetShots
 address: '0x080DF41C'
 kind: function
-status: probable
-summary: Enemy AI attack step that fires three spaced shots at randomized offsets (8/16/24/32 from a table)
-  toward the player, then advances the object to action 12.
+status: confirmed
+summary: Enemy AI attack step that fires timer-spaced shots (spawn_t3_0x12), at most one per call, each
+  with a random number drawn and a sound effect, then advances the object to action 12.
 interface: (r5 = battle object) -> void; clobbers r0-r4, r6; object fields updated in place
 details: 'On phase 0 it initializes: phase=4, anim=1, Timer2=3 (shot count), Timer=0. Each time Timer
   (reloaded to 10) expires it draws GetPositiveSignedRNG, masks 3 bits to index dword_80DF484 (bytes 08,10,18,20
@@ -11,7 +11,13 @@ details: 'On phase 0 it initializes: phase=4, anim=1, Timer2=3 (shot count), Tim
   with r0 = PanelX + object_getFrontDirection(), r1 = PanelY, r2 = the object''s Element, r4 = 0x12 and
   r6 from DamageAndStaminaDamageCounterDisabler — spawning one projectile, followed by sound effect 0xB9.
   After the third shot (Timer2) it sets CurAction=12 and clears CurPhaseAndPhaseInitialized so the AI
-  state machine moves on.'
+  state machine moves on.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: three shots; randomized offsets
+  8/16/24/32 from a table; toward the player.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +33,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DF41C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_fire3RandomOffsetShots
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2 3 10 13 31 35 53
+  predictions:
+  - when: changed(BattleObject(r5).CurAction)
+    then: after(BattleObject(r5).CurAction) == 12
+    round: 2
+  - when: '1'
+    then: calls(spawn_t3_0x12_80C6ADA) <= 1 and changed(BattleObject(r5).Timer)
+    round: 2
+  - when: calls(spawn_t3_0x12_80C6ADA) == 0 and not changed(BattleObject(r5).CurAction)
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xffff
+    round: 2
+  - when: calls(spawn_t3_0x12_80C6ADA) == 1
+    then: changed(BattleObject(r5).Timer2) and calls(PlaySoundEffect) == 1
+    round: 2
+  - when: '1'
+    then: calls(GetPositiveSignedRNG) == calls(spawn_t3_0x12_80C6ADA)
+    round: 2
 open_questions:
 - which enemy/object uses this handler (no caller known)
 - exact meaning of the pushed 8/16/24/32 argument and r4=0x12 in spawn_t3_0x12_80C6ADA (vertical offset?
@@ -42,5 +74,11 @@ changes:
   what: rename sub_80DF41C -> ai_fire3RandomOffsetShots
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Enemy AI attack step that fires three spaced shots at randomized offsets (8/16/24/32
+    from a table) toward the player, then advances the object to action 12.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DF41C

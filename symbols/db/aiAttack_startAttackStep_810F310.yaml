@@ -1,7 +1,7 @@
 name: aiAttack_startAttackStep_810F310
 address: '0x0810F310'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_startAttackStep_810F310. Runs the attack-start step: on first use it
   sets the attack element, starts a counter and plays anim 1, and later it switches to anim 2 and sets
   the hit element once the sprite frame has flag 0x80'
@@ -36,6 +36,38 @@ evidence:
     the hit element.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_startAttackStep_810F310
+  result: 6 predictions held on every call that met their condition (13 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 11; beastsp_r2a 3 21; beastsp_r2b 11; beastsp_r4 1 2; beastsp_r6 1 11; scn_battles1_virus3
+    1 2 11
+  predictions:
+  - when: calls(object_setCounterTime) > 0
+    then: after(BattleObject(r5).CurAnim) == 1
+    round: 2
+  - when: calls(object_setCounterTime) > 0
+    then: changed(AIData(r4).AttackElement) and unchanged(AIData(r4).HitElement)
+    round: 2
+  - when: AIData(r4).AttackElement == 0
+    then: calls(object_setCounterTime) == 1
+    round: 2
+  - when: calls(object_setCounterTime) == 0 and calls(sprite_getFrameParameters) > 0 and (result(sprite_getFrameParameters,
+      0) & 0x80) != 0
+    then: after(BattleObject(r5).CurAnim) == 2
+    round: 2
+  - when: calls(object_setCounterTime) == 0 and calls(sprite_getFrameParameters) > 0 and (result(sprite_getFrameParameters,
+      0) & 0x80) != 0
+    then: changed(AIData(r4).HitElement)
+    round: 2
+  - when: calls(sprite_getFrameParameters) > 0 and (result(sprite_getFrameParameters, 0) & 0x80) == 0
+    then: unchanged(AIData(r4).HitElement, BattleObject(r5).CurAnim)
+    round: 2
 readable_c: cport/src/game/asm32.c
 open_questions:
 - The meaning of the counter time 0x10 and of the 0x80 frame flag is not stated in the context.
@@ -50,5 +82,9 @@ changes:
   what: rename sub_810F310 -> aiAttack_startAttackStep_810F310
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810F310

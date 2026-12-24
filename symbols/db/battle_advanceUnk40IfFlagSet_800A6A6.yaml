@@ -50,6 +50,9 @@ open_questions:
   bit 0) is clear, but the in-game purpose (counter for turns? panel turns? time-limit for a mode?) cannot
   be derived from this function alone — comparing against a sibling function that resets it on match end
   would settle it.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Each
+  frame, unless time is stopped, increments ... by 1'' is false as stated: it also skips when battle is
+  paused, when battle is over, or when bit 0 of battle_getFlags is clear, and the value is capped at dword_800A93C'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:

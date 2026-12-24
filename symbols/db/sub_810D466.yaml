@@ -1,18 +1,21 @@
 name: sub_810D466
 address: '0x0810D466'
 kind: function
-status: probable
-summary: 'Proposed name: battle_tickStepTimerAndExitAttack_810D466. Subtracts 1 from StepTimer in the r7 AI attack
-  vars and calls object_exitAttackState when the result is zero.'
+status: confirmed
+summary: 'Proposed name: battle_tickStepTimerAndExitAttack_810D466. Subtracts 1 from StepTimer in the
+  r7 AI attack vars and calls object_exitAttackState when the result is zero.'
+details: 'Earlier reading by a model, judged not quite right: Subtracts 1 from the AI attack StepTimer
+  and, when it reaches 0, calls object_exitAttackState to end the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D466 sits at 0x0810D466 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D466 sits at 0x0810D466 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D466::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D44E /  / thumb_local_start / sub_810D466:: / push
-    {lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
+  result: 'definition and lines around it: thumb_func_end sub_810D44E /  / thumb_local_start / sub_810D466::
+    / push {lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810D26C, locret_810D474.
@@ -24,8 +27,8 @@ evidence:
     while the result is not 0. It is referred to by the data block off_810D26C.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldrh, sub #1 and strh on [r7,#oAIAttackVars_StepTimer]. bne skips bl object_exitAttackState while the
-    result is not zero.'
+  detail: 'ldrh, sub #1 and strh on [r7,#oAIAttackVars_StepTimer]. bne skips bl object_exitAttackState
+    while the result is not zero.'
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
@@ -41,6 +44,22 @@ evidence:
   detail: The callee is probable and is described as ending the object's current AI attack.
   refs:
   - cport/src/game/dat31.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_810D466
+  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 40 80
+  predictions:
+  - when: AIAttackVars(r7).StepTimer != 1
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF
+    round: 1
+  - when: '1'
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer == 1)
+    round: 1
 open_questions:
 - The context does not show which attack uses this step.
 sources:
@@ -70,5 +89,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Subtracts 1 from the AI attack StepTimer and, when
-  it reaches 0, calls object_exitAttackState to end the attack.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

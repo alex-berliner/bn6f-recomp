@@ -1,10 +1,13 @@
 name: customMenu_getPairCoordParams_8028938
 address: '0x08028938'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: customMenu_getPairCoordParams_8028938. Returns the constants 0x38 in r0 and 0x80
-  in r1, plus the address of a byte table (byte_8028948) in r6. The table holds coordinate pairs used
-  by the custom menu.'
+  in r1, plus the address of the table byte_8028948 in r6, without storing anything.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: The table holds coordinate
+  pairs used by the custom menu.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -50,6 +53,28 @@ evidence:
     dispatcher that uses pair coordinates, which matches the custom-menu purpose in the name.
   refs:
   - cport/src/game/asm03_0.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check customMenu_getPairCoordParams_8028938
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1
+  predictions:
+  - when: '1'
+    then: out(r0) == 0x38
+    round: 1
+  - when: '1'
+    then: out(r1) == 0x80
+    round: 1
+  - when: '1'
+    then: out(r6) == byte_8028948
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 readable_c: cport/src/game/asm03_0.c
 open_questions:
 - The meaning of the constants 0x38 and 0x80 and the exact layout of the byte table are not shown in the
@@ -73,5 +98,12 @@ changes:
   what: rename sub_8028938 -> customMenu_getPairCoordParams_8028938
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: customMenu_getPairCoordParams_8028938. Returns the constants 0x38 in r0
+    and 0x80 in r1, plus the address of a byte table (byte_8028948) in r6. The table holds coordinate
+    pairs used by the custom menu.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8028938

@@ -1,11 +1,14 @@
 name: battleObject_dispatchPanelHitAction_80D1A64
 address: '0x080D1A64'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchPanelHitAction_80D1A64. Per-frame update for a panel-placed
-  hit object. It removes collision and spawns a panel hit effect. When the battle is over it clears collision
-  and destroys the object. Otherwise, unless time is stopped, it runs the handler for CurAction from a
-  two-entry table (action 0 waits a timer, action 4 breaks the panel), then presents collision.'
+  hit object. It removes collision and spawns a panel hit effect. While the battle is not over, it runs
+  the handler for CurAction (action 0 waits a timer, action 4 breaks the panel), then presents collision.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: When the battle is
+  over it clears collision and destroys the object; the CurAction handler is skipped while time is stopped.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -45,6 +48,32 @@ evidence:
     so the action is skipped. This matches the summary's frozen-during-time-stop behaviour.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchPanelHitAction_80D1A64
+  result: 4 predictions held on every call that met their condition (14 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 6 9 20 21; scn_nv_r2_tom2 1 2 6 9 12 58 556 557
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1 and calls(battleObject_spawnHitEffectAtPanel_801A100)
+      == 1
+    round: 2
+  - when: result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
+      == 0
+    then: calls(object_waitTimerThenSetAction4) == 1 and calls(battle_stateBreakPanelHit) == 0
+    round: 2
+  - when: result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
+      == 4
+    then: calls(battle_stateBreakPanelHit) == 1 and calls(object_waitTimerThenSetAction4) == 0
+    round: 2
+  - when: result(battle_isBattleOver, 0) == 0
+    then: calls(object_presentCollisionData) == 1
+    round: 2
 open_questions:
 - Which CurAction values map to which table entries beyond the two listed, and whether the table has more
   entries.
@@ -68,5 +97,13 @@ changes:
   what: rename sub_80D1A64 -> battleObject_dispatchPanelHitAction_80D1A64
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_dispatchPanelHitAction_80D1A64. Per-frame update for a panel-placed
+    hit object. It removes collision and spawns a panel hit effect. When the battle is over it clears
+    collision and destroys the object. Otherwise, unless time is stopped, it runs the handler for CurAction
+    from a two-entry table (action 0 waits a timer, action 4 breaks the panel), then presents collision.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D1A64

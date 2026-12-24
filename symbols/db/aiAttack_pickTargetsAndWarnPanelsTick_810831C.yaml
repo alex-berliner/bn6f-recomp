@@ -1,7 +1,7 @@
 name: aiAttack_pickTargetsAndWarnPanelsTick_810831C
 address: '0x0810831C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_pickTargetsAndWarnPanelsTick_810831C. AI attack tick that on its first
   call picks the attack target panels and sets a wait timer from AttackBoost2. Each later frame it flashes
   the occupied panels as a warning and counts the timer down. When the timer runs out it sets HitElement
@@ -37,6 +37,36 @@ evidence:
   date: '2026-12-15'
   detail: The caller sub_81082FE indexes a table by HitElement, which fits this routine setting HitElement
     to advance the attack.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_pickTargetsAndWarnPanelsTick_810831C
+  result: 6 predictions held on every call that met their condition (22 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1 2 5 13; beastsp_r11 2 5 13 26; beastsp_r2b 1 2 5 17 34; scn_n_r11_ai18 1 2 5 17
+    34; scn_n_r4_ai18 1 2 5 17
+  predictions:
+  - when: '1'
+    then: calls(ai_pickAttackPanelTargets) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackBoost2
+    round: 2
+  - when: calls(object_highlightOccupiedPanels) > 0
+    then: AIAttackVars(r7).AttackElement != 0 and calls(object_highlightOccupiedPanels) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: changed(AIAttackVars(r7).ChargeCycles)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 2
 open_questions:
 - The exact meaning of AttackBoost2 as the timer length is not confirmed, and the attack's element is
   not named in the context.
@@ -60,5 +90,9 @@ changes:
   what: rename sub_810831C -> aiAttack_pickTargetsAndWarnPanelsTick_810831C
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810831C

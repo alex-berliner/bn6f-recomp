@@ -1,7 +1,7 @@
 name: object_spawnEffect0AtSelf
 address: '0x080D11FC'
 kind: function
-status: probable
+status: confirmed
 summary: Reads the active battle object (r5) X/Y and spawns effect-type-0 via spawn_t1_0x0_EffectObject
   with r0=0x10000 and r3=0x100000; returns the spawned pointer.
 interface: (r5 = battle object) -> r0 = spawned effect object pointer or 0
@@ -13,8 +13,8 @@ details: 'Takes the battle object implicitly in r5 (not set up here), reads oBat
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r1,[r5,#oBattleObject_X] / ldr r2,[r5,#oBattleObject_YFraction]: position source is the r5 battle
-    object; r3=0x100002, r0=0x10000 packed constants fed to the spawn call; bl spawn_t1_0x0_EffectObject:
+  detail: 'ldr r1,[r5,#oBattleObject_X] / ldr r2,[r5,#oBattleObject_YFraction]: position source is the
+    r5 battle object; r3=0x100002, r0=0x10000 packed constants fed to the spawn call; bl spawn_t1_0x0_EffectObject:
     callee known to spawn type-4 effect object with effect type 0; caller 0x080D102E battle_objectThink
     keeps r5 as the per-frame battle object'
   refs:
@@ -28,6 +28,33 @@ evidence:
     for the type-0 effect, but the proposal''s claim about packed constants is incorrect.; run wf investigate
     investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_spawnEffect0AtSelf
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,
+      2) == BattleObject(r5).YCoord
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 0) == 0x10000
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 3) == 0x100000
+    round: 2
+  - when: '1'
+    then: out(r0) == result(spawn_t1_0x0_EffectObject, 0)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -47,5 +74,9 @@ changes:
   what: rename sub_80D11FC -> object_spawnEffect0AtSelf
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D11FC

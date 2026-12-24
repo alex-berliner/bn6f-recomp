@@ -2,21 +2,24 @@ name: t4_0x5c_80E7260
 address: '0x080E7260'
 kind: function
 status: probable
-summary: Three-state time-freeze dispatcher, indexed by the object's current state. State 0 begins the freeze, state
-  1 runs sub_80E7280, and state 2 ends the freeze.
+summary: Three-state time-freeze dispatcher, indexed by the object's current state. State 0 begins the
+  freeze, state 1 runs sub_80E7280, and state 2 ends the freeze.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads oBattleObject_CurState from r5 and dispatches through a three-entry word table with bx r1. The entries
-    are object_timefreezeBegin, sub_80E7280, and object_timefreezeEnd.
+  detail: Reads oBattleObject_CurState from r5 and dispatches through a three-entry word table with bx
+    r1. The entries are object_timefreezeBegin, sub_80E7280, and object_timefreezeEnd.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this function. The begin and end callees are time-freeze lifecycle handlers, so
-    the table reads as begin, middle step, end.
+  detail: sub_80042A6 refers to this function. The begin and end callees are time-freeze lifecycle handlers,
+    so the table reads as begin, middle step, end.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x5c_80E7260' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - What sub_80E7280 does in the middle state, and which object variant selects this dispatcher.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): States
+  are not 0, 1, 2: CurState is used directly as a byte offset into the word table, so the sub_80E7280
+  handler runs for state 4 and the freeze ends at state 8 (only state 0 is right).'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:

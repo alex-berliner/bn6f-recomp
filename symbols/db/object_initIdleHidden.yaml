@@ -43,6 +43,11 @@ open_questions:
   "hidden state," it just sets CUR_STATE_UPDATE (the standard update idle state) while hiding the sprite.
   Also, callers list is empty ('none known'), so the intended use is unverified. A more accurate name
   reflects that this initializes a battle object into the idle update state while hiding it.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''sets
+  the hide flag (bit 0x2)'' and ''idles while hidden'': the code ORs 0x2 into oObjectHeader_Flags, which
+  in this disassembly''s convention is the visible flag (OBJECT_FLAG_VISIBLE), so the object is shown,
+  not hidden; ''resets the animation counter'': the strh zeroes CurAnim and CurAnimCopy (animation index
+  and its copy), not a counter'
 sources:
 - wf investigate investigate-20261018-223614
 changes:

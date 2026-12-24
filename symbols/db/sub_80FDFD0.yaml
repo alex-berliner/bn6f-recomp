@@ -1,10 +1,10 @@
 name: sub_80FDFD0
 address: '0x080FDFD0'
 kind: function
-status: probable
-summary: 'Proposed name: aiDiveMan_getTierByte20_80FDFD0. Passes a table of four bytes of 20 to sub_800FE28 and
-  returns its result: the byte for the enemy AI difficulty tier of the object in r5, which is 20 for each of the
-  four entries.'
+status: confirmed
+summary: 'Proposed name: aiDiveMan_getTierByte20_80FDFD0. Passes a table of four bytes of 20 to sub_800FE28
+  and returns its result: the byte for the enemy AI difficulty tier of the object in r5, which is 20 for
+  each of the four entries.'
 interface: 'u32 sub_80FDFD0(u32 arg5 /* r5 */); // out: r0 = result of sub_800FE28'
 details: 'Pushes lr, loads the address of dword_80FDFE0 into r0, then tail-calls sub_800FE28 via
 
@@ -22,11 +22,12 @@ details: 'Pushes lr, loads the address of dword_80FDFE0 into r0, then tail-calls
 
   and r1/r2/lr are clobbered only as far as the callee''s own contract implies.
 
-  Earlier reading by a model, judged not quite right: Tiny thunk that calls sub_800FE28 with a pointer to a one-word
-  constant table (0x14141414) and passes r5 through, returning the callee''s r0.
+  Earlier reading by a model, judged not quite right: Tiny thunk that calls sub_800FE28 with a pointer
+  to a one-word constant table (0x14141414) and passes r5 through, returning the callee''s r0.
 
-  Earlier reading by a model, judged not quite right: Calls sub_800FE28 with a four-byte table that holds 0x14 in
-  every entry, so it returns the difficulty tier byte for r5, which is 20 for each of those four entries.'
+  Earlier reading by a model, judged not quite right: Calls sub_800FE28 with a four-byte table that holds
+  0x14 in every entry, so it returns the difficulty tier byte for r5, which is 20 for each of those four
+  entries.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -34,15 +35,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FDFD0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
+    sub_80FDFD0
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80FDFD0
 
     ./wf verify --function sub_80FDFD0 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out of
-    domain (verify run convert-20261020-142756-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    299 out of domain (verify run convert-20261020-142756-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -63,52 +65,76 @@ evidence:
   reproduce: grep -l '^080fdfd0 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FDE04, the DiveMan AI step, is the only caller listed, so this thunk is part of that AI's lookups.
+  detail: sub_80FDE04, the DiveMan AI step, is the only caller listed, so this thunk is part of that AI's
+    lookups.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDFD0|ai_readTierByteFromConstTable_80FDFD0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDFD0|ai_readTierByteFromConstTable_80FDFD0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function does nothing but load the address of the 0x14141414 table into r0 and tail-call sub_800FE28
-    with r5 unchanged.
+  detail: The function does nothing but load the address of the 0x14141414 table into r0 and tail-call
+    sub_800FE28 with r5 unchanged.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee sub_800FE28 is described as reading one byte from the AI difficulty tier table by index, so
-    this thunk selects a different constant table for the same lookup.
+  detail: The callee sub_800FE28 is described as reading one byte from the AI difficulty tier table by
+    index, so this thunk selects a different constant table for the same lookup.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, =dword_80FDFE0; bl sub_800FE28; pop {pc}. The word at dword_80FDFE0 is 0x14141414. sub_800FE28
-    returns the byte of the table in r0 at the enemy AI difficulty tier for r5. The one listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
+    returns the byte of the table in r0 at the enemy AI difficulty tier for r5. The one listed caller
+    is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_80FDFE0; bl sub_800FE28; pop {pc}. The word at dword_80FDFE0 is 0x14141414 and r0 is not
-    changed after the call. The callee sub_800FE28 returns the byte of the r0 table at r5's enemy AI difficulty
-    tier. The only listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
+  detail: ldr r0, =dword_80FDFE0; bl sub_800FE28; pop {pc}. The word at dword_80FDFE0 is 0x14141414 and
+    r0 is not changed after the call. The callee sub_800FE28 returns the byte of the r0 table at r5's
+    enemy AI difficulty tier. The only listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the address of dword_80FDFE0 (0x14141414) into r0, calls sub_800FE28 and returns its
-    r0.
+  detail: The assembly loads the address of dword_80FDFE0 (0x14141414) into r0, calls sub_800FE28 and
+    returns its r0.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDFD0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_800FE28 (status probable) gets the tier from r5. The readable C calls r5 a tier index, which does
-    not match that description. The existing details also give the table address as 0x080FDFFE0, which looks like
-    a typo for 0x080FDFE0.
+  detail: sub_800FE28 (status probable) gets the tier from r5. The readable C calls r5 a tier index, which
+    does not match that description. The existing details also give the table address as 0x080FDFFE0,
+    which looks like a typo for 0x080FDFE0.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80FDFD0
+  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(sub_800FE28) == 1 and out(r0) == result(sub_800FE28, 0)
+    round: 1
+  - when: '1'
+    then: u32(arg(sub_800FE28, 0)) == 0x14141414
+    round: 1
+  - when: '1'
+    then: out(r0) == 20
+    round: 1
+  - when: '1'
+    then: calls(battle_getAiDifficultyTier_800FE36) == 1
+    round: 1
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -138,6 +164,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

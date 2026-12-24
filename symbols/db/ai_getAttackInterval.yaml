@@ -1,7 +1,7 @@
 name: ai_getAttackInterval
 address: '0x080FEABC'
 kind: function
-status: probable
+status: confirmed
 summary: Returns an attack interval halfword (180/240/300/360) from a table indexed by AI difficulty tier.
 interface: (r0 = unused) -> r0 = interval halfword from table [180,240,300,360]; flags from the ldrh
 details: Calls battle_getAiDifficultyTier_800FE36 to read the enemy AI data's difficulty byte (tier 0-2
@@ -31,6 +31,28 @@ evidence:
     The detail about ''faster difficulty = shorter wait needs checking'' is speculative and not settled
     by the code.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_getAttackInterval
+  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 2; scn_n_r11_aie 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) in [180, 240, 300, 360]
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: calls(battle_getAiDifficultyTier_800FE36) == 1
+    round: 1
+  - when: result(battle_getAiDifficultyTier_800FE36, 0) <= 3
+    then: out(r0) == 180 + 60 * result(battle_getAiDifficultyTier_800FE36, 0)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -54,5 +76,9 @@ changes:
   what: rename sub_80FEABC -> ai_getAttackInterval
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FEABC

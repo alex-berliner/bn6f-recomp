@@ -1,44 +1,82 @@
 name: sub_80F5E70
 address: '0x080F5E70'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_waitThenMoveToFuturePanel_80F5E70. AI attack step: counts down the step timer
-  and, at zero or less, sets animation 3, moves the object to its future panel, removes that panel''s reservation,
-  updates coordinates and collision panels, and sets step timer 3 and step offset 8.'
+status: confirmed
+summary: 'Proposed name: aiAttack_waitThenMoveToFuturePanel_80F5E70. AI attack step: counts down the step
+  timer and, at zero or less, sets animation 3, moves the object to its future panel, removes that panel''s
+  reservation, updates coordinates and collision panels, and sets step timer 3 and step offset 8.'
+details: 'Earlier reading by a model, judged not quite right: Counts down a step timer, then moves the
+  object onto its future panel, releases the old panel reservation, and refreshes its position and collision.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the StepTimer reaches zero, the code copies FuturePanelX and FuturePanelY into PanelX and PanelY,
-    which is a panel move commit.
+  detail: When the StepTimer reaches zero, the code copies FuturePanelX and FuturePanelY into PanelX and
+    PanelY, which is a panel move commit.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees release the reserved panel, recompute pixel coordinates from panels, and sync collision. Together
-    they complete a move to a new panel.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E70|aiAttack_commitFuturePanelMove_80F5E70' bn6f
-    | grep -v '// symdb:'
+  detail: The callees release the reserved panel, recompute pixel coordinates from panels, and sync collision.
+    Together they complete a move to a new panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E70|aiAttack_commitFuturePanelMove_80F5E70'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrh StepTimer, sub #1, strh, then bgt returns while the result is still positive. FuturePanelX and FuturePanelY
-    are loaded into r0 and r1, stored to PanelX and PanelY, and then passed unchanged to object_removePanelReserve,
-    so the released panel is the destination. It then calls object_setCoordinatesFromPanels and object_updateCollisionPanels,
-    and stores StepTimer = 3 and HitElement = 8.'
+  detail: 'ldrh StepTimer, sub #1, strh, then bgt returns while the result is still positive. FuturePanelX
+    and FuturePanelY are loaded into r0 and r1, stored to PanelX and PanelY, and then passed unchanged
+    to object_removePanelReserve, so the released panel is the destination. It then calls object_setCoordinatesFromPanels
+    and object_updateCollisionPanels, and stores StepTimer = 3 and HitElement = 8.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: StepTimer is decremented and the function returns while the result is above zero. Otherwise CurAnim is
-    set to 3 and FuturePanelX and FuturePanelY are copied to PanelX and PanelY.
+  detail: StepTimer is decremented and the function returns while the result is above zero. Otherwise
+    CurAnim is set to 3 and FuturePanelX and FuturePanelY are copied to PanelX and PanelY.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then calls object_removePanelReserve with those coordinates, object_setCoordinatesFromPanels and object_updateCollisionPanels,
-    and writes StepTimer 3 and HitElement 8. The dispatcher reads HitElement as the step offset.
+  detail: It then calls object_removePanelReserve with those coordinates, object_setCoordinatesFromPanels
+    and object_updateCollisionPanels, and writes StepTimer 3 and HitElement 8. The dispatcher reads HitElement
+    as the step offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80F5E70
+  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 3 6; scn_w4b_r11_erase 1 2 3 6
+  predictions:
+  - when: signed(AIAttackVars(r7).StepTimer, 16) > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_removePanelReserve)
+      == 0
+    round: 1
+  - when: signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: any_arg(object_setAnimation, 0, 3) or after(BattleObject(r5).CurAnim) == 3
+    round: 1
+  - when: signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(BattleObject(r5).PanelXY) == BattleObject(r5).FuturePanelXY
+    round: 1
+  - when: signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: calls(object_removePanelReserve) == 1
+    round: 1
+  - when: signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: calls(object_updateCollisionPanels) >= 1
+    round: 1
+  - when: signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(AIAttackVars(r7).StepTimer) == 3
+    round: 1
+  - when: signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(AIAttackVars(r7).HitElement) == 8
+    round: 1
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -59,5 +97,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Counts down a step timer, then moves the object onto
-  its future panel, releases the old panel reservation, and refreshes its position and collision.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

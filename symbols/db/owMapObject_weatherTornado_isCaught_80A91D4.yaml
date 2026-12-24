@@ -3,7 +3,7 @@ address: '0x080A91D4'
 kind: function
 previous_names:
 - sub_80A91D4
-status: probable
+status: confirmed
 summary: 'Tornado: tests its caught flag byte_80A91EC[instance] (0xBE9 / 0xBEA / 0xBEB).'
 interface: r5 = the map object, r6 = eWeatherCompState (set by owMapObject_weatherTornado_80A8E74), r10
   = toolkit
@@ -12,6 +12,28 @@ evidence:
   date: '2026-10-13'
   detail: Read in full for this entry; it agrees with the vidsync dossier's reading where that has one.
   reproduce: grep -n -A60 '^owMapObject_weatherTornado_isCaught_80A91D4:' bn6f/asm/asm29.s
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_weatherTornado_isCaught_80A91D4
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(Z) == (0 if event_flag(0xBE9 + u8(r5 + 4)) else 1)
+    round: 1
+  - when: '1'
+    then: calls(TestEventFlag) == 1 and arg(TestEventFlag, 0) == 0xBE9 + u8(r5 + 4)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: arg(TestEventFlag, 0) == u16(byte_80A91EC + 2 * u8(r5 + 4))
+    round: 1
 related:
 - owMapObject_weatherTornado_80A8E74
 - eWeatherCompState
@@ -28,3 +50,7 @@ changes:
   what: rename sub_80A91D4 -> owMapObject_weatherTornado_isCaught_80A91D4
   where: bn6f e40ea42f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

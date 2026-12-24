@@ -1,26 +1,33 @@
 name: battle_applyBackRowOffset
 address: '0x080C409C'
 kind: function
-status: probable
-summary: Recomputes the battle object's PanelX/PanelY from world coords, then adds (3 - PanelY) * 1.5
-  to both Y and Z (bigger push for smaller/back PanelY) and ticks the Y16 and Z16 16-bit counters.
+status: confirmed
+summary: Recomputes the battle object's PanelX/PanelY from its world coordinates, then shifts the whole-number
+  parts of its Y and Z coordinates (Y16 and Z16) by the same amount.
 interface: (r5 = battle object; r0 passed through to callee) -> updates oBattleObject_PanelX/PanelY, Y,
   Z, Y16, Z16; no meaningful return
-details: Calls object_setPanelsFromCoordinates to recompute the object's PanelX/PanelY from its world
+details: 'Calls object_setPanelsFromCoordinates to recompute the object''s PanelX/PanelY from its world
   X/Y/Z. It then computes (3 - oBattleObject_PanelY) * 0x180000 (0x180000 = 1.5 in fixed point) and adds
-  that value to both oBattleObject_YFraction and oBattleObject_Z, so the offset applied grows for smaller (back)
-  PanelY values. Independently it increments the halfword fields oBattleObject_Y16 and oBattleObject_Z16
+  that value to both oBattleObject_YFraction and oBattleObject_Z, so the offset applied grows for smaller
+  (back) PanelY values. Independently it increments the halfword fields oBattleObject_Y16 and oBattleObject_Z16
   by 1 each call, which look like per-frame counters. Note r5 is used without being set in this function,
   so the object pointer must arrive in a preserved/global register convention shared with the callee.
   The equal adjustment of Y and Z keeps their difference constant while shifting both.
+
+
+  The summary before the check on recorded calls (2026-12-24): Recomputes the battle object''s PanelX/PanelY
+  from world coords, then adds (3 - PanelY) * 1.5 to both Y and Z (bigger push for smaller/back PanelY)
+  and ticks the Y16 and Z16 16-bit counters.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: bl object_setPanelsFromCoordinates immediately on entry ties the routine to battle-object panel
     re-derivation; ldrb r0,[r5,#oBattleObject_PanelY]; sub r0,r1,r0; mul by dword_80C40D0=0x180000 gives
-    (3-PanelY)*1.5; the product is added to both oBattleObject_YFraction and oBattleObject_Z (str to both fields);
-    Y16 and Z16 are each loaded, incremented by 1, and stored back — per-frame counters; constant table
-    0x10000/0x80110C00/0x180000/0x2110 shows fixed-point math around the 1.5 multiplier
+    (3-PanelY)*1.5; the product is added to both oBattleObject_YFraction and oBattleObject_Z (str to both
+    fields); Y16 and Z16 are each loaded, incremented by 1, and stored back — per-frame counters; constant
+    table 0x10000/0x80110C00/0x180000/0x2110 shows fixed-point math around the 1.5 multiplier
   refs:
   - bn6f/asm/asm31.s:26354
   - 0x0800E2AC object_setPanelsFromCoordinates
@@ -33,6 +40,30 @@ evidence:
     and Y16/Z16 are just counters. A better name captures the back-row push.; run wf investigate investigate-20261018-203615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_applyBackRowOffset
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r9 1; scn_battles1_virus2 1; scn_battles2_virus2 1
+  predictions:
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) == 1
+    round: 2
+  - when: '1'
+    then: changed(BattleObject(r5).Y16, BattleObject(r5).Z16)
+    round: 2
+  - when: '1'
+    then: (after(BattleObject(r5).Y16) - BattleObject(r5).Y16) & 0xffff == (after(BattleObject(r5).Z16)
+      - BattleObject(r5).Z16) & 0xffff
+    round: 2
+  - when: '1'
+    then: unchanged(BattleObject(r5).YFraction, BattleObject(r5).XCoord)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -56,5 +87,11 @@ changes:
   what: rename sub_80C409C -> battle_applyBackRowOffset
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Recomputes the battle object''s PanelX/PanelY from world coords, then adds (3 - PanelY)
+    * 1.5 to both Y and Z (bigger push for smaller/back PanelY) and ticks the Y16 and Z16 16-bit counters.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C409C

@@ -1,7 +1,7 @@
 name: ai_dispatchNaviAttackStep_80EEB4C
 address: '0x080EEB4C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_dispatchNaviAttackStep_80EEB4C. Dispatches the current attack step. It calls
   ai_naviAttackStep or object_attackEndAfterDelay, chosen by the HitElement byte used as an offset into
   a two-entry handler table.'
@@ -33,6 +33,22 @@ evidence:
     says.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_dispatchNaviAttackStep_80EEB4C
+  result: 2 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 23 24; scn_c11_5 1 2
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_naviAttackStep) == 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(object_attackEndAfterDelay) >= 1 and calls(ai_naviAttackStep) == 0
+    round: 1
 open_questions:
 - Which attack or object uses this dispatcher, since no named caller invokes it directly in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -55,5 +71,9 @@ changes:
   what: rename sub_80EEB4C -> ai_dispatchNaviAttackStep_80EEB4C
   where: bn6f ef32f2a9
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EEB4C

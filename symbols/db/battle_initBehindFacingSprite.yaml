@@ -48,6 +48,9 @@ open_questions:
   in the asm. Minor inaccuracies: sprite_loadAnimationData is also called (not just sprite_load), and
   the bit set is #2 of oObjectHeader_Flags (animation 0 is also written to CurAnimCopy, so that part is
   right).'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''loads
+  sprite 0x80'': 0x80 is only the first argument (r0) of sprite_load; the sprite is selected by r1=0xC
+  and r2=0x31'
 sources:
 - wf investigate investigate-20261018-223614
 changes:

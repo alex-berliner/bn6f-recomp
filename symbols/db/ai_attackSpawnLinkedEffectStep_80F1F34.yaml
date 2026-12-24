@@ -1,10 +1,14 @@
 name: ai_attackSpawnLinkedEffectStep_80F1F34
 address: '0x080F1F34'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_attackSpawnLinkedEffectStep_80F1F34. Attack effect step: on the first call
-  it sets the element and animation, spawns a linked effect copy at the object''s panel, plays sound 0xFF
-  and starts a 35-frame timer. When the timer expires it sets the hit element to 4.'
+  it sets the animation, spawns a linked effect copy at the object''s panel, plays sound 0xFF and starts
+  a 35-frame timer.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the element;
+  When the timer expires it sets the hit element to 4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -36,6 +40,40 @@ evidence:
   date: '2026-12-15'
   detail: object_getFlip is called and its result is shifted into r4, but r4 is not used by any later
     call here. This is a minor detail that does not change the meaning.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackSpawnLinkedEffectStep_80F1F34
+  result: 7 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_w4b_r2_dust_b 1 2 3 37 72
+  predictions:
+  - when: calls(PlaySoundEffect) > 0
+    then: changed(BattleObject(r5).CurAnim)
+    round: 2
+  - when: '1'
+    then: calls(object_spawnLinkedCopy) == calls(PlaySoundEffect)
+    round: 2
+  - when: calls(PlaySoundEffect) > 0
+    then: arg(PlaySoundEffect, 0) == 0xFF
+    round: 2
+  - when: calls(PlaySoundEffect) > 0
+    then: after(AIAttackVars(r7).StepTimer) in [34, 35]
+    round: 2
+  - when: calls(PlaySoundEffect) == 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: calls(PlaySoundEffect) > 0
+    then: changed(BattleObject(r5).Element) or changed(AIAttackVars(r7).AttackElement) or calls(object_updateCollisionData)
+      > 0
+    round: 2
+  - when: calls(object_spawnLinkedCopy) == 1 and result(object_spawnLinkedCopy, 5) != 0
+    then: after(BattleObject(result(object_spawnLinkedCopy, 5)).PanelX) == BattleObject(r5).PanelX and
+      after(BattleObject(result(object_spawnLinkedCopy, 5)).PanelY) == BattleObject(r5).PanelY
+    round: 2
 open_questions:
 - Which attack uses this effect, and what sprite or effect kind 0x51 plus facing offset refers to.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -58,5 +96,12 @@ changes:
   what: rename sub_80F1F34 -> ai_attackSpawnLinkedEffectStep_80F1F34
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_attackSpawnLinkedEffectStep_80F1F34. Attack effect step: on the first
+    call it sets the element and animation, spawns a linked effect copy at the object''s panel, plays
+    sound 0xFF and starts a 35-frame timer. When the timer expires it sets the hit element to 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1F34

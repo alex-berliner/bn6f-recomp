@@ -1,7 +1,7 @@
 name: object_spawn3ForwardDimmingCollisionRegions
 address: '0x080BA946'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns three dimming collision-region objects in front of the caller battle object at PanelX
   + dir*1, dir*2, dir*3 on the same PanelY row, using the object's Element/DamageAndStaminaDamageCounterDisabler.
 interface: (r5 = battle object) -> r0 = last spawned region object; flags preserved by callee
@@ -33,6 +33,43 @@ evidence:
     columns 1/2/3 panels ahead on the same row, not the three front-panel rows. Use the existing ''object''
     prefix as set by the codebase.; run wf investigate investigate-20261019-010606; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_spawn3ForwardDimmingCollisionRegions
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1; scn_w4b_r9_c121
+    1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnDimmingCollisionRegion) == 3
+    round: 1
+  - when: '1'
+    then: (arg(object_spawnDimmingCollisionRegion, 0) & 0xFF) == ((BattleObject(r5).PanelX + result(object_getFrontDirection,
+      0)) & 0xFF)
+    round: 1
+  - when: '1'
+    then: (arg(object_spawnDimmingCollisionRegion, 1) & 0xFF) == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: (arg(object_spawnDimmingCollisionRegion, 2) & 0xFF) == BattleObject(r5).Element
+    round: 1
+  - when: '1'
+    then: any_arg(object_spawnDimmingCollisionRegion, 0, (BattleObject(r5).PanelX + 2 * result(object_getFrontDirection,
+      0)) & 0xFFFFFFFF)
+    round: 1
+  - when: '1'
+    then: any_arg(object_spawnDimmingCollisionRegion, 0, (BattleObject(r5).PanelX + 3 * result(object_getFrontDirection,
+      0)) & 0xFFFFFFFF)
+    round: 1
+  - when: '1'
+    then: u32(r5 + 0x2c) in [arg(object_spawnDimmingCollisionRegion, 3), arg(object_spawnDimmingCollisionRegion,
+      4), arg(object_spawnDimmingCollisionRegion, 5), arg(object_spawnDimmingCollisionRegion, 6), arg(object_spawnDimmingCollisionRegion,
+      7)]
+    round: 1
 open_questions:
 - exact meaning of the spawn-argument constants 0x19050301 and 0x1101 (lifetime, damage, hit flags?) would
   need object_spawnDimmingCollisionRegion's parameter layout
@@ -53,5 +90,9 @@ changes:
   what: rename sub_80BA946 -> object_spawn3ForwardDimmingCollisionRegions
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BA946

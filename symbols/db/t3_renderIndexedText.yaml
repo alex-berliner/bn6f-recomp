@@ -1,62 +1,95 @@
 name: t3_renderIndexedText
 address: '0x08120280'
 kind: function
-status: probable
-summary: Dispatcher that picks a text script from table TextScript873EA50 by index and tail-calls sub_81202B4 to
-  expand it into tile indices, with a tile base packed as ((param<<12)|0x200).
-interface: (r0..r2 = ?, r3 = tile-offset param, r4 = script index into table) -> writes tile indices to the two
-  u16 arrays at r2 and r2+0x10; r0/r1 clobbered
-details: 'Packs the tile descriptor ((r3 << 12) | 0x200, 0x200 being a tile/char-block base) and stores it at [sp],
-  then stores the output buffer r2 at [sp,#8] and r2+0x10 at [sp,#0xC] — two arrays of 8 u16 tile indices (0x10
-  bytes apart, matching r5 = 8). It uses r4 as an index into the halfword offset table TextScript873EA50 (r1 = table[r4
-  << 1]) to pick a string pointer, then tail-calls the known text expander sub_81202B4, which converts the string
-  into pairs of font tile indices using the packed base value and the two arrays. r4 and r5 are reloaded as extra
-  register arguments for the callee''s convention. The function is a thin dispatcher: pick a string by index, render
-  it to a small fixed-size tile buffer.'
+status: confirmed
+summary: Dispatcher that picks a text script from table TextScript873EA50 by index and tail-calls sub_81202B4
+  to expand it into tile indices, with a tile base packed as ((param<<12)|0x200).
+interface: (r0..r2 = ?, r3 = tile-offset param, r4 = script index into table) -> writes tile indices to
+  the two u16 arrays at r2 and r2+0x10; r0/r1 clobbered
+details: 'Packs the tile descriptor ((r3 << 12) | 0x200, 0x200 being a tile/char-block base) and stores
+  it at [sp], then stores the output buffer r2 at [sp,#8] and r2+0x10 at [sp,#0xC] — two arrays of 8 u16
+  tile indices (0x10 bytes apart, matching r5 = 8). It uses r4 as an index into the halfword offset table
+  TextScript873EA50 (r1 = table[r4 << 1]) to pick a string pointer, then tail-calls the known text expander
+  sub_81202B4, which converts the string into pairs of font tile indices using the packed base value and
+  the two arrays. r4 and r5 are reloaded as extra register arguments for the callee''s convention. The
+  function is a thin dispatcher: pick a string by index, render it to a small fixed-size tile buffer.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldr r0, off_81202AC + ldrh r1,[r0,r1<<1] + add r0,r0,r1: r4 indexes table TextScript873EA50 to select
-    the string; str r2,[sp,#8] / str r3(=r2+0x10),[sp,#0xC]: two adjacent 8-halfword output arrays passed to the
-    callee; orr r3, r6 (0x200) after lsl r3,#0xC: packed tile-base value stored at [sp] for the expander; Callee
-    sub_81202B4 is documented as expanding a text string into pairs of font tile indices with a base-tile offset;
-    r5 = 8 matches the fixed 8-entry size implied by the 0x10-byte array spacing'
+  detail: 'ldr r0, off_81202AC + ldrh r1,[r0,r1<<1] + add r0,r0,r1: r4 indexes table TextScript873EA50
+    to select the string; str r2,[sp,#8] / str r3(=r2+0x10),[sp,#0xC]: two adjacent 8-halfword output
+    arrays passed to the callee; orr r3, r6 (0x200) after lsl r3,#0xC: packed tile-base value stored at
+    [sp] for the expander; Callee sub_81202B4 is documented as expanding a text string into pairs of font
+    tile indices with a base-tile offset; r5 = 8 matches the fixed 8-entry size implied by the 0x10-byte
+    array spacing'
   refs:
   - bn6f/asm/asm32.s:37503
   - 0x0812EDFC sub_812EDFC
   - 0x081202B4 sub_81202B4
   reproduce: python3 tools/asmcat.py 0x08120280
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The function
-    reads a halfword offset from TextScript873EA50 (lsl r1,#1; ldrh r1,[r0,r1]; add r0,r0,r1) to derive the string
-    pointer, and tail-calls sub_81202B4 which expands the string into tile indices. The ''t3_renderIndexedTextTiles''
-    name is reasonable but the prefix ''t3'' isn''t clearly justified; the callee is the actual expander. The summary
-    correctly describes the dispatch + tail-call pattern. A name like ''renderIndexedText'' or keeping the existing
-    one is fine, though the base value is 0x200 (tile block 1 base) not a char-block base as stated.; run wf investigate
-    investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The function reads a halfword offset from TextScript873EA50 (lsl r1,#1; ldrh r1,[r0,r1]; add r0,r0,r1)
+    to derive the string pointer, and tail-calls sub_81202B4 which expands the string into tile indices.
+    The ''t3_renderIndexedTextTiles'' name is reasonable but the prefix ''t3'' isn''t clearly justified;
+    the callee is the actual expander. The summary correctly describes the dispatch + tail-call pattern.
+    A name like ''renderIndexedText'' or keeping the existing one is fine, though the base value is 0x200
+    (tile block 1 base) not a char-block base as stated.; run wf investigate investigate-20261019-030611;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
-    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C]), which follow a made connection: the run code writes
-    the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE
-    (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
-    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
-    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
-    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
-    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
-    tools/never_run_roots.py --never build/repro/never.tsv --why t3_renderIndexedText). A single player of the Falzar
-    version cannot run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
+    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C]), which follow a made connection:
+    the run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
+    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
+    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
+    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
+    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
+    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
+    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
+    --why t3_renderIndexedText). A single player of the Falzar version cannot run it, so it is left out
+    of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why t3_renderIndexedText
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_renderIndexedText
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_program.a 0 1 2 3 5
+  predictions:
+  - when: '1'
+    then: calls(text_encodeStringToTileIndexPairs_81202B4) == 1
+    round: 2
+  - when: '1'
+    then: arg(text_encodeStringToTileIndexPairs_81202B4, 0) >= 0x873ea50 and arg(text_encodeStringToTileIndexPairs_81202B4,
+      0) < 0x8740a50
+    round: 2
+  - when: '1'
+    then: ((r3 << 12) | 0x200) in [arg(text_encodeStringToTileIndexPairs_81202B4, 4), arg(text_encodeStringToTileIndexPairs_81202B4,
+      5), arg(text_encodeStringToTileIndexPairs_81202B4, 6), arg(text_encodeStringToTileIndexPairs_81202B4,
+      7)]
+    round: 2
+  - when: '1'
+    then: arg(text_encodeStringToTileIndexPairs_81202B4, 0) == 0x873ea50 + u16(0x873ea50 + r4 * 2)
+    round: 2
+  - when: '1'
+    then: out(r0) == result(text_encodeStringToTileIndexPairs_81202B4, 0)
+    round: 2
 open_questions:
 - Exact meaning of the r3<<12 field and the 0x200 base (char block vs palette bits)
 - Why r1 is left holding the raw table halfword when the callee is entered
 - Which game screen/caller sub_812EDFC uses this and what the strings in TextScript873EA50 say
-- The function reads a halfword offset from TextScript873EA50 (lsl r1,#1; ldrh r1,[r0,r1]; add r0,r0,r1) to derive
-  the string pointer, and tail-calls sub_81202B4 which expands the string into tile indices. The 't3_renderIndexedTextTiles'
-  name is reasonable but the prefix 't3' isn't clearly justified; the callee is the actual expander. The summary
-  correctly describes the dispatch + tail-call pattern. A name like 'renderIndexedText' or keeping the existing
-  one is fine, though the base value is 0x200 (tile block 1 base) not a char-block base as stated.
+- The function reads a halfword offset from TextScript873EA50 (lsl r1,#1; ldrh r1,[r0,r1]; add r0,r0,r1)
+  to derive the string pointer, and tail-calls sub_81202B4 which expands the string into tile indices.
+  The 't3_renderIndexedTextTiles' name is reasonable but the prefix 't3' isn't clearly justified; the
+  callee is the actual expander. The summary correctly describes the dispatch + tail-call pattern. A name
+  like 'renderIndexedText' or keeping the existing one is fine, though the base value is 0x200 (tile block
+  1 base) not a char-block base as stated.
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -72,5 +105,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8120280

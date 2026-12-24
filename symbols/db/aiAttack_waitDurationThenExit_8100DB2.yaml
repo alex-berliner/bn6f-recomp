@@ -1,7 +1,7 @@
 name: aiAttack_waitDurationThenExit_8100DB2
 address: '0x08100DB2'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_waitDurationThenExit_8100DB2. Attack state that starts a timer from
   AttackDuration on the first call, counts it down on later calls, and when it runs out sets the object''s
   animation to 0 and ends the attack through object_exitAttackState.'
@@ -42,6 +42,37 @@ evidence:
     this as one state of that machine.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_waitDurationThenExit_8100DB2
+  result: 6 predictions held on every call that met their condition (14 different calls from 3 routes
+    or scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2a 1 2 3 41; beastsp_r2b 1 2 3 37; beastsp_r6 1 2 3 33 34 66
+  predictions:
+  - when: calls(object_exitAttackState) == 0
+    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).AttackDuration, (AIAttackVars(r7).StepTimer
+      - 1) & 0xFFFF]
+    round: 2
+  - when: after(AIAttackVars(r7).StepTimer) > AIAttackVars(r7).StepTimer and calls(object_exitAttackState)
+      == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 2
+  - when: calls(object_exitAttackState) == 0
+    then: changed(AIAttackVars(r7).StepTimer) and unchanged(BattleObject(r5).CurAnim)
+    round: 2
+  - when: calls(object_exitAttackState) == 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 2
+  - when: calls(object_exitAttackState) == 1
+    then: AIAttackVars(r7).StepTimer <= 1
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1 and after(AIAttackVars(r7).StepTimer) == 0
+    then: calls(object_exitAttackState) == 1
+    round: 2
 open_questions:
 - The meaning of the attack duration value and which specific attacks use this state are not shown in
   the context.
@@ -65,5 +96,9 @@ changes:
   what: rename sub_8100DB2 -> aiAttack_waitDurationThenExit_8100DB2
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100DB2

@@ -1,10 +1,14 @@
 name: aiAttack_beginTargetApproach_810FF1C
 address: '0x0810FF1C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_beginTargetApproach_810FF1C. Starts an enemy approach attack: targets
-  the closest enemy, sets the panel choice callback to object_planPanelMove, sets the attack timing (a
-  table value, plus 60 frames when flag 0x8000 is set), then enters the approach movement state.'
+  the closest enemy, sets the panel choice callback to object_planPanelMove and then advances the object''s
+  action or attack state into the approach movement.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: a table value for
+  the attack timing; plus 60 frames when flag 0x8000 is set.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -41,6 +45,31 @@ evidence:
   detail: It sets the attack vars and calls object_setAttack0(0xB) and genericAI_movementRelated_8109952,
     the confirmed movement state machine whose first phase is approaching the target panel. This supports
     the 'enters the movement state machine' part.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_beginTargetApproach_810FF1C
+  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1; scn_st_r11_ed 1
+  predictions:
+  - when: '1'
+    then: calls(battleObject_findClosestEnemyBattleObject_80103F8) >= 1
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).TargetObjectPtr) == result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)
+    round: 1
+  - when: '1'
+    then: (after(AIAttackVars(r7).PanelChooseCallback) & ~1) == (object_planPanelMove & ~1)
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurAction) != BattleObject(r5).CurAction or after(BattleObject(r5).CurPhase)
+      != BattleObject(r5).CurPhase or after(AIAttackVars(r7).SubStepIndex) != AIAttackVars(r7).SubStepIndex
+      or after(AIAttackVars(r7).AttackStepIndex) != AIAttackVars(r7).AttackStepIndex
+    round: 1
 open_questions:
 - The exact attack id (0xb) and the meaning of the duration table byte_810FD14 are not known from the
   context.
@@ -64,5 +93,13 @@ changes:
   what: rename sub_810FF1C -> aiAttack_beginTargetApproach_810FF1C
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_beginTargetApproach_810FF1C. Starts an enemy approach attack:
+    targets the closest enemy, sets the panel choice callback to object_planPanelMove, sets the attack
+    timing (a table value, plus 60 frames when flag 0x8000 is set), then enters the approach movement
+    state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810FF1C

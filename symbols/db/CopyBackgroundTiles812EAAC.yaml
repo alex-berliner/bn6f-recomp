@@ -1,27 +1,57 @@
 name: CopyBackgroundTiles812EAAC
 address: '0x0812EAAC'
 kind: function
-status: probable
-summary: Copies a 30 by 20 tile background block from the tile id buffer at 0x0201EE20 into the first 32 by 32 tile
-  block. This covers a full GBA screen.
+status: confirmed
+summary: Copies a 30 by 20 tile background block, a full GBA screen, from the tile id buffer at 0x0201EE20
+  to the origin of one of the 32 by 32 background tile blocks after block 0.
+details: 'The summary before the check on recorded calls (2026-12-24): Copies a 30 by 20 tile background
+  block from the tile id buffer at 0x0201EE20 into the first 32 by 32 tile block. This covers a full GBA
+  screen.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function sets the origin to j=0, i=0, the block to 1, the tile id source to unk_201EE20, j_size to
-    0x1e (30) and i_size to 0x14 (20), then calls CopyBackgroundTiles with these values.
+  detail: The function sets the origin to j=0, i=0, the block to 1, the tile id source to unk_201EE20,
+    j_size to 0x1e (30) and i_size to 0x14 (20), then calls CopyBackgroundTiles with these values.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 30 by 20 tiles is 240 by 160 pixels, the size of the GBA screen. This suggests a full-screen background
-    load, though the exact use is an inference.
+  detail: 30 by 20 tiles is 240 by 160 pixels, the size of the GBA screen. This suggests a full-screen
+    background load, though the exact use is an inference.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Three callers, loc_812E046, loc_812E306 and sub_812E9AC, call this wrapper. Their own purpose is not in
-    the context, so they only show that it is a shared background load step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CopyBackgroundTiles812EAAC' bn6f | grep -v '// symdb:'
+  detail: Three callers, loc_812E046, loc_812E306 and sub_812E9AC, call this wrapper. Their own purpose
+    is not in the context, so they only show that it is a shared background load step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CopyBackgroundTiles812EAAC' bn6f | grep -v
+    '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check CopyBackgroundTiles812EAAC
+  result: 4 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_program.b 0 1 2 3 4 5 6 7
+  predictions:
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == 1 and arg(CopyBackgroundTiles, 4) == 30 and arg(CopyBackgroundTiles,
+      5) == 20
+    round: 2
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 3) == 0x0201EE20
+    round: 2
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 0) == 0 and arg(CopyBackgroundTiles, 1) == 0
+    round: 2
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 2) in [1, 2, 3]
+    round: 2
 open_questions:
-- The callers are unnamed, so the screen or scene that needs this full background load is unknown. The unit of tile
-  block 1 and what the tile id buffer holds are also not known.
+- The callers are unnamed, so the screen or scene that needs this full background load is unknown. The
+  unit of tile block 1 and what the tile id buffer holds are also not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +59,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies a 30 by 20 tile background block from the tile id buffer at 0x0201EE20 into the
+    first 32 by 32 tile block. This covers a full GBA screen.'
+  where: recomp
+  tool: tools/func_claims.py promote

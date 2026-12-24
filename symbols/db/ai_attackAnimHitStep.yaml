@@ -51,6 +51,9 @@ open_questions:
   early return. Also, the branch is not a ''follow-up attack state'' choice based on a mask test; byte_8112998
   = 0x0, so tst r0, r1 is always zero, meaning AttackStepIndex is always set to 3 (the ''beq'' branch
   always taken), never 1. The name ''ai_attackAnimHitStep'' is acceptable but the summary needs correction.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The attack-step
+  index is not always set to 3: after object_getFlag, if the flags AND byte_8112998 are nonzero it is
+  set to 1, and it is 3 only when that result is zero.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:

@@ -1,19 +1,28 @@
 name: sub_8100996
 address: '0x08100996'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_flashTargetPanelStep_8100996. AI attack step: first call goes to step 0xC if the
-  acting object''s panel is invalid, else saves the target object''s panel and starts a timer from TimerOrCycles;
-  later calls highlight that panel in alternating 4-tick spans and go to step 8 when the timer runs out.'
+status: confirmed
+summary: 'Proposed name: aiAttack_flashTargetPanelStep_8100996. AI attack step: on the first call, with
+  a valid current panel, saves the target object''s panel and starts a timer from TimerOrCycles. Later
+  calls highlight that panel in alternating 4-tick spans and go to step 8 when the timer runs out.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: first call goes to step 0xC
+  if the acting object''s panel is invalid.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8100996 sits at 0x08100996 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_8100996 sits at 0x08100996 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_8100996::?' bn6f/asm/asm31.s
-  result: 'definition and lines around it: thumb_func_end ai_attackWindupStep /  / thumb_local_start / sub_8100996:
-    / push {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
+  result: 'definition and lines around it: thumb_func_end ai_attackWindupStep /  / thumb_local_start /
+    sub_8100996: / push {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 7 reference lines name it, from ai_callAttackElementHandler, call_element_handler_ai_callAttackElementHandler,
@@ -22,24 +31,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'It reads bytes +0x12 and +0x13 of TargetObjectPtr into TargetPanelX/Y. object_isCurrentPanelValid is
-    called with r5, and a zero result stores halfword 0xC at HitElement. ChargeCycles is incremented, then lsr #3
-    with bcs skips object_highlightPanel when bit 2 is set. StepTimer is decremented, and when it is not above 0
-    halfword 8 is stored at HitElement.'
+  detail: 'It reads bytes +0x12 and +0x13 of TargetObjectPtr into TargetPanelX/Y. object_isCurrentPanelValid
+    is called with r5, and a zero result stores halfword 0xC at HitElement. ChargeCycles is incremented,
+    then lsr #3 with bcs skips object_highlightPanel when bit 2 is set. StepTimer is decremented, and
+    when it is not above 0 halfword 8 is stored at HitElement.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The panel bytes are read from TargetObjectPtr, while object_isCurrentPanelValid works on r5, the acting
-    object. On failure, 0xC is stored at HitElement.
+  detail: The panel bytes are read from TargetObjectPtr, while object_isCurrentPanelValid works on r5,
+    the acting object. On failure, 0xC is stored at HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100996' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'ChargeCycles is incremented each later call, and object_highlightPanel is called on the saved coordinates
-    only when bit 2 of the count is clear (lsr #3, then bcs skips).'
+  detail: 'ChargeCycles is incremented each later call, and object_highlightPanel is called on the saved
+    coordinates only when bit 2 of the count is clear (lsr #3, then bcs skips).'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -47,11 +56,44 @@ evidence:
   detail: StepTimer counts down and 8 is stored at HitElement when it reaches 0 or less.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8100996
+  result: 6 predictions held on every call that met their condition (15 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 3 5 6 11 12 22; beastsp_r6 1 2 3 5 6 11 12
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0 and result(object_isCurrentPanelValid, 0) != 0
+    then: after(AIAttackVars(r7).TargetPanelX) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
+      and after(AIAttackVars(r7).TargetPanelY) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and result(object_isCurrentPanelValid, 0) != 0
+    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).TimerOrCycles, AIAttackVars(r7).TimerOrCycles
+      - 1]
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and (AIAttackVars(r7).StepTimer & 3) != 0 and AIAttackVars(r7).StepTimer
+      > 1
+    then: calls(object_highlightPanel) == ((AIAttackVars(r7).StepTimer & 4) == 0)
+    round: 2
+  - when: calls(object_highlightPanel) > 0
+    then: arg(object_highlightPanel, 0) == AIAttackVars(r7).TargetPanelX and arg(object_highlightPanel,
+      1) == AIAttackVars(r7).TargetPanelY
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and after(AIAttackVars(r7).StepTimer) == 0
+    then: after(AIAttackVars(r7).HitElement) == 8
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and after(AIAttackVars(r7).StepTimer) > 0
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 2
 open_questions:
 - The context does not show what steps 8 and 0xC do in this handler table.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -69,5 +111,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
-  recorded yet.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_flashTargetPanelStep_8100996. AI attack step: first call goes
+    to step 0xC if the acting object''s panel is invalid, else saves the target object''s panel and starts
+    a timer from TimerOrCycles; later calls highlight that panel in alternating 4-tick spans and go to
+    step 8 when the timer runs out.'
+  where: recomp
+  tool: tools/func_claims.py promote

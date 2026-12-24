@@ -1,10 +1,9 @@
 name: objectThrownFlyPhase
 address: '0x080D47C0'
 kind: function
-status: probable
-summary: Per-frame phase handler for a battle object thrown in an arc toward a target panel, integrating
-  X/Y/Z with gravity and on landing snapping to panel, setting panel type 4, playing sound 0x90, or aborting
-  to CurAction 2 if the panel is not solid.
+status: confirmed
+summary: Per-frame phase handler for a battle object thrown in an arc, integrating X/Y/Z with gravity
+  and on landing snapping to panel, setting panel type 4 and playing sound 0x90.
 interface: (r5 = battle object pointer, no args) -> updates object velocities/position/panel state; r0
   clobbered, flags used for time-stop early-out
 details: 'On first run (PhaseInitialized==0) it reads Param3/Param4 as target panel column/row, calls
@@ -17,7 +16,13 @@ details: 'On first run (PhaseInitialized==0) it reads Param3/Param4 as target pa
   reached its target: if the target panel is solid it snaps coordinates from panel coords, zeroes Z, sets
   the panel type to 4 via object_setPanelType, plays sound effect 0x90, clears the in-flight flag, and
   switches to CurAction 8 phase 0; if the panel is not solid it instead switches to CurAction 2 (abort/destroy
-  path) and returns. battle_isTimeStop freezes the whole routine when time-stop is active.'
+  path) and returns. battle_isTimeStop freezes the whole routine when time-stop is active.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: toward a target panel; aborting
+  to CurAction 2 if the panel is not solid.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -42,6 +47,43 @@ evidence:
     non-solid to CurAction=2 with phase cleared. Name fits but objectThrownFlyPhase is the clearest with
     the chosen prefix.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check objectThrownFlyPhase
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_w4b_r9_tier 1 2 3 57 58 61
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0 and result(battle_isTimeStop, 0) == 0 and calls(PlaySoundEffect)
+      == 0 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff
+      and after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + BattleObject(r5).YVelocity) & 0xffffffff
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and result(battle_isTimeStop, 0) == 0 and calls(PlaySoundEffect)
+      == 0 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
+    then: changed(BattleObject(r5).ZVelocity)
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0x90)
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: calls(PlaySoundEffect) > 0 and BattleObject(r5).PhaseInitialized != 0
+    then: any_arg(PlaySoundEffect, 0, 0x90)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and result(battle_isTimeStop, 0) == 0 and calls(PlaySoundEffect)
+      == 0 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
+    then: after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity) & 0xffffffff
+      and signed(after(BattleObject(r5).ZVelocity), 32) < signed(BattleObject(r5).ZVelocity, 32)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and result(battle_isTimeStop, 0) == 0 and calls(PlaySoundEffect)
+      == 0 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
+    then: unchanged(BattleObject(r5).XVelocity, BattleObject(r5).YVelocity)
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0x90)
+    then: any_arg(object_setPanelType, 2, 4)
+    round: 1
 open_questions:
 - Which attack/spawner creates this object (no callers known), so the identity of the thrown thing and
   the meaning of panel type 4 and sound 0x90 are unconfirmed
@@ -63,5 +105,12 @@ changes:
   what: rename sub_80D47C0 -> objectThrownFlyPhase
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame phase handler for a battle object thrown in an arc toward a target panel, integrating
+    X/Y/Z with gravity and on landing snapping to panel, setting panel type 4, playing sound 0x90, or
+    aborting to CurAction 2 if the panel is not solid.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D47C0

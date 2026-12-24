@@ -2,27 +2,31 @@ name: t3_0x9e_80D8FC4
 address: '0x080D8FC4'
 kind: function
 status: probable
-summary: 'Per-frame state dispatcher for a battle object: state 0 runs the init routine, state 1 runs sub_80D9024,
-  state 2 destroys the object.'
+summary: 'Per-frame state dispatcher for a battle object: state 0 runs the init routine, state 1 runs
+  sub_80D9024, state 2 destroys the object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState from the object in r5 and uses it as an index into a table of
-    three handlers, then calls the selected one with a bx call.
+  detail: The routine loads oBattleObject_CurState from the object in r5 and uses it as an index into
+    a table of three handlers, then calls the selected one with a bx call.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'The handler table lines up with the callees: battle_initStatusEffect is an object initializer and object_genericDestroy
-    is a destructor, so state 0 is setup and state 2 is teardown. The middle state is sub_80D9024, which has no
-    description.'
+  detail: 'The handler table lines up with the callees: battle_initStatusEffect is an object initializer
+    and object_genericDestroy is a destructor, so state 0 is setup and state 2 is teardown. The middle
+    state is sub_80D9024, which has no description.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x9e_80D8FC4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller is described as a palette-count recorder, which does not match a dispatcher. The link
-    to this routine is therefore weak, and the caller is probably just the place that runs it each frame.
+  detail: The listed caller is described as a palette-count recorder, which does not match a dispatcher.
+    The link to this routine is therefore weak, and the caller is probably just the place that runs it
+    each frame.
 open_questions:
 - What sub_80D9024 does in game terms, and what kind of battle object uses this table. The caller's description
   does not explain the dispatch.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''state
+  1'' and ''state 2'' are not the CurState values: CurState is used unscaled as a byte offset into a word
+  table, so sub_80D9024 runs at CurState 4 and the destroy at CurState 8'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:

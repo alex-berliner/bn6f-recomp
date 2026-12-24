@@ -3,10 +3,10 @@ address: '0x080A95A8'
 kind: function
 previous_names:
 - sub_80A95A8
-status: probable
-summary: 'Mr. Weather comp map object''s proximity trigger: if the player is on the same Z and within
-  ±0xC0000 of the object''s (X,Y), set story event 0xBFC, copy the object index into r6, mark the per-instance
-  event flag, hide the shadow, force state byte to 8 and play sound 0x1A4.'
+status: confirmed
+summary: 'Map object''s proximity trigger: if the player is on the same Z and within ±0xC0000 of the object''s
+  (X,Y), set event flag 0xBFC, set the per-instance event flag 0x0BF4+index through setFlagFromMenuSelection_80A9614,
+  remove the sprite shadow, set state byte r5+8 to 8 and play sound 0x1A4.'
 interface: '(r5 = Mr. Weather object ptr, r6 = other object, r10 = Toolkit) -> void ; side effects: event
   flag 0xBFC, per-instance flag 0x0BF4+idx, r6+4 byte, sprite shadow cleared, [r5+8]=8, SFX 0x1A4'
 details: 'Pushes {r4,lr}. Calls ReadOWPlayerObjectCoords returning (r0,r1)=X,Y and r2=Z. Compared object''s
@@ -22,6 +22,15 @@ details: 'Pushes {r4,lr}. Calls ReadOWPlayerObjectCoords returning (r0,r1)=X,Y a
   Otherwise just pops and returns.
 
   Out registers from contract are r5/r10 only; function is void-like.
+
+
+  The summary before the check on recorded calls (2026-12-24): Mr. Weather comp map object''s proximity
+  trigger: if the player is on the same Z and within ±0xC0000 of the object''s (X,Y), set story event
+  0xBFC, copy the object index into r6, mark the per-instance event flag, hide the shadow, force state
+  byte to 8 and play sound 0x1A4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: Mr. Weather comp map.
 
   '
 evidence:
@@ -45,6 +54,40 @@ evidence:
   note: 'Proposed name (pending rename): object_mrWeatherProximityTrigger_80A95A8
 
     '
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_mrWeatherProximityTrigger_80A95A8
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 6490 6491 7219 7839; beastsp_r2b 1 2 4131 4132 4879 6548
+  predictions:
+  - when: OWPlayerObject.Z == OverworldMapObject(r5).Z and abs(signed(OWPlayerObject.X - OverworldMapObject(r5).X,
+      32)) < 0xC0000 and abs(signed(OWPlayerObject.Y - OverworldMapObject(r5).Y, 32)) < 0xC0000
+    then: after(event_flag(0xBFC)) == 1 and any_arg(PlaySoundEffect, 0, 0x1A4)
+    round: 2
+  - when: OWPlayerObject.Z != OverworldMapObject(r5).Z or abs(signed(OWPlayerObject.X - OverworldMapObject(r5).X,
+      32)) > 0xC0000 or abs(signed(OWPlayerObject.Y - OverworldMapObject(r5).Y, 32)) > 0xC0000
+    then: calls(PlaySoundEffect) == 0 and unchanged(u8(r5 + 8))
+    round: 2
+  - when: '1'
+    then: calls(setFlagFromMenuSelection_80A9614) == (1 if any_arg(PlaySoundEffect, 0, 0x1A4) else 0)
+    round: 2
+  - when: any_arg(PlaySoundEffect, 0, 0x1A4)
+    then: after(event_flag(0xBF4 + OverworldMapObject(r5).Param1)) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_removeShadow) == (1 if any_arg(PlaySoundEffect, 0, 0x1A4) else 0)
+    round: 2
+  - when: any_arg(PlaySoundEffect, 0, 0x1A4)
+    then: after(u8(r5 + 8)) == 8
+    round: 2
+  - when: after(event_flag(0xBFC)) == 1 and event_flag(0xBFC) == 0
+    then: any_arg(PlaySoundEffect, 0, 0x1A4)
+    round: 2
 open_questions:
 - None of substance; the only unverified bit is the precise game semantics of byte+4/index copy and the
   state byte forced to 8 — those would settle by reading the Mr. Weather object's surrounding struct or
@@ -60,3 +103,10 @@ changes:
   what: rename sub_80A95A8 -> object_mrWeatherProximityTrigger_80A95A8
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Mr. Weather comp map object''s proximity trigger: if the player is on the same Z and
+    within ±0xC0000 of the object''s (X,Y), set story event 0xBFC, copy the object index into r6, mark
+    the per-instance event flag, hide the shadow, force state byte to 8 and play sound 0x1A4.'
+  where: recomp
+  tool: tools/func_claims.py promote

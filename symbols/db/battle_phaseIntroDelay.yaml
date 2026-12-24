@@ -1,7 +1,7 @@
 name: battle_phaseIntroDelay
 address: '0x080BF4A4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle-object phase handler: plays an intro state (anim 1, palette 4) for 30 frames, then hands
   the object to action 0x10.'
 interface: (r5 = battle object) -> void; sets oBattleObject_Timer/CurAnim/PhaseInitialized, then CurAction/CurPhase
@@ -26,6 +26,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BF4A4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_phaseIntroDelay
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 30; scn_w4b_r9_c111 1 2 3 30
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 1 and after(BattleObject(r5).PhaseInitialized) != 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: any_arg(sprite_setPalette, 0, 4)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [29,30]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 0x10 and after(BattleObject(r5).CurPhase) == 0
+    round: 1
 open_questions:
 - No caller known, so the object identity and what action 0x10 does next (which enemy/object uses this
   intro) are unidentified
@@ -40,5 +65,9 @@ changes:
   what: rename sub_80BF4A4 -> battle_phaseIntroDelay
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF4A4

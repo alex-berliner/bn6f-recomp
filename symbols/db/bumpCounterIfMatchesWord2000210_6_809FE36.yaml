@@ -1,7 +1,7 @@
 name: bumpCounterIfMatchesWord2000210_6_809FE36
 address: '0x0809FE36'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: bumpCounterIfMatchesWord2000210_6_809FE36. Adds 1 to r0 when r4 equals the halfword
   at byte_2000210+6, and returns r0 unchanged otherwise.'
 interface: int bumpCounterIfMatchesWord2000210_6(int counter /* r0 */, int value /* r4 */)
@@ -81,6 +81,26 @@ evidence:
     at byte_2000210+6 is not shown beyond this one use.
   refs:
   - cport/src/game/asm28_1.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check bumpCounterIfMatchesWord2000210_6_809FE36
+  result: 3 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2b 1 275 327; beastsp_r6 1 33 73; beastsp_r8 1; scn_w4m_bc 1; scn_w4m_cs_ug 1; story8
+    1
+  predictions:
+  - when: r4 == u16(0x02000216)
+    then: out(r0) == (r0 + 1) & 0xFFFFFFFF
+    round: 1
+  - when: r4 != u16(0x02000216)
+    then: out(r0) == r0
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -111,6 +131,10 @@ changes:
   what: rename sub_809FE36 -> bumpCounterIfMatchesWord2000210_6_809FE36
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm28_1.c
 coverage:
 - maps

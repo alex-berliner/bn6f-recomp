@@ -1,21 +1,27 @@
 name: ai_commitBackwardStepPhase
 address: '0x080BDF3C'
 kind: function
-status: probable
-summary: Phase handler that commits a one-panel backward step (FuturePanelX minus facing direction) into
-  PanelX/PanelY if the target panel is valid, waits 3 frames, then transitions to phase 0xc (success)
-  or 0x18 (failure).
+status: confirmed
+summary: Phase handler that checks the panel for a one-panel backward step (FuturePanelX minus facing
+  direction), records the result in Param4, commits it into PanelX/PanelY when valid, waits 3 frames,
+  then transitions to phase 0xc (success) or 0x18 (failure).
 interface: (r0 = PhaseInitialized flag byte of object at r5; r5 = battle object) -> r0 = 0; sets PanelX/PanelY,
   pixel coords via object_setCoordinatesFromPanels, Param4=success flag, Timer=3, phase transition to
   0x18 (success) or 0xc (failure).
-details: On first entry (PhaseInitialized==0) it sets CurAnim=3, computes target X = FuturePanelX - object_getFrontDirection(r5),
+details: 'On first entry (PhaseInitialized==0) it sets CurAnim=3, computes target X = FuturePanelX - object_getFrontDirection(r5),
   using FuturePanelY, and calls object_checkPanelParameters with mask 0x10 and a side-dependent base constant
   (0x7800000 for Alliance 0, 0xb800000 otherwise, per dword_80BE12C/130). If the panel passes the check
   it commits FuturePanelX/Y into PanelX/PanelY, recomputes pixel coordinates, and stores success=1 in
   Param4; on failure it clears bit 1 of oObjectHeader_Flags and stores 0. It then sets Timer=3 and PhaseInitialized=4
   (a wait phase). On subsequent entries it decrements Timer; when it hits 0 it advances CurPhaseAndPhaseInitialized
-  to 0x18 on success or 0xc on failure. The 'future panel minus facing direction' arithmetic suggests
+  to 0x18 on success or 0xc on failure. The ''future panel minus facing direction'' arithmetic suggests
   a backward hop/retreat move, likely from an enemy AI move script.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: PanelX/PanelY are left unchanged
+  when the target panel is invalid.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -42,6 +48,41 @@ evidence:
     ''backstepToFuturePanelPhase'' is therefore misleading.; run wf investigate investigate-20261018-235109;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_commitBackwardStepPhase
+  result: 7 predictions held on every call that met their condition (9 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3; scn_co_r11_own 1 2 3; scn_w4b_r9_c121 1 2 3
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0 and after(BattleObject(r5).Param4) != 0
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX - signed(result(object_getFrontDirection,0),32)
+      and after(BattleObject(r5).PanelY) == BattleObject(r5).FuturePanelY
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_setCoordinatesFromPanels) == (after(BattleObject(r5).Param4) != 0)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Param4) == (result(object_checkPanelParameters,0) != 0)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 2
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Param4
+      != 0
+    then: after(BattleObject(r5).CurPhase) == 0xc
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Param4
+      == 0
+    then: after(BattleObject(r5).CurPhase) == 0x18
+    round: 2
 open_questions:
 - No caller is known, so the owning object/AI script and the meaning of phase 0x18 vs 0xc are unknown
 - The exact meaning of checkPanelParameters mask 0x10 and the 0x7800000/0xb800000 constants (panel-side
@@ -65,5 +106,12 @@ changes:
   what: rename sub_80BDF3C -> ai_commitBackwardStepPhase
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Phase handler that commits a one-panel backward step (FuturePanelX minus facing direction)
+    into PanelX/PanelY if the target panel is valid, waits 3 frames, then transitions to phase 0xc (success)
+    or 0x18 (failure).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BDF3C

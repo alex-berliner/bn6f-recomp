@@ -1,10 +1,13 @@
 name: battle_validateFacingPanelAlliance_80265FE
 address: '0x080265FE'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_validateFacingPanelAlliance_80265FE. Calls object_checkEnemyOrAllyPanel_800E680
-  with r0, a fixed 2, and r5. If the check passes, it returns the original r0 with r1 set to 2. If it
-  fails, it returns the original r0 and r1.'
+  with r0, a fixed 2, and r5. If the check passes, it returns the original r0 with r1 set to 2.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: If it fails, it returns
+  the original r0 and r1; ''facing'' panel (from the name).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -55,6 +58,27 @@ evidence:
     which fits a facing check result marker.
   refs:
   - cport/src/game/asm03_0.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_validateFacingPanelAlliance_80265FE
+  result: 3 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1 2; scn_bl_tom 1; scn_nc_1 1
+  predictions:
+  - when: '1'
+    then: calls(object_checkEnemyOrAllyPanel_800E680) == 1 and arg(object_checkEnemyOrAllyPanel_800E680,
+      0) == r0 and arg(object_checkEnemyOrAllyPanel_800E680, 1) == 2 and arg(object_checkEnemyOrAllyPanel_800E680,
+      5) == r5
+    round: 1
+  - when: result(object_checkEnemyOrAllyPanel_800E680, 0) != 0
+    then: out(r0) == r0 and out(r1) == 2
+    round: 1
+  - when: r1 != 2 and out(r1) == 2
+    then: result(object_checkEnemyOrAllyPanel_800E680, 0) != 0
+    round: 1
 readable_c: cport/src/game/asm03_0.c
 open_questions:
 - The exact meaning of the value 2 in r1 and of the alliance check result is not stated in the context.
@@ -77,5 +101,12 @@ changes:
   what: rename sub_80265FE -> battle_validateFacingPanelAlliance_80265FE
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_validateFacingPanelAlliance_80265FE. Calls object_checkEnemyOrAllyPanel_800E680
+    with r0, a fixed 2, and r5. If the check passes, it returns the original r0 with r1 set to 2. If it
+    fails, it returns the original r0 and r1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80265FE

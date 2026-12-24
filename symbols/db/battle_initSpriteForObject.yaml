@@ -1,16 +1,23 @@
 name: battle_initSpriteForObject
 address: '0x080BFF88'
 kind: function
-status: probable
-summary: 'Initializes a battle object''s sprite: loads sprite 0x19 with palette 4, makes it shadowless,
-  copies the related object''s palette, sets animation 6, updates the sprite, transitions to CUR_STATE_UPDATE,
-  and calls sub_80BFFC0 before returning.'
+status: confirmed
+summary: 'Initializes a battle object''s sprite: loads sprite 0x19, makes it shadowless, copies the related
+  object''s palette, sets animation 6, updates the sprite, transitions to CUR_STATE_UPDATE, and calls
+  sub_80BFFC0 before returning.'
 interface: () -> void; r7 preserved; r5 = battle object
-details: Loads sprite 0x80/4/0x19 into the object at r5 via sprite_load, then attaches animation data
+details: 'Loads sprite 0x80/4/0x19 into the object at r5 via sprite_load, then attaches animation data
   and removes the shadow flag. It reads oBattleObject_RelatedObject1Ptr from the object, fetches that
-  object's palette with sprite_getPalette, and applies it to itself with sprite_setPalette, so this object
-  visually matches its related object's palette. It selects animation 6, runs a sprite update, sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
+  object''s palette with sprite_getPalette, and applies it to itself with sprite_setPalette, so this object
+  visually matches its related object''s palette. It selects animation 6, runs a sprite update, sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
   to CUR_STATE_UPDATE, and tail-calls sub_80BFFC0 before returning.
+
+
+  The summary before the check on recorded calls (2026-12-24): Initializes a battle object''s sprite:
+  loads sprite 0x19 with palette 4, makes it shadowless, copies the related object''s palette, sets animation
+  6, updates the sprite, transitions to CUR_STATE_UPDATE, and calls sub_80BFFC0 before returning.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +42,39 @@ evidence:
     purpose is full sprite initialization for a battle object.; run wf investigate investigate-20261018-155607;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initSpriteForObject
+  result: 7 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2; beastsp_r7 1; beastsp_r8 1; beastsp_r9 1
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) == 1 and arg(sprite_load, 2) == 0x19
+    round: 2
+  - when: '1'
+    then: calls(sprite_noShadow) >= 1
+    round: 2
+  - when: BattleObject(r5).RelatedObject1Ptr != 0
+    then: after(BattleObject(r5).PaletteIndex) == BattleObject(BattleObject(r5).RelatedObject1Ptr).PaletteIndex
+      and any_arg(sprite_setPalette, 0, BattleObject(BattleObject(r5).RelatedObject1Ptr).PaletteIndex)
+    round: 2
+  - when: '1'
+    then: any_arg(sprite_setAnimation, 0, 6) or after(BattleObject(r5).CurAnim) == 6
+    round: 2
+  - when: '1'
+    then: calls(sprite_update) >= 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
+  - when: '1'
+    then: calls(sub_80BFFC0) == 1
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -60,5 +100,12 @@ changes:
   what: rename sub_80BFF88 -> battle_initSpriteForObject
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a battle object''s sprite: loads sprite 0x19 with palette 4, makes it shadowless,
+    copies the related object''s palette, sets animation 6, updates the sprite, transitions to CUR_STATE_UPDATE,
+    and calls sub_80BFFC0 before returning.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BFF88

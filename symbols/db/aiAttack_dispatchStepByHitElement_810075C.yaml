@@ -1,44 +1,67 @@
 name: aiAttack_dispatchStepByHitElement_810075C
 address: '0x0810075C'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_810075C. Runs the current attack step by calling one
-  of three step handlers (sub_810077C, sub_81007E4, ai_stepAttackUpdate), chosen from a jump table by the hit element
-  byte of the attack variables.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_810075C. Runs the current attack step by calling
+  one of three step handlers (sub_810077C, sub_81007E4, ai_stepAttackUpdate), chosen from a jump table
+  by the hit element byte of the attack variables.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the HitElement byte from the AI attack vars, indexes a three-entry pointer table, and branches
-    to the selected routine with a call-return trick (mov lr, pc; bx r1).
+  detail: It loads the HitElement byte from the AI attack vars, indexes a three-entry pointer table, and
+    branches to the selected routine with a call-return trick (mov lr, pc; bx r1).
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The table entries include sub_810077C and ai_stepAttackUpdate, both of which are per-frame attack step
-    handlers that set and read HitElement-driven states, so this acts as the step dispatcher.
+  detail: The table entries include sub_810077C and ai_stepAttackUpdate, both of which are per-frame attack
+    step handlers that set and read HitElement-driven states, so this acts as the step dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810075C|aiAttack_dispatchStepByHitElement_810075C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads the hit element byte from r7 at oAIAttackVars_HitElement, reads the handler from off_8100770
-    at that offset, and calls it with mov lr, pc and bx r1, then returns. The three table entries are sub_810077C,
-    sub_81007E4 and ai_stepAttackUpdate, so the function is a dispatcher that returns after the call rather than
-    a pure jump.
+  detail: The assembly loads the hit element byte from r7 at oAIAttackVars_HitElement, reads the handler
+    from off_8100770 at that offset, and calls it with mov lr, pc and bx r1, then returns. The three table
+    entries are sub_810077C, sub_81007E4 and ai_stepAttackUpdate, so the function is a dispatcher that
+    returns after the call rather than a pure jump.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810075C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The C form matches the assembly: the table offset is the hit element value, and the handler is looked
-    up with it. The comment about r7 being restored is consistent with the push and pop in the assembly.'
+  detail: 'The C form matches the assembly: the table offset is the hit element value, and the handler
+    is looked up with it. The comment about r7 being restored is consistent with the push and pop in the
+    assembly.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The only caller in the context is sub_8100144, the JudgeMan picker, which is consistent with it being
-    an AI attack dispatch step. The name says dispatch by hit element, which describes the code.
+  detail: The only caller in the context is sub_8100144, the JudgeMan picker, which is consistent with
+    it being an AI attack dispatch step. The name says dispatch by hit element, which describes the code.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchStepByHitElement_810075C
+  result: 4 predictions held on every call that met their condition (16 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3 4 6 7; beastsp_r2b 1 3 6 7; beastsp_r6 1 2 3 4 6 7
+  predictions:
+  - when: AIAttackVars(r7).HitElement in [0,4,8]
+    then: calls(sub_810077C) + calls(sub_81007E4) + calls(ai_stepAttackUpdate) >= 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(sub_810077C) == 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(sub_81007E4) == 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_stepAttackUpdate) >= 1 and calls(sub_810077C) == 0 and calls(sub_81007E4) == 0
+    round: 1
 open_questions:
 - The second entry sub_81007E4 has no description, so its role in the dispatch is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -65,5 +88,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8a6fba13
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810075C

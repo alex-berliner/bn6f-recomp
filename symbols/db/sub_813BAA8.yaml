@@ -1,43 +1,80 @@
 name: sub_813BAA8
 address: '0x0813BAA8'
 kind: function
-status: probable
-summary: 'Proposed name: toolkit_copy200414cAnd2004190ToBuffers_813BAA8. Copies 0x40 bytes from the block at the
-  toolkit''s Unk200414c_Ptr to byte_201BC40, and 0x188 bytes from the block at Unk2004190_Ptr to byte_201BC80.'
+status: confirmed
+summary: 'Proposed name: toolkit_copy200414cAnd2004190ToBuffers_813BAA8. Copies 0x40 bytes from the block
+  at the toolkit''s Unk200414c_Ptr to byte_201BC40, and 0x188 bytes from the block at Unk2004190_Ptr to
+  byte_201BC80.'
+details: 'Earlier reading by a model, judged not quite right: Copies a second pair of Navi Customizer
+  state blocks from other work buffers into the toolkit storage pointers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function has the same shape as sub_813BA80. It copies 0x40 bytes from byte_201BC40 into oToolkit_Unk200414c_Ptr
-    and 0x188 bytes from byte_201BC80 into oToolkit_Unk2004190_Ptr, using CopyWords both times.
+  detail: The function has the same shape as sub_813BA80. It copies 0x40 bytes from byte_201BC40 into
+    oToolkit_Unk200414c_Ptr and 0x188 bytes from byte_201BC80 into oToolkit_Unk2004190_Ptr, using CopyWords
+    both times.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_initNaviCustomizerScene_81356F4 sets up the in-battle Navi Customizer overlay, which makes it a
-    plausible user of this copy. The second caller, e_waitChatboxThenFadeOut, is an unrelated cutscene step, so
-    the link to the customizer is weak.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BAA8|navicust_copyAltStateBuffers_813BAA8' bn6f
-    | grep -v '// symdb:'
+  detail: battle_initNaviCustomizerScene_81356F4 sets up the in-battle Navi Customizer overlay, which
+    makes it a plausible user of this copy. The second caller, e_waitChatboxThenFadeOut, is an unrelated
+    cutscene step, so the link to the customizer is weak.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BAA8|navicust_copyAltStateBuffers_813BAA8'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0, the CopyWords source, is loaded from the toolkit pointer in r10. r1, the destination, is the fixed
-    address byte_201BC40 and then byte_201BC80. The sizes passed in r2 are 0x40 and 0x188. CopyWords takes a byte
-    count. It is called by battle_initNaviCustomizerScene_81356F4 and by e_waitChatboxThenFadeOut.
+  detail: r0, the CopyWords source, is loaded from the toolkit pointer in r10. r1, the destination, is
+    the fixed address byte_201BC40 and then byte_201BC80. The sizes passed in r2 are 0x40 and 0x188. CopyWords
+    takes a byte count. It is called by battle_initNaviCustomizerScene_81356F4 and by e_waitChatboxThenFadeOut.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads each toolkit pointer into r0 as the source, a fixed buffer into r1 as the destination
-    and the byte count into r2, then calls CopyWords. The readable C shows the same two copies.
+  detail: The assembly loads each toolkit pointer into r0 as the source, a fixed buffer into r1 as the
+    destination and the byte count into r2, then calls CopyWords. The readable C shows the same two copies.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BAA8' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callers include the in-battle Navi Customizer setup and a cutscene fade-out step. The contents of
-    the two blocks are not shown, and the meaning does not claim them.
+  detail: The callers include the in-battle Navi Customizer setup and a cutscene fade-out step. The contents
+    of the two blocks are not shown, and the meaning does not claim them.
   refs:
   - cport/src/game/asm37_0.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_813BAA8
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: any_arg(CopyWords, 0, Toolkit.Unk200414c_Ptr) and any_arg(CopyWords, 1, 0x201BC40) and any_arg(CopyWords,
+      2, 0x40)
+    round: 2
+  - when: '1'
+    then: any_arg(CopyWords, 0, Toolkit.Unk2004190_Ptr) and any_arg(CopyWords, 1, 0x201BC80) and any_arg(CopyWords,
+      2, 0x188)
+    round: 2
+  - when: '1'
+    then: calls(CopyWords) == 2
+    round: 2
+  - when: '1'
+    then: after(u32(0x201BC40)) == u32(Toolkit.Unk200414c_Ptr) and after(u32(0x201BC40 + 0x3C)) == u32(Toolkit.Unk200414c_Ptr
+      + 0x3C)
+    round: 2
+  - when: '1'
+    then: after(u32(0x201BC80)) == u32(Toolkit.Unk2004190_Ptr) and after(u32(0x201BC80 + 0x184)) == u32(Toolkit.Unk2004190_Ptr
+      + 0x184)
+    round: 2
+  - when: '1'
+    then: unchanged(u32(0x201BC80 + 0x188))
+    round: 2
 open_questions:
 - The context does not show what the two blocks hold or what later reads the copies.
 sources:
@@ -59,5 +96,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Copies a second pair of Navi Customizer state blocks
-  from other work buffers into the toolkit storage pointers.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

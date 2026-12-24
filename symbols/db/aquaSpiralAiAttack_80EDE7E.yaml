@@ -1,54 +1,77 @@
 name: aquaSpiralAiAttack_80EDE7E
 address: '0x080EDE7E'
 kind: function
-status: probable
-summary: Dispatcher for the Aqua Spiral AI attack. It reads the hit element byte from the AI attack vars and calls
+status: confirmed
+summary: Dispatcher for an AI attack. It reads the hit element byte from the AI attack vars and calls
   the handler stored at that index in a two-word table, where index 0 is sub_80EDE98 and index 4 is ai_attackTimerExitState.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the name ''Aqua Spiral''
+  for the attack.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads a byte from HitElement and uses it as an offset into a two-entry pointer table. Entry
-    0 is sub_80EDE98 and entry 4 is ai_attackTimerExitState. The call is made with a blx-style jump through lr.
+  detail: The routine loads a byte from HitElement and uses it as an offset into a two-entry pointer table.
+    Entry 0 is sub_80EDE98 and entry 4 is ai_attackTimerExitState. The call is made with a blx-style jump
+    through lr.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: ai_attackTimerExitState is described as a step timer that clears a flag and ends the attack state, so
-    the second table entry is a timed exit path.
+  detail: ai_attackTimerExitState is described as a step timer that clears a flag and ends the attack
+    state, so the second table entry is a timed exit path.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is nullsub_105, an empty stub that refers to this routine. That link is weak and
-    does not show where the attack is normally started.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'aquaSpiralAiAttack_80EDE7E' bn6f | grep -v '// symdb:'
+  detail: The only listed caller is nullsub_105, an empty stub that refers to this routine. That link
+    is weak and does not show where the attack is normally started.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'aquaSpiralAiAttack_80EDE7E' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads a byte from oAIAttackVars_HitElement of r7 and uses it directly as the index into the
-    two-word table at off_80EDE90, then branches to the loaded address. So the selection is by hit element value,
-    as the summary says.
+  detail: The assembly loads a byte from oAIAttackVars_HitElement of r7 and uses it directly as the index
+    into the two-word table at off_80EDE90, then branches to the loaded address. So the selection is by
+    hit element value, as the summary says.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'aquaSpiralAiAttack_80EDE7E' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'aquaSpiralAiAttack_80EDE7E' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The table holds sub_80EDE98+1 and ai_attackTimerExitState+1. The C comment's mapping of 0 and 4 to these
-    handlers matches the table.
+  detail: The table holds sub_80EDE98+1 and ai_attackTimerExitState+1. The C comment's mapping of 0 and
+    4 to these handlers matches the table.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Because the raw element byte is the index, only the values 0 and 4 select a valid handler. Other values
-    read past the table, which the summary does not mention.
+  detail: Because the raw element byte is the index, only the values 0 and 4 select a valid handler. Other
+    values read past the table, which the summary does not mention.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C file calls the field a state, but the assembly reads oAIAttackVars_HitElement, so the field is the
-    hit element rather than a state value.
+  detail: The C file calls the field a state, but the assembly reads oAIAttackVars_HitElement, so the
+    field is the hit element rather than a state value.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aquaSpiralAiAttack_80EDE7E
+  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 10 11
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(sub_80EDE98) == 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackTimerExitState) == 1 and calls(sub_80EDE98) == 0
+    round: 1
 open_questions:
-- What sub_80EDE98 does, which HitElement values select each handler, and which code actually calls this dispatcher
-  in normal play.
+- What sub_80EDE98 does, which HitElement values select each handler, and which code actually calls this
+  dispatcher in normal play.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -64,3 +87,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatcher for the Aqua Spiral AI attack. It reads the hit element byte from the AI attack
+    vars and calls the handler stored at that index in a two-word table, where index 0 is sub_80EDE98
+    and index 4 is ai_attackTimerExitState.'
+  where: recomp
+  tool: tools/func_claims.py promote

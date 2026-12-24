@@ -1,57 +1,101 @@
 name: sub_810FF9C
 address: '0x0810FF9C'
 kind: function
-status: probable
-summary: 'Proposed name: battle_pickRandomPanelForClosestEnemy_810FF9C. Finds the closest enemy of battle object
-  r5 and returns 0 if there is none. Otherwise returns a random panel pick from an offset list, with r0/r1 = r5''s
-  panel, r2/r3 from byte_81100A0 by r5''s alliance, r4 = 0x2C, r6 = r5''s alliance and r5 = the enemy.'
+status: confirmed
+summary: 'Proposed name: battle_pickRandomPanelForClosestEnemy_810FF9C. Finds the closest enemy of battle
+  object r5 and returns 0 if there is none. Otherwise returns a random panel pick from an offset list,
+  with r0/r1 = r5''s panel, r2/r3 from byte_81100A0 by r5''s alliance, r4 = 0x2C, r6 = r5''s alliance
+  and r5 = the enemy.'
+details: 'Earlier reading by a model, judged not quite right: Finds the closest enemy, looks up an alliance-dependent
+  panel offset list, and returns a random panel from that list as the attack destination.
+
+  Earlier reading by a model, judged not quite right: Searches for r5''s closest enemy and returns 0 if
+  none; otherwise calls the random panel picker with r5 set to that enemy, r4 = 0x2C, r6 = r5''s own alliance,
+  its own panel X/Y in r0/r1, and r2/r3 from an alliance-dependent lookup on byte_81100A0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: It finds the closest enemy and returns early if none is found. Otherwise it fetches an alliance-dependent
-    panel parameter entry and calls battle_pickRandomPanelFromOffsetListByIndex, which returns a random matching
-    panel.
+    panel parameter entry and calls battle_pickRandomPanelFromOffsetListByIndex, which returns a random
+    matching panel.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_planPanelMove calls it as one of its three movement or validity checks that may yield new panel
-    coordinates, so it chooses a panel destination.
+  detail: object_planPanelMove calls it as one of its three movement or validity checks that may yield
+    new panel coordinates, so it chooses a panel destination.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF9C|aiAttack_pickRandomPanelAroundEnemy_810FF9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Alliance eor 1 goes in r0 to battleObject_findClosestEnemyBattleObject_80103F8. tst r0,r0; beq returns
-    with r0 = 0. The enemy result is pushed and later popped into r5. r0/r1 are loaded from PanelX/PanelY, r3 =
-    byte_81100A0 goes to GetAllianceDependentPanelParamArgs, then r4 = 0x2C and r6 = Alliance (read before r5 is
-    replaced). battle_pickRandomPanelFromOffsetListByIndex is the last call, so its result is returned. pop {r4-r7,pc}
-    restores r4-r7.
+  detail: Alliance eor 1 goes in r0 to battleObject_findClosestEnemyBattleObject_80103F8. tst r0,r0; beq
+    returns with r0 = 0. The enemy result is pushed and later popped into r5. r0/r1 are loaded from PanelX/PanelY,
+    r3 = byte_81100A0 goes to GetAllianceDependentPanelParamArgs, then r4 = 0x2C and r6 = Alliance (read
+    before r5 is replaced). battle_pickRandomPanelFromOffsetListByIndex is the last call, so its result
+    is returned. pop {r4-r7,pc} restores r4-r7.
   refs:
   - cport/src/game/asm32.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'r0 = Alliance eor 1 is passed to battleObject_findClosestEnemyBattleObject_80103F8, and tst r0, r0 /
-    beq returns with r0 = 0. On the found path the enemy is pushed, PanelX and PanelY are loaded, and GetAllianceDependentPanelParamArgs
-    is called with r3 = byte_81100A0. mov r4, #0x2c; ldrb r6, Alliance; pop {r5} puts the enemy in r5 before bl
-    battle_pickRandomPanelFromOffsetListByIndex, whose r0 is left as the result.'
+  detail: 'r0 = Alliance eor 1 is passed to battleObject_findClosestEnemyBattleObject_80103F8, and tst
+    r0, r0 / beq returns with r0 = 0. On the found path the enemy is pushed, PanelX and PanelY are loaded,
+    and GetAllianceDependentPanelParamArgs is called with r3 = byte_81100A0. mov r4, #0x2c; ldrb r6, Alliance;
+    pop {r5} puts the enemy in r5 before bl battle_pickRandomPanelFromOffsetListByIndex, whose r0 is left
+    as the result.'
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: r0 is set to Alliance eor 1 before the enemy search, and a zero result branches straight to the pop with
-    r0 = 0.
+  detail: r0 is set to Alliance eor 1 before the enemy search, and a zero result branches straight to
+    the pop with r0 = 0.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF9C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The found enemy is pushed and popped into r5 just before the pick. r0/r1, r4 = 0x2C and r6 are loaded
-    as the meaning says, and r4-r7 are restored on return.
+  detail: The found enemy is pushed and popped into r5 just before the pick. r0/r1, r4 = 0x2C and r6 are
+    loaded as the meaning says, and r4-r7 are restored on return.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_810FF9C
+  result: 7 predictions held on every call that met their condition (7 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1; scn_st_r11_ed 1 15
+  predictions:
+  - when: result(battleObject_findClosestEnemyBattleObject_80103F8, 0) == 0
+    then: out(r0) == 0 and calls(battle_pickRandomPanelFromOffsetListByIndex) == 0
+    round: 2
+  - when: result(battleObject_findClosestEnemyBattleObject_80103F8, 0) != 0
+    then: arg(battle_pickRandomPanelFromOffsetListByIndex, 5) == result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)
+    round: 2
+  - when: calls(battle_pickRandomPanelFromOffsetListByIndex) == 1
+    then: out(r0) == result(battle_pickRandomPanelFromOffsetListByIndex, 0)
+    round: 2
+  - when: calls(battle_pickRandomPanelFromOffsetListByIndex) > 0
+    then: arg(battle_pickRandomPanelFromOffsetListByIndex, 4) == 0x2c
+    round: 2
+  - when: calls(battle_pickRandomPanelFromOffsetListByIndex) > 0
+    then: arg(battle_pickRandomPanelFromOffsetListByIndex, 6) == BattleObject(r5).Alliance
+    round: 2
+  - when: calls(battle_pickRandomPanelFromOffsetListByIndex) > 0
+    then: arg(battle_pickRandomPanelFromOffsetListByIndex, 0) == BattleObject(r5).PanelX and arg(battle_pickRandomPanelFromOffsetListByIndex,
+      1) == BattleObject(r5).PanelY
+    round: 2
+  - when: calls(GetAllianceDependentPanelParamArgs) > 0
+    then: arg(GetAllianceDependentPanelParamArgs, 3) == 0x81100a0 and arg(battle_pickRandomPanelFromOffsetListByIndex,
+      2) == result(GetAllianceDependentPanelParamArgs, 2) and arg(battle_pickRandomPanelFromOffsetListByIndex,
+      3) == result(GetAllianceDependentPanelParamArgs, 3)
+    round: 2
 open_questions:
-- The context does not show which panels list 0x2C and the byte_81100A0 parameters allow, or what the caller uses
-  the panel for beyond planning a panel move.
+- The context does not show which panels list 0x2C and the byte_81100A0 parameters allow, or what the
+  caller uses the panel for beyond planning a panel move.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -79,9 +123,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Finds the closest enemy, looks up an alliance-dependent
-  panel offset list, and returns a random panel from that list as the attack destination.
-
-  Earlier reading by a model, judged not quite right: Searches for r5''s closest enemy and returns 0 if none; otherwise
-  calls the random panel picker with r5 set to that enemy, r4 = 0x2C, r6 = r5''s own alliance, its own panel X/Y
-  in r0/r1, and r2/r3 from an alliance-dependent lookup on byte_81100A0.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

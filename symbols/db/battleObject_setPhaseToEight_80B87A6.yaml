@@ -1,16 +1,24 @@
 name: battleObject_setPhaseToEight_80B87A6
 address: '0x080B87A6'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_setPhaseToEight_80B87A6. Stores 8 into the word at offset +0x8 of the battle
-  object passed in r0, which is its phase field, and returns 8 in r1.'
-interface: void sub_80B87A6(u32 *obj) /* r0 = object pointer; returns value 8 in r1; sets N/Z flags from 8 */
-details: 'Three-instruction setter: stores the immediate value 8 at [r0,#0x8] of the structure addressed by r0,
-  leaves that same value in r1, and returns via mov pc, lr without touching any other registers. Because the value
-  8 ends up in r1 and the N/Z flags are set from it, callers can branch on the stored value immediately after the
-  call. The structure and the meaning of the +0x8 field are not identifiable from the function body alone; it is
-  presumably a state/mode/ID field of an engine object (sprite, NPC, or battle entity) that callers initialize or
-  reset to 8. No other fields, globals, or flags are read or written.
+status: confirmed
+summary: 'Proposed name: battleObject_setPhaseToEight_80B87A6. Stores the word 8 at offset +0x8 of the
+  battle object passed in r0, setting its CurState to 8 and clearing CurAction, CurPhase and PhaseInitialized.
+  Returns 8 in r1, with N/Z flags set from 8.'
+interface: void sub_80B87A6(u32 *obj) /* r0 = object pointer; returns value 8 in r1; sets N/Z flags from
+  8 */
+details: 'Three-instruction setter: stores the immediate value 8 at [r0,#0x8] of the structure addressed
+  by r0, leaves that same value in r1, and returns via mov pc, lr without touching any other registers.
+  Because the value 8 ends up in r1 and the N/Z flags are set from it, callers can branch on the stored
+  value immediately after the call. The structure and the meaning of the +0x8 field are not identifiable
+  from the function body alone; it is presumably a state/mode/ID field of an engine object (sprite, NPC,
+  or battle entity) that callers initialize or reset to 8. No other fields, globals, or flags are read
+  or written.
+
+
+  The summary before the check on recorded calls (2026-12-24): Proposed name: battleObject_setPhaseToEight_80B87A6.
+  Stores 8 into the word at offset +0x8 of the battle object passed in r0, which is its phase field, and
+  returns 8 in r1.
 
   '
 evidence:
@@ -20,15 +28,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c sub_80B87A6
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c
+    sub_80B87A6
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80B87A6
 
     ./wf verify --function sub_80B87A6 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 173 out of
-    domain (verify run convert-20261020-133908-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    173 out of domain (verify run convert-20261020-133908-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -49,33 +58,65 @@ evidence:
   reproduce: grep -l '^080b87a6 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is a three-instruction setter that writes the immediate 8 to [r0,#0x8] and returns the same
-    value in r1.
+  detail: The function is a three-instruction setter that writes the immediate 8 to [r0,#0x8] and returns
+    the same value in r1.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_objectUpdatePhaseThenExtraVars_81159C4 checks whether the object ended at phase 8 with extra vars
-    pending, which suggests this write sets that phase value.
+  detail: battle_objectUpdatePhaseThenExtraVars_81159C4 checks whether the object ended at phase 8 with
+    extra vars pending, which suggests this write sets that phase value.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B87A6|battleObject_setPhaseToEight_80B87A6' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B87A6|battleObject_setPhaseToEight_80B87A6'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly is three instructions: mov r1, #8, str r1, [r0,#8], mov pc, lr. It writes the constant 8
-    at [r0,#8] and leaves 8 in r1, so the meaning is a plain store of 8 into one field.'
+  detail: 'The assembly is three instructions: mov r1, #8, str r1, [r0,#8], mov pc, lr. It writes the
+    constant 8 at [r0,#8] and leaves 8 in r1, so the meaning is a plain store of 8 into one field.'
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B87A6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The confirmed caller runs the update phase and then checks whether the object ended at phase 8. That supports
-    reading offset +0x8 as the phase field and value 8 as the phase that triggers the extra-var handler.
+  detail: The confirmed caller runs the update phase and then checks whether the object ended at phase
+    8. That supports reading offset +0x8 as the phase field and value 8 as the phase that triggers the
+    extra-var handler.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_setPhaseToEight_80B87A6
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r0).CurState) == 8
+    round: 2
+  - when: '1'
+    then: after(u32(r0 + 8)) == 8
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r0).CurAction) == 0 and after(BattleObject(r0).CurPhase) == 0 and after(BattleObject(r0).PhaseInitialized)
+      == 0
+    round: 2
+  - when: '1'
+    then: only(BattleObject(r0), CurState, CurAction, CurPhase, PhaseInitialized, CurState_CurAction)
+      and stores() <= 4
+    round: 2
+  - when: '1'
+    then: out(r1) == 8
+    round: 2
+  - when: '1'
+    then: out(Z) == 0 and out(N) == 0
+    round: 2
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31.c
@@ -105,6 +146,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_setPhaseToEight_80B87A6. Stores 8 into the word at offset
+    +0x8 of the battle object passed in r0, which is its phase field, and returns 8 in r1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm31.c
 coverage:
 - beastsp

@@ -1,7 +1,7 @@
 name: camera_copyLinkStateToEnd
 address: '0x081325CC'
 kind: function
-status: probable
+status: confirmed
 summary: Copies two fields of the eLinkState global (offsets 0x1C and 0x0A) into the eCamera end struct
   at eCamera.unk_84+4 and +2.
 interface: () -> void; writes eCamera.unk_84+2 (halfword) and +4 (word), clobbers r0-r1, r4
@@ -29,6 +29,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081325CC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check camera_copyLinkStateToEnd
+  result: 4 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: link_battle.a 0 1 2 3; link_compare.a 0 1 2 3; link_trade.a 0 1 2 3
+  predictions:
+  - when: '1'
+    then: after(u32(0x200B1B4)) == after(u32(result(link_getELinkStateAddress_803E8F8, 0) + 0x1c))
+    round: 2
+  - when: '1'
+    then: after(u16(0x200B1B2)) == after(u16(result(link_getELinkStateAddress_803E8F8, 0) + 0xa))
+    round: 2
+  - when: '1'
+    then: stores() <= 6
+    round: 2
+  - when: '1'
+    then: unchanged(u16(0x200B1B0), u32(0x200B1B8))
+    round: 2
 open_questions:
 - What eLinkState+0x1C and +0x0A hold (coordinates? scroll bounds?) and what the layout of the eCamera
   end struct is
@@ -45,5 +68,9 @@ changes:
   what: rename sub_81325CC -> camera_copyLinkStateToEnd
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81325CC

@@ -1,15 +1,22 @@
 name: battle_copyTrackedTagsToWorkBuffer_813677C
 address: '0x0813677C'
 kind: function
-status: probable
-summary: 'Proposed name: battle_copyTrackedTagsToWorkBuffer_813677C. Copies 8 bytes from the battle state slot eBattleState_TrackedObjectTags
-  (0x2022B70) to the IWRAM work buffer at 0x2000090.'
+status: confirmed
+summary: 'Proposed name: battle_copyTrackedTagsToWorkBuffer_813677C. Copies the 8 bytes of the battle
+  state slot eBattleState_TrackedObjectTags (0x2022B70) to the EWRAM work buffer at 0x2000090.'
 interface: void sub_813677C(void)
-details: Trivial wrapper around CopyBytes (u8 *src, u8 *dest, int count) with a fixed count of 8. Source is unk_2022B70
-  (an IWRAM battle/state slot), destination is unk_2000090 (IWRAM work buffer). Takes no arguments and returns nothing;
-  only lr is read on entry, and r0-r3 plus flags are clobbered via the tail work of CopyBytes. The meaning of the
-  8-byte block is not established from this function alone; the name is a guess based on the source buffer appearing
-  to be battle-related state.
+details: 'Trivial wrapper around CopyBytes (u8 *src, u8 *dest, int count) with a fixed count of 8. Source
+  is unk_2022B70 (an IWRAM battle/state slot), destination is unk_2000090 (IWRAM work buffer). Takes no
+  arguments and returns nothing; only lr is read on entry, and r0-r3 plus flags are clobbered via the
+  tail work of CopyBytes. The meaning of the 8-byte block is not established from this function alone;
+  the name is a guess based on the source buffer appearing to be battle-related state.
+
+
+  The summary before the check on recorded calls (2026-12-24): Proposed name: battle_copyTrackedTagsToWorkBuffer_813677C.
+  Copies 8 bytes from the battle state slot eBattleState_TrackedObjectTags (0x2022B70) to the IWRAM work
+  buffer at 0x2000090.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -17,15 +24,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm36.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 100' --file leaves_farm_100.c sub_813677C
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 100' --file leaves_farm_100.c
+    sub_813677C
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_813677C
 
     ./wf verify --function sub_813677C --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
-    domain (verify run convert-20261020-145905-verify-2)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261020-145905-verify-2)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -52,8 +60,8 @@ evidence:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: navicust_handleBoardConfirm calls it during board confirmation, which suggests the copied block is used
-    as a snapshot of battle state. The caller does not confirm what the 8 bytes hold.
+  detail: navicust_handleBoardConfirm calls it during board confirmation, which suggests the copied block
+    is used as a snapshot of battle state. The caller does not confirm what the 8 bytes hold.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813677C|battle_copyTrackedTagsToWorkBuffer_813677C'
@@ -61,8 +69,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads the source and destination addresses from literal pools, sets r2 = 8, and calls CopyBytes,
-    which matches the C wrapper copy_state_to_work_buffer.
+  detail: The assembly loads the source and destination addresses from literal pools, sets r2 = 8, and
+    calls CopyBytes, which matches the C wrapper copy_state_to_work_buffer.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813677C' bn6f | grep -v '// symdb:'
@@ -74,10 +82,33 @@ evidence:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The meaning of the 8 bytes (tracked object tags) comes only from the symbol name, not from this code.
-    The name is consistent with the source label but is not proven here.
+  detail: The meaning of the 8 bytes (tracked object tags) comes only from the symbol name, not from this
+    code. The name is consistent with the source label but is not proven here.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_copyTrackedTagsToWorkBuffer_813677C
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: after(u32(0x2000090)) == u32(0x2022B70)
+    round: 2
+  - when: '1'
+    then: after(u32(0x2000094)) == u32(0x2022B74)
+    round: 2
+  - when: '1'
+    then: stores() <= 8 and unchanged(u32(0x2022B70), u32(0x2022B74))
+    round: 2
+  - when: '1'
+    then: calls(CopyBytes) == 1
+    round: 2
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm36.c
@@ -107,6 +138,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_copyTrackedTagsToWorkBuffer_813677C. Copies 8 bytes from the battle
+    state slot eBattleState_TrackedObjectTags (0x2022B70) to the IWRAM work buffer at 0x2000090.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm36.c
 coverage:
 - beastsp

@@ -1,11 +1,11 @@
 name: initNewGame_clearFirstEntryPair_800AAF2
 address: '0x0800AAF2'
 kind: function
-status: probable
-summary: 'Proposed name: initNewGame_clearFirstEntryPair_800AAF2. Clears entry 0 of the two parallel tables by calling
-  clearIndexEntryPair_800AAFC with index 0, as part of new-game initialization.'
-interface: void sub_800AAF2(void); // calls sub_800AAFC(0); returns callee's r2/r3/r4, preserves r3/r4 from the
-  wrapper's perspective
+status: confirmed
+summary: 'Proposed name: initNewGame_clearFirstEntryPair_800AAF2. Clears entry 0 of the two parallel tables
+  by calling clearIndexEntryPair_800AAFC with index 0.'
+interface: void sub_800AAF2(void); // calls sub_800AAFC(0); returns callee's r2/r3/r4, preserves r3/r4
+  from the wrapper's perspective
 details: 'Two-instruction thunk: pushes lr, sets r0 = 0, calls sub_800AAFC (which likely
 
   tail-returns with the r2/r3/r4 outputs attributed to this wrapper by the lifter),
@@ -18,6 +18,9 @@ details: 'Two-instruction thunk: pushes lr, sets r0 = 0, calls sub_800AAFC (whic
 
   them back unchanged suggests the real work and its arguments live one call deeper.
 
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: as part of new-game initialization.
+
   '
 evidence:
 - method: readable-c
@@ -26,15 +29,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_800AAF2
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
+    sub_800AAF2
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_800AAF2
 
     ./wf verify --function sub_800AAF2 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
-    domain (verify run convert-20261008-231241-verify-11)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-231241-verify-11)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -55,8 +59,8 @@ evidence:
   reproduce: grep -l '^0800aaf2 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from initNewGameData_8004DF0, which resets save-dependent state to a fresh baseline, so the
-    clear belongs to that reset.
+  detail: It is called from initNewGameData_8004DF0, which resets save-dependent state to a fresh baseline,
+    so the clear belongs to that reset.
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AAF2|initNewGame_clearFirstEntryPair_800AAF2'
@@ -64,30 +68,46 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It is a two-instruction thunk that sets r0 to 0 and calls clearIndexEntryPair_800AAFC, which fills one
-    0x28-byte entry of two parallel tables with 0xFFFFFFFF.
+  detail: It is a two-instruction thunk that sets r0 to 0 and calls clearIndexEntryPair_800AAFC, which
+    fills one 0x28-byte entry of two parallel tables with 0xFFFFFFFF.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly sets r0 to 0 and calls clearIndexEntryPair_800AAFC, then pops pc. It touches no other registers,
-    so r2 to r4 pass through unchanged.
+  detail: The assembly sets r0 to 0 and calls clearIndexEntryPair_800AAFC, then pops pc. It touches no
+    other registers, so r2 to r4 pass through unchanged.
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AAF2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The confirmed callee fills one 0x28-byte entry, chosen by index, in each of two tables with 0xFFFFFFFF.
-    Index 0 therefore clears the first entry pair.
+  detail: The confirmed callee fills one 0x28-byte entry, chosen by index, in each of two tables with
+    0xFFFFFFFF. Index 0 therefore clears the first entry pair.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The confirmed caller initNewGameData_8004DF0 resets save-dependent state to a fresh-save baseline, which
-    gives the new-game context in the name.
+  detail: The confirmed caller initNewGameData_8004DF0 resets save-dependent state to a fresh-save baseline,
+    which gives the new-game context in the name.
   refs:
   - cport/src/game/asm00_1_800801C.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check initNewGame_clearFirstEntryPair_800AAF2
+  result: 2 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: calls(clearIndexEntryPair_800AAFC) == 1
+    round: 1
+  - when: '1'
+    then: arg(clearIndexEntryPair_800AAFC, 0) == 0
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -102,8 +122,8 @@ changes:
   where: bn6f 220cf4fd
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_800801C.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_800801C.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -126,6 +146,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 7a075eb4
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: initNewGame_clearFirstEntryPair_800AAF2. Clears entry 0 of the two parallel
+    tables by calling clearIndexEntryPair_800AAFC with index 0, as part of new-game initialization.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battle
@@ -154,8 +180,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:2cd9f00d51ba7a96

@@ -1,10 +1,10 @@
 name: object_spawnType9WithProps
 address: '0x080B9750'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle object of type 9 via object_spawnType1 and on success initialises its PanelX/PanelY,
-  Element, RelatedObject1Ptr, AllianceAndDirectionFlip, damage-counter field and collision data from caller-provided
-  values.
+  Element, RelatedObject1Ptr, alliance and direction flip, the word holding Damage and StaminaDamageCounterDisabler,
+  and the collision data pointer from caller-provided values.
 interface: (r0 = panelX, r1 = panelY, r2 = element, r5 = related BattleObject*, r6 = damage-counter field,
   r7 = collision data ptr) -> r0 = new BattleObject* or 0; r1-r3, r5 clobbered
 details: 'It saves the caller''s r0-r2 and r5 on the stack, loads object id 9 and calls object_spawnType1;
@@ -14,7 +14,14 @@ details: 'It saves the caller''s r0-r2 and r5 on the stack, loads object id 9 an
   and r7 into CollisionDataPtr, and sets the first byte of the collision data to 1 (mark it active). Oddly
   r6 and r7 are never saved, so the caller must load them and not rely on their survival, or this block
   is a tail of a larger spawn routine split off by the disassembler. With no caller known, the exact gameplay
-  role of object type 9 is unconfirmed.'
+  role of object type 9 is unconfirmed.
+
+
+  The summary before the check on recorded calls (2026-12-24): Spawns a battle object of type 9 via object_spawnType1
+  and on success initialises its PanelX/PanelY, Element, RelatedObject1Ptr, AllianceAndDirectionFlip,
+  damage-counter field and collision data from caller-provided values.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -39,6 +46,39 @@ evidence:
     prefix; a cleaner name reflecting the type-9 spawn role is better.; run wf investigate investigate-20261019-022109;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_spawnType9WithProps
+  result: 7 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2; scn_c12_1 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType1) == 1 and arg(object_spawnType1, 0) == 9
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xFF)
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 2
+  - when: out(r0) != 0
+    then: after(u16(out(r0) + 0x16)) == u16(r5 + 0x16)
+    round: 2
+  - when: out(r0) != 0
+    then: after(u32(out(r0) + 0x2c)) == r6
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).CollisionDataPtr) == r7
+    round: 2
 open_questions:
 - No caller is known, so the gameplay identity of object type 9 and the meaning of the r6/r7 arguments
   are unconfirmed
@@ -62,5 +102,12 @@ changes:
   what: rename sub_80B9750 -> object_spawnType9WithProps
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a battle object of type 9 via object_spawnType1 and on success initialises its
+    PanelX/PanelY, Element, RelatedObject1Ptr, AllianceAndDirectionFlip, damage-counter field and collision
+    data from caller-provided values.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B9750

@@ -3,9 +3,9 @@ address: '0x0800118A'
 kind: function
 previous_names:
 - sub_800118A
-status: probable
-summary: Wraps calcAngle_800117C into one of four octant buckets (1..4) for AI/range logic, returning
-  0 when the input vector is zero.
+status: confirmed
+summary: Wraps calcAngle_800117C, turning the input vector's angle into one of four buckets (1..4), and
+  returns 0 when the input vector is zero.
 interface: (r0 = dx, r1 = dy) -> r0 = 0 when r0|r1==0, else a value in {1,2,3,4} (octant bucket derived
   from the 0..255 angle)
 details: "Pushes lr and copies r0 into r2 (mov r2,r0) so it can OR with r1 (orr r2,r1)\n  to test the\
@@ -17,7 +17,8 @@ details: "Pushes lr and copies r0 into r2 (mov r2,r0) so it can OR with r1 (orr 
   \ sub_80A5A1C, sub_80A5E08,\n  sub_80A5E44, sub_80A704C, sub_80A7454, sub_80A74A8, sub_80A8518) live\
   \ in\n  the 0x0808/0x080A range which is the AI handler area, so this is the\n  AI's \"which cardinal/diagonal\
   \ octant is this delta in\" helper, used by\n  the captured beastsp demo where r0=r1=0 (\"no target\
-  \ / zero delta\").\n"
+  \ / zero delta\").\n\nRead from the code, not shown by the recorded calls tested on 2026-12-24: for\
+  \ AI/range logic.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -41,6 +42,28 @@ evidence:
 
     '
   result: beastsp, maps
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_calcAngleOctant_800118A
+  result: 4 predictions held on every call that met their condition (10 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 68 69; beastsp_r2a 1 2 286 391; beastsp_r2b 1 68 69
+  predictions:
+  - when: (r0 | r1) != 0
+    then: out(r0) in [1,2,3,4]
+    round: 1
+  - when: (r0 | r1) == 0
+    then: out(r0) == 0
+    round: 1
+  - when: (r0 | r1) != 0
+    then: calls(calcAngle_800117C) == 1
+    round: 1
+  - when: (r0 | r1) != 0
+    then: arg(calcAngle_800117C, 0) == r0 and arg(calcAngle_800117C, 1) == r1
+    round: 1
 open_questions:
 - Whether callers really use this as a coarse octant for tile-distance checks
 - versus e.g. an animation direction id is not pinned down by the snippet alone;
@@ -57,3 +80,9 @@ changes:
   what: rename sub_800118A -> battle_calcAngleOctant_800118A
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Wraps calcAngle_800117C into one of four octant buckets (1..4) for AI/range logic, returning
+    0 when the input vector is zero.'
+  where: recomp
+  tool: tools/func_claims.py promote

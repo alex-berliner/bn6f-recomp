@@ -1,10 +1,14 @@
 name: battleObject_tickHighlightThenDestroy_80D5C9A
 address: '0x080D5C9A'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_tickHighlightThenDestroy_80D5C9A. Per-frame step for a battle object:
-  it copies the related object''s position, calls sub_80D5CDC while its timer is below 8, and sets the
-  state to destroy once the timer passes 9.'
+  it copies the related object''s position, calls sub_80D5CDC while its timer is low (not once it is above
+  8), and sets the state to destroy once the timer passes 9.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the exact cutoff ''while
+  its timer is below 8'' (tested only below 7 and above 8).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -44,6 +48,36 @@ evidence:
     this step being one of its state handlers.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickHighlightThenDestroy_80D5C9A
+  result: 6 predictions held on every call that met their condition (21 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1 2 9 10 11 19 20; scn_bo_r9_1 1 2 3 9 10; scn_c11_3 1 2 9 10; scn_w4b_r9_c113 1 2
+    3 9 10
+  predictions:
+  - when: BattleObject(r5).RelatedObject1Ptr != 0
+    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and
+      after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord
+    round: 1
+  - when: BattleObject(r5).Timer < 7
+    then: calls(sub_80D5CDC) == 1
+    round: 1
+  - when: BattleObject(r5).Timer > 8
+    then: calls(sub_80D5CDC) == 0
+    round: 1
+  - when: BattleObject(r5).Timer < 8
+    then: unchanged(BattleObject(r5).CurState)
+    round: 1
+  - when: after(BattleObject(r5).Timer) > 9
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
+  - when: BattleObject(r5).CurState != 8 and after(BattleObject(r5).Timer) < 9
+    then: unchanged(BattleObject(r5).CurState)
+    round: 1
 open_questions:
 - The exact visual or gameplay meaning of the eight-frame phase is not confirmed beyond the highlight
   call.
@@ -67,5 +101,12 @@ changes:
   what: rename sub_80D5C9A -> battleObject_tickHighlightThenDestroy_80D5C9A
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickHighlightThenDestroy_80D5C9A. Per-frame step for a battle
+    object: it copies the related object''s position, calls sub_80D5CDC while its timer is below 8, and
+    sets the state to destroy once the timer passes 9.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D5C9A

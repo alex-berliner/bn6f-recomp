@@ -1,9 +1,9 @@
 name: ow_scrollBg2LeftWriteTiles
 address: '0x0802AF6C'
 kind: function
-status: probable
-summary: Animates a horizontal BG2 screen slide (scroll X 120->0 in 12px steps) while writing tile columns
-  from unk_2035000 into BG block 3, playing a sound on the first frame.
+status: confirmed
+summary: Animates a horizontal BG2 screen slide, lowering scroll X in 12px steps while writing tiles into
+  BG block 3.
 interface: '(r5 = state object, preloaded by caller; fields: +2 started flag byte, +38 scroll X word,
   +3c step counter word) -> r0 = remaining scroll X (0 when finished); writes BG2ScrollX in toolkit RenderInfo,
   plays sound, updates BG block 3 tiles'
@@ -13,7 +13,13 @@ details: 'On the first call (byte at r5+2 == 0) it initializes scroll X to 0x78,
   one or two columns of tiles: it reads 16-bit tile ids from unk_2035000 indexed by the decrementing counter
   at r5+0x3c (stride 0x1e bytes per column, 20 rows per column via r1 0..0x14), passing them to bgmap_WriteTileIdAtBlock
   with block 3 and x = counter. The new scroll value is stored both back to r5+0x38 and into oRenderInfo_BG2ScrollX
-  of the toolkit''s RenderInfo, and returned; the effect ends when scroll reaches 0.'
+  of the toolkit''s RenderInfo, and returned; the effect ends when scroll reaches 0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: scroll starts at 120 and ends
+  at 0; tile columns come from unk_2035000; playing a sound on the first frame.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +37,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802AF6C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_scrollBg2LeftWriteTiles
+  result: 6 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_vm_1 2 3; scn_vm_2 1; scn_vm_pc 4 5
+  predictions:
+  - when: u8(r5 + 2) != 0 and u32(r5 + 0x38) >= 12 and u32(r5 + 0x38) <= 120
+    then: after(u32(r5 + 0x38)) == u32(r5 + 0x38) - 12
+    round: 2
+  - when: '1'
+    then: out(r0) == after(u32(r5 + 0x38))
+    round: 2
+  - when: '1'
+    then: after(RenderInfo.BG2ScrollX) == out(r0) & 0xFFFF
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) == (1 if u8(r5 + 2) == 0 else 0)
+    round: 2
+  - when: out(r0) > 0
+    then: calls(bgmap_WriteTileIdAtBlock_800187C) >= 1
+    round: 2
+  - when: calls(bgmap_WriteTileIdAtBlock_800187C) >= 1
+    then: arg(bgmap_WriteTileIdAtBlock_800187C, 2) == 3
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +83,11 @@ changes:
   what: rename sub_802AF6C -> ow_scrollBg2LeftWriteTiles
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Animates a horizontal BG2 screen slide (scroll X 120->0 in 12px steps) while writing
+    tile columns from unk_2035000 into BG block 3, playing a sound on the first frame.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802AF6C

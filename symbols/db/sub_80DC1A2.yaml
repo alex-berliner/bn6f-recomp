@@ -1,64 +1,117 @@
 name: sub_80DC1A2
 address: '0x080DC1A2'
 kind: function
-status: probable
-summary: 'Proposed name: battle_updateDimmingRegionThreeAhead_80DC1A2. Object update that spawns a dimming collision
-  region 3 columns ahead with the object''s damage word on each call, plays sound 0x111 on the first and then every
-  8th call, and sets the destroy state when its 100-call timer ends; the first call also spawns an extra region
-  there with damage value 0x2000.'
+status: confirmed
+summary: 'Proposed name: battle_updateDimmingRegionThreeAhead_80DC1A2. Object update that spawns a dimming
+  collision region 3 columns ahead with the object''s damage word on each call, plays sound 0x111 on the
+  first and then every 8th call, and sets the destroy state when its 100-call timer ends; the first call
+  also spawns an extra region there with damage value 0x2000.'
+details: 'Earlier reading by a model, judged not quite right: Runs a timed panel effect that spawns dimming
+  regions on the panel in front of the object, plays a sound on the first frame, and destroys the object
+  when its timer runs out.
+
+  Earlier reading by a model, judged not quite right: Battle object update: each call spawns a dimming
+  collision region with the object''s damage word 3 columns ahead of it, plays sound 0x111 when a counter
+  that wraps at 8 is 0, and sets the destroy state when its timer (set to 100 on the first call) runs
+  out; the first call also spawns one extra region there.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateObjectByAction runs this routine as the action-specific step for a battle object and then
-    ticks its animation.
+  detail: battle_updateObjectByAction runs this routine as the action-specific step for a battle object
+    and then ticks its animation.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC1A2|battleObject_runTimedPanelDimEffect_80DC1A2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets a timer of 0x64 and spawns a dimming collision region at the front panel. Every
-    frame after that it spawns another, cycles a frame counter through 0 to 7, and counts the timer down.
+  detail: On first entry it sets a timer of 0x64 and spawns a dimming collision region at the front panel.
+    Every frame after that it spawns another, cycles a frame counter through 0 to 7, and counts the timer
+    down.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer runs out it writes CUR_STATE_DESTROY, so the effect ends and the object is removed. A sound
-    is played once at the start.
+  detail: When the timer runs out it writes CUR_STATE_DESTROY, so the effect ends and the object is removed.
+    A sound is played once at the start.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When PhaseInitialized is 0: Timer = 100, Timer2 = 0, one object_spawnDimmingCollisionRegion with r4 =
-    0x1705FF01, r6 = 0x2000, r7 = 0, then PhaseInitialized = 4. Both spawns use column object_getFrontDirection()
+  detail: 'When PhaseInitialized is 0: Timer = 100, Timer2 = 0, one object_spawnDimmingCollisionRegion
+    with r4 = 0x1705FF01, r6 = 0x2000, r7 = 0, then PhaseInitialized = 4. Both spawns use column object_getFrontDirection()
     * 3 + PanelX and row PanelY. The per-call spawn has r4 = 0x3005FF01, r6 = DamageAndStaminaDamageCounterDisabler,
-    r7 = 3. PlaySoundEffect(0x12 + 0xFF) runs when ExtraVars is 0. ExtraVars is then incremented and reset to 0
-    at 8. Timer is decremented, and at 0 or below CUR_STATE_DESTROY is written to the state word.'
+    r7 = 3. PlaySoundEffect(0x12 + 0xFF) runs when ExtraVars is 0. ExtraVars is then incremented and reset
+    to 0 at 8. Timer is decremented, and at 0 or below CUR_STATE_DESTROY is written to the state word.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When PhaseInitialized is 0: Timer = 100, Timer2 = 0, spawn with r4=0x1705FF01, r6=0x2000, r7=0, then
-    PhaseInitialized = 4. Every call: X = PanelX + 3 * front direction, Y = PanelY, r4=0x3005FF01, r6 = DamageAndStaminaDamageCounterDisabler,
-    r7=3. ExtraVars counts up and resets at 8, with PlaySoundEffect(0x111) when it is 0. Timer is decremented and
-    CUR_STATE_DESTROY is stored when the result is not above 0.'
+  detail: 'When PhaseInitialized is 0: Timer = 100, Timer2 = 0, spawn with r4=0x1705FF01, r6=0x2000, r7=0,
+    then PhaseInitialized = 4. Every call: X = PanelX + 3 * front direction, Y = PanelY, r4=0x3005FF01,
+    r6 = DamageAndStaminaDamageCounterDisabler, r7=3. ExtraVars counts up and resets at 8, with PlaySoundEffect(0x111)
+    when it is 0. Timer is decremented and CUR_STATE_DESTROY is stored when the result is not above 0.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both spawns use column PanelX + 3 * front direction and row PanelY. The first call passes r6 = 0x2000,
-    and every call passes r6 = the object's damage word.
+  detail: Both spawns use column PanelX + 3 * front direction and row PanelY. The first call passes r6
+    = 0x2000, and every call passes r6 = the object's damage word.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC1A2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ExtraVars counts up and resets at 8, and sound 0x111 plays when it is 0. This gives the first call as
-    the first sound if ExtraVars starts at zero.
+  detail: ExtraVars counts up and resets at 8, and sound 0x111 plays when it is 0. This gives the first
+    call as the first sound if ExtraVars starts at zero.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first call sets Timer to 100 and PhaseInitialized to 4. Timer drops by 1 on every call, and CUR_STATE_DESTROY
-    is written when it reaches 0.
+  detail: The first call sets Timer to 100 and PhaseInitialized to 4. Timer drops by 1 on every call,
+    and CUR_STATE_DESTROY is written when it reaches 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80DC1A2
+  result: 11 predictions held on every call that met their condition (16 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 8 9 16 17 100; scn_w4b_r9_c111 1 2 3 8 9 16 17 100
+  predictions:
+  - when: '1'
+    then: calls(object_spawnDimmingCollisionRegion) in [1, 2]
+    round: 1
+  - when: '1'
+    then: (arg(object_spawnDimmingCollisionRegion, 0) & 0xff) == ((BattleObject(r5).PanelX + (3 if (BattleObject(r5).Alliance
+      ^ BattleObject(r5).DirectionFlip) == 0 else -3)) & 0xff)
+    round: 1
+  - when: calls(object_spawnDimmingCollisionRegion) == 1
+    then: arg(object_spawnDimmingCollisionRegion, 6) == u32(r5 + 0x2c)
+    round: 1
+  - when: calls(object_spawnDimmingCollisionRegion) == 2
+    then: any_arg(PlaySoundEffect, 0, 0x111)
+    round: 1
+  - when: changed(BattleObject(r5).CurState)
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
+  - when: calls(object_spawnDimmingCollisionRegion) == 2
+    then: any_arg(object_spawnDimmingCollisionRegion, 6, 0x2000)
+    round: 1
+  - when: calls(object_spawnDimmingCollisionRegion) == 1
+    then: any_arg(PlaySoundEffect, 0, 0x111) == ((100 - BattleObject(r5).Timer) % 8 == 0)
+    round: 1
+  - when: calls(object_spawnDimmingCollisionRegion) == 2
+    then: after(BattleObject(r5).Timer) in [99, 100]
+    round: 1
+  - when: calls(object_spawnDimmingCollisionRegion) == 1 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurState)
+    round: 1
+  - when: changed(BattleObject(r5).CurState)
+    then: BattleObject(r5).Timer <= 1
+    round: 1
+  - when: '1'
+    then: (calls(object_spawnDimmingCollisionRegion) == 2) == (BattleObject(r5).PhaseInitialized == 0)
+    round: 1
 open_questions:
 - The context does not show which attack this is or what the r4 and r7 values mean.
 sources:
@@ -84,11 +137,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Runs a timed panel effect that spawns dimming regions
-  on the panel in front of the object, plays a sound on the first frame, and destroys the object when its timer
-  runs out.
-
-  Earlier reading by a model, judged not quite right: Battle object update: each call spawns a dimming collision
-  region with the object''s damage word 3 columns ahead of it, plays sound 0x111 when a counter that wraps at 8
-  is 0, and sets the destroy state when its timer (set to 100 on the first call) runs out; the first call also spawns
-  one extra region there.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

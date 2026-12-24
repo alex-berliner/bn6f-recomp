@@ -1,7 +1,7 @@
 name: ai_attackWaitActionFrame
 address: '0x081158C2'
 kind: function
-status: probable
+status: confirmed
 summary: 'AI attack-script step: when the object''s current animation frame has the 0x80 attribute flag
   set, switch to anim 4 and set the attack''s step timer (3) and hit element (0x10).'
 interface: (r0 = battle object for sprite_getFrameParameters) -> r0 = preserved? flags from tst; writes
@@ -26,6 +26,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081158C2
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackWaitActionFrame
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 13; beastsp_r6 1 13
+  predictions:
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) == 0
+    then: unchanged(BattleObject(r5).CurAnim, AIAttackVars(r7).StepTimer, AIAttackVars(r7).HitElement)
+    round: 1
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 1
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    then: after(AIAttackVars(r7).StepTimer) == 3
+    round: 1
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    then: after(AIAttackVars(r7).HitElement) == 0x10
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -43,5 +65,9 @@ changes:
   what: rename sub_81158C2 -> ai_attackWaitActionFrame
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81158C2

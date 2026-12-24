@@ -1,7 +1,7 @@
 name: battle_objectAnimSoundPhase
 address: '0x080D27A0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle-object phase handler: plays animation 15 plus sound effect 0x85, waits 24 frames, then
   switches the object to action 0x10.'
 interface: (r5 = battle object) -> updates object fields; no return value
@@ -26,6 +26,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D27A0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectAnimSoundPhase
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r3 1 2 3 25 26 51; beastsp_r4 1 2 3 25 26 50
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 15
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: any_arg(PlaySoundEffect, 0, 0x85)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [23, 24]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 0x10
+    round: 1
 open_questions:
 - no callers known, so which battle object(s) use this phase and what animation 0xF / action 0x10 mean
   in context is unknown; the object struct layout is inferred from offset naming
@@ -40,5 +65,9 @@ changes:
   what: rename sub_80D27A0 -> battle_objectAnimSoundPhase
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D27A0

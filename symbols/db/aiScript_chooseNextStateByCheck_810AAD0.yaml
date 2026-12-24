@@ -1,7 +1,7 @@
 name: aiScript_chooseNextStateByCheck_810AAD0
 address: '0x0810AAD0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiScript_chooseNextStateByCheck_810AAD0. Calls sub_810AC9A on the battle object,
   then sets the AI script id at r6 offset oAIState_ScriptId to 4 if the result is nonzero, or to 8 if
   it is zero.'
@@ -37,6 +37,27 @@ evidence:
     only shows that the result picks between two script ids.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiScript_chooseNextStateByCheck_810AAD0
+  result: 3 predictions held on every call that met their condition (10 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2 7 9; beastsp_r6 1 2 4; scn_battles1_virus2 1 2 7
+  predictions:
+  - when: '1'
+    then: calls(sub_810AC9A) == 1
+    round: 1
+  - when: result(sub_810AC9A, 0) != 0
+    then: 4 in [after(u8(r6)), after(u8(r6 + 1)), after(u8(r6 + 2)), after(u8(r6 + 3)), after(u8(r6 +
+      4)), after(u8(r6 + 5)), after(u8(r6 + 6)), after(u8(r6 + 7))]
+    round: 1
+  - when: result(sub_810AC9A, 0) == 0
+    then: 8 in [after(u8(r6)), after(u8(r6 + 1)), after(u8(r6 + 2)), after(u8(r6 + 3)), after(u8(r6 +
+      4)), after(u8(r6 + 5)), after(u8(r6 + 6)), after(u8(r6 + 7))]
+    round: 1
 open_questions:
 - The purpose of sub_810AC9A and what the two script ids 4 and 8 represent are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -59,5 +80,9 @@ changes:
   what: rename sub_810AAD0 -> aiScript_chooseNextStateByCheck_810AAD0
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810AAD0

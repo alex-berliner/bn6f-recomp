@@ -3,9 +3,18 @@ address: '0x080FBA24'
 kind: function
 previous_names:
 - sub_80FBA24
-status: probable
-summary: 'Proposed name: ai_protoManChooseNextAttack_80FBA24. ProtoMan AI step: guard, then GetPositiveSignedRNG
-  & 0xF < 0xC gates the attack (a second roll follows later in the body).'
+status: confirmed
+summary: 'Proposed name: ai_protoManChooseNextAttack_80FBA24. ProtoMan AI step that picks the next attack,
+  using at most one GetPositiveSignedRNG roll, and starts it through one of the ProtoMan attack routines,
+  setting a new CurAction and updating AIData Unk_1c.'
+details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: ai_protoManChooseNextAttack_80FBA24.
+  ProtoMan AI step: guard, then GetPositiveSignedRNG & 0xF < 0xC gates the attack (a second roll follows
+  later in the body).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: after its guard checks.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -40,6 +49,31 @@ evidence:
     8 and resets the turn counter and sub state.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_protoManChooseNextAttack_80FBA24
+  result: 4 predictions held on every call that met their condition (20 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 24 25; scn_pa_r9_2 7 11 106; scn_w4b_r9_c111 1 3 7 11 41; scn_w4b_r9_c121 3 6 9
+    26 39; scn_w4b_r9_c122 1 6 10 100 101
+  predictions:
+  - when: '1'
+    then: calls(ai_initProtoManAttack0A) + calls(ai_startProtoAttack3) + calls(ai_startPanelChooseAttack)
+      + calls(ai_protoManInitAttack) == 1
+    round: 2
+  - when: '1'
+    then: changed(BattleObject(r5).CurAction)
+    round: 2
+  - when: '1'
+    then: changed(AIData(r4).Unk_1c)
+    round: 2
+  - when: '1'
+    then: calls(GetPositiveSignedRNG) <= 1
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -60,3 +94,9 @@ changes:
   what: rename sub_80FBA24 -> ai_protoManChooseNextAttack_80FBA24
   where: bn6f d1c840f8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_protoManChooseNextAttack_80FBA24. ProtoMan AI step: guard, then GetPositiveSignedRNG
+    & 0xF < 0xC gates the attack (a second roll follows later in the body).'
+  where: recomp
+  tool: tools/func_claims.py promote

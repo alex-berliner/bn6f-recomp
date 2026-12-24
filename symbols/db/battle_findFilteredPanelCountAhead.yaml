@@ -1,21 +1,29 @@
 name: battle_findFilteredPanelCountAhead
 address: '0x080ED040'
 kind: function
-status: probable
-summary: Scans columns in the object's facing direction for the first one containing panels that pass
-  the alliance-filtered parameter check, and returns how many such panels exist there, defaulting to 6/1
-  with r1=0 if the scan leaves the 1–6 field range.
+status: confirmed
+summary: Scans columns ahead of the r5 object, in its facing direction, for the first one containing panels
+  that pass the alliance-filtered parameter check, and returns that column number in r0, with a result
+  in r1 that is non-zero when one is found. If the scan runs off the field it returns the last column
+  (6 or 1) with r1 = 0.
 interface: (r0 unused entry, r5 = battle object) -> r0 = count of panels passing the filter in the first
   matching column ahead, or 6/1 when the scan runs off the field; r1 = 0 on the edge path
-details: Reads the object's facing multiplier via object_getFrontDirection and its oBattleObject_PanelX,
+details: 'Reads the object''s facing multiplier via object_getFrontDirection and its oBattleObject_PanelX,
   then repeatedly adds the direction to the column index. For each in-range column (1..6, stopping at
-  0 or >=7) it pushes an 8-byte param entry selected by the object's alliance from byte_80ED080 (param
+  0 or >=7) it pushes an 8-byte param entry selected by the object''s alliance from byte_80ED080 (param
   0x1 with args 0x4 for one team, 0x8 for the other) and calls GetAllianceDependentPanelParamArgs, then
   object_getPanelsInColumnFiltered to count panels in that column passing object_checkPanelParameters;
   a nonzero count is returned directly. If the walk leaves the board it returns 6 for forward-facing objects
   and 1 for backward-facing ones, with r1 = 0. Callers use it while setting up and iterating an AI attack
   that moves/bounces a target panel, so the count feeds how the attack targets panels of a given type
   ahead.
+
+
+  The summary before the check on recorded calls (2026-12-24): Scans columns in the object''s facing direction
+  for the first one containing panels that pass the alliance-filtered parameter check, and returns how
+  many such panels exist there, defaulting to 6/1 with r1=0 if the scan leaves the 1–6 field range.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -43,6 +51,41 @@ evidence:
     logic). The summary correctly says ''returns the number'' but the name should reflect that.; run wf
     investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_findFilteredPanelCountAhead
+  result: 8 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3; scn_c11_2 1; scn_c11_3 1; scn_w4b_r9_c113 1 2; story9 1 11 12
+  predictions:
+  - when: '1'
+    then: out(r0) >= 1 and out(r0) <= 6
+    round: 2
+  - when: out(r1) != 0
+    then: (out(r0) - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection, 0), 32) > 0
+    round: 2
+  - when: '1'
+    then: out(r1) >= 0 and out(r1) <= 3
+    round: 2
+  - when: out(r1) != 0
+    then: calls(object_getPanelsInColumnFiltered) == abs(out(r0) - BattleObject(r5).PanelX)
+    round: 2
+  - when: out(r1) == 0
+    then: out(r0) == (6 if signed(result(object_getFrontDirection, 0), 32) > 0 else 1)
+    round: 2
+  - when: '1'
+    then: calls(object_getFrontDirection) >= 1
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
+  - when: '1'
+    then: calls(GetAllianceDependentPanelParamArgs) >= 1
+    round: 2
 coverage:
 - beastsp
 - story9
@@ -67,5 +110,13 @@ changes:
   what: rename sub_80ED040 -> battle_findFilteredPanelCountAhead
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Scans columns in the object''s facing direction for the first one containing panels that
+    pass the alliance-filtered parameter check, and returns how many such panels exist there, defaulting
+    to 6/1 with r1=0 if the scan leaves the 1–6 field range.; taken out as wrong against the assembly:
+    the number of passing panels in it in r1 (only its range 0 to 3 and zero/non-zero use were tested)'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80ED040

@@ -1,7 +1,7 @@
 name: object_revealOnFlag
 address: '0x080AA194'
 kind: function
-status: probable
+status: confirmed
 summary: 'Object update: when its mapped event flag is set, plays a reveal sequence (animation 1, camera
   shake, SFX 0x17B) and sets state to 8; otherwise just runs sprite_update.'
 interface: () -> void; uses r5 = object pointer; sets ZF from TestEventFlag internally
@@ -35,6 +35,41 @@ evidence:
     more concisely and matches the one-shot reveal pattern.; run wf investigate investigate-20261018-223614;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_revealOnFlag
+  result: 8 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 11754 12129
+  predictions:
+  - when: '1'
+    then: calls(TestEventFlag) + calls(TestEventFlagFromImmediate) >= 1
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0x17B)
+    then: any_arg(sprite_setAnimation, 0, 1)
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0x17B)
+    then: calls(camera_initShakeEffect_80302a8) >= 1
+    round: 1
+  - when: calls(camera_initShakeEffect_80302a8) >= 1
+    then: any_arg(PlaySoundEffect, 0, 0x17B)
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0x17B)
+    then: after(u8(r5 + 8)) == 8
+    round: 1
+  - when: calls(PlaySoundEffect) == 0
+    then: calls(sprite_update) == 1 and calls(camera_initShakeEffect_80302a8) == 0 and unchanged(u8(r5
+      + 8))
+    round: 1
+  - when: calls(TestEventFlag) == 1 and event_flag(arg(TestEventFlag, 0)) == 1
+    then: any_arg(PlaySoundEffect, 0, 0x17B) and after(u8(r5 + 8)) == 8
+    round: 1
+  - when: calls(TestEventFlag) == 1 and event_flag(arg(TestEventFlag, 0)) == 0
+    then: not any_arg(PlaySoundEffect, 0, 0x17B) and calls(sprite_update) == 1 and unchanged(u8(r5 + 8))
+    round: 1
 open_questions:
 - What sub_8143B5E does (presumably maps the +4 byte to a flag ID via a table)
 - Which object/actor uses this handler and what state byte 8 means downstream
@@ -54,5 +89,9 @@ changes:
   what: rename sub_80AA194 -> object_revealOnFlag
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80AA194

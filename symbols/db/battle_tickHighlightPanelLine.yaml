@@ -1,9 +1,9 @@
 name: battle_tickHighlightPanelLine
 address: '0x080D55F8'
 kind: function
-status: probable
+status: confirmed
 summary: Per-frame update that calls sub_80D5634, decrements Timer, destroys the object at 0, and while
-  alive highlights the object's panel, the panel ahead (X+dir), and then a 4-entry row via highlightPanelIfSomeCondition_8109660.
+  alive highlights the object's panel and the panel ahead (X+dir), then calls highlightPanelIfSomeCondition_8109660.
 interface: (r5 = battle object) -> r0 = destroyed(?) via state store; flags from timer compare (ble)
 details: 'First calls sub_80D5634 (likely the object''s animation/step routine), then decrements oBattleObject_Timer;
   when it reaches 0 the object''s state is set to CUR_STATE_DESTROY and it returns. While alive, it gets
@@ -12,7 +12,12 @@ details: 'First calls sub_80D5634 (likely the object''s animation/step routine),
   with a count of 4 and dy=0 context, which applies a (dx,dy) offset list with the facing sign to highlight
   further panels on the 6x3 grid. The combination suggests an attack whose hit area spans the object''s
   own panel and a shaped region ahead (e.g. a wide/long multi-panel hit). The object pointer is expected
-  in r5, so the caller (sub_80D55A4) presumably dispatches per-object.'
+  in r5, so the caller (sub_80D55A4) presumably dispatches per-object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: a 4-entry row.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +43,43 @@ evidence:
     with count=4 — not a clear multi-panel hit area. The two repeated object_highlightPanel calls look
     like a code quirk rather than intent.; run wf investigate investigate-20261018-182231; proposed by
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_tickHighlightPanelLine
+  result: 8 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 80; scn_c11_1 1 80; scn_w4b_bxa_dustf3 1 80; scn_w4p_cs2 1 80; scn_w4p_cs5 1 80
+  predictions:
+  - when: '1'
+    then: calls(sub_80D5634) == 1
+    round: 2
+  - when: BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: unchanged(BattleObject(r5).CurState)
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: any_arg(object_highlightPanel, 0, BattleObject(r5).PanelX) and calls(object_highlightPanel)
+      >= 2
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: any_arg(object_highlightPanel, 0, BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
+      0), 32))
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: calls(highlightPanelIfSomeCondition_8109660) == 1
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: calls(object_highlightPanel) == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -61,5 +103,12 @@ changes:
   what: rename sub_80D55F8 -> battle_tickHighlightPanelLine
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update that calls sub_80D5634, decrements Timer, destroys the object at 0,
+    and while alive highlights the object''s panel, the panel ahead (X+dir), and then a 4-entry row via
+    highlightPanelIfSomeCondition_8109660.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D55F8

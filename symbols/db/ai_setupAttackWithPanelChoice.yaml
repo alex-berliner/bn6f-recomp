@@ -1,7 +1,7 @@
 name: ai_setupAttackWithPanelChoice
 address: '0x080F9F24'
 kind: function
-status: probable
+status: confirmed
 summary: Installs a panel-choose callback on the AI object's oAIAttackVars, computes attack duration via
   sub_80F9E34, resolves the opposing player via battle_findPlayer with flipped alliance, stores it as
   the target, and enters object_setAttack4(9).
@@ -36,6 +36,33 @@ evidence:
     semantics aren''t confirmed by the snippet. The name is fine, though ''InitTarget'' is a bit speculative—''ai_setupAttackWithPanelChoice''
     is more faithful.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_setupAttackWithPanelChoice
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; scn_battles1_virus 1 2
+  predictions:
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) >= 0x08000000
+    round: 1
+  - when: '1'
+    then: calls(sub_80F9E34) == 1 and after(AIAttackVars(r7).AttackDuration) == (result(sub_80F9E34, 0)
+      & 0xffff)
+    round: 1
+  - when: '1'
+    then: calls(battle_findPlayer) == 1 and arg(battle_findPlayer, 0) == (BattleObject(r5).Alliance ^
+      1)
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).TargetObjectPtr) == result(battle_findPlayer, 0)
+    round: 1
+  - when: '1'
+    then: calls(object_setAttack4) == 1 and arg(object_setAttack4, 0) == 9
+    round: 1
 coverage:
 - battlesweep
 - chips
@@ -59,5 +86,9 @@ changes:
   what: rename sub_80F9F24 -> ai_setupAttackWithPanelChoice
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F9F24

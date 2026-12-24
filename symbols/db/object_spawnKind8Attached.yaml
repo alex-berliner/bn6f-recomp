@@ -1,7 +1,7 @@
 name: object_spawnKind8Attached
 address: '0x080B9432'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle object of kind 8 via object_spawnType1, copies the caller's panel X/Y/Element
   into it, links it to a parent pointer, inherits parent's alliance/facing, and stores damage value and
   collision data pointer (with collision byte 0 set to 1).
@@ -39,6 +39,42 @@ evidence:
     prefix convention, and ''spawn'' is also a valid prefix — a tighter name would be ''object_spawnKind8Attached''.;
     run wf investigate investigate-20261019-022109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_spawnKind8Attached
+  result: 8 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2; scn_dc_5 1 2; scn_x_r11_2 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType1) == 1 and arg(object_spawnType1, 0) == 8
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xFF) and after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xFFFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).CollisionDataPtr) == r7
+    round: 1
+  - when: out(r0) != 0
+    then: after(u8(r7)) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == result(object_spawnType1, 0) or out(r0) == 0 or out(r0) == after(out(r0))
+    round: 1
 open_questions:
 - Which battle object kind 8 actually is (visual/behaviour), since no callers are known
 - Meaning of collision-data byte 0 = 1 (hitbox size, enable flag, or hit count)
@@ -60,5 +96,9 @@ changes:
   what: rename sub_80B9432 -> object_spawnKind8Attached
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B9432

@@ -1,19 +1,25 @@
 name: ai_frontPanelSlashAttack
 address: '0x080EECCC'
 kind: function
-status: probable
-summary: 'AI attack step handler: after a 12-frame windup, plays sound 0x10A, spawns a one-panel collision
-  region in front of the attacker and a flip-dependent slash effect at that panel, then nulls attack pointers
-  and sets HitElement=8 when StepTimer underflows.'
+status: confirmed
+summary: 'AI attack step handler: counts StepTimer down, and at its strike point plays sound 0x10A, spawns
+  a collision region in front of the attacker and a slash effect at that panel; when StepTimer underflows
+  it sets HitElement=8 to end the attack.'
 interface: (r5 = battle object, r7 = AI attack vars struct) -> void; uses oAIAttackVars_StepTimer/oAIAttackVars_Damage,
   writes oAIAttackVars_HitElement
-details: While StepTimer equals 0xC (the windup frame) it plays sound 0xA, reads the object's Damage,
+details: 'While StepTimer equals 0xC (the windup frame) it plays sound 0xA, reads the object''s Damage,
   and spawns a collision region at PanelX + frontDirection, PanelY with parameters (4, 0) and stack args
   (panelX, panelY, 1), so the hit lands on the single panel in front. It then spawns a type-1 effect object
-  (effect type 0) at that panel's pixel coordinates with parameter ((getFlip<<8)+0x33), i.e. a flip-dependent
+  (effect type 0) at that panel''s pixel coordinates with parameter ((getFlip<<8)+0x33), i.e. a flip-dependent
   effect sprite index, likely a slash sprite. Each call decrements StepTimer; once it goes negative it
   nulls oBattleObject_RelatedObject1Ptr and oAIData_TempAttackObjectPtr and stores HitElement = 8 (sword-type?)
   into the AI attack vars. This matches a one-panel melee swing AI attack in the battle engine.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: one-panel (size of the collision
+  region); flip-dependent; nulls attack pointers.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +44,44 @@ evidence:
     Name and overall flow are otherwise accurate.; run wf investigate investigate-20261018-155607; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_frontPanelSlashAttack
+  result: 8 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 10; beastsp_r2b 1 10 22; beastsp_r3 10; beastsp_r4 1 10 22; beastsp_r6 1 10; scn_bx_tom
+    10 22
+  predictions:
+  - when: calls(PlaySoundEffect) > 0
+    then: any_arg(PlaySoundEffect, 0, 0x10A)
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xffff
+    round: 2
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == (1 if any_arg(PlaySoundEffect, 0, 0x10A) else 0)
+    round: 2
+  - when: calls(object_spawnCollisionRegion) > 0
+    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
+      0), 32) and arg(object_spawnCollisionRegion, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: any_arg(PlaySoundEffect, 0, 0x10A)
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and calls(object_getFlip) >= 1
+    round: 2
+  - when: calls(spawn_t1_0x0_EffectObject) == 1
+    then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
+      2) == result(object_getCoordinatesForPanels, 1)
+    round: 2
+  - when: signed(AIAttackVars(r7).StepTimer, 16) == 0
+    then: after(AIAttackVars(r7).HitElement) == 8
+    round: 2
+  - when: signed(AIAttackVars(r7).StepTimer, 16) > 0
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -62,5 +106,13 @@ changes:
   what: rename sub_80EECCC -> ai_frontPanelSlashAttack
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step handler: after a 12-frame windup, plays sound 0x10A, spawns a one-panel
+    collision region in front of the attacker and a flip-dependent slash effect at that panel, then nulls
+    attack pointers and sets HitElement=8 when StepTimer underflows.; taken out as wrong against the assembly:
+    after a 12-frame windup'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EECCC

@@ -51,6 +51,11 @@ open_questions:
   to `CUR_STATE_DESTROY`; it stores r0 (CUR_STATE_DESTROY) into the state word which is at that offset,
   but the write is `str r0, [r5,...]` so it overwrites the full word; the summary's wording is acceptable.
   The bigger issue is the effect type description.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): Sound
+  ''on 8-frame multiples'': Timer2 reloads to 8 and fires only when it goes below 0, so after the first
+  beep it plays every 9 frames. The first beep depends on the initial Timer2.; Effect ''on 26-frame multiples'':
+  Timer reloads to 0x1a and fires only when it goes below 0, so after the first spawn it spawns every
+  27 frames. The first spawn depends on the initial Timer.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:

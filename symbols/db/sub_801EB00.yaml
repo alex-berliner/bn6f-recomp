@@ -1,34 +1,58 @@
 name: sub_801EB00
 address: '0x0801EB00'
 kind: function
-status: probable
-summary: 'Proposed name: battle_clearFlagBit16_801EB00. Clears bit 16 (mask 0x10000) in the flag word at eStruct2035280+0x44.'
+status: confirmed
+summary: 'Proposed name: battle_clearFlagBit16_801EB00. Clears bit 16 (mask 0x10000) in the flag word
+  at eStruct2035280+0x44.'
+details: 'Earlier reading by a model, judged not quite right: Clears the 0x10000 redraw flag bit in the
+  battle flag word, so this screen update is not requested again.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dispatch_801DACC runs the battle screen update handlers for each requested bit that is also enabled in
-    the battle flags. This function is one such handler for bit 0x10000.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EB00|battle_clearRedrawBit16Flag_801EB00' bn6f
-    | grep -v '// symdb:'
+  detail: dispatch_801DACC runs the battle screen update handlers for each requested bit that is also
+    enabled in the battle flags. This function is one such handler for bit 0x10000.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EB00|battle_clearRedrawBit16Flag_801EB00'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only loads the mask 1 << 0x10 and calls flags_clearBits_20352C4_801BEC2, so its whole effect
-    is clearing that bit.
+  detail: The function only loads the mask 1 << 0x10 and calls flags_clearBits_20352C4_801BEC2, so its
+    whole effect is clearing that bit.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0, #1` and `lsl r0, r0, #0x10` build 0x10000, then it calls flags_clearBits_20352C4_801BEC2. The
-    callee clears the bits selected by r0 in the word at eStruct2035280+0x44. dispatch_801DACC refers to this routine.'
+  detail: '`mov r0, #1` and `lsl r0, r0, #0x10` build 0x10000, then it calls flags_clearBits_20352C4_801BEC2.
+    The callee clears the bits selected by r0 in the word at eStruct2035280+0x44. dispatch_801DACC refers
+    to this routine.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly builds r0 = 1 << 16 and calls flags_clearBits_20352C4_801BEC2, which clears the masked bits
-    at eStruct2035280+0x44.
+  detail: The assembly builds r0 = 1 << 16 and calls flags_clearBits_20352C4_801BEC2, which clears the
+    masked bits at eStruct2035280+0x44.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EB00' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: dispatch_801DACC refers to this function and checks requested bits against the battle flags word. The
-    context does not show which request bit leads here, or that the clear stops a redraw request.
+  detail: dispatch_801DACC refers to this function and checks requested bits against the battle flags
+    word. The context does not show which request bit leads here, or that the clear stops a redraw request.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_801EB00
+  result: 3 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_battle.a 0 2; link_battle.b 0 1 2
+  predictions:
+  - when: '1'
+    then: after(u32(0x20352C4)) == u32(0x20352C4) & ~0x10000
+    round: 2
+  - when: '1'
+    then: any_arg(flags_clearBits_20352C4_801BEC2, 0, 0x10000)
+    round: 2
+  - when: u32(0x20352C4) & 0x10000
+    then: stores() == 1
+    round: 2
 open_questions:
 - The context does not show what bit 16 controls, or which dispatch_801DACC bit leads to this routine.
 sources:
@@ -50,5 +74,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Clears the 0x10000 redraw flag bit in the battle flag
-  word, so this screen update is not requested again.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

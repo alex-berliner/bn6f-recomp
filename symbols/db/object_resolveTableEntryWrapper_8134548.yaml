@@ -3,7 +3,7 @@ address: '0x08134548'
 kind: function
 previous_names:
 - sub_8134548
-status: probable
+status: confirmed
 summary: Thin tail-call wrapper that calls object_resolveTableEntry_8134558 with fixed args (table 0x182,
   fields 0x1C/0x28/0x2E) and returns its result.
 interface: (r0, r1, r2, r3) -> r0 ; tail-calls to object_resolveTableEntry_8134558
@@ -47,6 +47,29 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_resolveTableEntryWrapper_8134548
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(object_resolveTableEntry_8134558) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == result(object_resolveTableEntry_8134558, 0)
+    round: 1
+  - when: '1'
+    then: arg(object_resolveTableEntry_8134558, 0) == 0x182
+    round: 1
+  - when: '1'
+    then: arg(object_resolveTableEntry_8134558, 1) == 0x1C and arg(object_resolveTableEntry_8134558, 2)
+      == 0x28 and arg(object_resolveTableEntry_8134558, 3) == 0x2E
+    round: 1
 open_questions:
 - Exactly what 0x182 indexes and which Navi the lookup is for. Captured r0=0xFF on entry looks like a
 - default/object-id placeholder, but the wrapper overwrites r0 with 0x182 before the call, so the real
@@ -63,6 +86,10 @@ changes:
   what: rename sub_8134548 -> object_resolveTableEntryWrapper_8134548
   where: bn6f 301fb1d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:aebe72f069a38f65
   range: 0x08134548-0x08134558

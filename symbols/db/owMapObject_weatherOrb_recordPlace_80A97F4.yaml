@@ -16,7 +16,10 @@ related:
 - eWeatherCompState
 - weatherComp_pickScript_8090104
 - sub_80A9658
-open_questions: []
+open_questions:
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''index
+  in r0'': the index is not passed in r0. It is read from the object''s byte at [r5,#4] into r4, and r0
+  is only used as a scratch register (for the division and for the X/Y values).'
 sources:
 - 'Claude session_01MV9x1XXyanCy3FkvpEo7b7 (vidsync loss 435876: the Mr. Weather comp 2 tornado captures)'
 changes:

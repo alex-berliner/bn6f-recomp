@@ -1,39 +1,84 @@
 name: CutsceneCmd_ow_player_sprite_special
 address: '0x08037B08'
 kind: function
-status: probable
-summary: Cutscene script command 0x3f. It reads a selector byte, calls the matching overworld player routine from
-  an 18 entry table, moves the script pointer forward by 2, and finishes the step in one frame. The routines lock
-  or unlock the player, toggle wall collision, change interaction lock, show or hide the player, add or remove shadows,
-  toggle the Copybot state, and set the NaVi HP to full.
+status: confirmed
+summary: Cutscene script command that reads a selector byte, calls the matching overworld player routine
+  from an 18 entry table (such as wall collision or interaction lock changes), moves the script pointer
+  forward by 2 and finishes the step in one frame.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: command number 0x3f;
+  lock or unlock the player; show or hide the player; add or remove shadows; toggle the Copybot state;
+  set the NaVi HP to full; which selector value calls which routine.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The command reads one byte with ReadMapScriptByte, uses it as an offset into off_8037B24, and calls the
-    routine it finds through mov lr, pc and bx r0. It then adds 2 to the script pointer and returns 1, so the command
-    ends in one step.
+  detail: The command reads one byte with ReadMapScriptByte, uses it as an offset into off_8037B24, and
+    calls the routine it finds through mov lr, pc and bx r0. It then adds 2 to the script pointer and
+    returns 1, so the command ends in one step.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table entries are all overworld player routines. They cover player lock, interaction lock, wall collision,
-    layer override, shadows, visibility, alpha, Copybot and NaVi HP, so the command is a player sprite and state
-    helper for cutscenes.
+  detail: The table entries are all overworld player routines. They cover player lock, interaction lock,
+    wall collision, layer override, shadows, visibility, alpha, Copybot and NaVi HP, so the command is
+    a player sprite and state helper for cutscenes.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ReadCutsceneCameraScriptWord is listed as a referrer, which is an odd link for a player sprite command.
-    It is recorded as a reference, not a clear call, so it gives only weak support.
+  detail: ReadCutsceneCameraScriptWord is listed as a referrer, which is an odd link for a player sprite
+    command. It is recorded as a reference, not a clear call, so it gives only weak support.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_ow_player_sprite_special' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_ow_player_sprite_special' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check CutsceneCmd_ow_player_sprite_special
+  result: 8 predictions held on every call that met their condition (21 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 116 901 910; beastsp_r2b 22 24; beastsp_r6 9 18 31; beastsp_r8 52; scn_w4b_bxa_dustf3
+    1 2 3 4 5 6; scn_w4b_r9_c122 4; scn_w4m_cs_ug 2; scn_w4m_unl 1 2 3; story5 7
+  predictions:
+  - when: '1'
+    then: u8(r7 + 1) % 4 == 0 and u8(r7 + 1) < 72
+    round: 2
+  - when: '1'
+    then: calls(ReadMapScriptByte) == 1
+    round: 2
+  - when: '1'
+    then: out(r7) == r7 + 2
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
+  - when: '1'
+    then: calls(MakeOWPlayerVisible) + calls(MakeOWPlayerInvisible) + calls(owPlayer_enableWallCollision_809e248)
+      + calls(owPlayer_disableWallCollision_809e254) <= 1
+    round: 2
+  - when: changed(OWPlayerObject.wallCollision_0c)
+    then: calls(owPlayer_enableWallCollision_809e248) + calls(owPlayer_disableWallCollision_809e254) ==
+      1
+    round: 2
+  - when: changed(OWPlayerObject.InteractionLocked)
+    then: calls(MakeOWPlayerVisible) + calls(MakeOWPlayerInvisible) + calls(owPlayer_enableWallCollision_809e248)
+      + calls(owPlayer_disableWallCollision_809e254) == 0 and after(OWPlayerObject.InteractionLocked)
+      in [0, 1]
+    round: 2
+  - when: calls(sprite_hasShadow) + calls(sprite_noShadow) > 0
+    then: calls(sprite_hasShadow) + calls(sprite_noShadow) == 1 and calls(MakeOWPlayerVisible) + calls(MakeOWPlayerInvisible)
+      == 0
+    round: 2
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- The comment says the selector is a multiple of 4, but the code uses the raw byte as the table offset, so valid
-  values are not fully known. The reason the caller is a camera word reader is unclear.
+- The comment says the selector is a multiple of 4, but the code uses the raw byte as the table offset,
+  so valid values are not fully known. The reason the caller is a camera word reader is unclear.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -41,3 +86,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Cutscene script command 0x3f. It reads a selector byte, calls the matching overworld
+    player routine from an 18 entry table, moves the script pointer forward by 2, and finishes the step
+    in one frame. The routines lock or unlock the player, toggle wall collision, change interaction lock,
+    show or hide the player, add or remove shadows, toggle the Copybot state, and set the NaVi HP to full.'
+  where: recomp
+  tool: tools/func_claims.py promote
