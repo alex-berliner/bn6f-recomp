@@ -4696,18 +4696,11 @@ Next getIndexedSignedBytePair_8018842(void) {
 }
 
 /* ── battleObject_computeAIStepForwardDeltaX_8018856 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 stat; u32 sideIndex; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_computeAIStepForwardDeltaX_8018856;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_computeAIStepForwardDeltaX_8018856 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_computeAIStepForwardDeltaX_8018856){ R0, R6 };
-}
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
+IndexedBytePair get_indexed_signed_byte_pair(u32 r0, u32 r1, u32 index, u32 saved_r4);
 
 u32 chip_class_lookup(u32 class, u32 code, u32 *flag_out);
-typedef struct { u32 chipClass; u32 tableFlag; } call_chip_class_lookup_800FC9E_result;
+typedef struct { u32 tableFlag; u32 chipClass; } call_chip_class_lookup_800FC9E_result;
 /* generated wrapper: chip_class_lookup_800FC9E calls its typed function chip_class_lookup directly (C values, no guest registers) */
 static inline call_chip_class_lookup_800FC9E_result call_chip_class_lookup_800FC9E(u32 class, u32 code) {
     u32 flag;
@@ -4715,14 +4708,12 @@ static inline call_chip_class_lookup_800FC9E_result call_chip_class_lookup_800FC
     return (call_chip_class_lookup_800FC9E_result){ flag, result };
 }
 
-typedef struct { u32 pairFirst; u32 pairSecond; u32 spareA; u32 spareB; } call_getIndexedSignedBytePair_8018842_result;
-/* register form: generated wrapper: getIndexedSignedBytePair_8018842 has no typed C interface yet */
-static inline call_getIndexedSignedBytePair_8018842_result call_getIndexedSignedBytePair_8018842(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(getIndexedSignedBytePair_8018842);
-    return (call_getIndexedSignedBytePair_8018842_result){ R0, R1, R3, R4 };
+typedef struct { u32 pairFirst; u32 pairSecond; } call_getIndexedSignedBytePair_8018842_result;
+/* generated wrapper: getIndexedSignedBytePair_8018842 calls its typed function get_indexed_signed_byte_pair directly (C values, no guest registers) */
+static inline call_getIndexedSignedBytePair_8018842_result call_getIndexedSignedBytePair_8018842(u32 tableFlag, u32 chipClass, u32 pairIndex) {
+    /* The last argument is only handed back by the lookup and is not used here. */
+    IndexedBytePair pair = get_indexed_signed_byte_pair(tableFlag, chipClass, pairIndex, 0);
+    return (call_getIndexedSignedBytePair_8018842_result){ pair.r0, pair.r1 };
 }
 
 FrontDirection front_direction_of(BattleObject *obj);
@@ -4744,14 +4735,14 @@ enum {
  * chip class, reads a signed byte pair at pairIndex, and scales its first
  * value by the object's front direction. */
 AIStepDeltaX computeAIStepForwardDeltaX(u32 pairIndex, BattleObject *object) {
-    u32 statA = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(NAVI_STAT_CLASS_KEY_FIRST, object).stat;
-    u32 statB = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(NAVI_STAT_CLASS_KEY_SECOND, object).stat;
+    u32 firstKeyStat = get_alliance_navi_stats_byte((uintptr_t)object, NAVI_STAT_CLASS_KEY_FIRST);
+    u32 secondKeyStat = get_alliance_navi_stats_byte((uintptr_t)object, NAVI_STAT_CLASS_KEY_SECOND);
 
-    /* statB is passed first, statA second. */
-    call_chip_class_lookup_800FC9E_result chip = call_chip_class_lookup_800FC9E(statB, statA);
+    /* The second key's stat is passed first, the first key's stat second. */
+    call_chip_class_lookup_800FC9E_result chip = call_chip_class_lookup_800FC9E(secondKeyStat, firstKeyStat);
 
     call_getIndexedSignedBytePair_8018842_result pair =
-        call_getIndexedSignedBytePair_8018842(chip.chipClass, chip.tableFlag, pairIndex);
+        call_getIndexedSignedBytePair_8018842(chip.tableFlag, chip.chipClass, pairIndex);
 
     u32 frontDirection = call_object_getFrontDirection(object);
 
@@ -6121,41 +6112,41 @@ Next battle_object_clearFlagsAndCollisionCounter_801A284(void) {
 }
 
 /* ── battleObject_clearHitFlags_801A29A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_battleObject_clearHitFlags_801A29A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
-
-typedef struct { u32 r1, r2; } call_object_clearFlag2_result_battleObject_clearHitFlags_801A29A;
-/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
-static inline call_object_clearFlag2_result_battleObject_clearHitFlags_801A29A call_object_clearFlag2_battleObject_clearHitFlags_801A29A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag2);
-    return (call_object_clearFlag2_result_battleObject_clearHitFlags_801A29A){ R1, R2 };
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 
 /* Flag bit cleared from the object by both calls below. */
 #define HIT_FLAG_BIT 0x10000
 
-/* Clears the object's hit flags and zeroes its hit invulnerability timer.
- * Returns the collision data pointer, which the original leaves in r3. */
-u32 clear_hit_flags(BattleObject *object) {
-    call_object_clearFlag_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, (uintptr_t)object);
-    call_object_clearFlag2_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, (uintptr_t)object);
+typedef struct {
+    FlagUpdate flags2_update; /* what clearing the second flag word produced */
+    u32 collision_data;       /* address of the object's collision data */
+} HitClearState;
+
+/* Clears the object's hit flags in both flag words and zeroes its hit invulnerability timer. */
+static HitClearState clear_hit_state(BattleObject *object) {
+    HitClearState state;
+    clear_object_flags(HIT_FLAG_BIT, object);
+    state.flags2_update = clear_object_flags2(HIT_FLAG_BIT, object);
     CollisionData *collision = object->CollisionDataPtr;
     collision->HitInvulTimer = 0;
-    return (uintptr_t)collision;
+    state.collision_data = (uintptr_t)collision;
+    return state;
 }
 
-/* battleObject_clearHitFlags_801A29A: inputs r5 (object), outputs r0 = 0, r3 = collision data ptr.
- * r1/r2 are left by the last call to object_clearFlag2. Flags are set from r0 = 0. */
+/* Ends the object's current hit state; returns the address of its collision data. */
+u32 clear_hit_flags(BattleObject *object) {
+    return clear_hit_state(object).collision_data;
+}
+
+/* battleObject_clearHitFlags_801A29A: inputs r5 (object), outputs r0 = 0, r1/r2 as the second
+ * flag clear leaves them, r3 = collision data ptr. Flags are set from r0 = 0. */
 Next battleObject_clearHitFlags_801A29A(void) {
-    R3 = clear_hit_flags(G(BattleObject, R5));
+    HitClearState state = clear_hit_state(G(BattleObject, R5));
     R0 = 0;
+    R1 = state.flags2_update.collisionData;
+    R2 = state.flags2_update.flags;
+    R3 = state.collision_data;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -6766,69 +6757,48 @@ Next battle_handleCollisionCrouchSlideReset_801A45C(void) {
 }
 
 /* ── battle_spawnArmHitEffect_801A4A6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r5, r6; } call_getBattleArmPositionMaybe_8018810_result;
-/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
-static inline call_getBattleArmPositionMaybe_8018810_result call_getBattleArmPositionMaybe_8018810(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(getBattleArmPositionMaybe_8018810);
-    return (call_getBattleArmPositionMaybe_8018810_result){ R0, R1, R5, R6 };
-}
+ArmPosition_getBattleArmPositionMaybe_8018810 get_battle_arm_position(s32 id, u32 pose, u32 facing_a, u32 facing_b);
+BattleObject *spawn_object_and_link_related(u32 a1, u32 a2, u32 a3, u32 a4, BattleObject *related);
 
-typedef struct { u32 r3; BattleObject *r5; u32 r6, r7; } call_battle_spawnObject6B_linkRelated_80E8124_result;
-/* register form: generated wrapper: battle_spawnObject6B_linkRelated_80E8124 has no typed C interface yet */
-static inline call_battle_spawnObject6B_linkRelated_80E8124_result call_battle_spawnObject6B_linkRelated_80E8124(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_spawnObject6B_linkRelated_80E8124);
-    return (call_battle_spawnObject6B_linkRelated_80E8124_result){ R3, G(BattleObject, R5), R6, R7 };
-}
+/* collision data, layout as this function uses it */
+typedef struct {
+    u8 pad_00[0xA4];
+    u8 HitType;
+} ArmHitCollisionData;
 
-/* Arm hit effect: when the attacking object's collision type is 0xF4 or 0xF7, spawn the
- * arm hit effect. Returns the registers the caller sees: r4 is always restored,
- * r5-r7 come from the spawn call when it runs, otherwise they pass through unchanged. */
+enum {
+    ARM_HIT_TYPE_FIRST = 0xF4,   /* the two hit types that get an arm hit effect */
+    ARM_HIT_TYPE_SECOND = 0xF7,
+    ARM_ATTACHMENT_POSE = 5,     /* arm slot whose position is looked up */
+    ARM_HIT_EFFECT_KIND = 3      /* kind of effect object to spawn */
+};
 
-#define COLLISION_TYPE_OFFSET   0xA4    /* byte offset of the type inside collision data */
-#define COLLISION_TYPE_A        0xF4
-#define COLLISION_TYPE_B        0xF7
-#define ARM_POSITION_KIND       5       /* r1 argument to getBattleArmPositionMaybe */
-#define HIT_EFFECT_KIND         3       /* r4 argument to the effect spawner */
+/* Arm hit effect: when the object's hit type is one of the two arm hit types, spawn the
+ * effect where the arm connects, linked to the object. All the values handed in are
+ * handed back unchanged. */
+ArmHitEffectRegs battle_spawnArmHitEffect(u32 caller_value, BattleObject *obj, u32 passthrough_a, u32 passthrough_b) {
+    ArmHitEffectRegs unchanged = { caller_value, obj, passthrough_a, passthrough_b };
+    ArmHitCollisionData *collision = (ArmHitCollisionData *)obj->CollisionDataPtr;
+    u8 hit_type = collision->HitType;
 
-ArmHitEffectRegs battle_spawnArmHitEffect(u32 r4, BattleObject *r5, u32 r6, u32 r7) {
-    ArmHitEffectRegs out = { r4, r5, r6, r7 };
-    CollisionData *collisionData = r5->CollisionDataPtr;
-    u8 collisionType = LD8((uintptr_t)collisionData + COLLISION_TYPE_OFFSET);
+    if (hit_type != ARM_HIT_TYPE_FIRST && hit_type != ARM_HIT_TYPE_SECOND)
+        return unchanged;
 
-    if (collisionType != COLLISION_TYPE_A && collisionType != COLLISION_TYPE_B)
-        return out;
+    ArmPosition_getBattleArmPositionMaybe_8018810 position =
+        get_battle_arm_position(obj->NameID, ARM_ATTACHMENT_POSE, obj->Alliance, obj->DirectionFlip);
 
-    u16 nameId = r5->NameID;
-    u8 alliance = r5->Alliance;
-    u8 directionFlip = r5->DirectionFlip;
+    /* the offsets go to the spawner in the upper halfword */
+    spawn_object_and_link_related(position.x << 16, 0, position.y << 16, ARM_HIT_EFFECT_KIND, obj);
 
-    call_getBattleArmPositionMaybe_8018810_result pos =
-        call_getBattleArmPositionMaybe_8018810(nameId, ARM_POSITION_KIND, alliance, directionFlip);
-
-    call_battle_spawnObject6B_linkRelated_80E8124_result spawned =
-        call_battle_spawnObject6B_linkRelated_80E8124(pos.r0 << 16, 0, pos.r1 << 16,
-                                                      HIT_EFFECT_KIND, pos.r5);
-    out.r5 = spawned.r5;
-    out.r6 = spawned.r6;
-    out.r7 = spawned.r7;
-    return out;
+    return unchanged;
 }
 
 /* battle_spawnArmHitEffect_801A4A6: inputs r5 lr; outputs r4 r5 r6 r7 */
 Next battle_spawnArmHitEffect_801A4A6(void) {
-    ArmHitEffectRegs res = battle_spawnArmHitEffect(R4, G(BattleObject, R5), R6, R7);
+    u32 object = R5;
+    ArmHitEffectRegs res = battle_spawnArmHitEffect(R4, G(BattleObject, object), R6, R7);
     R4 = res.r4;
-    R5 = (u32)(uintptr_t)res.r5;
+    R5 = object;
     R6 = res.r6;
     R7 = res.r7;
     RETURN_TO_CALLER();

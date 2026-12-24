@@ -2883,59 +2883,39 @@ Next battle_petNaviDisplayDrawRowTiles_8127060(void) {
 }
 
 /* ── initTitleScreens_81270D0 ── */
-/* register form: calls getKeyedTableEntry_811FB84 outside this file, which has no typed C interface yet */
-static u32 sub_811FB84_call(u32 src_addr, u32 size) {
-    R0 = src_addr;
-    R1 = size;
-    GUEST_CALL(getKeyedTableEntry_811FB84);
-    return R0;
-}
-
-/* register form: calls decompAndCopyData outside this file, which has no typed C interface yet */
-static void decompAndCopyData_call(u32 *initRefs) {
-    R0 = (u32)(uintptr_t)initRefs;
-    GUEST_CALL(decompAndCopyData);
-}
-
+KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 void decompress_navi_graphic(u32 bank_table, u8 *dest_buf, u32 *out_buf);
-/* generated wrapper: battle_loadTileGridByNavi_8123300 calls its typed function decompress_navi_graphic directly (C values, no guest registers) */
-static inline void call_sub_8123300_call(u32 script_table, u8 *dst, u32 *decomp_buf) {
-    decompress_navi_graphic(script_table, dst, decomp_buf);
-}
 
-/* Build the unknown_20096E0 dispatch table by reading the per-entry header
- * (a source/size pair from off_8127160), inflating it through getKeyedTableEntry_811FB84, and
- * copying the 12 bytes that follow into the table. Then run the two
- * decompAndCopyData initializers and finally battle_loadTileGridByNavi_8123300 with the script list. */
+enum {
+    SOURCE_TABLE_WORDS = 8,  /* size of off_8127160: two records of four words */
+    COPIED_WORDS = 2         /* words of each record copied unchanged after the looked-up pointer */
+};
+
+/* Build the decompression reference list from off_8127160: each record is a key and table index,
+ * which are looked up to get the first word, followed by two words copied as they are.
+ * Then run the built list and the fixed title-screen list, and load the navi tile grid. */
 void build_dispatch_table_and_init(void) {
-    u32 dst = A_eDecompInitRefsBuffer;
-    u32 src = A_off_8127160;
-    u32 dst_off = 0;
-    u32 src_off = 0;
+    u32 src = 0;
+    u32 dst = 0;
 
-    while (src_off < 0x20) {
-        u32 src_addr = LD32(src + src_off);
-        src_off += 4;
-        u32 src_size = LD32(src + src_off);
-        src_off += 4;
+    while (src < SOURCE_TABLE_WORDS) {
+        u32 key = off_8127160[src++];
+        u32 table_index = off_8127160[src++];
 
-        u32 inflated = sub_811FB84_call(src_addr, src_size);
-        ST32(dst + dst_off, inflated);
-        dst_off += 4;
+        /* the lookup only hands its last four arguments back, and they are not used here */
+        eDecompInitRefsBuffer[dst++] = find_key_entry(key, table_index, 0, 0, 0, 0).value;
 
-        for (u32 i = 0; i < 2; i++) {
-            u32 v = LD32(src + src_off);
-            ST32(dst + dst_off, v);
-            dst_off += 4;
-            src_off += 4;
-        }
+        for (u32 i = 0; i < COPIED_WORDS; i++)
+            eDecompInitRefsBuffer[dst++] = off_8127160[src++];
     }
-    ST32(dst + dst_off, 0);
+    eDecompInitRefsBuffer[dst] = 0;
 
-    decompAndCopyData_call(eDecompInitRefsBuffer);
-    decompAndCopyData_call(byte_8127188);
+    /* the last two arguments only carry through to the result, which is not used */
+    process_copy_list(A_eDecompInitRefsBuffer, 0, 0);
+    process_copy_list(A_byte_8127188, 0, 0);
 
-    call_sub_8123300_call(A_off_8127120, eTextScript201BF20, G(u32, A_eDecompBuffer2013A00));
+    decompress_navi_graphic(A_off_8127120, eTextScript201BF20, (u32 *)eDecompBuffer2013A00);
 }
 
 /* initTitleScreens_81270D0: initialize the unknown_20096E0 dispatch table and the
@@ -5270,66 +5250,51 @@ Next battle_setupSceneTiles_8127CB8(void) {
 }
 
 /* ── npc_runFlagConditionalText ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6, r7; } call_sub_8127EF4_result;
-/* register form: generated wrapper: story_countMatchedFlagGates_8127EF4 has no typed C interface yet */
-static inline call_sub_8127EF4_result call_sub_8127EF4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(story_countMatchedFlagGates_8127EF4);
-    return (call_sub_8127EF4_result){ R0, R5, R6, R7 };
-}
+u32 count_matched_flags(SubMenu *menu);
+SubMenu *chatbox_runVariantScript(u32 scriptIdx, u32 r4, SubMenu *chatbox);
 
-typedef struct { SubMenu *r5; u32 r6, r7; } call_chatbox_runVariantScript_8127ED4_result_npc_runFlagConditionalText;
-/* register form: generated wrapper: chatbox_runVariantScript_8127ED4 has no typed C interface yet */
-static inline call_chatbox_runVariantScript_8127ED4_result_npc_runFlagConditionalText call_chatbox_runVariantScript_8127ED4_npc_runFlagConditionalText(u32 r0, u32 r4, SubMenu *r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(chatbox_runVariantScript_8127ED4);
-    return (call_chatbox_runVariantScript_8127ED4_result_npc_runFlagConditionalText){ G(SubMenu, R5), R6, R7 };
-}
+/* Which of the NPC's three chatbox text variants to run */
+enum {
+    TEXT_VARIANT_COUNT_DIFFERS = 0,
+    TEXT_VARIANT_COUNT_MATCHES = 1,
+    TEXT_VARIANT_NO_FLAG_LIST = 2
+};
 
 /* npc_runFlagConditionalText (0x08127E9C).
- * If the word at +0x1E is zero, the text mode is 2. Otherwise story_countMatchedFlagGates_8127EF4 runs,
- * and the mode is 1 when its result matches the game-state value selected by
- * bit 0 of the NPC's flag byte (+0xD), or 0 when it does not. The mode is then
- * passed to chatbox_runVariantScript, and the NPC's byte at +2 is cleared.
- * The original pushes and pops r4, so the caller's r4 is returned unchanged. */
-u32 npc_run_flag_text(u32 preservedR4, SubMenu *npc) {
-    u32 mode;
-    SubMenu *npcAfter = npc;
+ * If the NPC has no story-flag list (the halfword at +0x1E is zero), runs text variant 2.
+ * Otherwise counts the matched story-flag gates and compares the count with the game-state
+ * value selected by bit 0 of the NPC's flag byte (+0xD): variant 1 when equal, 0 when not.
+ * After starting the chatbox script, clears the NPC's byte at +2.
+ * Returns the object pointer that the chatbox script runner hands back. */
+static SubMenu *npc_run_flag_text(SubMenu *npc) {
+    u32 variant;
+    SubMenu *chatbox;
 
     if (npc->EntryCount == 0) {
-        mode = 2;
+        variant = TEXT_VARIANT_NO_FLAG_LIST;
     } else {
-        call_sub_8127EF4_result sub = call_sub_8127EF4((uintptr_t)npc);
-        GameState *gameState;
-        u32 flagByte;
-        u32 expected;
+        u32 matchedCount = count_matched_flags(npc);
+        GameState *gameState = eToolkit.GameStatePtr;
+        u32 expectedCount;
 
-        npcAfter = G(SubMenu, sub.r5);
-        gameState = eToolkit.GameStatePtr;
-        flagByte = npcAfter->YesNoCursor;
-
-        if (flagByte & 1)
-            expected = gameState->Unk_78;
+        if (npc->YesNoCursor & 1)
+            expectedCount = gameState->Unk_78;
         else
-            expected = gameState->PendingByte;
+            expectedCount = gameState->PendingByte;
 
-        mode = (sub.r0 == expected) ? 1 : 0;
+        variant = (matchedCount == expectedCount) ? TEXT_VARIANT_COUNT_MATCHES : TEXT_VARIANT_COUNT_DIFFERS;
     }
 
-    {
-        call_chatbox_runVariantScript_8127ED4_result_npc_runFlagConditionalText chat =
-            call_chatbox_runVariantScript_8127ED4_npc_runFlagConditionalText(mode, mode, npcAfter);
-        chat.r5->JumpOffset02 = 0;
-    }
+    chatbox = chatbox_runVariantScript(variant, variant, npc);
+    chatbox->JumpOffset02 = 0;
 
-    return preservedR4;
+    return chatbox;
 }
 
 Next npc_runFlagConditionalText(void) {
-    R4 = npc_run_flag_text(R4, G(SubMenu, R5));
+    u32 callerValue = R4;
+    R5 = (u32)(uintptr_t)npc_run_flag_text(G(SubMenu, R5));
+    R4 = callerValue;
     RETURN_TO_CALLER();
 }
 
@@ -7060,23 +7025,8 @@ Next pet_menuFlushUpdatesAndExit_81288E4(void) {
 }
 
 /* ── init_loadScreenAssets ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_getKeyedTableEntry_811FB84_result;
-/* register form: generated wrapper: getKeyedTableEntry_811FB84 has no typed C interface yet */
-static inline call_getKeyedTableEntry_811FB84_result call_getKeyedTableEntry_811FB84(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(getKeyedTableEntry_811FB84);
-    return (call_getKeyedTableEntry_811FB84_result){ R0, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result call_decompAndCopyData(u32 *r0) {
-    R0 = (u32)(uintptr_t)r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
+KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
@@ -7085,58 +7035,45 @@ static inline void call_CopyBackgroundTiles_init_loadScreenAssets(u32 start_col,
 }
 
 enum {
-    SOURCE_TABLE_SIZE = 0x20,   /* two 16-byte records at off_8128950 */
+    SOURCE_TABLE_WORDS_init_loadScreenAssets = 8,     /* two 4-word records at off_8128950 */
+    COPIED_WORDS_PER_RECORD = 2,
     SCREEN_WIDTH_TILES = 30,
     SCREEN_HEIGHT_TILES = 20
 };
 
-/* The caller's r4 and r5, which must survive the load. */
-typedef struct {
-    u32 r4;
-    SubMenu *r5;
-} CallerRegs;
-
-/* Load the graphics, text and tilemap of the screen, then draw its background.
- * Returns the caller's r4/r5 unchanged: the background copy takes its size in
- * those registers, and the original restores them before returning. */
-static CallerRegs load_screen_assets(CallerRegs caller) {
+/* Load the graphics, text and tilemap of the screen, then draw its background. */
+static void load_screen_assets(void) {
     u32 src = 0;
     u32 dst = 0;
 
     /* Build an init-ref list. Each source record is { key, index, word, word };
      * it becomes the keyed table entry followed by the two words as they are. */
     do {
-        u32 key = off_8128950[src / sizeof(*off_8128950)];
-        src += 4;
-        u32 index = off_8128950[src / sizeof(*off_8128950)];
-        src += 4;
+        u32 key = off_8128950[src++];
+        u32 table_index = off_8128950[src++];
 
-        u32 entry = call_getKeyedTableEntry_811FB84(key, index).r0;
-        eDecompInitRefsBuffer[dst / sizeof(*eDecompInitRefsBuffer)] = entry;
-        dst += 4;
+        eDecompInitRefsBuffer[dst++] = find_key_entry(key, table_index, 0, 0, 0, 0).value;
 
-        for (u32 i = 0; i < 2; i++) {
-            eDecompInitRefsBuffer[dst / sizeof(*eDecompInitRefsBuffer)] = off_8128950[src / sizeof(*off_8128950)];
-            dst += 4;
-            src += 4;
+        for (u32 i = 0; i < COPIED_WORDS_PER_RECORD; i++) {
+            eDecompInitRefsBuffer[dst++] = off_8128950[src++];
         }
-    } while (src < SOURCE_TABLE_SIZE);
-    eDecompInitRefsBuffer[dst / sizeof(*eDecompInitRefsBuffer)] = 0;     /* list terminator */
+    } while (src < SOURCE_TABLE_WORDS_init_loadScreenAssets);
+    eDecompInitRefsBuffer[dst] = 0;     /* list terminator */
 
-    call_decompAndCopyData(eDecompInitRefsBuffer);
-    call_decompAndCopyData(byte_8128978);     /* the screen's fixed asset list */
+    process_copy_list(A_eDecompInitRefsBuffer, 0, 0);
+    process_copy_list(A_byte_8128978, 0, 0);     /* the screen's fixed asset list */
 
     /* draw a full screen of tiles from the loaded tilemap into tile block 1 */
     call_CopyBackgroundTiles_init_loadScreenAssets(0, 0, 1, A_eTextScript201BA00,
                              SCREEN_WIDTH_TILES, SCREEN_HEIGHT_TILES);
-
-    return caller;
 }
 
 Next init_loadScreenAssets(void) {
-    CallerRegs restored = load_screen_assets((CallerRegs){ R4, G(SubMenu, R5) });
-    R4 = restored.r4;
-    R5 = (u32)(uintptr_t)restored.r5;
+    u32 caller_r4 = R4;
+    u32 caller_r5 = R5;
+    load_screen_assets();
+    R4 = caller_r4;
+    R5 = caller_r5;
     RETURN_TO_CALLER();
 }
 
@@ -9931,32 +9868,14 @@ Next chatbox_waitFadeThenAdvance_812968C(void) {
 }
 
 /* ── sub_81296A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py).
- * chatbox_mask_eFlags2009F38 and SetScreenFade have no typed C interface yet,
- * so their register-form wrappers stay. */
 u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 run_table_script(u32 text_context, Chatbox *chatbox, u32 chatbox_addr);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
 static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
     u32 result = chatbox_mask_eFlags(flag_mask);
     return result == 0;
-}
-
-typedef struct { u32 scriptResult, scriptAux, context, object, auxA, auxB; bool carry, overflow; } call_sub_812B3FC_result_sub_81296A0;
-/* register form: generated wrapper: chatbox_runTableScriptFromObj_812B3FC has no typed C interface yet */
-static inline call_sub_812B3FC_result_sub_81296A0 call_sub_812B3FC_sub_81296A0(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runTableScriptFromObj_812B3FC);
-    return (call_sub_812B3FC_result_sub_81296A0){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 fadeSlot, fadeParam, tableValue, scratch, lastValue; bool z, n, c, v; } call_SetScreenFade_result_sub_81296A0;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_81296A0 call_SetScreenFade_sub_81296A0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_81296A0){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Chatbox mask flags tested by sub_81296A0 (game-side meanings not yet identified). */
@@ -9964,33 +9883,33 @@ static inline call_SetScreenFade_result_sub_81296A0 call_SetScreenFade_sub_81296
 #define CHATBOX_FLAG_MODE_B   0x20
 #define CHATBOX_FLAG_EXTRA    0x110
 
-/* Screen fade parameters used when the second flag check passes. */
-#define SCREEN_FADE_ARG_A     0x0C
-#define SCREEN_FADE_ARG_B     0x10
+/* Screen fade started when the MODE_B and EXTRA flags are both set. */
+#define MODE_B_SCREEN_FADE_ID     0x0C
+#define MODE_B_SCREEN_FADE_TIMER  0x10
 
 /* Pick a chatbox mode from the flag checks. The first set flag decides the
- * path: MODE_A is written to SubState and the sub-update runs; otherwise,
+ * path: MODE_A is written to SubState and the table script runs; otherwise,
  * if MODE_B and EXTRA are both set, MODE_B is written to CurrLine and the
- * screen fades. Returns the context value, which the sub-update may hand
- * back as its own result. chatbox_addr is the guest address of the chatbox,
- * passed on to the sub-update; chatbox is the same object for field access. */
-static u32 update_chatbox_mode(u32 context, u32 chatbox_addr, Chatbox *chatbox) {
+ * screen fades. chatbox_addr is the guest address of the chatbox, passed on
+ * to the callees; chatbox is the same object for field access. */
+static void update_chatbox_mode(u32 text_context, Chatbox *chatbox, u32 chatbox_addr) {
     if (!call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_MODE_A)) {
         chatbox->SubState = CHATBOX_FLAG_MODE_A;
-        return call_sub_812B3FC_sub_81296A0(context, chatbox_addr).context;
+        run_table_script(text_context, chatbox, chatbox_addr);
+        return;
     }
     if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_MODE_B))
-        return context;
+        return;
     if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_EXTRA))
-        return context;
+        return;
     chatbox->CurrLine = CHATBOX_FLAG_MODE_B;
-    call_SetScreenFade_sub_81296A0(SCREEN_FADE_ARG_A, SCREEN_FADE_ARG_B);
-    return context;
+    /* The zero arguments are pass-through values that a real fade id does not use. */
+    set_screen_fade(MODE_B_SCREEN_FADE_ID, MODE_B_SCREEN_FADE_TIMER, 0, chatbox_addr, 0);
 }
 
 /* sub_81296A0: chatbox phase-4 tick. Thin adapter. */
 Next sub_81296A0(void) {
-    R4 = update_chatbox_mode(R4, R5, G(Chatbox, R5));
+    update_chatbox_mode(R4, G(Chatbox, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -10088,61 +10007,37 @@ Next menu_submenuHandleCursorAndButtons_81296D8(void) {
 }
 
 /* ── battle_object_advanceState3_8129738 ── */
-/* Chip-select entry slots that battleObject_advanceChipAnimFrames_812B318 walks. */
-#define CHIP_SELECT_ENTRY_SLOTS 3
-/* Battle object state entered once its chip animation has finished. */
-#define BATTLE_OBJECT_STATE_ANIM_DONE 3
+enum {
+    CHIP_SELECT_ENTRY_SLOTS = 3,        /* chip-select entry slots walked by the chip animation */
+    BATTLE_OBJECT_STATE_ANIM_DONE = 3,  /* state entered once the chip animation has finished */
+};
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 still_running;      /* nonzero while the chip animation is still playing */
-    u32 callee_temp1;
-    u32 callee_temp2;
-    u32 callee_temp3;
-    u32 callee_temp4;
-    u32 battle_object;
-    u32 callee_temp6;
-    u32 callee_temp7;
-} call_battleObject_advanceChipAnimFrames_812B318_result;
-/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
-static inline call_battleObject_advanceChipAnimFrames_812B318_result call_battleObject_advanceChipAnimFrames_812B318(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
-    return (call_battleObject_advanceChipAnimFrames_812B318_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, u32 r3_in);
+u32 lookup_table_byte_sub_81325E4(u32 index);
 
-typedef struct {
-    u32 table_value;        /* byte from the lookup table for the given index */
-    u32 aux_return;
-} call_sub_81325E4_result;
-/* register form: generated wrapper: sub_81325E4 has no typed C interface yet */
-static inline call_sub_81325E4_result call_sub_81325E4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_81325E4);
-    return (call_sub_81325E4_result){ R0, R1 };
+/* Advances the chip animation; the result is nonzero while it is still playing. */
+static inline u32 call_battleObject_advanceChipAnimFrames_812B318(u32 slot_count, BattleObject *battle_object, u32 passthrough) {
+    return process_dealloc_slots(slot_count, battle_object, passthrough).r0;
 }
 
 /* Start the battle object's state-3 sequence once its chip animation has finished.
  * While the animation is still running, do nothing. Otherwise set the state to
  * the animation-done state, copy the table value for the object's element into
  * its type field, and clear its list index. */
-static void battle_object_advance_state3_if_anim_done(BattleObject *battleObject) {
-    call_battleObject_advanceChipAnimFrames_812B318_result anim =
-        call_battleObject_advanceChipAnimFrames_812B318(CHIP_SELECT_ENTRY_SLOTS, (u32)battleObject);
+static void battle_object_advance_state3_if_anim_done(BattleObject *battleObject, u32 passthrough) {
+    u32 still_running = call_battleObject_advanceChipAnimFrames_812B318(CHIP_SELECT_ENTRY_SLOTS, battleObject, passthrough);
 
-    if (anim.still_running != 0)
+    if (still_running != 0)
         return;
 
     battleObject->ContactOffsetY = BATTLE_OBJECT_STATE_ANIM_DONE;  /* state byte */
-    battleObject->Type = call_sub_81325E4(battleObject->Element).table_value;
+    battleObject->Type = lookup_table_byte_sub_81325E4(battleObject->Element);
     battleObject->ListIndex = 0;                                   /* clear the companion byte */
 }
 
-/* battle_object_advanceState3_8129738: the battle object is passed in the fifth argument register.
- * The callee leaves the saved registers as they were. */
+/* battle_object_advanceState3_8129738: advance the battle object once its chip animation is done. */
 Next battle_object_advanceState3_8129738(void) {
-    battle_object_advance_state3_if_anim_done(G(BattleObject, R5));
+    battle_object_advance_state3_if_anim_done(G(BattleObject, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -12286,106 +12181,90 @@ Next object_waitEntriesIdleThenFade(void) {
 }
 
 /* ── npc_showStateDialogue ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_npc_showStateDialogue;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_npc_showStateDialogue call_IsScreenFadeActive_npc_showStateDialogue(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_npc_showStateDialogue){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+void run_chatbox_text_script(u32 script_idx, u32 r4_arg, u32 r5_arg);
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_npc_showStateDialogue;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_npc_showStateDialogue call_chatbox_runScript_803FD9C_on_eTextScript201BA20_npc_showStateDialogue(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_npc_showStateDialogue){ R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    DIALOGUE_SHOWN_JUMP_OFFSET = 0x1C /* value of the NPC's jump offset once its line has been started */
+};
 
-/* npc_showStateDialogue: if no screen fade is running, show the dialogue for this NPC's state byte
- * (the script id comes from the table at A_byte_8129E48), then set the NPC's byte at +3 to 0x1C. */
+/* npc_showStateDialogue: unless the screen is fading, show the dialogue line for this NPC's state byte
+ * (the script id comes from the table byte_8129E48), then advance the NPC's jump offset. */
 
-void show_state_dialogue(SubMenu *npc, u32 script_context) {
-    call_IsScreenFadeActive_result_npc_showStateDialogue fade = call_IsScreenFadeActive_npc_showStateDialogue();
-
-    if (fade.z) {
+static void show_state_dialogue(u32 fade_flag, SubMenu *npc, u32 script_context) {
+    if (fade_flag == 1) {
         /* A fade is running: nothing to show. */
         return;
     }
 
-    /* The script id is the state byte at npc+0x22, looked up in the table. */
+    /* The low byte of the halfword at CursorAPrev is the NPC's dialogue state. */
     u32 state = npc->CursorAPrev & 0xFF;
     u32 script_id = byte_8129E48[state];
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_npc_showStateDialogue(script_id, script_context, (uintptr_t)npc);
+    run_chatbox_text_script(script_id, script_context, (uintptr_t)npc);
 
-    npc->JumpOffset03 = 0x1C;
+    npc->JumpOffset03 = DIALOGUE_SHOWN_JUMP_OFFSET;
 }
 
 Next npc_showStateDialogue(void) {
-    show_state_dialogue(G(SubMenu, R5), R4);
+    u32 script_context = R4;
+    u32 fade_flag = screen_fade_active_flag();
+    R3 = 0;
+    SET_FLAGS_CMP(fade_flag, 1);
+    show_state_dialogue(fade_flag, G(SubMenu, R5), script_context);
+    R4 = script_context;
     RETURN_TO_CALLER();
 }
 
 /* ── npc_talkIfFlagSet ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_npc_talkIfFlagSet;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_npc_talkIfFlagSet call_chatbox_mask_eFlags2009F38_npc_talkIfFlagSet(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_npc_talkIfFlagSet){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
+void run_object_chatbox_script(SubMenu *object, u32 script_arg);
 
-typedef struct { u32 r2, r3, r4; SubMenu *r5; u32 r6, r7; bool c, v; } call_chatbox_runObjectTableScript_812B3E4_result;
-/* register form: generated wrapper: chatbox_runObjectTableScript_812B3E4 has no typed C interface yet */
-static inline call_chatbox_runObjectTableScript_812B3E4_result call_chatbox_runObjectTableScript_812B3E4(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runObjectTableScript_812B3E4);
-    return (call_chatbox_runObjectTableScript_812B3E4_result){ R2, R3, R4, G(SubMenu, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    TALK_CHATBOX_FLAG = 8,        /* chatbox flag that must be set for the NPC to react */
+    NPC_STATE_MASK = 0xFF,        /* the NPC's state is the low byte of its halfword */
+    NPC_STATE_NO_TALK = 9,        /* state that blocks talking */
+    NPC_ACTION_TALKING = 8,       /* stored in the NPC when the talk script starts */
+    NPC_TALK_CLEARED_BIT = 1      /* NPC menu flag cleared once the script has run */
+};
 
-#define TALK_CHATBOX_FLAG   8   /* chatbox flag that must be set for the NPC to react */
-#define NPC_STATE_NO_TALK   9   /* low byte of the NPC's halfword at +0x22 that blocks talking */
-#define NPC_ACTION_TALKING  8   /* value stored at +0x3 when the talk script starts */
-
-
-/* register form: the original's `cmp state, #9` sets C and V, which stay live on the early
- * exit, while the flag-not-set exit must keep the caller's C and V. The adapter cannot
- * express that without branching, so the compare's flags are set at the point of the cmp. */
-static void set_state_compare_flags(u32 state) {
-    SET_FLAGS_CMP(state, NPC_STATE_NO_TALK);
-}
+/* The talk result, and whether the NPC's state blocked the talk */
+typedef struct {
+    TalkResult talk;
+    bool blocked;
+} NpcTalkOutcome;
 
 /* If the chatbox talk flag is set and the NPC's state allows it, switch the NPC to talking,
- * run its chatbox script and clear bit 0 of its byte at +0x1B. */
-TalkResult talk_if_flag_set(u32 r4, SubMenu *npc) {
-    call_chatbox_mask_eFlags2009F38_result_npc_talkIfFlagSet flag = call_chatbox_mask_eFlags2009F38_npc_talkIfFlagSet(TALK_CHATBOX_FLAG);
-    if (flag.z)
-        return (TalkResult){ flag.r0, flag.r1, 0 };
+ * run its chatbox script and clear its pending talk bit. */
+static NpcTalkOutcome run_npc_talk(u32 script_arg, SubMenu *npc) {
+    if (chatbox_mask_eFlags(TALK_CHATBOX_FLAG) == 0)
+        return (NpcTalkOutcome){ { 0, 0, 0 }, false };
 
-    u32 state = npc->CursorAPrev & 0xFF;
-    set_state_compare_flags(state);
+    u32 state = npc->CursorAPrev & NPC_STATE_MASK;
     if (state == NPC_STATE_NO_TALK)
-        return (TalkResult){ state, 0xFF, 0 };
+        return (NpcTalkOutcome){ { state, NPC_STATE_MASK, 0 }, true };
 
     npc->JumpOffset03 = NPC_ACTION_TALKING;
-    /* the script may move r5, so keep using the one it returns */
-    npc = call_chatbox_runObjectTableScript_812B3E4(r4, (u32)(uintptr_t)npc).r5;
+    run_object_chatbox_script(npc, script_arg);
 
-    u32 bits = npc->MenuFlags & ~1u;
-    npc->MenuFlags = bits;
-    return (TalkResult){ 1, bits, bits };
+    u32 menu_flags = npc->MenuFlags & ~NPC_TALK_CLEARED_BIT;
+    npc->MenuFlags = menu_flags;
+    return (NpcTalkOutcome){ { 1, menu_flags, menu_flags }, false };
 }
 
-/* npc_talkIfFlagSet(r4, r5 = npc) -> r0, r1, flags */
+TalkResult talk_if_flag_set(u32 script_arg, SubMenu *npc) {
+    return run_npc_talk(script_arg, npc).talk;
+}
+
+/* npc_talkIfFlagSet(r4, r5 = npc) -> r0, r1, flags.
+ * A blocked talk leaves the flags of an equal compare (carry set, overflow clear);
+ * otherwise carry and overflow stay as the call left them. */
 Next npc_talkIfFlagSet(void) {
-    TalkResult result = talk_if_flag_set(R4, G(SubMenu, R5));
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_NZ(result.nzValue);
+    NpcTalkOutcome outcome = run_npc_talk(R4, G(SubMenu, R5));
+    R0 = outcome.talk.r0;
+    R1 = outcome.talk.r1;
+    SET_FLAGS_NZ(outcome.talk.nzValue);
+    cpu.c = CARRY_FLAG() | outcome.blocked;
+    cpu.v = OVERFLOW_FLAG() & !outcome.blocked;
     RETURN_TO_CALLER();
 }
 
@@ -15126,59 +15005,44 @@ Next scene_loadAndStartCutscene_812AF18(void) {
 }
 
 /* ── decomp_buildInitRefTable_812AF3C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 entry, extra_1, extra_2, extra_3, extra_4; } call_getKeyedTableEntry_811FB84_result_decomp_buildInitRefTable_812AF3C;
-/* register form: generated wrapper: getKeyedTableEntry_811FB84 has no typed C interface yet */
-static inline call_getKeyedTableEntry_811FB84_result_decomp_buildInitRefTable_812AF3C call_getKeyedTableEntry_811FB84_decomp_buildInitRefTable_812AF3C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(getKeyedTableEntry_811FB84);
-    return (call_getKeyedTableEntry_811FB84_result_decomp_buildInitRefTable_812AF3C){ R0, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 out_1, out_2, out_3; } call_decompAndCopyData_result_decomp_buildInitRefTable_812AF3C;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_decomp_buildInitRefTable_812AF3C call_decompAndCopyData_decomp_buildInitRefTable_812AF3C(u32 *r0) {
-    R0 = (u32)(uintptr_t)r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_decomp_buildInitRefTable_812AF3C){ R1, R2, R3 };
-}
-
-#define INIT_REF_SOURCE_SIZE 0x60  /* 8 records of 12 bytes */
+KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
 enum {
-    WORD_SIZE = 4,               /* bytes per u32 entry */
+    INIT_REF_SOURCE_WORDS = 24,  /* 6 source records of 4 words */
     PLAIN_WORDS_PER_RECORD = 2,  /* words copied unchanged after each lookup */
 };
 
-/* Build a zero-terminated list of init refs in RAM and process it.
- * Each source record is { key, index, word1, word2 }: the key and index pick a
- * table entry that becomes the ref's first word, and the other two words are
- * copied unchanged. A source record is 16 bytes only if all four are distinct,
- * so the loop advances by 4 bytes per word read. */
+/* Build a zero-terminated list of init refs in RAM and load the data it names.
+ * Each source record is { key, table index, word, word }: the key and table
+ * index pick a table entry that becomes the first word of the ref, and the
+ * other two words are copied unchanged. */
 void build_and_load_init_refs(void) {
-    u32 src = 0;
-    u32 dst = 0;
+    u32 src_word = 0;
+    u32 dst_word = 0;
+    u32 slot_list;  /* left by the last lookup, handed on to the loader */
 
     do {
-        u32 key = off_812B024[src / sizeof(*off_812B024)];
-        src += WORD_SIZE;
-        u32 index = off_812B024[src / sizeof(*off_812B024)];
-        src += WORD_SIZE;
+        u32 key = off_812B024[src_word];
+        src_word++;
+        u32 table_index = off_812B024[src_word];
+        src_word++;
 
-        unk_201D020[dst / sizeof(*unk_201D020)] =
-            call_getKeyedTableEntry_811FB84_decomp_buildInitRefTable_812AF3C(key, index).entry;
-        dst += WORD_SIZE;
+        KeyLookup lookup = find_key_entry(key, table_index, A_unk_201D020, A_off_812B024,
+                                          dst_word * sizeof(u32), src_word * sizeof(u32));
+        slot_list = lookup.slotList;
+        unk_201D020[dst_word] = lookup.value;
+        dst_word++;
 
         for (int i = 0; i < PLAIN_WORDS_PER_RECORD; i++) {
-            unk_201D020[dst / sizeof(*unk_201D020)] = off_812B024[src / sizeof(*off_812B024)];
-            dst += WORD_SIZE;
-            src += WORD_SIZE;
+            unk_201D020[dst_word] = off_812B024[src_word];
+            dst_word++;
+            src_word++;
         }
-    } while (src < INIT_REF_SOURCE_SIZE);
+    } while (src_word < INIT_REF_SOURCE_WORDS);
 
-    unk_201D020[dst / sizeof(*unk_201D020)] = 0;  /* list terminator */
-    call_decompAndCopyData_decomp_buildInitRefTable_812AF3C(unk_201D020);
+    unk_201D020[dst_word] = 0;  /* list terminator */
+    process_copy_list(A_unk_201D020, PLAIN_WORDS_PER_RECORD, slot_list);
 }
 
 /* decomp_buildInitRefTable_812AF3C(); r4-r7 are left as on entry */

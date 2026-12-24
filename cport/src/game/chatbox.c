@@ -399,50 +399,45 @@ Next loc_803FE14(void) {
 }
 
 /* ── chatbox_runScriptAndSetWhiteDot803FE74 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
-/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
-static inline void call_chatbox_runScript_chatbox_runScriptAndSetWhiteDot803FE74(u32 archive, u32 script_idx) {
-    chatbox_runScript_impl(G(u16, archive), script_idx);
-}
-
-typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScriptAndSetWhiteDot803FE74;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScriptAndSetWhiteDot803FE74 call_QueueEightWordAlignedGFXTransfer_chatbox_runScriptAndSetWhiteDot803FE74(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScriptAndSetWhiteDot803FE74){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
-
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_chatbox_runScriptAndSetWhiteDot803FE74 call_CopyByEightWords_chatbox_runScriptAndSetWhiteDot803FE74(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_chatbox_runScriptAndSetWhiteDot803FE74){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
 
 #define WHITE_DOT_TILES_VRAM 0x600DC80
 #define WHITE_DOT_TILES_SIZE 0x6F8
 #define WHITE_DOT_COPY_SIZE  0x20
 
+typedef struct {
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued;
+    CopyByEightWordsResult copied;
+    bool overflow;
+} WhiteDotLoadResult;
+
 /* Start a chatbox script and load the white dot's tiles: queued for video memory, and copied to IWRAM. */
-call_CopyByEightWords_result_chatbox_runScriptAndSetWhiteDot803FE74 run_script_and_load_white_dot(u32 archive, u32 script_index, u32 *queue_r3) {
-    call_chatbox_runScript_chatbox_runScriptAndSetWhiteDot803FE74(archive, script_index);
-    *queue_r3 = call_QueueEightWordAlignedGFXTransfer_chatbox_runScriptAndSetWhiteDot803FE74(A_spriteWhiteDot, WHITE_DOT_TILES_VRAM, WHITE_DOT_TILES_SIZE).r3;
-    return call_CopyByEightWords_chatbox_runScriptAndSetWhiteDot803FE74(A_spriteWhiteDot, A_unk_3001B40, WHITE_DOT_COPY_SIZE);
+WhiteDotLoadResult run_script_and_load_white_dot(u16 *archive, u32 script_index) {
+    WhiteDotLoadResult result;
+    u32 a, b;
+
+    chatbox_runScript_impl(archive, script_index);
+    result.queued = queue_eight_word_transfer(A_spriteWhiteDot, WHITE_DOT_TILES_VRAM, WHITE_DOT_TILES_SIZE);
+    /* The copy only hands its last argument back; the queue's leftover value is taken from its own result. */
+    result.copied = copy_by_eight_words_CopyByEightWords(A_spriteWhiteDot, A_unk_3001B40, WHITE_DOT_COPY_SIZE, 0);
+
+    /* The copy leaves overflow alone, so it is still the one from the queue's flag operands (as a compare). */
+    a = result.queued.flag_a;
+    b = result.queued.flag_b;
+    result.overflow = (((a ^ b) & (a ^ (a - b))) >> 31) != 0;
+    return result;
 }
 
-/* chatbox_runScriptAndSetWhiteDot803FE74(r0 = script archive, r1 = script index); r0-r2 and the flags are the copy's, r3 the queue's */
+/* chatbox_runScriptAndSetWhiteDot803FE74(r0 = script archive, r1 = script index); r2 and carry are the copy's, r3 and overflow the queue's */
 Next chatbox_runScriptAndSetWhiteDot803FE74(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    call_CopyByEightWords_result_chatbox_runScriptAndSetWhiteDot803FE74 copied;
-    u32 queue_r3;
-    copied = run_script_and_load_white_dot(R0, R1, &queue_r3);
-    R0 = copied.r0, R1 = copied.r1, R2 = copied.r2, R3 = queue_r3;
+    WhiteDotLoadResult r = run_script_and_load_white_dot(G(u16, R0), R1);
+    R2 = r.copied.size;
+    R3 = r.queued.r3;
+    cpu.c = r.copied.carry;
+    cpu.v = r.overflow;
     R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -2833,92 +2828,93 @@ Next chatbox_E6_end(void) {
 #define JOYPAD_B   0x0002
 #define JOYPAD_ANY 0x03FF
 
-/* register form: calls chatbox_setflags_3e outside this file, which has no typed C interface yet */
-static void set_3e_flags(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(chatbox_setflags_3e);
-}
+u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
+void chatbox_clear_flags(u32 bits, Chatbox *chatbox);
 
-/* register form: calls chatbox_clearFlags_3e outside this file, which has no typed C interface yet */
-static void clear_3e_flags(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(chatbox_clearFlags_3e);
-}
+enum {
+    BUTTONHALT_START = 0,      /* first frame of the pause */
+    BUTTONHALT_COUNTDOWN = 1,  /* buttons not yet armed */
+    BUTTONHALT_WAIT_INPUT = 2, /* waiting for a button */
+
+    BUTTON_ARM_DELAY_FRAMES = 5,
+    HOLD_B_SKIP_COUNT = 10,    /* counter value at which holding B confirms */
+    BUTTONHALT_COMMAND_SIZE = 2 /* opcode and operand byte */
+};
 
 typedef struct {
-    u32 script;      /* r4: script pointer, advanced past the opcode once the wait is over */
-    u32 script_byte; /* r2: operand byte once the wait is active, else the value passed in */
+    u32 script_advance; /* script bytes consumed: non-zero once the wait is over */
+    u32 script_byte;    /* operand byte once the wait is active, else the value passed in */
 } ButtonHaltResult;
 
 /* Script opcode E7: pause the script until the player confirms with a button.
  *
  * self is the chatbox and script points at the opcode; the byte after it
  * selects which buttons confirm: 0 means A or B, anything else means any
- * button.  The first few frames only run the BoxYX counter down from 5 (so
- * the button that advanced the previous line is not still held), then a newly
- * pressed button -- or holding B until the counter climbs back to 10 -- ends
+ * button.  The first few frames only run the BoxYX counter down (so the
+ * button that advanced the previous line is not still held), then a newly
+ * pressed button -- or holding B until the counter climbs high enough -- ends
  * the pause and consumes the two opcode bytes. */
-static ButtonHaltResult chatbox_buttonhalt(Chatbox *self, Chatbox *script, u32 prev_script_byte) {
-    ButtonHaltResult out = { (uintptr_t)script, prev_script_byte };
+static ButtonHaltResult chatbox_buttonhalt(Chatbox *self, const u8 *script, u32 prev_script_byte) {
+    ButtonHaltResult out = { 0, prev_script_byte };
     bool confirmed = false;
     u16 counter;
     u16 confirm_buttons;
 
     /* Mark the box as waiting: 0x400 stays for the whole command, 0x21 only
      * while the wait is still running. */
-    set_3e_flags(FLAGS_3E_UNK_0400_chatbox_E7_buttonhalt);
-    set_3e_flags(FLAGS_3E_UNK_0020 | FLAGS_3E_UNK_0001_chatbox_E7_buttonhalt);
+    chatbox_set_flags(FLAGS_3E_UNK_0400_chatbox_E7_buttonhalt, self);
+    chatbox_set_flags(FLAGS_3E_UNK_0020 | FLAGS_3E_UNK_0001_chatbox_E7_buttonhalt, self);
     self->SubState = 0;
 
     switch (self->TextScriptState_04) {
-    case 2: /* already waiting for a button */
+    case BUTTONHALT_WAIT_INPUT:
         break;
 
-    case 1: /* still counting down; arm the buttons once the count runs out */
+    case BUTTONHALT_COUNTDOWN: /* arm the buttons once the count runs out */
         counter = self->BoxYX;
         if (counter == 0) {
-            self->TextScriptState_04 = 2;
+            self->TextScriptState_04 = BUTTONHALT_WAIT_INPUT;
             break;
         }
         self->BoxYX = counter - 1;
         return out;
 
     default: /* first frame of the pause */
-        self->BoxYX = 5;
-        self->TextScriptState_04 = 1;
+        self->BoxYX = BUTTON_ARM_DELAY_FRAMES;
+        self->TextScriptState_04 = BUTTONHALT_COUNTDOWN;
         return out;
     }
 
-    out.script_byte = script->TextScriptIdx;
+    out.script_byte = script[1];
     confirm_buttons = out.script_byte != 0 ? JOYPAD_ANY : JOYPAD_A | JOYPAD_B;
 
     if (self->JoypadUp & confirm_buttons)
         confirmed = true;
     else if (self->JoypadHeld & JOYPAD_B) {
-        /* holding B ends the pause once the counter gets back to ten */
+        /* holding B ends the pause once the counter climbs high enough */
         counter = self->BoxYX;
-        if ((s16)counter >= 10) /* signed compare, as in the original's bge */
+        if (counter >= HOLD_B_SKIP_COUNT)
             confirmed = true;
         else
             self->BoxYX = counter + 1;
     }
 
     if (confirmed) {
-        clear_3e_flags(FLAGS_3E_UNK_0020 | FLAGS_3E_UNK_0001_chatbox_E7_buttonhalt);
-        self->TextScriptState_04 = 0;
+        chatbox_clear_flags(FLAGS_3E_UNK_0020 | FLAGS_3E_UNK_0001_chatbox_E7_buttonhalt, self);
+        self->TextScriptState_04 = BUTTONHALT_START;
         self->BoxYX = 0;
         self->ScriptFlags = 1;
-        out.script = (uintptr_t)script + 2; /* skip the opcode and its operand byte */
+        out.script_advance = BUTTONHALT_COMMAND_SIZE;
     }
     return out;
 }
 
 /* 0x08040EF4: (&self@r5, char *script@r4) -> r0 (always 0), r2, r4 */
 Next chatbox_E7_buttonhalt(void) {
-    ButtonHaltResult out = chatbox_buttonhalt(G(Chatbox, R5), G(Chatbox, R4), R2);
+    ButtonHaltResult out = chatbox_buttonhalt(G(Chatbox, R5), G(const u8, R4), R2);
     R0 = 0; /* the original leaves r0 = 0 on every exit path */
     R2 = out.script_byte;
-    R4 = out.script;
+    R4 += out.script_advance;
     RETURN_TO_CALLER();
 }
 
@@ -7972,38 +7968,30 @@ Next chatbox_scriptCmdSetFlags3e80_8042350(void) {
 }
 
 /* ── chatbox_8042360 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_playCertainMapMusicBasedOnEventByte_8036e44_result;
-/* register form: generated wrapper: playCertainMapMusicBasedOnEventByte_8036e44 has no typed C interface yet */
-static inline call_playCertainMapMusicBasedOnEventByte_8036e44_result call_playCertainMapMusicBasedOnEventByte_8036e44(void) {
-    GUEST_CALL(playCertainMapMusicBasedOnEventByte_8036e44);
-    return (call_playCertainMapMusicBasedOnEventByte_8036e44_result){ R1, R2, R4, R5, R6, R7 };
+MapIds play_map_music_for_event(void);
+void play_map_music(u32 pass_through_r2);
+
+enum {
+    SCRIPT_PARAM_BYTES = 2  /* size of this script command's own parameters */
+};
+
+/* Pick the music track for the current map and start playing it.
+ * Returns the map group and number that the track selection looked up. */
+MapIds play_chatbox_music(void) {
+    MapIds map = play_map_music_for_event();
+    play_map_music(map.mapNumber);
+    return map;
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlayMapMusic_result;
-/* register form: generated wrapper: PlayMapMusic has no typed C interface yet */
-static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(PlayMapMusic);
-    return (call_PlayMapMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
-}
-
-/* chatbox_8042360 helper: play the chatbox's map music (two calls, chained through r2).
- * Returns the r4 that PlayMapMusic leaves behind; the caller adds 2 to it. */
-u32 play_chatbox_music(void) {
-    call_playCertainMapMusicBasedOnEventByte_8036e44_result pick =
-        call_playCertainMapMusicBasedOnEventByte_8036e44();
-    call_PlayMapMusic_result play = call_PlayMapMusic(pick.r2);
-    return play.r4;
-}
-
-/* 08042360: push {lr}; bl playCertainMapMusicBasedOnEventByte_8036e44; bl PlayMapMusic;
- * add r4, #2; mov r0, #1; pop {pc}
- * The ADDS sets C and V from r4 + 2; the MOVS sets N and Z from r0 = 1. */
+/* Script command: start the current map's music, skip the command's parameters
+ * and report 1. C and V come from advancing the script position, N and Z from
+ * the returned 1. */
 Next chatbox_8042360(void) {
-    u32 r4_before = play_chatbox_music();
-    R4 = r4_before + 2;
-    SET_FLAGS_ADD(r4_before, 2);
+    MapIds map = play_chatbox_music();
+    R1 = map.mapGroup;
+    R2 = map.mapNumber;
+    SET_FLAGS_ADD(R4, SCRIPT_PARAM_BYTES);
+    R4 += SCRIPT_PARAM_BYTES;
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -8098,128 +8086,105 @@ Next chatbox_FB_special(void) {
 }
 
 /* ── chatbox_80423DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_chatbox_80423DC;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_chatbox_80423DC call_PlaySoundEffect_chatbox_80423DC(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_chatbox_80423DC){ R3, R4, R5, R6, R7, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+GiveZennyResult give_zenny(u32 amount, u32 kept1, u32 kept2, u32 kept3);
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_GiveZenny_result_chatbox_80423DC;
-/* register form: generated wrapper: GiveZenny has no typed C interface yet */
-static inline call_GiveZenny_result_chatbox_80423DC call_GiveZenny_chatbox_80423DC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GiveZenny);
-    return (call_GiveZenny_result_chatbox_80423DC){ R1, R2, R3, R4, R5, R6, R7 };
-}
+/* Script of the give-Zenny text command, layout as this function uses it: the index of the
+ * amount to award, followed by a table of unaligned little-endian u32 amounts. */
+typedef struct {
+    u8 pad_00[2];
+    u8 amount_index;
+    Rec_chatbox_give_zenny_amount_addr amounts[];
+} GiveZennyScript;
 
-/* register form: GiveZenny leaves r1 and r2 as it found them on some paths, and both are outputs
- * of this text command, so they must hold the original's values (amount's top byte and the
- * whole amount) when it is called; its wrapper only sets r0. */
-static void give_zenny_with_scratch(u32 amount, u32 top_byte_bits) {
-    R1 = top_byte_bits;
-    R2 = amount;
-    call_GiveZenny_chatbox_80423DC(amount);
-}
+typedef struct {
+    u32 next_script;         /* script position just past the awarded amount */
+    GiveZennyResult deposit; /* what adding the Zenny left behind */
+} ChatboxGiveZennyResult;
 
 /* Chatbox text command that awards Zenny.
- * Script layout: byte 2 is an index n, followed from byte 3 by unaligned little-endian
- * u32 amounts. Amount n is stored in the text parameter and added to the player's Zenny.
- * Returns the script position just past that amount. */
-u32 chatbox_give_zenny(u32 sound_r2, Rec_chatbox_give_zenny_script *script, Rec_chatbox_give_zenny_chatbox *chatbox) {
-    call_PlaySoundEffect_chatbox_80423DC(SOUND_UNK_73, sound_r2);
+ * The selected amount is stored in the text parameter and added to the player's Zenny.
+ * Returns the script position just past that amount, and the result of the deposit. */
+static ChatboxGiveZennyResult chatbox_give_zenny(u32 sound_param, GiveZennyScript *script,
+                                                 Rec_chatbox_give_zenny_chatbox *chatbox, u32 kept_value) {
+    play_sound_effect(SOUND_UNK_73, sound_param);
 
-    Rec_chatbox_give_zenny_amount_addr *amount_addr = G(Rec_chatbox_give_zenny_amount_addr, (u32)(uintptr_t)script + (u32)script->unk_02 * 4 + 3);
-    u32 low_bytes = amount_addr->unk_00
-                  | ((u32)amount_addr->unk_01 << 8)
-                  | ((u32)amount_addr->unk_02 << 16);
-    u32 top_byte_bits = (u32)amount_addr->unk_03 << 24;
+    Rec_chatbox_give_zenny_amount_addr *amount_bytes = &script->amounts[script->amount_index];
+    u32 low_bytes = amount_bytes->unk_00
+                  | (amount_bytes->unk_01 << 8)
+                  | (amount_bytes->unk_02 << 16);
+    u32 top_byte_bits = amount_bytes->unk_03 << 24;
     u32 amount = low_bytes | top_byte_bits;
 
     chatbox->TextParam1 = amount;
-    give_zenny_with_scratch(amount, top_byte_bits);
 
-    return (u32)(uintptr_t)script + ((u32)script->unk_02 + 1) * 4 + 3;
+    ChatboxGiveZennyResult result;
+    /* on some paths the deposit hands these values back unchanged */
+    result.deposit = give_zenny(amount, top_byte_bits, amount, kept_value);
+    result.next_script = (uintptr_t)&script->amounts[script->amount_index + 1];
+    return result;
 }
 
-/* chatbox_80423DC(r2 = passed to PlaySoundEffect, r4 = script, r5 = chatbox)
- * -> r0 = 1, r4 = next script position, flags */
+/* chatbox_80423DC(r2 = passed to PlaySoundEffect, r3 = passed to GiveZenny, r4 = script, r5 = chatbox)
+ * -> r0 = 1, r1-r3 = left by GiveZenny, r4 = next script position, flags */
 Next chatbox_80423DC(void) {
-    R4 = chatbox_give_zenny(R2, G(Rec_chatbox_give_zenny_script, R4), G(Rec_chatbox_give_zenny_chatbox, R5));
-    R0 = 1;
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    ChatboxGiveZennyResult result = chatbox_give_zenny(R2, G(GiveZennyScript, R4), G(Rec_chatbox_give_zenny_chatbox, R5), R3);
+    R0 = 1, R1 = result.deposit.r1, R2 = result.deposit.r2, R3 = result.deposit.r3;
+    R4 = result.next_script;
     SET_FLAGS_ADD(R4 - 3, 3);   /* C and V come from the final `add r4, #3` */
     SET_FLAGS_NZ(R0);           /* N and Z come from `mov r0, #1` */
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_8042418 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; Rec_chatbox_play_and_give_script *r4; Chatbox *r5; u32 r6, r7, r10; } call_PlaySoundEffect_result_chatbox_8042418;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_chatbox_8042418 call_PlaySoundEffect_chatbox_8042418(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_chatbox_8042418){ R3, G(Rec_chatbox_play_and_give_script, R4), G(Chatbox, R5), R6, R7, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+GiveChipsResult give_chips_GiveChips(u32 chipIdx, u32 codeLetter, u32 count);
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7; } call_GiveChips_result_chatbox_8042418;
-/* register form: generated wrapper: GiveChips has no typed C interface yet */
-static inline call_GiveChips_result_chatbox_8042418 call_GiveChips_chatbox_8042418(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(GiveChips);
-    return (call_GiveChips_result_chatbox_8042418){ R1, R2, R3, R5, R6, R7 };
-}
+enum {
+    SCRIPT_CMD_FIXED_SIZE = 3   /* command bytes besides the two per counted entry */
+};
 
-/* Plays the chatbox sound, stores the two text parameters that follow the
- * script command header, and passes them to GiveChips. Returns the script
- * pointer advanced past the command, plus the register values the original
- * leaves behind after its calls. */
+typedef struct {
+    GiveChipsResult chips;   /* what granting the chip left behind */
+    u32 entryBytes;          /* size of the command's counted entries, plus one more entry */
+} ChatboxGiveChipCommand;
 
-ChatboxResult_chatbox_8042418 chatbox_play_and_give(Rec_chatbox_play_and_give_script *script, Chatbox *chatbox, u32 r2_in) {
-    call_PlaySoundEffect_result_chatbox_8042418 snd = call_PlaySoundEffect_chatbox_8042418(SOUND_UNK_73, r2_in);
-    script = snd.r4;
-    chatbox = snd.r5;
+/* Script command: plays a sound effect, stores the chip id and code that follow
+ * the command as the text parameters, and gives the player one of that chip. */
+ChatboxGiveChipCommand chatbox_play_and_give(Rec_chatbox_play_and_give_script *script, Chatbox *chatbox, u32 sound_param) {
+    play_sound_effect(SOUND_UNK_73, sound_param);
 
-    /* Two parameter bytes sit after the command's (count * 2 + 3) bytes. */
-    u32 param_count = script->unk_02;
-    Rec_chatbox_play_and_give_params *params = G(Rec_chatbox_play_and_give_params, (u32)(uintptr_t)script + (param_count << 1) + 3);
+    /* The chip id and code sit after the command's (count * 2 + 3) bytes. */
+    u32 entry_count = script->unk_02;
+    Rec_chatbox_play_and_give_params *params =
+        (Rec_chatbox_play_and_give_params *)((u8 *)script + (entry_count << 1) + SCRIPT_CMD_FIXED_SIZE);
 
     chatbox->ParamC = 1;
-    u32 param2 = params->unk_01;
-    chatbox->TextParam2 = param2;
-    u32 param1 = params->unk_00;
-    chatbox->TextParam1 = param1;
+    u32 chip_code = params->unk_01;
+    chatbox->TextParam2 = chip_code;
+    u32 chip_id = params->unk_00;
+    chatbox->TextParam1 = chip_id;
 
-    call_GiveChips_result_chatbox_8042418 chips = call_GiveChips_chatbox_8042418(param1, param2, 1);
+    GiveChipsResult chips = give_chips_GiveChips(chip_id, chip_code, 1);
 
-    /* Skip past this command: (count + 1) * 2 + 3 bytes. */
-    u32 after_cmd = (u32)(uintptr_t)script + ((param_count + 1) << 1);
-    return (ChatboxResult_chatbox_8042418){
-        .r1 = chips.r1,
-        .r2 = chips.r2,
-        .r3 = chips.r3,
-        .r4 = after_cmd + 3,
-        .r5 = chips.r5,
-        .r6 = chips.r6,
-        .r7 = chips.r7,
-        .add_lhs = after_cmd,
+    /* The count is read again to skip past this command. */
+    return (ChatboxGiveChipCommand){
+        .chips = chips,
+        .entryBytes = (script->unk_02 + 1) << 1,
     };
 }
 
 /* chatbox_8042418: 08042418-0804244C */
 Next chatbox_8042418(void) {
-    ChatboxResult_chatbox_8042418 res = chatbox_play_and_give(G(Rec_chatbox_play_and_give_script, R4), G(Chatbox, R5), R2);
+    ChatboxGiveChipCommand res = chatbox_play_and_give(G(Rec_chatbox_play_and_give_script, R4), G(Chatbox, R5), R2);
+    u32 past_entries = R4 + res.entryBytes;
     R0 = 1;
-    R1 = res.r1, R2 = res.r2, R3 = res.r3, R4 = res.r4,
-    R5 = res.r5, R6 = res.r6, R7 = res.r7;
-    SET_FLAGS_ADD(res.add_lhs, 3);   /* C and V from the final ADDS r4, #3 */
-    SET_FLAGS_NZ(1);                 /* final MOVS r0, #1 sets N and Z */
+    R1 = res.chips.entryField, R2 = res.chips.countField, R3 = res.chips.status;
+    R4 = past_entries + SCRIPT_CMD_FIXED_SIZE;
+    SET_FLAGS_ADD(past_entries, SCRIPT_CMD_FIXED_SIZE);   /* C and V from the final ADDS */
+    SET_FLAGS_NZ(1);                                      /* final MOVS of 1 sets N and Z */
     RETURN_TO_CALLER();
 }
 

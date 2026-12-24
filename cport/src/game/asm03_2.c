@@ -4214,41 +4214,44 @@ Next battleMenu_navigate_8047950(void) {
 }
 
 /* ── menu_showDialogOnUnselect_8047A80 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result_menu_showDialogOnUnselect_8047A80;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_menu_showDialogOnUnselect_8047A80 call_chatbox_runScript_menu_showDialogOnUnselect_8047A80(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_menu_showDialogOnUnselect_8047A80){ R1, R2, R3, R4, R5, R6, R7 };
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_menu_showDialogOnUnselect_8047A80;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_menu_showDialogOnUnselect_8047A80 call_PlaySoundEffect_menu_showDialogOnUnselect_8047A80(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_menu_showDialogOnUnselect_8047A80){ R2, R3, R4, R5, R6, R7, R10 };
-}
+/* Menu state struct, layout as this function uses it. */
+typedef struct {
+    u8 State;
+    u8 pad_01[0x23];
+    u16 *DialogArchive; /* text script archive holding the menu's dialogs */
+} DialogMenu;
 
-/* Switch the menu to its dialog state and play the unselect sound.
- * Sets the state byte at menu to 0x14, runs script 2 from the archive
- * pointer at menu+0x24 in the chatbox, then plays the unselect sound.
- * Only the chatbox's r2 result is needed, passed on to PlaySoundEffect. */
+enum {
+    MENU_STATE_SHOW_DIALOG = 0x14,
+    UNSELECT_DIALOG_SCRIPT = 2
+};
+
+/* Switch the menu to its dialog state and run the unselect dialog in the chatbox.
+ * The unselect sound follows (play_unselect_sound). */
 void menu_showDialogOnUnselect(Rec_menu_showDialogOnUnselect_menu *menu) {
-    u32 archive;
-    call_chatbox_runScript_result_menu_showDialogOnUnselect_8047A80 script;
-    menu->unk_00 = 0x14;
-    archive = menu->unk_24;
-    script = call_chatbox_runScript_menu_showDialogOnUnselect_8047A80(archive, 2);
-    call_PlaySoundEffect_menu_showDialogOnUnselect_8047A80(SOUND_UNSELECT_68, script.r2);
+    DialogMenu *dialog = (DialogMenu *)menu;
+
+    dialog->State = MENU_STATE_SHOW_DIALOG;
+    chatbox_runScript_impl(dialog->DialogArchive, UNSELECT_DIALOG_SCRIPT);
+}
+
+/* Play the unselect sound; the sound parameter is the one the chatbox setup left behind. */
+static void play_unselect_sound(u32 sound_param) {
+    play_sound_effect(SOUND_UNSELECT_68, sound_param);
 }
 
 /* menu_showDialogOnUnselect_8047A80(r5 = menu) -> r2 r5 r10 (left by callees) */
 Next menu_showDialogOnUnselect_8047A80(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     menu_showDialogOnUnselect(G(Rec_menu_showDialogOnUnselect_menu, R5));
+    play_unselect_sound(R2);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -9295,40 +9298,24 @@ Next battle_workInit_80498D4(void) {
 }
 
 /* ── battle_initModuleWaitChatboxFlag_80498E4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_sub_80498E4;
-/* register form: generated wrapper: battle_moduleInit_803A820 has no typed C interface yet */
-static inline call_battle_moduleInit_803A820_result_sub_80498E4 call_battle_moduleInit_803A820_sub_80498E4(Rec_init_battle_module_modulePtr *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_moduleInit_803A820);
-    return (call_battle_moduleInit_803A820_result_sub_80498E4){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* battle_initModuleWaitChatboxFlag_80498E4: battle module init hook.
  *
- * If bit 0x80 of the chatbox eFlags word (eFlags2009F38) is clear, mark the
- * module struct at [r5+1] with the "waiting for chatbox" byte 0x28, then run
- * the shared battle module initializer, which produces all the outputs
- * (r3, r8-r12, c, v) that callers of this routine see. */
-static void init_battle_module(Rec_init_battle_module_modulePtr *modulePtr) {
-    /* chatbox_mask_eFlags2009F38: Z set when the tested bit is clear */
-    call_chatbox_mask_eFlags2009F38_result mask =
-        call_chatbox_mask_eFlags2009F38(0x80);
+ * If the chatbox flag tested here is clear, store the module's state byte,
+ * then run the shared battle module initializer. */
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 battle_module_init(SubMenu *module_state);
 
-    if (mask.z) {                       /* bit 0x80 not set: store the marker */
-        modulePtr->unk_01 = 0x28;
+enum {
+    CHATBOX_WAIT_FLAG_MASK = 0x80,     /* bit of the chatbox event flags that is tested */
+    MODULE_STATE_CHATBOX_CLEAR = 0x28  /* state stored when that bit is clear */
+};
+
+static void init_battle_module(Rec_init_battle_module_modulePtr *modulePtr) {
+    if (chatbox_mask_eFlags(CHATBOX_WAIT_FLAG_MASK) == 0) {
+        modulePtr->unk_01 = MODULE_STATE_CHATBOX_CLEAR;
     }
 
-    /* Shared initializer; leaves r3, r8-r12 and c/v as its callers expect. */
-    call_battle_moduleInit_803A820_sub_80498E4(modulePtr);
+    battle_module_init((SubMenu *)modulePtr);
 }
 
 Next battle_initModuleWaitChatboxFlag_80498E4(void) {
@@ -9589,43 +9576,40 @@ Next chatbox_stepState_8049984(void) {
 }
 
 /* ── battle_setupBegin ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_setupBegin;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_battle_setupBegin call_chatbox_mask_eFlags2009F38_battle_setupBegin(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_battle_setupBegin){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+u32 chatbox_mask_eFlags(u32 flag_mask);
 ChatboxTailResult reclaim_free_list_tail(const u8 *chatbox, u32 count_index, u8 *list, u32 list_address, u32 list_offset);
-/* generated wrapper: chatbox_reclaimFreeListTail_803C0BE calls its typed function reclaim_free_list_tail directly (C values, no guest registers) */
-static inline u32 call_chatbox_reclaimFreeListTail_803C0BE_battle_setupBegin(u32 count_index, u32 list_offset, u32 chatbox) {
-    reclaim_free_list_tail(G(u8, chatbox), count_index, G(u8, chatbox + list_offset), chatbox + list_offset, list_offset);
-    return chatbox;
-}
-
 u32 battle_module_init(SubMenu *module_state);
-/* generated wrapper: battle_moduleInit_803A820 calls its typed function battle_module_init directly (C values, no guest registers) */
-static inline void call_battle_moduleInit_803A820_battle_setupBegin(u32 module_state) {
-    battle_module_init(G(SubMenu, module_state));
-}
+
+enum {
+    CHATBOX_FLAG_SKIP_RESET = 0x80,    /* eFlags2009F38 bit that skips the reset */
+    TAIL_COUNT_INDEX = 0x11,           /* where the list reclaim finds its entry count */
+    TAIL_LIST_OFFSET = 0x90,           /* where the reclaimed list starts in the state block */
+    RESET_STATE_VALUE = 0x28
+};
+
+/* layout as this function uses it: the state block of the battle-start handler */
+typedef struct {
+    Joypad joypad;
+    u8 pad_14[0x7C];
+    u8 List[];    /* 2-byte entries */
+} BattleSetupState;
 
 /* battle_setupBegin: 080499AE-080499CE THUMB, bn6f asm03_2.s:6318.
  * If chatbox flag 0x80 is clear, clears the byte at +0x13, reclaims the chatbox
- * free-list tail, and sets the byte at +1 to 0x28 (on the reclaimed object).
+ * free-list tail, and resets the state byte at +1.
  * Then always initialises the battle module. */
-static void battle_setupBegin_body(u8 *r5) {
-    if (call_chatbox_mask_eFlags2009F38_battle_setupBegin(0x80).z) {
-        r5[19] = 0;
-        r5 = G(u8, call_chatbox_reclaimFreeListTail_803C0BE_battle_setupBegin(0x11, 0x90, (u32)(uintptr_t)r5));
-        r5[1] = 0x28;
+static void battle_setupBegin_body(BattleSetupState *state) {
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_SKIP_RESET) == 0) {
+        state->joypad.LowSensitivityTimer = 0;
+        reclaim_free_list_tail((const u8 *)state, TAIL_COUNT_INDEX, state->List,
+                               (uintptr_t)state->List, TAIL_LIST_OFFSET);
+        ((u8 *)&state->joypad.Held)[1] = RESET_STATE_VALUE;    /* the state byte at +1 */
     }
-    call_battle_moduleInit_803A820_battle_setupBegin((u32)(uintptr_t)r5);
+    battle_module_init((SubMenu *)state);
 }
 
 Next battle_setupBegin(void) {
-    battle_setupBegin_body(G(u8, R5));
+    battle_setupBegin_body(G(BattleSetupState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12421,39 +12405,48 @@ Next submenu_updateCursorLoop(void) {
 }
 
 /* ── object_dispatchAnimState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_menu_queueScrollKnob_804AA58_result;
-/* register form: generated wrapper: menu_queueScrollKnob_804AA58 has no typed C interface yet */
-static inline call_menu_queueScrollKnob_804AA58_result call_menu_queueScrollKnob_804AA58_object_dispatchAnimState(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_queueScrollKnob_804AA58);
-    return (call_menu_queueScrollKnob_804AA58_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* object_dispatchAnimState (0804A54C): run the animation-state handler selected by the
- * object's anim state byte (object + 1), then queue the object's scroll knob.
- * The handler table is indexed by a raw byte offset, as the original's ldr does.
- * Handler table: A_off_804A564 */
+ * object's anim state byte (object + 1), then queue the object's scroll knob. */
 
-/* register form: the handler is reached through a code address (mov lr, pc; bx rN).
- * It receives r0 = its own address and r1 = the index, with r5 = the object as on entry.
- * It may change r5, which the next call still uses, so r5 is read back after the call. */
-static SubMenu *call_anim_handler_object_dispatchAnimState(u32 handler, u32 index) {
-    GUEST_CALL_ADDR(handler);
-    return G(SubMenu, R5);
-}
+/* The state byte is a byte offset into the handler table at off_804A564. */
+enum {
+    ANIM_STATE_SETUP_SPRITES = 0,
+    ANIM_STATE_ADVANCE_STEP = 4,
+    ANIM_STATE_WAIT_FOR_INPUT = 8,
+    ANIM_STATE_RISE_OFFSCREEN = 12
+};
 
-static void dispatch_anim_state(SubMenu *object) {
-    u32 index = object->JumpOffset01;
-    u32 handler = off_804A564[index / sizeof(*off_804A564)];
-    object = call_anim_handler_object_dispatchAnimState(handler, index);
-    /* Its wrapper leaves r0-r7 and the flags as the original does. */
-    call_menu_queueScrollKnob_804AA58_object_dispatchAnimState((u32)(uintptr_t)object);
+void setup_triple_sprites_from_table(Rec_setup_triple_sprites_from_table_obj *obj, u32 object_address);
+void advance_group_step_clamped(SubMenu *menu, u32 preservedValue);
+void play_confirm_sound_if_pressed(SubMenu *submenu, u32 sound_param);
+void object_riseOffscreenAndClear_body(SubMenu *object, u32 preserved_value);
+void queue_scroll_knob(u32 context);
+
+static void dispatch_anim_state(SubMenu *object, u32 object_address, u32 sound_param) {
+    switch (object->JumpOffset01) {
+    case ANIM_STATE_SETUP_SPRITES:
+        setup_triple_sprites_from_table((Rec_setup_triple_sprites_from_table_obj *)object, object_address);
+        break;
+    case ANIM_STATE_ADVANCE_STEP:
+        advance_group_step_clamped(object, object_address);
+        break;
+    case ANIM_STATE_WAIT_FOR_INPUT:
+        play_confirm_sound_if_pressed(object, sound_param);
+        break;
+    case ANIM_STATE_RISE_OFFSCREEN:
+        object_riseOffscreenAndClear_body(object, object_address);
+        break;
+    default:
+        break; /* past the end of the handler table: out of domain */
+    }
+    queue_scroll_knob(object_address);
 }
 
 /* object_dispatchAnimState(r5 = object) -> leaves the callee's results in place */
 Next object_dispatchAnimState(void) {
-    dispatch_anim_state(G(SubMenu, R5));
+    u32 object = R5;
+    dispatch_anim_state(G(SubMenu, object), object, R2);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -14123,43 +14116,57 @@ Next battleObject_queueAnimFrame(void) {
 }
 
 /* ── ow_handleJackInDenied ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r5; } call_chipTrader_runTextScript_804AF10_result;
-/* register form: generated wrapper: chipTrader_runTextScript_804AF10 has no typed C interface yet */
-static inline call_chipTrader_runTextScript_804AF10_result call_chipTrader_runTextScript_804AF10_ow_handleJackInDenied(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chipTrader_runTextScript_804AF10);
-    return (call_chipTrader_runTextScript_804AF10_result){ R2, R5 };
-}
+void run_chip_trader_script(u32 scriptIdx);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { Rec_show_jack_in_denied_object *r5; } call_PlaySoundEffect_result_ow_handleJackInDenied;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_ow_handleJackInDenied call_PlaySoundEffect_ow_handleJackInDenied(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_ow_handleJackInDenied){ G(Rec_show_jack_in_denied_object, R5) };
-}
+enum {
+    /* denial kinds that have their own text */
+    DENIAL_KIND_NONE = 0,
+    DENIAL_KIND_FIRST = 1,
+    DENIAL_KIND_SPECIAL = 5,
 
-/* Text id for a denied jack-in shown without the chatbox.
- * kind 5, 0 and 1 have their own ids; any other kind uses 5. */
+    /* script indices used without the chatbox value */
+    PLAIN_SCRIPT_KIND_NONE = 3,
+    PLAIN_SCRIPT_KIND_FIRST = 4,
+    PLAIN_SCRIPT_OTHER = 5,
+    PLAIN_SCRIPT_KIND_SPECIAL = 0xF,
+
+    /* script indices used with the chatbox value */
+    CHATBOX_SCRIPT_KIND_FIRST = 6,
+    CHATBOX_SCRIPT_OTHER = 7,
+    CHATBOX_SCRIPT_KIND_SPECIAL = 0x10,
+
+    STATE_JACK_IN_DENIED = 8,
+
+    /* The sound call's second argument is whatever starting the script leaves behind.
+     * It is taken to be 8 here, since the script start's typed interface does not return it. */
+    SOUND_PARAM_AFTER_SCRIPT = 8
+};
+
+/* Script for a denied jack-in shown without the chatbox value. */
 static u32 denied_text_plain(u32 kind) {
-    if (kind == 5) return 0xF;
-    if (kind == 0) return 3;
-    if (kind == 1) return 4;
-    return 5;
+    if (kind == DENIAL_KIND_SPECIAL)
+        return PLAIN_SCRIPT_KIND_SPECIAL;
+    if (kind == DENIAL_KIND_NONE)
+        return PLAIN_SCRIPT_KIND_NONE;
+    if (kind == DENIAL_KIND_FIRST)
+        return PLAIN_SCRIPT_KIND_FIRST;
+    return PLAIN_SCRIPT_OTHER;
 }
 
-/* Text id for a denied jack-in shown through the chatbox. */
+/* Script for a denied jack-in that puts a value into the chatbox text. */
 static u32 denied_text_chatbox(u32 kind) {
-    if (kind == 5) return 0x10;
-    if (kind == 1) return 6;
-    return 7;
+    if (kind == DENIAL_KIND_SPECIAL)
+        return CHATBOX_SCRIPT_KIND_SPECIAL;
+    if (kind == DENIAL_KIND_FIRST)
+        return CHATBOX_SCRIPT_KIND_FIRST;
+    return CHATBOX_SCRIPT_OTHER;
 }
 
-/* Show the denial text, play the "can't jack in" sound, then update the
- * object at r5: byte +3 is copied to +0xD and byte +2 is set to 8. */
-static void show_jack_in_denied(bool use_chatbox, u32 chatbox_value, u32 kind) {
+/* Show the denial text, play the "can't jack in" sound, then back up the
+ * object's byte +3 into +0xD and put it in the denied state. */
+static void show_jack_in_denied(bool use_chatbox, u32 chatbox_value, u32 kind,
+                                Rec_show_jack_in_denied_object *object) {
     u32 text_id;
 
     if (use_chatbox) {
@@ -14170,19 +14177,16 @@ static void show_jack_in_denied(bool use_chatbox, u32 chatbox_value, u32 kind) {
         text_id = denied_text_plain(kind);
     }
 
-    call_chipTrader_runTextScript_804AF10_result text =
-        call_chipTrader_runTextScript_804AF10_ow_handleJackInDenied(text_id);
-    call_PlaySoundEffect_result_ow_handleJackInDenied sound =
-        call_PlaySoundEffect_ow_handleJackInDenied(SOUND_CANT_JACK_IN, text.r2);
+    run_chip_trader_script(text_id);
+    play_sound_effect(SOUND_CANT_JACK_IN, SOUND_PARAM_AFTER_SCRIPT);
 
-    Rec_show_jack_in_denied_object *object = sound.r5;
     object->unk_0D = object->unk_03;
-    object->unk_02 = 8;
+    object->unk_02 = STATE_JACK_IN_DENIED;
 }
 
-/* ow_handleJackInDenied(r0 = chatbox flag, r1 = chatbox value, r2 = kind) */
+/* ow_handleJackInDenied(r0 = chatbox flag, r1 = chatbox value, r2 = kind, r5 = object) */
 Next ow_handleJackInDenied(void) {
-    show_jack_in_denied(R0 != 0, R1, R2);
+    show_jack_in_denied(R0 != 0, R1, R2, G(Rec_show_jack_in_denied_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -16280,69 +16284,78 @@ Next sub_804C53C(void) {
 }
 
 /* ── drawFullscreenBackgroundTiles ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result_drawFullscreenBackgroundTiles;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_drawFullscreenBackgroundTiles call_CopyBackgroundTiles_drawFullscreenBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_drawFullscreenBackgroundTiles){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+u32 sine_drift_step(Rec_sine_drift_step_obj *obj, Rec_sine_drift_step_other *other);
+void shift_object_fields(Rec_shift_object_fields_obj *obj);
+void return_to_saved_context(void);
+void queue_packet_table_entry(u32 r5_value);
+void queue_handshake_and_dispatch(u32 r5);
+
+enum {
+    LCD_CONTROL_BG3_ON = 0x800,          /* display enable bit of background 3 */
+
+    /* first hook, selected by ctx+0xC (byte offset into a table of words) */
+    SCROLL_HOOK_SINE_DRIFT = 0,
+    SCROLL_HOOK_SHIFT = 4,
+
+    /* second hook, selected by ctx+0xD (byte offset into a table of words) */
+    EXTRA_HOOK_NONE = 0,
+    EXTRA_HOOK_QUEUE_PACKET = 4,
+    EXTRA_HOOK_HANDSHAKE = 8,
+
+    BACKGROUND_TILE_BLOCK = 3,
+    TILEMAP_WIDTH = 32,
+    TILEMAP_HEIGHT = 32
+};
 
 /* Draw the fullscreen background tilemap for the selected screen.
- * ctx is the caller's struct; the bytes at +0xC and +0xD pick the table entries.
- * The first handler runs with the render info flags marked dirty (bit 0x800). */
-
-/* register form: the handler is a guest code address taken from a table, so it is called by
- * address with r0 = handler and r1 = table index, as the original sets them. */
-static void call_table_handler_drawFullscreenBackgroundTiles(u32 handler, u32 index) {
-    R0 = handler;
-    R1 = index;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* register form: the first handler also takes r2 = 0x800 and r4 = render info pointer,
- * which the original sets just before its bx. */
-static void call_first_handler(u32 handler, u32 index, u32 render_info) {
-    R2 = 0x800;
-    R4 = render_info;
-    call_table_handler_drawFullscreenBackgroundTiles(handler, index);
-}
-
-static void draw_fullscreen_background_tiles(Rec_draw_fullscreen_background_tiles_ctx *ctx) {
-    /* Mark the render info flags dirty (bit 0x800). */
+ * ctx is the caller's struct; the bytes at +0xC and +0xD pick the hooks and the tilemap.
+ * Background 3 is enabled in the render info before the hooks run. */
+static CopyTilesResult draw_fullscreen_background_tiles(Rec_draw_fullscreen_background_tiles_ctx *ctx) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->LCDControl = render_info->LCDControl | 0x800;
+    render_info->LCDControl |= LCD_CONTROL_BG3_ON;
 
-    /* First handler, selected by the byte at ctx+0xC. */
-    u32 index_a = ctx->unk_0C;
-    u32 handler_a = off_804C608[index_a / sizeof(*off_804C608)];
-    call_first_handler(handler_a, index_a, (u32)(uintptr_t)render_info);
+    switch (ctx->unk_0C) {
+    case SCROLL_HOOK_SINE_DRIFT:
+        sine_drift_step((Rec_sine_drift_step_obj *)render_info, (Rec_sine_drift_step_other *)ctx);
+        break;
+    case SCROLL_HOOK_SHIFT:
+        shift_object_fields((Rec_shift_object_fields_obj *)render_info);
+        break;
+    default: /* past the two-entry table: out of domain */
+        break;
+    }
 
-    /* Second handler, selected by the byte at ctx+0xD. */
-    u32 index_b = ctx->unk_0D;
-    u32 handler_b = off_804C614[index_b / sizeof(*off_804C614)];
-    call_table_handler_drawFullscreenBackgroundTiles(handler_b, index_b);
+    switch (ctx->unk_0D) {
+    case EXTRA_HOOK_NONE:
+        return_to_saved_context();
+        break;
+    case EXTRA_HOOK_QUEUE_PACKET:
+        queue_packet_table_entry((uintptr_t)ctx);
+        break;
+    case EXTRA_HOOK_HANDSHAKE:
+        queue_handshake_and_dispatch((uintptr_t)ctx);
+        break;
+    default: /* past the three-entry table: out of domain */
+        break;
+    }
 
-    /* Draw the tilemap chosen by the byte at ctx+0xC into the 32x32 block at (0, 0). */
-    u32 index_tiles = ctx->unk_0C;
-    u32 tilemap = LD32(A_off_804C5FC + index_tiles);
-    call_CopyBackgroundTiles_drawFullscreenBackgroundTiles(0, 0, 3, tilemap, 0x20, 0x20);
+    /* Draw the tilemap chosen by the byte at ctx+0xC into the 32x32 block at (0, 0).
+     * The two-entry tilemap table follows the same two choices as the first hook. */
+    u32 tilemap = off_804C5FC[ctx->unk_0C == SCROLL_HOOK_SHIFT];
+    return copy_background_tile_block(0, 0, BACKGROUND_TILE_BLOCK, tilemap, TILEMAP_WIDTH, TILEMAP_HEIGHT);
 }
 
 /* drawFullscreenBackgroundTiles: 0804C5C0-0804C624 THUMB, bn6f asm03_2.s:11093 */
 Next drawFullscreenBackgroundTiles(void) {
     /* The original pushes and pops r4 and r5 around its work, so restore them on return. */
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    draw_fullscreen_background_tiles(G(Rec_draw_fullscreen_background_tiles_ctx, saved_r5));
-    R4 = saved_r4;
-    R5 = saved_r5;
+    u32 saved_r4 = R4, saved_r5 = R5;
+    CopyTilesResult copy = draw_fullscreen_background_tiles(G(Rec_draw_fullscreen_background_tiles_ctx, saved_r5));
+    R0 = 0, R4 = saved_r4, R5 = saved_r5;
+    R1 = copy.row;
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
+    SET_FLAGS_CMP(copy.row, copy.end_row);
     RETURN_TO_CALLER();
 }
 
@@ -17729,68 +17742,51 @@ Next locret_804CDD2(void) {
 }
 
 /* ── battle_renderBgLayer3TilesAndHandleEvent_804CDD4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4 call_TestEventFlagFromImmediate_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 void step_unk2009740_counters(Rec_step_unk2009740_counters_object *object);
-/* generated wrapper: battle_stepBgBlendCounters_804CE3C calls its typed function step_unk2009740_counters directly (C values, no guest registers) */
-static inline Rec_step_unk2009740_counters_object *call_battle_stepBgBlendCounters_804CE3C(Rec_step_unk2009740_counters_object *object) {
-    step_unk2009740_counters(object);
-    return object;
-}
-
 void add_drift_to_bg3_scroll(Rec_add_drift_to_bg3_scroll_state *state);
-/* generated wrapper: battle_addDriftToBg3Scroll_804CE0C calls its typed function add_drift_to_bg3_scroll directly (C values, no guest registers) */
-static inline void call_battle_addDriftToBg3Scroll_804CE0C(Rec_add_drift_to_bg3_scroll_state *state) {
-    add_drift_to_bg3_scroll(state);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4 call_CopyBackgroundTiles_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
 /* BG3 enable bit in the display control value at the start of the render info */
 #define DISPCNT_BG3_ON 0x800
 
+enum {
+    /* story flag 0xBF0, as high and low byte: the background blend counters run while it is set */
+    BG_BLEND_FLAG_HIGH = 0x0B,
+    BG_BLEND_FLAG_LOW = 0xF0,
+    /* where the battle background's tile map goes: the whole 32x32 block 3 */
+    BG3_START_COLUMN = 0,
+    BG3_START_ROW = 0,
+    BG3_TILE_BLOCK = 3,
+    BG3_MAP_WIDTH_TILES = 32,
+    BG3_MAP_HEIGHT_TILES = 32
+};
+
 /* Turn on BG layer 3 for the battle background, advance its effects and
- * redraw its 32x32 tile map. */
-void render_battle_bg_layer3(u32 battleState) {
+ * redraw its 32x32 tile map. Returns the result of the tile copy. */
+static CopyTilesResult render_battle_bg_layer3(Rec_init_beastsp_background_state *state) {
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    renderInfo->LCDControl = renderInfo->LCDControl | DISPCNT_BG3_ON;
+    renderInfo->LCDControl |= DISPCNT_BG3_ON;
 
-    /* event flag 0xBF0 (passed as high and low byte): run the blend counters */
-    if (!call_TestEventFlagFromImmediate_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(0x0B, 0xF0).z)
-        battleState = (u32)(uintptr_t)call_battle_stepBgBlendCounters_804CE3C(G(Rec_step_unk2009740_counters_object, battleState));
+    EventFlagByte blendFlag = story_flag_test_from_immediate(BG_BLEND_FLAG_HIGH, BG_BLEND_FLAG_LOW);
+    if ((blendFlag.value & blendFlag.mask) != 0)
+        step_unk2009740_counters((Rec_step_unk2009740_counters_object *)state);
 
-    call_battle_addDriftToBg3Scroll_804CE0C(G(Rec_add_drift_to_bg3_scroll_state, battleState));
+    add_drift_to_bg3_scroll((Rec_add_drift_to_bg3_scroll_state *)state);
 
-    /* tile (0, 0), screen block 3, 32x32 tiles */
-    call_CopyBackgroundTiles_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(0, 0, 3, A_battleBgLayer3TileMap, 32, 32);
+    return copy_background_tile_block(BG3_START_COLUMN, BG3_START_ROW, BG3_TILE_BLOCK, A_battleBgLayer3TileMap,
+                                      BG3_MAP_WIDTH_TILES, BG3_MAP_HEIGHT_TILES);
 }
 
 Next battle_renderBgLayer3TilesAndHandleEvent_804CDD4(void) {
-    /* the calls below load r4/r5 with their own arguments; the caller's values are kept */
+    /* the caller's r4/r5 are kept across the calls; r2/r3 are what the tile copy leaves */
     u32 savedR4 = R4;
-    Rec_init_beastsp_background_state *savedR5 = G(Rec_init_beastsp_background_state, R5);
-    render_battle_bg_layer3((u32)(uintptr_t)savedR5);
+    u32 savedR5 = R5;
+    CopyTilesResult copy = render_battle_bg_layer3(G(Rec_init_beastsp_background_state, savedR5));
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
     R4 = savedR4;
-    R5 = (u32)(uintptr_t)savedR5;
+    R5 = savedR5;
     RETURN_TO_CALLER();
 }
 

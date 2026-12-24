@@ -634,33 +634,41 @@ Next libSIOControlPoll_81445F8(void) {
 }
 
 /* ── libSIO814469C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool c, v; } call_libStopAndReloadTimer3If_eTimerEnable200F460_result;
-/* register form: generated wrapper: libStopAndReloadTimer3If_eTimerEnable200F460 has no typed C interface yet */
-static inline call_libStopAndReloadTimer3If_eTimerEnable200F460_result call_libStopAndReloadTimer3If_eTimerEnable200F460(void) {
-    GUEST_CALL(libStopAndReloadTimer3If_eTimerEnable200F460);
-    return (call_libStopAndReloadTimer3If_eTimerEnable200F460_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+bool stop_and_reload_timer3(void);
+u32 sio_control_set_start_bit(void);
 
-typedef struct { u32 r1, r2; bool z, n; } call_libSIOControlStart_result_libSIO814469C;
-/* register form: generated wrapper: libSIOControlStart has no typed C interface yet */
-static inline call_libSIOControlStart_result_libSIO814469C call_libSIOControlStart_libSIO814469C(void) {
-    GUEST_CALL(libSIOControlStart);
-    return (call_libSIOControlStart_result_libSIO814469C){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    SIO_TRANSFER_START_MASK = 0x80 /* start bit of the SIO control register */
+};
 
-/* libSIO814469C: stop and reload timer 3, then start SIO control.
- * Returns the return address the caller passed in (the original pushes LR on entry,
- * then pops it into r0 and branches to it). */
-static u32 stop_timer3_start_sio(u32 return_address) {
-    call_libStopAndReloadTimer3If_eTimerEnable200F460();
-    call_libSIOControlStart_libSIO814469C();
-    return return_address;
+typedef struct {
+    u32 sio_control;
+    bool carry;
+    bool overflow;
+} StopTimerStartSioResult;
+
+/* libSIO814469C: stop and reload timer 3, then start the link-cable SIO transfer.
+ * Returns the SIO control value from the start routine; carry is set when the
+ * timer was not enabled, and overflow is always clear. */
+static StopTimerStartSioResult stop_timer3_start_sio(void) {
+    StopTimerStartSioResult result;
+    bool timer_was_enabled = stop_and_reload_timer3();
+
+    result.sio_control = sio_control_set_start_bit();
+    result.carry = !timer_was_enabled;
+    result.overflow = false;
+    return result;
 }
 
 /* libSIO814469C: 0814469C-081446AC THUMB, bn6f libs.s:835 */
 Next libSIO814469C(void) {
-    R0 = stop_timer3_start_sio(LR);
+    StopTimerStartSioResult result = stop_timer3_start_sio();
+    R0 = LR;
+    R1 = result.sio_control;
+    R2 = SIO_TRANSFER_START_MASK;
+    SET_FLAGS_NZ(result.sio_control);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -4535,67 +4543,43 @@ Next rfu_fireConnCallbackAndClearState(void) {
 }
 
 /* ── rfu_forceDisconnect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_disconnect_result;
-/* register form: generated wrapper: rfu_REQ_disconnect has no typed C interface yet */
-static inline call_rfu_REQ_disconnect_result call_rfu_REQ_disconnect(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(rfu_REQ_disconnect);
-    return (call_rfu_REQ_disconnect_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+void request_disconnect_mask(u8 mask, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+RfuWaitResult rfu_wait_req_complete(u32 return_addr);
 
-typedef struct { u32 r3; } call_rfu_waitREQComplete_result;
-/* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
-static inline call_rfu_waitREQComplete_result call_rfu_waitREQComplete(void) {
-    GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result){ R3 };
-}
+/* rfu_forceDisconnect: tear down the RFU links named by the reason byte. The
+ * busy flag of the link struct is held at 1 during the disconnect request and
+ * then restored to the value it had on entry. */
 
-/* rfu_forceDisconnect: force the RFU link down. The flag byte at 0x200FE0E is
- * forced to 1 during the disconnect request and then restored to the value it
- * held on entry. Returns r3 from rfu_waitREQComplete and r6..r9, r11, r12 from
- * rfu_REQ_disconnect. r4 and r5 are restored by the original's pop and need no
- * write here. */
+enum {
+    RFU_LINK_BUSY_rfu_forceDisconnect = 1,
+    /* Thumb return address of the wait call inside rfu_forceDisconnect */
+    WAIT_RETURN_ADDRESS = 0x081461EF
+};
 
-#define RFU_FORCE_FLAG_OFF (A_byte_200FE0E - 0x200FE00)
+/* The carried values are only handed on to the disconnect request. The result
+ * struct is returned empty: what the callers find afterwards is left behind by
+ * the two callees themselves. */
+ForceDisconnectResult force_disconnect(u32 reason, u32 carried_a, u32 carried_b,
+                                       u32 carried_c, u32 carried_d, u32 carried_e) {
+    ForceDisconnectResult result = { 0 };
 
+    /* Remember the flag as it was, then hold it busy during the request. */
+    u8 saved_busy_flag = byte_200FE0E;
+    byte_200FE0E = RFU_LINK_BUSY_rfu_forceDisconnect;
 
-ForceDisconnectResult force_disconnect(u32 reason, u32 r7, u32 r8,
-                                              u32 r9, u32 r11, u32 r12) {
-    ForceDisconnectResult out;
-    u32 flagAddr = A_eStruct200FE00 + RFU_FORCE_FLAG_OFF;
-    u8 savedFlag;
-    call_rfu_REQ_disconnect_result disc;
+    /* Only the low byte of the reason is the slot mask. */
+    request_disconnect_mask(reason, carried_a, carried_b, carried_c, carried_d, carried_e);
+    rfu_wait_req_complete(WAIT_RETURN_ADDRESS);
 
-    /* Remember the flag byte as it was, then hold it at 1 during the request. */
-    savedFlag = (u8)LD8(flagAddr);
-    ST8(flagAddr, 1);
-
-    /* The disconnect reason is a byte. */
-    disc = call_rfu_REQ_disconnect(reason & 0xFF, r7, r8, r9, r11, r12);
-    out.r3 = call_rfu_waitREQComplete().r3;
-
-    /* Restore the flag byte saved before the request. */
-    ST8(flagAddr, savedFlag);
-
-    out.r6 = disc.r6;
-    out.r7 = disc.r7;
-    out.r8 = disc.r8;
-    out.r9 = disc.r9;
-    out.r11 = disc.r11;
-    out.r12 = disc.r12;
-    return out;
+    byte_200FE0E = saved_busy_flag;
+    return result;
 }
 
 /* rfu_forceDisconnect(r0 = reason, r7, r8, r9, r11, r12) -> r3, r6..r9, r11, r12 */
 Next rfu_forceDisconnect(void) {
-    ForceDisconnectResult res = force_disconnect(R0, R7, R8, R9, R11, R12);
-    R3 = res.r3, R6 = res.r6, R7 = res.r7, R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12;
+    u32 entry_r4 = R4;
+    force_disconnect(R0, R7, R8, R9, R11, R12);
+    R4 = entry_r4;
     RETURN_TO_CALLER();
 }
 

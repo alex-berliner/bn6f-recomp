@@ -644,148 +644,103 @@ Next battle_enemyAI_preCheckChipUsage_810DAF0(void) {
 }
 
 /* ── aiStepPanelTowardTarget_810DB20 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 paramWord, argsPtr; } call_GetAllianceDependentPanelParamArgs_result;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result){ R2, R3 };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 
-typedef struct { u32 valid, spare_a, spare_b, spare_c, spare_d; } call_object_checkPanelParameters_result;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result call_object_checkPanelParameters(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result){ R0, R2, R3, R4, R5 };
+/* True if the object may step onto the panel at (x, y), using the panel requirements of its alliance. */
+static bool can_step_to_panel(BattleObject *battle_obj, const u32 *param_table, u32 x, u32 y) {
+    PanelParamPair params = get_alliance_dependent_panel_param_args(param_table, battle_obj);
+
+    return check_panel_flags(x, y, params.param, params.args).result != 0;
 }
 
 /* aiStepPanelTowardTarget_810DB20: AI panel-step helper.
  *
  * Attempts to move a battle object one panel closer to its AI target.
- * Tries the Y axis first; if that yields a valid panel (checkPanelParameters
- * reports non-zero), returns the candidate (x, y).  Otherwise falls through
- * to try the X axis.  If neither axis produces a valid step, returns (0, y).
- *
- * Inputs:  the battle object pointer and the AI state pointer.
- * Outputs: candidate X (or 0 if no valid move) and candidate Y.
+ * Tries the Y axis first; if that gives a valid panel, returns it.
+ * Otherwise tries the X axis.  If neither axis gives a valid step, the
+ * returned X is 0.
  */
-
-
-PanelStepResult_aiStepPanelTowardTarget_810DB20 ai_step_panel_toward_target(BattleObject *battle_obj, AIState *ai_state) {
+PanelStepResult_aiStepPanelTowardTarget_810DB20 ai_step_panel_toward_target(BattleObject *battle_obj, AIState *ai_state,
+                                                                            const u32 *param_table) {
     /* --- Y axis attempt --- */
     u32 target_y = ai_state->AttackCounter;
-    u32 panel_y  = battle_obj->PanelY;
+    u32 panel_y = battle_obj->PanelY;
 
     if (panel_y != target_y) {
         /* Nudge Y one step toward the target. */
-        u32 cand_y = (panel_y < target_y) ? (panel_y + 1) : (panel_y - 1);
-        u32 cand_x = battle_obj->PanelX;
+        u32 next_y = (panel_y < target_y) ? (panel_y + 1) : (panel_y - 1);
+        u32 current_x = battle_obj->PanelX;
 
-        call_GetAllianceDependentPanelParamArgs_result gp =
-            call_GetAllianceDependentPanelParamArgs(A_byte_810DBF0, (uintptr_t)battle_obj);
-
-        call_object_checkPanelParameters_result chk =
-            call_object_checkPanelParameters(cand_x, cand_y, gp.paramWord, gp.argsPtr);
-
-        if (chk.valid != 0) {
-            PanelStepResult_aiStepPanelTowardTarget_810DB20 out = { cand_x, cand_y };
-            return out;
+        if (can_step_to_panel(battle_obj, param_table, current_x, next_y)) {
+            PanelStepResult_aiStepPanelTowardTarget_810DB20 step = { current_x, next_y };
+            return step;
         }
         /* Y step not valid; fall through to try X axis. */
     }
 
     /* --- X axis attempt --- */
-    u32 panel_x  = battle_obj->PanelX;
+    u32 panel_x = battle_obj->PanelX;
     u32 target_x = ai_state->TurnCounter;
 
     if (panel_x == target_x) {
         /* Already aligned on X: no move possible. */
-        PanelStepResult_aiStepPanelTowardTarget_810DB20 out = { 0, target_x };
-        return out;
+        PanelStepResult_aiStepPanelTowardTarget_810DB20 no_step = { 0, target_x };
+        return no_step;
     }
 
     /* Nudge X one step toward the target. */
-    u32 cand_x = (panel_x < target_x) ? (panel_x + 1) : (panel_x - 1);
-    u32 cand_y = battle_obj->PanelY;
+    u32 next_x = (panel_x < target_x) ? (panel_x + 1) : (panel_x - 1);
+    u32 current_y = battle_obj->PanelY;
 
-    call_GetAllianceDependentPanelParamArgs_result gp =
-        call_GetAllianceDependentPanelParamArgs(A_byte_810DBF0, (uintptr_t)battle_obj);
-
-    call_object_checkPanelParameters_result chk =
-        call_object_checkPanelParameters(cand_x, cand_y, gp.paramWord, gp.argsPtr);
-
-    if (chk.valid != 0) {
-        PanelStepResult_aiStepPanelTowardTarget_810DB20 out = { cand_x, cand_y };
-        return out;
+    if (can_step_to_panel(battle_obj, param_table, next_x, current_y)) {
+        PanelStepResult_aiStepPanelTowardTarget_810DB20 step = { next_x, current_y };
+        return step;
     }
 
     /* No valid step found on either axis. */
-    PanelStepResult_aiStepPanelTowardTarget_810DB20 out = { 0, cand_y };
-    return out;
+    PanelStepResult_aiStepPanelTowardTarget_810DB20 no_step = { 0, current_y };
+    return no_step;
 }
 
 Next aiStepPanelTowardTarget_810DB20(void) {
-    PanelStepResult_aiStepPanelTowardTarget_810DB20 res = ai_step_panel_toward_target(G(BattleObject, R5), G(AIState, R6));
+    PanelStepResult_aiStepPanelTowardTarget_810DB20 res =
+        ai_step_panel_toward_target(G(BattleObject, R5), G(AIState, R6), G(u32, A_byte_810DBF0));
     R0 = res.x;
     R1 = res.y;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_pickRandomRelPanelByAlliance ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRelPanelByAlliance;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRelPanelByAlliance call_GetAllianceDependentPanelParamArgs_battle_pickRandomRelPanelByAlliance(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRelPanelByAlliance){ R2, R3 };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+void pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y, u32 required_flags, u32 forbidden_flags, u32 list_index, u32 direction);
 
-typedef struct { u32 r0, r1, r2, r3, r5, r7; } call_GetRandomRelativePanelFiltered_result_battle_pickRandomRelPanelByAlliance;
-/* register form: generated wrapper: GetRandomRelativePanelFiltered has no typed C interface yet */
-static inline call_GetRandomRelativePanelFiltered_result_battle_pickRandomRelPanelByAlliance call_GetRandomRelativePanelFiltered_battle_pickRandomRelPanelByAlliance(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(GetRandomRelativePanelFiltered);
-    return (call_GetRandomRelativePanelFiltered_result_battle_pickRandomRelPanelByAlliance){ R0, R1, R2, R3, R5, R7 };
-}
+enum {
+    PANEL_OFFSET_LIST_INDEX = 10, /* which list of relative panel offsets to pick from */
+};
 
 /* battle_pickRandomRelPanelByAlliance: 0810DB72-0810DB88 THUMB, bn6f asm32.s:336
  *
- * Picks a random panel relative to the object's panel, filtered by its alliance.
- * The first call's r0/r1 are assumed preserved (it only returns r2/r3), so the
- * panel coordinates read at entry are still valid for the second call. */
-void pick_random_rel_panel_by_alliance(BattleObject *object) {
+ * Picks a random panel relative to the object's panel, filtered by its alliance. */
+void pick_random_rel_panel_by_alliance(BattleObject *object, const u32 *param_table) {
     u32 panel_x = object->PanelX;
     u32 panel_y = object->PanelY;
     u32 alliance = object->Alliance;
 
-    /* Get the alliance-specific panel parameters from the table. */
-    call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRelPanelByAlliance params =
-        call_GetAllianceDependentPanelParamArgs_battle_pickRandomRelPanelByAlliance(A_byte_810DBF0, (u32)(uintptr_t)object);
+    /* Get the alliance-specific panel filter flags from the table. */
+    PanelParamPair filter = get_alliance_dependent_panel_param_args(param_table, object);
 
-    /* Pick a random panel within range 10 that matches the alliance filter. */
-    call_GetRandomRelativePanelFiltered_battle_pickRandomRelPanelByAlliance(panel_x, panel_y, params.r2, params.r3, 10, alliance);
+    /* Pick a random panel from the offset list that passes the alliance's filter. */
+    pick_random_panel_from_offset_list(panel_x, panel_y, filter.param, filter.args, PANEL_OFFSET_LIST_INDEX, alliance);
 }
 
 /* sub_810DB72(r5 = object) -> r0 r1 r3 r5 r7 from the callee; r4 and r6 are restored */
 Next battle_pickRandomRelPanelByAlliance(void) {
     u32 saved_r4 = R4;
-    AIState *saved_r6 = G(AIState, R6);
-    pick_random_rel_panel_by_alliance(G(BattleObject, R5));
+    u32 saved_r6 = R6;
+    pick_random_rel_panel_by_alliance(G(BattleObject, R5), G(u32, A_byte_810DBF0));
     R4 = saved_r4;
-    R6 = (u32)(uintptr_t)saved_r6;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -3044,49 +2999,35 @@ Next sub_810E6F6(void) {
 }
 
 /* ── battle_spawnPanelHitEffect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 x, y; } call_object_getCoordinatesForPanels_result_battle_spawnPanelHitEffect;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_battle_spawnPanelHitEffect call_object_getCoordinatesForPanels_battle_spawnPanelHitEffect(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_battle_spawnPanelHitEffect){ R0, R1 };
-}
-
-typedef struct { u32 spawnedObject, spawnResult1, spawnResult2, spawnResult3; bool z, n, c, v; } call_spawn_t1_0x0_EffectObject_result_battle_spawnPanelHitEffect;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_spawnPanelHitEffect call_spawn_t1_0x0_EffectObject_battle_spawnPanelHitEffect(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_spawnPanelHitEffect){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 /* Effect id for the panel hit; the object's facing bits are OR'd into the spawn parameter. */
 #define PANEL_HIT_EFFECT_ID 0x15
 
+/* The panel hit effect is spawned at ground level. */
+enum { PANEL_HIT_EFFECT_HEIGHT = 0 };
+
 /* Spawn the panel hit effect on the panel at (panelX, panelY) for an object.
  * The effect variant comes from the object's alliance XOR direction flip, in bits 8..15. */
-void spawn_panel_hit_effect(u32 panelX, u32 panelY, BattleObject *object) {
+static BattleObject *spawn_panel_hit_effect(u32 panelX, u32 panelY, BattleObject *object) {
     /* Read the facing before the panel lookup, as the original does. */
     u32 facingBits = (object->Alliance ^ object->DirectionFlip) << 8;
 
     /* Convert the panel position to screen coordinates. */
-    call_object_getCoordinatesForPanels_result_battle_spawnPanelHitEffect screen = call_object_getCoordinatesForPanels_battle_spawnPanelHitEffect(panelX, panelY);
+    PanelPos_object_getCoordinatesForPanels screen = panel_to_screen_coords(panelX, panelY);
 
-    /* Spawn the effect at those coordinates, with no third parameter. */
-    call_spawn_t1_0x0_EffectObject_battle_spawnPanelHitEffect(screen.x, screen.y, 0, PANEL_HIT_EFFECT_ID | facingBits);
+    return spawn_effect_object_0(screen.x, screen.y, PANEL_HIT_EFFECT_HEIGHT, PANEL_HIT_EFFECT_ID | facingBits);
 }
 
-/* battle_spawnPanelHitEffect(r0 = panel X, r1 = panel Y, r5 = object) */
+/* battle_spawnPanelHitEffect(r0 = panel X, r1 = panel Y, r5 = object) -> r0 = effect object, r3 = spawn height */
 Next battle_spawnPanelHitEffect(void) {
-    /* The original pushes and pops r4, so it returns with the entry value. */
-    u32 entryR4 = R4;
-    spawn_panel_hit_effect(R0, R1, G(BattleObject, R5));
+    u32 entryR4 = R4, entryR5 = R5;
+    R0 = (u32)(uintptr_t)spawn_panel_hit_effect(R0, R1, G(BattleObject, R5));
+    R3 = PANEL_HIT_EFFECT_HEIGHT;
     R4 = entryR4;
+    R5 = entryR5;
+    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -4437,62 +4378,65 @@ Next battle_aiAttackDispatch_810ED70(void) {
 }
 
 /* ── ai_attackStepTrigger ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
-/* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
-static inline void call_object_setFlag1_ai_attackStepTrigger(u32 flagBits, u32 object) {
-    object_set_flag1(flagBits, G(BattleObject, object));
-}
+CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
+struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_object_setCounterTime_result_ai_attackStepTrigger;
-/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
-static inline call_object_setCounterTime_result_ai_attackStepTrigger call_object_setCounterTime_ai_attackStepTrigger(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCounterTime);
-    return (call_object_setCounterTime_result_ai_attackStepTrigger){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    WINDUP_FIRST_ANIM = 1,           /* wind-up animation of the first sub-step */
+    ANIMS_PER_SUB_STEP_ai_attackStepTrigger = 4,          /* animation numbers between the wind-ups of two sub-steps */
+    COUNTER_WINDOW_FRAMES = 30,
+    FRAME_ATTACK_TRIGGER = 0x80      /* frame attribute bit that marks the attack's trigger frame */
+};
 
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_ai_attackStepTrigger;
-/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
-static inline call_sprite_getFrameParameters_result_ai_attackStepTrigger call_sprite_getFrameParameters_ai_attackStepTrigger(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_getFrameParameters);
-    return (call_sprite_getFrameParameters_result_ai_attackStepTrigger){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Besides the attack state, the step hands two values back to its caller. */
+typedef struct {
+    u32 info;     /* the counter call's actor type or mask, the trigger bit, or the attack table */
+    u32 address;  /* the collision data address, or the sprite whose frame was read */
+} AttackStepResult;
 
-static u32 update_attack_step_trigger(BattleObject *object, AIAttackVars *attack) {
+/* Start the wind-up on the first call, then wait for the trigger frame to begin the attack. */
+static AttackStepResult update_attack_step_trigger(BattleObject *object, AIAttackVars *attack,
+                                                   u32 previousAddress) {
+    AttackStepResult result;
+
     if (attack->AttackElement == 0) {
         /* Start the windup animation and open the counter window. */
         attack->AttackElement = 1;
-        call_object_setFlag1_ai_attackStepTrigger(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, (uintptr_t)object);
+        object_set_flag1(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, object);
 
-        u32 subStep = attack->SubStepIndex;
-        object->CurAnim = subStep * 4 + 1;
+        object->CurAnim = attack->SubStepIndex * ANIMS_PER_SUB_STEP_ai_attackStepTrigger + WINDUP_FIRST_ANIM;
 
-        u32 counterResult = call_object_setCounterTime_ai_attackStepTrigger(30, (uintptr_t)object).r1;
+        CounterResult counter = set_counter_time(COUNTER_WINDOW_FRAMES, object, previousAddress);
         attack->AttackStepIndex = 0;
-        return counterResult;
+        result.info = counter.actor_type_or_mask;
+        result.address = counter.collision_address;
+        return result;
     }
 
     /* Wait for the animation's trigger frame. */
-    u32 frameParams = call_sprite_getFrameParameters_ai_attackStepTrigger((uintptr_t)object).r0;
-    if (!(frameParams & 0x80))
-        return 0x80;
+    struct sprite_frame_params_sprite_getFrameParameters frame =
+        read_sprite_frame_params((ObjectHeader *)object);
+    result.address = (uintptr_t)frame.sprite;
+    if (!(frame.attr_flags & FRAME_ATTACK_TRIGGER)) {
+        result.info = FRAME_ATTACK_TRIGGER;
+        return result;
+    }
 
     /* Select the attack parameters and advance to the next animation. */
     u32 index = attack->AttackBoost2 - 1u;
-    u32 attackParam = off_810EFB0[index];
-    attack->AiAttackParamWord = attackParam;
+    attack->AiAttackParamWord = off_810EFB0[index];
 
-    u32 animation = object->CurAnim;
-    object->CurAnim = animation + 1;
+    object->CurAnim++;
     attack->HitElementAndAttackElement = AI_ATTACK_STEP_START;
-    return A_off_810EFB0;
+    result.info = A_off_810EFB0;
+    return result;
 }
 
 Next ai_attackStepTrigger(void) {
-    R1 = update_attack_step_trigger(G(BattleObject, R5), G(AIAttackVars, R7));
+    AttackStepResult result = update_attack_step_trigger(G(BattleObject, R5), G(AIAttackVars, R7), R3);
+    R1 = result.info;
+    R3 = result.address;
     RETURN_TO_CALLER();
 }
 
@@ -5259,64 +5203,56 @@ Next ai_attackStateDispatch_810F2EC(void) {
 }
 
 /* ── aiAttack_startAttackStep_810F310 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 Result, ExtraA, ExtraB; bool Carry, Overflow; } call_object_setCounterTime_result_sub_810F310;
-/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
-static inline call_object_setCounterTime_result_sub_810F310 call_object_setCounterTime_sub_810F310(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCounterTime);
-    return (call_object_setCounterTime_result_sub_810F310){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 FrameFlags, ExtraA, ExtraB; bool Carry, Overflow; } call_sprite_getFrameParameters_result_sub_810F310;
-/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
-static inline call_sprite_getFrameParameters_result_sub_810F310 call_sprite_getFrameParameters_sub_810F310(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_getFrameParameters);
-    return (call_sprite_getFrameParameters_result_sub_810F310){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
+struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
 
 /* Constants of the attack-start step. */
 enum {
     /* counter time given to the object when the attack starts */
     ATTACK_START_COUNTER_TIME = 0x10,
-    /* flag bit 0x80 in the sprite frame's first parameter */
+    /* flag bit in the sprite frame's attribute flags that ends the wind-up */
     FRAME_PARAM_FLAG_MASK = 0x80,
-    /* value returned on the later calls */
-    ATTACK_STEP_LATER_RESULT = 0x80,
 };
 
-/* Attack-start step of the AI (aiAttack_startAttackStep_810F310).
+/* What the attack-start step hands back to its caller. */
+typedef struct {
+    /* first call: the counter routine's actor type or mask; later calls: the frame flag mask */
+    u32 type_or_mask;
+    /* first call: the collision data address; later calls: the object's sprite data address */
+    u32 data_address;
+} AttackStepResult_aiAttack_startAttackStep_810F310;
+
+/* Attack-start step of the AI.
  * First call (attack element not set yet): mark the element as set, start the
- * counter with time 0x10, and play anim 1. The return value is the counter
- * call's first result, passed through because the adapter cannot branch.
- * Later calls: once the sprite frame has flag 0x80, play anim 2 and set the
- * hit element to AI_ATTACK_STEP_START. The original stores that value as one
- * halfword at HitElement, so the low byte goes to HitElement and the high
- * byte goes to AttackElement. Otherwise return 0x80. */
-u32 ai_attack_step_sub_810F310(AIAttackVars *attackVars, BattleObject *battleObject) {
+ * counter and play anim 1.
+ * Later calls: once the sprite frame has the flag set, play the settle anim and
+ * write AI_ATTACK_STEP_START as one halfword at HitElement, so the low byte goes
+ * to HitElement and the high byte to AttackElement. */
+AttackStepResult_aiAttack_startAttackStep_810F310 ai_attack_step_sub_810F310(AIAttackVars *attackVars, BattleObject *battleObject,
+                                            u32 previousCollisionAddress) {
     if (attackVars->AttackElement == 0) {
         attackVars->AttackElement = 1;
-        call_object_setCounterTime_result_sub_810F310 counter =
-            call_object_setCounterTime_sub_810F310(ATTACK_START_COUNTER_TIME, (uintptr_t)battleObject);
-        battleObject->CurAnim = 1;
-        return counter.Result;
+        CounterResult counter =
+            set_counter_time(ATTACK_START_COUNTER_TIME, battleObject, previousCollisionAddress);
+        battleObject->CurAnim = 1; /* anim: attack start */
+        return (AttackStepResult_aiAttack_startAttackStep_810F310){ counter.actor_type_or_mask, counter.collision_address };
     }
 
-    call_sprite_getFrameParameters_result_sub_810F310 frame =
-        call_sprite_getFrameParameters_sub_810F310((uintptr_t)battleObject);
-    if ((frame.FrameFlags & FRAME_PARAM_FLAG_MASK) != 0) {
+    struct sprite_frame_params_sprite_getFrameParameters frame =
+        read_sprite_frame_params((ObjectHeader *)battleObject);
+    if ((frame.attr_flags & FRAME_PARAM_FLAG_MASK) != 0) {
         battleObject->CurAnim = CUR_ANIM_SETTLE;
         attackVars->HitElement = AI_ATTACK_STEP_START & 0xFF;
         attackVars->AttackElement = AI_ATTACK_STEP_START >> 8;
     }
-    return ATTACK_STEP_LATER_RESULT;
+    return (AttackStepResult_aiAttack_startAttackStep_810F310){ FRAME_PARAM_FLAG_MASK, (uintptr_t)frame.sprite };
 }
 
-/* aiAttack_startAttackStep_810F310(r5 = battle object, r7 = AI attack vars) -> r1 (r3 left by callee) */
+/* aiAttack_startAttackStep_810F310(r5 = battle object, r7 = AI attack vars) -> r1, r3 */
 Next aiAttack_startAttackStep_810F310(void) {
-    R1 = ai_attack_step_sub_810F310(G(AIAttackVars, R7), G(BattleObject, R5));
+    AttackStepResult_aiAttack_startAttackStep_810F310 result = ai_attack_step_sub_810F310(G(AIAttackVars, R7), G(BattleObject, R5), R3);
+    R1 = result.type_or_mask;
+    R3 = result.data_address;
     RETURN_TO_CALLER();
 }
 
@@ -5755,91 +5691,82 @@ Next sub_810F5D0(void) {
 }
 
 /* ── aiAttack_diveLandAfterDelayTick_810F660 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_aiAttack_diveLandAfterDelayTick_810F660(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
-typedef struct { u32 r3, r5, r7; } call_battle_spawnEffectAtPanelFlipped_811016C_result;
-/* register form: generated wrapper: battle_spawnEffectAtPanelFlipped_811016C has no typed C interface yet */
-static inline call_battle_spawnEffectAtPanelFlipped_811016C_result call_battle_spawnEffectAtPanelFlipped_811016C(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(battle_spawnEffectAtPanelFlipped_811016C);
-    return (call_battle_spawnEffectAtPanelFlipped_811016C_result){ R3, R5, R7 };
-}
-
+u32 spawn_effect_at_panel_flipped(u32 column, u32 row, u32 height, BattleObject *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
-/* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
-static inline void call_object_setFlag1_aiAttack_diveLandAfterDelayTick_810F660(u32 flagBits, u32 object) {
-    object_set_flag1(flagBits, G(BattleObject, object));
-}
-
 u32 object_read_flags(BattleObject *object_addr);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_aiAttack_diveLandAfterDelayTick_810F660(u32 object_addr) {
-    return object_read_flags(G(BattleObject, object_addr));
-}
 
 /* aiAttack_diveLandAfterDelayTick_810F660: landing phase of the dive attack.
  * Plays the landing sound once. Each tick advances the object's delay counter.
  * When the counter reaches DIVE_LAND_DELAY_TICKS, it spawns the landing effect
- * on the object's panel, makes the object unable to slide, and ends the attack.
- * Returns the value the original leaves in r1. */
+ * on the object's panel, makes the object unable to slide, and ends the attack. */
 
 #define SFX_DIVE_LAND           0x1C9       /* 0xCA + 0xFF */
-#define DIVE_LAND_TICK_ADDR     0x6E        /* per-object delay counter byte */
+#define DIVE_LAND_TICK_ADDR     0x6E        /* left as the second result while still waiting */
 #define DIVE_LAND_DELAY_TICKS   0x28
-#define DIVE_LAND_TIMER_FLAG    0x7F        /* byte flag, set if the landing object has a matching flag */
-#define LANDING_EFFECT_ARG      0x200000
+#define LANDING_EFFECT_HEIGHT   0x200000
 #define LANDING_FLAG_MASK       0xA000
+#define LANDING_FLAG_VAR        0x1F        /* extra var: set if the object has a landing flag bit */
 
-static u32 dive_land_after_delay_tick(u32 sfx_arg, BattleObject *obj, AIAttackVars *attack_vars) {
+typedef struct {
+    u32 leftover;       /* value the original leaves behind for its caller */
+    u32 effect_result;  /* what the effect spawn returned, else the value passed in */
+} DiveLandResult;
+
+static DiveLandResult dive_land_after_delay_tick(u32 sfx_param, u32 effect_result,
+                                                 BattleObject *obj, AIAttackVars *attack_vars) {
+    DiveLandResult result = { DIVE_LAND_TICK_ADDR, effect_result };
+
     /* First tick of the attack: play the landing sound and switch animation. */
     if (attack_vars->AttackElement == 0) {
-        call_PlaySoundEffect_aiAttack_diveLandAfterDelayTick_810F660(SFX_DIVE_LAND, sfx_arg);
+        play_sound_effect(SFX_DIVE_LAND, sfx_param);
         obj->CurAnim = 1;
         attack_vars->AttackElement = 1;
     }
 
     /* Advance the delay counter. The comparison uses the unwrapped sum,
      * as the original does. */
-    u32 ticks = (u32)obj->ExtraByte6e + 1;
+    u32 ticks = obj->ExtraByte6e + 1;
     obj->ExtraByte6e = ticks;
     if (ticks != DIVE_LAND_DELAY_TICKS)
-        return DIVE_LAND_TICK_ADDR;
+        return result;
 
     /* Delay finished: reset the counter and spawn the landing effect. */
     obj->ExtraByte6e = 0;
-    call_battle_spawnEffectAtPanelFlipped_811016C(
+    result.effect_result = spawn_effect_at_panel_flipped(
         obj->PanelX,
         obj->PanelY,
-        LANDING_EFFECT_ARG,
-        (uintptr_t)obj);
+        LANDING_EFFECT_HEIGHT,
+        obj);
 
     obj->ExtraWord70 = 1;
-    call_object_setFlag1_aiAttack_diveLandAfterDelayTick_810F660(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)obj);
+    object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, obj);
 
     /* Record whether the object has the landing flag bits set. */
-    obj->ExtraVars[31] = 0;
-    u32 flags = call_object_getFlag_aiAttack_diveLandAfterDelayTick_810F660((uintptr_t)obj);
-    if (flags & LANDING_FLAG_MASK)
-        obj->ExtraVars[31] = 1;
+    obj->ExtraVars[LANDING_FLAG_VAR] = 0;
+    u32 flags = object_read_flags(obj);
+    result.leftover = LANDING_FLAG_MASK;
+    if (flags & LANDING_FLAG_MASK) {
+        obj->ExtraVars[LANDING_FLAG_VAR] = 1;
+        result.leftover = 1;
+    }
 
     /* End of the attack: set the hit element and clear the attack element. */
     attack_vars->HitElement = AI_ATTACK_STEP_START;
     attack_vars->AttackElement = 0;
 
-    return (flags & LANDING_FLAG_MASK) ? 1 : LANDING_FLAG_MASK;
+    return result;
 }
 
-/* aiAttack_diveLandAfterDelayTick_810F660: r2 = sfx argument, r5 = object, r7 = attack vars -> r1 */
+/* aiAttack_diveLandAfterDelayTick_810F660: r2 = sfx argument, r5 = object, r7 = attack vars -> r1, r3 */
 Next aiAttack_diveLandAfterDelayTick_810F660(void) {
-    R1 = dive_land_after_delay_tick(R2, G(BattleObject, R5), G(AIAttackVars, R7));
+    u32 saved_r4 = R4;
+    u32 object = R5;
+    DiveLandResult result = dive_land_after_delay_tick(R2, R3, G(BattleObject, R5), G(AIAttackVars, R7));
+    R1 = result.leftover;
+    R3 = result.effect_result;
+    R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -6988,50 +6915,36 @@ Next ai_swoopSpawnAttackHitbox(void) {
 }
 
 /* ── ai_rushInitCollisionData ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 collision_value, kept_word, extra_word, scratch_word; bool overflow; } call_object_updateCollisionData_result;
-/* register form: generated wrapper: object_updateCollisionData has no typed C interface yet */
-static inline call_object_updateCollisionData_result call_object_updateCollisionData(u32 r1, u32 r2, u32 r3, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionData);
-    return (call_object_updateCollisionData_result){ R2, R4, R6, R7, OVERFLOW_FLAG() };
-}
+u32 update_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg, u32 target_table_arg);
+u32 set_collision_status_effect(u8 status, BattleObject *object);
 
-typedef struct { u32 status_value; } call_object_setCollisionStatusEffect1_result;
-/* register form: generated wrapper: object_setCollisionStatusEffect1 has no typed C interface yet */
-static inline call_object_setCollisionStatusEffect1_result call_object_setCollisionStatusEffect1(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionStatusEffect1);
-    return (call_object_setCollisionStatusEffect1_result){ R3 };
-}
+typedef struct { u32 collision_value, status_value; } RushCollisionData;
 
 /* Set up Rush's collision data and collision status effect.
  * All parameters come from word tables indexed by the AI's version.
- * Returns the value left by the collision data update. */
-u32 rush_init_collision_data(AIData *ai, u32 object) {
+ * Returns the values left by the collision data update and the status effect write. */
+static RushCollisionData rush_init_collision_data(AIData *ai, BattleObject *object) {
     u32 version = ai->Version_16;
+    RushCollisionData result;
 
     /* Per-version arguments of the collision data update. */
-    u32 hit_modifier_base = byte_810FB88[version];
-    u32 self_table_arg = byte_810FB6C[version];
-    u32 target_table_arg = byte_810FBA4[version];
-    u32 collision_value =
-        call_object_updateCollisionData(hit_modifier_base, self_table_arg, target_table_arg, object).collision_value;
+    u32 self_table_arg = byte_810FB88[version];
+    u32 target_table_arg = byte_810FB6C[version];
+    u32 hit_modifier_base = byte_810FBA4[version];
+    result.collision_value = update_collision_data(object, hit_modifier_base, self_table_arg, target_table_arg);
 
     /* The version is read again, since the call above may have written memory. */
     version = ai->Version_16;
-    call_object_setCollisionStatusEffect1(byte_810FBC0[version], object);
+    result.status_value = set_collision_status_effect(byte_810FBC0[version], object);
 
-    return collision_value;
+    return result;
 }
 
-/* ai_rushInitCollisionData(r4 = AIData, r5 = battle object) -> r2; r3 is left by the callees */
+/* ai_rushInitCollisionData(r4 = AIData, r5 = battle object) -> r2, r3 */
 Next ai_rushInitCollisionData(void) {
-    R2 = rush_init_collision_data(G(AIData, R4), R5);
+    RushCollisionData result = rush_init_collision_data(G(AIData, R4), G(BattleObject, R5));
+    R2 = result.collision_value;
+    R3 = result.status_value;
     RETURN_TO_CALLER();
 }
 
@@ -8700,49 +8613,32 @@ Next sub_811020E(void) {
 }
 
 /* ── sub_8110222 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_sub_8110222;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_sub_8110222 call_object_getCoordinatesForPanels_sub_8110222(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_sub_8110222){ R0, R1 };
-}
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
-typedef struct { u32 r2, r3; bool c, v; } call_spawn_t1_0x0_EffectObject_result_sub_8110222;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_sub_8110222 call_spawn_t1_0x0_EffectObject_sub_8110222(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_sub_8110222){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    EFFECT_SPAWN_HEIGHT = 0,
+};
 
 /* Spawn the hit/effect object for a battle object: centered on its panel,
  * with the alliance and direction-flip bits and the caller's low bits
- * packed into the spawn's fourth argument. */
-static void spawn_effect_on_object(BattleObject *object, u32 entry_bits) {
+ * packed into the spawn parameters. */
+static void spawn_effect_on_object(BattleObject *object, u32 caller_params) {
     u32 alliance = object->Alliance;
     u32 direction_flip = object->DirectionFlip;
     u32 side_bits = (alliance ^ direction_flip) << 8;
 
-    u32 panel_x_sub_8110222 = object->PanelX;
-    u32 panel_y_sub_8110222 = object->PanelY;
+    u32 panel_x = object->PanelX;
+    u32 panel_y = object->PanelY;
 
-    /* Pixel center of the panel; x and y become spawn arguments 1 and 2. */
-    call_object_getCoordinatesForPanels_result_sub_8110222 center =
-        call_object_getCoordinatesForPanels_sub_8110222(panel_x_sub_8110222, panel_y_sub_8110222);
+    /* Pixel center of the panel. */
+    PanelPos_object_getCoordinatesForPanels center = panel_to_screen_coords(panel_x, panel_y);
 
-    /* Argument 3 is 0; argument 4 packs the side bits and the caller's bits. */
-    call_spawn_t1_0x0_EffectObject_sub_8110222(center.r0, center.r1, 0, side_bits | entry_bits);
+    spawn_effect_object_0(center.x, center.y, EFFECT_SPAWN_HEIGHT, side_bits | caller_params);
 }
 
-/* sub_8110222(r0 = entry bits, r5 = battle object) -> r2/r3 left by the spawn call.
- * The spawn wrapper overwrites r4 with its fourth argument, and the original's
- * pop restores r4-r7, so those are saved on entry and restored after the call. */
+/* sub_8110222(r0 = caller's parameter bits, r5 = battle object) -> r2/r3 left by the spawn call.
+ * The spawn code can change r4-r7, which the original keeps. */
 Next sub_8110222(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     spawn_effect_on_object(G(BattleObject, R5), R0);
@@ -11170,78 +11066,31 @@ Next ai_lungeAttackInit(void) {
 }
 
 /* ── battle_setObjectToArmAnchorPos_8110D18 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 arm_x, arm_y, updater_link, arm_extra; } call_getBattleArmPositionMaybe_8018810_result;
-/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
-static inline call_getBattleArmPositionMaybe_8018810_result call_getBattleArmPositionMaybe_8018810(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(getBattleArmPositionMaybe_8018810);
-    return (call_getBattleArmPositionMaybe_8018810_result){ R0, R1, R5, R6 };
-}
+ArmPosition_getBattleArmPositionMaybe_8018810 get_battle_arm_position(s32 id, u32 pose, u32 facing_a, u32 facing_b);
+BattleObject *spawn_object_and_link_related(u32 a1, u32 a2, u32 a3, u32 a4, BattleObject *related);
 
-typedef struct { u32 spawned_object; } call_sub_80E8124_result;
-/* register form: generated wrapper: battle_spawnObject6B_linkRelated_80E8124 has no typed C interface yet */
-static inline call_sub_80E8124_result call_sub_80E8124(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_spawnObject6B_linkRelated_80E8124);
-    return (call_sub_80E8124_result){ R3 };
-}
+/* Arm part of a battle object whose position is used as the anchor. */
+enum { ARM_PART_SLOT = 5 };
 
-/* Move a battle object's buster-shot anchor to its current tile.
- *
- * Reads the object's identity (name ID, alliance, facing) and asks the shared
- * "arm position" routine where the anchor sits. The fixed-point anchor
- * (x << 16, y << 16) is then handed to the position updater, which also
- * returns the new object's spawn result.
- *
- * The caller's values (slots A, B and C) are not changed by this routine;
- * they are passed in and returned unchanged for the adapter to write back,
- * because the guest calls below overwrite them.
- */
-
-/* Anchor part of a battle object that this caller asks about. */
-enum { ANCHOR_PART_SLOT = 5 };
-
-
-ArmAnchorResult update_object_arm_position(BattleObject *object,
-                                                  u32 caller_slot_c,
-                                                  u32 caller_slot_a,
-                                                  u32 caller_slot_b)
+/* Spawn a type 0x6B battle object, linked to this one, at this object's arm
+ * anchor position. The anchor depends on the object's name ID, alliance and
+ * facing; its coordinates are passed on as 16.16 fixed point. */
+void update_object_arm_position(BattleObject *object)
 {
-    u32 name_id  = object->NameID;
-    u32 alliance = object->Alliance;
-    u32 facing   = object->DirectionFlip;
+    ArmPosition_getBattleArmPositionMaybe_8018810 anchor =
+        get_battle_arm_position(object->NameID, ARM_PART_SLOT, object->Alliance, object->DirectionFlip);
 
-    call_getBattleArmPositionMaybe_8018810_result anchor =
-        call_getBattleArmPositionMaybe_8018810(name_id, ANCHOR_PART_SLOT, alliance, facing);
-
-    call_sub_80E8124_result spawn =
-        call_sub_80E8124(anchor.arm_x << 16, 0, anchor.arm_y << 16, 0, anchor.updater_link);
-
-    ArmAnchorResult out;
-    out.spawn_result  = spawn.spawned_object;
-    out.caller_slot_c = caller_slot_c;
-    out.caller_slot_a = caller_slot_a;
-    out.caller_slot_b = caller_slot_b;
-    return out;
+    spawn_object_and_link_related(anchor.x << 16, 0, anchor.y << 16, 0, object);
 }
 
-/* battle_setObjectToArmAnchorPos_8110D18(battle object) -> spawn result, object unchanged, callee-saved values preserved */
+/* battle_setObjectToArmAnchorPos_8110D18(battle object): the object and the caller's saved values are unchanged */
 Next battle_setObjectToArmAnchorPos_8110D18(void) {
-    u32 object_addr = R5;
-    ArmAnchorResult out = update_object_arm_position(G(BattleObject, object_addr), R4, R6, R7);
-    R3 = out.spawn_result;
-    R4 = out.caller_slot_c;
+    u32 object_addr = R5, saved_c = R4, saved_a = R6, saved_b = R7;
+    update_object_arm_position(G(BattleObject, object_addr));
+    R4 = saved_c;
     R5 = object_addr;
-    R6 = out.caller_slot_a;
-    R7 = out.caller_slot_b;
+    R6 = saved_a;
+    R7 = saved_b;
     RETURN_TO_CALLER();
 }
 
@@ -11390,44 +11239,40 @@ Next battle_refreshCollisionRegionOnPanelChange(void) {
 }
 
 /* ── battle_applyGuardStatus ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline void call_object_setFlag1_battle_applyGuardStatus(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-}
-
-typedef struct { u32 r0, r2, r3, r7; bool c, v; } call_GetPositiveSignedRNG_result_battle_applyGuardStatus;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_battle_applyGuardStatus call_GetPositiveSignedRNG_battle_applyGuardStatus(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_battle_applyGuardStatus){ R0, R2, R3, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Guard reaction on a battle object (r5 = object pointer):
+/* Guard reaction on a battle object:
  * - set the "guarding" and "cannot slide" status flags on it,
  * - roll a random number, keep the low two bits, and store that in the
  *   object's extra-var slot 2 (its guard-related state).
- * Returns the stored roll. Flags: n/z come from the masked roll (the final
- * `ands`); c/v stay as GetPositiveSignedRNG left them, since `ands`
- * preserves them. */
-static u32 apply_guard_status(BattleObject *object) {
-    call_object_setFlag1_battle_applyGuardStatus(OBJECT_FLAGS_GUARD, (uintptr_t)object);
-    call_object_setFlag1_battle_applyGuardStatus(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)object);
+ * Returns the RNG step's result with its value replaced by the stored roll;
+ * the other fields are what the RNG step leaves behind. */
 
-    u32 roll = call_GetPositiveSignedRNG_battle_applyGuardStatus().r0 & 3;
-    object->ExtraWord68 = roll;
-    return roll;
+enum {
+    GUARD_ROLL_MASK = 3   /* the guard roll is 0..3 */
+};
+
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+PositiveRngResult step_positive_rng(void);
+
+static PositiveRngResult apply_guard_status(BattleObject *object) {
+    object_set_flag1(OBJECT_FLAGS_GUARD, object);
+    object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, object);
+
+    PositiveRngResult rng = step_positive_rng();
+    rng.value &= GUARD_ROLL_MASK;
+    object->ExtraWord68 = rng.value;
+    return rng;
 }
 
-/* battle_applyGuardStatus(r5 = object) -> r0 = roll (0..3), r1 = 3, nz c v */
+/* battle_applyGuardStatus(r5 = object) -> r0 = roll (0..3), r1 = 3, r2, r3, nz c v */
 Next battle_applyGuardStatus(void) {
-    u32 roll = apply_guard_status(G(BattleObject, R5));
+    PositiveRngResult res = apply_guard_status(G(BattleObject, R5));
 
-    R0 = roll;
-    R1 = 3;                       /* the and-mask the original leaves in r1 */
-    SET_FLAGS_NZ(roll);           /* c/v unchanged, as after the RNG call */
+    R0 = res.value;
+    R1 = GUARD_ROLL_MASK;         /* the and-mask the original leaves in r1 */
+    R2 = res.seed_shl1;
+    R3 = res.seed_sign;
+    SET_FLAGS_ADD(res.flag_lhs, res.flag_rhs);   /* c/v as after the RNG step */
+    SET_FLAGS_NZ(res.value);                     /* n/z from the masked roll */
     RETURN_TO_CALLER();
 }
 
@@ -11476,39 +11321,33 @@ Next ai_scriptDispatch(void) {
 }
 
 /* ── ai_guardStateDispatchSubState_8110EB8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool z, n; } call_object_setFlag1_result_ai_guardStateDispatchSubState_8110EB8;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result_ai_guardStateDispatchSubState_8110EB8 call_object_setFlag1_ai_guardStateDispatchSubState_8110EB8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result_ai_guardStateDispatchSubState_8110EB8){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+void choose_special_or_attack9(BattleObject *r5);
 
-/* Call through a code address that is only known at run time, with
- * r0 = sub-state and r1 = handler, so it has no typed wrapper.
- * Returns r0 as the handler left it. */
-static u32 call_guest_handler_ai_guardStateDispatchSubState_8110EB8(u32 handler, u32 sub_state) {
-    /* register form: the target is a run-time code address (mov lr, pc; bx rN) */
-    R0 = sub_state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    return R0;
-}
+/* byte offsets into the guard state's handler table */
+enum {
+    GUARD_SUB_STATE_CHOOSE_ATTACK = 0
+};
 
 /* Reset the guard counter, set the guard flag on the object, then run the
  * AI handler selected by the AI state's sub-state. */
 static void start_guard_ai(BattleObject *object, AIState *ai_state) {
     object->ExtraWord6c = 0;
-    call_object_setFlag1_ai_guardStateDispatchSubState_8110EB8(OBJECT_FLAGS_GUARD, (uintptr_t)object);
-    u8 sub_state = ai_state->SubState;
-    u32 handler = off_8110ED4[sub_state / sizeof(*off_8110ED4)];
-    call_guest_handler_ai_guardStateDispatchSubState_8110EB8(handler, sub_state);
+    object_set_flag1(OBJECT_FLAGS_GUARD, object);
+
+    switch (ai_state->SubState) {
+    case GUARD_SUB_STATE_CHOOSE_ATTACK:
+        choose_special_or_attack9(object);
+        break;
+    default: /* past the end of the handler table */
+        break;
+    }
 }
 
 /* ai_guardStateDispatchSubState_8110EB8(r5 = battle object, r6 = AI state) */
 Next ai_guardStateDispatchSubState_8110EB8(void) {
+    /* the handler's code address stays in r1 unless the handler replaces it */
+    R1 = off_8110ED4[GUARD_SUB_STATE_CHOOSE_ATTACK];
     start_guard_ai(G(BattleObject, R5), G(AIState, R6));
     RETURN_TO_CALLER();
 }
@@ -11878,65 +11717,31 @@ Next battle_checkPanelFlagsByState_8110FA2(void) {
 }
 
 /* ── ai_pickAdjacentNeighborPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 paramWord;   /* param word of the alliance's panel-effect entry */
-    u32 argsAddr;    /* args pointer of the alliance's panel-effect entry */
-} call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel call_GetAllianceDependentPanelParamArgs_ai_pickAdjacentNeighborPanel(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel){ R2, R3 };
-}
-
-typedef struct {
-    u32 pickedPanelX;   /* panel column chosen by the random neighbour pick */
-    u32 pickedPanelY;   /* panel row chosen by the random neighbour pick */
-    u32 pickExtra;      /* second result word of the picker (not named by its summary) */
-} call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel;
-/* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
-static inline call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel call_panelFlagCheck_8015D80_ai_pickAdjacentNeighborPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(panelFlagCheck_8015D80);
-    return (call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel){ R0, R1, R3 };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, const s8 *table, BattleObject *enemy_object);
 
 /* ai_pickAdjacentNeighborPanel: looks up the panel under the AI object,
- * fetches the alliance-dependent parameter entry, then runs the filtered
- * neighbour-panel pick. The adapter restores the saved register it preserves. */
-
-
-PanelPick_ai_pickAdjacentNeighborPanel pick_adjacent_neighbor_panel(BattleObject *obj, u32 objAddr) {
+ * fetches the alliance-dependent parameter entry, then picks among the
+ * neighbouring panels that pass the entry's filter. */
+static PanelFlagResult_panelFlagCheck_8015D80 check_adjacent_neighbor_panels(BattleObject *obj, const u32 *paramTable,
+                                                                             const s8 *neighborOffsets) {
     u32 panelX = obj->PanelX;
     u32 panelY = obj->PanelY;
 
     /* Parameter entry for this object's alliance. */
-    call_GetAllianceDependentPanelParamArgs_result_ai_pickAdjacentNeighborPanel entry =
-        call_GetAllianceDependentPanelParamArgs_ai_pickAdjacentNeighborPanel(A_byte_8111020, objAddr);
+    PanelParamPair entry = get_alliance_dependent_panel_param_args(paramTable, obj);
 
-    /* Run the neighbour pick with the entry's param word and args pointer and the flag table. */
-    call_panelFlagCheck_8015D80_result_ai_pickAdjacentNeighborPanel check =
-        call_panelFlagCheck_8015D80_ai_pickAdjacentNeighborPanel(panelX, panelY, entry.paramWord,
-                                    entry.argsAddr, A_byte_8111014, objAddr);
-
-    PanelPick_ai_pickAdjacentNeighborPanel pick = { check.pickedPanelX, check.pickedPanelY, check.pickExtra };
-    return pick;
+    return panel_flag_check(panelX, panelY, entry.param, entry.args, neighborOffsets, obj);
 }
 
 Next ai_pickAdjacentNeighborPanel(void) {
     u32 savedR4 = R4;
-    PanelPick_ai_pickAdjacentNeighborPanel pick = pick_adjacent_neighbor_panel(G(BattleObject, R5), R5);
+    PanelFlagResult_panelFlagCheck_8015D80 check =
+        check_adjacent_neighbor_panels(G(BattleObject, R5), G(u32, A_byte_8111020), G(s8, A_byte_8111014));
     R4 = savedR4;
-    R0 = pick.pickedPanelX;
-    R1 = pick.pickedPanelY;
-    R3 = pick.pickExtra;
+    R0 = check.resultBits;
+    R1 = (check.pickedY & check.keepMask) | (R1 & ~check.keepMask);
+    R3 = (check.quotient & check.keepMask) | (R3 & ~check.keepMask);
     RETURN_TO_CALLER();
 }
 
@@ -12145,63 +11950,57 @@ Next ai_sweepAttackDispatch(void) {
 }
 
 /* ── ai_sweepPanelHighlightStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool c, v; } call_object_setCounterTime_result_ai_sweepPanelHighlightStep;
-/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
-static inline call_object_setCounterTime_result_ai_sweepPanelHighlightStep call_object_setCounterTime_ai_sweepPanelHighlightStep(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCounterTime);
-    return (call_object_setCounterTime_result_ai_sweepPanelHighlightStep){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
+PanelListRegs highlight_panels_in_list(u32 baseCol, u32 baseRow, u32 listIndex, u32 direction);
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_highlightPanelIfSomeCondition_8109660_result_ai_sweepPanelHighlightStep;
-/* register form: generated wrapper: highlightPanelIfSomeCondition_8109660 has no typed C interface yet */
-static inline call_highlightPanelIfSomeCondition_8109660_result_ai_sweepPanelHighlightStep call_highlightPanelIfSomeCondition_8109660_ai_sweepPanelHighlightStep(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(highlightPanelIfSomeCondition_8109660);
-    return (call_highlightPanelIfSomeCondition_8109660_result_ai_sweepPanelHighlightStep){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SWEEP_COUNTER_TIME = 0x18,      /* counter time set when the step timer expires */
+    SWEEP_STEP_FRAMES = 0xB,        /* step timer value when re-armed */
+    HIGHLIGHT_SKIP_TICK_BIT = 4,    /* no highlight while this timer bit is set */
+    BOOST_COLUMN_MASK = 7,          /* low bits of the boost byte: base column */
+    BOOST_ROW_SHIFT = 4,            /* high nibble of the boost byte: base row */
+    SWEEP_PANEL_LIST_ai_sweepPanelHighlightStep = 1,           /* panel-offset list highlighted by the sweep */
+    NO_COLLISION_ADDRESS = 0        /* comes back if no counter time was written */
+};
 
 /* Sweep-panel attack AI step.
  * Counts down the step timer. When it reaches zero, the object switches to its
  * next animation and the timer is re-armed. Otherwise, while bit 2 of the timer
  * is clear, the panels are highlighted using the attack's boost bits.
- * Returns the r1 value the original leaves behind. */
-static u32 sweep_highlight_step(BattleObject *battleObject, AIAttackVars *attackVars) {
-    u32 timer = attackVars->StepTimer - 1u;
-    attackVars->StepTimer = timer;
-
-    if (timer == 0) {
+ * The first and third values of the result are what the callers find afterwards;
+ * the third starts as the value passed in. */
+static PanelListRegs sweep_highlight_step(BattleObject *battleObject, AIAttackVars *attackVars,
+                                          u32 previousAddress) {
+    if (--attackVars->StepTimer == 0) {
         /* Time is up: reset the counter, pick the next animation, re-arm. */
-        call_object_setCounterTime_ai_sweepPanelHighlightStep(0x18, (uintptr_t)battleObject);
+        CounterResult counter = set_counter_time(SWEEP_COUNTER_TIME, battleObject, NO_COLLISION_ADDRESS);
+        u32 collisionAddress = counter.collision_address;
+        if (collisionAddress == NO_COLLISION_ADDRESS)
+            collisionAddress = previousAddress;
         u32 animIndex = battleObject->ExtraByte69;
-        u8 nextAnim = off_8111288[animIndex];
-        battleObject->CurAnim = nextAnim;
-        attackVars->StepTimer = 0xB;
-        attackVars->HitElementAndAttackElement = AI_ATTACK_STEP_START;     /* strh r0, [r7,#oAIAttackVars_HitElement] */
+        battleObject->CurAnim = off_8111288[animIndex];
+        attackVars->StepTimer = SWEEP_STEP_FRAMES;
+        attackVars->HitElementAndAttackElement = AI_ATTACK_STEP_START;     /* one halfword store over HitElement */
         attackVars->AttackElement = 0;
-        return A_off_8111288;
+        return (PanelListRegs){ A_off_8111288, 0, collisionAddress };
     }
 
     /* Only highlight on ticks where bit 2 of the timer is clear. */
-    if (timer & 4)
-        return 4;
+    if (attackVars->StepTimer & HIGHLIGHT_SKIP_TICK_BIT)
+        return (PanelListRegs){ HIGHLIGHT_SKIP_TICK_BIT, 0, previousAddress };
 
     u32 boost = attackVars->AttackBoost2;
     u32 alliance = battleObject->Alliance;
     u32 directionFlip = battleObject->DirectionFlip;
-    /* r0 = low 3 bits of boost, r1 = high nibble, r2 = 1, r3 = alliance ^ flip */
-    return call_highlightPanelIfSomeCondition_8109660_ai_sweepPanelHighlightStep(boost & 7, boost >> 4, 1,
-                                                      alliance ^ directionFlip).r1;
+    return highlight_panels_in_list(boost & BOOST_COLUMN_MASK, boost >> BOOST_ROW_SHIFT,
+                                    SWEEP_PANEL_LIST_ai_sweepPanelHighlightStep, alliance ^ directionFlip);
 }
 
 /* ai_sweepPanelHighlightStep (0811123C): r5 = battle object, r7 = AI attack vars */
 Next ai_sweepPanelHighlightStep(void) {
-    R1 = sweep_highlight_step(G(BattleObject, R5), G(AIAttackVars, R7));
+    PanelListRegs result = sweep_highlight_step(G(BattleObject, R5), G(AIAttackVars, R7), R3);
+    R1 = result.r1;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -13180,57 +12979,36 @@ Next ai_resetAttackTimerAheadPanel(void) {
 }
 
 /* ── ai_pickRandomPanelArmAttackCycle_8111726 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelArmAttackCycle_8111726;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelArmAttackCycle_8111726 call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelArmAttackCycle_8111726(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelArmAttackCycle_8111726){ R2, R3 };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelPick_sub_8015C94 pick_random_other_panel_sub_8015C94(u32 required, u32 forbidden, BattleObject *obj);
 
-typedef struct { u32 r0, r1, r2, r3; AIAttackVars *r7; bool c, v; } call_sub_8015C94_result_ai_pickRandomPanelArmAttackCycle_8111726;
-/* register form: generated wrapper: sub_8015C94 has no typed C interface yet */
-static inline call_sub_8015C94_result_ai_pickRandomPanelArmAttackCycle_8111726 call_sub_8015C94_ai_pickRandomPanelArmAttackCycle_8111726(u32 r2, u32 r3, u32 r5) {
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(sub_8015C94);
-    return (call_sub_8015C94_result_ai_pickRandomPanelArmAttackCycle_8111726){ R0, R1, R2, R3, G(AIAttackVars, R7), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Pick a random panel other than the current one, using the panel masks for the
+ * object's alliance. If the pick succeeds, set the AI's panel arm attack cycle.
+ * Returns the pick, with seed_or_required replaced by 1 when the cycle was set
+ * and flag_value saying whether it was. */
+PanelPick_sub_8015C94 pick_random_panel_arm_attack_cycle(const u32 *panel_params, BattleObject *obj,
+                                                         AIAttackVars *attack_vars) {
+    PanelParamPair masks = get_alliance_dependent_panel_param_args(panel_params, obj);
+    PanelPick_sub_8015C94 pick = pick_random_other_panel_sub_8015C94(masks.param, masks.args, obj);
 
-/* Result of ai_pickRandomPanelArmAttackCycle_8111726 as the adapter needs it.
- * r2:         value r2 holds on exit (1 if the attack cycle was set, else the value
- *             left by sub_8015C94).
- * flag_value: 0 or 1, the value the original's last flag-setting instruction used
- *             (tst r0 when no cycle was set, mov r2,#1 when one was). */
-
-/* Roll whether this AI's panel arm attack cycle is set.
- * sub_8015C94 returns non-zero when the panel check passes; in that case the
- * attack timer/cycle byte in the AI attack vars is set to 1. */
-u32 pick_random_panel_arm_attack_cycle(u32 r5) {
-    call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelArmAttackCycle_8111726 params =
-        call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelArmAttackCycle_8111726(A_byte_8111740, r5);
-
-    call_sub_8015C94_result_ai_pickRandomPanelArmAttackCycle_8111726 check =
-        call_sub_8015C94_ai_pickRandomPanelArmAttackCycle_8111726(params.r2, params.r3, r5);
-
-    u32 result;
-    result = check.r2;          /* unchanged unless the cycle is set */
-
-    if (check.r0 != 0) {
-        /* Mark the attack cycle as set (byte at AI attack vars + TimerOrCycles). */
-        check.r7->TimerOrCycles = 1;
-        result = 1;
+    pick.flag_value = pick.panel_x;
+    if (pick.panel_x != 0) {
+        attack_vars->TimerOrCycles = 1;
+        pick.seed_or_required = 1;
+        pick.flag_value = 1;
     }
-    return result;
+    return pick;
 }
 
-/* sub_8111726(r5 = AI state, r7 = AI attack vars) -> r0 (unchanged), flags from the test */
+/* sub_8111726(r5 = battle object, r7 = AI attack vars) -> r0-r3 from the panel pick, flags from the test */
 Next ai_pickRandomPanelArmAttackCycle_8111726(void) {
-    u32 result = pick_random_panel_arm_attack_cycle(R5);
-    R2 = result;
+    PanelPick_sub_8015C94 pick = pick_random_panel_arm_attack_cycle(
+        G(u32, A_byte_8111740), G(BattleObject, R5), G(AIAttackVars, R7));
+    R0 = pick.panel_x;
+    R1 = pick.panel_y;
+    R2 = pick.seed_or_required;
+    R3 = pick.quotient_or_forbidden;
+    SET_FLAGS_ADD(pick.flag_value, 0);
     RETURN_TO_CALLER();
 }
 
@@ -14518,32 +14296,23 @@ Next ai_setClosestEnemyPanelTarget(void) {
 }
 
 /* ── ai_getEnemyColumnPanels ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_getEnemyColumnPanels;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_getEnemyColumnPanels call_GetAllianceDependentPanelParamArgs_ai_getEnemyColumnPanels(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_getEnemyColumnPanels){ R2, R3 };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelColumnScan scan_panel_column(u32 object, u8 *panel_id_list, u32 wanted_set, u32 wanted_clear);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_object_getPanelsInColumnFiltered_result_ai_getEnemyColumnPanels;
-/* register form: generated wrapper: object_getPanelsInColumnFiltered has no typed C interface yet */
-static inline call_object_getPanelsInColumnFiltered_result_ai_getEnemyColumnPanels call_object_getPanelsInColumnFiltered_ai_getEnemyColumnPanels(u32 r0, u32 r2, u32 r3, u32 r7) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(object_getPanelsInColumnFiltered);
-    return (call_object_getPanelsInColumnFiltered_result_ai_getEnemyColumnPanels){ R0, R1, R2, R3, R4, R5, R6 };
-}
+enum {
+    FIRST_BACK_COLUMN = 1,   /* back column of the left side */
+    BACK_COLUMN_SPACING_ai_getEnemyColumnPanels = 5  /* columns between the two sides' back columns */
+};
 
-/* Find eligible panels in the enemy's back column, skipping the excluded column. */
-static u32 get_enemy_column_panels(u32 panelList, BattleObject *object, AIAttackVars *attackVars,
+/* Find eligible panels in the enemy's back column, skipping the excluded column.
+ * Returns the number of panels written to the list.
+ * filterSet and filterClear receive the alliance's panel filter before the column is scanned
+ * (the scan may leave other values there); they are not written when the column is excluded. */
+static u32 get_enemy_column_panels(u8 *panelList, BattleObject *object, AIAttackVars *attackVars,
+                                   const u32 *filterTable, u32 *filterSet, u32 *filterClear,
                                    u32 *panelInfo) {
     u32 alliance = object->Alliance;
-    u32 enemyColumn = (alliance ^ 1u) * 5 + 1;
+    u32 enemyColumn = (alliance ^ 1u) * BACK_COLUMN_SPACING_ai_getEnemyColumnPanels + FIRST_BACK_COLUMN;
     u32 excludedColumn = attackVars->AttackBoost2;
 
     if (enemyColumn == excludedColumn) {
@@ -14551,73 +14320,64 @@ static u32 get_enemy_column_panels(u32 panelList, BattleObject *object, AIAttack
         return 0;
     }
 
-    call_GetAllianceDependentPanelParamArgs_result_ai_getEnemyColumnPanels filter =
-        call_GetAllianceDependentPanelParamArgs_ai_getEnemyColumnPanels(A_off_8111D70, (uintptr_t)object);
-    call_object_getPanelsInColumnFiltered_result_ai_getEnemyColumnPanels panels =
-        call_object_getPanelsInColumnFiltered_ai_getEnemyColumnPanels(enemyColumn, filter.r2, filter.r3, panelList);
+    PanelParamPair filter = get_alliance_dependent_panel_param_args(filterTable, object);
+    *filterSet = filter.param;
+    *filterClear = filter.args;
+    PanelColumnScan scan = scan_panel_column(enemyColumn, panelList, *filterSet, *filterClear);
 
-    *panelInfo = panels.r1;
-    return panels.r0;
+    *panelInfo = scan.last_row_value;
+    return scan.count;
 }
 
 Next ai_getEnemyColumnPanels(void) {
     u32 attackVars = R7;
     u32 panelInfo;
-    R0 = get_enemy_column_panels(R4, G(BattleObject, R5), G(AIAttackVars, attackVars), &panelInfo);
+    R0 = get_enemy_column_panels(G(u8, R4), G(BattleObject, R5), G(AIAttackVars, attackVars),
+                                 G(u32, A_off_8111D70), &R2, &R3, &panelInfo);
     R1 = panelInfo;
     R7 = attackVars;
     RETURN_TO_CALLER();
 }
 
 /* ── ai_countEnemyFilteredPanels ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_countEnemyFilteredPanels;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_countEnemyFilteredPanels call_GetAllianceDependentPanelParamArgs_ai_countEnemyFilteredPanels(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_countEnemyFilteredPanels){ R2, R3 };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelColumnScan scan_panel_column(u32 object, u8 *panel_id_list, u32 wanted_set, u32 wanted_clear);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_object_getPanelsInColumnFiltered_result;
-/* register form: generated wrapper: object_getPanelsInColumnFiltered has no typed C interface yet */
-static inline call_object_getPanelsInColumnFiltered_result call_object_getPanelsInColumnFiltered(u32 r0, u32 r2, u32 r3, u32 r7) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(object_getPanelsInColumnFiltered);
-    return (call_object_getPanelsInColumnFiltered_result){ R0, R1, R2, R3, R4, R5, R6 };
-}
+enum {
+    PANEL_COLUMNS_PER_SIDE = 3,
+    FIRST_SIDE_MIDDLE_COLUMN = 2,    /* middle column of alliance 0's side */
+};
 
 typedef struct {
     u32 count;
     u32 columnResult;
 } EnemyPanelCountResult;
 
-static EnemyPanelCountResult count_enemy_filtered_panels(u32 panelList,
-                                                       BattleObject *object,
-                                                       AIAttackVars *attackVars) {
+/* Count the panels in the middle column of the enemy's side that pass the
+ * alliance's panel filter, listing their IDs in panelList. */
+static EnemyPanelCountResult count_enemy_filtered_panels(u8 *panelList,
+                                                         BattleObject *object,
+                                                         AIAttackVars *attackVars,
+                                                         const u32 *filterTable) {
     u32 enemyAlliance = object->Alliance ^ 1u;
-    u32 column = enemyAlliance * 3 + 2;
+    u32 column = enemyAlliance * PANEL_COLUMNS_PER_SIDE + FIRST_SIDE_MIDDLE_COLUMN;
     u32 excludedColumn = attackVars->AttackBoost2;
 
     /* Skip the enemy's middle column if the attack excludes it. */
     if (column == excludedColumn)
         return (EnemyPanelCountResult){0, excludedColumn};
 
-    call_GetAllianceDependentPanelParamArgs_result_ai_countEnemyFilteredPanels filter =
-        call_GetAllianceDependentPanelParamArgs_ai_countEnemyFilteredPanels(A_off_8111D70, (uintptr_t)object);
-    call_object_getPanelsInColumnFiltered_result panels =
-        call_object_getPanelsInColumnFiltered(column, filter.r2, filter.r3, panelList);
+    PanelParamPair filter = get_alliance_dependent_panel_param_args(filterTable, object);
+    PanelColumnScan scan = scan_panel_column(column, panelList, filter.param, filter.args);
 
-    return (EnemyPanelCountResult){panels.r0, panels.r1};
+    return (EnemyPanelCountResult){scan.count, scan.last_row_value};
 }
 
 Next ai_countEnemyFilteredPanels(void) {
     u32 attackVars = R7;
-    EnemyPanelCountResult result = count_enemy_filtered_panels(R4, G(BattleObject, R5), G(AIAttackVars, attackVars));
+    EnemyPanelCountResult result = count_enemy_filtered_panels(G(u8, R4), G(BattleObject, R5),
+                                                               G(AIAttackVars, attackVars),
+                                                               G(u32, A_off_8111D70));
     R0 = result.count;
     R1 = result.columnResult;
     R7 = attackVars;
@@ -14625,53 +14385,39 @@ Next ai_countEnemyFilteredPanels(void) {
 }
 
 /* ── battle_getEnemySidePanelRegion ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_getEnemySidePanelRegion;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_getEnemySidePanelRegion call_GetAllianceDependentPanelParamArgs_battle_getEnemySidePanelRegion(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_getEnemySidePanelRegion){ R2, R3 };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbidden_flags, u32 shape, u32 alliance, u8 *out_list);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool z, n, c, v; } call_object_getPanelRegion_result_battle_getEnemySidePanelRegion;
-/* register form: generated wrapper: object_getPanelRegion has no typed C interface yet */
-static inline call_object_getPanelRegion_result_battle_getEnemySidePanelRegion call_object_getPanelRegion_battle_getEnemySidePanelRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_getPanelRegion);
-    return (call_object_getPanelRegion_result_battle_getEnemySidePanelRegion){ R0, R1, R2, R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    REGION_CENTER_COLUMN_BASE = 3, /* center column is this plus the enemy alliance */
+    REGION_CENTER_ROW = 2,
+    ENEMY_SIDE_REGION_SHAPE = 0x21
+};
 
-/* battle_getEnemySidePanelRegion: looks up the panel region for an enemy-side object.
+/* battle_getEnemySidePanelRegion: collects the panels of the enemy side's region into out_list.
  * Gets the alliance-dependent panel params, then fetches the panel region for the
- * object's flipped alliance. Returns the caller's r7 unchanged: the original pops it back. */
-static u32 enemy_side_panel_region(u32 panel_mode, BattleObject *battle_object, u32 caller_r7) {
-    /* Index derived from the alliance before the first call (r0 in the original). */
-    u32 panel_index = (battle_object->Alliance ^ 1) + 3;
+ * object's flipped alliance. */
+static PanelRegion enemy_side_panel_region(const u32 *panel_param_table, BattleObject *battle_object,
+                                           u8 *out_list) {
+    /* The center column is derived from the alliance before the first call. */
+    u32 center_column = (battle_object->Alliance ^ 1) + REGION_CENTER_COLUMN_BASE;
 
-    call_GetAllianceDependentPanelParamArgs_result_battle_getEnemySidePanelRegion params =
-        call_GetAllianceDependentPanelParamArgs_battle_getEnemySidePanelRegion(A_off_8111D70, (u32)(uintptr_t)battle_object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(panel_param_table, battle_object);
 
-    /* The original re-reads the alliance after the first call. */
-    u32 alliance_flip = battle_object->Alliance ^ 1;
+    /* The alliance is read again after the first call. */
+    u32 enemy_alliance = battle_object->Alliance ^ 1;
 
-    /* The original passes its entry r4 (panel_mode) on in r7. */
-    call_object_getPanelRegion_battle_getEnemySidePanelRegion(panel_index, 2, params.r2, params.r3,
-                               0x21, alliance_flip, panel_mode);
-
-    return caller_r7;
+    return get_panel_region(center_column, REGION_CENTER_ROW, params.param, params.args,
+                            ENEMY_SIDE_REGION_SHAPE, enemy_alliance, out_list);
 }
 
-/* Thin adapter: r4 = panel mode, r5 = battle object, r7 = caller's r7 (restored on return). */
+/* Thin adapter: r4 = output panel list, r5 = battle object, r7 = caller's r7 (restored on return). */
 Next battle_getEnemySidePanelRegion(void) {
-    R7 = enemy_side_panel_region(R4, G(BattleObject, R5), R7);
+    u32 caller_r7 = R7;
+    PanelRegion region = enemy_side_panel_region(G(u32, A_off_8111D70), G(BattleObject, R5), G(u8, R4));
+    R0 = region.count;
+    R1 = region.r1_left;
+    R7 = caller_r7;
     RETURN_TO_CALLER();
 }
 
@@ -14721,55 +14467,36 @@ Next ai_attackGetAlliancePanelRegion(void) {
 }
 
 /* ── ai_getPanelRegionFromAllianceParam ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_getPanelRegionFromAllianceParam;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_getPanelRegionFromAllianceParam call_GetAllianceDependentPanelParamArgs_ai_getPanelRegionFromAllianceParam(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_getPanelRegionFromAllianceParam){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbidden_flags, u32 shape, u32 alliance, u8 *out_list);
+
+enum {
+    LEFT_BACK_COLUMN = 1,     /* back column of alliance 0 */
+    BACK_COLUMN_SPACING = 5,  /* columns from one side's back column to the other's */
+    MIDDLE_ROW = 2,
+    SEARCH_REGION_SHAPE = 0x23
+};
+
+/* ai_getPanelRegionFromAllianceParam (0x08111D46): collect the panels of a region
+ * around the middle of the object's back column, filtered by the panel flags that
+ * the table holds for its alliance. The panels are written to out_list. */
+static PanelRegion get_panel_region_from_alliance_param(const u32 *panel_param_table, BattleObject *object,
+                                                        u8 *out_list) {
+    u32 column = object->Alliance * BACK_COLUMN_SPACING + LEFT_BACK_COLUMN;
+    PanelParamPair params = get_alliance_dependent_panel_param_args(panel_param_table, object);
+
+    return get_panel_region(column, MIDDLE_ROW, params.param, params.args,
+                            SEARCH_REGION_SHAPE, object->Alliance, out_list);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool z, n, c, v; } call_object_getPanelRegion_result_ai_getPanelRegionFromAllianceParam;
-/* register form: generated wrapper: object_getPanelRegion has no typed C interface yet */
-static inline call_object_getPanelRegion_result_ai_getPanelRegionFromAllianceParam call_object_getPanelRegion_ai_getPanelRegionFromAllianceParam(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_getPanelRegion);
-    return (call_object_getPanelRegion_result_ai_getPanelRegionFromAllianceParam){ R0, R1, R2, R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* ai_getPanelRegionFromAllianceParam (0x08111D46): look up the panel region for a
- * battle object's alliance. The object pointer is r5, the caller's r4 is passed on as
- * r7 to the region lookup, and the caller's r7 is restored on return. */
-static u32 get_panel_region_from_alliance_param(BattleObject *object, u32 r4_in, u32 r7_in) {
-    /* Panel index for this alliance: alliance * 5 + 1, with the block size 2. */
-    u32 alliance = object->Alliance;
-    u32 panel_index = alliance * 5 + 1;
-
-    /* Fetch the panel parameter block for this alliance (returns r2 and r3). */
-    call_GetAllianceDependentPanelParamArgs_result_ai_getPanelRegionFromAllianceParam params =
-        call_GetAllianceDependentPanelParamArgs_ai_getPanelRegionFromAllianceParam(A_byte_8111D80, (u32)(uintptr_t)object);
-
-    /* Look up the region for this alliance; r4 is fixed at 0x23 and r7 carries r4_in. */
-    u32 alliance_now = object->Alliance;
-    call_object_getPanelRegion_ai_getPanelRegionFromAllianceParam(panel_index, 2, params.r2, params.r3,
-                               0x23, alliance_now, r4_in);
-
-    /* The original pops the saved r7, so the caller's r7 comes back unchanged. */
-    return r7_in;
-}
-
-/* sub_8111D46: r0..r3 are left by the lookup, the flags come from its last
- * flag-setting instruction, and only r7 is restored here. */
+/* sub_8111D46: r0 and r1 are the region lookup's results, r2 and r3 stay as that
+ * lookup left them, and the caller's r7 comes back unchanged. */
 Next ai_getPanelRegionFromAllianceParam(void) {
-    R7 = get_panel_region_from_alliance_param(G(BattleObject, R5), R4, R7);
+    u32 caller_r7 = R7;
+    PanelRegion region = get_panel_region_from_alliance_param(G(u32, A_byte_8111D80), G(BattleObject, R5), G(u8, R4));
+    R0 = region.count;
+    R1 = region.r1_left;
+    R7 = caller_r7;
     RETURN_TO_CALLER();
 }
 
@@ -14992,49 +14719,46 @@ Next ai_setupAttackPlan(void) {
 }
 
 /* ── ai_setupSweepDirection ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_ai_setupSweepDirection;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_ai_setupSweepDirection call_object_getFrontDirection_ai_setupSweepDirection(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_ai_setupSweepDirection){ R0 };
-}
+FrontDirection front_direction_of(BattleObject *obj);
+check_panel_at_object_offset_result check_panel_at_object_offset(u32 x_offset, u32 object_addr, BattleObject *object);
 
-typedef struct { u32 r0, r1, r4, r5; } call_battle_checkPanelAtObjectOffset_result;
-/* register form: generated wrapper: battle_checkPanelAtObjectOffset has no typed C interface yet */
-static inline call_battle_checkPanelAtObjectOffset_result call_battle_checkPanelAtObjectOffset(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_checkPanelAtObjectOffset);
-    return (call_battle_checkPanelAtObjectOffset_result){ R0, R1, R4, R5 };
-}
+/* Values of the AI's attack counter as used by the sweep attack. */
+enum {
+    SWEEP_FORWARD = 0,
+    SWEEP_REVERSE = 1
+};
 
 /* A zero attack counter selects a forward sweep. Reverse when blocked,
- * then fall back to forward if the reverse panel is blocked too. */
-u32 setup_sweep_direction(u32 object, AIState *aiState, u32 savedR4) {
-    u32 front = call_object_getFrontDirection_ai_setupSweepDirection(object).r0;
-    u8 sweep = aiState->AttackCounter;
+ * then fall back to forward if the reverse panel is blocked too.
+ * Returns the result of the last panel check made. */
+check_panel_at_object_offset_result setup_sweep_direction(u32 object_addr, BattleObject *object, AIState *ai_state) {
+    u32 front = front_direction_of(object).facing_multiplier;
+    u8 sweep = ai_state->AttackCounter;
+    check_panel_at_object_offset_result panel;
 
-    if (sweep == 0) {
-        if (call_battle_checkPanelAtObjectOffset(front, object).r0 != 0) {
-            aiState->AttackCounter = sweep;
-            return savedR4;
+    if (sweep == SWEEP_FORWARD) {
+        panel = check_panel_at_object_offset(front, object_addr, object);
+        if (panel.x != 0) {
+            ai_state->AttackCounter = sweep;
+            return panel;
         }
-        sweep = 1;
+        sweep = SWEEP_REVERSE;
     }
 
-    if (call_battle_checkPanelAtObjectOffset(0u - front, object).r0 == 0) {
-        sweep = 0;
-        call_battle_checkPanelAtObjectOffset(front, object);
+    panel = check_panel_at_object_offset(0u - front, object_addr, object);
+    if (panel.x == 0) {
+        sweep = SWEEP_FORWARD;
+        panel = check_panel_at_object_offset(front, object_addr, object);
     }
 
-    aiState->AttackCounter = sweep;
-    return savedR4;
+    ai_state->AttackCounter = sweep;
+    return panel;
 }
 
 Next ai_setupSweepDirection(void) {
-    R4 = setup_sweep_direction(R5, G(AIState, R6), R4);
+    check_panel_at_object_offset_result panel = setup_sweep_direction(R5, G(BattleObject, R5), G(AIState, R6));
+    R0 = panel.x;
+    R1 = panel.y;
     RETURN_TO_CALLER();
 }
 
@@ -16604,63 +16328,35 @@ Next ai_pickTargetObjectFromRow(void) {
 }
 
 /* ── battle_pickRandomPanelByAlliance ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAlliance;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAlliance call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelByAlliance(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAlliance){ R2, R3 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5, r7; } call_panelFlagCheck_8015D80_result;
-/* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
-static inline call_panelFlagCheck_8015D80_result call_panelFlagCheck_8015D80(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(panelFlagCheck_8015D80);
-    return (call_panelFlagCheck_8015D80_result){ R0, R1, R2, R3, R5, R7 };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, const s8 *table, BattleObject *enemy_object);
 
 /* Pick a random panel for a battle object, honouring its current alliance.
  *
- * Entry: r4 = context word the panel-flag check expects (passed straight
- *        through), r5 = pointer to the battle object.
- * Exit:  r0/r1 = whatever panelFlagCheck_8015D80 leaves in them, r5 unchanged;
- *        r2/r3 and the flags are scratch, r7 is whatever the flag check left.
- *
- * The parameter table at byte_81125E0 describes how the random-panel search
- * window depends on the object's alliance.  GetAllianceDependentPanelParamArgs
- * consumes that table plus the object and produces the two arguments (r2, r3)
- * that panelFlagCheck_8015D80 needs alongside the object's panel coordinates;
- * the flag check then does the actual pick and updates the battle state. */
-void pick_random_panel_by_alliance(u32 flagCheckR4, BattleObject *obj) {
-    /* Snapshot the object's panel square up front: the original keeps these
-     * bytes live in r0/r1 across the helper call, so the flag check must see
-     * exactly this snapshot even if the helper rewrites the fields. */
-    u32 panelX = obj->PanelX;
-    u32 panelY = obj->PanelY;
+ * The object's alliance selects the search parameters from alliance_params;
+ * the panel flag check then picks among the relative offsets listed in
+ * candidates, starting from the object's panel. */
+PanelFlagResult_panelFlagCheck_8015D80 pick_random_panel_by_alliance(const u32 *alliance_params,
+                                                                     const s8 *candidates,
+                                                                     BattleObject *obj) {
+    /* The panel square is read before the parameter lookup. */
+    u32 panel_x = obj->PanelX;
+    u32 panel_y = obj->PanelY;
 
-    call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAlliance window =
-        call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelByAlliance(A_byte_81125E0, (uintptr_t)obj);
+    PanelParamPair window = get_alliance_dependent_panel_param_args(alliance_params, obj);
 
-    /* panelFlagCheck_8015D80's r0/r1/r5 (and r7) are the results callers of
-     * this function see, so leave them exactly as the wrapper call leaves
-     * them rather than copying them through return values. */
-    call_panelFlagCheck_8015D80(panelX, panelY, window.r2, window.r3,
-                                flagCheckR4, (uintptr_t)obj);
+    return panel_flag_check(panel_x, panel_y, window.param, window.args, candidates, obj);
 }
 
-/* battle_pickRandomPanelByAlliance(r4 = flag-check context, r5 = battle object)
- * -> r0 r1 r5: everything visible to callers is left behind by the
- * panelFlagCheck_8015D80 call, so the adapter has nothing to write back. */
+/* battle_pickRandomPanelByAlliance(r4 = candidate offset list, r5 = battle object)
+ * -> r0 r1 r3: the flag check's results; where it picked nothing, r1 and r3 keep
+ * what the check left behind. */
 Next battle_pickRandomPanelByAlliance(void) {
-    pick_random_panel_by_alliance(R4, G(BattleObject, R5));
+    PanelFlagResult_panelFlagCheck_8015D80 res =
+        pick_random_panel_by_alliance(G(u32, A_byte_81125E0), G(s8, R4), G(BattleObject, R5));
+    R0 = res.resultBits;
+    R1 = (res.pickedY & res.keepMask) | (R1 & ~res.keepMask);
+    R3 = (res.quotient & res.keepMask) | (R3 & ~res.keepMask);
     RETURN_TO_CALLER();
 }
 
@@ -17338,46 +17034,35 @@ Next ai_attackAnimHitStep(void) {
 }
 
 /* ── ai_attackPhaseSubStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r7; } call_ai_queueAttackFromFrontPanel_result;
-/* register form: generated wrapper: ai_queueAttackFromFrontPanel has no typed C interface yet */
-static inline call_ai_queueAttackFromFrontPanel_result call_ai_queueAttackFromFrontPanel(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(ai_queueAttackFromFrontPanel);
-    return (call_ai_queueAttackFromFrontPanel_result){ R1, R2, R3, R5, R7 };
-}
+void queue_attack_from_front_panel(BattleObject *attacker, AIAttackVars *attackVars);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_ai_attackPhaseSubStep;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_ai_attackPhaseSubStep call_PlaySoundEffect_ai_attackPhaseSubStep(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_ai_attackPhaseSubStep){ R1, R2, R3, R4, R5, R6, R7, R10 };
-}
+enum {
+    SOUND_ATTACK_CHARGE = 0x1A8
+};
 
-static u32 advance_attack_substep(u32 battleObject, AIAttackVars *attackVars, u32 previousStepLimit) {
+/* Per-frame substep driver of an AI attack.
+ * soundParam is read only after the attack has been queued.
+ * stepLimit is written only on the frame the substep timer runs out. */
+static void advance_attack_substep(BattleObject *attacker, AIAttackVars *attackVars,
+                                   const u32 *soundParam, u32 *stepLimit) {
     /* Queue the attack once at the start of each substep. */
     if (attackVars->AttackElement == 0) {
         attackVars->AttackElement = 1;
-        call_ai_queueAttackFromFrontPanel_result queued =
-            call_ai_queueAttackFromFrontPanel(battleObject, (uintptr_t)attackVars);
-        previousStepLimit = call_PlaySoundEffect_ai_attackPhaseSubStep(0x1A8, queued.r2).r1;
+        queue_attack_from_front_panel(attacker, attackVars);
+        play_sound_effect(SOUND_ATTACK_CHARGE, *soundParam);
         attackVars->StepTimer = attackVars->ChargeCycles;
     }
 
-    u32 timer = attackVars->StepTimer - 1u;
-    attackVars->StepTimer = timer;
-    if (timer != 0)
-        return previousStepLimit;
+    if (--attackVars->StepTimer != 0)
+        return;
 
     /* Compare the full incremented index before byte truncation. */
     u32 nextSubStep = attackVars->SubStepIndex + 1u;
     attackVars->SubStepIndex = nextSubStep;
-    u32 stepLimit = attackVars->AttackStepIndex;
+    u32 subStepCount = attackVars->AttackStepIndex;
 
-    if (nextSubStep < stepLimit) {
+    if (nextSubStep < subStepCount) {
         /* Allow the next substep to queue its attack. */
         attackVars->AttackElement = 0;
     } else {
@@ -17386,11 +17071,15 @@ static u32 advance_attack_substep(u32 battleObject, AIAttackVars *attackVars, u3
         attackVars->HitElementAndAttackElement = AI_ATTACK_STEP_INTRO;
     }
 
-    return stepLimit;
+    *stepLimit = subStepCount;
 }
 
 Next ai_attackPhaseSubStep(void) {
-    R1 = advance_attack_substep(R5, G(AIAttackVars, R7), R1);
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+    advance_attack_substep(G(BattleObject, R5), G(AIAttackVars, R7), &R2, &R1);
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 
@@ -18790,68 +18479,47 @@ Next aiAttack_tickAnimAndExitState_8112EC4(void) {
 }
 
 /* ── ai_checkAttackTargetPanelState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 paramWord;
-    u32 argsPointer;
-} call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState call_GetAllianceDependentPanelParamArgs_ai_checkAttackTargetPanelState(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState){ R2, R3 };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 
 typedef struct {
-    u32 passed;
-    u32 scratchA;
-    u32 scratchB;
-    u32 scratchC;
-} call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState call_object_checkPanelParameters_ai_checkAttackTargetPanelState(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState){ R0, R3, R4, R5 };
-}
+    u32 passed;  /* 1 if the target panel passed the check, else 0 */
+    u32 targetX; /* attack target panel column with the attack offset applied */
+} AttackTargetPanelCheck;
 
 /* ai_checkAttackTargetPanelState: 08112EFA-08112F34 THUMB, bn6f asm32.s:10743
  *
  * Sums the AI attack offset into the target panel X, looks up the panel
  * parameters for the current alliance, and if the target panel passes the
- * check, stores the new target panel X and Y in the attack vars.
- * Returns the new target X. */
-u32 check_attack_target_panel(AIAttackVars *attackVars, u32 allianceIndex) {
-    /* The original reads 32 bits at AiAttackParam: that is the u16 field
-     * plus the u16 after it (Unk_36), so the high half is widened before the shift. */
-    u32 targetX = attackVars->TargetPanelX
-                + (attackVars->AiAttackParam | ((u32)attackVars->Unk_36 << 16));
+ * check, stores the new target panel X and Y in the attack vars. */
+static AttackTargetPanelCheck check_attack_target_panel(AIAttackVars *attackVars, BattleObject *object,
+                                                        const u32 *paramTable) {
+    /* The attack offset is a 32-bit value: the u16 at AiAttackParam
+     * and the u16 after it. */
+    u32 offsetHigh = attackVars->Unk_36;
+    u32 targetX = attackVars->TargetPanelX + (attackVars->AiAttackParam | (offsetHigh << 16));
     u32 targetY = attackVars->TargetPanelY;
 
-    /* no struct: panel-effect parameter table */
-    call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState paramEntry =
-        call_GetAllianceDependentPanelParamArgs_ai_checkAttackTargetPanelState(A_byte_8112F24, allianceIndex);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(paramTable, object);
 
-    call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState check =
-        call_object_checkPanelParameters_ai_checkAttackTargetPanelState(targetX, targetY,
-                                                                        paramEntry.paramWord,
-                                                                        paramEntry.argsPointer);
+    PanelCheckResult_object_checkPanelParameters check =
+        check_panel_flags(targetX, targetY, params.param, params.args);
 
     /* Only commit the new target panel if the check passed. */
-    if (check.passed != 0) {
+    if (check.result != 0) {
         attackVars->TargetPanelX = targetX;
         attackVars->TargetPanelY = targetY;
     }
-    return targetX;
+    return (AttackTargetPanelCheck){ check.result, targetX };
 }
 
-/* Entry point: alliance index and attack vars pointer in, new target X out */
+/* Entry point: battle object and attack vars pointer in; check result and
+ * new target X out */
 Next ai_checkAttackTargetPanelState(void) {
-    R1 = check_attack_target_panel(G(AIAttackVars, R7), R5);
+    AttackTargetPanelCheck check =
+        check_attack_target_panel(G(AIAttackVars, R7), G(BattleObject, R5), G(u32, A_byte_8112F24));
+    R0 = check.passed;
+    R1 = check.targetX;
     RETURN_TO_CALLER();
 }
 
@@ -21762,60 +21430,32 @@ Next aiAttack_spawnFrontPanelCollisionRegion_8113BEC(void) {
 
 /* ── aiAttack_spawnFrontPanelEffect_8113C18 ── */
 FrontDirection front_direction_of(BattleObject *obj);
-/* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
-static inline u32 call_object_getFrontDirection_aiAttack_spawnFrontPanelEffect_8113C18(BattleObject *obj) {
-    return front_direction_of(obj).facing_multiplier;
-}
-
-typedef struct { u32 x, y; } call_object_getCoordinatesForPanels_result_aiAttack_spawnFrontPanelEffect_8113C18;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_aiAttack_spawnFrontPanelEffect_8113C18 call_object_getCoordinatesForPanels_aiAttack_spawnFrontPanelEffect_8113C18(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_aiAttack_spawnFrontPanelEffect_8113C18){ R0, R1 };
-}
-
-typedef struct { u32 x, y, z; } call_spawn_t1_0x0_EffectObject_result_aiAttack_spawnFrontPanelEffect_8113C18;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_aiAttack_spawnFrontPanelEffect_8113C18 call_spawn_t1_0x0_EffectObject_aiAttack_spawnFrontPanelEffect_8113C18(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_aiAttack_spawnFrontPanelEffect_8113C18){ R1, R2, R3 };
-}
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 #define FRONT_PANEL_EFFECT_TYPE 0x16
 
 /* Spawn the hit effect one panel ahead, facing the same way as the attacker. */
-void spawn_front_panel_effect_for_object(BattleObject *object, BattleObject *object_addr) {
+void spawn_front_panel_effect(BattleObject *object) {
     u32 alliance = object->Alliance;
     u32 direction_flip = object->DirectionFlip;
     u32 facing_flags = (alliance ^ direction_flip) << 8;
 
-    u32 direction = call_object_getFrontDirection_aiAttack_spawnFrontPanelEffect_8113C18(object_addr);
+    u32 direction = front_direction_of(object).facing_multiplier;
     u32 panel_x = object->PanelX + direction;
     u32 panel_y = object->PanelY;
 
-    call_object_getCoordinatesForPanels_result_aiAttack_spawnFrontPanelEffect_8113C18 screen =
-        call_object_getCoordinatesForPanels_aiAttack_spawnFrontPanelEffect_8113C18(panel_x, panel_y);
+    PanelPos_object_getCoordinatesForPanels screen = panel_to_screen_coords(panel_x, panel_y);
 
-    call_spawn_t1_0x0_EffectObject_aiAttack_spawnFrontPanelEffect_8113C18(
-        screen.x, screen.y, 0, FRONT_PANEL_EFFECT_TYPE | facing_flags);
-}
-
-/* register form: external callers require the u32 guest-address interface,
- * and the direction wrapper requires the original guest address. */
-void spawn_front_panel_effect(BattleObject *object_addr) {
-    spawn_front_panel_effect_for_object(object_addr, object_addr);
+    spawn_effect_object_0(screen.x, screen.y, 0, FRONT_PANEL_EFFECT_TYPE | facing_flags);
 }
 
 Next aiAttack_spawnFrontPanelEffect_8113C18(void) {
     u32 saved_r4 = R4;
-    spawn_front_panel_effect_for_object(G(BattleObject, R5), G(BattleObject, R5));
+    u32 saved_r5 = R5;
+    spawn_front_panel_effect(G(BattleObject, R5));
     R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -23622,46 +23262,39 @@ Next sub_811427A(void) {
 }
 
 /* ── sub_81142F0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_sub_81142F0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_sub_81142F0;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result_sub_81142F0 call_object_setFlag1_sub_81142F0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result_sub_81142F0){ R1, R2 };
-}
+enum {
+    OBJECT_FLAG_CLEARED_ON_STEP = 0x40 /* object flag cleared when the step timer expires */
+};
 
-/* Ticks the AI attack step timer (r7 = attack vars, r5 = object).
- * When the timer reaches zero it sets the object's currently-moving flag, reloads the
- * timer from the attack duration, marks the attack as having moved, and sets the hit
- * element to 0xC. Otherwise it only stores the decremented timer. */
-static void tick_attack_step_timer(u32 object, AIAttackVars *attack_vars) {
+/* Ticks the AI attack step timer.
+ * When the timer reaches zero it clears an object flag, sets the object's currently-moving
+ * flag, reloads the timer from the attack duration, marks the attack as having moved, and
+ * sets the hit element to 0xC. Otherwise it only stores the decremented timer.
+ * Returns the object's collision data address when the flags were changed, else
+ * previous_result unchanged. */
+static u32 tick_attack_step_timer(BattleObject *object, AIAttackVars *attack_vars, u32 previous_result) {
     /* Decrement as 32 bits so a loaded 0 wraps to non-zero, as the original's Z flag does. */
     u32 timer_after = attack_vars->StepTimer - 1;
     attack_vars->StepTimer = timer_after;
     if (timer_after != 0)
-        return;
+        return previous_result;
 
-    call_object_clearFlag_sub_81142F0(0x40, object);
-    call_object_setFlag1_sub_81142F0(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
+    clear_object_flags(OBJECT_FLAG_CLEARED_ON_STEP, object);
+    SetFlagResult set_result = object_set_flag1(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
 
     attack_vars->StepTimer = attack_vars->AttackDuration;
     attack_vars->HasMoved = 1;
     attack_vars->HitElementAndAttackElement = AI_ATTACK_STEP_INTRO;
+    return (uintptr_t)set_result.collisionData;
 }
 
-/* sub_81142F0(r5 = object, r7 = attack vars). r1 is left by the object_setFlag1 call
- * on the path where it runs, and unchanged otherwise. */
+/* sub_81142F0(r5 = object, r7 = attack vars) -> r1. r1 is the object's collision data on
+ * the path where the flags are changed, and unchanged otherwise. */
 Next sub_81142F0(void) {
-    tick_attack_step_timer(R5, G(AIAttackVars, R7));
+    R1 = tick_attack_step_timer(G(BattleObject, R5), G(AIAttackVars, R7), R1);
     RETURN_TO_CALLER();
 }
 
@@ -24249,52 +23882,39 @@ Next snakearmAI_attack0xa_0x8_8114612(void) {
 }
 
 /* ── snakearmAI_highlightPanelIfSomeCondition_8114694 ── */
-/* Number of panels the snake arm highlights in a row, starting at its own panel. */
-enum { SNAKEARM_HIGHLIGHT_PANELS = 3 };
+enum {
+    /* Number of panels the snake arm highlights in a row, starting at its own panel. */
+    SNAKEARM_HIGHLIGHT_PANELS = 3,
+    /* Panel-offset list highlighted at each of those panels. */
+    SNAKEARM_HIGHLIGHT_LIST = 1
+};
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 direction; } call_object_getFrontDirection_result_snakearmAI_highlightPanelIfSomeCondition_8114694;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_snakearmAI_highlightPanelIfSomeCondition_8114694 call_object_getFrontDirection_snakearmAI_highlightPanelIfSomeCondition_8114694(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_snakearmAI_highlightPanelIfSomeCondition_8114694){ R0 };
-}
-
-/* result0..result3: values the highlight routine leaves in its first four registers;
- * spare4..spare7: values it leaves in the rest. The caller uses none of them. */
-typedef struct { u32 result0, result1, result2, result3, spare4, spare5, spare6, spare7; } call_highlightPanelIfSomeCondition_8109660_result_snakearmAI_highlightPanelIfSomeCondition_8114694;
-/* register form: generated wrapper: highlightPanelIfSomeCondition_8109660 has no typed C interface yet */
-static inline call_highlightPanelIfSomeCondition_8109660_result_snakearmAI_highlightPanelIfSomeCondition_8114694 call_highlightPanelIfSomeCondition_8109660_snakearmAI_highlightPanelIfSomeCondition_8114694(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(highlightPanelIfSomeCondition_8109660);
-    return (call_highlightPanelIfSomeCondition_8109660_result_snakearmAI_highlightPanelIfSomeCondition_8114694){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+FrontDirection front_direction_of(BattleObject *obj);
+PanelListRegs highlight_panels_in_list(u32 baseCol, u32 baseRow, u32 listIndex, u32 direction);
 
 /* Highlight the snake arm's panel and the panels in a row ahead of it, stepping by the
  * object's facing direction. Each panel's X is offset by the direction times the step index,
- * and the highlight flag combines the object's alliance with its direction flip.
- * objectAddress is the object's guest address, which the front-direction routine takes. */
-void highlight_snakearm_panels(BattleObject *object, u32 objectAddress) {
-    u32 frontDirection = call_object_getFrontDirection_snakearmAI_highlightPanelIfSomeCondition_8114694(objectAddress).direction;
-    u32 panelX = object->PanelX;
-    u32 panelY = object->PanelY;
-    u32 flipMask = object->Alliance ^ object->DirectionFlip;
+ * and the side passed to the highlight routine combines the object's alliance with its
+ * direction flip. Returns what the last highlight call leaves behind. */
+PanelListRegs highlight_snakearm_panels(BattleObject *object) {
+    u32 frontDirection = front_direction_of(object).facing_multiplier;
+    PanelListRegs lastHighlight = { 0 };
 
     for (u32 step = 0; step < SNAKEARM_HIGHLIGHT_PANELS; step++) {
-        u32 column = panelX + frontDirection * step;
-        call_highlightPanelIfSomeCondition_8109660_snakearmAI_highlightPanelIfSomeCondition_8114694(column, panelY, 1, flipMask);
+        u32 column = object->PanelX + frontDirection * step;
+        u32 row = object->PanelY;
+        u32 side = object->Alliance ^ object->DirectionFlip;
+        lastHighlight = highlight_panels_in_list(column, row, SNAKEARM_HIGHLIGHT_LIST, side);
     }
+    return lastHighlight;
 }
 
-/* snakearmAI_highlightPanelIfSomeCondition_8114694: the object is passed as a battle object
- * and as its guest address. Outputs r1 r3 are left by the last highlight call, so the
- * adapter does not write them. */
+/* snakearmAI_highlightPanelIfSomeCondition_8114694(r5 = battle object) -> r1, r3 as the
+ * last highlight call leaves them */
 Next snakearmAI_highlightPanelIfSomeCondition_8114694(void) {
-    highlight_snakearm_panels(G(BattleObject, R5), R5);
+    PanelListRegs regs = highlight_snakearm_panels(G(BattleObject, R5));
+    R1 = regs.r1;
+    R3 = regs.r3;
     RETURN_TO_CALLER();
 }
 
@@ -25458,56 +25078,65 @@ Next battle_collectMatchingPanels(void) {
 }
 
 /* ── snakearmAI_8114CF2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_snakearmAI_8114CF2(u32 object) {
-    R5 = object;
-    GUEST_CALL(object_getFlag);
-    return R0;
-}
+u32 object_read_flags(BattleObject *object);
+CycleStep step_cycle_counter(Rec_step_cycle_counter_object *object);
+SnakeArmFlipRoll snakearm_roll_random_flip_bit(const u8 *flip_table);
+
+enum {
+    SNAKE_ARM_AI_DISABLED_FLAG = 0x8000, /* object flag that suspends the snake arm AI */
+
+    /* AI versions: they alternate between the cycle counter and the random flip roll */
+    VERSION_COUNTER_A = 0,
+    VERSION_RANDOM_A = 1,
+    VERSION_COUNTER_B = 2,
+    VERSION_RANDOM_B = 3,
+    VERSION_COUNTER_C = 4,
+    VERSION_RANDOM_C = 5
+};
 
 typedef struct {
-    u32 result;
-    u32 extra;
+    u32 decision;     /* 1 or 0 from the version's routine, 0 when the AI is suspended */
+    u32 detail;       /* second value left by the check or the routine */
+    u32 rng_seed_sign; /* updated only by the random flip roll */
 } SnakeArmAIResult;
 
-/* register form: Call the version-specific AI handler through its Thumb address. */
-static SnakeArmAIResult call_snakearm_handler(u32 handler, u32 offset) {
-    u32 saved_ai = R4;
-    u32 saved_object = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
+/* Run the snake arm's version-specific decision unless its object flag suspends the AI. */
+static SnakeArmAIResult snakearm_update_ai(AIData *ai, BattleObject *object, const u8 *flip_table,
+                                           u32 rng_seed_sign) {
+    SnakeArmAIResult result = { 0, SNAKE_ARM_AI_DISABLED_FLAG, rng_seed_sign };
 
-    R0 = handler;
-    R1 = offset;
-    GUEST_CALL_ADDR(handler);
+    if (object_read_flags(object) & SNAKE_ARM_AI_DISABLED_FLAG)
+        return result;
 
-    R4 = saved_ai;
-    R5 = saved_object;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    return (SnakeArmAIResult){ R0, R1 };
-}
-
-static SnakeArmAIResult snakearm_update_ai(AIData *ai, u32 object) {
-    const u32 skip_mask = 0x8000;
-
-    if (call_object_getFlag_snakearmAI_8114CF2(object) & skip_mask)
-        return (SnakeArmAIResult){ 0, skip_mask };
-
-    /* The version selects a cycle counter or a random flip roll.
-     * Each handler table entry is one 32-bit address, so the byte offset
-     * is the version times the entry size. */
-    u32 table_index = ai->Version_16;
-    u32 offset = table_index * sizeof(*off_8114D14);
-    u32 handler = off_8114D14[table_index];
-    return call_snakearm_handler(handler, offset);
+    switch (ai->Version_16) {
+    case VERSION_COUNTER_A:
+    case VERSION_COUNTER_B:
+    case VERSION_COUNTER_C: {
+        CycleStep step = step_cycle_counter((Rec_step_cycle_counter_object *)object);
+        result.decision = step.wrapped;
+        result.detail = step.count;
+        break;
+    }
+    case VERSION_RANDOM_A:
+    case VERSION_RANDOM_B:
+    case VERSION_RANDOM_C: {
+        SnakeArmFlipRoll roll = snakearm_roll_random_flip_bit(flip_table);
+        result.decision = roll.flip_bit;
+        result.detail = A_byte_8114D64; /* the roll leaves its table's address */
+        result.rng_seed_sign = roll.rng_seed_sign;
+        break;
+    }
+    default:
+        break; /* no handler exists past the six versions */
+    }
+    return result;
 }
 
 Next snakearmAI_8114CF2(void) {
-    SnakeArmAIResult result = snakearm_update_ai(G(AIData, R4), R5);
-    R0 = result.result;
-    R1 = result.extra;
+    SnakeArmAIResult result = snakearm_update_ai(G(AIData, R4), G(BattleObject, R5), G(u8, A_byte_8114D64), R3);
+    R0 = result.decision;
+    R1 = result.detail;
+    R3 = result.rng_seed_sign;
     RETURN_TO_CALLER();
 }
 
@@ -26185,43 +25814,36 @@ Next snakearmAI_spawnCollisionRegion_811504C(void) {
 }
 
 /* ── snakearmAI_8115074 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r6, r7; bool c, v; } call_battle_statusListClaimSlot_801DC7C_result;
-/* register form: generated wrapper: battle_statusListClaimSlot_801DC7C has no typed C interface yet */
-static inline call_battle_statusListClaimSlot_801DC7C_result call_battle_statusListClaimSlot_801DC7C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_statusListClaimSlot_801DC7C);
-    return (call_battle_statusListClaimSlot_801DC7C_result){ R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+AddStatusResult status_list_add(u32 param0, u32 param1, BattleObject *object);
+blind_result blind_visual_handled_here(BattleObject *obj, Toolkit *toolkit);
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_blindVisualHandledHere_8016934_result_snakearmAI_8115074;
-/* register form: generated wrapper: blindVisualHandledHere_8016934 has no typed C interface yet */
-static inline call_blindVisualHandledHere_8016934_result_snakearmAI_8115074 call_blindVisualHandledHere_8016934_snakearmAI_8115074(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(blindVisualHandledHere_8016934);
-    return (call_blindVisualHandledHere_8016934_result_snakearmAI_8115074){ R1, R2, R3, R8, R9, R10, R11, R12 };
-}
+typedef struct {
+    AddStatusResult claim; /* status list claim; holds the incoming scan value if nothing was pending */
+    blind_result blind;    /* blind visual routine; holds a zero value if nothing was pending */
+} SnakearmRestoreResult;
 
 /* Restore SnakeArm's visibility once the pending flag is set. */
-u32 snakearm_restore_visibility(u32 snakearm_addr) {
-    BattleObject *snakearm = G(BattleObject, snakearm_addr);
-    u8 *pending = &snakearm->ExtraVars[SNAKEARM_EV_1];
-    u8 *flags = &snakearm->Flags;
+SnakearmRestoreResult snakearm_restore_visibility(BattleObject *snakearm, u32 list_scan_value) {
+    SnakearmRestoreResult result = {
+        { 0, 0, list_scan_value, 0, 0 },
+        { snakearm, 0, &eToolkit },
+    };
 
-    if (*pending == 0)
-        return 0;
+    if (snakearm->ExtraVars[SNAKEARM_EV_1] == 0)
+        return result;
 
-    *pending = 0;
-    call_battle_statusListClaimSlot_801DC7C(0, 0, snakearm_addr);
-    *flags = *flags | OBJECT_FLAG_VISIBLE;
-    return call_blindVisualHandledHere_8016934_snakearmAI_8115074(snakearm_addr).r1;
+    snakearm->ExtraVars[SNAKEARM_EV_1] = 0;
+    result.claim = status_list_add(0, 0, snakearm);
+    snakearm->Flags |= OBJECT_FLAG_VISIBLE;
+    result.blind = blind_visual_handled_here(snakearm, &eToolkit);
+    return result;
 }
 
 Next snakearmAI_8115074(void) {
     u32 saved4 = R4, saved6 = R6, saved7 = R7;
-    R1 = snakearm_restore_visibility(R5);
+    SnakearmRestoreResult result = snakearm_restore_visibility(G(BattleObject, R5), R3);
+    R1 = result.blind.r1;
+    R3 = result.claim.r3;
     R4 = saved4;
     R6 = saved6;
     R7 = saved7;
@@ -26409,15 +26031,6 @@ Next ai_chargeAttackInitAndStep(void) {
 
 /* ── ai_attackLungeStep_811523C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { BattleObject *object; u32 attackVars; } call_ai_attackVarsTimerTick16_result;
-/* register form: generated wrapper: ai_attackVarsTimerTick16 has no typed C interface yet */
-static inline call_ai_attackVarsTimerTick16_result call_ai_attackVarsTimerTick16(BattleObject *r5, u32 r7) {
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    GUEST_CALL(ai_attackVarsTimerTick16);
-    return (call_ai_attackVarsTimerTick16_result){ G(BattleObject, R5), R7 };
-}
-
 FrontDirection front_direction_of(BattleObject *obj);
 /* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
 static inline u32 call_object_getFrontDirection_sub_811523C(BattleObject *obj) {
@@ -26436,41 +26049,30 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct { u32 highlightedPanel, object; } call_sub_8115492_result;
-/* register form: generated wrapper: ai_attackStepHighlightFrontPanel_8115492 has no typed C interface yet */
-static inline call_sub_8115492_result call_sub_8115492(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(ai_attackStepHighlightFrontPanel_8115492);
-    return (call_sub_8115492_result){ R1, R5 };
-}
+AttackVarsTickResult ai_attackVarsTimerTick16_tick(u32 effect_result, BattleObject *actor, AIAttackVars *vars);
+PanelListRegs advance_attack_step_ai_attackStepHighlightFrontPanel_8115492(BattleObject *object, AIAttackVars *aiVars, u32 incomingSide);
 
 /* Sound played when the object lunges at its target (0x88 + 0xFF in the original). */
 #define SFX_PANEL_LUNGE 0x187u
-
-/* Values the highlight step leaves behind for the caller. */
-typedef struct { u32 highlightedPanel; u32 object; } AttackStepResult_sub_811523C;
 
 /* One step of the lunge attack. Tick the step timer; while it still counts down
  * nothing else happens. Once it expires, give the object an X velocity of its
  * front direction times the scratch multiplier, mark the current panel as the one
  * it moves onto and reserve it, play the lunge sound and tag the hit element.
- * The highlight step runs on both paths. */
-static AttackStepResult_sub_811523C ai_attack_step(BattleObject *objectAddr, u32 attackVarsAddr,
-                                                   BattleObject *object, AIAttackVars *attackVars) {
-    AttackStepResult_sub_811523C out;
-
-    call_ai_attackVarsTimerTick16_result tick = call_ai_attackVarsTimerTick16(objectAddr, attackVarsAddr);
-    objectAddr = tick.object;
-    attackVarsAddr = tick.attackVars;
+ * The highlight step runs on both paths, and its panel list values are returned.
+ * The side value is read through a pointer only after the other calls, because
+ * they can change it before the highlight step takes it. */
+static PanelListRegs ai_attack_step(const u32 *incomingSide, BattleObject *object, AIAttackVars *attackVars) {
+    /* The tick only hands its first argument back, and that result is not used here. */
+    ai_attackVarsTimerTick16_tick(0, object, attackVars);
 
     s32 remaining = attackVars->StepTimer - 1;
     attackVars->StepTimer = remaining;
 
     if (remaining < 0) {
         /* 32-bit scratch multiplier: ScratchVar is the low half, Unk_32 the high half */
-        u32 scratchMultiplier = attackVars->ScratchVar | ((u32)attackVars->Unk_32 << 16);
-        u32 xVelocity = call_object_getFrontDirection_sub_811523C(objectAddr) * scratchMultiplier;
+        u32 scratchMultiplier = attackVars->ScratchVar | (attackVars->Unk_32 << 16);
+        u32 xVelocity = call_object_getFrontDirection_sub_811523C(object) * scratchMultiplier;
         object->XVelocity = xVelocity;
 
         u32 panelX = object->PanelX;
@@ -26480,7 +26082,7 @@ static AttackStepResult_sub_811523C ai_attack_step(BattleObject *objectAddr, u32
 
         /* The sound call takes its second argument from reservePanel's leftover output. */
         u32 reserved =
-            call_object_reservePanel(panelX, panelY, ((ObjectHeader *)objectAddr));
+            call_object_reservePanel(panelX, panelY, ((ObjectHeader *)object));
         call_PlaySoundEffect(SFX_PANEL_LUNGE, reserved);
 
         /* One halfword store over HitElement and AttackElement, written as two bytes. */
@@ -26489,19 +26091,19 @@ static AttackStepResult_sub_811523C ai_attack_step(BattleObject *objectAddr, u32
         attackVars->AttackElement = nextStep >> 8;
     }
 
-    call_sub_8115492_result highlight = call_sub_8115492((u32)(uintptr_t)objectAddr, attackVarsAddr);
-    out.highlightedPanel = highlight.highlightedPanel;
-    out.object = highlight.object;
-    return out;
+    return advance_attack_step_ai_attackStepHighlightFrontPanel_8115492(object, attackVars, *incomingSide);
 }
 
-/* ai_attackLungeStep_811523C(r5 = battle object, r7 = AI attack vars) -> r1 r5 (r10 as left
+/* ai_attackLungeStep_811523C(r5 = battle object, r7 = AI attack vars) -> r1 r3 r5 (r10 as left
  * by PlaySoundEffect on the lunge path, untouched otherwise). */
 Next ai_attackLungeStep_811523C(void) {
-    AttackStepResult_sub_811523C out =
-        ai_attack_step(G(BattleObject, R5), R7, G(BattleObject, R5), G(AIAttackVars, R7));
-    R1 = out.highlightedPanel;
-    R5 = out.object;
+    u32 savedR4 = R4, object = R5, attackVars = R7;
+    PanelListRegs out = ai_attack_step(&R3, G(BattleObject, object), G(AIAttackVars, attackVars));
+    R4 = savedR4;
+    R5 = object;
+    R7 = attackVars;
+    R1 = out.r1;
+    R3 = out.r3;
     RETURN_TO_CALLER();
 }
 
@@ -27738,63 +27340,34 @@ Next battle_checkRowShiftDestination(void) {
 }
 
 /* ── ai_selectAdjacentPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_selectAdjacentPanel;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_selectAdjacentPanel call_GetAllianceDependentPanelParamArgs_ai_selectAdjacentPanel(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_selectAdjacentPanel){ R2, R3 };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, const s8 *table, BattleObject *enemy_object);
 
-typedef struct { u32 r0, r1, r2, r3; } call_panelFlagCheck_8015D80_result_ai_selectAdjacentPanel;
-/* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
-static inline call_panelFlagCheck_8015D80_result_ai_selectAdjacentPanel call_panelFlagCheck_8015D80_ai_selectAdjacentPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(panelFlagCheck_8015D80);
-    return (call_panelFlagCheck_8015D80_result_ai_selectAdjacentPanel){ R0, R1, R2, R3 };
-}
-
-/* Result of ai_selectAdjacentPanel: the values left in r0, r1 and r3. */
-
-/* Picks the adjacent panel for the battle object at `battle_object`.
- * Reads the object's current panel X/Y, looks up the alliance-dependent
- * panel parameters, then runs the panel flag check with the adjacency table. */
-AdjacentPanelResult select_adjacent_panel(BattleObject *battle_object) {
+/* Randomly picks the panel next to the battle object (column offset 0, row offset -1 or +1
+ * pairs in `adjacent_offsets`), filtered by the panel flags for the object's alliance. */
+PanelFlagResult_panelFlagCheck_8015D80 select_adjacent_panel(const u32 *alliance_panel_flags,
+                                                             const s8 *adjacent_offsets,
+                                                             BattleObject *battle_object) {
     u32 panel_x = battle_object->PanelX;
     u32 panel_y = battle_object->PanelY;
 
-    /* Alliance-dependent parameters for this object's panel flags. */
-    call_GetAllianceDependentPanelParamArgs_result_ai_selectAdjacentPanel alliance =
-        call_GetAllianceDependentPanelParamArgs_ai_selectAdjacentPanel(A_allianceDependentPanelFlags_81156D0,
-                                                (u32)(uintptr_t)battle_object);
+    PanelParamPair panel_params =
+        get_alliance_dependent_panel_param_args(alliance_panel_flags, battle_object);
 
-    /* Check the panel flags, using the adjacency offset table as r4. */
-    call_panelFlagCheck_8015D80_result_ai_selectAdjacentPanel check =
-        call_panelFlagCheck_8015D80_ai_selectAdjacentPanel(panel_x, panel_y, alliance.r2, alliance.r3,
-                                    A_byte_81156C4, (u32)(uintptr_t)battle_object);
-
-    AdjacentPanelResult result;
-    result.r0 = check.r0;
-    result.r1 = check.r1;
-    result.r3 = check.r3;
-    return result;
+    return panel_flag_check(panel_x, panel_y, panel_params.param, panel_params.args,
+                            adjacent_offsets, battle_object);
 }
 
 /* ai_selectAdjacentPanel: r5 = battle object -> r0, r1, r3 (r4-r7 preserved). */
 Next ai_selectAdjacentPanel(void) {
     /* The original pushes and pops r4, so the caller's r4 comes back unchanged. */
     u32 entry_r4 = R4;
-    AdjacentPanelResult result = select_adjacent_panel(G(BattleObject, R5));
-    R0 = result.r0;
-    R1 = result.r1;
-    R3 = result.r3;
+    PanelFlagResult_panelFlagCheck_8015D80 pick = select_adjacent_panel(
+        G(u32, A_allianceDependentPanelFlags_81156D0), G(s8, A_byte_81156C4), G(BattleObject, R5));
+    R0 = pick.resultBits;
+    /* Where the keep mask is zero, what the panel check left behind stays. */
+    R1 = (pick.pickedY & pick.keepMask) | (R1 & ~pick.keepMask);
+    R3 = (pick.quotient & pick.keepMask) | (R3 & ~pick.keepMask);
     R4 = entry_r4;
     RETURN_TO_CALLER();
 }
@@ -29968,55 +29541,55 @@ Next battle_setSweepSectorTowardEnemy(void) {
 }
 
 /* ── ai_initRandomPanelState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r7; bool c, v; } call_GetRNG_result_ai_initRandomPanelState;
-/* register form: generated wrapper: GetRNG has no typed C interface yet */
-static inline call_GetRNG_result_ai_initRandomPanelState call_GetRNG_ai_initRandomPanelState(void) {
-    GUEST_CALL(GetRNG);
-    return (call_GetRNG_result_ai_initRandomPanelState){ R0, R3, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+RngStep advance_rng_GetRNG(void);
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
-typedef struct { u32 r1, r2; bool z, n; } call_object_setFlag1_result_ai_initRandomPanelState;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result_ai_initRandomPanelState call_object_setFlag1_ai_initRandomPanelState(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result_ai_initRandomPanelState){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    RANDOM_DIRECTION_MASK = 3,  /* random direction 0..3 */
+};
 
-/* Byte offsets of the random-panel AI state inside the battle object. */
-#define AI_PANEL_DIR_OFFSET        0x68  /* random direction 0..3 */
-#define AI_PANEL_START_X_OFFSET    0x69  /* panel X when the AI started */
-#define AI_PANEL_START_Y_OFFSET    0x6A  /* panel Y when the AI started */
-#define AI_PANEL_COUNTER_OFFSET    0x6B  /* step counter, reset to 0 */
+typedef struct {
+    SetFlagResult slideFlag;  /* object's collision data and its updated flags */
+    u32 rngSignBit;           /* left over from the random roll */
+    u32 rngSum;               /* input to the roll's final add of 1, which sets carry/overflow */
+} RandomPanelInitResult;
 
 /* Reset the random-panel AI state of an object: pick a random direction,
  * remember the current panel, clear the extra vars and forbid sliding. */
-static void ai_init_random_panel_state(BattleObject *obj) {
-    u32 rng;
-    u32 panel_x;
-    u32 panel_y;
+static RandomPanelInitResult ai_init_random_panel_state(BattleObject *obj) {
+    RandomPanelInitResult result;
+    RngStep rng;
+    u8 panelX;
+    u8 panelY;
 
     obj->ExtraWord64 = 0;
 
-    rng = call_GetRNG_ai_initRandomPanelState().r0;
-    obj->ExtraByte68 = rng & 3;
+    rng = advance_rng_GetRNG();
+    obj->ExtraByte68 = rng.result & RANDOM_DIRECTION_MASK;
 
-    panel_x = obj->PanelX;
-    panel_y = obj->PanelY;
-    obj->ExtraByte69 = panel_x;
-    obj->ExtraByte6a = panel_y;
-    obj->ExtraByte6b = 0;
+    panelX = obj->PanelX;
+    panelY = obj->PanelY;
+    obj->ExtraByte69 = panelX;  /* panel X when the AI started */
+    obj->ExtraByte6a = panelY;  /* panel Y when the AI started */
+    obj->ExtraByte6b = 0;       /* step counter */
 
     obj->ExtraWord60 = 0;
 
-    call_object_setFlag1_ai_initRandomPanelState(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)obj);
+    result.slideFlag = object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, obj);
+    result.rngSignBit = rng.signBit;
+    result.rngSum = rng.sum;
+    return result;
 }
 
 /* ai_initRandomPanelState(r5 = battle object) */
 Next ai_initRandomPanelState(void) {
-    ai_init_random_panel_state(G(BattleObject, R5));
+    RandomPanelInitResult init = ai_init_random_panel_state(G(BattleObject, R5));
+    R0 = OBJECT_FLAGS_CANNOT_SLIDE;
+    R1 = (u32)(uintptr_t)init.slideFlag.collisionData;
+    R2 = init.slideFlag.flags;
+    R3 = init.rngSignBit;
+    SET_FLAGS_ADD(init.rngSum, 1);
+    SET_FLAGS_NZ(init.slideFlag.flags);
     RETURN_TO_CALLER();
 }
 
@@ -30041,34 +29614,24 @@ static inline void call_battle_ResetObjectActionState_80165B8_battle_despawnObje
     reset_object_action_state_battle_ResetObjectActionState_80165B8(object);
 }
 
-typedef struct { u32 r2; } call_object_setFlag1_result_battle_despawnObject;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result_battle_despawnObject call_object_setFlag1_battle_despawnObject(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result_battle_despawnObject){ R2 };
-}
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 
-typedef struct { u32 r0, r1; bool z, n; } call_object_clearCollisionRegion_result_battle_despawnObject;
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline call_object_clearCollisionRegion_result_battle_despawnObject call_object_clearCollisionRegion_battle_despawnObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-    return (call_object_clearCollisionRegion_result_battle_despawnObject){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    DESPAWN_OBJECT_FLAG = 0x800000 /* collision ObjectFlags1 bit set on a despawning object */
+};
 
-/* Cancel the object's action, mark it for despawn, and remove its collision region. */
-static void despawn_battle_object(BattleObject *object) {
-    const u32 despawnFlag = 0x800000;
-
+/* Cancel the object's action, mark it for despawn, and remove its collision region.
+ * Returns 0, the value that clearing the collision region leaves for the caller. */
+static u32 despawn_battle_object(BattleObject *object) {
     call_battle_ResetObjectActionState_80165B8_battle_despawnObject(object);
-    call_object_setFlag1_battle_despawnObject(despawnFlag, (uintptr_t)object);
-    call_object_clearCollisionRegion_battle_despawnObject((uintptr_t)object);
+    object_set_flag1(DESPAWN_OBJECT_FLAG, object);
+    clear_collision_region_object_clearCollisionRegion(object);
+    return 0;
 }
 
 Next battle_despawnObject(void) {
-    despawn_battle_object(G(BattleObject, R5));
+    R1 = despawn_battle_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -30725,49 +30288,37 @@ Next battle_slot_spawnNavPic_811677A(void) {
 }
 
 /* ── battle_randTierFromParam1Table_81167D2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r7; } call_battle_conditionalRngRoll_result;
-/* register form: generated wrapper: battle_conditionalRngRoll has no typed C interface yet */
-static inline call_battle_conditionalRngRoll_result call_battle_conditionalRngRoll(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_conditionalRngRoll);
-    return (call_battle_conditionalRngRoll_result){ R0, R7 };
-}
+u32 battle_conditional_rng_roll(u32 base);
+PositiveRngResult step_positive_rng(void);
 
-typedef struct { u32 r0, r7; } call_GetPositiveSignedRNG_result;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result){ R0, R7 };
-}
+enum {
+    EVENT_ROLL_SUCCEEDED = 4,   /* the conditional 1-in-8 event roll came up */
+    TIER_COLUMN_MASK = 0xF      /* random column within a 16-entry row */
+};
 
-/* battle_randTierFromParam1Table_81167D2: pick a value from a 4x16 lookup table for a battle object.
- * r5 = battle object. battle_conditionalRngRoll decides whether to roll at
- * all: a result of 4 short-circuits and returns 4 unchanged. Otherwise a
- * random roll (GetPositiveSignedRNG) picks the column and the object's
- * Param1 picks the row of byte_81167F4. Both callees also leave a value in
- * r7, which this routine passes through to its caller. */
-
+/* Pick an effect strength tier for a battle object from the 4x16 table byte_81167F4.
+ * If the conditional event roll succeeds, its result is returned as the tier and no
+ * further random number is drawn. Otherwise the object's Param1 picks the row and a
+ * random roll picks the column. Callers use only the value of the result. */
 Sub_81167D2_Result sub_81167D2_impl(BattleObject *object) {
-    call_battle_conditionalRngRoll_result roll = call_battle_conditionalRngRoll((u32)(uintptr_t)object);
-    if (roll.r0 == 4)
-        return (Sub_81167D2_Result){ roll.r0, roll.r7 };
+    u32 event_roll = battle_conditional_rng_roll((uintptr_t)object);
+    if (event_roll == EVENT_ROLL_SUCCEEDED)
+        return (Sub_81167D2_Result){ .value = event_roll };
 
-    call_GetPositiveSignedRNG_result rng = call_GetPositiveSignedRNG();
+    PositiveRngResult rng = step_positive_rng();
 
-    /* column = low 4 bits of the roll, row = Param1 * 16 */
-    u32 row = object->Param1 << 4;
-    u32 index = (rng.r0 & 0xF) + row;
-    u32 value = byte_81167F4[index];
+    u32 row_start = object->Param1 << 4;
+    u32 column = rng.value & TIER_COLUMN_MASK;
 
-    return (Sub_81167D2_Result){ value, rng.r7 };
+    return (Sub_81167D2_Result){ .value = byte_81167F4[column + row_start] };
 }
 
-/* battle_randTierFromParam1Table_81167D2(r5 = battle object) -> r0 = table value, r7 = passthrough */
+/* battle_randTierFromParam1Table_81167D2(r5 = battle object) -> r0 = tier; r7 is left as it was */
 Next battle_randTierFromParam1Table_81167D2(void) {
-    Sub_81167D2_Result res = sub_81167D2_impl(G(BattleObject, R5));
-    R0 = res.value;
-    R7 = res.r7;
+    u32 kept_r7 = R7;
+    R7 = 0;     /* as battle_conditionalRngRoll's own entry point does */
+    R0 = sub_81167D2_impl(G(BattleObject, R5)).value;
+    R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
@@ -31286,13 +30837,7 @@ static inline void call_sprite_setAnimation_battle_reloadObjectSprite_8116A04(u3
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 loaderStatus, spriteDataAddr; BattleObject *objectAddr; } call_sprite_loadAnimationData_result_battle_reloadObjectSprite_8116A04;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battle_reloadObjectSprite_8116A04 call_sprite_loadAnimationData_battle_reloadObjectSprite_8116A04(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battle_reloadObjectSprite_8116A04){ R2, R4, G(BattleObject, R5) };
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 /* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
@@ -31300,35 +30845,30 @@ static inline void call_sprite_noShadow_battle_reloadObjectSprite_8116A04(Object
     set_sprite_no_shadow(object);
 }
 
-typedef struct { BattleObject *objectAddr; } call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result_battle_reloadObjectSprite_8116A04;
-/* register form: generated wrapper: battle_queueOamEntriesForBattleObjectStateShadow_8116A44 has no typed C interface yet */
-static inline call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result_battle_reloadObjectSprite_8116A04 call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_battle_reloadObjectSprite_8116A04(void) {
-    GUEST_CALL(battle_queueOamEntriesForBattleObjectStateShadow_8116A44);
-    return (call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result_battle_reloadObjectSprite_8116A04){ G(BattleObject, R5) };
-}
+void init_three_tables(void);
 
-/* Reloads a battle object's sprite when its frame flags have bits 6 or 7 set.
- * Returns the object, which the calls that return it may reassign.
+/* Reloads a battle object's sprite when its frame flags have bits 6 or 7 set:
+ * restarts animation 0, loads its data, removes the shadow, queues the OAM
+ * entries and moves the object to its post-reload action.
  * Original: battle_reloadObjectSprite_8116A04 (0x08116A04). */
-static BattleObject *reload_battle_object_sprite(BattleObject *obj) {
-    u32 frameFlags = call_sprite_getFrameParameters_battle_reloadObjectSprite_8116A04(G(ObjectHeader, obj));
+static void reload_battle_object_sprite(BattleObject *obj) {
+    u32 frameFlags = call_sprite_getFrameParameters_battle_reloadObjectSprite_8116A04((ObjectHeader *)obj);
 
-    /* Nothing to reload unless bits 6 and 7 of the frame flags are set. */
+    /* Nothing to reload unless bit 6 or 7 of the frame flags is set. */
     if ((frameFlags & FRAME_RELOAD_FLAG_MASK) == 0)
-        return obj;
+        return;
 
-    call_sprite_setAnimation_battle_reloadObjectSprite_8116A04(0, G(ObjectHeader, obj));
-    obj = (BattleObject *)call_sprite_loadAnimationData_battle_reloadObjectSprite_8116A04((u32)obj).objectAddr;
-    call_sprite_noShadow_battle_reloadObjectSprite_8116A04(G(ObjectHeader, obj));
-    obj = (BattleObject *)call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_battle_reloadObjectSprite_8116A04().objectAddr;
+    call_sprite_setAnimation_battle_reloadObjectSprite_8116A04(0, (ObjectHeader *)obj);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+    call_sprite_noShadow_battle_reloadObjectSprite_8116A04((ObjectHeader *)obj);
+    init_three_tables();
 
     /* Set the object's current action to the state used after a sprite reload. */
     obj->CurAction = ACTION_AFTER_SPRITE_RELOAD;
-    return obj;
 }
 
 Next battle_reloadObjectSprite_8116A04(void) {
-    R5 = (u32)reload_battle_object_sprite(G(BattleObject, R5));
+    reload_battle_object_sprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -31586,40 +31126,55 @@ Next battleObject_navigationArrowInit_8116B00(void) {
 }
 
 /* ── sprite_dispatchVariantUpdate_8116B9C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_dispatchVariantUpdate_8116B9C;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sprite_dispatchVariantUpdate_8116B9C call_sprite_update_sprite_dispatchVariantUpdate_8116B9C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_sprite_dispatchVariantUpdate_8116B9C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 sprite_fallingObjectStepDown(BattleObject *obj);
+u32 battleObject_sprOutWindTick(BattleObject *obj, const u8 *windState);
+u32 sprite_scrollStepAndCullOffscreen(Rec_sprite_scrollStepAndCullOffscreen_spriteRecord *spriteRecord, BattleObject *sprite);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-/* Call the variant handler at a code address. The handler gets the variant
- * index in r1 and the object in r5, and its r5 is read back afterwards,
- * since the original passes that value on to sprite_update.
- * register form: the handler is reached through a code address (mov lr, pc; bx r0). */
-static u32 call_variant_handler(u32 handler, u32 variant, u32 object) {
-    R1 = variant;
-    R5 = object;
-    GUEST_CALL_ADDR(handler);
-    return R5;
-}
+/* Variant numbers are byte offsets into the original handler table. */
+enum {
+    VARIANT_FALLING_OBJECT = 0,
+    VARIANT_SPROUT_WIND = 4,
+    VARIANT_SCROLLING_SPRITE = 8
+};
+
+typedef struct {
+    SpriteUpdateResult update; /* what the common sprite update leaves */
+    u32 object;                /* object address as the variant handler leaves it */
+} VariantUpdateResult;
 
 /* Run the handler for this object's variant, then the common sprite update.
- * The variant index is the byte at object+9, used as a raw byte offset into
- * the handler table (not scaled by 4). The outputs r2 r3 r5 r10 r11 are left
- * by call_sprite_update_sprite_dispatchVariantUpdate_8116B9C. */
-static void dispatch_variant_then_update(S2008450 *object) {
-    u32 variant = object->CurAction;
-    u32 handler = off_8116BB4[variant / sizeof(*off_8116BB4)];
-    u32 object_after_handler = call_variant_handler(handler, variant, (u32)(uintptr_t)object);
-    call_sprite_update_sprite_dispatchVariantUpdate_8116B9C(object_after_handler);
+ * The handlers work on the same object that is then animated. The record is
+ * read by the wind and scrolling variants only. */
+static VariantUpdateResult dispatch_variant_then_update(
+    BattleObject *obj, Rec_sprite_scrollStepAndCullOffscreen_spriteRecord *record) {
+    VariantUpdateResult result;
+
+    result.object = (uintptr_t)obj;
+    switch (obj->CurAction) {
+    case VARIANT_FALLING_OBJECT:
+        result.object = sprite_fallingObjectStepDown(obj);
+        break;
+    case VARIANT_SPROUT_WIND:
+        battleObject_sprOutWindTick(obj, (const u8 *)record);
+        break;
+    case VARIANT_SCROLLING_SPRITE:
+        result.object = sprite_scrollStepAndCullOffscreen(record, obj);
+        break;
+    default: /* past the handler table: out of domain */
+        break;
+    }
+    result.update = sprite_update_frame((ObjectHeader *)obj);
+    return result;
 }
 
-/* sprite_dispatchVariantUpdate_8116B9C: r5 = object -> r2 r3 r5 r10 r11 (from sprite_update) */
+/* sprite_dispatchVariantUpdate_8116B9C: r5 = object, r7 = variant record -> r2 r3 (from sprite_update), r5 */
 Next sprite_dispatchVariantUpdate_8116B9C(void) {
-    dispatch_variant_then_update(G(S2008450, R5));
+    VariantUpdateResult result = dispatch_variant_then_update(
+        G(BattleObject, R5), G(Rec_sprite_scrollStepAndCullOffscreen_spriteRecord, R7));
+    R2 = result.update.r2;
+    R3 = result.update.r3;
+    R5 = result.object;
     RETURN_TO_CALLER();
 }
 
@@ -32099,37 +31654,42 @@ Next battle_initSpriteType23_8116D00(void) {
 }
 
 /* ── battle_objectRunBehaviorStep_8116D6C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 sprite_result, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_sprite_update_result_battle_objectRunBehaviorStep_8116D6C;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_battle_objectRunBehaviorStep_8116D6C call_sprite_update_battle_objectRunBehaviorStep_8116D6C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_battle_objectRunBehaviorStep_8116D6C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 move_sprite_left_until_x170(BattleObject *obj);
+u32 petMenu_updateSpriteVisibility(S2008450 *sprite);
+BattleObject *battle_stepForwardAnimWait(BattleObject *sprite);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-/* Behavior handler table, indexed by the object's behavior byte.
- * Each entry is a Thumb code address. */
-
-/* register form: the handler may change r5, and the sprite update must see the value it leaves.
- * Returns the r5 left by the handler; the typed caller passes it on. */
-static u32 run_behavior_handler(u32 handler_address) {
-    GUEST_CALL_ADDR(handler_address);
-    return R5;
-}
+/* Behavior byte of the object: a byte offset into the behavior handler table. */
+enum {
+    BEHAVIOR_DRIFT_LEFT = 0,
+    BEHAVIOR_PET_MENU_VISIBILITY = 4,
+    BEHAVIOR_STEP_FORWARD_WAIT = 8
+};
 
 /* Runs the object's behavior handler, then updates its sprite. */
-static void battle_run_behavior_step(BattleObject *object) {
-    u32 behavior_index = object->CurAction;
-    /* Behavior handler table in ROM (index is not scaled) */
-    u32 handler_address = off_8116D84[behavior_index / sizeof(*off_8116D84)];
-    u32 object_after_handler = run_behavior_handler(handler_address);
-    call_sprite_update_battle_objectRunBehaviorStep_8116D6C(object_after_handler);
+static SpriteUpdateResult battle_run_behavior_step(BattleObject *object) {
+    switch (object->CurAction) {
+    case BEHAVIOR_DRIFT_LEFT:
+        move_sprite_left_until_x170(object);
+        break;
+    case BEHAVIOR_PET_MENU_VISIBILITY:
+        petMenu_updateSpriteVisibility((S2008450 *)object);
+        break;
+    case BEHAVIOR_STEP_FORWARD_WAIT:
+        battle_stepForwardAnimWait(object);
+        break;
+    default:
+        /* past the end of the handler table: out of domain */
+        break;
+    }
+    return sprite_update_frame((ObjectHeader *)object);
 }
 
-/* battle_objectRunBehaviorStep_8116D6C(the battle object). Outputs come from the callees. */
+/* battle_objectRunBehaviorStep_8116D6C(the battle object). Outputs are what the sprite update leaves. */
 Next battle_objectRunBehaviorStep_8116D6C(void) {
-    battle_run_behavior_step(G(BattleObject, R5));
+    SpriteUpdateResult update = battle_run_behavior_step(G(BattleObject, R5));
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
@@ -32987,65 +32547,62 @@ static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_initBeast
 }
 
 SpriteUpdateResult set_beast_out_anim(BattleObject *obj);
-typedef struct { u32 value; u32 value2; u32 obj; } call_battleObject_setBeastOutAnim_result;
-/* generated wrapper: battleObject_setBeastOutAnim calls its typed function set_beast_out_anim directly (C values, no guest registers) */
-static inline call_battleObject_setBeastOutAnim_result call_battleObject_setBeastOutAnim(u32 obj) {
-    SpriteUpdateResult result = set_beast_out_anim(G(BattleObject, obj));
-    return (call_battleObject_setBeastOutAnim_result){ result.r2, result.r3, obj };
-}
 
-/* Initialize a BeastLink overworld sprite: set its visibility state, resolve the
- * template, configure animation/palette/priority/slot bookkeeping, and trigger
- * the beast-out animation. Callers read r2, r3, r5 after the call. */
+enum {
+    PARAM3_ALTERNATE_FLAGS_BIT = 2,   /* bit of Param3 that selects the fuller flag set */
+    BEAST_OUT_ALTERNATE_FLAGS = 0x23, /* object flags used when that bit is set */
+    BEAST_OUT_GUI_SPRITE_ID = 0xB,
+    BEAST_OUT_SPRITE_PRIORITY = 2,
+    FIRST_HIGH_VARIANT = 2,           /* variants from here on use the other palette bank */
+    LOW_VARIANT_PALETTE_BANK = 0xA,
+    HIGH_VARIANT_PALETTE_BANK = 4,
+    BEAST_OUT_SUB_RECORD_FIELD_A = 3
+};
 
+/* Initialize the Beast Out sprite: set its flags, load the GUI sprite, configure
+ * animation, palette, priority and slot linkage, then start the beast-out
+ * animation and return the result of that sprite update. */
+static SpriteUpdateResult init_beast_out_sprite(S2008450 *sprite) {
+    u32 flags = (sprite->Param3 & PARAM3_ALTERNATE_FLAGS_BIT) ? BEAST_OUT_ALTERNATE_FLAGS : 1;
+    sprite->Flags = flags;
 
-struct BeastOutResult_battleObject_initBeastOut_8117130 battleObject_initBeastOut(S2008450 *sprite) {
-    /* Visibility state code: 0x23 when bit 1 of status byte is set, else 1. */
-    u32 vis = (sprite->Param3 & 2) ? 0x23 : 1;
-    sprite->Flags = vis;
+    /* Sprite data chosen by the second parameter. */
+    u32 spriteData = off_81171AC[sprite->Param2];
+    call_initGuiSprite_8002770_battleObject_initBeastOut_8117130(BEAST_OUT_GUI_SPRITE_ID, spriteData,
+                                                                 (uintptr_t)sprite);
 
-    /* Resolve the template pointer from the variant-indexed table. */
-    u32 tmpl = off_81171AC[sprite->Param2];
-
-    /* Allocate and initialise the GUI sprite object (sprite pointer may change). */
-    sprite = G(S2008450, call_initGuiSprite_8002770_battleObject_initBeastOut_8117130(0xB, tmpl, (u32)(uintptr_t)sprite));
-
-    /* Set up animation data and shadow state. */
-    call_sprite_setAnimation_battleObject_initBeastOut_8117130(sprite->Param1, (u32)(uintptr_t)sprite);
-    sprite = G(S2008450, call_sprite_loadAnimationData_battleObject_initBeastOut_8117130((u32)(uintptr_t)sprite));
-    call_sprite_noShadow_battleObject_initBeastOut_8117130((u32)(uintptr_t)sprite);
+    /* Set up animation data and turn the shadow off. */
+    call_sprite_setAnimation_battleObject_initBeastOut_8117130(sprite->Param1, (uintptr_t)sprite);
+    call_sprite_loadAnimationData_battleObject_initBeastOut_8117130((uintptr_t)sprite);
+    call_sprite_noShadow_battleObject_initBeastOut_8117130((uintptr_t)sprite);
 
     /* Configure palette and render priority. */
-    call_sprite_setPalette_battleObject_initBeastOut_8117130(0, (u32)(uintptr_t)sprite);
-    call_sprite_setPriority_8002E14_battleObject_initBeastOut_8117130(2, (u32)(uintptr_t)sprite);
+    call_sprite_setPalette_battleObject_initBeastOut_8117130(0, (uintptr_t)sprite);
+    call_sprite_setPriority_8002E14_battleObject_initBeastOut_8117130(BEAST_OUT_SPRITE_PRIORITY,
+                                                                      (uintptr_t)sprite);
 
     /* Link to the slot-list entry chosen by the variant table. */
-    u32 slot = off_8117198[sprite->Param1];
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastOut_8117130(slot, (u32)(uintptr_t)sprite);
+    u32 slotValue = off_8117198[sprite->Param1];
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastOut_8117130(slotValue,
+                                                                                       (uintptr_t)sprite);
 
-    /* Palette bank: 4 for variant 2+, 0xA otherwise. */
-    u32 bank = ((u32)sprite->Param1 < 2) ? 0xA : 4;
-    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOut_8117130(bank, (u32)(uintptr_t)sprite);
-    call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastOut_8117130(3, (u32)(uintptr_t)sprite);
+    u32 bank = (sprite->Param1 < FIRST_HIGH_VARIANT) ? LOW_VARIANT_PALETTE_BANK : HIGH_VARIANT_PALETTE_BANK;
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOut_8117130(bank, (uintptr_t)sprite);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastOut_8117130(BEAST_OUT_SUB_RECORD_FIELD_A,
+                                                                             (uintptr_t)sprite);
 
-    /* Mark field A as initialised. */
-    sprite->CurState = 4;
+    /* Initialization done: move on to the update state. */
+    sprite->CurState = CUR_STATE_UPDATE;
 
-    /* Set the beast-out animation; its r2/r3/r5 are the caller-visible outputs. */
-    call_battleObject_setBeastOutAnim_result anim = call_battleObject_setBeastOutAnim((u32)(uintptr_t)sprite);
-
-    struct BeastOutResult_battleObject_initBeastOut_8117130 res;
-    res.r2     = anim.value;
-    res.r3     = anim.value2;
-    res.sprite = anim.obj;
-    return res;
+    return set_beast_out_anim((BattleObject *)sprite);
 }
 
 Next battleObject_initBeastOut_8117130(void) {
-    struct BeastOutResult_battleObject_initBeastOut_8117130 res = battleObject_initBeastOut(G(S2008450, R5));
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.sprite;
+    u32 object = R5;
+    SpriteUpdateResult anim = init_beast_out_sprite(G(S2008450, object));
+    R2 = anim.r2;
+    R3 = anim.r3;
+    R5 = object; /* the callees' register code can move it; the caller's object stays */
     RETURN_TO_CALLER();
 }
 
@@ -35047,13 +34604,7 @@ static inline void call_sprite_setAnimation_submenu_updateCursorSprite(u32 anima
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4; ObjectHeader *r5; } call_sprite_loadAnimationData_result_submenu_updateCursorSprite;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_submenu_updateCursorSprite call_sprite_loadAnimationData_submenu_updateCursorSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_submenu_updateCursorSprite){ R2, R4, G(ObjectHeader, R5) };
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 /* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
@@ -35067,36 +34618,30 @@ static inline u32 call_sprite_getFrameParameters_submenu_updateCursorSprite(Obje
     return read_sprite_frame_params(object).attr_flags;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4; ObjectHeader *r5; u32 r6, r7; bool z, n, c, v; } call_submenu_drawCursorHighlight_8117CD4_result;
-/* register form: generated wrapper: submenu_drawCursorHighlight_8117CD4 has no typed C interface yet */
-static inline call_submenu_drawCursorHighlight_8117CD4_result call_submenu_drawCursorHighlight_8117CD4(void) {
-    GUEST_CALL(submenu_drawCursorHighlight_8117CD4);
-    return (call_submenu_drawCursorHighlight_8117CD4_result){ R0, R1, R2, R3, R4, G(ObjectHeader, R5), R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void submenu_update_cursor(void);
 
-/* Cursor sprite constants. 0x0C is the animation-reset byte in the cursor object. */
+/* Cursor sprite constants. */
 #define CURSOR_SPRITE_MARK      0x23
-#define CURSOR_ANIM_RESET_OFF   0x0C
 #define CURSOR_FRAME_FLAG_MASK  0xC0
 
 /* Marks the cursor sprite. If its animation-reset byte is set, clears it and
- * reloads the animation. Then runs the extra update when the current frame's
- * flag bits are set. Returns the cursor pointer (r5) as the original leaves it. */
+ * reloads the animation. Then draws the cursor highlight when the current
+ * frame's flag bits are set. Returns the address of the cursor object. */
 u32 update_cursor_sprite(S2008450 *cursor) {
     cursor->Flags = CURSOR_SPRITE_MARK;
 
     if (cursor->Animation != 0) {
         cursor->Animation = 0;
-        call_sprite_setAnimation_submenu_updateCursorSprite(0, ((ObjectHeader *)cursor));
-        cursor = (S2008450 *)call_sprite_loadAnimationData_submenu_updateCursorSprite((u32)(uintptr_t)cursor).r5;
-        call_sprite_noShadow_submenu_updateCursorSprite(((ObjectHeader *)cursor));
+        call_sprite_setAnimation_submenu_updateCursorSprite(0, (ObjectHeader *)cursor);
+        load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)cursor);
+        call_sprite_noShadow_submenu_updateCursorSprite((ObjectHeader *)cursor);
     }
 
-    u32 frame_flags = call_sprite_getFrameParameters_submenu_updateCursorSprite(((ObjectHeader *)cursor));
+    u32 frame_flags = call_sprite_getFrameParameters_submenu_updateCursorSprite((ObjectHeader *)cursor);
     if (frame_flags & CURSOR_FRAME_FLAG_MASK)
-        cursor = (S2008450 *)call_submenu_drawCursorHighlight_8117CD4().r5;
+        submenu_update_cursor();
 
-    return (u32)(uintptr_t)cursor;
+    return (uintptr_t)cursor;
 }
 
 /* submenu_updateCursorSprite (08117C70): r5 in, r5 out. */
@@ -38985,53 +38530,68 @@ Next battleObject_initPanelCursor_8118BC8(void) {
 }
 
 /* ── battleObject_updateByType_8118C2C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_updateByType_8118C2C;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_battleObject_updateByType_8118C2C call_sprite_update_battleObject_updateByType_8118C2C(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_battleObject_updateByType_8118C2C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void set_flag_true(u8 *flag);
+void refresh_text_script_on_change(S2008450 *sprite, SubMenu *submenu);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-/* battleObject_updateByType_8118C2C: 08118C2C-08118C84 THUMB
- *
- * Saves the object's byte at +0xC into +0xD, dispatches to a handler chosen by
- * the byte at type_ptr+2 (a byte offset into the handler table), then runs
- * sprite_update on the object.
- *
- * Assumption: the dispatched handler leaves r5 holding the object pointer.
- * sprite_update is passed obj directly, not r5 as the handler left it.
- */
+/* Byte offsets of the entries in the per-type handler table. */
+enum {
+    ENTRY_SET_FLAG_1 = 0x00,
+    ENTRY_SET_FLAG_2 = 0x04,
+    ENTRY_REFRESH_TEXT = 0x08,
+    ENTRY_SET_FLAG_3 = 0x0C,
+    ENTRY_SET_FLAG_4 = 0x10,
+    ENTRY_SET_FLAG_5 = 0x14,
+    ENTRY_SET_FLAG_6 = 0x18,
+    ENTRY_SET_FLAG_7 = 0x1C,
+    ENTRY_SET_FLAG_8 = 0x20,
+    ENTRY_SET_FLAG_9 = 0x24,
+    ENTRY_SET_FLAG_10 = 0x28,
+    ENTRY_SET_FLAG_11 = 0x2C,
+    ENTRY_SET_FLAG_12 = 0x30,
+    ENTRY_SET_FLAG_13 = 0x34,
+    ENTRY_SET_FLAG_14 = 0x38
+};
 
-/* Calls the handler at `handler` with r5 = obj and r6 = type_ptr, as the original does.
- * Register form: the handler reads r5/r6 and the call is through a code address. */
-static void call_type_handler(u32 handler, u32 obj, u32 type_ptr) {
-    R5 = obj;
-    R6 = type_ptr;
-    GUEST_CALL_ADDR(handler);
-}
-
-static void battle_object_update_by_type(S2008450 *obj, SubMenu *type_ptr) {
-    u32 table_index;
-    u32 handler;
-
-    /* Copy the state byte at +0xC into +0xD. */
+/* Per-frame update of an object: back up its animation, run the handler for its type,
+ * then refresh its sprite. */
+static SpriteUpdateResult battle_object_update_by_type(S2008450 *obj, SubMenu *type_ptr) {
     obj->AnimationLoaded = obj->Animation;
 
-    /* Look up the handler for this object's type. The index is a byte offset into the table. */
-    table_index = type_ptr->JumpOffset02;
-    handler = off_8118C48[table_index / sizeof(*off_8118C48)];
+    switch (type_ptr->JumpOffset02) {
+    case ENTRY_SET_FLAG_1:
+    case ENTRY_SET_FLAG_2:
+    case ENTRY_SET_FLAG_3:
+    case ENTRY_SET_FLAG_4:
+    case ENTRY_SET_FLAG_5:
+    case ENTRY_SET_FLAG_6:
+    case ENTRY_SET_FLAG_7:
+    case ENTRY_SET_FLAG_8:
+    case ENTRY_SET_FLAG_9:
+    case ENTRY_SET_FLAG_10:
+    case ENTRY_SET_FLAG_11:
+    case ENTRY_SET_FLAG_12:
+    case ENTRY_SET_FLAG_13:
+    case ENTRY_SET_FLAG_14:
+        /* the flag is the object's first byte */
+        set_flag_true((u8 *)obj);
+        break;
+    case ENTRY_REFRESH_TEXT:
+        refresh_text_script_on_change(obj, type_ptr);
+        break;
+    default:
+        /* past the end of the handler table: out of domain */
+        break;
+    }
 
-    call_type_handler(handler, (uintptr_t)obj, (uintptr_t)type_ptr);
-
-    /* Then refresh the sprite. */
-    call_sprite_update_battleObject_updateByType_8118C2C(obj);
+    return sprite_update_frame((ObjectHeader *)obj);
 }
 
 /* battleObject_updateByType_8118C2C(r5 = obj, r6 = type_ptr, r10 unchanged) */
 Next battleObject_updateByType_8118C2C(void) {
-    battle_object_update_by_type(G(S2008450, R5), G(SubMenu, R6));
+    SpriteUpdateResult update = battle_object_update_by_type(G(S2008450, R5), G(SubMenu, R6));
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
@@ -39363,38 +38923,33 @@ Next spawn_initGuiSpriteEntry(void) {
 }
 
 /* ── spawn_updateGuiSpriteEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 status, sprite, scratch_a, scratch_b, scratch_c, object; bool z, n, c, v; } call_sprite_update_result_spawn_updateGuiSpriteEntry;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_spawn_updateGuiSpriteEntry call_sprite_update_spawn_updateGuiSpriteEntry(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_spawn_updateGuiSpriteEntry){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+u32 update_sprite_unk0x2c(ObjectHeader *object, SubMenu *work);
+
+/* byte offsets into the state handler table */
+enum {
+    STATE_UPDATE_SPRITE_SETTING = 0
+};
+
+/* Per-frame update of a GUI sprite entry: state logic first, then sprite animation.
+ * Returns what the sprite updater leaves behind. */
+static SpriteUpdateResult update_gui_sprite_entry(BattleObject *object, SubMenu *work) {
+    switch (object->CurAction) {
+    case STATE_UPDATE_SPRITE_SETTING:
+        update_sprite_unk0x2c((ObjectHeader *)object, work);
+        break;
+    default:
+        /* past the end of the handler table: out of domain */
+        break;
+    }
+    return sprite_update_frame((ObjectHeader *)object);
 }
 
-/* Run the GUI sprite entry's handler for its current state. The state byte is
- * already a byte offset into the handler table.
- * Returns the object as the handler leaves it, which is the one sprite_update then works on. */
-static u32 run_gui_sprite_handler(u32 handler, u32 state_offset, u32 entry) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = state_offset;
-    R5 = entry;
-    GUEST_CALL_ADDR(handler);
-    return R5;
-}
-
-/* Per-frame update of a GUI sprite entry: state logic first, then sprite animation. */
-static void update_gui_sprite_entry(const BattleObject *object, u32 object_address) {
-    u32 state_offset = object->CurAction;
-    u32 handler = off_8118DF8[state_offset / sizeof(*off_8118DF8)];
-
-    object_address = run_gui_sprite_handler(handler, state_offset, object_address);
-    call_sprite_update_spawn_updateGuiSpriteEntry(G(S2008450, object_address));
-}
-
-/* spawn_updateGuiSpriteEntry(GUI sprite entry) */
+/* spawn_updateGuiSpriteEntry(r5 = GUI sprite entry, r6 = submenu work) -> r2, r3 */
 Next spawn_updateGuiSpriteEntry(void) {
-    update_gui_sprite_entry(G(BattleObject, R5), R5);
+    SpriteUpdateResult update = update_gui_sprite_entry(G(BattleObject, R5), G(SubMenu, R6));
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 

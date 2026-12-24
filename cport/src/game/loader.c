@@ -3056,165 +3056,143 @@ Next homePages_loadGfxAnimAndSetFlag16F1_806C4F8(void) {
 }
 
 /* ── homePages_swapStoryFlags8E8F_806C514 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_806C514(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806C514;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_806C514 call_SetEventFlagFromImmediate_sub_806C514(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806C514){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* What the swap hands back: the set flag's bit mask and byte address, or the
+ * caller's own values when no flag was touched. */
+typedef struct { u32 mask; u32 address; } StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514;
 
-/* If either value is non-zero, swap the event flags: clear EVENT_8E and set EVENT_8F. */
-void update_event_flags_8e_8f_sub_806C514(u32 first, u32 second) {
+/* If either value is non-zero, swap the story flags: clear EVENT_8E and set EVENT_8F. */
+static StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514 update_event_flags_8e_8f_sub_806C514(u32 first, u32 second, u32 untouched) {
     if (first == 0 && second == 0)
-        return;
+        return (StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514){ second, untouched };
 
-    /* movflag passes a flag number split into high and low bytes */
-    call_ClearEventFlagFromImmediate_sub_806C514(EVENT_8E >> 8, EVENT_8E & 0xFF);
-    call_SetEventFlagFromImmediate_sub_806C514(EVENT_8F >> 8, EVENT_8F & 0xFF);
+    /* each flag number is passed split into high and low bytes */
+    story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
+    EventFlagByte flag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
+    return (StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514){ flag.mask, flag.address };
 }
 
-/* homePages_swapStoryFlags8E8F_806C514(r0, r1); r1 and r3 are left as SetEventFlagFromImmediate returns them,
+/* homePages_swapStoryFlags8E8F_806C514(r0, r1) -> r1, r3: the set flag's mask and byte address,
  * or unchanged when both arguments are zero. */
 Next homePages_swapStoryFlags8E8F_806C514(void) {
-    update_event_flags_8e_8f_sub_806C514(R0, R1);
+    StoryFlagSwapResult_homePages_swapStoryFlags8E8F_806C514 result = update_event_flags_8e_8f_sub_806C514(R0, R1, R3);
+    R1 = result.mask;
+    R3 = result.address;
     RETURN_TO_CALLER();
 }
 
 /* ── homePages_updateEventFlags8E8F_806C532 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_806C532(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806C532;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_806C532 call_SetEventFlagFromImmediate_sub_806C532(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806C532){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* The one map where the two flags are left alone while the saved real-world Z is 0. */
+enum {
+    EXEMPT_MAP_GROUP = 3,
+    EXEMPT_MAP_NUMBER = 2
+};
+
+typedef struct {
+    u32 flagMaskOrGameState; /* the set flag's bit mask, or the game state's address when skipped */
+    u32 flagByteAddress;     /* the address of the set flag's byte, or the incoming value when skipped */
+} EventFlagUpdate;
 
 /* Clear event flag 8E and set event flag 8F. The exception is map (3, 2) with a
- * saved real-world Z of 0, where both flags are left alone.
- * Returns the value the original leaves in r1: the game state pointer when the
- * flags are skipped, else r1 as SetEventFlagFromImmediate leaves it. r3 is
- * untouched when skipping and otherwise comes from that same call. */
-static u32 update_event_flags_8e_8f(u32 mapGroup, u32 mapNumber) {
-    if (mapGroup == 3 && mapNumber == 2) {
+ * saved real-world Z of 0, where both flags are left alone. */
+static EventFlagUpdate update_event_flags_8e_8f(u32 mapGroup, u32 mapNumber, u32 incomingByteAddress) {
+    if (mapGroup == EXEMPT_MAP_GROUP && mapNumber == EXEMPT_MAP_NUMBER) {
         GameState *gameState = eToolkit.GameStatePtr;
         if (gameState->SavedRealWorldZ == 0)
-            return (uintptr_t)gameState;
+            return (EventFlagUpdate){ (uintptr_t)gameState, incomingByteAddress };
     }
 
-    call_ClearEventFlagFromImmediate_sub_806C532(EVENT_8E >> 8, EVENT_8E & 0xFF);
-    return call_SetEventFlagFromImmediate_sub_806C532(EVENT_8F >> 8, EVENT_8F & 0xFF).r1;
+    story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
+    EventFlagByte setFlag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
+    return (EventFlagUpdate){ setFlag.mask, setFlag.address };
 }
 
 /* homePages_updateEventFlags8E8F_806C532(r0 = map group, r1 = map number, r10 = toolkit) -> r1, r3 */
 Next homePages_updateEventFlags8E8F_806C532(void) {
-    R1 = update_event_flags_8e_8f(R0, R1);
+    EventFlagUpdate update = update_event_flags_8e_8f(R0, R1, R3);
+    R1 = update.flagMaskOrGameState;
+    R3 = update.flagByteAddress;
     RETURN_TO_CALLER();
 }
 
 /* ── storyProgress_advance8Eto8F_806C55A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_806C55A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 flagIndex, flagMask; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806C55A;
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_806C55A call_SetEventFlagFromImmediate_sub_806C55A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806C55A){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-#define EVENT_8E_HI 0x00
-#define EVENT_8E_LO 0x8E
-#define EVENT_8F_HI 0x00
-#define EVENT_8F_LO 0x8F
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 enum {
+    EVENT_8E_HI = 0x00,
+    EVENT_8E_LO = 0x8E,   /* event flag 0x8E */
+    EVENT_8F_HI = 0x00,
+    EVENT_8F_LO = 0x8F,   /* event flag 0x8F */
     SKIP_ADVANCE_FIRST_ARG = 4,
     SKIP_ADVANCE_SECOND_ARG = 1
 };
 
-/* Advance story progress unless the arguments match the excluded pair. */
-static void switch_event_8E_to_8F(u32 firstArg, u32 secondArg) {
-    if (firstArg == SKIP_ADVANCE_FIRST_ARG && secondArg == SKIP_ADVANCE_SECOND_ARG)
-        return;
+typedef struct {
+    u32 flagMask;      /* bit of the flag that was set, or the second argument if skipped */
+    u32 flagAddress;   /* byte holding that flag, or the incoming value if skipped */
+} StoryAdvanceResult;
 
-    call_ClearEventFlagFromImmediate_sub_806C55A(EVENT_8E_HI, EVENT_8E_LO);
-    call_SetEventFlagFromImmediate_sub_806C55A(EVENT_8F_HI, EVENT_8F_LO);
+/* Advance story progress unless the arguments match the excluded pair. */
+static StoryAdvanceResult switch_event_8E_to_8F(u32 firstArg, u32 secondArg, u32 flagAddress) {
+    if (firstArg == SKIP_ADVANCE_FIRST_ARG && secondArg == SKIP_ADVANCE_SECOND_ARG)
+        return (StoryAdvanceResult){ secondArg, flagAddress };
+
+    story_flag_clear_from_immediate(EVENT_8E_HI, EVENT_8E_LO);
+    EventFlagByte flag = story_flag_set_from_immediate(EVENT_8F_HI, EVENT_8F_LO);
+    return (StoryAdvanceResult){ flag.mask, flag.address };
 }
 
 /* storyProgress_advance8Eto8F_806C55A(r0, r1) -> r1, r3 (as left by SetEventFlagFromImmediate, or unchanged) */
 Next storyProgress_advance8Eto8F_806C55A(void) {
-    switch_event_8E_to_8F(R0, R1);
+    StoryAdvanceResult result = switch_event_8E_to_8F(R0, R1, R3);
+    R1 = result.flagMask;
+    R3 = result.flagAddress;
     RETURN_TO_CALLER();
 }
 
 /* ── storyProgress_advance8Eto8F_806C578 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_806C578(u32 flag_high_byte, u32 flag_low_byte) {
-    R0 = flag_high_byte;
-    R1 = flag_low_byte;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 second, third; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806C578;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_806C578 call_SetEventFlagFromImmediate_sub_806C578(u32 flag_high_byte, u32 flag_low_byte) {
-    R0 = flag_high_byte;
-    R1 = flag_low_byte;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806C578){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 /* Event flag ids, passed to the *FromImmediate routines as high byte and low byte. */
-#define FLAG_HIGH_BYTE   0x00
-#define FLAG_8E_LOW_BYTE 0x8E
-#define FLAG_8F_LOW_BYTE 0x8F
+enum {
+    FLAG_HIGH_BYTE   = 0x00,
+    FLAG_8E_LOW_BYTE = 0x8E,
+    FLAG_8F_LOW_BYTE = 0x8F,
 
-/* The argument pair that leaves both event flags alone. */
-#define SKIP_PAIR_FIRST  5
-#define SKIP_PAIR_SECOND 1
+    /* The argument pair that leaves both event flags alone. */
+    SKIP_PAIR_FIRST  = 5,
+    SKIP_PAIR_SECOND = 1
+};
+
+typedef struct {
+    u32 flag_mask;     /* the bit of flag 0x8F, or the second argument when skipped */
+    u32 flag_address;  /* the address of the byte of flag 0x8F, or the value from before when skipped */
+} StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578;
 
 /* Swap event flag 0x8E off and 0x8F on, except for the skip pair,
  * which leaves both flags alone. */
-static void update_event_flags_8e_8f_sub_806C578(u32 first, u32 second) {
+static StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578 update_event_flags_8e_8f_sub_806C578(u32 first, u32 second, u32 unchanged_value) {
     if (first == SKIP_PAIR_FIRST && second == SKIP_PAIR_SECOND)
-        return;
+        return (StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578){ second, unchanged_value };
 
-    call_ClearEventFlagFromImmediate_sub_806C578(FLAG_HIGH_BYTE, FLAG_8E_LOW_BYTE);
-    call_SetEventFlagFromImmediate_sub_806C578(FLAG_HIGH_BYTE, FLAG_8F_LOW_BYTE);
+    story_flag_clear_from_immediate(FLAG_HIGH_BYTE, FLAG_8E_LOW_BYTE);
+    EventFlagByte set_flag = story_flag_set_from_immediate(FLAG_HIGH_BYTE, FLAG_8F_LOW_BYTE);
+    return (StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578){ set_flag.mask, set_flag.address };
 }
 
 /* Adapter: passes the two story progress arguments on. The output values are
- * whatever the last event flag call left behind. */
+ * those of the flag being set, or the entry values when nothing changes. */
 Next storyProgress_advance8Eto8F_806C578(void) {
-    update_event_flags_8e_8f_sub_806C578(R0, R1);
+    StoryFlagSwapResult_storyProgress_advance8Eto8F_806C578 result = update_event_flags_8e_8f_sub_806C578(R0, R1, R3);
+    R1 = result.flag_mask;
+    R3 = result.flag_address;
     RETURN_TO_CALLER();
 }
 
@@ -3526,23 +3504,8 @@ Next nullsub_70(void) {
 }
 
 /* ── storyProgress_advance8Eto8F_806DC7A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_806DC7A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 flagIndex, flagMask; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806DC7A;
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_806DC7A call_SetEventFlagFromImmediate_sub_806DC7A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806DC7A){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 #define EVENT_8E 0x8E
 #define EVENT_8F 0x8F
@@ -3552,95 +3515,93 @@ enum {
     STORY_PROGRESS_SKIP_SUBMODE = 9
 };
 
-/* Advance story progress from event 0x8E to 0x8F unless the mode pair prevents it. */
-void update_events_8e_8f(u32 mode, u32 sub_mode) {
-    if (mode == STORY_PROGRESS_SKIP_MODE && sub_mode == STORY_PROGRESS_SKIP_SUBMODE)
-        return;
+typedef struct {
+    u32 flag_mask;
+    u32 flag_address;
+} StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A;
 
-    call_ClearEventFlagFromImmediate_sub_806DC7A(EVENT_8E >> 8, EVENT_8E & 0xFF);
-    call_SetEventFlagFromImmediate_sub_806DC7A(EVENT_8F >> 8, EVENT_8F & 0xFF);
+/* Advance story progress from event 0x8E to 0x8F unless the mode pair prevents it.
+ * Returns the new event's flag bit and where it lives; when skipped, both values passed in come back unchanged. */
+static StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A update_events_8e_8f(u32 mode, u32 sub_mode, u32 unchanged_address) {
+    if (mode == STORY_PROGRESS_SKIP_MODE && sub_mode == STORY_PROGRESS_SKIP_SUBMODE)
+        return (StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A){ sub_mode, unchanged_address };
+
+    story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
+    EventFlagByte flag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
+    return (StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A){ flag.mask, flag.address };
 }
 
 Next storyProgress_advance8Eto8F_806DC7A(void) {
-    update_events_8e_8f(R0, R1);
+    StoryAdvanceResult_storyProgress_advance8Eto8F_806DC7A result = update_events_8e_8f(R0, R1, R3);
+    R1 = result.flag_mask;
+    R3 = result.flag_address;
     RETURN_TO_CALLER();
 }
 
 /* ── comps1_swapStoryFlags8E8FUnlessKind4_806DC98 ── */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_806DC98(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 flagLow, flagMask; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806DC98;
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_806DC98 call_SetEventFlagFromImmediate_sub_806DC98(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806DC98){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 enum {
     COMPS1_PRESERVE_STORY_FLAGS_KIND = 4,
     COMPS1_PRESERVE_STORY_FLAGS_PARAM = 0
 };
 
-/* Preserve the story flags for the exempt kind and parameter pair. */
-void update_event_flags_8e_8f_sub_806DC98(u32 kind, u32 param) {
+typedef struct {
+    u32 flagMask;    /* bit of story flag 0x8F, or the parameter if nothing changed */
+    u32 flagAddress; /* byte of story flag 0x8F, or the incoming value if nothing changed */
+} StoryFlagSwapResult;
+
+/* Swap story flag 0x8E for 0x8F, except for the exempt kind and parameter pair. */
+static StoryFlagSwapResult swap_story_flags_8e_8f(u32 kind, u32 param, u32 incomingAddress) {
     if (kind == COMPS1_PRESERVE_STORY_FLAGS_KIND &&
         param == COMPS1_PRESERVE_STORY_FLAGS_PARAM)
-        return;
+        return (StoryFlagSwapResult){ param, incomingAddress };
 
-    call_ClearEventFlagFromImmediate_sub_806DC98(EVENT_8E >> 8, EVENT_8E & 0xFF);
-    call_SetEventFlagFromImmediate_sub_806DC98(EVENT_8F >> 8, EVENT_8F & 0xFF);
+    story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
+    EventFlagByte setFlag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
+    return (StoryFlagSwapResult){ setFlag.mask, setFlag.address };
 }
 
 Next comps1_swapStoryFlags8E8FUnlessKind4_806DC98(void) {
-    update_event_flags_8e_8f_sub_806DC98(R0, R1);
+    StoryFlagSwapResult result = swap_story_flags_8e_8f(R0, R1, R3);
+    R1 = result.flagMask;
+    R3 = result.flagAddress;
     RETURN_TO_CALLER();
 }
 
 /* ── event_switchFlag8EToFlag8F_806DCB6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_806DCB6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 flagIndex, flagMask; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806DCB6;
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_806DCB6 call_SetEventFlagFromImmediate_sub_806DCB6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806DCB6){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 enum {
     SKIP_FLAG_SWITCH_FIRST_ARG = 5,
     SKIP_FLAG_SWITCH_SECOND_ARG = 0
 };
 
+typedef struct {
+    u32 flagMask;
+    u32 flagByteAddress;
+} FlagSwitchResult;
+
 /* Advance the story from EVENT_8E to EVENT_8F unless the arguments
- * match the exception that leaves both flags unchanged. */
-void switch_event_8e_to_8f(u32 first, u32 second) {
+ * match the exception that leaves both flags unchanged.
+ * Returns the mask and byte address of the flag that was set; when nothing
+ * is switched, the two values passed in come back unchanged. */
+static FlagSwitchResult switch_event_8e_to_8f(u32 first, u32 second, u32 unchanged) {
     if (first == SKIP_FLAG_SWITCH_FIRST_ARG &&
         second == SKIP_FLAG_SWITCH_SECOND_ARG)
-        return;
+        return (FlagSwitchResult){ second, unchanged };
 
-    call_ClearEventFlagFromImmediate_sub_806DCB6(EVENT_8E >> 8, EVENT_8E & 0xFF);
-    call_SetEventFlagFromImmediate_sub_806DCB6(EVENT_8F >> 8, EVENT_8F & 0xFF);
+    story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
+    EventFlagByte set = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
+    return (FlagSwitchResult){ set.mask, set.address };
 }
 
 Next event_switchFlag8EToFlag8F_806DCB6(void) {
-    switch_event_8e_to_8f(R0, R1);
+    FlagSwitchResult result = switch_event_8e_to_8f(R0, R1, R3);
+    R1 = result.flagMask;
+    R3 = result.flagByteAddress;
     RETURN_TO_CALLER();
 }
 
@@ -3948,61 +3909,44 @@ Next nullsub_27(void) {
 }
 
 /* ── ow_swapStoryFlags ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_ow_swapStoryFlags(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 flagIndex, flagMask; bool carry, overflow; } call_SetEventFlagFromImmediate_result;
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_ow_swapStoryFlags(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 enum {
     STORY_FLAG_SWAP_EXCLUDED_AREA = 2,
     STORY_FLAG_SWAP_EXCLUDED_SUB_AREA = 0xA
 };
 
+typedef struct {
+    u32 flag_mask;    /* the set flag's bit; the sub area if nothing was swapped */
+    u32 flag_address; /* the set flag's byte; the incoming value if nothing was swapped */
+} StoryFlagSwapResult_ow_swapStoryFlags;
+
 /* Advance story progress except on the map that preserves the current flags. */
-void swap_story_flags(u32 area, u32 sub_area) {
+static StoryFlagSwapResult_ow_swapStoryFlags swap_story_flags(u32 area, u32 sub_area, u32 untouched_value) {
+    StoryFlagSwapResult_ow_swapStoryFlags result = { sub_area, untouched_value };
+
     if (area == STORY_FLAG_SWAP_EXCLUDED_AREA &&
         sub_area == STORY_FLAG_SWAP_EXCLUDED_SUB_AREA)
-        return;
+        return result;
 
-    call_ClearEventFlagFromImmediate_ow_swapStoryFlags(0, EVENT_8E);
-    call_SetEventFlagFromImmediate_ow_swapStoryFlags(0, EVENT_8F);
+    story_flag_clear_from_immediate(0, EVENT_8E);
+    EventFlagByte set_flag = story_flag_set_from_immediate(0, EVENT_8F);
+    result.flag_mask = set_flag.mask;
+    result.flag_address = set_flag.address;
+    return result;
 }
 
 Next ow_swapStoryFlags(void) {
-    swap_story_flags(R0, R1);
+    StoryFlagSwapResult_ow_swapStoryFlags result = swap_story_flags(R0, R1, R3);
+    R1 = result.flag_mask;
+    R3 = result.flag_address;
     RETURN_TO_CALLER();
 }
 
 /* ── comps2_swapStoryFlags8E8FUnlessSaved_806FF94 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_806FF94(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 flag_value, scratch; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806FF94;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_806FF94 call_SetEventFlagFromImmediate_sub_806FF94(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806FF94){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 /* The (mode, submode) pair in which a saved real-world position keeps the flags as they are. */
 enum {
@@ -4010,64 +3954,64 @@ enum {
     KEEP_FLAGS_SUBMODE = 2
 };
 
+/* What the flag swap leaves for its caller. */
+typedef struct {
+    u32 value;        /* the set flag's bit mask, or the game state address when skipped */
+    u32 flag_address; /* the set flag's byte address, or unchanged when skipped */
+} StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94;
+
 /* Clear story flag 8E and set story flag 8F.
- * Skipped in the keep-flags (mode, submode) when a real-world Z position is saved.
- * Returns the game state address when skipped, otherwise the value left over
- * by the flag-setting routine. */
-u32 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode) {
+ * Skipped in the keep-flags (mode, submode) when a real-world Z position is saved. */
+static StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode, u32 flag_address) {
     if (mode == KEEP_FLAGS_MODE && submode == KEEP_FLAGS_SUBMODE) {
         GameState *state = eToolkit.GameStatePtr;
 
         if (state->SavedRealWorldZ != 0)
-            return (uintptr_t)state;
+            return (StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94){ (uintptr_t)state, flag_address };
     }
 
-    call_ClearEventFlagFromImmediate_sub_806FF94(EVENT_8E >> 8, EVENT_8E & 0xFF);
-    return call_SetEventFlagFromImmediate_sub_806FF94(EVENT_8F >> 8, EVENT_8F & 0xFF).flag_value;
+    story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
+    EventFlagByte set_flag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
+    return (StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94){ set_flag.mask, set_flag.address };
 }
 
-/* comps2_swapStoryFlags8E8FUnlessSaved_806FF94(r0 = mode, r1 = submode, r10 = toolkit) -> r1; r3 is left by the callee */
+/* comps2_swapStoryFlags8E8FUnlessSaved_806FF94(r0 = mode, r1 = submode, r10 = toolkit) -> r1, r3 */
 Next comps2_swapStoryFlags8E8FUnlessSaved_806FF94(void) {
-    R1 = update_event_flags_8e_8f_sub_806FF94(R0, R1);
+    StoryFlagSwapResult_comps2_swapStoryFlags8E8FUnlessSaved_806FF94 result = update_event_flags_8e_8f_sub_806FF94(R0, R1, R3);
+    R1 = result.value;
+    R3 = result.flag_address;
     RETURN_TO_CALLER();
 }
 
 /* ── story_swapFlag8EFor8F_806FFBC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_806FFBC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 flagIndex, flagMask; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806FFBC;
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_806FFBC call_SetEventFlagFromImmediate_sub_806FFBC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806FFBC){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 enum {
     STORY_FLAG_SWAP_EXCLUDED_MAP_GROUP = 3,
     STORY_FLAG_SWAP_EXCLUDED_MAP_NUMBER = 4
 };
 
-/* Leave both story flags unchanged on the excluded map. */
-void swap_event_8e_for_8f(u32 mapGroup, u32 mapNumber) {
+typedef struct {
+    u32 flagMask;    /* bit of the newly set flag, or the map number if nothing was swapped */
+    u32 flagAddress; /* byte of the newly set flag, or the value passed in if nothing was swapped */
+} FlagSwapResult;
+
+/* Swap story flag 0x8E for 0x8F, leaving both unchanged on the excluded map. */
+FlagSwapResult swap_event_8e_for_8f(u32 mapGroup, u32 mapNumber, u32 unchangedAddress) {
     if (mapGroup == STORY_FLAG_SWAP_EXCLUDED_MAP_GROUP &&
         mapNumber == STORY_FLAG_SWAP_EXCLUDED_MAP_NUMBER)
-        return;
+        return (FlagSwapResult){ mapNumber, unchangedAddress };
 
-    call_ClearEventFlagFromImmediate_sub_806FFBC(EVENT_8E >> 8, EVENT_8E & 0xFF);
-    call_SetEventFlagFromImmediate_sub_806FFBC(EVENT_8F >> 8, EVENT_8F & 0xFF);
+    story_flag_clear_from_immediate(EVENT_8E >> 8, EVENT_8E & 0xFF);
+    EventFlagByte setFlag = story_flag_set_from_immediate(EVENT_8F >> 8, EVENT_8F & 0xFF);
+    return (FlagSwapResult){ setFlag.mask, setFlag.address };
 }
 
 Next story_swapFlag8EFor8F_806FFBC(void) {
-    swap_event_8e_for_8f(R0, R1);
+    FlagSwapResult result = swap_event_8e_for_8f(R0, R1, R3);
+    R1 = result.flagMask;
+    R3 = result.flagAddress;
     RETURN_TO_CALLER();
 }
 

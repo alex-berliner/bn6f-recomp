@@ -4272,23 +4272,7 @@ Next camera_computeScrollDelta_8030E8C(void) {
 }
 
 /* ── battle_runTextboxUpdateAndSetStateBit1_8030F04 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 line_constant;
-    u32 projected_dx;
-    u32 projected_dy;
-} call_battleObject_collisionProjectRay_8031048_result;
-
-/* register form: generated wrapper: battleObject_collisionProjectRay_8031048 has no typed C interface yet */
-static inline call_battleObject_collisionProjectRay_8031048_result call_battleObject_collisionProjectRay_8031048(u32 r2, u32 r3, u32 r6, u32 r7) {
-    R2 = r2;
-    R3 = r3;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battleObject_collisionProjectRay_8031048);
-    return (call_battleObject_collisionProjectRay_8031048_result){ R2, R6, R7 };
-}
-
+ProjectRayResult project_ray_divide(s32 dividend, s32 divisor);
 
 /* Coordinate indices in the box's array of 32-bit words. */
 enum {
@@ -4339,26 +4323,21 @@ TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box,
     }
 
     /* Find the vertical offset from corner A. */
-    u32 vertical_numerator = -edge_a_x;
-    call_battleObject_collisionProjectRay_8031048_result vertical =
-        call_battleObject_collisionProjectRay_8031048(
-            line_constant, vertical_numerator, vertical_numerator, dy);
-    u32 offset_y = vertical.projected_dy - box[BOX_A_Y];
+    u32 vertical_numerator = -(box[BOX_A_X] * dx + line_constant);
+    ProjectRayResult vertical = project_ray_divide(vertical_numerator, dy);
+    u32 offset_y = vertical.quotient - box[BOX_A_Y];
 
-    /* Use the updated line constant for the horizontal projection. */
-    u32 corner_a_y = box[BOX_A_Y];
-    u32 horizontal_numerator = -(corner_a_y * dy + vertical.line_constant);
-    call_battleObject_collisionProjectRay_8031048_result horizontal =
-        call_battleObject_collisionProjectRay_8031048(
-            vertical.line_constant, horizontal_numerator, horizontal_numerator, dx);
-    u32 offset_x = horizontal.projected_dy - box[BOX_A_X];
+    /* Then the horizontal offset from the same corner. */
+    u32 horizontal_numerator = -(box[BOX_A_Y] * dy + line_constant);
+    ProjectRayResult horizontal = project_ray_divide(horizontal_numerator, dx);
+    u32 offset_x = horizontal.quotient - box[BOX_A_X];
 
     return (TextboxRayResult){
         .offset_x = offset_x,
         .offset_y = offset_y,
         .offset_x_or_edge_product = offset_x,
-        .direction_x = horizontal.projected_dx,
-        .direction_y = horizontal.projected_dy,
+        .direction_x = horizontal.remainder,
+        .direction_y = horizontal.quotient,
         .offset_y_or_mode = offset_y,
         .saved_offset_x = offset_x
     };
@@ -6844,53 +6823,47 @@ Next sub_8031784(void) {
 /* ── sub_803178A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
+EntryHeaderRegs get_current_entry_header(u32 selector);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_sub_803178A(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return (u32)(uintptr_t)calc_rel_pos_to_target(source, target).r0;
-}
-
-typedef struct { u32 r0, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result_sub_803178A;
-/* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
-static inline call_math_pointCrossHalfPlaneTest_8031594_result_sub_803178A call_math_pointCrossHalfPlaneTest_8031594_sub_803178A(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(math_pointCrossHalfPlaneTest_8031594);
-    return (call_math_pointCrossHalfPlaneTest_8031594_result_sub_803178A){ R0, R4, R6, R7 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5; } call_table_GetCurrentEntryHeader_8031760_result_sub_803178A;
-/* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
-static inline call_table_GetCurrentEntryHeader_8031760_result_sub_803178A call_table_GetCurrentEntryHeader_8031760_sub_803178A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(table_GetCurrentEntryHeader_8031760);
-    return (call_table_GetCurrentEntryHeader_8031760_result_sub_803178A){ R0, R1, R2, R3, R5 };
+static inline const u32 *call_battle_calcRelPosToTarget_803172E_sub_803178A(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+    return calc_rel_pos_to_target(source, target).r0;
 }
 
 /* sub_803178A: 0803178A-080317A6 THUMB, bn6f asm03_0.s:26316
- * Combines the rel-pos result, the half-plane test and the current entry header
- * into a sum. Returns r0 = sum, r1 = 0, with NZ from the zero r1 and CV from the final add.
+ * Z modifier: tests the position relative to the target against a fixed edge,
+ * reads the current table entry's header selected by that test, and adds two of
+ * its bytes.
  */
 
-/* Operands and sum of the final add. */
+/* End points (x0, y0) and (x1, y1) of the edge for the half-plane test. */
+enum {
+    EDGE_X0 = 4,
+    EDGE_X1 = 4,
+    EDGE_Y0 = 0,
+    EDGE_Y1 = 0x10
+};
+
+/* Sum of the two header bytes, its operands, and what the header read leaves for the caller. */
 typedef struct {
-    u32 sum;   /* lhs + rhs, left in r0 */
-    u32 lhs;   /* first ADDS operand (table r0) */
-    u32 rhs;   /* second ADDS operand (table r1) */
+    u32 sum;                                    /* first + second */
+    u32 first;                                  /* header byte 0, sign-extended */
+    u32 second;                                 /* header byte 2, or 0 when not requested */
+    Rec_EntryHeaderRegs_header_ptr *header_ptr; /* current entry header */
+    u32 byte1;                                  /* header byte 1 */
 } EntryOffsetResult;
 
-static EntryOffsetResult compute_entry_offset(u32 target_arg, Rec_calc_rel_pos_to_target_target *r5_arg) {
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_sub_803178A(target_arg, r5_arg);
-    u32 cross_result = call_math_pointCrossHalfPlaneTest_8031594_sub_803178A(rel_pos, 4, 4, 0, 0x10).r0;
-    call_table_GetCurrentEntryHeader_8031760_result_sub_803178A header =
-        call_table_GetCurrentEntryHeader_8031760_sub_803178A(cross_result);
+static EntryOffsetResult compute_entry_offset(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+    const u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_803178A(source, target);
+    u32 inside = half_plane_test(rel_pos, EDGE_X0, EDGE_X1, EDGE_Y0, EDGE_Y1).inside;
+    EntryHeaderRegs header = get_current_entry_header(inside);
 
     EntryOffsetResult out;
-    out.lhs = header.r0;
-    out.rhs = header.r1;
-    out.sum = out.lhs + out.rhs;
+    out.first = header.signed_byte0;
+    out.second = header.byte2;
+    out.sum = out.first + out.second;
+    out.header_ptr = header.header_ptr;
+    out.byte1 = header.byte1;
     return out;
 }
 
@@ -6898,8 +6871,10 @@ Next sub_803178A(void) {
     EntryOffsetResult offset = compute_entry_offset(R0, G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = offset.sum;
     R1 = 0;
+    R2 = (u32)(uintptr_t)offset.header_ptr;
+    R3 = offset.byte1;
     /* C and V come from the ADDS; the final MOVS #0 sets only N and Z. */
-    SET_FLAGS_ADD(offset.lhs, offset.rhs);
+    SET_FLAGS_ADD(offset.first, offset.second);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -6907,57 +6882,57 @@ Next sub_803178A(void) {
 /* ── sub_80317A6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
+EntryHeaderRegs get_current_entry_header(u32 selector);
+
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_sub_80317A6(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return (u32)(uintptr_t)calc_rel_pos_to_target(source, target).r0;
+static inline void *call_battle_calcRelPosToTarget_803172E_sub_80317A6(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+    return calc_rel_pos_to_target(source, target).r0;
 }
 
-typedef struct { u32 r0, r4, r6, r7; } call_textbox_computeCursorBlinkAdvance_80315B8_result_sub_80317A6;
-/* register form: generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 has no typed C interface yet */
-static inline call_textbox_computeCursorBlinkAdvance_80315B8_result_sub_80317A6 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80317A6(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(textbox_computeCursorBlinkAdvance_80315B8);
-    return (call_textbox_computeCursorBlinkAdvance_80315B8_result_sub_80317A6){ R0, R4, R6, R7 };
+/* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
+static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80317A6(Rec_cursor_blink_setup_cursor *cursor, u32 first_extent, u32 second_extent, u32 start, u32 limit) {
+    return cursor_blink_setup(cursor, first_extent, second_extent, start, limit).r0;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; } call_table_GetCurrentEntryHeader_8031760_result_sub_80317A6;
-/* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
-static inline call_table_GetCurrentEntryHeader_8031760_result_sub_80317A6 call_table_GetCurrentEntryHeader_8031760_sub_80317A6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(table_GetCurrentEntryHeader_8031760);
-    return (call_table_GetCurrentEntryHeader_8031760_result_sub_80317A6){ R0, R1, R2, R3, R5 };
-}
+/* Settings of the Z-coordinate test run on the relative position. */
+enum {
+    ZTEST_FIRST_EXTENT = 8,
+    ZTEST_SECOND_EXTENT = 8,
+    ZTEST_LIMIT = 0x10
+};
 
-/* The two halves of the address that sub_80317A6 adds together. */
+/* The two header bytes that are added together, plus the rest of the header
+ * lookup that is left for the caller. */
 typedef struct {
-    u32 base;    /* r0 of the current table entry's header */
-    u32 offset;  /* r1 of the current table entry's header */
-} EntryAddressParts;
+    u32 base;                                    /* header byte 0, sign-extended */
+    u32 offset;                                  /* header byte 2, or 0 when it is not requested */
+    Rec_EntryHeaderRegs_header_ptr *header_ptr;  /* current entry header */
+    u32 byte1;                                   /* header byte 1 */
+} EntryModifier;
 
-/* Take the position of `object` relative to its target, turn it into a table
- * index with the advance routine (values 8, 0, 8, 0x10), and look up the
- * header of the current entry for that index. */
-static EntryAddressParts find_entry_for_target_position(u32 arg, Rec_calc_rel_pos_to_target_target *object) {
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_sub_80317A6(arg, object);
-    u32 index = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80317A6(rel_pos, 8, 8, 0, 0x10).r0;
-    call_table_GetCurrentEntryHeader_8031760_result_sub_80317A6 header =
-        call_table_GetCurrentEntryHeader_8031760_sub_80317A6(index);
+/* Take the position of `object` relative to its target, run the Z-coordinate
+ * test on it, and read the header of the current table entry that the test
+ * result selects. */
+static EntryModifier find_entry_for_target_position(u32 source, Rec_calc_rel_pos_to_target_target *object) {
+    Rec_cursor_blink_setup_cursor *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_80317A6(source, object);
+    u32 selector = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80317A6(
+        rel_pos, ZTEST_FIRST_EXTENT, ZTEST_SECOND_EXTENT, 0, ZTEST_LIMIT);
+    EntryHeaderRegs header = get_current_entry_header(selector);
 
-    EntryAddressParts parts = { header.r0, header.r1 };
-    return parts;
+    EntryModifier modifier = { header.signed_byte0, header.byte2, header.header_ptr, header.byte1 };
+    return modifier;
 }
 
-/* sub_80317A6(r0, r5 = object) -> r0 = base + offset, r1 = 0 */
+/* sub_80317A6(r0, r5 = object) -> r0 = base + offset, r1 = 0, r2 = entry header, r3 = header byte 1 */
 Next sub_80317A6(void) {
-    EntryAddressParts parts = find_entry_for_target_position(R0, G(Rec_calc_rel_pos_to_target_target, R5));
-    R0 = parts.base + parts.offset;
+    EntryModifier modifier = find_entry_for_target_position(R0, G(Rec_calc_rel_pos_to_target_target, R5));
+    R0 = modifier.base + modifier.offset;
     R1 = 0;
-    SET_FLAGS_ADD(parts.base, parts.offset);  /* C and V come from the add */
-    SET_FLAGS_NZ(R1);                         /* N and Z from the final mov r1, #0 */
+    R2 = (u32)(uintptr_t)modifier.header_ptr;
+    R3 = modifier.byte1;
+    SET_FLAGS_ADD(modifier.base, modifier.offset);  /* C and V come from the add */
+    SET_FLAGS_NZ(R1);                               /* N and Z from the final mov r1, #0 */
     RETURN_TO_CALLER();
 }
 
@@ -7037,60 +7012,41 @@ Next textbox_sumCursorEntryHeader_80317C2(void) {
 /* ── battle_edgeTestGetCurrentTableEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
+EntryHeaderRegs get_current_entry_header(u32 selector);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return (u32)(uintptr_t)calc_rel_pos_to_target(source, target).r0;
+static inline const void *call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+    return calc_rel_pos_to_target(source, target).r0;
 }
 
-typedef struct { u32 r0, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result_battle_edgeTestGetCurrentTableEntry;
-/* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
-static inline call_math_pointCrossHalfPlaneTest_8031594_result_battle_edgeTestGetCurrentTableEntry call_math_pointCrossHalfPlaneTest_8031594_battle_edgeTestGetCurrentTableEntry(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(math_pointCrossHalfPlaneTest_8031594);
-    return (call_math_pointCrossHalfPlaneTest_8031594_result_battle_edgeTestGetCurrentTableEntry){ R0, R4, R6, R7 };
-}
+/* The fixed edge that the relative position is tested against. */
+enum {
+    EDGE_LINE_P = 0,
+    EDGE_LINE_Q = 0x10,
+    EDGE_LINE_R = 0xC,
+    EDGE_LINE_S = 0xC
+};
 
-typedef struct { u32 r0, r1, r2, r3, r5; } call_table_GetCurrentEntryHeader_8031760_result_battle_edgeTestGetCurrentTableEntry;
-/* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
-static inline call_table_GetCurrentEntryHeader_8031760_result_battle_edgeTestGetCurrentTableEntry call_table_GetCurrentEntryHeader_8031760_battle_edgeTestGetCurrentTableEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(table_GetCurrentEntryHeader_8031760);
-    return (call_table_GetCurrentEntryHeader_8031760_result_battle_edgeTestGetCurrentTableEntry){ R0, R1, R2, R3, R5 };
-}
-
-/* Two halves of the table lookup: the addends that the original adds together. */
-typedef struct {
-    u32 lhs;
-    u32 rhs;
-} EdgeTableAddends;
-
-/* Relative position to the target, then a half-plane test against the edge
- * (fixed test parameters), then the current table entry header. Returns the
- * header's two words, which the original sums. */
-static EdgeTableAddends battle_edgeTest_currentEntryAddends(u32 targetArg, Rec_calc_rel_pos_to_target_target *relArg) {
-    EdgeTableAddends addends;
-    u32 relPos = call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(targetArg, relArg);
-    u32 crossResult = call_math_pointCrossHalfPlaneTest_8031594_battle_edgeTestGetCurrentTableEntry(relPos, 0, 0x10, 0xC, 0xC).r0;
-    call_table_GetCurrentEntryHeader_8031760_result_battle_edgeTestGetCurrentTableEntry header =
-        call_table_GetCurrentEntryHeader_8031760_battle_edgeTestGetCurrentTableEntry(crossResult);
-    addends.lhs = header.r0;
-    addends.rhs = header.r1;
-    return addends;
+/* Relative position to the target, then a half-plane test against the fixed
+ * edge. The test's outcome selects how the current table entry header is read. */
+static EntryHeaderRegs battle_edgeTest_currentEntryHeader(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+    struct HalfPlaneTest edge_test = half_plane_test(
+        call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(source, target),
+        EDGE_LINE_P, EDGE_LINE_Q, EDGE_LINE_R, EDGE_LINE_S);
+    return get_current_entry_header(edge_test.inside);
 }
 
 /* battle_edgeTestGetCurrentTableEntry: 080317DE-080317FA THUMB
  * inputs: r0 r5 lr; outputs: nz c v r0 r1 r2 r3 lr
- * Returns the sum in r0. r1 is zeroed, so N/Z come from that MOVS and C/V from the ADDS. */
+ * Returns the sum of header bytes 0 and 2 in r0. r1 is zeroed, so N/Z come from that MOVS and C/V from the ADDS. */
 Next battle_edgeTestGetCurrentTableEntry(void) {
-    EdgeTableAddends addends = battle_edgeTest_currentEntryAddends(R0, G(Rec_calc_rel_pos_to_target_target, R5));
-    R0 = addends.lhs + addends.rhs;
-    SET_FLAGS_ADD(addends.lhs, addends.rhs);
+    EntryHeaderRegs header = battle_edgeTest_currentEntryHeader(R0, G(Rec_calc_rel_pos_to_target_target, R5));
+    R0 = (u32)header.signed_byte0 + header.byte2;
+    SET_FLAGS_ADD((u32)header.signed_byte0, header.byte2);
     R1 = 0;
     SET_FLAGS_NZ(R1);
+    R2 = (u32)(uintptr_t)header.header_ptr;
+    R3 = header.byte1;
     RETURN_TO_CALLER();
 }
 
@@ -7137,101 +7093,83 @@ static inline u32 *call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShi
     return calc_rel_pos_to_target(source, target).r0;
 }
 
-typedef struct { u32 r0, r1, r3, r5; } call_table_GetCurrentEntryHeader_8031760_result_ow_computeZModifierShiftedHalf_8031808;
-/* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
-static inline call_table_GetCurrentEntryHeader_8031760_result_ow_computeZModifierShiftedHalf_8031808 call_table_GetCurrentEntryHeader_8031760_ow_computeZModifierShiftedHalf_8031808(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(table_GetCurrentEntryHeader_8031760);
-    return (call_table_GetCurrentEntryHeader_8031760_result_ow_computeZModifierShiftedHalf_8031808){ R0, R1, R3, R5 };
-}
+EntryHeaderRegs get_current_entry_header(u32 selector);
 
 /* ow_computeZModifierShiftedHalf_8031808: 08031808-0803182A THUMB, bn6f asm03_0.s:26399
  *
- * z = ((hdr.r0 + hdr.r1) * 2 - (*rel_ptr >> n)) >> 1, where n is the low byte of the
- * current entry header's r3. The left operand is an arithmetic shift; r1 is 2 >> n
- * (logical). Flags are those left by the original's final `lsr r1, r3`:
- *   N = 0 (r1 is always 0, 1 or 2), Z = (r1 == 0),
- *   C = last bit shifted out (for n == 0, the bit the earlier `asr #1` shifted out),
- *   V = signed overflow of the subtraction.
+ * Z modifier = ((header byte 0 + header byte 2) * 2 - (first relative position word >> n)) >> 1,
+ * where n is the low byte of the current entry header's byte 1. The shift of the position word
+ * and the final halving are arithmetic; 2 >> n (logical) is also returned.
  *
- * The adapter sets C and V with a compare whose operands are chosen to produce them,
- * then sets N and Z from r1. This assumes SET_FLAGS_NZ leaves C and V unchanged.
+ * Flags are those left by the original's final shift of 2 by n:
+ *   N and Z come from 2 >> n,
+ *   C = last bit shifted out (for n == 0, the bit the earlier halving shifted out),
+ *   V = signed overflow of the subtraction.
  */
 
-typedef struct {
-    u32 a;
-    u32 b;
-} FlagCompare;
+enum {
+    SHIFT_WIDTH_BITS = 32,      /* shifting by this much or more moves every bit out */
+    MODIFIER_BASE = 2,          /* value shifted by n for the second result */
+    BASE_CARRY_OUT_SHIFT = 2    /* the shift that moves the base's set bit into carry */
+};
 
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-    FlagCompare cmp;   /* operands for SET_FLAGS_CMP, giving C and V */
+    u32 z_modifier;
+    u32 shifted_base;       /* 2 >> n */
+    u32 shifted_position;   /* first relative position word >> n */
+    u32 header_byte1;       /* the shift amount as read from the header */
+    bool carry;
+    bool overflow;
 } ZModifierResult;
 
-/* Logical right shift by a register amount (amounts of 32 or more give 0). */
+/* Logical right shift by a variable amount (amounts of 32 or more give 0). */
 static u32 lsr_by_amount(u32 value, u32 amount) {
-    return amount >= 32 ? 0 : value >> amount;
+    return amount >= SHIFT_WIDTH_BITS ? 0 : value >> amount;
 }
 
-/* Arithmetic right shift by a register amount (amounts of 32 or more keep only the sign). */
+/* Arithmetic right shift by a variable amount (amounts of 32 or more keep only the sign). */
 static s32 asr_by_amount(s32 value, u32 amount) {
-    return value >> (amount >= 32 ? 31 : amount);
+    return value >> (amount >= SHIFT_WIDTH_BITS ? SHIFT_WIDTH_BITS - 1 : amount);
 }
 
-/* Operands (a, b) such that CMP a, b gives C = carry and V = overflow. */
-static FlagCompare compare_for_carry_overflow(bool carry, bool overflow) {
-    FlagCompare cmp;
-    if (overflow) {
-        cmp.a = carry ? 0x80000000u : 0x7FFFFFFFu;
-        cmp.b = carry ? 1u : 0xFFFFFFFFu;
-    } else {
-        cmp.a = 0u;
-        cmp.b = carry ? 0u : 1u;
-    }
-    return cmp;
-}
+static ZModifierResult ow_z_modifier_shifted_half(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+    u32 *rel_pos =
+        call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(source, target);
 
-static ZModifierResult ow_z_modifier_shifted_half(u32 rel_ptr_in, Rec_calc_rel_pos_to_target_target *r5_in) {
-    u32 *rel =
-        call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(rel_ptr_in, r5_in);
+    EntryHeaderRegs header = get_current_entry_header(1);   /* selector 1: also read header byte 2 */
+    u32 shift = header.byte1 & 0xFF;
 
-    call_table_GetCurrentEntryHeader_8031760_result_ow_computeZModifierShiftedHalf_8031808 hdr =
-        call_table_GetCurrentEntryHeader_8031760_ow_computeZModifierShiftedHalf_8031808(1);
-    u32 shift = hdr.r3 & 0xFF;
-
-    u32 header_sum = hdr.r0 + hdr.r1;
+    u32 header_sum = header.signed_byte0 + header.byte2;
     u32 doubled = header_sum << 1;
-    u32 shifted = (u32)asr_by_amount((s32)*rel, shift);
+    u32 shifted = asr_by_amount(*rel_pos, shift);
     u32 diff = doubled - shifted;
 
-    /* Signed overflow of doubled - shifted (the original's SUBS). */
-    bool overflow = (((doubled ^ shifted) & (doubled ^ diff)) >> 31) != 0;
-
-    /* Carry as the original leaves it after `asr r0, r0, #1` and `lsr r1, r3`. */
-    bool carry;
-    if (shift == 0)
-        carry = (diff & 1) != 0;   /* asr #1 shifted out bit 0; lsr by 0 keeps C */
-    else
-        carry = (shift == 2);      /* 2 >> n shifts out bit (n-1) of 2: set only for n == 2 */
-
     ZModifierResult out;
-    out.r0 = (u32)((s32)diff >> 1);
-    out.r1 = lsr_by_amount(2, shift);
-    out.r2 = shifted;
-    out.cmp = compare_for_carry_overflow(carry, overflow);
+    out.z_modifier = (s32)diff >> 1;
+    out.shifted_base = lsr_by_amount(MODIFIER_BASE, shift);
+    out.shifted_position = shifted;
+    out.header_byte1 = header.byte1;
+
+    /* A shift by 0 keeps the carry of the halving, which is bit 0 of the difference. */
+    if (shift == 0)
+        out.carry = (diff & 1) != 0;
+    else
+        out.carry = (shift == BASE_CARRY_OUT_SHIFT);
+
+    /* Signed overflow of doubled - shifted. */
+    out.overflow = (((doubled ^ shifted) & (doubled ^ diff)) >> 31) != 0;
     return out;
 }
 
-/* Thin adapter: r0 = rel_ptr_in, r5 = r5_in -> r0, r1, r2 (r3 as left by the callee). */
+/* Thin adapter: r0 = source, r5 = target -> r0, r1, r2, r3, flags. */
 Next ow_computeZModifierShiftedHalf_8031808(void) {
     ZModifierResult result = ow_z_modifier_shifted_half(R0, G(Rec_calc_rel_pos_to_target_target, R5));
-    R0 = result.r0;
-    R1 = result.r1;
-    R2 = result.r2;
-    SET_FLAGS_CMP(result.cmp.a, result.cmp.b);   /* C and V */
-    SET_FLAGS_NZ(R1);                            /* N and Z from r1 */
+    R0 = result.z_modifier;
+    R2 = result.shifted_position;
+    R3 = result.header_byte1;
+    SET_FLAGS_NZ(R1 = result.shifted_base);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -7243,99 +7181,105 @@ static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistan
     return calc_rel_pos_to_target(source, target).r0;
 }
 
-typedef struct { u32 r0, r1, r3, r5; } call_table_GetCurrentEntryHeader_8031760_result_battle_calcPanelDistance_803182A;
-/* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
-static inline call_table_GetCurrentEntryHeader_8031760_result_battle_calcPanelDistance_803182A call_table_GetCurrentEntryHeader_8031760_battle_calcPanelDistance_803182A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(table_GetCurrentEntryHeader_8031760);
-    return (call_table_GetCurrentEntryHeader_8031760_result_battle_calcPanelDistance_803182A){ R0, R1, R3, R5 };
-}
+EntryHeaderRegs get_current_entry_header(u32 selector);
 
 /* battle_calcPanelDistance_803182A: 0803182A-08031852 THUMB, bn6f asm03_0.s:25936 */
+
+enum {
+    HEADER_WITH_BYTE2 = 1,  /* entry header selector that also reads header byte 2 */
+    SHIFT_LIMIT = 32,       /* register shifts of this much or more shift every bit out */
+    SPAN_BIAS = 8,          /* subtracted (scaled) from the sum of the header counts */
+    STEP_BASE = 2           /* scaled by the header shift and returned with the distance */
+};
+
+/* CMP operands (a - b) that produce a wanted carry when the compare must overflow. */
+#define OVERFLOW_CARRY_SET_A   0x80000000u
+#define OVERFLOW_CARRY_SET_B   1u
+#define OVERFLOW_CARRY_CLEAR_A 0x7FFFFFFFu
+#define OVERFLOW_CARRY_CLEAR_B 0xFFFFFFFFu
 
 /* Thumb shift-by-register uses the low byte of the shift register, and shifts
  * of 32 or more saturate (ASR fills with the sign bit, LSR yields zero). */
 static u32 asr_by_reg_battle_calcPanelDistance_803182A(u32 value, u32 shift) {
     if (shift == 0)
         return value;
-    if (shift >= 32)
-        return (value & 0x80000000u) ? 0xFFFFFFFFu : 0u;
+    if (shift >= SHIFT_LIMIT)
+        return (s32)value >> 31;
     return (s32)value >> shift;
 }
 
 static u32 lsr_by_reg_battle_calcPanelDistance_803182A(u32 value, u32 shift) {
     if (shift == 0)
         return value;
-    if (shift >= 32)
-        return 0u;
+    if (shift >= SHIFT_LIMIT)
+        return 0;
     return value >> shift;
 }
 
-/* Results of battle_calcPanelDistance_803182A, plus the operands of a CMP whose
- * C and V match the original's final flags. */
+/* The panel distance and the other values the function leaves behind, plus the
+ * operands of a compare whose C and V match the final flags. */
 struct PanelDistanceResult {
-    u32 value;        /* r0 */
-    u32 shifted;      /* r1: 2 >> shift; its N and Z are the final N and Z */
-    u32 loaded;       /* r2: *saved_ptr >> shift */
-    u32 flags_cmp_a;  /* CMP operands giving C and V (see below) */
+    u32 distance;
+    u32 step;           /* STEP_BASE >> shift; its N and Z are the final N and Z */
+    u32 scaled_offset;  /* the relative position value >> shift */
+    u32 header_byte1;   /* the entry header's shift byte, as read */
+    u32 flags_cmp_a;
     u32 flags_cmp_b;
 };
 
-static struct PanelDistanceResult calc_panel_distance(u32 r0_in, Rec_calc_rel_pos_to_target_target *r5_in) {
+/* Panel distance from the source entity to its target, adjusted by the current
+ * table entry's header. */
+static struct PanelDistanceResult calc_panel_distance(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     struct PanelDistanceResult out;
-    call_table_GetCurrentEntryHeader_8031760_result_battle_calcPanelDistance_803182A entry;
-    u32 *saved_ptr; u32 shift, width, diff, doubled, loaded, sum;
-    u32 carry, overflow;
+    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(source, target);
+    EntryHeaderRegs header = get_current_entry_header(HEADER_WITH_BYTE2);
+    u32 shift = header.byte1 & 0xFF;
 
-    /* Pointer to a stored value, kept across the second call. */
-    saved_ptr = call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(r0_in, r5_in);
+    /* sum of the header counts, less the scaled bias, doubled */
+    u32 span = (header.signed_byte0 + header.byte2) - asr_by_reg_battle_calcPanelDistance_803182A(SPAN_BIAS, shift);
+    u32 doubled = span << 1;
 
-    entry = call_table_GetCurrentEntryHeader_8031760_battle_calcPanelDistance_803182A(1);
-    shift = entry.r3 & 0xFF;
+    /* add the scaled relative position, then halve with an arithmetic shift */
+    u32 scaled_offset = asr_by_reg_battle_calcPanelDistance_803182A(*rel_pos, shift);
+    u32 sum = doubled + scaled_offset;
+    bool carry;
+    bool overflow;
 
-    /* (entry.r0 + entry.r1) - (8 >> shift), doubled */
-    width = asr_by_reg_battle_calcPanelDistance_803182A(8, shift);
-    diff = (entry.r0 + entry.r1) - width;
-    doubled = diff << 1;
+    out.distance = (s32)sum >> 1;
+    out.step = lsr_by_reg_battle_calcPanelDistance_803182A(STEP_BASE, shift);
+    out.scaled_offset = scaled_offset;
+    out.header_byte1 = header.byte1;
 
-    /* Add the shifted stored value, then halve with an arithmetic shift. */
-    loaded = asr_by_reg_battle_calcPanelDistance_803182A(*saved_ptr, shift);
-    sum = doubled + loaded;
-    out.value = (s32)sum >> 1;
-    out.shifted = lsr_by_reg_battle_calcPanelDistance_803182A(2, shift);
-    out.loaded = loaded;
+    /* V is the signed overflow of the addition */
+    overflow = ((doubled ^ sum) & (scaled_offset ^ sum)) >> 31;
 
-    /* V comes from the ADD that produced sum (signed overflow). */
-    overflow = ((doubled ^ sum) & (loaded ^ sum)) >> 31;
-
-    /* C comes from the last instruction that sets it: LSR by register,
-     * or the ASR #1 if the shift is zero (its carry is bit 0 of sum). */
+    /* C is the last bit shifted out by the step's shift, or by the halving
+     * when the step is not shifted */
     if (shift == 0)
-        carry = sum & 1u;
-    else if (shift > 32)
-        carry = 0u;
+        carry = sum & 1;
+    else if (shift > SHIFT_LIMIT)
+        carry = 0;
     else
-        carry = (2u >> (shift - 1)) & 1u;
+        carry = (STEP_BASE >> (shift - 1)) & 1;
 
-    /* Choose CMP operands that set C = carry and V = overflow.
-     * N and Z are overwritten by the adapter's SET_FLAGS_NZ. */
     if (overflow) {
-        out.flags_cmp_a = carry ? 0x80000000u : 0x7FFFFFFFu;
-        out.flags_cmp_b = carry ? 1u : 0xFFFFFFFFu;
+        out.flags_cmp_a = carry ? OVERFLOW_CARRY_SET_A : OVERFLOW_CARRY_CLEAR_A;
+        out.flags_cmp_b = carry ? OVERFLOW_CARRY_SET_B : OVERFLOW_CARRY_CLEAR_B;
     } else {
         out.flags_cmp_a = carry;
-        out.flags_cmp_b = carry ? 0u : 1u;
+        out.flags_cmp_b = carry ? 0 : 1;
     }
     return out;
 }
 
 Next battle_calcPanelDistance_803182A(void) {
     struct PanelDistanceResult d = calc_panel_distance(R0, G(Rec_calc_rel_pos_to_target_target, R5));
-    R0 = d.value;
-    R1 = d.shifted;
-    R2 = d.loaded;
+    R0 = d.distance;
+    R1 = d.step;
+    R2 = d.scaled_offset;
+    R3 = d.header_byte1;
     SET_FLAGS_CMP(d.flags_cmp_a, d.flags_cmp_b);  /* sets C and V */
-    SET_FLAGS_NZ(R1);                             /* sets N and Z; must leave C and V alone */
+    SET_FLAGS_NZ(R1);                             /* sets N and Z; leaves C and V alone */
     RETURN_TO_CALLER();
 }
 
@@ -7347,93 +7291,74 @@ static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBe
     return calc_rel_pos_to_target(source, target).r0;
 }
 
-typedef struct { u32 r0, r1, r3, r5; } call_table_GetCurrentEntryHeader_8031760_result;
-/* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
-static inline call_table_GetCurrentEntryHeader_8031760_result call_table_GetCurrentEntryHeader_8031760(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(table_GetCurrentEntryHeader_8031760);
-    return (call_table_GetCurrentEntryHeader_8031760_result){ R0, R1, R3, R5 };
-}
+EntryHeaderRegs get_current_entry_header(u32 selector);
 
 /* battle_calcDistPanelBetween_8031852: 08031852-08031874 THUMB, bn6f asm03_0.s:25962
- *   inputs:  r0 r5 lr
- *   outputs: nz c v r0 r1 r2 r3 lr
- *   clobbers (unused by callers): r5 r6 r7
- *   preserved: -
  *
- * Half the distance between two panels:
- *   ((entry.r0 + entry.r1) * 2 - (table_word >> shift)) >> 1
- * where relPos comes from battle_calcRelPosToTarget, table_word = [relPos + 4],
- * entry comes from table_GetCurrentEntryHeader(1), and shift = entry.r3 & 0xFF.
- * Returns r1 = 2 >> shift (logical). The flags are N/Z from r1, C from the last
- * shift, and V from the subtraction. No listed macro sets C and V alone, so the
- * adapter sets them with SET_FLAGS_CMP on operands chosen to give the same C and V,
- * then sets N/Z from r1 (assumes SET_FLAGS_NZ leaves C and V unchanged).
+ * Panel-column distance between a battle object and its target reference point:
+ *   ((header byte 0 + header byte 2) * 2 - (relative position word >> shift)) >> 1
+ * The relative position comes from battle_calcRelPosToTarget, and the shift is
+ * byte 1 of the current table entry's header. Also yields the unscaled step
+ * shifted right by the same amount.
  */
 
+enum {
+    WORD_BITS_battle_calcDistPanelBetween_8031852 = 32,
+    UNSCALED_STEP = 2,      /* step before the entry's shift is applied */
+    STEP_CARRY_SHIFT = 2    /* the only nonzero shift that carries the step's set bit out */
+};
+
 typedef struct {
-    u32 r0;      /* result: half the difference */
-    u32 r1;      /* 2 >> shift */
-    u32 r2;      /* table word arithmetically shifted by shift */
-    u32 flagA;   /* SET_FLAGS_CMP operands giving C and V (N/Z are set later from r1) */
-    u32 flagB;
+    u32 distance;       /* half the difference */
+    u32 step;           /* unscaled step >> shift */
+    u32 scaled_offset;  /* relative position word arithmetically shifted by shift */
+    u32 header_shift;   /* byte 1 of the entry header, as read */
+    bool carry;         /* carry of the last shift */
+    bool overflow;      /* signed overflow of the subtraction */
 } DistPanelResult;
 
-/* ARM ASR by register: amounts of 32 or more fill with the sign bit. */
+/* Arithmetic right shift by a variable amount: 32 or more fills with the sign bit. */
 static u32 asr_by_reg(u32 value, u32 amount) {
-    return (s32)value >> (amount > 31 ? 31 : amount);
+    return (s32)value >> (amount >= WORD_BITS_battle_calcDistPanelBetween_8031852 ? WORD_BITS_battle_calcDistPanelBetween_8031852 - 1 : amount);
 }
 
-/* ARM LSR by register: amounts of 32 or more give zero. */
+/* Logical right shift by a variable amount: 32 or more gives zero. */
 static u32 lsr_by_reg(u32 value, u32 amount) {
-    return amount > 31 ? 0 : value >> amount;
+    return amount >= WORD_BITS_battle_calcDistPanelBetween_8031852 ? 0 : value >> amount;
 }
 
-static DistPanelResult calc_dist_panel_between(u32 relArg, Rec_calc_rel_pos_to_target_target *r5) {
-    DistPanelResult res;
-    call_table_GetCurrentEntryHeader_8031760_result entry;
-    u32 *relPos; u32 shift, doubled, scaled, diff;
-    bool overflow, carry;
+static DistPanelResult calc_dist_panel_between(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+    DistPanelResult result;
+    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(source, target);
+    EntryHeaderRegs header = get_current_entry_header(1);    /* selector 1: also read header byte 2 */
+    u32 shift = header.byte1 & 0xFF;
+    u32 doubled = (header.signed_byte0 + header.byte2) << 1;
+    u32 scaled = asr_by_reg(rel_pos[1], shift);
+    u32 diff = doubled - scaled;
 
-    relPos = call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(relArg, r5);
-    entry = call_table_GetCurrentEntryHeader_8031760(1);
+    result.distance = (s32)diff >> 1;
+    result.step = lsr_by_reg(UNSCALED_STEP, shift);
+    result.scaled_offset = scaled;
+    result.header_shift = header.byte1;
 
-    shift = entry.r3 & 0xFF;
-    doubled = (entry.r0 + entry.r1) << 1;
-    scaled = asr_by_reg(relPos[1], shift);
-    diff = doubled - scaled;
-
-    /* V from the subtraction: signed overflow of doubled - scaled. */
-    overflow = (((doubled ^ scaled) & (doubled ^ diff)) >> 31) != 0;
-
-    /* C from the LSR by register; a zero shift keeps the carry left by ASR #1. */
+    /* A zero shift of the step keeps the carry left by halving the difference. */
     if (shift == 0)
-        carry = (diff & 1) != 0;
+        result.carry = (diff & 1) != 0;
     else
-        carry = shift <= 32 && ((2u >> (shift - 1)) & 1) != 0;
+        result.carry = shift == STEP_CARRY_SHIFT;
 
-    res.r0 = (s32)diff >> 1;
-    res.r1 = lsr_by_reg(2, shift);
-    res.r2 = scaled;
-
-    /* CMP operands whose flags give C = carry and V = overflow. */
-    if (overflow) {
-        res.flagA = carry ? 0x80000000u : 0x7FFFFFFFu;
-        res.flagB = carry ? 1u : 0xFFFFFFFFu;
-    } else {
-        res.flagA = carry ? 1u : 0u;
-        res.flagB = carry ? 0u : 1u;
-    }
-    return res;
+    result.overflow = (((doubled ^ scaled) & (doubled ^ diff)) >> 31) != 0;
+    return result;
 }
 
 Next battle_calcDistPanelBetween_8031852(void) {
     DistPanelResult res = calc_dist_panel_between(R0, G(Rec_calc_rel_pos_to_target_target, R5));
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    SET_FLAGS_CMP(res.flagA, res.flagB);
-    SET_FLAGS_NZ(res.r1);
+    R0 = res.distance;
+    R2 = res.scaled_offset;
+    R3 = res.header_shift;
+    SET_FLAGS_NZ(R1 = res.step);
+    cpu.c = res.carry;
+    cpu.v = res.overflow;
     RETURN_TO_CALLER();
 }
 

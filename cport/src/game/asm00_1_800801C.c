@@ -2020,55 +2020,42 @@ Next battle_winnerAnnounceState(void) {
 }
 
 /* ── sub_80086F8 ── */
-/* Field offsets of the object at r5 used by this step. */
-#define OFS_LIMIT       2     /* halfword: set to LIMIT_EXPIRED when the timer runs out */
-#define OFS_PHASE       3     /* byte: 0 means start a new timer cycle */
-#define OFS_TIMER       8     /* halfword: countdown timer */
-#define TIMER_START     0x1E  /* timer value at the start of a cycle */
-#define PHASE_RUNNING   4     /* phase value after a cycle starts */
-#define LIMIT_EXPIRED   8     /* limit value written when the timer expires */
+enum {
+    TIMER_CYCLE_FRAMES  = 30, /* calls in one countdown cycle */
+    PHASE_IDLE          = 0,  /* no cycle running: the next step starts one */
+    PHASE_COUNTING_sub_80086F8      = 4,  /* a countdown cycle is running */
+    TIMER_EXPIRED_STATE_sub_80086F8 = 8   /* halfword written over the state and phase bytes on expiry */
+};
 
-/* r0 result, plus the two operands of the compare that reproduces the
- * N/Z/C/V flags the original leaves behind (its last flag-setting instruction). */
+/* The result is the step's value, then the two operands of the compare that
+ * gives the N/Z/C/V flags the step leaves behind. */
 
-/* Advance the countdown of the object at 'obj' by one step. */
+/* Advance the object's countdown by one call, starting a new cycle if none is running. */
 TimerStepResult step_timer(Rec_step_timer_obj *obj_addr) {
-    Rec_step_timer_obj *obj = obj_addr;
-    TimerStepResult res;
     u32 timer;
-    u32 next;
+    u32 remaining;
 
-    /* Start a new cycle when the phase byte is 0. */
-    if (obj->unk_03 == 0) {
-        obj->unk_08 = TIMER_START;
-        obj->unk_03 = PHASE_RUNNING;
+    if (obj_addr->unk_03 == PHASE_IDLE) {
+        obj_addr->unk_08 = TIMER_CYCLE_FRAMES;
+        obj_addr->unk_03 = PHASE_COUNTING_sub_80086F8;
     }
 
-    /* Count the timer down by one. */
-    timer = obj->unk_08;
-    next = timer - 1;
-    obj->unk_08 = next;
+    timer = obj_addr->unk_08;
+    remaining = timer - 1;
+    obj_addr->unk_08 = remaining;
 
-    if ((s32)next > 0) {
-        /* Still running: flags are those of timer - 1. */
-        res.r0 = next;
-        res.cmp_a = timer;
-        res.cmp_b = 1;
-        return res;
+    if ((s32)remaining > 0) {
+        /* Still running: the flags are those of timer - 1. */
+        return (TimerStepResult){ remaining, timer, 1 };
     }
 
-    /* Timer expired: set the limit and return LIMIT_EXPIRED with N and Z clear.
-     * C and V must still match timer - 1 (C = timer != 0, V = 0). */
-    obj->unk_02 = LIMIT_EXPIRED;
-    res.r0 = LIMIT_EXPIRED;
-    if (timer == 0) {
-        res.cmp_a = 0;
-        res.cmp_b = 0xFFFFFFF8u;   /* 0 - (-8): N=0, Z=0, C=0, V=0 */
-    } else {
-        res.cmp_a = LIMIT_EXPIRED;
-        res.cmp_b = 0;             /* 8 - 0: N=0, Z=0, C=1, V=0 */
-    }
-    return res;
+    /* Expired. The halfword store also covers the phase byte, leaving it idle. */
+    obj_addr->unk_02 = TIMER_EXPIRED_STATE_sub_80086F8;
+
+    /* N and Z are clear and V is 0; C is set only if the timer was not already 0. */
+    if (timer == 0)
+        return (TimerStepResult){ TIMER_EXPIRED_STATE_sub_80086F8, 0, -TIMER_EXPIRED_STATE_sub_80086F8 };
+    return (TimerStepResult){ TIMER_EXPIRED_STATE_sub_80086F8, TIMER_EXPIRED_STATE_sub_80086F8, 0 };
 }
 
 /* sub_80086F8(r5 = object) -> r0, flags nz c v */
@@ -6533,23 +6520,6 @@ Next battle_playShukoTutorialThenAdvance_8009594(void) {
 }
 
 /* ── battle_stateNaviCommErrorMsg ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetCurPETNavi_result_battle_stateNaviCommErrorMsg;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_battle_stateNaviCommErrorMsg call_GetCurPETNavi_battle_stateNaviCommErrorMsg(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_battle_stateNaviCommErrorMsg){ R0 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_battle_stateNaviCommErrorMsg;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_battle_stateNaviCommErrorMsg call_chatbox_runScript_battle_stateNaviCommErrorMsg(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_battle_stateNaviCommErrorMsg){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 chatbox_mask_eFlags(u32 flag_mask);
 typedef struct { u32 result; bool z; bool n; } call_chatbox_mask_eFlags2009F38_result_battle_stateNaviCommErrorMsg;
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -6558,40 +6528,47 @@ static inline call_chatbox_mask_eFlags2009F38_result_battle_stateNaviCommErrorMs
     return (call_chatbox_mask_eFlags2009F38_result_battle_stateNaviCommErrorMsg){ result, result == 0, (s32)result < 0 };
 }
 
-/* Show the navi communication error text once, then wait for the message window to close.
- * battle_state is the battle state object (r5). */
-u32 navi_comm_error_msg(Rec_navi_comm_error_msg_battle_state *battle_state) {
-    u32 out;
+CurPETNaviInfo read_cur_pet_navi(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
+enum {
+    COMM_ERROR_SCRIPT_FIRST_NAVI = 0x73, /* script of navi 0; the other navis' scripts follow */
+    CHATBOX_FLAG_MESSAGE_SHOWN = 0x80,   /* chatbox event flag: the message window is still up */
+    BATTLE_STATE_AFTER_COMM_ERROR = 4    /* battle state entered once the message has closed */
+};
+
+/* Show the navi communication error text once, then wait for the message window to close. */
+static u32 navi_comm_error_msg(Rec_navi_comm_error_msg_battle_state *battle_state, u16 *error_scripts) {
     if (battle_state->SubPhaseInitFlag == 0) {
         /* First pass: open the error script for the current PET navi and mark it as shown. */
-        u32 navi = call_GetCurPETNavi_battle_stateNaviCommErrorMsg().r0;
-        call_chatbox_runScript_battle_stateNaviCommErrorMsg(A_TextScriptCommError87370C0, 0x73 + navi);
-        battle_state->SubPhaseInitFlag = 4;
-        out = 4;
-        return out;
+        u32 navi = read_cur_pet_navi().navi;
+        chatbox_runScript_impl(error_scripts, COMM_ERROR_SCRIPT_FIRST_NAVI + navi);
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        return BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     }
 
-    /* Later passes: wait until the message window is no longer shown (flag 0x80). */
-    call_chatbox_mask_eFlags2009F38_result_battle_stateNaviCommErrorMsg mask = call_chatbox_mask_eFlags2009F38_battle_stateNaviCommErrorMsg(0x80);
+    /* Later passes: wait until the message window is no longer shown. */
+    call_chatbox_mask_eFlags2009F38_result_battle_stateNaviCommErrorMsg mask =
+        call_chatbox_mask_eFlags2009F38_battle_stateNaviCommErrorMsg(CHATBOX_FLAG_MESSAGE_SHOWN);
     if (!mask.z) {
-        /* Still busy: leave the callee's r0 and flags as they are.
-         * Z is clear here, so only N needs encoding. */
-        out = mask.result;
-        return out;
+        /* Still busy: the result is the flag check's value. */
+        return mask.result;
     }
 
     /* Window closed: advance the state machine and clear the state's phase/init flags. */
-    battle_state->Index_01 = 4;
+    battle_state->Index_01 = BATTLE_STATE_AFTER_COMM_ERROR;
     battle_state->StatePhaseAndInitFlag = 0;
-    out = 0;
-    return out;
+    return 0;
 }
 
-/* battle_stateNaviCommErrorMsg(r5 = battle state) -> r0, nz */
+/* battle_stateNaviCommErrorMsg(r5 = battle state) -> r0 */
 Next battle_stateNaviCommErrorMsg(void) {
-    u32 res = navi_comm_error_msg(G(Rec_navi_comm_error_msg_battle_state, R5));
-    R0 = res;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = navi_comm_error_msg(G(Rec_navi_comm_error_msg_battle_state, R5), G(u16, A_TextScriptCommError87370C0));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7751,22 +7728,8 @@ Next battle_fadeOutAndFreeObjectsStep_800993A(void) {
 }
 
 /* ── battle_showNaviMessageStep_8009966 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetCurPETNavi_result_battle_showNaviMessageStep_8009966;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_battle_showNaviMessageStep_8009966 call_GetCurPETNavi_battle_showNaviMessageStep_8009966(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_battle_showNaviMessageStep_8009966){ R0 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_battle_showNaviMessageStep_8009966;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_battle_showNaviMessageStep_8009966 call_chatbox_runScript_battle_showNaviMessageStep_8009966(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_battle_showNaviMessageStep_8009966){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 typedef struct { u32 result; bool z; bool n; } call_chatbox_mask_eFlags2009F38_result;
@@ -7778,41 +7741,38 @@ static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags200
 
 /* battle_showNaviMessageStep_8009966: 08009966-080099A4 THUMB, bn6f asm00_1.s:15079 */
 
-#define NAVI_MSG_SCRIPT_BASE     0x73u       /* script index = base + current navi */
-#define NAVI_MSG_WAIT_MASK       0x80u       /* flag polled while the message is up */
-#define NAVI_MSG_STEP_NEXT       4u          /* state value that advances to the next stage */
-#define oNaviMsg_ScriptState     3           /* byte: 0 = start the navi script, else wait */
-#define oNaviMsg_DisplayState    1           /* byte: stage after the script has run */
-#define oNaviMsg_WaitTimer       2           /* halfword: cleared when the wait ends */
+enum {
+    NAVI_MESSAGE_SCRIPT_BASE = 0x73, /* script index = base + current PET navi */
+    NAVI_MESSAGE_WAIT_FLAG = 0x80,   /* chatbox event flag polled while the message is up */
+    NAVI_MESSAGE_STEP_DONE = 4       /* value that marks a step as done and advances the state */
+};
 
-/* flag_source: a value whose Z and N match the original's last flag-setting result. */
-
-static u32 show_navi_message_step(Rec_show_navi_message_step_msg *msg) {
-    /* Stage 0: play the navi's text script, then advance the script state. */
-    if (msg->unk_03 == 0) {
-        u32 navi = call_GetCurPETNavi_battle_showNaviMessageStep_8009966().r0;
-        call_chatbox_runScript_battle_showNaviMessageStep_8009966(A_TextScriptCommError87370C0, NAVI_MSG_SCRIPT_BASE + navi);
-        msg->unk_03 = NAVI_MSG_STEP_NEXT;
-        return NAVI_MSG_STEP_NEXT;
+/* Show the current PET navi's message once, then wait for the chatbox before moving on. */
+static void show_navi_message_step(BattleState *battle, u16 *message_scripts) {
+    /* First frame: run the navi's text script and mark it as started. */
+    if (battle->SubPhaseInitFlag == 0) {
+        u32 navi = read_cur_pet_navi().navi;
+        chatbox_runScript_impl(message_scripts, NAVI_MESSAGE_SCRIPT_BASE + navi);
+        battle->SubPhaseInitFlag = NAVI_MESSAGE_STEP_DONE;
+        return;
     }
 
     /* Later frames: keep waiting while the chatbox wait flag is set. */
-    {
-        call_chatbox_mask_eFlags2009F38_result wait = call_chatbox_mask_eFlags2009F38_battle_showNaviMessageStep_8009966(NAVI_MSG_WAIT_MASK);
-        if (!wait.z) {
-            /* Z clear: the original's bne is taken and the flags are the mask result's. */
-            return wait.result;
-        }
-    }
+    if (!call_chatbox_mask_eFlags2009F38_battle_showNaviMessageStep_8009966(NAVI_MESSAGE_WAIT_FLAG).z)
+        return;
 
-    /* Wait finished: advance the display state and clear the timer. */
-    msg->unk_01 = NAVI_MSG_STEP_NEXT;
-    msg->unk_02 = 0;
-    return 0;
+    /* Wait finished: advance the battle state and restart its phase. */
+    battle->Index_01 = NAVI_MESSAGE_STEP_DONE;
+    battle->StatePhaseAndInitFlag = 0;
 }
 
 Next battle_showNaviMessageStep_8009966(void) {
-    u32 res = show_navi_message_step(G(Rec_show_navi_message_step_msg, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    show_navi_message_step(G(BattleState, R5), G(u16, A_TextScriptCommError87370C0));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -8658,23 +8618,6 @@ Next battle_subphaseFadeOut(void) {
 }
 
 /* ── rfu_stepShowNaviCommError ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetCurPETNavi_result_rfu_stepShowNaviCommError;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_rfu_stepShowNaviCommError call_GetCurPETNavi_rfu_stepShowNaviCommError(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_rfu_stepShowNaviCommError){ R0 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_rfu_stepShowNaviCommError;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_rfu_stepShowNaviCommError call_chatbox_runScript_rfu_stepShowNaviCommError(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_rfu_stepShowNaviCommError){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 chatbox_mask_eFlags(u32 flag_mask);
 typedef struct { u32 result; bool z; bool n; } call_chatbox_mask_eFlags2009F38_result_rfu_stepShowNaviCommError;
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -8683,35 +8626,49 @@ static inline call_chatbox_mask_eFlags2009F38_result_rfu_stepShowNaviCommError c
     return (call_chatbox_mask_eFlags2009F38_result_rfu_stepShowNaviCommError){ result, result == 0, (s32)result < 0 };
 }
 
-/* Script base for the comm-error text: the index is 0x73 plus the current PET navi. */
-#define COMM_ERROR_SCRIPT_BASE_rfu_stepShowNaviCommError 0x73
+CurPETNaviInfo read_cur_pet_navi(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
-/* Shows the comm-error text once per entry (byte +3 of the state), then waits
- * for the mask flag 0x80 to clear before marking the state as finished. */
-static void rfu_step_show_navi_comm_error(Rec_rfu_step_show_navi_comm_error_comm_state *comm_state) {
+enum {
+    COMM_ERROR_SCRIPT_BASE = 0x73,  /* script index of the error text for navi 0 */
+    COMM_ERROR_TEXT_SHOWN = 4,      /* the error text has been started */
+    CHATBOX_BUSY_FLAG = 0x80,       /* chatbox event flag that stays set while the text is up */
+    COMM_STATE_AFTER_ERROR = 4      /* state to advance to once the chatbox is done */
+};
+
+/* Shows the current PET navi's comm-error text once, then waits for the chatbox
+ * flag to clear before advancing the enclosing state. */
+static void rfu_step_show_navi_comm_error(Rec_rfu_step_show_navi_comm_error_comm_state *comm_state,
+                                          u16 *comm_error_archive) {
     if (comm_state->unk_03 == 0) {
         /* First call: show the error text for the current PET navi. */
-        u32 navi = call_GetCurPETNavi_rfu_stepShowNaviCommError().r0;
-        call_chatbox_runScript_rfu_stepShowNaviCommError(A_TextScriptCommError87370C0, COMM_ERROR_SCRIPT_BASE_rfu_stepShowNaviCommError + navi);
-        comm_state->unk_03 = 4;
+        u32 navi = read_cur_pet_navi().navi;
+        chatbox_runScript_impl(comm_error_archive, COMM_ERROR_SCRIPT_BASE + navi);
+        comm_state->unk_03 = COMM_ERROR_TEXT_SHOWN;
         return;
     }
 
-    /* Text is already shown: wait until the flag 0x80 is clear. */
-    call_chatbox_mask_eFlags2009F38_result_rfu_stepShowNaviCommError mask = call_chatbox_mask_eFlags2009F38_rfu_stepShowNaviCommError(0x80);
+    /* Text is already shown: wait until the chatbox flag is clear. */
+    call_chatbox_mask_eFlags2009F38_result_rfu_stepShowNaviCommError mask =
+        call_chatbox_mask_eFlags2009F38_rfu_stepShowNaviCommError(CHATBOX_BUSY_FLAG);
     if (!mask.z) {
-        /* Still busy: return the mask result unchanged. */
         return;
     }
 
-    /* Flag clear: advance the state and clear the timer halfword. */
-    comm_state->unk_01 = 4;
+    /* Chatbox done: advance the state and clear the halfword at +2 (including the shown marker). */
+    comm_state->unk_01 = COMM_STATE_AFTER_ERROR;
     comm_state->unk_02 = 0;
 }
 
 /* rfu_stepShowNaviCommError: 08009C56-08009C94 */
 Next rfu_stepShowNaviCommError(void) {
-    rfu_step_show_navi_comm_error(G(Rec_rfu_step_show_navi_comm_error_comm_state, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    rfu_step_show_navi_comm_error(G(Rec_rfu_step_show_navi_comm_error_comm_state, R5),
+                                  G(u16, A_TextScriptCommError87370C0));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9617,21 +9574,8 @@ Next battle_fadeOutPhase(void) {
 
 /* ── battle_showNaviTextScriptThenAdvance_8009F8A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetCurPETNavi_result_battle_showNaviTextScriptThenAdvance_8009F8A;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_battle_showNaviTextScriptThenAdvance_8009F8A call_GetCurPETNavi_battle_showNaviTextScriptThenAdvance_8009F8A(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_battle_showNaviTextScriptThenAdvance_8009F8A){ R0 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_battle_showNaviTextScriptThenAdvance_8009F8A;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_battle_showNaviTextScriptThenAdvance_8009F8A call_chatbox_runScript_battle_showNaviTextScriptThenAdvance_8009F8A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_battle_showNaviTextScriptThenAdvance_8009F8A){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 typedef struct { u32 result; bool z; bool n; } call_chatbox_mask_eFlags2009F38_result_battle_showNaviTextScriptThenAdvance_8009F8A;
@@ -9641,35 +9585,44 @@ static inline call_chatbox_mask_eFlags2009F38_result_battle_showNaviTextScriptTh
     return (call_chatbox_mask_eFlags2009F38_result_battle_showNaviTextScriptThenAdvance_8009F8A){ result, result == 0, (s32)result < 0 };
 }
 
-/* Step 0: start the NAVI comm-error script and move to step 4.
- * Step 4 and later: wait until the message mask is clear, then reset the
- * timer fields and move on. */
-static void show_navi_text_script_then_advance(Rec_show_navi_text_script_then_advance_state *state) {
+enum {
+    COMM_ERROR_SCRIPT_FIRST_NAVI_battle_showNaviTextScriptThenAdvance_8009F8A = 0x73, /* script index for navi 0; one script per navi follows */
+    STEP_WAIT_FOR_MESSAGE = 4,
+    MESSAGE_EVENT_FLAG = 0x80,           /* chatbox event flag that is set while the message is up */
+    NEXT_PHASE_STATE = 4,
+};
+
+/* First step: start the current navi's comm-error script and move to the wait step.
+ * Wait step: once the message event flag is clear, set the next phase state and
+ * clear the phase halfword. */
+static void show_navi_text_script_then_advance(Rec_show_navi_text_script_then_advance_state *state, u16 *comm_error_scripts) {
     if (state->unk_03 == 0) {
-        u32 navi_index = call_GetCurPETNavi_battle_showNaviTextScriptThenAdvance_8009F8A().r0;
-        call_chatbox_runScript_battle_showNaviTextScriptThenAdvance_8009F8A(A_TextScriptCommError87370C0, 0x73 + navi_index);
-        state->unk_03 = 4;
+        u32 navi_index = read_cur_pet_navi().navi;
+        chatbox_runScript_impl(comm_error_scripts, COMM_ERROR_SCRIPT_FIRST_NAVI_battle_showNaviTextScriptThenAdvance_8009F8A + navi_index);
+        state->unk_03 = STEP_WAIT_FOR_MESSAGE;
         return;
     }
 
-    {
-        call_chatbox_mask_eFlags2009F38_result_battle_showNaviTextScriptThenAdvance_8009F8A mask = call_chatbox_mask_eFlags2009F38_battle_showNaviTextScriptThenAdvance_8009F8A(0x80);
+    call_chatbox_mask_eFlags2009F38_result_battle_showNaviTextScriptThenAdvance_8009F8A mask = call_chatbox_mask_eFlags2009F38_battle_showNaviTextScriptThenAdvance_8009F8A(MESSAGE_EVENT_FLAG);
 
-        if (!mask.z) {
-            /* Message still masked: leave the state alone. Z is known clear here,
-             * N is the mask test's N. */
-            return;
-        }
-
-        state->unk_01 = 4;
-        state->unk_02 = 0;
+    if (!mask.z) {
+        /* the message is still up */
         return;
     }
+
+    state->unk_01 = NEXT_PHASE_STATE;
+    state->unk_02 = 0;
 }
 
 /* battle_showNaviTextScriptThenAdvance_8009F8A: 08009F8A-08009FCC THUMB inputs: r5 r10 lr */
 Next battle_showNaviTextScriptThenAdvance_8009F8A(void) {
-    show_navi_text_script_then_advance(G(Rec_show_navi_text_script_then_advance_state, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    show_navi_text_script_then_advance(G(Rec_show_navi_text_script_then_advance_state, R5),
+                                       G(u16, A_TextScriptCommError87370C0));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -13880,38 +13833,30 @@ static inline u32 call_battle_testFlag0x40_800A8F8(void) {
 }
 
 SetCustGaugeResult set_cust_gauge(u32 requested);
-/* generated wrapper: SetCustGauge calls its typed function set_cust_gauge directly (C values, no guest registers) */
-static inline void call_SetCustGauge(u32 requested) {
-    set_cust_gauge(requested);
-}
+u32 add_capped_counter(u32 entryIndex, u32 amount);
 
-typedef struct { u32 counter, scratch; } call_battle_addCappedCounter_result;
-/* register form: generated wrapper: battle_addCappedCounter has no typed C interface yet */
-static inline call_battle_addCappedCounter_result call_battle_addCappedCounter(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_addCappedCounter);
-    return (call_battle_addCappedCounter_result){ R1, R2 };
-}
+enum {
+    CUST_GAUGE_FULL          = 0x4000,
+    CUST_GAUGE_COUNTER_STEP  = 0x1555, /* about a third of a full gauge */
+    COUNTER_FILL_BATTLE_FLAG = 0x40    /* mask of the battle flag that selects counter filling */
+};
 
-#define CUST_GAUGE_FULL          0x4000
-#define CUST_GAUGE_COUNTER_STEP  0x1555  /* about a third of a full gauge */
-
-/* Fill the Custom Gauge. If battle flag 0x40 is set, instead add a third of a
- * gauge to the capped counter of the object's alliance.
- * The return value is whatever the last callee left behind. */
-static void fill_cust_gauge(BattleObject *battle_object) {
+/* Fill the Custom Gauge. If the counter-fill battle flag is set, instead add a
+ * third of a gauge to the capped counter of the object's alliance.
+ * Returns the counter's cap on the counter path, else the mask of the tested flag. */
+static u32 fill_cust_gauge(BattleObject *battle_object) {
     if (call_battle_testFlag0x40_800A8F8() == 0) {
-        call_SetCustGauge(CUST_GAUGE_FULL);
-    } else {
-        u32 alliance = battle_object->Alliance;
-        call_battle_addCappedCounter(alliance, CUST_GAUGE_COUNTER_STEP);
+        set_cust_gauge(CUST_GAUGE_FULL);
+        return COUNTER_FILL_BATTLE_FLAG;
     }
+
+    add_capped_counter(battle_object->Alliance, CUST_GAUGE_COUNTER_STEP);
+    return CUST_GAUGE_FULL; /* the counter saturates at a full gauge */
 }
 
-/* battle_fillCustGauge(battle object in R5) -> result left by the callee */
+/* battle_fillCustGauge(battle object in R5) -> R1 */
 Next battle_fillCustGauge(void) {
-    fill_cust_gauge(G(BattleObject, R5));
+    R1 = fill_cust_gauge(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -14745,40 +14690,32 @@ Next transferBattleHandNaviStats_800B3D8(void) {
 }
 
 /* ── sub_800B428 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_battle_fillBattleResultRecord_802C8FA_result;
-/* register form: generated wrapper: battle_fillBattleResultRecord_802C8FA has no typed C interface yet */
-static inline call_battle_fillBattleResultRecord_802C8FA_result call_battle_fillBattleResultRecord_802C8FA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_fillBattleResultRecord_802C8FA);
-    return (call_battle_fillBattleResultRecord_802C8FA_result){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r3; } call_battle_requestSetBattleMode_80200A4_result_sub_800B428;
-/* register form: generated wrapper: battle_requestSetBattleMode_80200A4 has no typed C interface yet */
-static inline call_battle_requestSetBattleMode_80200A4_result_sub_800B428 call_battle_requestSetBattleMode_80200A4_sub_800B428(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_requestSetBattleMode_80200A4);
-    return (call_battle_requestSetBattleMode_80200A4_result_sub_800B428){ R1, R3 };
-}
+busting_result busting_update(Rec_busting_update_base *base);
+void set_struct_byte_and_flag(u8 value);
 
 /* Sentinel stored to dword_203CBE0 before the battle mode change is requested. */
 #define BATTLE_MODE_SENTINEL 0x1F2F3F4Fu
 /* Battle mode requested at the end of setup. */
 #define BATTLE_MODE_REQUEST 4u
 
-/* Runs battle_fillBattleResultRecord_802C8FA on the state at dword_203CBE4, stores the sentinel,
- * then requests battle mode 4. */
-void prepare_and_request_battle_mode(void) {
-    call_battle_fillBattleResultRecord_802C8FA(A_dword_203CBE4);
+/* Fills the battle result record, stamps the sentinel next to it, then requests
+ * battle mode 4. Returns what filling the record produced. */
+busting_result prepare_and_request_battle_mode(Rec_busting_update_base *result_record) {
+    busting_result filled = busting_update(result_record);
     dword_203CBE0.Unk_00 = BATTLE_MODE_SENTINEL;
-    call_battle_requestSetBattleMode_80200A4_sub_800B428(BATTLE_MODE_REQUEST);
+    set_struct_byte_and_flag(BATTLE_MODE_REQUEST);
+    return filled;
 }
 
-/* sub_800B428: takes no arguments. The callee wrappers leave r1-r7 and c/v
- * as the original does, so the adapter writes no results itself. */
+/* sub_800B428: takes no arguments. Leaves what the two calls leave: the record's
+ * count and c/v from filling it, and the outputs of the battle mode request. */
 Next sub_800B428(void) {
-    prepare_and_request_battle_mode();
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, return_lr = LR;
+    busting_result filled = prepare_and_request_battle_mode(G(Rec_busting_update_base, A_dword_203CBE4));
+    R1 = 1, R3 = A_eStruct203F7D8;
+    R2 = filled.count;
+    SET_FLAGS_ADD(filled.flags_a, filled.flags_b);
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, LR = return_lr;
     RETURN_TO_CALLER();
 }
 
@@ -15986,40 +15923,27 @@ Next sub_800B79A(void) {
 }
 
 /* ── battleObject_raiseNaviStatByTwoCapped_800B7D0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result call_GetBattleNaviStatsByte_AllianceFromBattleObject(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result){ R0, R6 };
-}
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
+void set_navi_stats_byte_for_object(BattleObject *battle_object, u32 offset, u8 value);
 
-typedef struct { u32 r0, r1, r6, r7; bool z, n, c, v; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result;
-/* register form: generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result call_SetBattleNaviStatsByte_AllianceFromBattleObject(u32 r1, u32 r2, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result){ R0, R1, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    RAISED_STAT_OFFSET = 0x18,  /* offset in NaviStats of the stat being raised */
+    STAT_RAISE_AMOUNT = 2,
+    RAISED_STAT_MAX = 7
+};
 
-/* Raise a Navi stat byte by 2, capping the result at 7 (signed compare).
- * The stat byte is at offset 0x18 of the battle object. */
+/* Raise one of the battle object's NaviStats bytes by 2, capping the result at 7 (signed compare). */
 void raise_navi_stat_by_two_capped(BattleObject *battle_object) {
-    u32 stat_offset = 0x18;
-    s32 raised = (s32)(call_GetBattleNaviStatsByte_AllianceFromBattleObject(stat_offset, battle_object).r0 + 2);
+    s32 raised = get_alliance_navi_stats_byte((uintptr_t)battle_object, RAISED_STAT_OFFSET) + STAT_RAISE_AMOUNT;
 
-    if (raised > 7)
-        raised = 7;
+    if (raised > RAISED_STAT_MAX)
+        raised = RAISED_STAT_MAX;
 
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject(stat_offset, (u32)raised, (u32)(uintptr_t)battle_object);
+    set_navi_stats_byte_for_object(battle_object, RAISED_STAT_OFFSET, raised);
 }
 
-/* battleObject_raiseNaviStatByTwoCapped_800B7D0(r5 = battle object): no register results of its own;
- * the final Set call leaves r0, r1, r2, r6, r7 and the flags as the original does. */
+/* battleObject_raiseNaviStatByTwoCapped_800B7D0(r5 = battle object): no results of its own;
+ * the output registers are left as the stat read and write leave them. */
 Next battleObject_raiseNaviStatByTwoCapped_800B7D0(void) {
     raise_navi_stat_by_two_capped(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -16112,43 +16036,33 @@ Next nullsub_2(void) {
 }
 
 /* ── battle_naviStatsRaiseByFourCapped_800B80E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_naviStatsRaiseByFourCapped_800B80E(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E){ R0, R6 };
-}
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
+void set_navi_stats_byte_for_object(BattleObject *battle_object, u32 offset, u8 value);
 
-typedef struct { u32 r0, r1, r6, r7; bool z, n, c, v; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E;
-/* register form: generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_naviStatsRaiseByFourCapped_800B80E(u32 r1, u32 r2, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviStatsRaiseByFourCapped_800B80E){ R0, R1, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    RAISED_NAVI_STAT_OFFSET = 0x18, /* offset of the stat byte in NaviStats */
+    NAVI_STAT_RAISE_AMOUNT = 4,
+    NAVI_STAT_RAISE_CAP = 7
+};
 
-/* Raise one battle navi stat byte by four, capped at 7.
- * The stat offset 0x18 is passed as the first argument to both helpers.
- * Writes the new value back through the Set helper, which leaves the
- * result registers and flags as the original does. */
-#define NAVI_STAT_BYTE_RAISE_OFFSET 0x18
-#define NAVI_STAT_MAX_battle_naviStatsRaiseByFourCapped_800B80E 7
+/* Raise one stat byte of the battle object's navi by four, capped at 7.
+ * Returns the value written back. */
+static s32 raise_navi_stat(BattleObject *battle_object) {
+    s32 raised = get_alliance_navi_stats_byte((uintptr_t)battle_object, RAISED_NAVI_STAT_OFFSET)
+        + NAVI_STAT_RAISE_AMOUNT;
+
+    if (raised > NAVI_STAT_RAISE_CAP)
+        raised = NAVI_STAT_RAISE_CAP;
+    set_navi_stats_byte_for_object(battle_object, RAISED_NAVI_STAT_OFFSET, raised);
+    return raised;
+}
 
 void raise_navi_stat_by_four_capped(BattleObject *alliance) {
-    u32 current = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_naviStatsRaiseByFourCapped_800B80E(NAVI_STAT_BYTE_RAISE_OFFSET, alliance).r0;
-    s32 raised = (s32)(current + 4);
-    if (raised > NAVI_STAT_MAX_battle_naviStatsRaiseByFourCapped_800B80E)
-        raised = NAVI_STAT_MAX_battle_naviStatsRaiseByFourCapped_800B80E;
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_naviStatsRaiseByFourCapped_800B80E(NAVI_STAT_BYTE_RAISE_OFFSET, (u32)raised, (u32)(uintptr_t)alliance);
+    raise_navi_stat(alliance);
 }
 
-/* battle_naviStatsRaiseByFourCapped_800B80E: inputs r5 (alliance), lr */
+/* battle_naviStatsRaiseByFourCapped_800B80E: inputs r5 (battle object), lr */
 Next battle_naviStatsRaiseByFourCapped_800B80E(void) {
-    raise_navi_stat_by_four_capped(G(BattleObject, R5));
+    R2 = raise_navi_stat(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }

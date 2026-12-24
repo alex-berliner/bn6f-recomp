@@ -2719,39 +2719,36 @@ Next stateObj_advanceToState0x10_811A148(void) {
 }
 
 /* ── sprite_scaleShrinkStep_811A160 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_makeUnscalable_result;
-/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
-static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeUnscalable);
-    return (call_sprite_makeUnscalable_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
 ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
-/* generated wrapper: sprite_setScaleParameters calls its typed function apply_scale_parameters directly (C values, no guest registers) */
-static inline u32 call_sprite_setScaleParameters_sprite_scaleShrinkStep_811A160(u32 affine_tag, u32 raw_x, u32 raw_y, u32 object) {
-    apply_scale_parameters(affine_tag, raw_x, raw_y, G(ObjectHeader, object));
-    return object;
-}
 
-/* Shrink step of a sprite's scale-out animation. Sets the flag bit 0x02 in the
- * byte at +0, lowers the scale at +0x12 by 0x20 per step, and applies it while
- * it stays above 0x40. At 0x40 or below, it pins the scale at 0xC0, clears the
- * byte at +9, and makes the sprite unscalable. Returns the sprite pointer. */
+enum {
+    SHRINK_SCALE_STEP = 0x20,    /* scale lost per call */
+    SHRINK_SCALE_END = 0x40,     /* the shrink ends at or below this; also the second scale value while it runs */
+    SHRINK_SCALE_RESTART = 0xC0  /* scale left in the object when the shrink ends */
+};
+
+/* Shrink step of a sprite's scale-out animation. Makes the object visible,
+ * lowers its scale by one step, and applies it while it stays above the end
+ * value. Once it reaches the end value, it resets the scale and the current
+ * action, and makes the sprite unscalable. Returns the sprite pointer. */
 ObjectHeader *sprite_scaleShrinkStep(S2008450 *sprite) {
-    u32 scale;
+    ObjectHeader *object = (ObjectHeader *)sprite;
+    s32 scale;
 
-    sprite->Flags = sprite->Flags | 2;
-    scale = (u32)sprite->Scale - 0x20;
+    sprite->Flags |= OBJECT_FLAG_VISIBLE;
+    scale = sprite->Scale - SHRINK_SCALE_STEP;
     sprite->Scale = scale;
 
-    if ((s32)scale > 0x40)
-        return G(ObjectHeader, call_sprite_setScaleParameters_sprite_scaleShrinkStep_811A160(0, scale, 0x40, (u32)(uintptr_t)sprite));
-
-    sprite->Scale = 0xC0;
-    sprite->CurAction = 0;
-    return G(ObjectHeader, call_sprite_makeUnscalable((u32)(uintptr_t)sprite).r5);
+    if (scale > SHRINK_SCALE_END) {
+        apply_scale_parameters(0, scale, SHRINK_SCALE_END, object);
+    } else {
+        sprite->Scale = SHRINK_SCALE_RESTART;
+        sprite->CurAction = 0;
+        /* the pass-through value only comes back in a result that is not used */
+        sprite_makeUnscalable_body(object, 0);
+    }
+    return object;
 }
 
 /* sprite_scaleShrinkStep_811A160: r5 = sprite -> r5 */
@@ -3370,56 +3367,44 @@ Next sprite_initGuiSubEntryState_811A358(void) {
 }
 
 /* ── sprite_cyclePaletteAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sprite_cyclePaletteAnim(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_cyclePaletteAnim;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sprite_cyclePaletteAnim call_sprite_update_sprite_cyclePaletteAnim(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_sprite_cyclePaletteAnim){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Sprite palette cycle animation. The animation frame counter counts 0..4. When it
+ * wraps, the palette step advances through 0..2 and that step's palette is applied.
+ * The sprite is then updated on every call. */
+enum {
+    ANIM_FRAMES_PER_STEP = 5,
+    ANIM_PALETTE_COUNT = 3
+};
 
-/* Sprite palette cycle animation. The frame counter at +0xC counts 0..4. When it
- * wraps, the palette step at +0xD advances through 0..2 and that palette is applied.
- * The sprite is then updated on every call.
- * Inputs: r5 = sprite object. Preserves r4 and r5. */
-#define SPRITE_ANIM_FRAME_OFS    0xC
-#define SPRITE_ANIM_PALETTE_OFS  0xD
-#define ANIM_FRAMES_PER_STEP     5
-#define ANIM_PALETTE_COUNT       3
-
-static void sprite_advancePaletteAnim(S2008450 *sprite) {
+static SpriteUpdateResult sprite_advancePaletteAnim(S2008450 *sprite) {
     /* Step the frame counter. The comparison uses the unwrapped value, as the original does. */
-    u32 frame = (u32)sprite->Animation + 1;
+    u32 frame = sprite->Animation + 1;
     sprite->Animation = frame;
 
-    if ((s32)frame >= ANIM_FRAMES_PER_STEP) {
+    if (frame >= ANIM_FRAMES_PER_STEP) {
         /* Frame wrapped: restart the counter and move to the next palette step. */
         sprite->Animation = 0;
 
-        u32 paletteStep = (u32)sprite->AnimationLoaded + 1;
-        if ((s32)paletteStep >= ANIM_PALETTE_COUNT)
+        u32 paletteStep = sprite->AnimationLoaded + 1;
+        if (paletteStep >= ANIM_PALETTE_COUNT)
             paletteStep = 0;
         sprite->AnimationLoaded = paletteStep;
 
         /* Look up the palette ID for this step and apply it. */
-        u32 palette = dword_811A3A0[paletteStep];
-        call_sprite_setPalette_sprite_cyclePaletteAnim(palette, (u32)(uintptr_t)sprite);
+        set_sprite_palette(dword_811A3A0[paletteStep], (ObjectHeader *)sprite);
     }
 
-    call_sprite_update_sprite_cyclePaletteAnim(sprite);
+    return sprite_update_frame((ObjectHeader *)sprite);
 }
 
 /* sprite_cyclePaletteAnim: r5 = sprite. Returns through the caller's lr. */
 Next sprite_cyclePaletteAnim(void) {
-    sprite_advancePaletteAnim(G(S2008450, R5));
+    SpriteUpdateResult update = sprite_advancePaletteAnim(G(S2008450, R5));
+    R0 = update.r0;
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
@@ -4976,43 +4961,33 @@ Next initSpriteObj23(void) {
 }
 
 /* ── gui_syncFlagBitFromEvent_811A8D0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_gui_syncFlagBitFromEvent_811A8D0;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_gui_syncFlagBitFromEvent_811A8D0 call_chatbox_mask_eFlags2009F38_gui_syncFlagBitFromEvent_811A8D0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_gui_syncFlagBitFromEvent_811A8D0){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_update_result_gui_syncFlagBitFromEvent_811A8D0;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_gui_syncFlagBitFromEvent_811A8D0 call_sprite_update_gui_syncFlagBitFromEvent_811A8D0(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_gui_syncFlagBitFromEvent_811A8D0){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CHATBOX_FLAG_HIDE_SPRITE = 0x80   /* chatbox event flag that hides this sprite */
+};
 
-/* Mirror an event flag into bit 1 of the byte at flagByte: set the bit if
- * event flag 0x80 is set, clear it otherwise, store the byte back, then
- * refresh the sprite. sprite_update leaves its own registers and flags. */
-void sync_flag_bit_from_event(S2008450 *flagByte) {
-    const u8 FLAG_BIT = 0x02;
-    const u32 EVENT_FLAG = 0x80;
-    u8 flags = flagByte->Flags;
+/* Show the sprite while the chatbox event flag is clear and hide it while the
+ * flag is set, then run the sprite's update and return what the update leaves. */
+SpriteUpdateResult sync_flag_bit_from_event(ObjectHeader *header) {
+    u8 flags = header->Flags;
 
-    if (call_chatbox_mask_eFlags2009F38_gui_syncFlagBitFromEvent_811A8D0(EVENT_FLAG).z)
-        flags |= FLAG_BIT;
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_HIDE_SPRITE) == 0)
+        flags |= OBJECT_FLAG_VISIBLE;
     else
-        flags &= ~FLAG_BIT;
+        flags &= ~OBJECT_FLAG_VISIBLE;
 
-    flagByte->Flags = flags;
-    call_sprite_update_gui_syncFlagBitFromEvent_811A8D0(flagByte);
+    header->Flags = flags;
+    return sprite_update_frame(header);
 }
 
-/* gui_syncFlagBitFromEvent_811A8D0: r5 = address of the flag byte. */
+/* gui_syncFlagBitFromEvent_811A8D0: r5 = sprite object header -> r0, r2, r3 from the sprite update. */
 Next gui_syncFlagBitFromEvent_811A8D0(void) {
-    sync_flag_bit_from_event(G(S2008450, R5));
+    SpriteUpdateResult update = sync_flag_bit_from_event(G(ObjectHeader, R5));
+    R0 = update.r0;
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
@@ -5077,43 +5052,48 @@ Next object_setPositionIfActive(void) {
 }
 
 /* ── battle_applyObjOamAttrByIndex ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { ObjectHeader *r1; u32 r2; } call_getStructFrom2008450_result_battle_applyObjOamAttrByIndex;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result_battle_applyObjOamAttrByIndex call_getStructFrom2008450_battle_applyObjOamAttrByIndex(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result_battle_applyObjOamAttrByIndex){ G(ObjectHeader, R1), R2 };
-}
-
-typedef struct { u32 r3; bool c, v; } call_sprite_setUnk0x2c_result_battle_applyObjOamAttrByIndex;
-/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
-static inline call_sprite_setUnk0x2c_result_battle_applyObjOamAttrByIndex call_sprite_setUnk0x2c_battle_applyObjOamAttrByIndex(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setUnk0x2c);
-    return (call_sprite_setUnk0x2c_result_battle_applyObjOamAttrByIndex){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+StructEntryLookup lookup_struct_entry(u32 index);
+SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
 
 #define OAM_TEST_BIT 0x8u
 
+enum {
+    OBJECT_ENTRY_SIZE = 0x58 /* size of one entry of eStructArr2008450 */
+};
+
+/* One entry of eStructArr2008450, layout as this function uses it: an object header first. */
+typedef union {
+    ObjectHeader header;
+    u8 unk_00[OBJECT_ENTRY_SIZE];
+} ObjectEntry;
+
+typedef struct {
+    u32 flags;          /* first (status) byte of the object */
+    u32 object_address; /* address of the object's entry */
+    u32 entry_offset;   /* byte offset of the entry in the struct array */
+    u32 sprite_addr;    /* from storing the OAM attribute */
+    u32 sprite_offset;  /* from storing the OAM attribute */
+} ObjOamAttrResult;
+
 /* Look up the OAM attribute for attrIndex in the table at byte_811A938, apply it to
  * the object selected by structIndex, then return that object's flag byte. */
-u32 apply_obj_oam_attr(u32 attrIndex, u32 structIndex) {
-    ObjectHeader *object = call_getStructFrom2008450_battle_applyObjOamAttrByIndex(structIndex).r1;
-    u32 attr = byte_811A938[attrIndex];
-    call_sprite_setUnk0x2c_battle_applyObjOamAttrByIndex(attr, (u32)(uintptr_t)object);
-    return object->Flags;
+static ObjOamAttrResult apply_obj_oam_attr(u32 attrIndex, u32 structIndex, ObjectEntry *entries) {
+    StructEntryLookup entry = lookup_struct_entry(structIndex);
+    ObjectHeader *object = &entries[structIndex].header;
+    SpriteSlot slot = store_script_param(object, byte_811A938[attrIndex]);
+    return (ObjOamAttrResult){ object->Flags, entry.address, entry.offset,
+                               slot.sprite_addr, slot.sprite_offset };
 }
 
 /* battle_applyObjOamAttrByIndex(r0 = attrIndex, r1 = structIndex) -> r0 = flag byte, r1 = OAM_TEST_BIT */
 Next battle_applyObjOamAttrByIndex(void) {
-    /* The original pushes and pops r5, so the caller sees its entry value. */
-    u32 entry_r5 = R5;
-    R0 = apply_obj_oam_attr(R0, R1);
-    R5 = entry_r5;
+    ObjOamAttrResult result = apply_obj_oam_attr(R0, R1, G(ObjectEntry, A_eStructArr2008450));
+    R0 = result.flags;
     R1 = OAM_TEST_BIT;
-    SET_FLAGS_NZ(R0 & R1);
+    R2 = result.entry_offset;
+    R3 = result.sprite_addr;
+    SET_FLAGS_ADD(result.sprite_offset, result.object_address);
+    SET_FLAGS_NZ(result.flags & OAM_TEST_BIT);
     RETURN_TO_CALLER();
 }
 
@@ -9857,57 +9837,29 @@ Next object_checkStatusFlag_811BE90(void) {
 #define SPRITE_ATTR_NORMAL  0x01
 #define SPRITE_ATTR_SPECIAL 0x23
 
-typedef struct { u32 x, y; } Coords2D;
-
-/* register form: calls sprite_getCoordinates outside this file, which has no typed C interface yet */
-static Coords2D get_sprite_coords(void) {
-    GUEST_CALL(sprite_getCoordinates);
-    Coords2D c = { R0, R1 };
-    return c;
-}
-
-/* register form: calls sprite_setCoordinates outside this file, which has no typed C interface yet.
- * Leaves R3 and flags C,V in the guest state (callers rely on this). */
-static void set_sprite_coords(u32 x, u32 y) {
-    R0 = x;
-    R1 = y;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-typedef struct { u32 flag_val, attr, flag_table; } AdjustResult;
+SpriteCoords sprite_get_coordinates(BattleObject *sprite);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 
 /* Reposition a sprite by its per-type offset, then tag it normal or special.
- * The sprite ID is re-read after setCoordinates because the callee may update obj+0xC. */
-static AdjustResult adjust_sprite_offset(S2008450 *obj) {
-    Coords2D pos = get_sprite_coords();
+ * Returns the address of the sprite position block that was written.
+ * The sprite ID is re-read for the tag after the position has been set. */
+static u32 adjust_sprite_offset(S2008450 *obj) {
+    SpriteCoords pos = sprite_get_coordinates((BattleObject *)obj);
 
-    u32 id    = obj->Animation;
-    Rec_byte_811BF0C *table = (Rec_byte_811BF0C *)SPRITE_OFFSET_TABLE;
-    u32 idx   = id << 2;
+    const Rec_byte_811BF0C *offset = &(SPRITE_OFFSET_TABLE)[obj->Animation];
+    u32 new_x = pos.x + offset->unk_00;
+    u32 new_y = pos.y + offset->unk_02;
+    SpriteBlock block = set_sprite_coordinates(new_x, new_y, (BattleObject *)obj);
 
-    u32 new_x = pos.x + LDS16((u32)(uintptr_t)table + idx);
-    u32 new_y = pos.y + LDS16((u32)(uintptr_t)table + idx + 2);
-    set_sprite_coords(new_x, new_y);
+    u8 *flag_table = SPRITE_FLAG_TABLE;
+    obj->Flags = flag_table[obj->Animation] != 0 ? SPRITE_ATTR_SPECIAL : SPRITE_ATTR_NORMAL;
 
-    /* Re-read sprite ID after setCoordinates (callee may have updated [obj+0xC]). */
-    u8 *flag_table = (u8 *)SPRITE_FLAG_TABLE;
-    u32 id_after   = obj->Animation;
-    u32 flag_val   = flag_table[id_after];
-    u32 attr       = (flag_val != 0) ? SPRITE_ATTR_SPECIAL : SPRITE_ATTR_NORMAL;
-    obj->Flags = attr;
-
-    AdjustResult res = { flag_val, attr, (u32)(uintptr_t)flag_table };
-    return res;
+    return block.block;
 }
 
-/* adjustSpriteByOffset_811BE9C(r5 = sprite object ptr) -> r0 r1 r2 r3 lr, flags nz c v */
+/* adjustSpriteByOffset_811BE9C(r5 = sprite object ptr) -> r3 = sprite position block */
 Next adjustSpriteByOffset_811BE9C(void) {
-    AdjustResult res = adjust_sprite_offset(G(S2008450, R5));
-    R0 = res.flag_val;
-    R1 = res.attr;
-    R2 = res.flag_table;
-    /* R3 and C,V left by sprite_setCoordinates GUEST_CALL; only NZ come from TST. */
-    SET_FLAGS_NZ(res.flag_val);
+    R3 = adjust_sprite_offset(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10286,31 +10238,19 @@ Next object_updateSpriteTimerState8(void) {
 }
 
 /* ── sub_811C10E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_811C10E;
-/* register form: generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A has no typed C interface yet */
-static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_811C10E call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811C10E(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_clearScaleCounterAndMakeUnscalable_804668A);
-    return (call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_811C10E){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void copy_chatbox_tiles(void);
+
+/* Run the chatbox tile copy, then clear the sprite's scale counter and make the
+ * sprite unscalable. */
+static void copy_tiles_and_disable_scaling(u32 scale_counter_addr) {
+    copy_chatbox_tiles();
+    clear_scale_counter_and_make_unscalable(scale_counter_addr);
 }
 
-/* register form: call_8002676 has no generated wrapper. It works on the object
- * already in r5, so there are no arguments to set up. */
-static void run_call_8002676(void) {
-    GUEST_CALL(call_8002676);
-}
-
-/* Run call_8002676 on the object's sprite, then clear the sprite's scale counter
- * and make it unscalable. */
-static void refresh_sprite_and_disable_scaling(S2008450 *object) {
-    run_call_8002676();
-    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811C10E(object);
-}
-
-/* sub_811C10E(r5 = object); r2, r3 and r5 are left as the callees set them */
+/* sub_811C10E(r5 = sprite's scale counter); r2, r3 and r5 are left as the callees set them */
 Next sub_811C10E(void) {
-    refresh_sprite_and_disable_scaling(G(S2008450, R5));
+    copy_tiles_and_disable_scaling(R5);
     RETURN_TO_CALLER();
 }
 
@@ -10451,39 +10391,27 @@ Next battleObject_initBeastOutOverworldGui_811C13C(void) {
 }
 
 /* ── reqBBS_updateFrame_811C18C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: reqBBS_81406FC has no typed C interface yet */
-static inline void call_reqBBS_81406FC(u32 gui_object) {
-    R5 = gui_object;
-    GUEST_CALL(reqBBS_81406FC);
-}
-
-typedef struct { u32 result0, result1, result2, result3, result4, result5; bool zero, negative, carry, overflow; } call_sprite_update_result_sub_811C18C;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sub_811C18C call_sprite_update_sub_811C18C(u32 object_list) {
-    R5 = object_list;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_sub_811C18C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void show_request_counts(ReqBBSGui *gui);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 /* reqBBS_updateFrame_811C18C — per-frame update of the request BBS screen.
  *
- * Refreshes the request BBS GUI object (eReqBBSGui), then advances the sprite
- * update for the object list passed in by the caller. The result registers and
- * flags left by sprite_update are not used here.
+ * Refreshes the request counts shown by the request BBS GUI (eReqBBSGui), then
+ * runs the sprite update for the object passed in by the caller. Returns what
+ * the sprite update leaves behind.
  */
-void sub_811C18C_body(u32 object_list)
+SpriteUpdateResult update_request_bbs_frame(ObjectHeader *sprite_object)
 {
-    /* Refresh the request BBS GUI; it is driven through the eReqBBSGui object. */
-    call_reqBBS_81406FC(A_eReqBBSGui);
+    show_request_counts(&eReqBBSGui);
 
-    /* Advance the sprite update with the caller's object list (the GUI object list). */
-    call_sprite_update_sub_811C18C(object_list);
+    return sprite_update_frame(sprite_object);
 }
 
 Next reqBBS_updateFrame_811C18C(void)
 {
-    sub_811C18C_body(R5);
+    SpriteUpdateResult update = update_request_bbs_frame(G(ObjectHeader, R5));
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
@@ -10782,58 +10710,34 @@ Next sub_811C25C(void) {
 }
 
 /* ── sub_811C27C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_sub_811C27C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_updateCurrentObject_811C298_result;
-/* register form: generated wrapper: sprite_updateCurrentObject_811C298 has no typed C interface yet */
-static inline call_sprite_updateCurrentObject_811C298_result call_sprite_updateCurrentObject_811C298(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_updateCurrentObject_811C298);
-    return (call_sprite_updateCurrentObject_811C298_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Check status: the last run compared nothing, because its only captured call
- * was out of domain. It reported no compile error or behaviour difference, so
- * the logic is unchanged. Equivalence is still unverified and needs a captured
- * call that is in domain. */
-
-/* Fields of the object in r5 that this routine sets */
-enum {
-    SPRITE_OBJ_FLAGS = 0x0,
-    SPRITE_OBJ_STATE = 0x8
-};
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult update_object_sprite_sprite_updateCurrentObject_811C298(ObjectHeader *object);
 
 enum {
-    SPRITE_OBJ_ACTIVE = 1,
     SPRITE_OBJ_START_STATE = 4,
     SPRITE_OBJ_START_X = 0xB0,
     SPRITE_OBJ_START_Y = 0x40
 };
 
 /* Activate the sprite object, place it at its starting position and run its
- * first update. */
-static void init_sprite_object(S2008450 *object) {
-    object->Flags = SPRITE_OBJ_ACTIVE;
+ * first update. Returns what the update produces. */
+static SpriteUpdateResult init_sprite_object(S2008450 *object) {
+    object->Flags = OBJECT_FLAG_ACTIVE;
     object->CurState = SPRITE_OBJ_START_STATE;
-    call_sprite_setCoordinates_sub_811C27C(SPRITE_OBJ_START_X, SPRITE_OBJ_START_Y, (uintptr_t)object);
+    set_sprite_coordinates(SPRITE_OBJ_START_X, SPRITE_OBJ_START_Y, (BattleObject *)object);
 
     /* the state is written again after positioning, as in the original */
     object->CurState = SPRITE_OBJ_START_STATE;
 
-    /* r0-r3 and the flags are left as the update leaves them */
-    call_sprite_updateCurrentObject_811C298(object);
+    return update_object_sprite_sprite_updateCurrentObject_811C298((ObjectHeader *)object);
 }
 
-/* sub_811C27C(r5 = sprite object) */
+/* sub_811C27C(r5 = sprite object) -> r0, r2, r3 as the sprite update leaves them */
 Next sub_811C27C(void) {
-    init_sprite_object(G(S2008450, R5));
+    SpriteUpdateResult result = init_sprite_object(G(S2008450, R5));
+    R0 = result.r0;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 

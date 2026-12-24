@@ -3479,45 +3479,42 @@ Next sub_810D414(void) {
 }
 
 /* ── sub_810D41E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
-static inline void call_camera_initShakeEffect_80302a8_sub_810D41E(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_initShakeEffect_80302a8);
-}
+u32 camera_initShakeEffect(u16 magnitude, u16 duration);
+void spawn_battle_target_region(u32 param, u32 r3, BattleObject *object);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_810D476_result_sub_810D41E;
-/* register form: generated wrapper: sub_810D476 has no typed C interface yet */
-static inline call_sub_810D476_result_sub_810D41E call_sub_810D476_sub_810D41E(u32 r0, u32 r3, u32 r5) {
-    R0 = r0;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(sub_810D476);
-    return (call_sub_810D476_result_sub_810D41E){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CHARGE_FIRST_TICK = 1,
+    CHARGE_CYCLE_TICKS = 0x16,
+    CHARGE_SHAKE_MAGNITUDE = 3,
+    CHARGE_SHAKE_DURATION = 0x12,
+    CHARGE_REGION_PARAM = 0x43,
+};
 
 /* Advance the charge counter in the AI attack vars by one tick. On the first tick
- * (counter was 0) play the charge-up camera shake. Once the counter reaches 0x16
- * it wraps back to 0. Then run the per-frame attack update with mode 0x43. */
-static void advance_charge_cycle(Rec_advance_charge_cycle_attack_vars *attack_vars, u32 r3, u32 r5) {
-    u16 cycles = (u16)((u32)attack_vars->ChargeCycles + 1);
+ * (counter was 0) start the charge-up camera shake. Once the counter reaches the
+ * end of the cycle it wraps back to 0. Then spawn the attack's target region. */
+static void advance_charge_cycle(Rec_advance_charge_cycle_attack_vars *attack_vars, u32 region_arg,
+                                 BattleObject *object) {
+    u32 cycles = attack_vars->ChargeCycles + 1;
     attack_vars->ChargeCycles = cycles;
 
-    if (cycles == 1) {
-        call_camera_initShakeEffect_80302a8_sub_810D41E(3, 0x12);
-    } else if (cycles >= 0x16) {
+    if (cycles == CHARGE_FIRST_TICK) {
+        camera_initShakeEffect(CHARGE_SHAKE_MAGNITUDE, CHARGE_SHAKE_DURATION);
+    } else if (cycles >= CHARGE_CYCLE_TICKS) {
         attack_vars->ChargeCycles = 0;
     }
 
-    /* The callee leaves r0-r7 and the flags as its own last instructions set them,
-     * so the adapter does not need to write them back. */
-    call_sub_810D476_sub_810D41E(0x43, r3, r5);
+    spawn_battle_target_region(CHARGE_REGION_PARAM, region_arg, object);
 }
 
-/* sub_810D41E(r3, r5, r7 = attack vars) -> r0-r7, flags as left by sub_810D476 */
+/* sub_810D41E(r3, r5 = object, r7 = attack vars) -> r0-r3 and flags as left by the region spawn */
 Next sub_810D41E(void) {
-    advance_charge_cycle(G(Rec_advance_charge_cycle_attack_vars, R7), R3, R5);
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7, savedLR = LR;
+    advance_charge_cycle(G(Rec_advance_charge_cycle_attack_vars, R7), R3, G(BattleObject, R5));
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+    LR = savedLR;
     RETURN_TO_CALLER();
 }
 

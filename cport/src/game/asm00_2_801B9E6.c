@@ -4480,34 +4480,28 @@ static inline u32 call_GetPositiveSignedRNGSecondary(void) {
     return advance_secondary_rng();
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_battle_ai_tickPwrAtkPresses_801CC94;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_ai_tickPwrAtkPresses_801CC94 call_QueueEightWordAlignedGFXTransfer_battle_ai_tickPwrAtkPresses_801CC94(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_ai_tickPwrAtkPresses_801CC94){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
-#define PWRATK_PRESS_FRAMES   0x0C   /* frames per press */
-#define PWRATK_CHECK_INTERVAL 0x14   /* frames between "start pressing?" checks */
+#define PWRATK_PRESS_FRAMES    0x0C   /* frames per press */
+#define PWRATK_CHECK_INTERVAL  0x14   /* frames between "start pressing?" checks */
+#define PWRATK_UNK17_NONE      0xFF   /* the only unk_17 value that lets the bonus check run when unk_15 is set */
+#define PWRATK_FLASH_TIMER_BIT 2      /* the blank GFX is queued on frames where the press timer has this bit */
+#define PWRATK_BLANK_GFX_SIZE  0x20   /* bytes of blank GFX queued */
 
 /* Battle AI: simulate the 1-2 button presses of a power attack.
  * While idle, every PWRATK_CHECK_INTERVAL frames decide whether to start pressing
  * (always when charge allowed, or when the player has navi bonuses), choosing
  * 1 or 2 presses at random. While pressing, count down each press and flash
- * a palette slot via a blank GFX transfer.
- * Returns the value r5 must hold afterwards (the object, or what the transfer left). */
-u32 tick_pwr_atk_presses(Rec_tick_pwr_atk_presses_obj *obj) {
+ * a palette slot via a blank GFX transfer. */
+static void tick_pwr_atk_presses(Rec_tick_pwr_atk_presses_obj *obj) {
     u8 pressesLeft = obj->unk_1D;
 
     if (pressesLeft == 0) {
-        u32 timer = (u16)((u32)obj->unk_38 - 1);
+        u16 timer = obj->unk_38 - 1;
         if (timer == 0) {
             bool startPressing;
             if (obj->unk_15 != 0) {
-                startPressing = (obj->unk_17 == 0xFF)
+                startPressing = (obj->unk_17 == PWRATK_UNK17_NONE)
                     && call_countActiveNaviBonuses_800FE52(
                            call_battle_preUpdateAndGetPlayerObject_80103EC()) != 0;
             } else if (obj->unk_1E != 0) {
@@ -4524,24 +4518,25 @@ u32 tick_pwr_atk_presses(Rec_tick_pwr_atk_presses_obj *obj) {
             timer = PWRATK_CHECK_INTERVAL;
         }
         obj->unk_38 = timer;
-        return (u32)(uintptr_t)obj;
+        return;
     }
 
     /* Currently pressing: count down this press */
     u8 pressTimer = obj->unk_0F;
     obj->unk_0F = pressTimer - 1;
-    if ((pressTimer - 1) == 0) {
+    if (pressTimer == 1) {
         obj->unk_1D = pressesLeft - 1;
         obj->unk_0F = PWRATK_PRESS_FRAMES;
     }
-    if (pressTimer & 2)
-        return call_QueueEightWordAlignedGFXTransfer_battle_ai_tickPwrAtkPresses_801CC94(A_byte_801CDA4, A_byte_30016D0, 0x20).r5;
-    return (u32)(uintptr_t)obj;
+    if (pressTimer & PWRATK_FLASH_TIMER_BIT)
+        queue_eight_word_transfer(A_byte_801CDA4, A_byte_30016D0, PWRATK_BLANK_GFX_SIZE);
 }
 
 /* battle_ai_tickPwrAtkPresses_801CC94(r5 = battle object) */
 Next battle_ai_tickPwrAtkPresses_801CC94(void) {
-    R5 = tick_pwr_atk_presses(G(Rec_tick_pwr_atk_presses_obj, R5));
+    u32 object = R5;
+    tick_pwr_atk_presses(G(Rec_tick_pwr_atk_presses_obj, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -8892,27 +8887,8 @@ Next battle_hudRedrawClearFlag_801E060(void) {
 }
 
 /* ── e_copyHudTiles ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 tile_cursor, rows_left, cols_left, kept_first, kept_second; bool v; } call_CopyBackgroundTiles_result_e_copyHudTiles;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_e_copyHudTiles call_CopyBackgroundTiles_e_copyHudTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_e_copyHudTiles){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 aux, flags; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles;
-/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
-static inline call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles call_flagSetBits_eStruct2035280_801BEB8_e_copyHudTiles(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
-    return (call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
 #define HUD_FLAG_TILES_DRAWN 0x800000u   /* bit 23 of the eStruct2035280 flags */
 
@@ -8923,22 +8899,32 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles call
 #define HUD_TILE_WIDTH       6
 #define HUD_TILE_HEIGHT      2
 
-/* Final condition flags, encoded as operands for the adapter. */
+/* What drawing the HUD block leaves for the caller. */
+typedef struct {
+    u32 flag_bits;       /* the HUD flag that was set */
+    u32 flags_struct;    /* address of the structure holding the HUD flags */
+    u32 flags;           /* HUD flag word after setting the bit */
+    u32 tile_ids_end;    /* tile id source pointer after the copy */
+} HudTilesResult;
 
 /* Draw the fixed 6x2 HUD tile block at column 24, row 0 of background block 3,
  * then mark it in the HUD flags. */
-static void copy_hud_tiles(void) {
-    call_CopyBackgroundTiles_e_copyHudTiles(HUD_TILE_COLUMN, HUD_TILE_ROW, HUD_BG_BLOCK,
-                                                A_hudFixedTileBlock_801EDFC,
-                                                HUD_TILE_WIDTH, HUD_TILE_HEIGHT);
-    call_flagSetBits_eStruct2035280_801BEB8_e_copyHudTiles(HUD_FLAG_TILES_DRAWN);
+static HudTilesResult copy_hud_tiles(void) {
+    CopyTilesResult copy = copy_background_tile_block(HUD_TILE_COLUMN, HUD_TILE_ROW, HUD_BG_BLOCK,
+                                                      A_hudFixedTileBlock_801EDFC,
+                                                      HUD_TILE_WIDTH, HUD_TILE_HEIGHT);
+    u32 flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(HUD_FLAG_TILES_DRAWN);
+    return (HudTilesResult){ HUD_FLAG_TILES_DRAWN, A_eStruct2035280, flags, copy.tile_ptr };
 }
 
 Next e_copyHudTiles(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    copy_hud_tiles();
-    R4 = saved_r4;
-    R5 = saved_r5;
+    HudTilesResult hud = copy_hud_tiles();
+    R0 = hud.flag_bits;
+    R1 = hud.flags_struct;
+    R2 = hud.flags;
+    R3 = hud.tile_ids_end;
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -9716,40 +9702,48 @@ Next sub_801E35A(void) {
 }
 
 /* ── ow_drawBgTilesSetDrawnFlag ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_CopyBackgroundTiles_result_ow_drawBgTilesSetDrawnFlag;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_ow_drawBgTilesSetDrawnFlag call_CopyBackgroundTiles_ow_drawBgTilesSetDrawnFlag(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_ow_drawBgTilesSetDrawnFlag){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
-typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBgTilesSetDrawnFlag;
-/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
-static inline call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBgTilesSetDrawnFlag call_flagSetBits_eStruct2035280_801BEB8_ow_drawBgTilesSetDrawnFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
-    return (call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBgTilesSetDrawnFlag){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    PATCH_COLUMN = 11,
+    PATCH_ROW = 0,
+    PATCH_TILE_BLOCK = 3,
+    PATCH_WIDTH = 8,
+    PATCH_HEIGHT = 2,
+    PATCH_DRAWN_BIT = 11
+};
+
+typedef struct {
+    u32 drawn_flag;    /* bit that marks the patch as drawn */
+    u32 status_word;   /* flag word after the bit was set */
+    u32 tile_ids_end;  /* tile source pointer after the copy */
+    u32 held_first;    /* caller's first value, handed back unchanged */
+    u32 held_second;   /* caller's second value, handed back unchanged */
+} DrawPatchResult;
 
 /* Draw the 8x2 overworld tilemap patch and mark it as drawn. */
-static void draw_bg_tiles_and_set_drawn_flag(void) {
-    call_CopyBackgroundTiles_ow_drawBgTilesSetDrawnFlag(11, 0, 3, A_owBgTilemapPatchA_801EE78, 8, 2);
-    call_flagSetBits_eStruct2035280_801BEB8_ow_drawBgTilesSetDrawnFlag(1u << 11);
+static DrawPatchResult draw_bg_tiles_and_set_drawn_flag(u32 held_first, u32 held_second) {
+    DrawPatchResult result;
+    CopyTilesResult copy = copy_background_tile_block(PATCH_COLUMN, PATCH_ROW, PATCH_TILE_BLOCK,
+                                                      A_owBgTilemapPatchA_801EE78, PATCH_WIDTH, PATCH_HEIGHT);
+
+    result.drawn_flag = 1u << PATCH_DRAWN_BIT;
+    result.status_word = set_status_bits_flagSetBits_eStruct2035280_801BEB8(result.drawn_flag);
+    result.tile_ids_end = copy.tile_ptr;
+    result.held_first = held_first;
+    result.held_second = held_second;
+    return result;
 }
 
 Next ow_drawBgTilesSetDrawnFlag(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    draw_bg_tiles_and_set_drawn_flag();
-    R4 = saved_r4;
-    R5 = saved_r5;
+    DrawPatchResult result = draw_bg_tiles_and_set_drawn_flag(R4, R5);
+    R0 = result.drawn_flag;
+    R1 = A_eStruct2035280;
+    R2 = result.status_word;
+    R3 = result.tile_ids_end;
+    R4 = result.held_first;
+    R5 = result.held_second;
     RETURN_TO_CALLER();
 }
 
@@ -9844,39 +9838,40 @@ Next sub_801E3C4(void) {
 }
 
 /* ── ow_drawBackgroundTilePatch ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_CopyBackgroundTiles_result_ow_drawBackgroundTilePatch;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_ow_drawBackgroundTilePatch call_CopyBackgroundTiles_ow_drawBackgroundTilePatch(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_ow_drawBackgroundTilePatch){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
-typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBackgroundTilePatch;
-/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
-static inline call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBackgroundTilePatch call_flagSetBits_eStruct2035280_801BEB8_ow_drawBackgroundTilePatch(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
-    return (call_flagSetBits_eStruct2035280_801BEB8_result_ow_drawBackgroundTilePatch){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    PATCH_COLUMN_ow_drawBackgroundTilePatch = 11,
+    PATCH_ROW_ow_drawBackgroundTilePatch = 16,
+    PATCH_TILE_BLOCK_ow_drawBackgroundTilePatch = 3,
+    PATCH_WIDTH_ow_drawBackgroundTilePatch = 8,
+    PATCH_HEIGHT_ow_drawBackgroundTilePatch = 2,
+    PATCH_STATUS_BIT = 0x100000 /* set in the status word once the patch is drawn */
+};
+
+typedef struct {
+    u32 status_bit;   /* bit that was set in the status word */
+    u32 status_flags; /* status word after setting the bit */
+    u32 tile_ptr;     /* tile id source pointer after the copy */
+} TilePatchResult_ow_drawBackgroundTilePatch;
 
 /* Draw the 8x2 overworld tile patch and mark the background for refresh. */
-static void draw_background_tile_patch(void) {
-    call_CopyBackgroundTiles_ow_drawBackgroundTilePatch(11, 16, 3, A_owBgTilemapPatchB_801EF10, 8, 2);
-    call_flagSetBits_eStruct2035280_801BEB8_ow_drawBackgroundTilePatch(0x100000);
+static TilePatchResult_ow_drawBackgroundTilePatch draw_background_tile_patch(void) {
+    CopyTilesResult copy = copy_background_tile_block(PATCH_COLUMN_ow_drawBackgroundTilePatch, PATCH_ROW_ow_drawBackgroundTilePatch, PATCH_TILE_BLOCK_ow_drawBackgroundTilePatch,
+                                                      A_owBgTilemapPatchB_801EF10, PATCH_WIDTH_ow_drawBackgroundTilePatch, PATCH_HEIGHT_ow_drawBackgroundTilePatch);
+    u32 status_flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(PATCH_STATUS_BIT);
+    return (TilePatchResult_ow_drawBackgroundTilePatch){ PATCH_STATUS_BIT, status_flags, copy.tile_ptr };
 }
 
 Next ow_drawBackgroundTilePatch(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    draw_background_tile_patch();
-    R4 = saved_r4;
-    R5 = saved_r5;
+    TilePatchResult_ow_drawBackgroundTilePatch patch = draw_background_tile_patch();
+    R0 = patch.status_bit;
+    R1 = A_eStruct2035280;
+    R2 = patch.status_flags;
+    R3 = patch.tile_ptr;
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -11962,33 +11957,37 @@ Next sub_801EBD2(void) {
 }
 
 /* ── sub_801EBDE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_QueueEightWordAlignedGFXTransfer_result_sub_801EBDE;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_sub_801EBDE call_QueueEightWordAlignedGFXTransfer_sub_801EBDE(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_sub_801EBDE){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
-typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801EBDE;
-/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
-static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801EBDE call_flagSetBits_eStruct2035280_801BEB8_sub_801EBDE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
-    return (call_flagSetBits_eStruct2035280_801BEB8_result_sub_801EBDE){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    SPRITE_GFX_VRAM_DEST = 0x06017800, /* sprite tile slot in VRAM */
+    SPRITE_GFX_SIZE = 0x100,           /* bytes to copy */
+    SPRITE_GFX_FLAG_SHIFT = 19         /* battle flag bit set once the graphics are queued */
+};
+
+typedef struct {
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer transfer; /* what the transfer queue hands back */
+    u32 flag_bit;                                             /* the bit that was set */
+    u32 flag_word;                                            /* the battle flag word after setting it */
+} QueueSpriteGraphicsResult;
 
 /* Queue the sprite graphics for VRAM and set their corresponding flag. */
-static void queue_sprite_graphics(void) {
-    call_QueueEightWordAlignedGFXTransfer_sub_801EBDE(A_dword_86E97CC, 0x06017800, 0x100);
-    call_flagSetBits_eStruct2035280_801BEB8_sub_801EBDE(1u << 19);
+static QueueSpriteGraphicsResult queue_sprite_graphics(void) {
+    QueueSpriteGraphicsResult result;
+
+    result.transfer = queue_eight_word_transfer(A_dword_86E97CC, SPRITE_GFX_VRAM_DEST, SPRITE_GFX_SIZE);
+    result.flag_bit = 1u << SPRITE_GFX_FLAG_SHIFT;
+    result.flag_word = set_status_bits_flagSetBits_eStruct2035280_801BEB8(result.flag_bit);
+    return result;
 }
 
 Next sub_801EBDE(void) {
-    queue_sprite_graphics();
+    QueueSpriteGraphicsResult result = queue_sprite_graphics();
+    R0 = result.flag_bit;
+    R1 = A_eStruct2035280;
+    R2 = result.flag_word;
+    R3 = result.transfer.r3;
     RETURN_TO_CALLER();
 }
 

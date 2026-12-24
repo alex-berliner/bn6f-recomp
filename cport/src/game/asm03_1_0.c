@@ -16,20 +16,8 @@ static inline void call_ZeroFillByWord_triggerSomeUpdateForInternetOrRealWorld_8
     zero_fill_by_word(dest, size);
 }
 
-typedef struct { u32 current_navi, game_state; } call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948 call_GetCurPETNavi_triggerSomeUpdateForInternetOrRealWorld_8033948(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948){ R0, R3 };
-}
-
-typedef struct { u32 max_hp, cur_hp, spare_1, spare_2, spare_3; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948;
-/* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
-static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948 call_GetMaxAndCurHPForCurPETNavi_80010D4_triggerSomeUpdateForInternetOrRealWorld_8033948(u32 navi) {
-    R0 = navi;
-    GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
-    return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948){ R0, R4, R5, R6, R7 };
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+NaviHp get_max_and_cur_hp(u32 which_navi);
 
 void load_map_gfx(void);
 /* generated wrapper: gfxTransfer_8033978 calls its typed function load_map_gfx directly (C values, no guest registers) */
@@ -37,11 +25,8 @@ static inline void call_gfxTransfer_8033978(void) {
     load_map_gfx();
 }
 
-/* Refresh the S2011E30 status block, then run the GFX transfer.
- * Real-world maps only flag the update. Internet maps first cache the
- * current PET navi's max HP. Both paths end with the GFX transfer.
- * The block is always addressed through A_eS2011E30, not through any
- * register returned by a callee. */
+/* Reset the S2011E30 status block, flag the per-area update, then run the
+ * GFX transfer. Internet maps first cache an HP value of the current PET navi. */
 void refresh_status_block(void) {
     call_ZeroFillByWord_triggerSomeUpdateForInternetOrRealWorld_8033948(A_eS2011E30, sizeof(eS2011E30));
 
@@ -52,11 +37,11 @@ void refresh_status_block(void) {
         /* Real-world map: just flag the update. */
         eS2011E30.Idx_04 = 1;
     } else {
-        /* Internet map: cache the current navi's max HP, then flag the update. */
-        call_GetCurPETNavi_result_triggerSomeUpdateForInternetOrRealWorld_8033948 navi = call_GetCurPETNavi_triggerSomeUpdateForInternetOrRealWorld_8033948();
-        call_GetMaxAndCurHPForCurPETNavi_80010D4_result_triggerSomeUpdateForInternetOrRealWorld_8033948 hp =
-            call_GetMaxAndCurHPForCurPETNavi_80010D4_triggerSomeUpdateForInternetOrRealWorld_8033948(navi.current_navi);
-        eS2011E30.CurPETNaviMaxHP = hp.max_hp;
+        /* Internet map: cache the navi's HP, then flag the update.
+         * The value kept is the one the HP lookup names cur_hp. */
+        CurPETNaviInfo current = read_cur_pet_navi();
+        NaviHp hp = get_max_and_cur_hp(current.navi);
+        eS2011E30.CurPETNaviMaxHP = hp.cur_hp;
         eS2011E30.Idx_04 = 1;
     }
 
@@ -64,8 +49,7 @@ void refresh_status_block(void) {
 }
 
 /* 08033948: the toolkit is the global eToolkit.
- * The GetMaxAndCurHP wrapper overwrites r4-r7 with the callee's values,
- * but the original's pop restores them, so put back the entry values. */
+ * The original's pop restores r4-r7, so put back the entry values. */
 Next triggerSomeUpdateForInternetOrRealWorld_8033948(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
     refresh_status_block();
@@ -570,90 +554,52 @@ Next battle_resetState_8033AC4(void) {
 }
 
 /* ── battle_stepBattleStartOverlay ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result_battle_stepBattleStartOverlay;
-/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
-static inline call_sprite_queueOamByFrameIndex_8033B80_result_battle_stepBattleStartOverlay call_sprite_queueOamByFrameIndex_8033B80_battle_stepBattleStartOverlay(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
-    return (call_sprite_queueOamByFrameIndex_8033B80_result_battle_stepBattleStartOverlay){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_battle_stepBattleStartOverlay;
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-static inline call_battle_drawBattleStartOverlay_8033F80_result_battle_stepBattleStartOverlay call_battle_drawBattleStartOverlay_8033F80_battle_stepBattleStartOverlay(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result_battle_stepBattleStartOverlay){ R4, R5, R6, R7 };
-}
-
+void apply_offset_and_tick(u32 index, Rec_apply_offset_and_tick_state_ptr *state_ptr);
+void draw_battle_start_overlay(u32 table_index);
 void battle_animateIntroOverlayFrame(Rec_battle_animateIntroOverlayFrame_overlay *overlay);
-/* generated wrapper: battle_animateIntroOverlayFrame_8033CF0 calls its typed function battle_animateIntroOverlayFrame directly (C values, no guest registers) */
-static inline void call_battle_animateIntroOverlayFrame_8033CF0_battle_stepBattleStartOverlay(u32 overlay) {
-    battle_animateIntroOverlayFrame(G(Rec_battle_animateIntroOverlayFrame_overlay, overlay));
-}
 
 /* Step the battle-start overlay once: queue its sprite entry, draw the overlay,
- * then advance the intro animation. Each call returns the r5 it leaves behind,
- * and the next call uses that value. */
-void step_battle_start_overlay(u32 overlay_state) {
-    u32 state = call_sprite_queueOamByFrameIndex_8033B80_battle_stepBattleStartOverlay(1, overlay_state).r5;
-    state = call_battle_drawBattleStartOverlay_8033F80_battle_stepBattleStartOverlay(0).r5;
-    call_battle_animateIntroOverlayFrame_8033CF0_battle_stepBattleStartOverlay(state);
+ * then advance the intro animation. */
+static void step_battle_start_overlay(S2011E30 *overlay) {
+    enum {
+        OVERLAY_SPRITE_INDEX = 1,
+        OVERLAY_TABLE_INDEX = 0
+    };
+
+    apply_offset_and_tick(OVERLAY_SPRITE_INDEX, (Rec_apply_offset_and_tick_state_ptr *)overlay);
+    draw_battle_start_overlay(OVERLAY_TABLE_INDEX);
+    battle_animateIntroOverlayFrame((Rec_battle_animateIntroOverlayFrame_overlay *)overlay);
 }
 
 /* battle_stepBattleStartOverlay: r5 -> (none); the callees leave their own flags and registers */
 Next battle_stepBattleStartOverlay(void) {
-    step_battle_start_overlay(R5);
+    step_battle_start_overlay(G(S2011E30, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_queueBattleIntroOam ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result_battle_queueBattleIntroOam;
-/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
-static inline call_sprite_queueOamByFrameIndex_8033B80_result_battle_queueBattleIntroOam call_sprite_queueOamByFrameIndex_8033B80_battle_queueBattleIntroOam(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
-    return (call_sprite_queueOamByFrameIndex_8033B80_result_battle_queueBattleIntroOam){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_battle_queueBattleIntroOam;
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-static inline call_battle_drawBattleStartOverlay_8033F80_result_battle_queueBattleIntroOam call_battle_drawBattleStartOverlay_8033F80_battle_queueBattleIntroOam(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result_battle_queueBattleIntroOam){ R4, R5, R6, R7 };
-}
-
+void apply_offset_and_tick(u32 index, Rec_apply_offset_and_tick_state_ptr *state_ptr);
+void draw_battle_start_overlay(u32 table_index);
 void battle_animateIntroOverlayFrame(Rec_battle_animateIntroOverlayFrame_overlay *overlay);
-/* generated wrapper: battle_animateIntroOverlayFrame_8033CF0 calls its typed function battle_animateIntroOverlayFrame directly (C values, no guest registers) */
-static inline void call_battle_animateIntroOverlayFrame_8033CF0(u32 overlay) {
-    battle_animateIntroOverlayFrame(G(Rec_battle_animateIntroOverlayFrame_overlay, overlay));
-}
-
 u32 queue_real_world_navi_icon_oam(void);
-/* generated wrapper: battleObject_queueRealWorldNaviIconOAM_8033BE8 calls its typed function queue_real_world_navi_icon_oam directly (C values, no guest registers) */
-static inline void call_battleObject_queueRealWorldNaviIconOAM_8033BE8_battle_queueBattleIntroOam(void) {
+
+enum {
+    INTRO_SPRITE_FRAME_INDEX = 1,   /* frame index of the intro sprite's OAM entry */
+};
+
+/* Queue the battle-intro OAM entries: the intro sprite, the start overlay
+ * (table entry 0), the intro overlay frame, and the real-world Navi icon.
+ * The same intro state block serves the sprite and the overlay animation. */
+void queue_battle_intro_oam(S2011E30 *intro) {
+    apply_offset_and_tick(INTRO_SPRITE_FRAME_INDEX, (Rec_apply_offset_and_tick_state_ptr *)intro);
+    draw_battle_start_overlay(0);
+    battle_animateIntroOverlayFrame((Rec_battle_animateIntroOverlayFrame_overlay *)intro);
     queue_real_world_navi_icon_oam();
 }
 
-/* Queue the battle-intro OAM entries: the intro sprite (frame 1), the start
- * overlay (mode 0), the intro overlay frame, and the real-world Navi icon.
- * r5 is threaded through each call the way the original passes it along.
- * The final call leaves the result registers and flags for the caller. */
-void queue_battle_intro_oam(u32 r5) {
-    r5 = call_sprite_queueOamByFrameIndex_8033B80_battle_queueBattleIntroOam(1, r5).r5;
-    r5 = call_battle_drawBattleStartOverlay_8033F80_battle_queueBattleIntroOam(0).r5;
-    call_battle_animateIntroOverlayFrame_8033CF0(r5);
-    call_battleObject_queueRealWorldNaviIconOAM_8033BE8_battle_queueBattleIntroOam();
-}
-
-/* Thin adapter: r5 in, results and flags are left by the last call. */
+/* Thin adapter: passes the intro state block on; the other output registers are left by the callees. */
 Next battle_queueBattleIntroOam(void) {
-    queue_battle_intro_oam(R5);
+    queue_battle_intro_oam(G(S2011E30, R5));
     RETURN_TO_CALLER();
 }
 
@@ -670,77 +616,56 @@ Next noop_8033B08(void) {
 }
 
 /* ── ow_drawInternetHud ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud;
-/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud call_internet_drawHpDigits_8033E0C_ow_drawInternetHud(S2011E30 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(internet_drawHpDigits_8033E0C);
-    return (call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud){ R2, R4, R5, R6, R7, R8 };
-}
-
 void draw_battle_start_overlay(u32 table_index);
 /* generated wrapper: battle_drawBattleStartOverlay_8033F80 calls its typed function draw_battle_start_overlay directly (C values, no guest registers) */
 static inline void call_battle_drawBattleStartOverlay_8033F80_ow_drawInternetHud(u32 table_index) {
     draw_battle_start_overlay(table_index);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_ow_drawInternetHud;
-/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
-static inline call_RenderMapName_8033EE8_result_ow_drawInternetHud call_RenderMapName_8033EE8_ow_drawInternetHud(void) {
-    GUEST_CALL(RenderMapName_8033EE8);
-    return (call_RenderMapName_8033EE8_result_ow_drawInternetHud){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In);
+void render_map_name(void);
 
-/* Draws the internet-mode HUD: HP digits for the object in r5, the battle-start
- * overlay (flag 1), then the map name. Each draw call leaves its own results in
- * the guest registers, and the original does not use them, so nothing is returned. */
-void draw_internet_hud(S2011E30 *self) {
-    call_internet_drawHpDigits_8033E0C_ow_drawInternetHud(self);
+/* Draws the internet-mode HUD: the PET navi's HP digits, the battle-start
+ * overlay (table entry 1), then the map name. Returns what the HP digit drawing
+ * leaves behind for the caller. */
+static hp_draw_regs draw_internet_hud(S2011E30 *self, u32 carriedValue) {
+    hp_draw_regs hpDigits = draw_hp_digits(self, carriedValue);
     call_battle_drawBattleStartOverlay_8033F80_ow_drawInternetHud(1);
-    call_RenderMapName_8033EE8_ow_drawInternetHud();
+    render_map_name();
+    return hpDigits;
 }
 
 /* ow_drawInternetHud(r5 = self, lr = return address) */
 Next ow_drawInternetHud(void) {
-    draw_internet_hud(G(S2011E30, R5));
+    u32 object = R5;
+    hp_draw_regs hpDigits = draw_internet_hud(G(S2011E30, R5), R6);
+    R5 = object;
+    R8 = hpDigits.r8;
     RETURN_TO_CALLER();
 }
 
 /* ── onUpdateInInternet_8033B1E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B1E;
-/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B1E call_internet_drawHpDigits_8033E0C_onUpdateInInternet_8033B1E(S2011E30 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(internet_drawHpDigits_8033E0C);
-    return (call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B1E){ R2, R4, R5, R6, R7, R8 };
-}
-
 void draw_battle_start_overlay(u32 table_index);
-/* generated wrapper: battle_drawBattleStartOverlay_8033F80 calls its typed function draw_battle_start_overlay directly (C values, no guest registers) */
-static inline void call_battle_drawBattleStartOverlay_8033F80_onUpdateInInternet_8033B1E(u32 table_index) {
-    draw_battle_start_overlay(table_index);
+hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In);
+void render_map_name(void);
+
+/* Per-frame update while browsing the Internet: draw the navi's HP digits, draw the
+ * battle-start overlay (table index 1), then draw the current map's name banner.
+ * Returns what the HP digit drawing leaves behind. */
+static hp_draw_regs update_in_internet(S2011E30 *self, u32 digit_draw_value) {
+    hp_draw_regs digits = draw_hp_digits(self, digit_draw_value);
+
+    draw_battle_start_overlay(1);
+    render_map_name();
+    return digits;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_onUpdateInInternet_8033B1E;
-/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
-static inline call_RenderMapName_8033EE8_result_onUpdateInInternet_8033B1E call_RenderMapName_8033EE8_onUpdateInInternet_8033B1E(void) {
-    GUEST_CALL(RenderMapName_8033EE8);
-    return (call_RenderMapName_8033EE8_result_onUpdateInInternet_8033B1E){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Draw the Internet HP digits, draw the battle-start overlay with flag 1,
- * then render the map name. Matches the original's three calls in order. */
-void update_in_internet(S2011E30 *self) {
-    call_internet_drawHpDigits_8033E0C_onUpdateInInternet_8033B1E(self);
-    call_battle_drawBattleStartOverlay_8033F80_onUpdateInInternet_8033B1E(1);
-    call_RenderMapName_8033EE8_onUpdateInInternet_8033B1E();
-}
-
-/* onUpdateInInternet_8033B1E: (r5 = self) -> r8 r9 r10 r11 r12 (left by RenderMapName) */
+/* onUpdateInInternet_8033B1E: (r5 = self) -> r8 r9 r10 r11 r12 */
 Next onUpdateInInternet_8033B1E(void) {
-    update_in_internet(G(S2011E30, R5));
+    u32 entry_self = R5;
+    hp_draw_regs digits = update_in_internet(G(S2011E30, R5), R6);
+    R5 = entry_self;
+    R8 = digits.r8;
     RETURN_TO_CALLER();
 }
 
@@ -852,53 +777,39 @@ Next internet_redrawOverworldUi(void) {
 }
 
 /* ── ow_drawHudOverlays ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays;
-/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays call_internet_drawHpDigits_8033E0C_ow_drawHudOverlays(S2011E30 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(internet_drawHpDigits_8033E0C);
-    return (call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays){ R2, R4, R5, R6, R7, R8 };
-}
-
 void draw_battle_start_overlay(u32 table_index);
 /* generated wrapper: battle_drawBattleStartOverlay_8033F80 calls its typed function draw_battle_start_overlay directly (C values, no guest registers) */
 static inline void call_battle_drawBattleStartOverlay_8033F80_ow_drawHudOverlays(u32 table_index) {
     draw_battle_start_overlay(table_index);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_ow_drawHudOverlays;
-/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
-static inline call_RenderMapName_8033EE8_result_ow_drawHudOverlays call_RenderMapName_8033EE8_ow_drawHudOverlays(void) {
-    GUEST_CALL(RenderMapName_8033EE8);
-    return (call_RenderMapName_8033EE8_result_ow_drawHudOverlays){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In);
+void render_map_name(void);
 
-/* Draw the overlay HUD elements for the overworld: the HP digits for the
- * object in r5, the battle-start overlay (argument 1), then the map name.
- * Each step is a call into the game's own draw routines, which leave their
- * results in the registers the caller expects. */
-void draw_hud_overlays(S2011E30 *hudObject) {
-    call_internet_drawHpDigits_8033E0C_ow_drawHudOverlays(hudObject);
+/* Draw the overworld HUD overlays: the PET navi's HP digits, the battle-start
+ * overlay, then the current map's name banner. Returns what the HP digit
+ * drawing leaves behind for the caller. */
+static hp_draw_regs draw_hud_overlays(S2011E30 *hudObject, u32 hpDigitsInput) {
+    hp_draw_regs hpDigits = draw_hp_digits(hudObject, hpDigitsInput);
     call_battle_drawBattleStartOverlay_8033F80_ow_drawHudOverlays(1);
-    call_RenderMapName_8033EE8_ow_drawHudOverlays();
+    render_map_name();
+    return hpDigits;
 }
 
-/* ow_drawHudOverlays: r5 = HUD object. Outputs come from the last draw call. */
+/* ow_drawHudOverlays: r5 = HUD object, which is left as it was on entry. */
 Next ow_drawHudOverlays(void) {
-    draw_hud_overlays(G(S2011E30, R5));
+    u32 object = R5;
+    hp_draw_regs out = draw_hud_overlays(G(S2011E30, object), R6);
+    R5 = object;
+    R6 = out.r6;
+    R7 = out.r7;
+    R8 = out.r8;
     RETURN_TO_CALLER();
 }
 
 /* ── ow_drawOverworldHud ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud;
-/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud call_internet_drawHpDigits_8033E0C_ow_drawOverworldHud(S2011E30 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(internet_drawHpDigits_8033E0C);
-    return (call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud){ R2, R4, R5, R6, R7, R8 };
-}
+hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In);
+void render_map_name(void);
 
 void draw_battle_start_overlay(u32 table_index);
 /* generated wrapper: battle_drawBattleStartOverlay_8033F80 calls its typed function draw_battle_start_overlay directly (C values, no guest registers) */
@@ -906,24 +817,25 @@ static inline void call_battle_drawBattleStartOverlay_8033F80_ow_drawOverworldHu
     draw_battle_start_overlay(table_index);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_ow_drawOverworldHud;
-/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
-static inline call_RenderMapName_8033EE8_result_ow_drawOverworldHud call_RenderMapName_8033EE8_ow_drawOverworldHud(void) {
-    GUEST_CALL(RenderMapName_8033EE8);
-    return (call_RenderMapName_8033EE8_result_ow_drawOverworldHud){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+/* Draw the overworld HUD: the PET navi's HP digits, then the battle-start overlay, then the map name.
+ * hud is the HUD state the HP digit drawer works on; digit_carry is a value that drawer takes in and
+ * hands back together with its other results, which are returned to the caller of this function. */
+hp_draw_regs draw_overworld_hud(S2011E30 *hud, u32 digit_carry) {
+    enum { BATTLE_START_OVERLAY_INDEX = 1 };
+
+    hp_draw_regs digits = draw_hp_digits(hud, digit_carry);
+    call_battle_drawBattleStartOverlay_8033F80_ow_drawOverworldHud(BATTLE_START_OVERLAY_INDEX);
+    render_map_name();
+    return digits;
 }
 
-/* Draw the overworld HUD: the HP digits, then the battle-start overlay (mode 1), then the map name.
- * hud is the pointer the original keeps in r5 (the S2011E30 state) and passes to the HP digit drawer. */
-void draw_overworld_hud(S2011E30 *hud) {
-    call_internet_drawHpDigits_8033E0C_ow_drawOverworldHud(hud);
-    call_battle_drawBattleStartOverlay_8033F80_ow_drawOverworldHud(1);
-    call_RenderMapName_8033EE8_ow_drawOverworldHud();
-}
-
-/* ow_drawOverworldHud: no results of its own; the callees leave their registers and flags as they set them. */
+/* ow_drawOverworldHud: keeps the HUD state pointer and passes on one value the HP digit drawer leaves;
+ * the other callees set their own registers and flags. */
 Next ow_drawOverworldHud(void) {
-    draw_overworld_hud(G(S2011E30, R5));
+    u32 hud_address = R5;
+    hp_draw_regs out = draw_overworld_hud(G(S2011E30, R5), R6);
+    R5 = hud_address;
+    R8 = out.r8;
     RETURN_TO_CALLER();
 }
 
@@ -4823,45 +4735,38 @@ Next testSetClearFlags_803553c(void) {
 }
 
 /* ── clearSetFlags_80355a8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_clearSetFlags_80355a8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R1, R3 };
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 void clear_event_flag(u32 word, u32 bits) {
-    call_ClearEventFlagFromImmediate_clearSetFlags_80355a8(word, bits);
+    story_flag_clear_from_immediate(word, bits);
 }
 
 void set_event_flag(u32 word, u32 bits) {
-    call_SetEventFlagFromImmediate(word, bits);
+    story_flag_set_from_immediate(word, bits);
 }
 
-/* Reset five story flags and set EVENT_120. */
-u32 reset_story_event_flags(void) {
+/* Reset five story flags and set EVENT_120; returns where the set flag lives. */
+static EventFlagByte reset_flags_and_set_event_120(void) {
     clear_event_flag(EVENT_682 >> 8, EVENT_682 & 0xFF);
     clear_event_flag(EVENT_85F >> 8, EVENT_85F & 0xFF);
     clear_event_flag(EVENT_ABA >> 8, EVENT_ABA & 0xFF);
     clear_event_flag(EVENT_CDC >> 8, EVENT_CDC & 0xFF);
     clear_event_flag(EVENT_CE0 >> 8, EVENT_CE0 & 0xFF);
 
-    set_event_flag(EVENT_120 >> 8, EVENT_120 & 0xFF);
+    return story_flag_set_from_immediate(EVENT_120 >> 8, EVENT_120 & 0xFF);
+}
+
+/* Reset five story flags and set EVENT_120. */
+u32 reset_story_event_flags(void) {
+    reset_flags_and_set_event_120();
     return 0;
 }
 
 Next clearSetFlags_80355a8(void) {
-    reset_story_event_flags();
+    EventFlagByte set_flag = reset_flags_and_set_event_120();
+    R1 = set_flag.mask;
+    R3 = set_flag.address;
     RETURN_TO_CALLER();
 }
 

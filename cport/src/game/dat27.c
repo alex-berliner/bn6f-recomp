@@ -431,36 +431,37 @@ Next sub_8097660(void) {
 }
 
 /* ── sub_8098024 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result){ R0, R3 };
-}
-
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+EventFlagByte story_flag_set(u32 flag);
 
 /* First of the per-navi event flags, one for each navi after navi 0 (MegaMan). */
 #define EVENT_FLAG_PET_NAVI_BASE 0x3b8
 
-/* If a navi other than MegaMan is in the PET, set that navi's event flag. */
-static void set_current_pet_navi_flag(void) {
-    u32 navi = call_GetCurPETNavi().r0;
+/* What the flag update leaves behind for the caller. */
+typedef struct {
+    u32 flag_mask;  /* the set flag's bit, or the incoming value if no flag was set */
+    u32 address;    /* the set flag's byte, or the game state if no flag was set */
+} PetNaviFlagResult;
 
-    if (navi != 0)
-        call_SetEventFlag(EVENT_FLAG_PET_NAVI_BASE + (navi - 1));
+/* If a navi other than MegaMan is in the PET, set that navi's event flag. */
+static PetNaviFlagResult set_current_pet_navi_flag(u32 unchanged_mask) {
+    CurPETNaviInfo current = read_cur_pet_navi();
+    PetNaviFlagResult result = { unchanged_mask, current.game_state };
+
+    if (current.navi != 0) {
+        EventFlagByte flag = story_flag_set(EVENT_FLAG_PET_NAVI_BASE + (current.navi - 1));
+
+        result.flag_mask = flag.mask;
+        result.address = flag.address;
+    }
+    return result;
 }
 
 /* sub_8098024() -> nz (always "zero"); r1/r3 are left as the callees set them */
 Next sub_8098024(void) {
-    set_current_pet_navi_flag();
+    PetNaviFlagResult result = set_current_pet_navi_flag(R1);
+    R1 = result.flag_mask;
+    R3 = result.address;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

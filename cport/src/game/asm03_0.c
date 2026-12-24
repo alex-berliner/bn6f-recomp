@@ -1466,48 +1466,41 @@ Next battle_endSequenceDispatchStateTick_8026A28(void) {
 }
 
 /* ── battle_allocActorAndStartAffine_8026A50 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 actor_index; } call_battle_allocateActorIndex_802FE48_result;
-/* register form: generated wrapper: battle_allocateActorIndex_802FE48 has no typed C interface yet */
-static inline call_battle_allocateActorIndex_802FE48_result call_battle_allocateActorIndex_802FE48(void) {
-    GUEST_CALL(battle_allocateActorIndex_802FE48);
-    return (call_battle_allocateActorIndex_802FE48_result){ R0 };
-}
-
-typedef struct { u32 scratch_a, scratch_b, scratch_c, scratch_d, scratch_e, scratch_f, scratch_g; bool c, v; } call_sprite_setAffineTransform_802FE7A_result;
-/* register form: generated wrapper: sprite_setAffineTransform_802FE7A has no typed C interface yet */
-static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffineTransform_802FE7A(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_setAffineTransform_802FE7A);
-    return (call_sprite_setAffineTransform_802FE7A_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ActorIndexResult allocate_actor_index(void);
+AffineSetup set_affine_entries(u32 tag, u32 raw_x, u32 index, u32 raw_y);
 
 enum {
     AFFINE_START_SIZE = 0x40,   /* width and height given to a new actor's affine transform */
     ACTOR_STATE_AFFINE_STARTED = 4  /* state the actor moves to once its transform is set up */
 };
 
+typedef struct {
+    u32 status;       /* always 0 */
+    u32 table_index;  /* left over from the affine setup */
+    u32 scale_y;      /* second scale of the affine setup */
+} AffineActorInit;
+
 /* Set up a freshly spawned actor for affine sprite drawing: allocate an actor
  * index, store it in the actor record, start the affine transform for that
- * index, then advance the actor's state. Always returns 0. */
-static u32 init_affine_actor(S20364C0 *actor) {
-    u32 actor_index = call_battle_allocateActorIndex_802FE48().actor_index;
+ * index, then advance the actor's state. The status is always 0. */
+static AffineActorInit init_affine_actor(S20364C0 *actor) {
+    u32 actor_index = allocate_actor_index().slot;
 
     actor->ActorIndex = actor_index;
 
-    call_sprite_setAffineTransform_802FE7A(0, AFFINE_START_SIZE, AFFINE_START_SIZE, actor_index);
+    AffineSetup setup = set_affine_entries(0, AFFINE_START_SIZE, actor_index, AFFINE_START_SIZE);
 
     /* one word store: sets the state byte and clears the three step bytes after it */
     *(u32 *)&actor->JumpOffset00 = ACTOR_STATE_AFFINE_STARTED;
-    return 0;
+    return (AffineActorInit){ 0, setup.table_index, setup.scale_y };
 }
 
 /* Allocate an actor index for the object and start its affine transform. */
 Next battle_allocActorAndStartAffine_8026A50(void) {
-    R0 = init_affine_actor(G(S20364C0, R5));
+    AffineActorInit init = init_affine_actor(G(S20364C0, R5));
+    R0 = init.status;
+    R2 = init.table_index;
+    R3 = init.scale_y;
     RETURN_TO_CALLER();
 }
 
@@ -5763,82 +5756,48 @@ Next battle_customScreen_clearSelection_80279C8(void) {
 }
 
 /* ── initBackgroundTilemap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline void call_CopyByEightWords_initBackgroundTilemap(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-}
-
 u32 fill_grid_rect(u32 column, u32 row, u32 firstTile, u32 width, u32 height, u32 columnWise);
-/* generated wrapper: tilemap_stampTileIndexRect_8027CCC calls its typed function fill_grid_rect directly (C values, no guest registers) */
-static inline u32 call_sub_8027CCC(u32 column, u32 row, u32 firstTile, u32 width, u32 height, u32 columnWise) {
-    return fill_grid_rect(column, row, firstTile, width, height, columnWise);
-}
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
-typedef struct { u32 r2, r3, r6, r7; } call_CopyBackgroundTiles_result_initBackgroundTilemap;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_initBackgroundTilemap call_CopyBackgroundTiles_initBackgroundTilemap(u32 r0, u32 r1, u32 r2, u16 *r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = (u32)(uintptr_t)r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_initBackgroundTilemap){ R2, R3, R6, R7 };
-}
+enum {
+    TILEMAP_BYTES = 0x258,          /* size of the custom screen tilemap */
+    FIRST_TILE_INDEX = 0x9B,        /* first tile number stamped into the grid */
+    TILE_INDEX_MASK = 0xFFF,        /* low bits of a tile attribute; the palette sits above them */
+    RECT_TABLE_END = 0xFF,          /* column value that ends the rectangle table */
+    CUSTOM_SCREEN_TILE_BLOCK = 3,   /* 32x32 background tile block that receives the grid */
+    CUSTOM_SCREEN_WIDTH = 15,       /* in tiles */
+    CUSTOM_SCREEN_HEIGHT = 20       /* in tiles */
+};
 
 /*
- * initBackgroundTilemap: copies the compressed tileset into the working tile buffer,
- * iterates the 6-byte tile-attribute entries (terminator 0xFF) calling tilemap_stampTileIndexRect_8027CCC
- * for each, then renders the full 15×20 tile block 3 into the background.
+ * Copies the custom screen tilemap into the work buffer, stamps each rectangle of the
+ * attribute table (ended by column 0xFF) over it with running tile numbers, then copies
+ * the 15x20 tile grid into background tile block 3.
  *
- * r4/r5/r6 are saved and restored to their entry values (the loop and CopyBackgroundTiles
- * clobber them, but pops bring them back). They are returned unchanged.
+ * Each table entry is: column, row, width, height, palette, column-wise numbering flag.
+ * The tile number that one stamp returns is where the next rectangle starts.
  *
- * tilemap_stampTileIndexRect_8027CCC returns a modified r2 (the tile attribute) which feeds the AND mask on
- * the next iteration — this is the critical data-flow the previous attempt missed.
+ * The three kept values are handed back unchanged.
  */
+struct InitBgTilemapResult init_bg_tilemap(u32 kept_first, u32 kept_second, u32 kept_third) {
+    copy_by_eight_words_CopyByEightWords(A_battleCustomScreenTilemap_86E64B4, A_unk_2035000, TILEMAP_BYTES, 0);
 
+    u32 tile = FIRST_TILE_INDEX;
+    const Rec_byte_8027B2C *rect = byte_8027B2C;
 
-struct InitBgTilemapResult init_bg_tilemap(u32 r4, u32 r5, u32 r6) {
-    /* Copy 0x258 bytes of tile data into the working buffer at unk_2035000 */
-    call_CopyByEightWords_initBackgroundTilemap(A_battleCustomScreenTilemap_86E64B4, A_unk_2035000, 0x258);
+    do {
+        u32 attributes = (rect->unk_04 << 12) | (tile & TILE_INDEX_MASK);
 
-    /* Process each 6-byte tile-attribute entry until the terminator (0xFF). */
-    u32 attr = 0x9B;            /* initial low-12-bit attribute carried between iterations */
-    const Rec_byte_8027B2C *entry = byte_8027B2C; /* current entry pointer */
+        tile = fill_grid_rect(rect->unk_00, rect->unk_01, attributes,
+                              rect->unk_02, rect->unk_03, rect->unk_05);
+        rect++;
+    } while (rect->unk_00 != RECT_TABLE_END);
 
-    for (;;) {
-        /* Build the 16-bit attribute: low 12 bits from previous call's r2, high 4 from byte[4] */
-        u32 lo = attr & 0xFFF;
-        u32 hi = (u32)entry->unk_04 << 12;
-        attr = hi | lo;
+    copy_background_tile_block(0, 0, CUSTOM_SCREEN_TILE_BLOCK, A_unk_2035000,
+                               CUSTOM_SCREEN_WIDTH, CUSTOM_SCREEN_HEIGHT);
 
-        /* Each entry: [b0=b1][b2=b1][attr_hi][b3][attr_lo_high][b5] — 6 bytes */
-        u32 b0 = entry->unk_00;
-        u32 b1 = entry->unk_01;
-        u32 b2 = entry->unk_02;
-        u32 b3 = entry->unk_03;
-        u32 b5 = entry->unk_05;
-
-        u32 call_result = call_sub_8027CCC(b0, b1, attr, b2, b3, b5);
-        attr = call_result;  /* tilemap_stampTileIndexRect_8027CCC returns a modified r2 used on the next iteration */
-
-        entry += 1;
-        if (entry->unk_00 == 0xFF)
-            break;
-    }
-
-    /* Render tile block 3 (32×32 background) with the populated tile-id grid */
-    call_CopyBackgroundTiles_initBackgroundTilemap(0, 0, 3, unk_2035000, 0xF, 0x14);
-
-    /* r4/r5/r6 were saved on entry and restored by the stack pops — return them unchanged */
-    struct InitBgTilemapResult out = { r4, r5, r6 };
-    return out;
+    return (struct InitBgTilemapResult){ kept_first, kept_second, kept_third };
 }
 
 /* initBackgroundTilemap(r4, r5, r6) -> r4, r5, r6 (all restored to entry values) */
@@ -7204,53 +7163,22 @@ Next battle_spawnMirrorFacingHelper_80280E0(void) {
 }
 
 /* ── gfx_flushDataListAndContinue_802811C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; Rec_QueueGFXTransfersInList_result_r5 *r5; u32 r6, r7; } call_QueueGFXTransfersInList_result;
-/* register form: generated wrapper: QueueGFXTransfersInList has no typed C interface yet */
-static inline call_QueueGFXTransfersInList_result call_QueueGFXTransfersInList(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(QueueGFXTransfersInList);
-    return (call_QueueGFXTransfersInList_result){ R4, G(Rec_QueueGFXTransfersInList_result_r5, R5), R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6; } call_gfx_queueIndexedRecordTiles_802812C_result;
-/* register form: generated wrapper: gfx_queueIndexedRecordTiles_802812C has no typed C interface yet */
-static inline call_gfx_queueIndexedRecordTiles_802812C_result call_gfx_queueIndexedRecordTiles_802812C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(gfx_queueIndexedRecordTiles_802812C);
-    return (call_gfx_queueIndexedRecordTiles_802812C_result){ R4, R5, R6 };
-}
+void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list);
+void queue_indexed_record_tiles(u32 record_index);
 
 /* gfx_flushDataListAndContinue_802811C: 0802811C-0802812C THUMB, bn6f asm03_0.s:4201
  *
- * Queues the GFX data list, then queues the indexed tiles for the record
- * whose pointer is left in r5 by the first call (byte at offset 0x10).
- * Returns the registers left by the second queue call. */
+ * Queues the GFX data list, then queues the indexed tiles of the record
+ * selected by the screen state's byte at offset 0x10. */
+void flush_gfx_list_and_queue_record_tiles(u32 *gfx_list, S20364C0 *screen) {
+    queue_gfx_transfers_in_list_QueueGFXTransfersInList(gfx_list);
 
-gfx_flush_outputs gfx_flushDataListAndContinue(void) {
-    /* QueueGFXTransfersInList also leaves the record pointer in r5. */
-    call_QueueGFXTransfersInList_result first =
-        call_QueueGFXTransfersInList(A_off_802A744);
-
-    /* Tile index for the record, read from the pointer the first call left in r5. */
-    u8 tileIndex = first.r5->unk_10;
-
-    call_gfx_queueIndexedRecordTiles_802812C_result second =
-        call_gfx_queueIndexedRecordTiles_802812C(tileIndex);
-
-    gfx_flush_outputs out;
-    out.r4 = second.r4;
-    out.r5 = second.r5;
-    out.r6 = second.r6;
-    return out;
+    /* The byte is read after the list is queued and serves as the tile record index here. */
+    queue_indexed_record_tiles(screen->ScrollPending);
 }
 
-/* Thin adapter: outputs r4 r5 r6 only, no flags. */
 Next gfx_flushDataListAndContinue_802811C(void) {
-    gfx_flush_outputs out = gfx_flushDataListAndContinue();
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
+    flush_gfx_list_and_queue_record_tiles(G(u32, A_off_802A744), G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7374,51 +7302,27 @@ Next battle_getChipElementData_80281A8(void) {
 }
 
 /* ── gfx_QueueNextChunkedGfxTransfer_80281C4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 source, dest; } call_battle_getChipElementData_80281A8_result;
-/* register form: generated wrapper: battle_getChipElementData_80281A8 has no typed C interface yet */
-static inline call_battle_getChipElementData_80281A8_result call_battle_getChipElementData_80281A8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getChipElementData_80281A8);
-    return (call_battle_getChipElementData_80281A8_result){ R0, R1 };
-}
-
-typedef struct { u32 result_a, result_b, result_c, result_d; } call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNextChunkedGfxTransfer_80281C4;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNextChunkedGfxTransfer_80281C4 call_QueueEightWordAlignedGFXTransfer_gfx_QueueNextChunkedGfxTransfer_80281C4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNextChunkedGfxTransfer_80281C4){ R4, R5, R6, R7 };
-}
+u32 get_chip_element_data(u32 chip_id);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
 /* Bytes of graphics queued by one call to the transfer queue. */
 enum { GFX_CHUNK_BYTES = 0x80 };
 
-/* Result of queue_next_chunked_gfx_transfer: the advanced destination, plus the
- * two caller words the original restores from its stack before returning. */
-
-/* Queue the next chunk of a chip element's graphics. The chunk source and
- * destination come from battle_getChipElementData; the destination advances
- * by one chunk. The caller's two words are passed in and returned unchanged. */
-chunked_gfx_result queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 caller_word_a, u32 caller_word_b) {
-    call_battle_getChipElementData_80281A8_result chip = call_battle_getChipElementData_80281A8(chip_element_id);
-    call_QueueEightWordAlignedGFXTransfer_gfx_QueueNextChunkedGfxTransfer_80281C4(chip.source, chip.dest, GFX_CHUNK_BYTES);
-
-    chunked_gfx_result result;
-    result.dest = chip.dest + GFX_CHUNK_BYTES;
-    result.caller_word_a = caller_word_a;
-    result.caller_word_b = caller_word_b;
-    return result;
+/* Queue one chunk of a chip element's graphics for transfer to dest, and return
+ * the destination of the following chunk. */
+u32 queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 dest) {
+    u32 source = get_chip_element_data(chip_element_id);
+    queue_eight_word_transfer(source, dest, GFX_CHUNK_BYTES);
+    return dest + GFX_CHUNK_BYTES;
 }
 
-/* Chip element id in; advanced destination out. The caller's two words are restored. */
+/* Chip element id and destination in; advanced destination out. The caller's two words are restored. */
 Next gfx_QueueNextChunkedGfxTransfer_80281C4(void) {
-    chunked_gfx_result result = queue_next_chunked_gfx_transfer(R0, R2, R3);
-    R1 = result.dest;
-    R2 = result.caller_word_a;
-    R3 = result.caller_word_b;
+    u32 caller_word_a = R2;
+    u32 caller_word_b = R3;
+    R1 = queue_next_chunked_gfx_transfer(R0, R1);
+    R2 = caller_word_a;
+    R3 = caller_word_b;
     RETURN_TO_CALLER();
 }
 
@@ -7927,31 +7831,8 @@ Next battle_endActionSetup_8028310(void) {
 }
 
 /* ── battle_loadGfxChunkBySelector_8028320 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 queueState, savedContext, savedObject, savedData, selector;
-    bool z, n, c, v;
-} call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320 call_QueueEightWordAlignedGFXTransfer_battle_loadGfxChunkBySelector_8028320(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct {
-    u32 destination, transferSize, remainingRows, savedContext, savedObject, savedData, selector;
-} call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320;
-/* register form: generated wrapper: battle_loadGfxChunkBySelectorWithRows_802868C has no typed C interface yet */
-static inline call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320 call_battle_loadGfxChunkBySelectorWithRows_802868C_battle_loadGfxChunkBySelector_8028320(u32 r0, u32 r1, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R3 = r3;
-    GUEST_CALL(battle_loadGfxChunkBySelectorWithRows_802868C);
-    return (call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320){ R1, R2, R3, R4, R5, R6, R7 };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+void queue_repeated_gfx_row(u32 src, u32 dest, u32 rowCount);
 
 enum {
     BATTLE_GFX_FIXED_CHUNK_OFFSET = 0x300,
@@ -7961,26 +7842,36 @@ enum {
     BATTLE_GFX_ROWS_SIZE = BATTLE_GFX_ROW_COUNT * BATTLE_GFX_ROW_SIZE
 };
 
-/* Queue the fixed graphics chunk or load three rows from the graphics table. */
-u32 load_gfx_chunk_by_selector(u32 destination, u32 selector) {
+typedef struct {
+    u32 destination;
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued; /* what the queueing leaves behind for callers */
+} BattleGfxChunkResult;
+
+/* Queue the fixed graphics chunk (selector 1) or else three rows from the graphics table. */
+static BattleGfxChunkResult load_gfx_chunk_by_selector(u32 destination, u32 selector) {
+    BattleGfxChunkResult result;
+
     if (selector == 1) {
-        call_QueueEightWordAlignedGFXTransfer_battle_loadGfxChunkBySelector_8028320(
+        result.queued = queue_eight_word_transfer(
             A_byte_86E79CC + BATTLE_GFX_FIXED_CHUNK_OFFSET,
             destination, BATTLE_GFX_FIXED_CHUNK_SIZE);
-        return destination;
+        result.destination = destination;
+        return result;
     }
 
-    call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320 rows =
-        call_battle_loadGfxChunkBySelectorWithRows_802868C_battle_loadGfxChunkBySelector_8028320(
-            A_byte_802A700, destination, BATTLE_GFX_ROW_COUNT);
+    queue_repeated_gfx_row(A_byte_802A700, destination, BATTLE_GFX_ROW_COUNT);
 
-    /* Advance another three rows past the destination returned by the loader. */
-    return rows.destination + BATTLE_GFX_ROWS_SIZE;
+    /* The destination moves past the three rows; callers also receive the row count. */
+    result.queued = (GfxQueueResult_QueueEightWordAlignedGFXTransfer){ BATTLE_GFX_ROW_COUNT, 0, 0 };
+    result.destination = destination + BATTLE_GFX_ROWS_SIZE;
+    return result;
 }
 
-/* battle_loadGfxChunkBySelector_8028320(r1 = destination, r7 = selector) -> r1 */
+/* battle_loadGfxChunkBySelector_8028320(r1 = destination, r7 = selector) -> r1, r3 */
 Next battle_loadGfxChunkBySelector_8028320(void) {
-    R1 = load_gfx_chunk_by_selector(R1, R7);
+    BattleGfxChunkResult result = load_gfx_chunk_by_selector(R1, R7);
+    R1 = result.destination;
+    R3 = result.queued.r3;
     RETURN_TO_CALLER();
 }
 
@@ -8013,51 +7904,34 @@ Next battle_queueIndexedGfxChunk(void) {
 }
 
 /* ── bg_ReloadTileBlock3Screen_80283B0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: recolorActiveChipIcons_80283C8 has no typed C interface yet */
-static inline void call_recolorActiveChipIcons_80283C8(void) {
-    GUEST_CALL(recolorActiveChipIcons_80283C8);
-}
+ChipIconPaletteResults recolor_active_chip_icons(void);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Reload the tile block for the third background screen: clear the earlier
- * pass (recolorActiveChipIcons_80283C8), then copy a 15x6 block of tile ids starting at
- * tile block 3 into the background layer at (0, 13). The callee leaves r1-r3
- * and the C/V flags in place, so nothing is written back here. */
-void reload_tile_block3_screen(void) {
+/* Reload the screen in tile block 3: recolor the active chip icons on the
+ * custom screen, then copy a 15x6 rectangle of tile ids into the background
+ * block at column 0, row 13. */
+CopyTilesResult reload_tile_block3_screen(void) {
     enum {
-        TILE_BLOCK_ROW = 0,
-        TILE_BLOCK_COL = 0xD,
-        TILE_BLOCK_32X32 = 3,
-        TILE_BLOCK_ROWS = 0xF,
-        TILE_BLOCK_COLS = 6,
+        BLOCK3_START_COL = 0,
+        BLOCK3_START_ROW = 13,
+        BLOCK3_INDEX = 3,
+        BLOCK3_COPY_WIDTH = 15,
+        BLOCK3_COPY_HEIGHT = 6,
     };
 
-    call_recolorActiveChipIcons_80283C8();
-    call_CopyBackgroundTiles(TILE_BLOCK_ROW, TILE_BLOCK_COL, TILE_BLOCK_32X32,
-                             A_unk_2035186, TILE_BLOCK_ROWS, TILE_BLOCK_COLS);
+    recolor_active_chip_icons();
+    return copy_background_tile_block(BLOCK3_START_COL, BLOCK3_START_ROW, BLOCK3_INDEX,
+                                      A_unk_2035186, BLOCK3_COPY_WIDTH, BLOCK3_COPY_HEIGHT);
 }
 
-/* bg_ReloadTileBlock3Screen_80283B0 (080283B0): no arguments. The original
- * pushes r4/r5 and pops them before returning, so the callee's use of r4/r5
- * as its size arguments must not leak out: save them on entry and restore
- * them before RETURN_TO_CALLER. r1-r3 and C/V are left by the callees. */
+/* bg_ReloadTileBlock3Screen_80283B0 (080283B0): no arguments. r4 and r5 are
+ * preserved for the caller; r2 and r3 are left as the tile copy ends. */
 Next bg_ReloadTileBlock3Screen_80283B0(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    reload_tile_block3_screen();
+    CopyTilesResult copy = reload_tile_block3_screen();
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -8864,51 +8738,32 @@ Next beastout_loadChipUseGfx(void) {
 /* ── beastout_loadSelectionScreenGfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void load_one_sprite_tile_row(void);
-/* generated wrapper: loadOneSpriteTileRow_80287D2 calls its typed function load_one_sprite_tile_row directly (C values, no guest registers) */
-static inline void call_loadOneSpriteTileRow_80287D2_beastout_loadSelectionScreenGfx(void) {
-    load_one_sprite_tile_row();
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_beastout_loadSelectionScreenGfx;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_beastout_loadSelectionScreenGfx call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenGfx(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_beastout_loadSelectionScreenGfx){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadSelectionScreenGfx;
-/* register form: generated wrapper: beastout_LoadSelectionScreenSpriteSheets_802869E has no typed C interface yet */
-static inline call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadSelectionScreenGfx call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadSelectionScreenGfx(void) {
-    GUEST_CALL(beastout_LoadSelectionScreenSpriteSheets_802869E);
-    return (call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadSelectionScreenGfx){ R2, R3, R4, R5, R6, R7 };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void);
 
 #define BEASTOUT_TILES_VRAM      0x6009560
 #define BEASTOUT_TILES_SIZE      0x540
 #define BEASTOUT_PALETTE_SIZE    0x20
 
 /* Load the graphics for the Beast Out selection screen: one sprite tile row,
- * the selection tiles (to VRAM), their 0x20-byte palette block (to its RAM
- * buffer), then the sprite sheets.
+ * the selection tiles (to VRAM), their palette block (to its RAM buffer),
+ * then the sprite sheets. Returns the size of the palette block.
  * The original also fetches a byte from the caller's struct, but only parks it
  * on the stack and discards it, so nothing here depends on it. */
-void load_beastout_selection_screen_gfx(void) {
-    call_loadOneSpriteTileRow_80287D2_beastout_loadSelectionScreenGfx();
-    call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenGfx(A_beastoutSelectionScreenTileGfxA,
-                                          BEASTOUT_TILES_VRAM,
-                                          BEASTOUT_TILES_SIZE);
-    call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenGfx(A_beastOutSelectionSpriteTileRow_8725854,
-                                          A_unk_3001AA0,
-                                          BEASTOUT_PALETTE_SIZE);
-    /* leaves r2-r7 as this function's outputs */
-    call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadSelectionScreenGfx();
+u32 load_beastout_selection_screen_gfx(void) {
+    load_one_sprite_tile_row();
+    queue_eight_word_transfer(A_beastoutSelectionScreenTileGfxA,
+                              BEASTOUT_TILES_VRAM,
+                              BEASTOUT_TILES_SIZE);
+    queue_eight_word_transfer(A_beastOutSelectionSpriteTileRow_8725854,
+                              A_unk_3001AA0,
+                              BEASTOUT_PALETTE_SIZE);
+    load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E();
+    return BEASTOUT_PALETTE_SIZE;
 }
 
 Next beastout_loadSelectionScreenGfx(void) {
-    load_beastout_selection_screen_gfx();
+    R2 = load_beastout_selection_screen_gfx();
     RETURN_TO_CALLER();
 }
 
@@ -9169,34 +9024,14 @@ Next sub_8028968(void) {
 }
 
 /* ── battleStreamingGfxTransfer_802899C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r7; bool z, n, c, v; } call_fifo_pushRecord16_8009FF8_result_battleStreamingGfxTransfer_802899C;
-/* register form: generated wrapper: fifo_pushRecord16_8009FF8 has no typed C interface yet */
-static inline call_fifo_pushRecord16_8009FF8_result_battleStreamingGfxTransfer_802899C call_fifo_pushRecord16_8009FF8_battleStreamingGfxTransfer_802899C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(fifo_pushRecord16_8009FF8);
-    return (call_fifo_pushRecord16_8009FF8_result_battleStreamingGfxTransfer_802899C){ R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* battleStreamingGfxTransfer_802899C: 0802899C-080289E4 THUMB, bn6f asm03_0.s:5444
- * Per-frame sprite-tile upload. While the battle is active, uploads the tile block
+ * Per-frame sprite-tile upload. While the battle effect is active, uploads the tile block
  * for the object's current animation frame (only on frames whose low 3 bits are 0),
  * then pushes one FIFO record. */
 
-#define BATTLE_ACTIVE_OFFSET   0x17
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+u32 fifo_push_record16(u32 word0, u32 word1, u32 word2, u32 word3);
+
 #define FRAME_INDEX_MASK       0x7
 #define FRAME_BANK_BIT         0x8
 #define FRAME_BANK_SHIFT       6
@@ -9205,31 +9040,43 @@ static inline call_fifo_pushRecord16_8009FF8_result_battleStreamingGfxTransfer_8
 #define TILE_UPLOAD_SIZE       0x200
 #define FIFO_RECORD_ADDR       0x80020064
 #define FIFO_RECORD_VALUE      0xB766
-#define OBJ_FRAME_FIELD        0x40
 
-/* Returns what the original leaves in r0: 0 when the battle is inactive (nothing is
- * done), else the FIFO record address passed to the final push. */
-u32 queue_frame_tiles(S20364C0 *object_ptr) {
-    BattleState *battle_state = eToolkit.BattleStatePtr;
-    u32 active = battle_state->BeastOutFlag;
-    if (active == 0)
-        return 0;
+typedef struct {
+    u32 record_addr;   /* first word of the pushed record, 0 when nothing is done */
+    u32 record_word2;
+    u32 record_word3;
+} FrameTileUploadResult;
+
+/* The last two record words come back as passed in when the effect is inactive,
+ * else as the words of the pushed record. */
+static FrameTileUploadResult upload_frame_tiles(S20364C0 *object_ptr, u32 word2, u32 word3) {
+    if (eToolkit.BattleStatePtr->BeastOutFlag == 0)
+        return (FrameTileUploadResult){ 0, word2, word3 };
 
     u32 frame = object_ptr->StepTimer;
     if ((frame & FRAME_INDEX_MASK) == 0) {
         /* Upload only on frames aligned to the 8-frame cycle; bit 3 picks the tile bank. */
         u32 bank_offset = (frame & FRAME_BANK_BIT) << FRAME_BANK_SHIFT;
-        call_QueueEightWordAlignedGFXTransfer(TILE_SRC_BASE + bank_offset,
-                                              TILE_VRAM_DEST, TILE_UPLOAD_SIZE);
+        queue_eight_word_transfer(TILE_SRC_BASE + bank_offset, TILE_VRAM_DEST, TILE_UPLOAD_SIZE);
     }
 
-    call_fifo_pushRecord16_8009FF8_battleStreamingGfxTransfer_802899C(FIFO_RECORD_ADDR, FIFO_RECORD_VALUE, 1, 0);
-    return FIFO_RECORD_ADDR;
+    FrameTileUploadResult pushed = { FIFO_RECORD_ADDR, 1, 0 };
+    fifo_push_record16(pushed.record_addr, FIFO_RECORD_VALUE, pushed.record_word2, pushed.record_word3);
+    return pushed;
+}
+
+/* Returns 0 when the effect is inactive (nothing is done), else the FIFO record
+ * address passed to the final push. */
+u32 queue_frame_tiles(S20364C0 *object_ptr) {
+    return upload_frame_tiles(object_ptr, 0, 0).record_addr;
 }
 
 /* Adapter. Inputs: r5 = object pointer, r10 = toolkit pointer. */
 Next battleStreamingGfxTransfer_802899C(void) {
-    R0 = queue_frame_tiles(G(S20364C0, R5));
+    FrameTileUploadResult result = upload_frame_tiles(G(S20364C0, R5), R2, R3);
+    R0 = result.record_addr;
+    R2 = result.record_word2;
+    R3 = result.record_word3;
     RETURN_TO_CALLER();
 }
 

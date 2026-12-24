@@ -7768,37 +7768,45 @@ Next sub_800E9FA(void) {
 }
 
 /* ── battle_clearCollisionData ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_object_clearFlag2_result_battle_clearCollisionData;
-/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
-static inline call_object_clearFlag2_result_battle_clearCollisionData call_object_clearFlag2_battle_clearCollisionData(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag2);
-    return (call_object_clearFlag2_result_battle_clearCollisionData){ R2 };
-}
+/* battle_clearCollisionData: clear the object's collision flags, then zero the
+ * collision-hit record area of its collision data. */
+enum {
+    COLLISION_FLAGS2_RESET_MASK = 0x301FE,
+    HIT_RECORD_OFFSET = 0x80,
+    HIT_RECORD_SIZE = 0xE
+};
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByHalfword_result_battle_clearCollisionData;
-/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
-static inline call_ZeroFillByHalfword_result_battle_clearCollisionData call_ZeroFillByHalfword_battle_clearCollisionData(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByHalfword);
-    return (call_ZeroFillByHalfword_result_battle_clearCollisionData){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* layout as this function uses it: the hit record area of an object's collision data */
+typedef struct {
+    u8 pad_00[HIT_RECORD_OFFSET];
+    u8 hitRecord[HIT_RECORD_SIZE];
+} CollisionHitArea;
 
-/* battle_clearCollisionData: clear the object's collision flag (0x301FE), then
- * zero-fill 0xE halfwords of its collision data starting at offset 0x80.
- * The flags and r0-r3 come from ZeroFillByHalfword, as the original leaves them. */
-void clear_collision_data(BattleObject *object) {
-    call_object_clearFlag2_battle_clearCollisionData(0x301FE, (u32)(uintptr_t)object);
-    CollisionData *collisionData = object->CollisionDataPtr;
-    call_ZeroFillByHalfword_battle_clearCollisionData((u32)(uintptr_t)collisionData + 0x80, 0xE);
+/* what the clear leaves for the caller: the zeroed block and the flag update's result */
+typedef struct {
+    u32 clearedAddress;
+    u32 clearedSize;
+    u32 flags;
+} CollisionClearResult;
+
+FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
+void zero_fill_halfwords(u32 dest, u32 size);
+
+CollisionClearResult clear_collision_data(BattleObject *object) {
+    FlagUpdate update = clear_object_flags2(COLLISION_FLAGS2_RESET_MASK, object);
+    CollisionHitArea *collisionData = (CollisionHitArea *)object->CollisionDataPtr;
+    u32 hitRecordAddress = (uintptr_t)collisionData->hitRecord;
+    zero_fill_halfwords(hitRecordAddress, HIT_RECORD_SIZE);
+    return (CollisionClearResult){ hitRecordAddress, HIT_RECORD_SIZE, update.flags };
 }
 
 /* battle_clearCollisionData(r5 = object) */
 Next battle_clearCollisionData(void) {
-    clear_collision_data(G(BattleObject, R5));
+    CollisionClearResult result = clear_collision_data(G(BattleObject, R5));
+    R0 = result.clearedAddress;
+    R1 = result.clearedSize;
+    R2 = result.flags;
+    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 

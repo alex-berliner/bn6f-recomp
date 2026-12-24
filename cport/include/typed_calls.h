@@ -10191,4 +10191,28 @@ typedef struct {
     Rec_SpriteCoords_base *coords_base;   /* position block of the sprite */
 } SpriteStepLeftResult;
 
+/* battleObject_runPanelRegionAttackTick_80B93C6 */
+typedef struct {
+    u32 r0;
+    u32 nz_value;           /* gives N and Z */
+    u32 carry_a, carry_b;   /* an addition that gives C and V */
+} PanelAttackResult_battleObject_runPanelRegionAttackTick_80B93C6;
+
+/* battle_onHit */
+typedef struct { u32 r1, r3; } battle_hit_result;
+
+/* e_bounceValue */
+typedef struct {
+    u32 velocity;
+    u32 acceleration;
+    u32 limit;           /* the top bound, or the incoming value if the position fell below zero */
+    u32 flag_a, flag_b;  /* operands of the addition that gives the final carry and overflow */
+} BounceResult;
+
+/* sub_80B9376 */
+typedef struct {
+    u32 frames_left;
+    u32 phase;
+} WaitResult_sub_80B9376;
+
 #endif

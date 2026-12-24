@@ -17,11 +17,6 @@ static inline Rec_update_battle_object_state_record *call_battleObject_getUnk_0c
 }
 
 ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
-/* generated wrapper: sprite_setScaleParameters calls its typed function apply_scale_parameters directly (C values, no guest registers) */
-static inline u32 call_sprite_setScaleParameters_battleObject_runFloatingAnim_811CAEC(u32 affine_tag, u32 raw_x, u32 raw_y, u32 object) {
-    apply_scale_parameters(affine_tag, raw_x, raw_y, G(ObjectHeader, object));
-    return object;
-}
 
 SpriteCoords sprite_get_coordinates(BattleObject *sprite);
 typedef struct { u32 value; u32 value2; } call_sprite_getCoordinates_result;
@@ -49,26 +44,12 @@ static inline void call_counter_addU32_r5Plus0C_811CC60_battleObject_runFloating
  * radius toward 0, moves the sprite, and counts the timer down. When the timer runs
  * out, the animation ends and a counter is bumped. */
 
-#define FLOAT_ANIM_STARTED        0x09  /* u8:  0 until the first frame sets it to 1 */
-#define FLOAT_ANIM_TIMER          0x10  /* s32: frames left */
-#define FLOAT_ANIM_PHASE          0x14  /* u16: angle accumulator */
-#define FLOAT_ANIM_SPEED          0x16  /* u16: added to phase each frame */
-#define FLOAT_ANIM_SPEED_ACCEL    0x18  /* u16: added to speed each frame */
-#define FLOAT_ANIM_RADIUS         0x1A  /* u16: amplitude, clamped at 0 */
-#define FLOAT_ANIM_RADIUS_STEP    0x1C  /* u16: subtracted from radius each frame */
-#define FLOAT_ANIM_STEP_ACCEL     0x1E  /* u16: added to radius step each frame */
+enum {
+    FLOAT_ANIM_END_COUNTER_VALUE = 0x0E  /* added to the counter when the float ends */
+};
 
-#define FLOAT_CFG_TIMER           0x02  /* config table offsets */
-#define FLOAT_CFG_ANGLE           0x04
-#define FLOAT_CFG_SPEED           0x06
-#define FLOAT_CFG_SPEED_ACCEL     0x08
-#define FLOAT_CFG_RADIUS_STEP     0x0A
-#define FLOAT_CFG_STEP_ACCEL      0x0C
-
-#define FLOAT_ANIM_END_COUNTER_VALUE 0x0E  /* passed to the counter when the float ends */
-
-
-/* First-frame setup: mark the animation started and load its timer, speed and radius step. */
+/* First-frame setup: mark the animation started and load its timer, speed and radius step.
+ * In this animation TargetPos holds the phase speed and SpeedStep its acceleration. */
 static void float_anim_start(S2008450 *obj) {
     Rec_update_battle_object_state_record *cfg;
 
@@ -98,31 +79,30 @@ FloatingAnimResult battle_object_run_floating_anim(S2008450 *obj) {
     sin_offset = (s16)math_sinTable[angle];
     cos_offset = math_cosTable[angle];
 
-    /* Advance the phase, then scale the offsets by it (>> 4). */
-    phase = (u32)(u16)obj->TargetPos + (u32)(u16)obj->PosY;
+    /* Advance the phase (kept in PosY), then scale the offsets by it. */
+    phase = (u16)obj->TargetPos + (u16)obj->PosY;
     obj->PosY = phase;
     sin_offset = (s32)(sin_offset * phase) >> 4;
     cos_offset = (s32)(cos_offset * phase) >> 4;
 
     /* Shrink the radius toward 0 and apply it as the sprite scale. */
-    radius_diff = obj->Radius
-                - (u32)obj->RadiusStep;
+    radius_diff = obj->Radius - obj->RadiusStep;
     if (radius_diff < 0)
         radius_diff = 0;
     radius = radius_diff;
     obj->Radius = radius;
     scale = radius >> 8;
-    obj = G(S2008450, call_sprite_setScaleParameters_battleObject_runFloatingAnim_811CAEC(0, scale, scale, (u32)(uintptr_t)obj));
+    apply_scale_parameters(0, scale, scale, (ObjectHeader *)obj);
 
-    /* Accelerate the speed and the radius step. */
-    obj->TargetPos = (u32)(u16)obj->TargetPos + (u32)obj->SpeedStep;
-    obj->RadiusStep = (u32)obj->RadiusStep + (u32)obj->RadiusStepAccel;
+    /* Accelerate the phase speed and the radius step. */
+    obj->TargetPos += obj->SpeedStep;
+    obj->RadiusStep += obj->RadiusStepAccel;
 
     /* Place the sprite at its base position plus the swing offsets. */
-    coords = call_sprite_getCoordinates(G(BattleObject, obj));
+    coords = call_sprite_getCoordinates((BattleObject *)obj);
     x = (s32)((coords.value << 16) + sin_offset) >> 16;
     y = (s32)((coords.value2 << 16) + cos_offset) >> 16;
-    call_sprite_setCoordinates_battleObject_runFloatingAnim_811CAEC(x, y, G(BattleObject, obj));
+    call_sprite_setCoordinates_battleObject_runFloatingAnim_811CAEC(x, y, (BattleObject *)obj);
 
     /* Count the timer down. The branch tests the value before the decrement. */
     timer_before = obj->FrameTimer;
@@ -136,7 +116,7 @@ FloatingAnimResult battle_object_run_floating_anim(S2008450 *obj) {
         call_counter_addU32_r5Plus0C_811CC60_battleObject_runFloatingAnim_811CAEC(FLOAT_ANIM_END_COUNTER_VALUE, obj);
         result.done = 1;
     }
-    result.obj = (u32)(uintptr_t)obj;
+    result.obj = (uintptr_t)obj;
     return result;
 }
 
@@ -802,100 +782,43 @@ Next object_timerSfxTick(void) {
 }
 
 /* ── battle_emotionUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool z, n, c, v; } call_sub_811D6F4_result;
-/* register form: generated wrapper: sub_811D6F4 has no typed C interface yet */
-static inline call_sub_811D6F4_result call_sub_811D6F4(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_811D6F4);
-    return (call_sub_811D6F4_result){ R0, R1, R2, R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_battle_recordEmotionChange_result;
-/* register form: generated wrapper: battle_recordEmotionChange has no typed C interface yet */
-static inline call_battle_recordEmotionChange_result call_battle_recordEmotionChange(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_recordEmotionChange);
-    return (call_battle_recordEmotionChange_result){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Fields of the emotion state block (r5). */
-enum {
-    EMOTION_KIND        = 0x04, /* 1: record an emotion change when the timer expires */
-    EMOTION_NEXT_STEP   = 0x09,
-    EMOTION_TIMER       = 0x0C,
-    EMOTION_CHANGE_FLAG = 0x0E,
-};
+GuiSpriteSetup init_gui_sprite_sub_811D6F4(S2008450 *obj);
+void record_emotion_change(S2008450 *block);
 
 enum {
-    EMOTION_TIMER_RELOAD = 0x10,
-    EMOTION_KIND_RECORD  = 1,
+    EMOTION_TIMER_FRAMES = 16,
+    EMOTION_KIND_RECORD  = 1,    /* this kind records an emotion change when the timer expires */
     EMOTION_STEP_DEFAULT = 0x0C,
     EMOTION_STEP_RECORD  = 0x1C,
 };
 
-typedef struct {
-    u32 r0;
-    u32 nzValue;        /* a value with the N/Z flags the original leaves */
-    u32 addLhs, addRhs; /* an addition with the C/V flags the original leaves */
-} EmotionUpdateResult;
+/* Tick the emotion timer; when it runs out, restart it and advance the emotion state,
+ * either recording an emotion change or setting up the GUI sprite.
+ * Returns true if the sprite setup ran and exited early. */
+static bool update_emotion(S2008450 *state) {
+    if (--state->Animation != 0)    /* Animation: the emotion timer */
+        return false;
 
-/* register form: the callees can return with the caller's C/V untouched, so the flags of the
- * original's kind compare must be live when they are entered. */
-static void compare_for_callee(u32 lhs, u32 rhs) {
-    SET_FLAGS_CMP(lhs, rhs);
-}
+    state->Animation = EMOTION_TIMER_FRAMES;
 
-/* Package r0 and the flags, picking operands whose sum produces the wanted carry and overflow. */
-static EmotionUpdateResult emotion_result(u32 r0, bool n, bool z, bool c, bool v) {
-    EmotionUpdateResult result;
-
-    result.r0 = r0;
-    result.nzValue = z ? 0 : (n ? 0x80000000u : 1);
-    if (c) {
-        result.addLhs = v ? 0x80000000u : 0xFFFFFFFFu;
-        result.addRhs = v ? 0x80000000u : 1;
-    } else {
-        result.addLhs = v ? 0x7FFFFFFFu : 0;
-        result.addRhs = v ? 1 : 0;
-    }
-    return result;
-}
-
-/* Tick the emotion timer; when it runs out, restart it and advance the emotion state. */
-static EmotionUpdateResult update_emotion(S2008450 *state) {
-    u32 oldTimer = state->Animation;
-    u32 timer = oldTimer - 1;
-    u32 kind;
-
-    state->Animation = timer;
-    if (timer != 0)
-        return emotion_result(timer, (s32)timer < 0, false, oldTimer >= 1, false);
-
-    state->Animation = EMOTION_TIMER_RELOAD;
-    kind = state->Param1;
-
-    if (kind != EMOTION_KIND_RECORD) {
+    if (state->Param1 != EMOTION_KIND_RECORD) {
         state->CurAction = EMOTION_STEP_DEFAULT;
-        compare_for_callee(kind, EMOTION_KIND_RECORD);
-        call_sub_811D6F4_result update = call_sub_811D6F4(state);
-        return emotion_result(update.r0, update.n, update.z, update.c, update.v);
+        return init_gui_sprite_sub_811D6F4(state).early_exit;
     }
 
     state->CurAction = EMOTION_STEP_RECORD;
-    compare_for_callee(kind, EMOTION_KIND_RECORD);
-    call_battle_recordEmotionChange_result record = call_battle_recordEmotionChange((u32)(uintptr_t)state);
-    state->Animation = EMOTION_TIMER_RELOAD;
-    state->PaletteBase = 0;
-    return emotion_result(0, false, true, record.c, record.v);
+    record_emotion_change(state);
+    state->Animation = EMOTION_TIMER_FRAMES;
+    state->PaletteBase = 0;         /* PaletteBase: the emotion change flag */
+    return false;
 }
 
-/* battle_emotionUpdate(r5 = emotion state) -> r0, nz, c, v */
+/* battle_emotionUpdate(r5 = emotion state) */
 Next battle_emotionUpdate(void) {
-    EmotionUpdateResult result = update_emotion(G(S2008450, R5));
-    R0 = result.r0;
-    SET_FLAGS_ADD(result.addLhs, result.addRhs);
-    SET_FLAGS_NZ(result.nzValue);
+    bool setupSkipped = update_emotion(G(S2008450, R5));
+    u32 skippedMask = 0u - setupSkipped;
+    /* an early exit of the sprite setup leaves its table address behind */
+    R2 = (R2 & ~skippedMask) | (A_byte_811D7B0 & skippedMask);
     RETURN_TO_CALLER();
 }
 
@@ -951,77 +874,52 @@ Next object_timerBeepTick(void) {
 }
 
 /* ── object_cycleAnimationTimer ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_object_cycleAnimationTimer(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_object_cycleAnimationTimer;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_cycleAnimationTimer call_sprite_loadAnimationData_object_cycleAnimationTimer(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_cycleAnimationTimer){ R2, R4, R5 };
-}
+/* object_cycleAnimationTimer: 0811CE88-0811CEC4 (bn6f). Counts down the object's animation timer.
+ * When it reaches zero, the timer and the phase length are restarted. Unless the gate byte is set,
+ * the animation mapped to the object's state is then started, its sprite data is loaded and its
+ * shadow is turned off. */
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_sprite_noShadow_result_object_cycleAnimationTimer;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_object_cycleAnimationTimer call_sprite_noShadow_object_cycleAnimationTimer(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_object_cycleAnimationTimer){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    ANIM_PHASE_LEN_RESET = 20,  /* phase length set when the timer expires */
+    ANIM_TIMER_RESET     = 10,  /* frames until the next expiry */
+    ANIM_STATE_BASE      = 5    /* object state of the first entry in the animation table */
+};
 
-/* object_cycleAnimationTimer: 0811CE88-0811CEC4 (bn6f). Counts down the object's animation timer
- * ([obj+0xC]). When it reaches zero, the timer restarts at 10 and the phase length [obj+9] is set to
- * 20. If the gate byte [obj+7] is clear, the next animation is picked from byte_811CEBC (indexed by
- * state - 5) and the sprite data is reloaded. That fallback is a known gap in this port. */
-
-#define OBJ_ANIM_PHASE_LEN   0x09   /* [obj+9]: phase length, reset to 20 */
-#define OBJ_ANIM_TIMER       0x0C   /* [obj+0xC]: frames left in this phase */
-#define OBJ_ANIM_GATE        0x07   /* [obj+7]: nonzero blocks the animation switch */
-#define OBJ_ANIM_STATE       0x05   /* [obj+5]: state, table index = state - 5 */
-
-#define ANIM_PHASE_LEN_RESET 0x14   /* 20 */
-#define ANIM_TIMER_RESET     0x0A   /* 10 */
-#define ANIM_STATE_BASE      5
-
-/* Result of the timer logic. */
-
+/* What the sprite calls leave behind for the caller; the entry values when no animation is started. */
 typedef struct {
-    u32 a;
-    u32 b;
-} CmpOperands;
+    u32 palette_table;
+    u32 sprite_block;
+} CycleAnimationLeftovers;
 
-static void cycle_animation_timer(S2008450 *obj_addr) {
-    S2008450 *obj = obj_addr;
-    u32 old_timer = obj->Animation;
-    u32 timer = old_timer - 1;               /* 32-bit result, so 0 - 1 wraps */
-    obj->Animation = timer;
+static CycleAnimationLeftovers cycle_animation_timer(S2008450 *obj, u32 palette_table, u32 sprite_block) {
+    CycleAnimationLeftovers leftovers = { palette_table, sprite_block };
 
-    if (timer != 0)                          /* still counting down */
-        return;
+    if (--obj->Animation != 0)               /* still counting down */
+        return leftovers;
 
     /* Phase finished: restart the timers. */
     obj->CurAction = ANIM_PHASE_LEN_RESET;
     obj->Animation = ANIM_TIMER_RESET;
 
-    u32 gate = obj->Param4;
-    if (gate != 0)                           /* gate set: keep the current animation */
-        return;
+    if (obj->Param4 != 0)                    /* gate set: keep the current animation */
+        return leftovers;
 
-    u32 table_index = (u32)obj->Param2 - ANIM_STATE_BASE;
-    u32 animation = byte_811CEBC[table_index];
-    call_sprite_setAnimation_object_cycleAnimationTimer(animation, ((ObjectHeader *)obj_addr));
-    call_sprite_loadAnimationData_object_cycleAnimationTimer((u32)(uintptr_t)obj_addr);
-    call_sprite_noShadow_object_cycleAnimationTimer((u32)(uintptr_t)obj_addr);
+    u8 animation = byte_811CEBC[obj->Param2 - ANIM_STATE_BASE];
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)obj, animation);
+    leftovers.palette_table = load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj).sum;
+    leftovers.sprite_block = (u32)set_sprite_no_shadow((ObjectHeader *)obj).sprite;
+    return leftovers;
 }
 
 /* Entry point: r5 = object pointer. */
 Next object_cycleAnimationTimer(void) {
-    cycle_animation_timer(G(S2008450, R5));
+    CycleAnimationLeftovers leftovers = cycle_animation_timer(G(S2008450, R5), R2, R3);
+    R2 = leftovers.palette_table;
+    R3 = leftovers.sprite_block;
     RETURN_TO_CALLER();
 }
 
@@ -4381,24 +4279,8 @@ Next sub_811DC34(void) {
 }
 
 /* ── sub_811DC54 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 sprite_value; bool c, v; } call_sprite_setCoordinates_result_sub_811DC54;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result_sub_811DC54 call_sprite_setCoordinates_sub_811DC54(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result_sub_811DC54){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 result, scratch1, scratch2, scratch3, object; bool z, n, c, v; } call_sprite_updateIfFlagSet_result;
-/* register form: generated wrapper: sprite_updateIfFlagSet has no typed C interface yet */
-static inline call_sprite_updateIfFlagSet_result call_sprite_updateIfFlagSet(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_updateIfFlagSet);
-    return (call_sprite_updateIfFlagSet_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult update_sprite_if_flagged(ObjectHeader *object, u32 palette_record, u32 update_leftover);
 
 enum {
     PLACED_SPRITE_SCREEN_X = 0xB0,
@@ -4408,21 +4290,24 @@ enum {
 
 /* Activate the object, put its sprite at its fixed screen position and update the sprite.
  * The object is left in the placed state. */
-void init_sprite_object_at_fixed_position(BattleObject *object) {
-    u32 object_address = (uintptr_t)object;
+SpriteUpdateResult init_sprite_object_at_fixed_position(BattleObject *object, u32 palette_record) {
+    SpriteBlock sprite_block;
 
     object->Flags = OBJECT_FLAG_ACTIVE;
     object->CurState = PLACED_SPRITE_STATE;
-    call_sprite_setCoordinates_sub_811DC54(PLACED_SPRITE_SCREEN_X, PLACED_SPRITE_SCREEN_Y, object_address);
+    sprite_block = set_sprite_coordinates(PLACED_SPRITE_SCREEN_X, PLACED_SPRITE_SCREEN_Y, object);
 
     /* The original stores the state again after positioning the sprite. */
     object->CurState = PLACED_SPRITE_STATE;
-    call_sprite_updateIfFlagSet(object_address);
+    return update_sprite_if_flagged((ObjectHeader *)object, palette_record, sprite_block.block);
 }
 
-/* sub_811DC54(r5 = object); remaining registers and flags are as the sprite calls leave them */
+/* sub_811DC54(r5 = object, r2 = palette record) -> r0, r2, r3 as the sprite update leaves them */
 Next sub_811DC54(void) {
-    init_sprite_object_at_fixed_position(G(BattleObject, R5));
+    SpriteUpdateResult result = init_sprite_object_at_fixed_position(G(BattleObject, R5), R2);
+    R0 = result.r0;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -7259,37 +7144,26 @@ Next initObjectSpriteType35(void) {
 }
 
 /* ── sprite_resetToCenter ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_sprite_resetToCenter(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_resetToCenter;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sprite_resetToCenter call_sprite_update_sprite_resetToCenter(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_sprite_resetToCenter){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 /* Screen position a sprite is reset to (both axes). */
-#define SPRITE_CENTER_X 0x78
-#define SPRITE_CENTER_Y 0x78
+enum {
+    SPRITE_CENTER_X = 0x78,
+    SPRITE_CENTER_Y = 0x78
+};
 
-/* Move the sprite to the centre position, then update it so the change takes effect.
- * `sprite` is the object pointer the sprite routines expect in r5. */
-void reset_sprite_to_center(BattleObject *sprite) {
-    call_sprite_setCoordinates_sprite_resetToCenter(SPRITE_CENTER_X, SPRITE_CENTER_Y, (u32)(uintptr_t)sprite);
-    call_sprite_update_sprite_resetToCenter((u32)(uintptr_t)sprite);
+/* Move the sprite to the centre position, then update it so the change takes effect. */
+SpriteUpdateResult reset_sprite_to_center(BattleObject *sprite) {
+    set_sprite_coordinates(SPRITE_CENTER_X, SPRITE_CENTER_Y, sprite);
+    return sprite_update_frame((ObjectHeader *)sprite);
 }
 
-/* sprite_resetToCenter(r5 = sprite object); r2, r3 and r5 are left as sprite_update leaves them */
+/* sprite_resetToCenter(r5 = sprite object); r2 and r3 are left as the sprite update leaves them */
 Next sprite_resetToCenter(void) {
-    reset_sprite_to_center(G(BattleObject, R5));
+    SpriteUpdateResult update = reset_sprite_to_center(G(BattleObject, R5));
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
@@ -7540,36 +7414,26 @@ Next battleObject_initType23CenteredSprite_811E7F8(void) {
 }
 
 /* ── sprite_updateAtCenter ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_sprite_updateAtCenter(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+
+enum {
+    SPRITE_CENTER_X_sprite_updateAtCenter = 0x78,
+    SPRITE_CENTER_Y_sprite_updateAtCenter = 0x78
+};
+
+/* Pin the object's sprite at (120, 120), then run its normal sprite update.
+ * Returns what the sprite update leaves behind. */
+static SpriteUpdateResult update_sprite_at_center(BattleObject *object) {
+    set_sprite_coordinates(SPRITE_CENTER_X_sprite_updateAtCenter, SPRITE_CENTER_Y_sprite_updateAtCenter, object);
+    return sprite_update_frame((ObjectHeader *)object);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_updateAtCenter;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sprite_updateAtCenter call_sprite_update_sprite_updateAtCenter(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_sprite_updateAtCenter){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-#define SPRITE_CENTER_X_sprite_updateAtCenter 0x78
-#define SPRITE_CENTER_Y_sprite_updateAtCenter 0x78
-
-/* Place the object's sprite at (120, 120) and run its sprite update.
- * `object` is the address of the object that owns the sprite (r5). */
-static void update_sprite_at_center(BattleObject *object) {
-    call_sprite_setCoordinates_sprite_updateAtCenter(SPRITE_CENTER_X_sprite_updateAtCenter, SPRITE_CENTER_Y_sprite_updateAtCenter, (u32)(uintptr_t)object);
-    call_sprite_update_sprite_updateAtCenter((u32)(uintptr_t)object);
-}
-
-/* sprite_updateAtCenter(r5 = object) */
+/* sprite_updateAtCenter(r5 = object) -> r2, r3 from the sprite update */
 Next sprite_updateAtCenter(void) {
-    update_sprite_at_center(G(BattleObject, R5));
+    SpriteUpdateResult update = update_sprite_at_center(G(BattleObject, R5));
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 

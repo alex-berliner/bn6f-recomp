@@ -3860,92 +3860,69 @@ static inline bool call_chatbox_mask_eFlags2009F38_object_renderSpritePair(u32 f
     return result == 0;
 }
 
-typedef struct { u32 scratchA, object, scratchB, scratchC; } call_sub_802B15C_result_object_renderSpritePair;
-/* register form: generated wrapper: battle_drawListRowMarker_802B15C has no typed C interface yet */
-static inline call_sub_802B15C_result_object_renderSpritePair call_sub_802B15C_object_renderSpritePair(u32 r0, S20364C0 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_drawListRowMarker_802B15C);
-    return (call_sub_802B15C_result_object_renderSpritePair){ R4, R5, R6, R7 };
-}
+u32 draw_list_row_marker(S20364C0 *list, u32 entryField, u32 callerR4);
+void queue_oam_entry_from_base(S20364C0 *object);
 
-typedef struct { u32 oamResult, outB, outC, outD, outE, outObject, outF, outG; bool z, n, c, v; } call_object_queueOamEntryFromBase_result_object_renderSpritePair;
-/* register form: generated wrapper: object_queueOamEntryFromBase has no typed C interface yet */
-static inline call_object_queueOamEntryFromBase_result_object_renderSpritePair call_object_queueOamEntryFromBase_object_renderSpritePair(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_queueOamEntryFromBase);
-    return (call_object_queueOamEntryFromBase_result_object_renderSpritePair){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Chatbox flag tested before drawing. */
-#define CHATBOX_RENDER_FLAG 0x80
-
-/* Object index used while the chatbox flag is clear. */
-#define OBJECT_INDEX_NO_CHATBOX 0x24
-
-/* The two sprite parts drawn for the pair. */
 enum {
-    SPRITE_PART_FIRST = 0x10,
-    SPRITE_PART_SECOND = 0x11
+    CHATBOX_RENDER_FLAG = 0x80,       /* chatbox flag tested before drawing */
+    OBJECT_INDEX_NO_CHATBOX = 0x24,   /* object index used while that flag is clear */
+    MARKER_ENTRY_FIELD_FIRST = 0x10,  /* entry field of the first row marker */
+    MARKER_ENTRY_FIELD_SECOND = 0x11  /* entry field of the second row marker */
 };
 
-/* Run sprite parts 0x10 and 0x11 of the object through battle_drawListRowMarker_802B15C, then queue its OAM entry.
- * While the chatbox flag is clear, the object's index is first set to 0x24.
- * objectAddress is the guest address of the object (handed to the callees), header is the same object.
- * Returns the value the OAM queueing call leaves for the caller. */
-static u32 render_sprite_pair(u32 objectAddress, ObjectHeader *header) {
+/* Draw the two list row markers of the object, then queue its OAM entry.
+ * While the chatbox flag is clear, the object's index is first set to OBJECT_INDEX_NO_CHATBOX.
+ * header is the same object as list. carried is handed through both marker draws. */
+static void render_sprite_pair(S20364C0 *list, ObjectHeader *header, u32 carried) {
     if (call_chatbox_mask_eFlags2009F38_object_renderSpritePair(CHATBOX_RENDER_FLAG))
         header->Index = OBJECT_INDEX_NO_CHATBOX;
 
-    /* each call hands the object back for the next one */
-    objectAddress = call_sub_802B15C_object_renderSpritePair(SPRITE_PART_FIRST, G(S20364C0, objectAddress)).object;
-    objectAddress = call_sub_802B15C_object_renderSpritePair(SPRITE_PART_SECOND, G(S20364C0, objectAddress)).object;
+    carried = draw_list_row_marker(list, MARKER_ENTRY_FIELD_FIRST, carried);
+    draw_list_row_marker(list, MARKER_ENTRY_FIELD_SECOND, carried);
 
-    return call_object_queueOamEntryFromBase_object_renderSpritePair(G(S20364C0, objectAddress)).oamResult;
+    queue_oam_entry_from_base(list);
 }
 
-/* object_renderSpritePair(r5 = object) -> r0 */
+/* object_renderSpritePair(r5 = object) */
 Next object_renderSpritePair(void) {
-    R0 = render_sprite_pair(R5, G(ObjectHeader, R5));
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+    render_sprite_pair(G(S20364C0, R5), G(ObjectHeader, R5), R4);
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_advancePhase14Wipe ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_ow_wipeBg2Columns_result;
-/* register form: generated wrapper: ow_wipeBg2Columns has no typed C interface yet */
-static inline call_ow_wipeBg2Columns_result call_ow_wipeBg2Columns(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_wipeBg2Columns);
-    return (call_ow_wipeBg2Columns_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+WipeBg2Frame wipe_bg2_frame(Rec_wipe_bg2_columns_wipe *wipe);
+u32 battle_state_goto_phase14(void);
 
-typedef struct { u32 r1; u8 *r5; } call_battle_stateGotoPhase14_800AABC_result;
-/* register form: generated wrapper: battle_stateGotoPhase14_800AABC has no typed C interface yet */
-static inline call_battle_stateGotoPhase14_800AABC_result call_battle_stateGotoPhase14_800AABC(void) {
-    GUEST_CALL(battle_stateGotoPhase14_800AABC);
-    return (call_battle_stateGotoPhase14_800AABC_result){ R1, G(u8, R5) };
-}
+enum {
+    WIPE_FINISHED_SCROLL_X = 120, /* BG2 scroll at which the column wipe is complete */
+    WIPE_DONE_NEXT_STATE = 8      /* written to the record's first byte once the wipe has finished */
+};
 
-/* Value strb'd into the byte at r5 once the wipe has finished. */
-#define WIPE_DONE_NEXT_STATE 8
+/* Run one step of the BG2 column wipe. Once the scroll reaches its end, move the battle
+ * to phase 14 and write the next state byte.
+ * Returns what the last column copy of the wipe left behind. */
+static CopyTilesResult advance_phase14_wipe(Rec_wipe_bg2_columns_wipe *wipe) {
+    WipeBg2Frame frame = wipe_bg2_frame(wipe);
 
-/* Run one step of the BG2 column wipe. When ow_wipeBg2Columns reports Z (wipe finished),
- * move the battle to phase 14 and write the next state byte. */
-static void advance_phase14_wipe(u32 statePtr) {
-    call_ow_wipeBg2Columns_result wipe = call_ow_wipeBg2Columns(statePtr);
-
-    if (!wipe.z) {
-        return;
+    if (frame.wipe.scroll_x == WIPE_FINISHED_SCROLL_X) {
+        battle_state_goto_phase14();
+        /* layout as this function uses it: the state byte is the record's first byte */
+        *(u8 *)wipe = WIPE_DONE_NEXT_STATE;
     }
-
-    /* The phase change hands back the r5 that the state byte is written through. */
-    call_battle_stateGotoPhase14_800AABC_result phase = call_battle_stateGotoPhase14_800AABC();
-    *phase.r5 = WIPE_DONE_NEXT_STATE;
+    return frame.last_copy;
 }
 
 Next battle_advancePhase14Wipe(void) {
-    advance_phase14_wipe(R5);
+    u32 saved_r4 = R4, saved_r5 = R5;
+    CopyTilesResult last_copy = advance_phase14_wipe(G(Rec_wipe_bg2_columns_wipe, saved_r5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R2 = last_copy.offset;
+    R3 = last_copy.tile_ptr;
     RETURN_TO_CALLER();
 }
 
@@ -4756,78 +4733,86 @@ Next battle_renderChipSelectNames(void) {
 }
 
 /* ── queueBcdDigitTiles ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4; } call_memory_bcdConvert_result_queueBcdDigitTiles;
-/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
-static inline call_memory_bcdConvert_result_queueBcdDigitTiles call_memory_bcdConvert_queueBcdDigitTiles(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcdConvert);
-    return (call_memory_bcdConvert_result_queueBcdDigitTiles){ R0, R4 };
-}
-
-typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueWordAlignedGFXTransfer_result call_QueueWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueWordAlignedGFXTransfer);
-    return (call_QueueWordAlignedGFXTransfer_result){ R3, R4, R5, R6, R7 };
-}
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
+GfxQueueResult queue_gfx_transfer_QueueWordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type);
 
 enum {
     BCD_NUMBER_ROWS = 3,          /* numbers shown per list entry */
+    BCD_TABLE_ENTRY_STRIDE = 4,   /* table halfwords per list entry id */
+    BCD_TOP_DIGIT_SHIFT = 12,     /* bit position of the thousands digit */
+    BCD_DIGIT_BITS = 4,
+    BCD_DIGIT_MASK = 0xF,
     BCD_TILE_BYTES = 0x20,        /* one 4bpp 8x8 tile */
     BCD_BLANK_TILE = 10,          /* tile after digits 0-9 */
     BCD_EMPTY_ENTRY = 0xFFFF,     /* list slot with nothing in it */
-    BCD_DIGIT_VRAM = 0x6009A80
+    BCD_DIGIT_VRAM = 0x6009A80,
+    BCD_GFX_COPY_TYPE = 3         /* word-aligned graphics copy */
 };
+
+/* How far the drawing got, and what the last tile copy left behind. */
+typedef struct {
+    u32 rows;                   /* rows drawn */
+    u32 last_dest;              /* VRAM address of the last tile queued */
+    GfxQueueResult last_copy;   /* result of the last queued copy */
+} BcdTilesResult;
 
 /* Draw the three 4-digit numbers of the selected list entry into VRAM.
  * digit_tiles: graphics for 0-9 followed by a blank tile.
  * entry_list:  u16 entry ids.
- * menu:        holds the list position as two halfwords (+0x20 and +0x24).
- * Returns the number of rows drawn (the final loop counter, used for the flags). */
-u32 queue_bcd_digit_tiles(u32 digit_tiles, u16 *entry_list, S20364C0 *menu) {
+ * menu:        holds the list position as two halfwords. */
+static BcdTilesResult draw_bcd_digit_rows(u32 digit_tiles, u16 *entry_list, S20364C0 *menu) {
+    BcdTilesResult result = {0};
     u32 tile_count = 0;
     u32 row = 0;
 
     do {
-        u32 index = (u32)menu->ScrollTop + (u32)menu->Unk_20;
+        u32 index = menu->ScrollTop + menu->Unk_20;
         u32 entry = entry_list[index];
         u32 bcd = 0;
         bool digit_shown = false;
         s32 shift;
 
-        if (entry != BCD_EMPTY_ENTRY)
-            bcd = call_memory_bcdConvert_queueBcdDigitTiles(LD16(A_byte_802B5FC + entry * 8 + row * 2)).r0;
+        if (entry != BCD_EMPTY_ENTRY) {
+            u32 number = byte_802B5FC[entry * BCD_TABLE_ENTRY_STRIDE + row];
+
+            bcd = bcd_convert_memory_bcdConvert(number, 0, 0).packed_digits;
+        }
 
         /* Most significant digit first; leading zeros are blank, the ones digit always shows. */
-        for (shift = 12; shift >= 0; shift -= 4) {
-            u32 tile = (bcd >> shift) & 0xF;
+        for (shift = BCD_TOP_DIGIT_SHIFT; shift >= 0; shift -= BCD_DIGIT_BITS) {
+            u32 tile = (bcd >> shift) & BCD_DIGIT_MASK;
 
             if (tile == 0 && !digit_shown && shift != 0)
                 tile = BCD_BLANK_TILE;
             else
                 digit_shown = true;
 
-            call_QueueWordAlignedGFXTransfer(digit_tiles + tile * BCD_TILE_BYTES,
-                                             BCD_DIGIT_VRAM + tile_count * BCD_TILE_BYTES,
-                                             BCD_TILE_BYTES);
+            result.last_dest = BCD_DIGIT_VRAM + tile_count * BCD_TILE_BYTES;
+            result.last_copy = queue_gfx_transfer_QueueWordAlignedGFXTransfer(
+                digit_tiles + tile * BCD_TILE_BYTES, result.last_dest, BCD_TILE_BYTES, BCD_GFX_COPY_TYPE);
             tile_count++;
         }
         row++;
     } while (row < BCD_NUMBER_ROWS);
 
-    return row;
+    result.rows = row;
+    return result;
+}
+
+/* Draw the selected entry's numbers. Returns the number of rows drawn. */
+u32 queue_bcd_digit_tiles(u32 digit_tiles, u16 *entry_list, S20364C0 *menu) {
+    return draw_bcd_digit_rows(digit_tiles, entry_list, menu).rows;
 }
 
 /* queueBcdDigitTiles(r0 = digit tile graphics, r1 = entry list, r5 = menu state) */
 Next queueBcdDigitTiles(void) {
-    u32 saved_r4 = R4;   /* memory_bcdConvert changes r4; the original restores it */
-    u32 rows = queue_bcd_digit_tiles(R0, G(u16, R1), G(S20364C0, R5));
+    u32 saved_r4 = R4;   /* the original restores r4 */
+    BcdTilesResult result = draw_bcd_digit_rows(R0, G(u16, R1), G(S20364C0, R5));
+    R1 = result.last_dest;
+    R2 = BCD_TILE_BYTES;
+    R3 = result.last_copy.r3;
     R4 = saved_r4;
-    SET_FLAGS_CMP(rows, BCD_NUMBER_ROWS);
+    SET_FLAGS_CMP(result.rows, BCD_NUMBER_ROWS);
     RETURN_TO_CALLER();
 }
 
@@ -7309,37 +7294,31 @@ Next sub_802C2D0(void) {
 }
 
 /* ── battle_advanceFade_802C328 ── */
-#define FADE_INIT_DURATION  0xC
-#define FADE_INIT_MODE      0x10
-#define FADE_ACTIVE_STATE   8
+enum {
+    BATTLE_FADE_ID = 0xC,          /* fade parameters to load */
+    BATTLE_FADE_TIMER = 0x10,
+    FADE_RUNNING = 1,              /* value of the fade slot's active flag */
+    STATE_AFTER_FADE_battle_advanceFade_802C328 = 8
+};
 
-/* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+u32 screen_fade_active_flag(void);
+
+/* Start a screen fade; the values handed back by the fade routine are not needed. */
 void call_set_screen_fade(u32 duration, u32 mode) {
-    R0 = duration;
-    R1 = mode;
-    GUEST_CALL(SetScreenFade);
+    set_screen_fade(duration, mode, 0, 0, 0);
 }
 
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static u32 call_is_screen_fade_active_sub_802C328(bool *out_active) {
-    GUEST_CALL(IsScreenFadeActive);
-    *out_active = !ZERO_FLAG();
-    return R0;
-}
-
+/* Start the battle's screen fade once, then move on when it has finished. */
 static void advance_battle_fade(BattleState *state) {
     if (state->SubPhaseInitFlag == 0) {
-        call_set_screen_fade(FADE_INIT_DURATION, FADE_INIT_MODE);
+        call_set_screen_fade(BATTLE_FADE_ID, BATTLE_FADE_TIMER);
         state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     }
 
-    bool fade_active;
-    call_is_screen_fade_active_sub_802C328(&fade_active);
-
-    if (fade_active) {
+    if (screen_fade_active_flag() != FADE_RUNNING) {
         /* Set the entire state word, clearing the subphase and its init flag. */
-        *(u32 *)state = FADE_ACTIVE_STATE;
-        return;
+        *(u32 *)state = STATE_AFTER_FADE_battle_advanceFade_802C328;
     }
 }
 
@@ -8859,64 +8838,45 @@ static inline u32 call_eStruct200A008_getUnk04(void) {
     return read_player_object_end_unk04();
 }
 
-typedef struct { u32 group; u32 index; u32 subIndex; } call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82;
-/* register form: generated wrapper: decodePackedIdFields_802C54C has no typed C interface yet */
-static inline call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82 call_decodePackedIdFields_802C54C_eStruct200A008_redrawOnDirtyFlags_802CA82(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decodePackedIdFields_802C54C);
-    return (call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82){ R0, R1, R2 };
-}
-
-typedef struct { u32 spent; u32 cursor; u32 tile; u32 status; } call_battle_applyRewardByType_802CAA6_result;
-/* register form: generated wrapper: battle_applyRewardByType_802CAA6 has no typed C interface yet */
-static inline call_battle_applyRewardByType_802CAA6_result call_battle_applyRewardByType_802CAA6(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battle_applyRewardByType_802CAA6);
-    return (call_battle_applyRewardByType_802CAA6_result){ R2, R5, R6, R7 };
-}
-
 u32 read_ow_player_unk06(void);
 /* generated wrapper: eStruct200A008_getUnk06 calls its typed function read_ow_player_unk06 directly (C values, no guest registers) */
 static inline u32 call_eStruct200A008_getUnk06(void) {
     return read_ow_player_unk06();
 }
 
-/* The redraw state carried through the checks: cursor, tile and status are the outputs.
- * The other saved state is restored by the original, so the adapter never writes it. */
+PackedIdFields decode_packed_id_decodePackedIdFields_802C54C(u32 packed, u32 high_in);
+u32 dispatch_reward(u32 kind, u32 reward_value, u32 chip_code);
+
+/* The caller's redraw state, which this function keeps intact across the rewards. */
 typedef struct {
     u32 cursor;
     u32 tile;
     u32 status;
 } RedrawState;
 
-/* Redraws one dirty entry if its lookup returned a nonzero packed ID.
- * Returns the state left by battle_applyRewardByType_802CAA6, or the input state unchanged when nothing was redrawn. */
-static RedrawState redraw_if_dirty(u32 packedId, RedrawState state) {
+/* Applies the reward of one dirty flag if its packed ID is nonzero.
+ * Returns the high field to feed into the next decode: unchanged when the flag is clear,
+ * otherwise the decoded high field, replaced by 1 when the reward dispatch asks for it. */
+static u32 apply_reward_if_dirty(u32 packedId, u32 high_in) {
     if (packedId == 0)
-        return state;
+        return high_in;
 
-    call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82 fields = call_decodePackedIdFields_802C54C_eStruct200A008_redrawOnDirtyFlags_802CA82(packedId);
-    call_battle_applyRewardByType_802CAA6_result drawn = call_battle_applyRewardByType_802CAA6(fields.group, fields.index, fields.subIndex);
+    PackedIdFields fields = decode_packed_id_decodePackedIdFields_802C54C(packedId, high_in);
+    u32 force_one_mask = dispatch_reward(fields.kind, fields.low, fields.high);
 
-    state.cursor = drawn.cursor;
-    state.tile = drawn.tile;
-    state.status = drawn.status;
-    return state;
+    return (fields.high & ~force_one_mask) | (1 & force_one_mask);
 }
 
-/* Checks both dirty-flag slots in order and redraws each one that is set. */
-static RedrawState redraw_on_dirty_flags(RedrawState state) {
-    state = redraw_if_dirty(call_eStruct200A008_getUnk04(), state);
-    state = redraw_if_dirty(call_eStruct200A008_getUnk06(), state);
-    return state;
+/* Checks both dirty-flag slots in order and applies the reward of each one that is set. */
+static void apply_rewards_on_dirty_flags(u32 high_in) {
+    high_in = apply_reward_if_dirty(call_eStruct200A008_getUnk04(), high_in);
+    apply_reward_if_dirty(call_eStruct200A008_getUnk06(), high_in);
 }
 
-/* eStruct200A008_redrawOnDirtyFlags_802CA82: inputs r5-r7 are passed through, outputs r5-r7 */
+/* eStruct200A008_redrawOnDirtyFlags_802CA82: r2 seeds the first decode, r5-r7 are kept */
 Next eStruct200A008_redrawOnDirtyFlags_802CA82(void) {
     RedrawState state = { R5, R6, R7 };
-    state = redraw_on_dirty_flags(state);
+    apply_rewards_on_dirty_flags(R2);
     R5 = state.cursor;
     R6 = state.tile;
     R7 = state.status;
@@ -12308,102 +12268,66 @@ Next battle_tickTwoSlotStateMachine_802D6C4(void) {
 }
 
 /* ── ai_attackLandDelayedHitStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
-/* generated wrapper: object_removePanelReserve calls its typed function remove_panel_reserve directly (C values, no guest registers) */
-static inline void call_object_removePanelReserve_ai_attackLandDelayedHitStep(u32 gridX, u32 gridY, u32 reserver) {
-    remove_panel_reserve(gridX, gridY, reserver);
-}
-
 void set_coordinates_from_panels(BattleObject *battleObject);
-/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_ai_attackLandDelayedHitStep(u32 battleObject) {
-    set_coordinates_from_panels(G(BattleObject, battleObject));
-}
-
-typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result_ai_attackLandDelayedHitStep;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_ai_attackLandDelayedHitStep call_object_updateCollisionPanels_ai_attackLandDelayedHitStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_ai_attackLandDelayedHitStep){ R1, R2, R3, R4, R6 };
-}
-
+u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 u32 check_emerge_direction_flip(BattleObject *battleObject);
-/* generated wrapper: battle_checkEmergeDirectionFlip calls its typed function check_emerge_direction_flip directly (C values, no guest registers) */
-static inline u32 call_battle_checkEmergeDirectionFlip_ai_attackLandDelayedHitStep(u32 battleObject) {
-    return check_emerge_direction_flip(G(BattleObject, battleObject));
-}
-
 void refresh_sprite_and_arm(BattleObject *object);
-/* generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 calls its typed function refresh_sprite_and_arm directly (C values, no guest registers) */
-static inline void call_battleObject_refreshSpriteAndArm_800F2C6_ai_attackLandDelayedHitStep(u32 object) {
-    refresh_sprite_and_arm(G(BattleObject, object));
-}
-
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
-/* generated wrapper: object_clearFlag calls its typed function clear_object_flags directly (C values, no guest registers) */
-static inline void call_object_clearFlag_ai_attackLandDelayedHitStep(u32 clear_mask, u32 object) {
-    clear_object_flags(clear_mask, G(BattleObject, object));
-}
-
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
-/* generated wrapper: object_clearFlag2 calls its typed function clear_object_flags2 directly (C values, no guest registers) */
-static inline void call_object_clearFlag2_ai_attackLandDelayedHitStep(u32 clearMask, u32 object) {
-    clear_object_flags2(clearMask, G(BattleObject, object));
-}
-
 SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
-/* generated wrapper: object_setAnimation calls its typed function set_object_animation_object_setAnimation directly (C values, no guest registers) */
-static inline void call_object_setAnimation_ai_attackLandDelayedHitStep(u32 animation, u32 object) {
-    set_object_animation_object_setAnimation(G(BattleObject, object), animation);
-}
-
 u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
-/* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
-static inline void call_object_setCollisionRegion(u32 region, u32 object) {
-    set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
-}
+
+enum {
+    LANDING_CLEARED_FLAGS = 0x1C41,  /* ObjectFlags1 bits dropped on landing */
+    LANDING_CLEARED_FLAGS2 = 0x10,   /* ObjectFlags2 bit dropped on landing */
+    LANDING_ANIMATION = 4,
+    LANDING_DONE = 4,                /* nonzero AttackElement: the landing has happened */
+    HIT_ELEMENT_ACTIVE = 4           /* written when the delay after landing runs out */
+};
 
 /* Delayed-hit landing step of the attack AI. On the first call the attacker snaps onto its future
  * panel, refreshes its sprite and clears its related pointers. Every call then counts down the step
  * timer, and once it runs out the hit element is set. */
-static void ai_attackLandDelayedHitStep_body(u32 obj, u32 vars) {
-    if (LD8(vars + oAIAttackVars_AttackElement) == 0) {
+static void ai_attackLandDelayedHitStep_body(BattleObject *obj, AIAttackVars *vars) {
+    if (vars->AttackElement == 0) {
         /* First call: land on the future panel. */
-        u32 panelX = LD8(obj + oBattleObject_FuturePanelX);
-        ST8(obj + oBattleObject_PanelX, panelX);
-        u32 panelY = LD8(obj + oBattleObject_FuturePanelY);
-        ST8(obj + oBattleObject_PanelY, panelY);
-        call_object_removePanelReserve_ai_attackLandDelayedHitStep(panelX, panelY, obj);
-        call_object_setCoordinatesFromPanels_ai_attackLandDelayedHitStep(obj);
-        ST32(obj + oBattleObject_Z, 0);
-        call_object_updateCollisionPanels_ai_attackLandDelayedHitStep(obj);
-        u32 directionFlip = call_battle_checkEmergeDirectionFlip_ai_attackLandDelayedHitStep(obj);
-        ST8(obj + oBattleObject_DirectionFlip, directionFlip);
-        call_battleObject_refreshSpriteAndArm_800F2C6_ai_attackLandDelayedHitStep(obj);
-        call_object_clearFlag_ai_attackLandDelayedHitStep(0x1C41, obj);
-        call_object_clearFlag2_ai_attackLandDelayedHitStep(0x10, obj);
-        call_object_setAnimation_ai_attackLandDelayedHitStep(4, obj);
-        ST32(obj + oBattleObject_RelatedObject1Ptr, 0);
-        u32 aiData = LD32(obj + oBattleObject_AIDataPtr);
-        ST32(aiData + oAIData_TempAttackObjectPtr, 0);
-        call_object_setCollisionRegion(1, obj);
-        ST16(vars + oAIAttackVars_StepTimer, 4);
-        ST8(vars + oAIAttackVars_AttackElement, 4);
+        u8 panelX = obj->FuturePanelX;
+        obj->PanelX = panelX;
+        u8 panelY = obj->FuturePanelY;
+        obj->PanelY = panelY;
+        remove_panel_reserve(panelX, panelY, (uintptr_t)obj);
+        set_coordinates_from_panels(obj);
+        *(u32 *)&obj->Z = 0; /* the whole word of the height is cleared */
+        update_collision_panels_object_updateCollisionPanels(obj);
+        obj->DirectionFlip = check_emerge_direction_flip(obj);
+        refresh_sprite_and_arm(obj);
+        clear_object_flags(LANDING_CLEARED_FLAGS, obj);
+        clear_object_flags2(LANDING_CLEARED_FLAGS2, obj);
+        set_object_animation_object_setAnimation(obj, LANDING_ANIMATION);
+        obj->RelatedObject1Ptr = NULL;
+        obj->AIDataPtr->TempAttackObjectPtr = NULL;
+        set_collision_region_object_setCollisionRegion(obj, 1);
+        vars->StepTimer = AI_ATTACK_STEP_TIMER_TELEGRAPH;
+        vars->AttackElement = LANDING_DONE;
     }
 
     /* Count the step timer down. Once it is no longer positive, mark the hit element. */
-    u32 timer = LD16(vars + oAIAttackVars_StepTimer);
-    s32 remaining = (s32)timer - 1;
-    ST16(vars + oAIAttackVars_StepTimer, (u16)remaining);
+    s32 remaining = vars->StepTimer - 1;
+    vars->StepTimer = remaining;
     if (remaining <= 0)
-        ST16(vars + oAIAttackVars_HitElement, 4);
+        *(u16 *)&vars->HitElement = HIT_ELEMENT_ACTIVE; /* halfword: also zeroes AttackElement */
 }
 
 /* ai_attackLandDelayedHitStep: r5 = battle object, r7 = AI attack vars. */
 Next ai_attackLandDelayedHitStep(void) {
-    ai_attackLandDelayedHitStep_body(R5, R7);
+    u32 return_addr = LR;
+    u32 caller_r4 = R4;
+    u32 caller_r6 = R6;
+    ai_attackLandDelayedHitStep_body(G(BattleObject, R5), G(AIAttackVars, R7));
+    R4 = caller_r4;
+    R6 = caller_r6;
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -12492,96 +12416,68 @@ Next sub_802D8F0(void) {
 }
 
 /* ── aiAttack_returnToFuturePanelTick_802D950 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
-/* generated wrapper: object_removePanelReserve calls its typed function remove_panel_reserve directly (C values, no guest registers) */
-static inline void call_object_removePanelReserve_aiAttack_returnToFuturePanelTick_802D950(u32 gridX, u32 gridY, u32 reserver) {
-    remove_panel_reserve(gridX, gridY, reserver);
-}
-
 void set_coordinates_from_panels(BattleObject *battleObject);
-/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_aiAttack_returnToFuturePanelTick_802D950(u32 battleObject) {
-    set_coordinates_from_panels(G(BattleObject, battleObject));
-}
-
-typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result call_object_updateCollisionPanels(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result){ R1, R2, R3, R4, R6 };
-}
-
+u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 u32 check_emerge_direction_flip(BattleObject *battleObject);
-/* generated wrapper: battle_checkEmergeDirectionFlip calls its typed function check_emerge_direction_flip directly (C values, no guest registers) */
-static inline u32 call_battle_checkEmergeDirectionFlip(u32 battleObject) {
-    return check_emerge_direction_flip(G(BattleObject, battleObject));
-}
-
 void refresh_sprite_and_arm(BattleObject *object);
-/* generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 calls its typed function refresh_sprite_and_arm directly (C values, no guest registers) */
-static inline void call_battleObject_refreshSpriteAndArm_800F2C6(u32 object) {
-    refresh_sprite_and_arm(G(BattleObject, object));
-}
-
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
-/* generated wrapper: object_clearFlag calls its typed function clear_object_flags directly (C values, no guest registers) */
-static inline void call_object_clearFlag_aiAttack_returnToFuturePanelTick_802D950(u32 clear_mask, u32 object) {
-    clear_object_flags(clear_mask, G(BattleObject, object));
-}
-
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
-/* generated wrapper: object_clearFlag2 calls its typed function clear_object_flags2 directly (C values, no guest registers) */
-static inline void call_object_clearFlag2(u32 clearMask, u32 object) {
-    clear_object_flags2(clearMask, G(BattleObject, object));
-}
-
 SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
-/* generated wrapper: object_setAnimation calls its typed function set_object_animation_object_setAnimation directly (C values, no guest registers) */
-static inline void call_object_setAnimation(u32 animation, u32 object) {
-    set_object_animation_object_setAnimation(G(BattleObject, object), animation);
-}
+
+enum {
+    RETURN_CLEARED_FLAGS = 0x1C41,  /* ObjectFlags1 bits dropped on return */
+    RETURN_CLEARED_FLAGS2 = 0x10,   /* ObjectFlags2 bit dropped on return */
+    RETURN_ANIMATION = 4,           /* animation started on the future panel */
+    RETURN_WAIT_TICKS = 4           /* length of the pause after returning */
+};
 
 /* On the first tick the object is snapped to its future panel, its panel reservation and collision are
  * refreshed, and its animation and AI links are reset. Every tick then counts the step timer down, and
- * when it runs out the hit element is set to 4. */
-static void returnToFuturePanelTick(u32 object, u32 attackVars, u32 r1) {
-    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
-        u8 futurePanelX = LD8(object + oBattleObject_FuturePanelX);
-        u8 futurePanelY = LD8(object + oBattleObject_FuturePanelY);
-        ST8(object + oBattleObject_PanelX, futurePanelX);
-        ST8(object + oBattleObject_PanelY, futurePanelY);
+ * when it runs out the attack goes back to its starting step. */
+static void returnToFuturePanelTick(BattleObject *object, AIAttackVars *attackVars) {
+    /* AttackElement is zero until the return has been set up. */
+    if (attackVars->AttackElement == 0) {
+        u8 futurePanelX = object->FuturePanelX;
+        object->PanelX = futurePanelX;
+        u8 futurePanelY = object->FuturePanelY;
+        object->PanelY = futurePanelY;
 
-        call_object_removePanelReserve_aiAttack_returnToFuturePanelTick_802D950(futurePanelX, futurePanelY, object);
-        call_object_setCoordinatesFromPanels_aiAttack_returnToFuturePanelTick_802D950(object);
-        ST32(object + oBattleObject_Z, 0);
-        call_object_updateCollisionPanels(object);
-        ST8(object + oBattleObject_DirectionFlip,
-            (u8)call_battle_checkEmergeDirectionFlip(object));
-        call_battleObject_refreshSpriteAndArm_800F2C6(object);
-        call_object_clearFlag_aiAttack_returnToFuturePanelTick_802D950(0x1C41, object);
-        call_object_clearFlag2(0x10, object);
-        call_object_setAnimation(4, object);
+        remove_panel_reserve(futurePanelX, futurePanelY, (uintptr_t)object);
+        set_coordinates_from_panels(object);
+        *(u32 *)&object->Z = 0; /* the whole word at Z is cleared */
+        update_collision_panels_object_updateCollisionPanels(object);
+        object->DirectionFlip = check_emerge_direction_flip(object);
+        refresh_sprite_and_arm(object);
+        clear_object_flags(RETURN_CLEARED_FLAGS, object);
+        clear_object_flags2(RETURN_CLEARED_FLAGS2, object);
+        set_object_animation_object_setAnimation(object, RETURN_ANIMATION);
 
-        ST32(object + oBattleObject_RelatedObject1Ptr, 0);
-        r1 = LD32(object + oBattleObject_AIDataPtr);
-        ST32(r1 + oAIData_TempAttackObjectPtr, 0);
-        ST32(r1 + oAIData_AIScriptOffset, 0);
+        object->RelatedObject1Ptr = NULL;
+        object->AIDataPtr->TempAttackObjectPtr = NULL;
+        object->AIDataPtr->AIScriptOffset = 0;
 
-        ST16(attackVars + oAIAttackVars_StepTimer, 4);
-        ST8(attackVars + oAIAttackVars_AttackElement, 4);
+        attackVars->StepTimer = RETURN_WAIT_TICKS;
+        attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
     }
 
-    /* Count the step timer down; when it runs out, switch the hit element to 4. */
-    s32 stepTimer = (s32)LD16(attackVars + oAIAttackVars_StepTimer) - 1;
-    ST16(attackVars + oAIAttackVars_StepTimer, (u16)stepTimer);
-    if (stepTimer <= 0)
-        ST16(attackVars + oAIAttackVars_HitElement, 4);
+    /* Count the step timer down. */
+    s32 stepTimer = attackVars->StepTimer - 1;
+    attackVars->StepTimer = stepTimer;
+    if (stepTimer <= 0) {
+        /* Halfword write: sets the step and clears the set-up byte after it. */
+        *(u16 *)&attackVars->HitElement = AI_ATTACK_STEP_START;
+    }
 }
 
 Next aiAttack_returnToFuturePanelTick_802D950(void) {
-    returnToFuturePanelTick(R5, R7, R1);
+    u32 return_addr = LR;
+    u32 caller_r4 = R4;
+    u32 caller_r6 = R6;
+    returnToFuturePanelTick(G(BattleObject, R5), G(AIAttackVars, R7));
+    R4 = caller_r4;
+    R6 = caller_r6;
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -13827,63 +13723,50 @@ Next sub_802DD1E(void) {
 }
 
 /* ── battle_isAllianceActiveAndAiFlag0x4000_802DD2A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 statValue;
-    u32 statSelector;
-    u32 naviStats;
-} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result;
-
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result call_GetBattleNaviStatsByte_AllianceFromBattleObject(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result){ R0, R1, R6 };
-}
-
-typedef struct {
-    u32 flags;
-    u32 aiData;
-} call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A;
-
-/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
-static inline call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A call_GetAIDataUnk0x48Flag_battle_isAllianceActiveAndAiFlag0x4000_802DD2A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(GetAIDataUnk0x48Flag);
-    return (call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A){ R0, R3 };
-}
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
+struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x48Flag(BattleObject *battle_object);
 
 enum {
     NAVI_STAT_ALLIANCE_ACTIVE = 0x29,
+    BATTLE_NAVI_STATS_ADDRESS = 0x0203CE00,
     ALLIANCE_REQUIRED_AI_FLAG = 0x4000,
     ALLIANCE_AI_SUCCESS_MASK = 0x2000
 };
 
+/* The check's result plus the AI data pointer that the flag lookup hands back. */
+typedef struct {
+    AllianceAiResult result;
+    u32 aiData;
+} AllianceAiCheck;
+
+/* Is the object's side active in its navi stats and its AI flag set?
+ * The AI data address is replaced only when the AI flags are looked up. */
+static AllianceAiCheck check_alliance_ai(BattleObject *battleObject, u32 aiData) {
+    u8 allianceActive = get_alliance_navi_stats_byte((uintptr_t)battleObject, NAVI_STAT_ALLIANCE_ACTIVE);
+
+    /* Inactive alliances skip the AI check and hand back the navi stats address the stat read used. */
+    if (allianceActive == 0)
+        return (AllianceAiCheck){ { 0, BATTLE_NAVI_STATS_ADDRESS }, aiData };
+
+    struct AIDataFlagsResult_GetAIDataUnk0x48Flag ai = read_ai_data_flags_GetAIDataUnk0x48Flag(battleObject);
+    aiData = (uintptr_t)ai.ai_data;
+
+    if ((ai.flags & ALLIANCE_REQUIRED_AI_FLAG) == 0)
+        return (AllianceAiCheck){ { 0, ALLIANCE_REQUIRED_AI_FLAG }, aiData };
+
+    return (AllianceAiCheck){ { 1, ALLIANCE_AI_SUCCESS_MASK }, aiData };
+}
 
 AllianceAiResult battle_alliance_ai_check(BattleObject *battleObjectAddr) {
-    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result alliance =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject(
-            NAVI_STAT_ALLIANCE_ACTIVE, battleObjectAddr);
-
-    /* Inactive alliances skip the AI check and retain the stats selector. */
-    if (alliance.statValue == 0)
-        return (AllianceAiResult){ 0, alliance.statSelector };
-
-    u32 aiFlags =
-        call_GetAIDataUnk0x48Flag_battle_isAllianceActiveAndAiFlag0x4000_802DD2A(
-            (u32)(uintptr_t)battleObjectAddr).flags;
-
-    if ((aiFlags & ALLIANCE_REQUIRED_AI_FLAG) == 0)
-        return (AllianceAiResult){ 0, ALLIANCE_REQUIRED_AI_FLAG };
-
-    return (AllianceAiResult){ 1, ALLIANCE_AI_SUCCESS_MASK };
+    /* This interface does not return the AI data address. */
+    return check_alliance_ai(battleObjectAddr, 0).result;
 }
 
 Next battle_isAllianceActiveAndAiFlag0x4000_802DD2A(void) {
-    AllianceAiResult result = battle_alliance_ai_check(G(BattleObject, R5));
-    R0 = result.activeAndFlagged;
-    R1 = result.selectorOrMask;
+    AllianceAiCheck check = check_alliance_ai(G(BattleObject, R5), R3);
+    R0 = check.result.activeAndFlagged;
+    R1 = check.result.selectorOrMask;
+    R3 = check.aiData;
     RETURN_TO_CALLER();
 }
 
@@ -19669,47 +19552,43 @@ Next battle_tickAllianceEntryTimer_802F068(void) {
 }
 
 /* ── battle_resetAllianceEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_reset_alliance_entry_entry *r0; } call_getEntryPtr_2036120_1D0_802E070_result_battle_resetAllianceEntry;
-/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
-static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_resetAllianceEntry call_getEntryPtr_2036120_1D0_802E070_battle_resetAllianceEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    return (call_getEntryPtr_2036120_1D0_802E070_result_battle_resetAllianceEntry){ G(Rec_reset_alliance_entry_entry, R0) };
-}
-
 u32 init_alliance_entry_defaults(u32 entryIndex);
 /* generated wrapper: battle_initAllianceEntryDefaults calls its typed function init_alliance_entry_defaults directly (C values, no guest registers) */
 static inline void call_battle_initAllianceEntryDefaults_battle_resetAllianceEntry(u32 entryIndex) {
     init_alliance_entry_defaults(entryIndex);
 }
 
-typedef struct { u32 r1, r3; } call_ClearAIData_Unk_44_Flag_result_battle_resetAllianceEntry;
-/* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
-static inline call_ClearAIData_Unk_44_Flag_result_battle_resetAllianceEntry call_ClearAIData_Unk_44_Flag_battle_resetAllianceEntry(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ClearAIData_Unk_44_Flag);
-    return (call_ClearAIData_Unk_44_Flag_result_battle_resetAllianceEntry){ R1, R3 };
-}
+ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
 
-/* battle_resetAllianceEntry helper. `object` is the battle object (r5).
- * Clears the alliance entry's pending timer if it has one, re-initialises
- * the alliance defaults, then runs ClearAIData_Unk_44_Flag on the timer.
- * The callee's r1/r3 results are left in the registers by its wrapper. */
-void reset_alliance_entry(BattleObject *object) {
-    Rec_reset_alliance_entry_entry *entry = call_getEntryPtr_2036120_1D0_802E070_battle_resetAllianceEntry(object->Alliance).r0;
+enum {
+    ALLIANCE_ENTRY_SIZE = 0x1D0
+};
+
+/* One element of the per-alliance entry array, layout as this function uses it. */
+typedef struct {
+    Rec_reset_alliance_entry_entry fields;
+    u8 pad_2A[ALLIANCE_ENTRY_SIZE - sizeof(Rec_reset_alliance_entry_entry)];
+} AllianceEntrySlot;
+
+/* Reset the alliance entry of a battle object: clear its pending timer if it
+ * has one, re-initialise the entry's defaults, then clear the object's AI-data
+ * flag. Returns what the flag clear reports. */
+static ClearAIFlagsResult reset_alliance_entry(BattleObject *object, AllianceEntrySlot *entries) {
+    Rec_reset_alliance_entry_entry *entry = &entries[object->Alliance].fields;
 
     if (entry->unk_03 != 0)
         entry->unk_28 = 0;
 
     call_battle_initAllianceEntryDefaults_battle_resetAllianceEntry(object->Alliance);
-    call_ClearAIData_Unk_44_Flag_battle_resetAllianceEntry(A_timer_2000000, (u32)(uintptr_t)object);
+    /* the address of timer_2000000 serves as the flag mask */
+    return clear_ai_data_flags_ClearAIData_Unk_44_Flag(A_timer_2000000, object);
 }
 
 /* battle_resetAllianceEntry: r5 = battle object -> r1, r3 (from ClearAIData_Unk_44_Flag) */
 Next battle_resetAllianceEntry(void) {
-    reset_alliance_entry(G(BattleObject, R5));
+    ClearAIFlagsResult result = reset_alliance_entry(G(BattleObject, R5), G(AllianceEntrySlot, A_unk_2036120));
+    R1 = result.flags;
+    R3 = result.ai_data;
     RETURN_TO_CALLER();
 }
 

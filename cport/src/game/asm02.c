@@ -122,42 +122,11 @@ Next split9BitsFromBitfield_8021AE0(void) {
 }
 
 /* ── GiveChips ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 packStatus, packOut4, packOut5, packOut6, packOut7; } call_encryption_applyPack_8006e70_result;
-/* register form: generated wrapper: encryption_applyPack_8006e70 has no typed C interface yet */
-static inline call_encryption_applyPack_8006e70_result call_encryption_applyPack_8006e70(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(encryption_applyPack_8006e70);
-    return (call_encryption_applyPack_8006e70_result){ R3, R4, R5, R6, R7 };
-}
-
+void encryption_apply_pack_byte(u32 index);
 EventFlagByte story_flag_set(u32 flag);
-/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
-static inline void call_SetEventFlag(u32 flag) {
-    story_flag_set(flag);
-}
-
 ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
-typedef struct { u8 *quantityOffset; u32 slotCode; } call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result;
-/* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
-static inline call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result call_getOffsetToQuantityOfChipCodeMaybe_8021c7c(u32 chip_id, u32 search_code) {
-    ChipCodeLookup result = lookup_chip_code_entry(chip_id, search_code);
-    return (call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result){ result.entry_address, result.code_index };
-}
-
 ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount);
-/* generated wrapper: addChipsToChipPackOffset_8021b5a calls its typed function add_chips_to_chip_pack directly (C values, no guest registers) */
-static inline u32 call_addChipsToChipPackOffset_8021b5a(u8 *chipCount, u32 amount) {
-    return add_chips_to_chip_pack(chipCount, amount).status;
-}
-
 ChipPackUpdate store_chip_slot_and_decrement(u32 base, u32 index);
-typedef struct { u32 unkField1; u32 unkField2; } call_setUnkFieldOfChipCodeInChipPack_81376b8_result;
-/* generated wrapper: setUnkFieldOfChipCodeInChipPack_81376b8 calls its typed function store_chip_slot_and_decrement directly (C values, no guest registers) */
-static inline call_setUnkFieldOfChipCodeInChipPack_81376b8_result call_setUnkFieldOfChipCodeInChipPack_81376b8(u32 base, u32 index) {
-    ChipPackUpdate result = store_chip_slot_and_decrement(base, index);
-    return (call_setUnkFieldOfChipCodeInChipPack_81376b8_result){ result.doubled_index, result.counter_addr };
-}
 
 /* GiveChips: 08021AEE-08021B2A THUMB, bn6f asm02.s:78.
  * Applies the chip pack, then, if count is nonzero, sets the chip's event flag,
@@ -169,44 +138,47 @@ static inline call_setUnkFieldOfChipCodeInChipPack_81376b8_result call_setUnkFie
 /* Event flag number of the first chip; chip i uses this base plus i. */
 enum { CHIP_EVENT_FLAG_BASE = 0x1E20 };
 
-
-GiveChipsResult give_chips_GiveChips(u32 chipIdx, u32 codeLetter, u32 count) {
+/* priorStatus is handed back as the status when nothing is given. */
+static GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus) {
     GiveChipsResult out;
-    call_encryption_applyPack_8006e70_result pack = call_encryption_applyPack_8006e70(chipIdx);
+
+    encryption_apply_pack_byte(chipIdx);
 
     /* Early-return path: nothing is given; the code letter and count come back unchanged. */
     out.chipsAdded = 0;
     out.entryField = codeLetter;
     out.countField = count;
-    out.status = pack.packStatus;
+    out.status = priorStatus;
     if (count == 0)
         return out;
 
     /* Set the chip's event flag. */
-    call_SetEventFlag(CHIP_EVENT_FLAG_BASE + chipIdx);
+    story_flag_set(CHIP_EVENT_FLAG_BASE + chipIdx);
 
     /* Locate the chip's quantity slot in the pack. */
-    call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result slot =
-        call_getOffsetToQuantityOfChipCodeMaybe_8021c7c(chipIdx, codeLetter);
-    u8 *quantityOffset = slot.quantityOffset;
+    ChipCodeLookup slot = lookup_chip_code_entry(chipIdx, codeLetter);
+    u8 *quantity = slot.entry_address;
 
     /* Add the chips at that slot; the outcome is the value the function returns. */
-    u32 added = call_addChipsToChipPackOffset_8021b5a(quantityOffset, count);
+    u32 added = add_chips_to_chip_pack(quantity, count).status;
 
     /* Update the slot's field using the slot code from the lookup. */
-    call_setUnkFieldOfChipCodeInChipPack_81376b8_result unk =
-        call_setUnkFieldOfChipCodeInChipPack_81376b8((u32)(uintptr_t)quantityOffset, slot.slotCode);
+    ChipPackUpdate update = store_chip_slot_and_decrement((uintptr_t)quantity, slot.code_index);
 
     out.chipsAdded = added;
-    out.entryField = unk.unkField1;
-    out.countField = unk.unkField2;
+    out.entryField = update.doubled_index;
+    out.countField = update.counter_addr;
     out.status = added;
     return out;
 }
 
+GiveChipsResult give_chips_GiveChips(u32 chipIdx, u32 codeLetter, u32 count) {
+    return give_chips_keeping_status(chipIdx, codeLetter, count, 0);
+}
+
 /* GiveChips(chip index, code letter, count) -> chips added */
 Next GiveChips(void) {
-    GiveChipsResult res = give_chips_GiveChips(R0, R1, R2);
+    GiveChipsResult res = give_chips_keeping_status(R0, R1, R2, R3);
     R0 = res.chipsAdded;
     R1 = res.entryField;
     R2 = res.countField;
@@ -215,75 +187,51 @@ Next GiveChips(void) {
 }
 
 /* ── pack_addChipByIdSetLibraryFlag_8021B2A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 status, aux_a, aux_b, aux_c, aux_d; } call_encryption_applyPack_8006e70_result_pack_addChipByIdSetLibraryFlag_8021B2A;
-/* register form: generated wrapper: encryption_applyPack_8006e70 has no typed C interface yet */
-static inline call_encryption_applyPack_8006e70_result_pack_addChipByIdSetLibraryFlag_8021B2A call_encryption_applyPack_8006e70_pack_addChipByIdSetLibraryFlag_8021B2A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(encryption_applyPack_8006e70);
-    return (call_encryption_applyPack_8006e70_result_pack_addChipByIdSetLibraryFlag_8021B2A){ R3, R4, R5, R6, R7 };
-}
-
+void encryption_apply_pack_byte(u32 index);
 EventFlagByte story_flag_set(u32 flag);
-/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
-static inline void call_SetEventFlag_pack_addChipByIdSetLibraryFlag_8021B2A(u32 flag) {
-    story_flag_set(flag);
-}
-
 ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
-/* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
-static inline u8 *call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_addChipByIdSetLibraryFlag_8021B2A(u32 chip_id, u32 search_code) {
-    return lookup_chip_code_entry(chip_id, search_code).entry_address;
-}
-
 ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount);
-typedef struct { u32 outcome; u32 result; } call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A;
-/* generated wrapper: addChipsToChipPackOffset_8021b5a calls its typed function add_chips_to_chip_pack directly (C values, no guest registers) */
-static inline call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(u8 *chipCount, u32 amount) {
-    ChipPackAddResult result = add_chips_to_chip_pack(chipCount, amount);
-    return (call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A){ result.value, result.status };
-}
 
 /* Library flags for chips start at this event flag, one per chip id. */
 #define CHIP_LIBRARY_FLAG_BASE 0x1E20
 
-/* Results of pack_addChipByIdSetLibraryFlag_8021B2A, handed back to the caller. */
-
 /* Marks the chip as seen in the library, then adds `count` copies to the pack.
- * With count == 0 nothing is added and the result is 0. */
-PackAddResult pack_add_chip_set_library_flag(u32 chip_idx, u32 search_item, u32 count) {
+ * With count == 0 nothing is added, the result is 0 and the status stays `status`. */
+static PackAddResult pack_add_chip(u32 chip_idx, u32 search_item, u32 count, u32 status) {
     PackAddResult out;
-    call_encryption_applyPack_8006e70_result_pack_addChipByIdSetLibraryFlag_8021B2A pack = call_encryption_applyPack_8006e70_pack_addChipByIdSetLibraryFlag_8021B2A(chip_idx);
+
+    encryption_apply_pack_byte(chip_idx);
 
     if (count == 0) {
-        /* Nothing to add: the search item and the count are passed back as they are,
-         * and the status is the one the pack call left. */
+        /* Nothing to add: the search item, count and status are passed back as they are. */
         out.result = 0;
         out.outcome = search_item;
         out.count = count;
-        out.status = pack.status;
+        out.status = status;
         return out;
     }
 
     /* Set the library flag for this chip. */
-    call_SetEventFlag_pack_addChipByIdSetLibraryFlag_8021B2A(CHIP_LIBRARY_FLAG_BASE + chip_idx);
+    story_flag_set(CHIP_LIBRARY_FLAG_BASE + chip_idx);
 
     /* Find where this chip's entry lives in the pack, then add the chips there. */
-    u8 *slot =
-        call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_addChipByIdSetLibraryFlag_8021B2A(chip_idx, search_item);
-    call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A added =
-        call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(slot, count);
+    u8 *quantity = lookup_chip_code_entry(chip_idx, search_item).entry_address;
+    ChipPackAddResult added = add_chips_to_chip_pack(quantity, count);
 
-    out.result = added.result;
-    out.outcome = added.outcome;
+    out.result = added.status;
+    out.outcome = added.value;
     out.count = count;
-    out.status = added.result;
+    out.status = added.status;
     return out;
 }
 
-/* pack_addChipByIdSetLibraryFlag_8021B2A: r0 = chip index, r1 = search item, r2 = count */
+PackAddResult pack_add_chip_set_library_flag(u32 chip_idx, u32 search_item, u32 count) {
+    return pack_add_chip(chip_idx, search_item, count, 0);
+}
+
+/* pack_addChipByIdSetLibraryFlag_8021B2A: r0 = chip index, r1 = search item, r2 = count, r3 = status kept when count is 0 */
 Next pack_addChipByIdSetLibraryFlag_8021B2A(void) {
-    PackAddResult res = pack_add_chip_set_library_flag(R0, R1, R2);
+    PackAddResult res = pack_add_chip(R0, R1, R2, R3);
     R0 = res.result;
     R1 = res.outcome;
     R2 = res.count;

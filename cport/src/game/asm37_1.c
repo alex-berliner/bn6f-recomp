@@ -16,42 +16,28 @@ enum {
     STORY_FLAG_GROUP = 7,           /* event flag group for story progress */
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fill_end; } call_ZeroFillByWord_result_sub_814187C;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_sub_814187C call_ZeroFillByWord_sub_814187C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_sub_814187C){ R2 };
-}
-
-typedef struct { u32 out_first, out_second; bool c, v; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void zero_fill_by_word(u32 dest, u32 size);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 /* Clear the event block at eStruct2001010.Unk_08, store the marker byte at Unk_10,
  * then set the story event flag (group 7, index 0).
- * Returns 0, which the original leaves in r0.
- * Unk_10 is declared u32 but the original writes one byte there (ST8), so the
- * store goes through a u8 pointer to the member to keep the access width.
- * The guest address of the block is the member's address in the global struct. */
-u32 reset_event_block_and_set_flag(void) {
-    call_ZeroFillByWord_sub_814187C((uintptr_t)&eStruct2001010.Unk_08, EVENT_BLOCK_FILL_BYTES);
+ * Returns where that flag lives, as reported by the flag setter.
+ * Unk_10 is declared u32 but only one byte is written there, so the store goes
+ * through a u8 pointer to the member to keep the access width. */
+EventFlagByte reset_event_block_and_set_flag(void) {
+    zero_fill_by_word((uintptr_t)&eStruct2001010.Unk_08, EVENT_BLOCK_FILL_BYTES);
     *(u8 *)&eStruct2001010.Unk_10 = EVENT_BLOCK_MARKER;
-    call_SetEventFlagFromImmediate(STORY_FLAG_GROUP, 0);
-    return 0;
+    return story_flag_set_from_immediate(STORY_FLAG_GROUP, 0);
 }
 
 /* story_initStateAndSetEventFlag700_814187C: no inputs.
- * Returns r0 = 0 and sets flags as "MOV r0, #0" does (Z set). */
+ * Returns 0 with the flags of a move of 0 (Z set); the flag's bit mask and byte
+ * address stay behind as setting the event flag left them. */
 Next story_initStateAndSetEventFlag700_814187C(void) {
-    R0 = reset_event_block_and_set_flag();
+    EventFlagByte flag = reset_event_block_and_set_flag();
+    R1 = flag.mask;
+    R3 = flag.address;
+    R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1139,37 +1125,28 @@ Next battle_clearEnemyFlagRange_8142102(void) {
 }
 
 /* ── clearScenarioEffectState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ZeroFillByWord_result_clearScenarioEffectState;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_clearScenarioEffectState call_ZeroFillByWord_clearScenarioEffectState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_clearScenarioEffectState){ R2 };
-}
+void zero_fill_by_word(u32 dest, u32 size);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_clearScenarioEffectState;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_clearScenarioEffectState call_SetEventFlagFromImmediate_clearScenarioEffectState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_clearScenarioEffectState){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SCENARIO_EFFECT_BLOCK_OFFSET = 8,  /* start of the cleared block within the scenario effect state */
+    SCENARIO_EFFECT_BLOCK_SIZE = 0x40,
+};
 
-/* Clears the 0x40-byte scenario effect block at eScenarioEffectState2000780 + 8, then sets event flag
- * EVENT_740. */
-static void clear_scenario_effect_state(void) {
-    u32 effect_block = A_eScenarioEffectState2000780 + 8;
+/* Clears the scenario effect block, then sets story flag EVENT_740.
+ * Returns the flag's byte, bit and address as the flag setter reports them. */
+static EventFlagByte clear_scenario_effect_state(void) {
+    u32 effect_block = A_eScenarioEffectState2000780 + SCENARIO_EFFECT_BLOCK_OFFSET;
 
-    call_ZeroFillByWord_clearScenarioEffectState(effect_block, 0x40);
-    /* movflag EVENT_740: flag group 7, bit 0x40 */
-    call_SetEventFlagFromImmediate_clearScenarioEffectState(7, 0x40);
+    zero_fill_by_word(effect_block, SCENARIO_EFFECT_BLOCK_SIZE);
+    /* the flag number is passed as its high and low bytes */
+    return story_flag_set_from_immediate(EVENT_740 >> 8, EVENT_740 & 0xFF);
 }
 
 Next clearScenarioEffectState(void) {
-    clear_scenario_effect_state();
+    EventFlagByte flag = clear_scenario_effect_state();
+    R1 = flag.mask;
+    R3 = flag.address;
     RETURN_TO_CALLER();
 }
 
@@ -2716,60 +2693,52 @@ Next battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
 }
 
 /* ── ow_countPanelChipsAtPlayerPos_8142A84 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 chip_id, out1, out2, out3, out4, out5, out6, out7; bool z, n; } call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84;
-/* register form: generated wrapper: battleObject_getPanelChipByIndexAtPlayerPos_8142B28 has no typed C interface yet */
-static inline call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84 call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_sub_8142A84(u32 object_addr) {
-    R5 = object_addr;
-    GUEST_CALL(battleObject_getPanelChipByIndexAtPlayerPos_8142B28);
-    return (call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+PlayerPanelSearch search_player_panel(OverworldMapObject *obj, u32 playerZ, u32 playerObject);
+SlotSearch find_effect_slot(u32 target);
 
-typedef struct { u32 matched_value, out4, out5, out6; bool z, n; } call_sub_81421E8_result;
-/* register form: generated wrapper: scenarioEffect_isEntryRegistered_81421E8 has no typed C interface yet */
-static inline call_sub_81421E8_result call_sub_81421E8(u32 chip_id) {
-    R0 = chip_id;
-    GUEST_CALL(scenarioEffect_isEntryRegistered_81421E8);
-    return (call_sub_81421E8_result){ R1, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-#define OVERWORLD_OBJECT_STRIDE 0x78  /* bytes per eOverworldMapObjects entry */
 #define OVERWORLD_OBJECT_COUNT  0x38  /* entries scanned */
 
+/* The count, plus what the last lookups left behind for the caller. */
+typedef struct {
+    u32 count;
+    u32 detail;       /* second result of the last lookup made */
+    u32 playerZ;      /* player's Z, as the last panel search left it */
+    u32 playerObject; /* address of the player object, as the last panel search left it */
+} PanelChipCount;
+
 /* Counts overworld objects that have a panel chip at their player position
- * and pass the follow-up check on that chip. */
-u32 count_matching_overworld_objects(void) {
-    u32 object_addr = A_eOverworldMapObjects;
-    u32 count = 0;
+ * and whose chip is registered as a scenario effect. */
+static PanelChipCount count_matching_overworld_objects(u32 playerZ, u32 playerObject) {
+    PanelChipCount result;
+    result.count = 0;
+    result.playerZ = playerZ;
+    result.playerObject = playerObject;
 
     for (u32 index = 0; index < OVERWORLD_OBJECT_COUNT; index++) {
-        call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84 panel =
-            call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_sub_8142A84(object_addr);
+        PlayerPanelSearch panel = search_player_panel(
+            (OverworldMapObject *)&eOverworldMapObjects[index], result.playerZ, result.playerObject);
+        result.detail = panel.detail;
+        result.playerZ = panel.playerZ;
+        result.playerObject = panel.playerObject;
 
-        if (!panel.z) {
-            /* A chip was found: run the follow-up check on it. */
-            call_sub_81421E8_result check = call_sub_81421E8(panel.chip_id);
-            if (!check.z)
-                count++;
+        if (panel.chip != 0) {
+            /* A chip was found: check whether it is registered. */
+            SlotSearch effect = find_effect_slot(panel.chip);
+            result.detail = effect.last;
+            if (effect.found != 0)
+                result.count++;
         }
-
-        object_addr += OVERWORLD_OBJECT_STRIDE;
     }
-    return count;
+    return result;
 }
 
-/* ow_countPanelChipsAtPlayerPos_8142A84 -> r0 = count; saved callee registers restored to entry values */
+/* ow_countPanelChipsAtPlayerPos_8142A84 -> r0 = count, flags from the count */
 Next ow_countPanelChipsAtPlayerPos_8142A84(void) {
-    /* The callees clobber r4-r7; the original restores them with pop. */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    R0 = count_matching_overworld_objects();
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-
+    PanelChipCount matches = count_matching_overworld_objects(R2, R3);
+    R0 = matches.count;
+    R1 = matches.detail;
+    R2 = matches.playerZ;
+    R3 = matches.playerObject;
     SET_FLAGS_NZ(R0);                           /* tst r0, r0 */
     RETURN_TO_CALLER();
 }
@@ -6619,14 +6588,8 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 #define SFX_BOUNCE        0x1B8      /* played when the position rests at zero */
 #define BOUNCE_TOP        0x640000   /* 100.0 in 16.16 */
 
-typedef struct {
-    u32 velocity;
-    u32 acceleration;
-    u32 limit;           /* the top bound, or the incoming value if the position fell below zero */
-    u32 flag_a, flag_b;  /* operands of the addition that gives the final carry and overflow */
-} BounceResult;
 
-static BounceResult bounce_value(u32 sound_param, u32 limit) {
+BounceResult bounce_value(u32 sound_param, u32 limit) {
     u32 pos, vel, accel, next, new_pos, new_vel, reversed;
     BounceResult out;
 

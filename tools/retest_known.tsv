@@ -7,3 +7,4 @@ battle_killObjectWithDependents	filled	3	known since the repairs of 2026-12-22 (
 e_checkLinkMatchAndStartCutscene	captured	6	same with c38d9d88f's C: contract_outputs.py (4086a5609) now asks for the C flag here, as the default for callers it cannot resolve; no read of it is known
 e_checkLinkMatchAndStartCutscene	filled	7	same with c38d9d88f's C: contract_outputs.py (4086a5609) now asks for the C flag here, as the default for callers it cannot resolve; no read of it is known
 scrollBGTileMapToCamera_8030580	filled	1	its C is right: the comparison calls the installed drawBGTileMapTopRows_8030722, which promises only r5 and r10 (difftest.cfg), not the carry flag
+battle_updateHealEffect	filled	4	same on 13123751f, shown by calls generated on 2026-12-23: battle_preUpdateAndGetPlayerObject_80103EC no longer gives r2, so the third word of the sound queue entry (0x200A4A4) is 0; m4a_SongNumStart, which takes the entry, writes r2 before it reads it

@@ -1517,37 +1517,29 @@ Next sub_809323A(void) {
 }
 
 /* ── sub_8093258 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_sub_8093258;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_sub_8093258 call_ReadOWPlayerObjectCoords_sub_8093258(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_sub_8093258){ R0, R1, R2 };
-}
+OWPlayerCoords read_ow_player_coords(void);
+u32 set_player_coords(u32 x, u32 y, u32 z);
 
-typedef struct { u32 r3; } call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result;
-/* register form: generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 has no typed C interface yet */
-static inline call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
-    return (call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result){ R3 };
-}
+/* What is left over after moving the player: the new y, the unchanged z and the coordinate setter's result. */
+typedef struct { u32 y; u32 z; u32 setter_result; } OWPlayerShift;
 
 /* Shift the overworld player's position by an (x, y) offset; z is unchanged.
  * `params` holds the x offset at +4 and the y offset at +8. */
-void offset_ow_player_coords(Rec_offset_ow_player_coords_params *params) {
-    call_ReadOWPlayerObjectCoords_result_sub_8093258 pos = call_ReadOWPlayerObjectCoords_sub_8093258();
-    u32 x = pos.r0 + params->unk_04;
-    u32 y = pos.r1 + params->unk_08;
+OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params) {
+    OWPlayerCoords position = read_ow_player_coords();
+    u32 x = position.x + params->unk_04;
+    u32 y = position.y + params->unk_08;
+    u32 setter_result = set_player_coords(x, y, position.z);
 
-    call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(x, y, pos.r2);
+    return (OWPlayerShift){ y, position.z, setter_result };
 }
 
-/* sub_8093258(r7 = offset parameters); r1-r3 are left as the coordinate setter returns them */
+/* sub_8093258(r7 = offset parameters) -> r1 = new y, r2 = z, r3 = coordinate setter's result */
 Next sub_8093258(void) {
-    offset_ow_player_coords(G(Rec_offset_ow_player_coords_params, R7));
+    OWPlayerShift shift = offset_ow_player_coords(G(Rec_offset_ow_player_coords_params, R7));
+    R1 = shift.y;
+    R2 = shift.z;
+    R3 = shift.setter_result;
     RETURN_TO_CALLER();
 }
 

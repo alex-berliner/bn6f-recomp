@@ -4683,12 +4683,8 @@ Next spawnEnemy_80073E2(void) {
 
 /* ── spawnMysteryData_8007424 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result){ R0, R2, R3, R7 };
-}
+PositiveRngResult step_positive_rng(void);
+void spawn_type_a9_object_at_panel(u32 panel_x, u32 panel_y, u32 element, u32 extra);
 
 u32 pick_random_halfword_from_table_entry(u32 table_index);
 /* generated wrapper: rng_pickRandomHalfwordFromTableEntry_80DA9FE calls its typed function pick_random_halfword_from_table_entry directly (C values, no guest registers) */
@@ -4696,74 +4692,40 @@ static inline u32 call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(u32 table_in
     return pick_random_halfword_from_table_entry(table_index);
 }
 
-typedef struct { u32 r5, r6, r7; } call_battle_spawnTypeA9ObjectAtPanel_80DA9DC_result;
-/* register form: generated wrapper: battle_spawnTypeA9ObjectAtPanel_80DA9DC has no typed C interface yet */
-static inline call_battle_spawnTypeA9ObjectAtPanel_80DA9DC_result call_battle_spawnTypeA9ObjectAtPanel_80DA9DC(u32 r0, u32 r1, u32 r2, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R4 = r4;
-    GUEST_CALL(battle_spawnTypeA9ObjectAtPanel_80DA9DC);
-    return (call_battle_spawnTypeA9ObjectAtPanel_80DA9DC_result){ R5, R6, R7 };
-}
+enum {
+    SPAWN_ROLL_RANGE = 15,  /* the spawn roll is 0..14 */
+    PANEL_X_MASK = 7        /* panel column bits of the packed panel byte */
+};
 
-/* spawnMysteryData_8007424: roll once against the low nibble of byte 2 of the
- * EnemySetup record. If the roll beats it, spawn a mystery-data object on the
- * panel given by byte 1, using a random entry from the table selected by the
- * high nibble of byte 2.
- * r4 and r5 are passed in only so they can be returned unchanged on the paths
- * that do not touch them (the original restores r4 with its pop). */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} MysteryDataResult;
-
-static MysteryDataResult spawn_mystery_data(Rec_spawn_mystery_data_setup *setup, u32 r4_entry, u32 r5_entry) {
-    MysteryDataResult res;
-
-    call_GetPositiveSignedRNG_result rng = call_GetPositiveSignedRNG();
-    /* BIOS Div by 15: remainder takes the sign of the dividend, as C's % does. */
-    s32 roll_remainder = (s32)rng.r0 % 15;
-
+/* Battle-start mystery data: roll once against byte 2 of the EnemySetup record.
+ * If that byte beats the roll, spawn a mystery-data object on the panel packed
+ * in byte 1, with random contents from the table row selected by the high
+ * nibble of byte 2. */
+static void spawn_mystery_data(Rec_spawn_mystery_data_setup *setup) {
+    u32 roll = step_positive_rng().value % SPAWN_ROLL_RANGE;
     u8 spawn_byte = setup->unk_02;
 
-    /* Default result: nothing spawned. r4/r5 unchanged, r6 is the setup pointer,
-     * r7 is left by GetPositiveSignedRNG. */
-    res.r4 = r4_entry;
-    res.r5 = r5_entry;
-    res.r6 = (u32)(uintptr_t)setup;
-    res.r7 = rng.r7;
+    if (spawn_byte <= roll)
+        return;
 
-    if (spawn_byte <= roll_remainder)
-        return res;
-
-    /* High nibble picks the random halfword from the table. */
     u32 table_index = spawn_byte >> 4;
-    u32 pick =
-        call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(table_index);
+    u32 contents = call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(table_index);
 
     /* Byte 1: high nibble is the panel row, low 3 bits are the panel column. */
     u8 panel_byte = setup->unk_01;
     u32 panel_y = panel_byte >> 4;
-    u32 panel_x = panel_byte & 7;
+    u32 panel_x = panel_byte & PANEL_X_MASK;
 
-    call_battle_spawnTypeA9ObjectAtPanel_80DA9DC_result spawn =
-        call_battle_spawnTypeA9ObjectAtPanel_80DA9DC(panel_x, panel_y, 0, pick);
-
-    /* The original restores r4 from its stack save, so it returns to the entry value. */
-    res.r4 = r4_entry;
-    res.r5 = spawn.r5;
-    res.r6 = spawn.r6;
-    res.r7 = spawn.r7;
-    return res;
+    spawn_type_a9_object_at_panel(panel_x, panel_y, 0, contents);
 }
 
-/* spawnMysteryData_8007424: r6 = EnemySetup* -> r4 r5 r6 r7 */
+/* spawnMysteryData_8007424: r6 = EnemySetup* -> r4 r5 r6 r7 (all unchanged) */
 Next spawnMysteryData_8007424(void) {
-    MysteryDataResult res = spawn_mystery_data(G(Rec_spawn_mystery_data_setup, R6), R4, R5);
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    spawn_mystery_data(G(Rec_spawn_mystery_data_setup, R6));
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -6396,49 +6358,29 @@ Next battle_state_endPhaseWithEffect_80079A8(void) {
 }
 
 /* ── battle_state_finishBattlePhase_80079d0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 bothMatch, firstId, secondId, trackedId;
-    bool overflow;
-} call_battle_doBothTrackedIdsMatch_800B46C_result;
-
-/* register form: generated wrapper: battle_doBothTrackedIdsMatch_800B46C has no typed C interface yet */
-static inline call_battle_doBothTrackedIdsMatch_800B46C_result call_battle_doBothTrackedIdsMatch_800B46C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_doBothTrackedIdsMatch_800B46C);
-    return (call_battle_doBothTrackedIdsMatch_800B46C_result){ R0, R1, R2, R3, OVERFLOW_FLAG() };
-}
-
+TrackedIdMatch match_tracked_ids(u32 id);
 void battle_resetLinkSyncFlags(void);
+void copy_battle_structs(void);
+
 /* generated wrapper: battle_resetLinkSyncFlags_800B460 calls its typed function battle_resetLinkSyncFlags directly (C values, no guest registers) */
 static inline void call_battle_resetLinkSyncFlags_800B460(void) {
     battle_resetLinkSyncFlags();
 }
 
-typedef struct {
-    BattleState *battleState;
-    u32 copySource, copyDestination;
-} call_battle_copyStructsIncludingBattleStats_800b2d8_result;
-
-/* register form: generated wrapper: battle_copyStructsIncludingBattleStats_800b2d8 has no typed C interface yet */
-static inline call_battle_copyStructsIncludingBattleStats_800b2d8_result call_battle_copyStructsIncludingBattleStats_800b2d8(void) {
-    GUEST_CALL(battle_copyStructsIncludingBattleStats_800b2d8);
-    return (call_battle_copyStructsIncludingBattleStats_800b2d8_result){ G(BattleState, R5), R6, R7 };
-}
-
-#define TRACKED_ID_PAIR                   0x12345678u
-#define BATTLE_PHASE_REVEAL_FIELD_COLUMNS 0x0Cu
+enum {
+    TRACKED_ID_PAIR                   = 0x12345678, /* value both link tracking slots must hold */
+    BATTLE_PHASE_REVEAL_FIELD_COLUMNS = 0x0C,
+};
 
 /* Wait for both tracked IDs before saving battle stats and revealing the field. */
 void battle_finish_phase(void) {
-    if (!call_battle_doBothTrackedIdsMatch_800B46C(TRACKED_ID_PAIR).bothMatch)
+    if (!match_tracked_ids(TRACKED_ID_PAIR).matched)
         return;
 
     call_battle_resetLinkSyncFlags_800B460();
+    copy_battle_structs();
 
-    BattleState *state =
-        call_battle_copyStructsIncludingBattleStats_800b2d8().battleState;
-    state->StatePhase = BATTLE_PHASE_REVEAL_FIELD_COLUMNS;
+    eBattleState.StatePhase = BATTLE_PHASE_REVEAL_FIELD_COLUMNS;
 }
 
 Next battle_state_finishBattlePhase_80079d0(void) {
@@ -8306,22 +8248,9 @@ static inline void call_battle_clearSubstateFlag_801FE64(void) {
     clear_substate_flag();
 }
 
-typedef struct { u32 r2, r5; } call_screenFade_resetSecondSlot_80062EC_result;
-/* register form: generated wrapper: screenFade_resetSecondSlot_80062EC has no typed C interface yet */
-static inline call_screenFade_resetSecondSlot_80062EC_result call_screenFade_resetSecondSlot_80062EC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(screenFade_resetSecondSlot_80062EC);
-    return (call_screenFade_resetSecondSlot_80062EC_result){ R2, R5 };
-}
+sub_80062EC_result run_sub_80062EC(u32 slot);
 
-typedef struct { u32 r2; SubMenu *r5; } call_SetScreenFade_result_battle_pauseAndFadeOut;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_pauseAndFadeOut call_SetScreenFade_battle_pauseAndFadeOut(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_pauseAndFadeOut){ R2, G(SubMenu, R5) };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
@@ -8329,30 +8258,36 @@ static inline u32 call_IsScreenFadeActive_battle_pauseAndFadeOut(void) {
     return screen_fade_active_flag();
 }
 
+enum {
+    PAUSE_FADE_OUT_ID = 0x0C,      /* screen fade used when the battle pauses */
+    PAUSE_FADE_OUT_TIMER = 0x10,   /* timer value given to that fade */
+    FIRST_FADE_SLOT_OFFSET = 0,    /* the slot that IsScreenFadeActive checks */
+    BATTLE_PHASE_AFTER_FADE = 4    /* battle phase entered once the fade is done */
+};
+
 /* Pause the battle and start the screen fade-out the first time through. Each later call waits for the
  * fade to finish, then moves the battle to its next phase. */
-void pause_and_fade_out(BattleState *battle_state) {
-    u32 r5 = (u32)(uintptr_t)battle_state;
-
-    if (G(BattleState, r5)->SubPhaseInitFlag == 0) {
+static void pause_and_fade_out(BattleState *battle_state) {
+    if (battle_state->SubPhaseInitFlag == 0) {
         /* First call: pause the battle, clear the substate, and start the fade-out. */
         call_PauseBattle();
         call_battle_clearSubstateFlag_801FE64();
-        r5 = call_screenFade_resetSecondSlot_80062EC(r5).r5;
-        r5 = (u32)(uintptr_t)call_SetScreenFade_battle_pauseAndFadeOut(0x0C, 0x10).r5;
-        G(BattleState, r5)->SubPhaseInitFlag = 4;
+        u32 state_address = (uintptr_t)battle_state;
+        sub_80062EC_result reset = run_sub_80062EC(state_address);
+        set_screen_fade(PAUSE_FADE_OUT_ID, PAUSE_FADE_OUT_TIMER, reset.reset_status, state_address,
+                        FIRST_FADE_SLOT_OFFSET);
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     }
 
     /* Wait until the fade is no longer active, then advance the battle phase. */
-    u32 fade_active = call_IsScreenFadeActive_battle_pauseAndFadeOut();
-    if (fade_active == 0) {
-        G(BattleState, r5)->StatePhaseAndInitFlag = 4;
-        return;
-    }
+    if (call_IsScreenFadeActive_battle_pauseAndFadeOut() == 0)
+        battle_state->StatePhaseAndInitFlag = BATTLE_PHASE_AFTER_FADE;
 }
 
 Next battle_pauseAndFadeOut(void) {
+    u32 state_address = R5;
     pause_and_fade_out(G(BattleState, R5));
+    R5 = state_address;
     RETURN_TO_CALLER();
 }
 

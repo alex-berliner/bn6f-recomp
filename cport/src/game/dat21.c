@@ -443,61 +443,45 @@ Next sub_8083D44(void) {
 }
 
 /* ── clear_8083D7C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R2 };
-}
+void zero_fill_by_word(u32 dest, u32 size);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Event flags are numbered (group << 8) | index; movflag EVENT_xxx
- * loads the group into r0 and the index into r1. */
-#define FLAG_GROUP(flag)  ((u32)(flag) >> 8)
-#define FLAG_INDEX(flag)  ((u32)(flag) & 0xFF)
-
-#define FIRST_CLEARED_FLAG  0x445   /* EVENT_445 */
-#define LAST_CLEARED_FLAG   0x451   /* EVENT_451 */
-#define STATE_BLOCK_SIZE    0x20
+enum {
+    FIRST_CLEARED_FLAG = 0x445,   /* EVENT_445 */
+    LAST_CLEARED_FLAG  = 0x451,   /* EVENT_451 */
+    CLEARED_FLAG_STEP  = 2,       /* only every other flag in the range is cleared */
+    STATE_BLOCK_SIZE   = 0x20
+};
 
 /* Reset this scenario's state block and clear its seven progress flags
- * (EVENT_445, 447, 449, 44B, 44D, 44F, 451). Always returns 0. */
-static u32 clear_scenario_state(void) {
+ * (EVENT_445, 447, 449, 44B, 44D, 44F, 451). Returns the flag byte of the last clear. */
+static EventFlagByte clear_scenario_state(void) {
     u32 state_block = scenarioStateBlockPtr_8083C38;
-    call_ZeroFillByWord(state_block, STATE_BLOCK_SIZE);
+    zero_fill_by_word(state_block, STATE_BLOCK_SIZE);
 
-    for (u32 flag = FIRST_CLEARED_FLAG; flag <= LAST_CLEARED_FLAG; flag += 2)
-        call_ClearEventFlagFromImmediate(FLAG_GROUP(flag), FLAG_INDEX(flag));
+    EventFlagByte last_flag;
+    u32 flag = FIRST_CLEARED_FLAG;
+    do {
+        /* event flags are numbered (group << 8) | index; the two are passed separately */
+        last_flag = story_flag_clear_from_immediate(flag >> 8, flag & 0xFF);
+        flag += CLEARED_FLAG_STEP;
+    } while (flag <= LAST_CLEARED_FLAG);
 
-    return 0;
+    return last_flag;
 }
 
-/* clear_8083D7C() -> NZ from the returned 0 (r1/r3 left by the last flag clear) */
+/* clear_8083D7C() -> r0 = 0 and NZ from it; r1/r3 left by the last flag clear */
 Next clear_8083D7C(void) {
-    u32 result = clear_scenario_state();
-    SET_FLAGS_NZ(result);
+    EventFlagByte last_flag = clear_scenario_state();
+    R0 = 0;
+    R1 = last_flag.mask;
+    R3 = last_flag.address;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8083DC4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_sub_8083DC4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 void copy_packed_record(u32 dest);
 /* generated wrapper: struct_copy_8084120 calls its typed function copy_packed_record directly (C values, no guest registers) */
@@ -511,15 +495,7 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00_sub_8083DC4(void) {
     set_event_flag_e17_b0_f7();
 }
 
-/* flag_byte and flag_mask are the two values the game leaves in its result registers */
-typedef struct { u32 flag_byte, flag_mask; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8083DC4;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_8083DC4 call_TestEventFlagFromImmediate_sub_8083DC4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_8083DC4){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 
 void start_chatbox_dispatch_entry(void);
 /* generated wrapper: chatbox_startDispatchEntry calls its typed function start_chatbox_dispatch_entry directly (C values, no guest registers) */
@@ -528,24 +504,29 @@ static inline void call_chatbox_startDispatchEntry(void) {
 }
 
 /* Set event 4FB, load the first scenario state block and set the request BBS flag.
- * If event 4FE is set, also start the chatbox dispatch entry. */
-static void apply_scenario_state_8083dc4(void) {
-    call_SetEventFlagFromImmediate_sub_8083DC4(EVENT_4FB >> 8, EVENT_4FB & 0xFF);
+ * If event 4FE is set, also start the chatbox dispatch entry.
+ * The bit mask and byte address looked up for event 4FE are handed out before
+ * the chatbox starts, so whatever the chatbox start leaves there wins. */
+static void apply_scenario_state_8083dc4(u32 *flag_mask_out, u32 *flag_address_out) {
+    story_flag_set_from_immediate(EVENT_4FB >> 8, EVENT_4FB & 0xFF);
 
     u32 scenario_state_block = scenarioStateBlockPtr_8083C38;
     call_struct_copy_8084120(scenario_state_block);
     call_reqBBS_setFlag_e17b0f7_8140A00_sub_8083DC4();
 
-    /* TestEventFlag: Z clear when the flag is set */
-    if (!call_TestEventFlagFromImmediate_sub_8083DC4(EVENT_4FE >> 8, EVENT_4FE & 0xFF).z)
+    EventFlagByte chatbox_flag = story_flag_test_from_immediate(EVENT_4FE >> 8, EVENT_4FE & 0xFF);
+    *flag_mask_out = chatbox_flag.mask;
+    *flag_address_out = chatbox_flag.address;
+
+    if ((chatbox_flag.value & chatbox_flag.mask) != 0)
         call_chatbox_startDispatchEntry();
 }
 
-/* Adapter: the callees leave their results in the output registers; the
+/* Adapter: the flag test's mask and address go to the output registers; the
  * pointer passed in the caller's last register is restored afterwards. */
 Next sub_8083DC4(void) {
     u32 saved_caller_arg = R5;
-    apply_scenario_state_8083dc4();
+    apply_scenario_state_8083dc4(&R1, &R3);
     R5 = saved_caller_arg;
     RETURN_TO_CALLER();
 }
@@ -1699,64 +1680,66 @@ Next battleObject_setupFromSetupTableEntry_8086600(void) {
 }
 
 /* ── sub_8086854 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_8086854;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_8086854 call_chatbox_mask_eFlags2009F38_sub_8086854(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_8086854){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
     CHATBOX_FLAG_BEEP = 0x80,     /* chatbox flag that keeps the periodic sound running */
     BEEP_SOUND = 0xCD,
-    BEEP_PERIOD = 0x40,           /* frames between sounds */
-    BEEP_TIMER = 3                /* offset of the countdown byte in unk_2011A90 */
+    BEEP_PERIOD = 0x40            /* frames between sounds */
 };
 
-/* register form: C/V must be left alone when the chatbox flag is clear, but come from the
- * countdown's SUBS (unless PlaySoundEffect replaces them) when it is set. */
-static void set_countdown_flags(u32 timer) {
-    SET_FLAGS_CMP(timer, 1);
-}
+/* layout of unk_2011A90 as this function uses it: only the countdown byte is known here */
+typedef struct {
+    u8 pad_00[3];
+    u8 BeepTimer;                 /* calls left until the next sound */
+} ChatboxBeepRecord;
+
+typedef struct {
+    u32 active;                   /* 1 while the chatbox flag is set */
+    bool carry, overflow;
+} ChatboxBeepResult;
 
 /* While the chatbox flag is set, play a sound every BEEP_PERIOD calls.
- * Returns 1 if the flag is set, else 0. *state_addr is only written when the flag is set. */
-static u32 tick_chatbox_beep(u32 sound_arg, u32 *state_addr) {
+ * *state_addr is only written when the flag is set. carry and overflow stay as passed in when the flag is
+ * clear; otherwise they come from the countdown, or from queueing the sound when one is played. */
+static ChatboxBeepResult tick_chatbox_beep(u32 sound_param, u32 *state_addr, bool carry, bool overflow) {
+    ChatboxBeepResult result = { 0, carry, overflow };
+    ChatboxBeepRecord *record;
     u32 timer;
 
-    if (call_chatbox_mask_eFlags2009F38_sub_8086854(CHATBOX_FLAG_BEEP).z)
-        return 0;
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_BEEP) == 0)
+        return result;
 
     *state_addr = A_unk_2011A90;
-    timer = LD8(A_unk_2011A90 + BEEP_TIMER);
-    set_countdown_flags(timer);
+    record = (ChatboxBeepRecord *)&unk_2011A90;
+    timer = record->BeepTimer;
+    result.carry = timer >= 1;    /* no borrow from the decrement */
+    result.overflow = false;      /* a byte minus one never overflows */
     timer--;
-    ST8(A_unk_2011A90 + BEEP_TIMER, timer);
+    record->BeepTimer = timer;
 
     if (timer == 0) {
-        call_PlaySoundEffect(BEEP_SOUND, sound_arg);
-        ST8(A_unk_2011A90 + BEEP_TIMER, BEEP_PERIOD);
+        SoundQueueFlags flags = play_sound_effect(BEEP_SOUND, sound_param);
+        u32 sum = flags.lhs + flags.rhs;
+
+        result.carry = sum < flags.lhs;
+        result.overflow = ((~(flags.lhs ^ flags.rhs) & (flags.lhs ^ sum)) >> 31) != 0;
+        record->BeepTimer = BEEP_PERIOD;
     }
-    return 1;
+    result.active = 1;
+    return result;
 }
 
 /* sub_8086854(r2) -> r0, r3, nz, c, v */
 Next sub_8086854(void) {
     u32 state_addr = R3;
-    R0 = tick_chatbox_beep(R2, &state_addr);
+    ChatboxBeepResult result = tick_chatbox_beep(R2, &state_addr, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.active;
     R3 = state_addr;
     SET_FLAGS_NZ(R0);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -1931,53 +1914,42 @@ Next battleEffect_clearBbsRequestFlag_8086CE4(void) {
 }
 
 /* ── dead_8086CF4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r10; bool c, v; } call_sound_dispatchSmashHandler_8000672_result;
-/* register form: generated wrapper: sound_dispatchSmashHandler_8000672 has no typed C interface yet */
-static inline call_sound_dispatchSmashHandler_8000672_result call_sound_dispatchSmashHandler_8000672(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sound_dispatchSmashHandler_8000672);
-    return (call_sound_dispatchSmashHandler_8000672_result){ R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+SoundQueueFlags sound_8000672_impl(u32 sound_index, u32 param1, u32 param2);
 SoundQueueFlags push_sfx_request(u32 sfx_id, u32 request_arg);
-/* generated wrapper: sound_queueSfxWithVolume calls its typed function push_sfx_request directly (C values, no guest registers) */
-static inline void call_sound_queueSfxWithVolume(u32 sfx_id, u32 request_arg) {
-    push_sfx_request(sfx_id, request_arg);
-}
 
-/* Offsets are local names: the original uses bare numbers here. */
-#define TOOLKIT_GAME_STATE_PTR_OFFSET 0x3C
-#define GAME_STATE_MAP_GROUP_OFFSET   0x04
+enum {
+    QUEUED_MAP_SFX = 0x11,            /* sound effect queued on that map group */
+    OTHER_MAPS_SOUND_INDEX = 0x1F,    /* sound-table entry used on every other map group */
+    OTHER_MAPS_SOUND_PARAM = 0x100
+};
 
-#define QUEUED_SFX_MAP_GROUP 0x81
+/* The two values, besides the flags, that callers find after the sound call. */
+typedef struct {
+    u32 sound_value;    /* the map group, or the parameter given to the smash handler */
+    u32 context_value;  /* the incoming value, or the toolkit address after the smash handler */
+} MapSfxResult;
 
-/* register form: sound_queueSfxWithVolume hands back the r1 it was entered with,
- * which is an output of this function, and its wrapper has no r1 parameter. */
-static void queue_sfx_with_r1(u32 sfx, u32 r1, u32 r2) {
-    R1 = r1;
-    call_sound_queueSfxWithVolume(sfx, r2);
-}
-
-/* Play a map-dependent sound effect: map group 0x81 queues sound 0x11 through
- * the volume-aware SFX queue; every other map group sends sound 0x1F, with
- * argument 0x100, to the smash handler. r2 is passed through to either sound
- * routine. The registers they leave behind are the function's outputs. */
-static void play_map_dependent_sfx(u32 r2) {
+/* Play a map-dependent sound effect: one map group queues its own sound through
+ * the volume-aware SFX queue; every other map group dispatches a sound-table
+ * entry through the smash handler. */
+static MapSfxResult play_map_dependent_sfx(u32 request_arg, u32 context_value) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
 
-    if (map_group == QUEUED_SFX_MAP_GROUP)
-        queue_sfx_with_r1(0x11, map_group, r2);   /* r1 still holds the map group */
-    else
-        call_sound_dispatchSmashHandler_8000672(0x1F, 0x100, r2);
+    if (map_group == MAP_GROUP_BEAST_OUT) {
+        push_sfx_request(QUEUED_MAP_SFX, request_arg);
+        return (MapSfxResult){ map_group, context_value };
+    }
+
+    sound_8000672_impl(OTHER_MAPS_SOUND_INDEX, OTHER_MAPS_SOUND_PARAM, request_arg);
+    return (MapSfxResult){ OTHER_MAPS_SOUND_PARAM, A_eToolkit };
 }
 
-/* dead_8086CF4(r2, r10 = toolkit) -> Z set */
+/* dead_8086CF4(r2, r3) -> r1, r3, Z set */
 Next dead_8086CF4(void) {
-    play_map_dependent_sfx(R2);
+    MapSfxResult result = play_map_dependent_sfx(R2, R3);
+    R1 = result.sound_value;
+    R3 = result.context_value;
     SET_FLAGS_NZ(0);    /* the original ends with mov r0, #0 */
     RETURN_TO_CALLER();
 }
@@ -2333,76 +2305,46 @@ static inline u32 call_battle_aiGetCurActionPanelY_8087140(void) {
     return ai_get_cur_action_panel_y(A_eToolkit);
 }
 
-typedef struct { u32 r2, r5; } call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result;
 void refresh_coord_history(u32 object);
-/* register form: generated wrapper: battle_beastSpRefreshAIDataFromBattleObject_8087184 runs its typed function refresh_coord_history directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result call_battle_beastSpRefreshAIDataFromBattleObject_8087184(u32 r5) {
-    R5 = r5;
-    refresh_coord_history(R5);
-    return (call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result){ R2, R5 };
-}
-
-typedef struct { u32 r5; } call_startScreen_runBeastCutscene_8086FD8_result;
 void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, u32 r2_in);
-/* register form: generated wrapper: startScreen_runBeastCutscene_8086FD8 runs its typed function beast_cutscene_transition directly (the adapter's statements, no GUEST_CALL) */
-static inline call_startScreen_runBeastCutscene_8086FD8_result call_startScreen_runBeastCutscene_8086FD8(u32 r2, Rec_beast_cutscene_transition_state *r5) {
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    beast_cutscene_transition(G(Rec_beast_cutscene_transition_state, R5), R2);
-    return (call_startScreen_runBeastCutscene_8086FD8_result){ R5 };
-}
-
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 u32 battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_cutscene_obj *obj);
-/* generated wrapper: battle_beastSpStartCutscene calls its typed function battle_beast_sp_start_cutscene directly (C values, no guest registers) */
-static inline u32 call_battle_beastSpStartCutscene(u32 obj) {
-    return battle_beast_sp_start_cutscene(G(Rec_battle_beast_sp_start_cutscene_obj, obj));
-}
-
-typedef struct { u32 r1, r2, r3; } call_sub_80871F4_result;
-/* register form: generated wrapper: sub_80871F4 has no typed C interface yet */
-static inline call_sub_80871F4_result call_sub_80871F4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_80871F4);
-    return (call_sub_80871F4_result){ R1, R2, R3 };
-}
+CutsceneCopyResult copy_cutscene_state(u32 record);
 
 /* One update step of the Beast SP sequence: refresh the AI data while there is a current action,
  * run the Beast cutscene on the start screen, and start the in-battle Beast SP cutscene once
- * EVENT_5ED is set. sub_80871F4 runs last, and its r1-r3 are what the caller sees. */
-static void battle_beast_sp_update_step(u32 r2) {
-    u32 data = areaStatePointer_8086D18;   /* the r5 work pointer shared by the callees */
+ * EVENT_5ED is set. The cutscene state copy runs last, and the caller sees its result.
+ * `work`, `transition` and `cutscene` are the same shared work record. */
+static CutsceneCopyResult battle_beast_sp_update_step(u32 work,
+                                                      Rec_beast_cutscene_transition_state *transition,
+                                                      Rec_battle_beast_sp_start_cutscene_obj *cutscene,
+                                                      u32 cutscene_request) {
+    u32 record = work;
 
-    if (call_battle_aiGetCurActionPanelY_8087140() != 0) {
-        call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result refreshed =
-            call_battle_beastSpRefreshAIDataFromBattleObject_8087184(data);
-        r2 = refreshed.r2;
-        data = refreshed.r5;
-    }
+    if (call_battle_aiGetCurActionPanelY_8087140() != 0)
+        refresh_coord_history(work);
 
-    data = call_startScreen_runBeastCutscene_8086FD8(r2, G(Rec_beast_cutscene_transition_state, data)).r5;
+    beast_cutscene_transition(transition, cutscene_request);
 
-    if (!call_TestEventFlagFromImmediate(EVENT_5ED >> 8, EVENT_5ED & 0xFF).z)
-        data = call_battle_beastSpStartCutscene(data);
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_5ED >> 8, EVENT_5ED & 0xFF);
+    if ((flag.value & flag.mask) != 0)
+        record = battle_beast_sp_start_cutscene(cutscene);
 
-    call_sub_80871F4(data);
+    return copy_cutscene_state(record);
 }
 
-/* battle_beastSpUpdateStep_8086EA8(r2) -> r1, r2, r3 as left by sub_80871F4; r4-r7 preserved */
+/* battle_beastSpUpdateStep_8086EA8(r2) -> r1, r2, r3 as left by the cutscene state copy; r4-r7 preserved */
 Next battle_beastSpUpdateStep_8086EA8(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;   /* the callees overwrite these */
-    battle_beast_sp_update_step(R2);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
+    CutsceneCopyResult copy = battle_beast_sp_update_step(
+        areaStatePointer_8086D18,
+        G(Rec_beast_cutscene_transition_state, areaStatePointer_8086D18),
+        G(Rec_battle_beast_sp_start_cutscene_obj, areaStatePointer_8086D18),
+        R2);
+    R1 = copy.srcOffset;
+    R2 = copy.dstOffset;
+    R3 = copy.base;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

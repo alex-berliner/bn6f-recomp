@@ -1130,44 +1130,47 @@ Next battle_tickChipLockoutAndFade_80897E8(void) {
 }
 
 /* ── battleObject_startFadeIfNoneActive_8089808 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8089808;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_8089808 call_IsScreenFadeActive_sub_8089808(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_8089808){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_8089808;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_8089808 call_SetScreenFade_sub_8089808(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_8089808){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
-/* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_sub_8089808(u32 value, CutsceneState *aiData) {
-    set_ai_data_unk18(aiData, (u16)value);
-}
+u32 screen_fade_active_flag(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-/* battleObject_startFadeIfNoneActive_8089808: if no screen fade is running, start a 0x10-step fade,
- * queue AI data unit 0x18 with type 5, and set the byte at the object's
- * offset 0 to 0x28. Always returns 1 (the original sets r0 = 1 on both paths). */
-static u32 start_fade_if_inactive(CutsceneState *objectPtr) {
-    if (call_IsScreenFadeActive_sub_8089808().z)      /* Z set: a fade is already running */
+enum {
+    START_FADE_ID = 0,             /* fade started when none is running */
+    START_FADE_TIMER = 0x10,       /* timer value handed to that fade */
+    START_FADE_AI_VALUE = 5,       /* stored in AI data unk_18 along with the fade */
+    STATE_AFTER_FADE_START = 0x28  /* object state once the fade has been started */
+};
+
+/* layout as this function uses it: the state byte at the start of the object */
+typedef struct {
+    u8 State;
+} FadeObjectState;
+
+/* If no screen fade is running, start one, store a value in the AI data and advance the object's state.
+ * Always succeeds (returns 1). `fade` receives the values the fade setup leaves for the caller;
+ * when a fade is already running, the fade parameters and object address are passed through. */
+static u32 start_fade_if_inactive(CutsceneState *object, u32 objectAddress, u32 fadeParams,
+                                  ScreenFadeResult *fade) {
+    u32 activeFlag = screen_fade_active_flag();
+
+    if (activeFlag == 1) {
+        *fade = (ScreenFadeResult){ 1, 1, fadeParams, 0, objectAddress, 0, 0 };
         return 1;
-    call_SetScreenFade_sub_8089808(0, 0x10);
-    call_ai_setAIDataUnk18_8089CB0_sub_8089808(5, objectPtr);
-    ST8(objectPtr, 0x28);
+    }
+
+    *fade = set_screen_fade(START_FADE_ID, START_FADE_TIMER, fadeParams, objectAddress, 0);
+    set_ai_data_unk18(object, START_FADE_AI_VALUE);
+    ((FadeObjectState *)object)->State = STATE_AFTER_FADE_START;
     return 1;
 }
 
-/* battleObject_startFadeIfNoneActive_8089808: r5 = object pointer -> r0 = 1 */
+/* battleObject_startFadeIfNoneActive_8089808: r5 = object pointer -> r0 = 1, r1..r3 = fade details */
 Next battleObject_startFadeIfNoneActive_8089808(void) {
-    R0 = start_fade_if_inactive(G(CutsceneState, R5));
+    ScreenFadeResult fade;
+    R0 = start_fade_if_inactive(G(CutsceneState, R5), R5, R2, &fade);
+    R1 = fade.r1;
+    R2 = fade.r2;
+    R3 = fade.r3;
     RETURN_TO_CALLER();
 }
 
@@ -1213,20 +1216,8 @@ Next battle_chipLockoutExpiredSetState(void) {
 }
 
 /* ── battle_initBeastOutAiTurn_808983A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r5, r7; bool c, v; } call_battle_initAIChipQueueSlot3_result;
-/* register form: generated wrapper: battle_initAIChipQueueSlot3 has no typed C interface yet */
-static inline call_battle_initAIChipQueueSlot3_result call_battle_initAIChipQueueSlot3(void) {
-    GUEST_CALL(battle_initAIChipQueueSlot3);
-    return (call_battle_initAIChipQueueSlot3_result){ R1, R2, R3, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+init_ai_chip_queue_slot3_result init_ai_chip_queue_slot3(CutsceneState *kept_value);
 
 u32 scenario_effect_is_active(void);
 /* generated wrapper: battleScenarioEffect_isActive_814216E calls its typed function scenario_effect_is_active directly (C values, no guest registers) */
@@ -1242,32 +1233,42 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_8089
 
 /* battle_initBeastOutAiTurn_808983A: 0808983A-0808985A THUMB, bn6f asm23.s:1165
  *
- * If the screen fade is not active, queue the AI chip slot, store whether a battle
- * scenario effect is running into the AI struct (+0xC), set the AI data unk18
- * parameter to 0x1E, and mark the turn state byte as 0x30. Always returns 1.
+ * Unless the screen fade check matches, queue the AI chip slot, store whether a
+ * battle scenario effect is running into the AI struct, set the AI data unk18
+ * parameter, and mark the turn state byte.
  */
-#define BEAST_OUT_AI_UNK18_PARAM      0x1E
-#define BEAST_OUT_TURN_STATE          0x30
-#define AI_STRUCT_EFFECT_ACTIVE_OFF   0xC
+enum {
+    BEAST_OUT_AI_UNK18_PARAM = 0x1E,
+    BEAST_OUT_TURN_STATE     = 0x30
+};
 
-static void battle_initBeastOutAiTurn(CutsceneState *turnStateAddr, Rec_battle_initBeastOutAiTurn_aiStructAddr *aiStructAddr) {
-    /* beq: the fade check skips the whole setup when Z is set */
-    if (call_IsScreenFadeActive().z)
-        return;
+/* layout as this function uses it: the first byte of the turn state */
+typedef struct {
+    u8 TurnState;
+} BeastOutAiTurnRecord;
 
-    call_battle_initAIChipQueueSlot3();
+/* Returns the value the last of the fade check and the chip queue setup leaves behind. */
+static u32 battle_initBeastOutAiTurn(CutsceneState *turnState, Rec_battle_initBeastOutAiTurn_aiStructAddr *aiState) {
+    u32 fadeFlag = screen_fade_active_flag();
+    if (fadeFlag == 1)
+        return 1;
 
-    u32 effectActive = call_battleScenarioEffect_isActive_814216E_battle_initBeastOutAiTurn_808983A();
-    aiStructAddr->unk_0C = effectActive;
+    init_ai_chip_queue_slot3_result chipQueue = init_ai_chip_queue_slot3(turnState);
 
-    call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_808983A(BEAST_OUT_AI_UNK18_PARAM, turnStateAddr);
-    ST8(turnStateAddr, BEAST_OUT_TURN_STATE);
+    aiState->unk_0C = call_battleScenarioEffect_isActive_814216E_battle_initBeastOutAiTurn_808983A();
+
+    call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_808983A(BEAST_OUT_AI_UNK18_PARAM, turnState);
+    ((BeastOutAiTurnRecord *)turnState)->TurnState = BEAST_OUT_TURN_STATE;
+    return chipQueue.queue_result;
 }
 
 /* sub_808983A(r5 = turn state addr, r7 = AI struct addr) -> r0 = 1 */
 Next battle_initBeastOutAiTurn_808983A(void) {
-    battle_initBeastOutAiTurn(G(CutsceneState, R5), G(Rec_battle_initBeastOutAiTurn_aiStructAddr, R7));
+    u32 turnState = R5;
+    R3 = 0;
+    R1 = battle_initBeastOutAiTurn(G(CutsceneState, R5), G(Rec_battle_initBeastOutAiTurn_aiStructAddr, R7));
     R0 = 1;
+    R5 = turnState;
     RETURN_TO_CALLER();
 }
 
@@ -1480,45 +1481,32 @@ Next battleObject_beastModeAiPhaseInit_80898B2(void) {
 }
 
 /* ── battle_processChipLockout ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battle_processChipLockout;
-/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
-static inline call_battle_tickChipLockout_8089CB4_result_battle_processChipLockout call_battle_tickChipLockout_8089CB4_battle_processChipLockout(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_tickChipLockout_8089CB4);
-    return (call_battle_tickChipLockout_8089CB4_result_battle_processChipLockout){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 tick_chip_lockout(CutsceneState *obj);
+void mark_adjacent_navicust_slots(u32 mark);
+
+enum {
+    ADJACENT_NAVICUST_MARK = 0x0C,      /* value given to the Navicust entries next to the player */
+    CHIP_LOCKOUT_RUNNING_STATE = 0x40   /* written to the state's first byte while the lockout tick is nonzero */
+};
+
+/* battle_processChipLockout (bn6f 0x080898E8): tick the chip lockout; while the tick
+ * reports a nonzero value, mark the adjacent Navicust entries and set the state byte. */
+static void process_chip_lockout(CutsceneState *state) {
+    if (tick_chip_lockout(state) == 0)
+        return;
+
+    mark_adjacent_navicust_slots(ADJACENT_NAVICUST_MARK);
+    /* the first byte lies in a gap of the CutsceneState layout */
+    *(u8 *)state = CHIP_LOCKOUT_RUNNING_STATE;
 }
 
-typedef struct { u32 r1, r2, r3; u8 *r5; bool c, v; } call_ow_markAdjacentNavicust_result;
-/* register form: generated wrapper: ow_markAdjacentNavicust has no typed C interface yet */
-static inline call_ow_markAdjacentNavicust_result call_ow_markAdjacentNavicust(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ow_markAdjacentNavicust);
-    return (call_ow_markAdjacentNavicust_result){ R1, R2, R3, G(u8, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* battle_processChipLockout (bn6f 0x080898E8): if the chip lockout tick reports
- * "not finished" (Z clear), mark the adjacent Navicust cells and set the lockout
- * byte at r5 to 0x40. The routine always returns 1 in r0. */
-static void process_chip_lockout(u32 r4, u32 r5, u32 r6, u32 r7) {
-    call_battle_tickChipLockout_8089CB4_result_battle_processChipLockout tick = call_battle_tickChipLockout_8089CB4_battle_processChipLockout(r5);
-    if (tick.z)
-        return;   /* lockout tick reported no change; nothing more to do */
-
-    call_ow_markAdjacentNavicust_result mark = call_ow_markAdjacentNavicust(r4, r5, r6, r7);
-    /* The original stores through the r5 that ow_markAdjacentNavicust returned. */
-    *mark.r5 = 0x40;
-}
-
-/* battle_processChipLockout(void): r0 = 1 on return.
- * mov r0, #1 sets only N and Z, so C and V are left as the last callee set them. */
+/* battle_processChipLockout(void): r0 = 1 on return, with C set and V clear. */
 Next battle_processChipLockout(void) {
-    process_chip_lockout(R4, R5, R6, R7);
+    process_chip_lockout(G(CutsceneState, R5));
     R0 = 1;
     SET_FLAGS_NZ(R0);
+    cpu.c = true;
+    cpu.v = false;
     RETURN_TO_CALLER();
 }
 
@@ -1734,44 +1722,56 @@ Next battle_chipLockoutExpire(void) {
 }
 
 /* ── sub_808997E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_808997E;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_808997E call_IsScreenFadeActive_sub_808997E(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_808997E){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_808997E;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_808997E call_SetScreenFade_sub_808997E(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_808997E){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
 static inline void call_ai_setAIDataUnk18_8089CB0_sub_808997E(u32 value, CutsceneState *aiData) {
     set_ai_data_unk18(aiData, (u16)value);
 }
 
-/* Once the screen fade is running, stop it, restore the default fade setting,
- * and set the status byte at status_addr to 0x50. Always returns 1. */
-static u32 finish_screen_fade(CutsceneState *status_addr) {
-    /* IsScreenFadeActive: Z set means no fade is running, so do nothing */
-    if (!call_IsScreenFadeActive_sub_808997E().z) {
-        call_SetScreenFade_sub_808997E(0, 0x10);
-        call_ai_setAIDataUnk18_8089CB0_sub_808997E(5, status_addr);
-        ST8((u32)(uintptr_t)status_addr, 0x50);
+u32 screen_fade_active_flag(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+
+enum {
+    FADE_ACTIVE = 1,        /* active flag of a running fade slot */
+    FADE_TIMER = 0x10,      /* timer argument of the fade started here */
+    FADE_WAIT_TIMER = 5,    /* stored at offset 0x18 of the cutscene state */
+    STATE_AFTER_FADE = 0x50 /* state byte once the fade has been started */
+};
+
+/* layout as this function uses it: the state byte at the start of the cutscene state */
+typedef struct { u8 State; } CutsceneStateHead_sub_808997E;
+
+typedef struct {
+    u32 value;             /* always 1 */
+    ScreenFadeResult fade; /* what the last fade routine called leaves behind */
+} FinishScreenFadeResult;
+
+/* Unless the first fade slot is already running, start fade 0 and advance the
+ * cutscene state. Always returns 1. */
+static FinishScreenFadeResult finish_screen_fade(CutsceneState *cutscene, u32 cutsceneAddr, u32 callerParams) {
+    u32 active = screen_fade_active_flag();
+    /* with a running fade, what the activity check leaves behind stays */
+    FinishScreenFadeResult result = {
+        1,
+        { active, FADE_ACTIVE, callerParams, 0, cutsceneAddr, active, FADE_ACTIVE }
+    };
+
+    if (active != FADE_ACTIVE) {
+        result.fade = set_screen_fade(0, FADE_TIMER, callerParams, cutsceneAddr, 0);
+        call_ai_setAIDataUnk18_8089CB0_sub_808997E(FADE_WAIT_TIMER, cutscene);
+        ((CutsceneStateHead_sub_808997E *)cutscene)->State = STATE_AFTER_FADE;
     }
-    return 1;
+    return result;
 }
 
-/* sub_808997E(r5 = status pointer) -> r0 = 1 */
+/* sub_808997E(r5 = cutscene state) -> r0 = 1 */
 Next sub_808997E(void) {
-    R0 = finish_screen_fade(G(CutsceneState, R5));
+    FinishScreenFadeResult result = finish_screen_fade(G(CutsceneState, R5), R5, R2);
+    R0 = result.value;
+    R1 = result.fade.r1;
+    R2 = result.fade.r2;
+    R3 = result.fade.r3;
+    SET_FLAGS_CMP(result.fade.cmpLhs, result.fade.cmpRhs);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2453,13 +2453,7 @@ static inline bool call_battle_tickChipLockout_8089CB4_owPlayer_handleBeastSpawn
     return result == 0;
 }
 
-typedef struct { u32 scratch; } call_SetOWPlayerFacingDirection_result_owPlayer_handleBeastSpawnTransition_8089B54;
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline call_SetOWPlayerFacingDirection_result_owPlayer_handleBeastSpawnTransition_8089B54 call_SetOWPlayerFacingDirection_owPlayer_handleBeastSpawnTransition_8089B54(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-    return (call_SetOWPlayerFacingDirection_result_owPlayer_handleBeastSpawnTransition_8089B54){ R3 };
-}
+u32 set_ow_player_facing_direction(u8 facing);
 
 u32 get_ow_player_facing_direction(u32 unused);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
@@ -2473,48 +2467,48 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlay
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
-typedef struct { u32 scratch_first, scratch_second, work_address; } call_reqBBS_clearFlag_8140A0C_result;
-/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
-static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C(void) {
-    GUEST_CALL(reqBBS_clearFlag_8140A0C);
-    return (call_reqBBS_clearFlag_8140A0C_result){ R1, R3, R5 };
-}
+BbsClearResult bbs_clear_request_flag(void);
 
-/* Event flag whose set state holds back the beast spawn. */
-#define EVENT_FLAG_BEAST_SPAWN_HOLD   0x80
-/* Facing direction the player takes when the beast spawns. */
-#define FACING_DIRECTION_BEAST_SPAWN  4
-/* Value written to the player's state byte once the spawn transition is done. */
-#define OW_PLAYER_STATE_SPAWN_DONE    0x18
+enum {
+    /* Event flag whose set state holds back the beast spawn. */
+    EVENT_FLAG_BEAST_SPAWN_HOLD = 0x80,
+    /* Facing direction the player takes when the beast spawns. */
+    FACING_DIRECTION_BEAST_SPAWN = 4,
+    /* Value written to the player's state byte once the spawn transition is done. */
+    OW_PLAYER_STATE_SPAWN_DONE = 0x18
+};
 
 /* Runs the beast spawn transition for the overworld player.
  * Does nothing when the spawn-hold flag is set or the chip lockout is active.
  * Otherwise it turns the player, plays the fixed animation, clears the BBS flag,
  * and marks the player's state byte as spawn-done. Always returns 1.
- * lockout_address and player_state refer to the same overworld player state:
- * the former is handed to the lockout check, the latter is written here. */
-static u32 owPlayer_handleBeastSpawnTransition(CutsceneState *lockout_address, u8 *player_state) {
+ * leftovers holds the scratch values callers see; only the BBS flag clear replaces them. */
+static u32 owPlayer_handleBeastSpawnTransition(CutsceneState *cutscene, BbsClearResult *leftovers) {
     /* Hold the spawn while the flag is set. */
     if (!call_chatbox_mask_eFlags2009F38_owPlayer_handleBeastSpawnTransition_8089B54(EVENT_FLAG_BEAST_SPAWN_HOLD))
         return 1;
 
     /* Hold the spawn while the chip lockout is active. */
-    if (call_battle_tickChipLockout_8089CB4_owPlayer_handleBeastSpawnTransition_8089B54(lockout_address))
+    if (call_battle_tickChipLockout_8089CB4_owPlayer_handleBeastSpawnTransition_8089B54(cutscene))
         return 1;
 
-    call_SetOWPlayerFacingDirection_owPlayer_handleBeastSpawnTransition_8089B54(FACING_DIRECTION_BEAST_SPAWN);
+    set_ow_player_facing_direction(FACING_DIRECTION_BEAST_SPAWN);
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_handleBeastSpawnTransition_8089B54(
         call_GetOWPlayerFacingDirection_owPlayer_handleBeastSpawnTransition_8089B54());
 
-    call_reqBBS_clearFlag_8140A0C();
-    *player_state = OW_PLAYER_STATE_SPAWN_DONE;
+    *leftovers = bbs_clear_request_flag();
+    /* The state byte is the first byte of the struct, which the header leaves as padding. */
+    *(u8 *)cutscene = OW_PLAYER_STATE_SPAWN_DONE;
 
     return 1;
 }
 
-/* owPlayer_handleBeastSpawnTransition_8089B54(r5 = overworld player state) -> r0 = 1 */
+/* owPlayer_handleBeastSpawnTransition_8089B54(r5 = overworld player state) -> r0 = 1, r1, r3 */
 Next owPlayer_handleBeastSpawnTransition_8089B54(void) {
-    R0 = owPlayer_handleBeastSpawnTransition(G(CutsceneState, R5), G(u8, R5));
+    BbsClearResult leftovers = { R1, R3 };
+    R0 = owPlayer_handleBeastSpawnTransition(G(CutsceneState, R5), &leftovers);
+    R1 = leftovers.r1;
+    R3 = leftovers.r3;
     RETURN_TO_CALLER();
 }
 
@@ -3131,69 +3125,40 @@ Next ow_freeMapObjectTrio(void) {
 }
 
 /* ── battle_initBeastSpAIChipQueues ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 slot_result;
-    u32 preserved_first;
-    u32 preserved_second;
-    u32 preserved_third;
-    u32 preserved_fourth;
-    bool carry;
-    bool overflow;
-} call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues;
-/* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
-static inline call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battleObject_initAIChipQueueSlot_80468C6);
-    return (call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues){ R1, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct {
-    u32 clear_result;
-    u32 clear_preserved;
-} call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues;
-/* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC has no typed C interface yet */
-static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_initBeastSpAIChipQueues(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearEntryFlagAndMakeUnscalable_80468EC);
-    return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues){ R3, R5 };
-}
-
 /* battle_initBeastSpAIChipQueues: 08089D26-08089D44 THUMB, bn6f asm23.s:1935
  *
- * Initializes two AI chip queue slots: a beast-SP slot for entry 4 and a
- * slot for entry 3, with the entry flag cleared between them.
- * The clear step's result is returned to the caller; its preserved value
- * is not kept, since the adapter restores the caller's value itself. */
+ * Sets up two AI chip queue slots for Beast SP: queue 1 for owner 4, then
+ * queue 0 for owner 3. In between, queue 0's entry flag is cleared and its
+ * sprite is marked unscalable. */
 enum {
-    BEAST_SP_ENTRY_SLOT = 4,
-    FOLLOWUP_ENTRY_SLOT = 3,
+    BEAST_SP_OWNER = 4,
+    BEAST_SP_QUEUE_INDEX = 1,
+    BEAST_SP_QUEUE_DATA = 0,
+    FOLLOWUP_OWNER = 3,
+    FOLLOWUP_QUEUE_INDEX = 0,
+    FOLLOWUP_QUEUE_DATA = 1,
 };
 
+AiChipQueueSlot init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 index, u32 data);
+CutsceneState *clear_entry_and_make_unscalable(u32 index, CutsceneState *saved_r5);
 
-BeastQueueResult init_beast_sp_ai_chip_queues(void) {
-    BeastQueueResult result;
+/* Returns the offset of the last initialized slot within the queue array. */
+u32 init_beast_sp_ai_chip_queues(CutsceneState *cutscene) {
+    init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(BEAST_SP_OWNER, BEAST_SP_QUEUE_INDEX,
+                                                                    BEAST_SP_QUEUE_DATA);
+    clear_entry_and_make_unscalable(FOLLOWUP_QUEUE_INDEX, cutscene);
+    AiChipQueueSlot followup = init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(
+        FOLLOWUP_OWNER, FOLLOWUP_QUEUE_INDEX, FOLLOWUP_QUEUE_DATA);
 
-    call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(BEAST_SP_ENTRY_SLOT, 1, 0);
-    call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues cleared =
-        call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_initBeastSpAIChipQueues(0);
-    call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues second =
-        call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(FOLLOWUP_ENTRY_SLOT, 0, 1);
-
-    result.slot_result = second.slot_result;
-    result.clear_result = cleared.clear_result;
-    return result;
+    return followup.offset;
 }
 
-/* Thin adapter: the results go out in r1 and r3; r5 is restored to the
- * value it had on entry, as the original's stack pop does. */
+/* Thin adapter: hands out the last slot's offset and queue data; r5 is
+ * restored to the value it had on entry, as the original's stack pop does. */
 Next battle_initBeastSpAIChipQueues(void) {
     u32 caller_value = R5;
-    BeastQueueResult result = init_beast_sp_ai_chip_queues();
-    R1 = result.slot_result;
-    R3 = result.clear_result;
+    R1 = init_beast_sp_ai_chip_queues(G(CutsceneState, R5));
+    R2 = FOLLOWUP_QUEUE_DATA;
     R5 = caller_value;
     RETURN_TO_CALLER();
 }

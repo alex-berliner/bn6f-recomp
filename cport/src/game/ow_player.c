@@ -2581,13 +2581,6 @@ Next owPlayer_resetSneakRunAndCheckBButton_809DE98(void) {
 }
 
 /* ── ow_gatePendingTileInteraction_809DED4 ── */
-/* register form: calls TestPETMenuDataFlag outside this file, which has no typed C interface yet */
-static bool pet_menu_data_flag_set(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(TestPETMenuDataFlag);
-    return !ZERO_FLAG();   /* returns non-zero (Z clear) when the flag is active */
-}
-
 u32 cutscene_script_position(void);
 /* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
 static inline bool call_cutscene_script_is_null(void) {
@@ -2595,39 +2588,60 @@ static inline bool call_cutscene_script_is_null(void) {
     return (result == 0);
 }
 
-/* register form: calls ow_tryTileInteraction_809DF00 outside this file, which has no typed C interface yet */
-static u32 ow_try_tile_interaction(u32 arg0, u32 player_obj) {
-    R0 = arg0;
-    R5 = player_obj;
-    GUEST_CALL(ow_tryTileInteraction_809DF00);
-    return R0;
-}
+PetMenuFlagTest test_pet_menu_flag(u32 mask);
+FindNpcResult ow_tryTileInteraction(OWPlayerObject *playerObj);
+
+enum {
+    PET_MENU_FLAG_BLOCKS_INTERACTION = 1,
+    TILE_HANDLER_TRY_INTERACTION = 0 /* byte offset into the handler table */
+};
+
+/* What the gate hands back: the interaction status, and the address left by the
+ * last lookup (the PET menu data, or the end of the NPC table after a dispatch). */
+typedef struct {
+    u32 status;
+    u32 lookupAddress;
+} TileGateResult;
 
 /*
  * Gate a pending overworld tile-interaction request.
  *
  * If the PET-menu data flag is set or a cutscene is playing, the pending
- * action byte (oOWPlayerObject_Unk_07) is cleared and no dispatch occurs.
- * Otherwise the byte indexes a single-entry jump table (off_809DEF8) that
- * dispatches to ow_tryTileInteraction_809DF00.
- *
- * Returns the resulting r0: 0 on the suppressed path, or the callee's value.
+ * action byte is cleared and no dispatch occurs (status 0). Otherwise the byte
+ * selects a handler from a single-entry table: the tile-interaction handler.
  */
-u32 ow_gate_tile_interaction(OWPlayerObject *player_obj) {
-    if (pet_menu_data_flag_set(1) || !call_cutscene_script_is_null()) {
-        /* Interaction suppressed – clear the pending action byte */
+TileGateResult ow_gate_tile_interaction(OWPlayerObject *player_obj) {
+    PetMenuFlagTest petMenu = test_pet_menu_flag(PET_MENU_FLAG_BLOCKS_INTERACTION);
+    TileGateResult gate;
+    gate.lookupAddress = petMenu.base;
+
+    if (petMenu.result != 0 || !call_cutscene_script_is_null()) {
+        /* Interaction suppressed: clear the pending action byte */
         player_obj->Unk_07 = 0;
-        return 0;
+        gate.status = 0;
+        return gate;
     }
 
-    /* Dispatch via the jump table (only entry → ow_tryTileInteraction). */
-    u32 table_offset = player_obj->Unk_07 << 2;
-    return ow_try_tile_interaction(table_offset, (u32)(uintptr_t)player_obj);
+    u32 handlerOffset = player_obj->Unk_07 << 2;
+    gate.status = handlerOffset;
+    switch (handlerOffset) {
+    case TILE_HANDLER_TRY_INTERACTION: {
+        FindNpcResult interaction = ow_tryTileInteraction(player_obj);
+        gate.status = interaction.status;
+        gate.lookupAddress = interaction.npcTableEnd;
+        break;
+    }
+    default:
+        break; /* outside the handler table: not a valid pending action */
+    }
+    return gate;
 }
 
-/* ow_gatePendingTileInteraction_809DED4(r5 = player-object pointer) -> r0; flags left by callees */
+/* ow_gatePendingTileInteraction_809DED4(r5 = player-object pointer) -> r0, r2 */
 Next ow_gatePendingTileInteraction_809DED4(void) {
-    R0 = ow_gate_tile_interaction(G(OWPlayerObject, R5));
+    TileGateResult gate = ow_gate_tile_interaction(G(OWPlayerObject, R5));
+    R0 = gate.status;
+    R2 = gate.lookupAddress;
     RETURN_TO_CALLER();
 }
 

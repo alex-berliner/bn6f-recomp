@@ -4515,20 +4515,8 @@ static inline void call_ZeroFill_byte_3001960(void) {
     zero_fill_palette_3001960();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result call_decompAndCopyData(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result){ R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6; } call_reqBBS_8140600_result;
-/* register form: generated wrapper: reqBBS_8140600 has no typed C interface yet */
-static inline call_reqBBS_8140600_result call_reqBBS_8140600(void) {
-    GUEST_CALL(reqBBS_8140600);
-    return (call_reqBBS_8140600_result){ R4, R5, R6 };
-}
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+struct ReqBBSResult reqBBS_8140600_typed(u32 request_number, ReqBBSGui *request_arg_a, u32 request_arg_b);
 
 void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
@@ -4548,28 +4536,31 @@ static inline void call_sub_8046664(void) {
  *   1. clear VRAM and the palette buffer at 0x3001960,
  *   2. decompress/copy the resource reference table at byte_813FDCC
  *      (tiles, palettes, text script, ...),
- *   3. reqBBS_8140600 sets up the scene state,
- *   4. clear the GFX area at 0x30025c0 and run battle_resetEStructRecords_8046664.
+ *   3. run the board's request stub,
+ *   4. clear the BG tile ID blocks and reset the scene's entity records.
  *
- * The original pushes r5 around the calls and pops it back, so r5 comes out
- * exactly as it went in. r10 is untouched throughout.
+ * The board GUI pointer is handed back to the caller.
  */
-ReqBBSGui *reqBBS_813FDA8_init(ReqBBSGui *r5_in) {
+ReqBBSGui *reqBBS_813FDA8_init(ReqBBSGui *gui) {
     call_zeroFillVRAM();
     call_ZeroFill_byte_3001960();
 
-    call_decompAndCopyData(A_byte_813FDCC);
+    /* the copy list's pass-through values are not used here */
+    process_copy_list(A_byte_813FDCC, 0, 0);
 
-    call_reqBBS_8140600();
+    /* the stub does nothing and returns its arguments; only the GUI matters here */
+    gui = reqBBS_8140600_typed(0, gui, 0).request_arg_a;
     call_ZeroFillGFX30025c0();
     call_sub_8046664();
 
-    return r5_in;   /* r5 was pushed on entry and popped on exit */
+    return gui;
 }
 
 /* reqBBS_813FDA8(r10, lr) -> r5 (r5 unchanged; r0-r3, lr and flags clobbered) */
 Next reqBBS_813FDA8(void) {
-    R5 = (u32)(uintptr_t)reqBBS_813FDA8_init(G(ReqBBSGui, R5));
+    u32 saved_gui = R5;
+    reqBBS_813FDA8_init(G(ReqBBSGui, R5));
+    R5 = saved_gui;
     RETURN_TO_CALLER();
 }
 
@@ -6126,74 +6117,61 @@ Next reqBBS_81407C8(void) {
 }
 
 /* ── reqBBS_81407D8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 reqBBS_flagIsSet(u32 flagIndex, EventFlagByte *flag);
 
-typedef struct { u32 r0, r1, r3; } call_reqBBS_814084C_result;
-/* register form: generated wrapper: reqBBS_814084C has no typed C interface yet */
-static inline call_reqBBS_814084C_result call_reqBBS_814084C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(reqBBS_814084C);
-    return (call_reqBBS_814084C_result){ R0, R1, R3 };
-}
-
-/* Event flag 0x173A (movflag: r0 = 0x17, r1 = 0x3A). */
+/* Event flag 0x173A, passed to the test as two bytes. */
 #define EVENT_173A_HI 0x17
 #define EVENT_173A_LO 0x3A
 
-/* Byte offsets into eReqBBSGui. */
-#define BBS_GUI_QUERY_OFS  0xF  /* value passed to reqBBS_814084C */
-#define BBS_GUI_MAX_OFS    0xD  /* upper bound compared against the table entry */
-#define BBS_GUI_INDEX_OFS  0xE  /* index into byte_8140828, incremented on success */
+typedef struct {
+    u32 advanced;     /* 1 if the point index was advanced, else 0 */
+    u32 maskOrLimit;  /* last flag's bit mask, or the point limit once it has been read */
+    u32 pointIndex;   /* point index once read (after any advance), else the value passed in */
+    u32 flagAddress;  /* byte address of the last flag tested */
+} BbsAdvance;
 
-/* Results of the routine. r1 and r2 carry the values the original leaves behind on each path. */
+/* Gate on event flag 0x173A and the BBS GUI's own story flag, then advance the
+ * point index if its table entry is nonzero and not above the number of points. */
+static BbsAdvance try_advance_bbs_request(u32 pointIndexIn) {
+    BbsAdvance out = { 0, 0, pointIndexIn, 0 };
 
-/* Gate on event flag 0x173A, query reqBBS_814084C, then advance the GUI index
- * if the table entry is nonzero and not above the limit. r2_in is the entry value of r2. */
-BbsRequestResult advance_bbs_request(u32 r2_in) {
-    BbsRequestResult out = { 0, 0, r2_in };
-
-    call_TestEventFlagFromImmediate_result flagResult =
-        call_TestEventFlagFromImmediate(EVENT_173A_HI, EVENT_173A_LO);
-    out.r1 = flagResult.r1;
-    if (flagResult.z)                      /* flag clear: Z set */
+    EventFlagByte gate = story_flag_test_from_immediate(EVENT_173A_HI, EVENT_173A_LO);
+    out.maskOrLimit = gate.mask;
+    out.flagAddress = gate.address;
+    if ((gate.value & gate.mask) == 0)
         return out;
 
-    u32 query = eReqBBSGui.Unk_0F;
-    call_reqBBS_814084C_result queryResult = call_reqBBS_814084C(query);
-    out.r1 = queryResult.r1;
-    if (queryResult.r0 == 0)
+    EventFlagByte requestFlag;
+    u32 isSet = reqBBS_flagIsSet(eReqBBSGui.Unk_0F, &requestFlag);
+    out.maskOrLimit = requestFlag.mask;
+    out.flagAddress = requestFlag.address;
+    if (isSet == 0)
         return out;
 
-    u32 maxLevel = eReqBBSGui.NumPoints;
+    u32 limit = eReqBBSGui.NumPoints;
     u32 index = eReqBBSGui.TotalPointsIdx;
-    out.r1 = maxLevel;
-    out.r2 = index;
+    out.maskOrLimit = limit;
+    out.pointIndex = index;
 
     u32 entry = byte_8140828[index];
-    if (entry == 0 || (s32)entry > (s32)maxLevel)
+    if (entry == 0 || entry > limit)
         return out;
 
-    index += 1;
+    index++;
     eReqBBSGui.TotalPointsIdx = index;
-    out.r0 = 1;
-    out.r2 = index;
+    out.advanced = 1;
+    out.pointIndex = index;
     return out;
 }
 
 /* reqBBS_81407D8: r2 in; r0 = 1 if the index was advanced, else 0. */
 Next reqBBS_81407D8(void) {
-    BbsRequestResult result = advance_bbs_request(R2);
-    R0 = result.r0;
-    R1 = result.r1;
-    R2 = result.r2;
+    BbsAdvance result = try_advance_bbs_request(R2);
+    R0 = result.advanced;
+    R1 = result.maskOrLimit;
+    R2 = result.pointIndex;
+    R3 = result.flagAddress;
     RETURN_TO_CALLER();
 }
 

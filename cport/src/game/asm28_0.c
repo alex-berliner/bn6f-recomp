@@ -117,80 +117,68 @@ Next cross_loadEntryFields_8098CCC(void) {
 }
 
 /* ── chipApplyNaviEntry_8098E24 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result_sub_8098E24;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result_sub_8098E24 call_SetEventFlag_sub_8098E24(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result_sub_8098E24){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_set(u32 flag);
+EventFlagByte story_flag_clear(u32 flag);
 
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlag_result;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result call_ClearEventFlag_sub_8098E24(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Apply a per-Navi behaviour entry from the chip table.
- * Writes the resolved entry pointer into the chip-use record, copies two
- * overlay bytes, optionally stamps a byte into the battle object's inner
- * struct, then fires any event-flag set/clear encoded in the entry.
- *
- *   chip_use  = chip-use record (r5 on entry)
- *   entry     = A_off_8098CFC + 0x1C * byte at chip_use+4
- *
- * Returns the r1 and r2 values the original leaves in registers on exit. */
-struct ChipEntryResult {
-    u32 r1;
-    u32 r2;
+enum {
+    ENTRY_NO_FADE = 0xFF,          /* the entry does not override the map-enter fade */
+    ENTER_MAP_FADE_PARAM2 = 0xFF,  /* second fade parameter used with an override */
 };
 
-static struct ChipEntryResult apply_chip_use_entry(CutsceneState *chip_use) {
+/* Apply a per-Navi behaviour entry from the chip table.
+ * Writes the entry pointer into the chip-use record, copies two bytes of the
+ * entry, optionally overrides the map-enter fade, then sets and clears the
+ * event flags the entry names. */
+struct ChipEntryResult {
+    u32 flagMask;     /* bit of the last flag changed, else ENTRY_NO_FADE */
+    GameState *game;
+    u32 flagAddress;  /* byte of the last flag changed, else as passed in */
+};
+
+static struct ChipEntryResult apply_chip_use_entry(CutsceneState *chip_use, u32 flag_address) {
     u8 navi_idx = chip_use->CutsceneParam32;
     const Rec_off_8098CFC *entry = &off_8098CFC[navi_idx];
 
-    /* Store resolved entry pointer and two overlay bytes into chip-use record */
-    chip_use->DefaultScriptTable = (u32)(uintptr_t)entry;
+    /* Store the entry pointer and two of its bytes into the chip-use record */
+    chip_use->DefaultScriptTable = (uintptr_t)entry;
     chip_use->Unk_06 = entry->unk_10;
     chip_use->Unk_07 = entry->unk_11;
 
-    /* Battle object inner struct (read through toolkit) */
-    GameState *inner = eToolkit.GameStatePtr;
+    GameState *game = eToolkit.GameStatePtr;
 
-    /* Propagate optional overlay byte; 0xFF means "do nothing" */
-    u8 overlay = entry->unk_12;
-    if (overlay != 0xFF) {
-        inner->EnterMapFadeParam1 = overlay;
-        inner->EnterMapFadeParam2 = 0xFF;
+    /* Optional override of the map-enter fade */
+    u8 fade_param = entry->unk_12;
+    if (fade_param != ENTRY_NO_FADE) {
+        game->EnterMapFadeParam1 = fade_param;
+        game->EnterMapFadeParam2 = ENTER_MAP_FADE_PARAM2;
     }
 
-    /* Fire event-flag set/clear pairs; r1 default is 0xFF */
-    u32 r1_result = 0xFF;
+    struct ChipEntryResult result = { ENTRY_NO_FADE, game, flag_address };
 
+    /* Event flags to set and to clear; 0 means none */
     u16 set_flag = entry->unk_14;
     if (set_flag != 0) {
-        call_SetEventFlag_result_sub_8098E24 s = call_SetEventFlag_sub_8098E24(set_flag);
-        r1_result = s.r1;
+        EventFlagByte changed = story_flag_set(set_flag);
+        result.flagMask = changed.mask;
+        result.flagAddress = changed.address;
     }
 
     u16 clear_flag = entry->unk_16;
     if (clear_flag != 0) {
-        call_ClearEventFlag_result c = call_ClearEventFlag_sub_8098E24(clear_flag);
-        r1_result = c.r1;
+        EventFlagByte changed = story_flag_clear(clear_flag);
+        result.flagMask = changed.mask;
+        result.flagAddress = changed.address;
     }
 
-    struct ChipEntryResult out = { r1_result, (u32)(uintptr_t)inner };
-    return out;
+    return result;
 }
 
-/* chipApplyNaviEntry_8098E24(r5 = chip-use record, r10 = toolkit) -> r1, r2, nz */
+/* chipApplyNaviEntry_8098E24(r5 = chip-use record, r10 = toolkit) -> r1, r2, r3, nz */
 Next chipApplyNaviEntry_8098E24(void) {
-    struct ChipEntryResult res = apply_chip_use_entry(G(CutsceneState, R5));
-    R1 = res.r1;
-    R2 = res.r2;
+    struct ChipEntryResult res = apply_chip_use_entry(G(CutsceneState, R5), R3);
+    R1 = res.flagMask;
+    R2 = (u32)(uintptr_t)res.game;
+    R3 = res.flagAddress;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -943,46 +931,32 @@ Next ow_bugfragTrader_stepCountdown_809A03C(void) {
 }
 
 /* ── submenu_chipTraderRunResultScript ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_result_submenu_chipTraderRunResultScript;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_submenu_chipTraderRunResultScript call_chatbox_runScript_submenu_chipTraderRunResultScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_submenu_chipTraderRunResultScript){ R4, R5, R6, R7 };
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object);
 
-typedef struct { u32 r1, r2, r3, r5, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_submenu_chipTraderRunResultScript;
-/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
-static inline call_ow_bugfragTraderDrawScreen_result_submenu_chipTraderRunResultScript call_ow_bugfragTraderDrawScreen_submenu_chipTraderRunResultScript(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ow_bugfragTraderDrawScreen);
-    return (call_ow_bugfragTraderDrawScreen_result_submenu_chipTraderRunResultScript){ R1, R2, R3, R5, R8, R9, R10, R11, R12 };
-}
-
-/* Fields of the submenu state (r5) used here */
-enum {
-    CHIP_TRADER_SCRIPT_INDEX = 0x08,  /* which message of the trader's script to run */
-    CHIP_TRADER_PHASE_STEP   = 0x09,  /* reset once the result has been shown */
-    CHIP_TRADER_SCREEN_ARG   = 0x74   /* passed to the trader screen drawing routine */
-};
-
-/* Show the chip trader's result message, redraw the trader screen and reset
- * the step counter. Returns 0, the value the original ends on. */
-static u32 run_chip_trader_result_script(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *menu) {
-    call_chatbox_runScript_submenu_chipTraderRunResultScript(A_TextScriptChipTrader86C580C,
-                           menu->unk_08);
-    call_ow_bugfragTraderDrawScreen_submenu_chipTraderRunResultScript(menu->unk_74, (u32)(uintptr_t)menu);
+/* Show the chip trader's result message from the trader's text archive, redraw
+ * the trader screen and reset the phase step. Returns 0, the value the original
+ * ends on. */
+static u32 run_chip_trader_result_script(u16 *trader_archive,
+                                         Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *menu) {
+    /* the word at 0x08 picks which message of the trader's script to run */
+    chatbox_runScript_impl(trader_archive, menu->unk_08);
+    /* the word at 0x74 is the tile column of the trader screen */
+    draw_bugfrag_trader_screen(menu->unk_74, menu);
     menu->unk_09 = 0;
     return 0;
 }
 
-/* submenu_chipTraderRunResultScript(r5 = submenu state) */
+/* submenu_chipTraderRunResultScript(r5 = submenu state); the chip trader's text
+ * archive is a fixed ROM label */
 Next submenu_chipTraderRunResultScript(void) {
-    u32 result = run_chip_trader_result_script(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
-    SET_FLAGS_NZ(result);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    SET_FLAGS_NZ(run_chip_trader_result_script(G(u16, A_TextScriptChipTrader86C580C),
+                                               G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5)));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3845,39 +3819,24 @@ Next get_valueFromIdPairTable(void) {
 }
 
 /* ── lottery_clearFlagAndRunScript_809AC70 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline void call_ClearEventFlag_lottery_clearFlagAndRunScript_809AC70(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-}
+EventFlagByte story_flag_clear(u32 flag);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result_lottery_clearFlagAndRunScript_809AC70;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_lottery_clearFlagAndRunScript_809AC70 call_chatbox_runScript_lottery_clearFlagAndRunScript_809AC70(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_lottery_clearFlagAndRunScript_809AC70){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Game-term names for the lottery state struct fields used here. */
-#define LOTTERY_STATE_SCRIPT_IDX_OFS  0x74  /* script index to run after the flag is cleared */
-#define LOTTERY_STATE_FLAG_OFS        0x78  /* event flag bitfield to clear */
-
-/* Clear the lottery's event flag, then run its result text script. */
-static void lottery_clear_flag_and_run_script(Rec_lottery_clear_flag_and_run_script_lottery_state *lottery_state) {
-    u32 entry_flag_bitfield = lottery_state->unk_78;
-    u32 script_idx = lottery_state->unk_74;
-
-    call_ClearEventFlag_lottery_clearFlagAndRunScript_809AC70(entry_flag_bitfield);
-    call_chatbox_runScript_lottery_clearFlagAndRunScript_809AC70(A_TextScriptLottery86C67E4, script_idx);
+/* Clear the lottery's event flag, then run its result text script from the lottery archive. */
+static u32 lottery_clear_flag_and_run_script(Rec_lottery_clear_flag_and_run_script_lottery_state *lottery_state) {
+    story_flag_clear(lottery_state->unk_78);                                  /* event flag to clear */
+    chatbox_runScript_impl(TextScriptLottery86C67E4, lottery_state->unk_74);  /* script index to run */
+    return 0;
 }
 
 /* lottery_clearFlagAndRunScript_809AC70: r5 = lottery state; returns r0 = 0 */
 Next lottery_clearFlagAndRunScript_809AC70(void) {
-    lottery_clear_flag_and_run_script(G(Rec_lottery_clear_flag_and_run_script_lottery_state, R5));
-    R0 = 0;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = lottery_clear_flag_and_run_script(G(Rec_lottery_clear_flag_and_run_script_lottery_state, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

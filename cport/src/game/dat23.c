@@ -656,58 +656,53 @@ Next owPlayer_orbitAroundAnchor_808A0BE(void) {
 }
 
 /* ── sub_808A174 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_link_field18_and_set_event702_field18 *r0; Rec_link_field18_and_set_event702_object *r5; } call_e_getField18Ptr_result;
-/* register form: generated wrapper: e_getField18Ptr has no typed C interface yet */
-static inline call_e_getField18Ptr_result call_e_getField18Ptr(void) {
-    GUEST_CALL(e_getField18Ptr);
-    return (call_e_getField18Ptr_result){ G(Rec_link_field18_and_set_event702_field18, R0), G(Rec_link_field18_and_set_event702_object, R5) };
+u8 *eStruct2001010_field18_address(void);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+
+enum {
+    /* EVENT_702, passed to the flag setter as two bytes */
+    EVENT_702_HIGH_BYTE = 7,
+    EVENT_702_LOW_BYTE = 2
+};
+
+typedef struct {
+    GameState *game_state; /* the game state that got the map fade parameters */
+    u32 flag_mask;         /* the bit of EVENT_702 in its flag byte */
+    u32 flag_address;      /* the address of that flag byte */
+} LinkField18Result;
+
+/* Links the cutscene state to the field-18 record: keeps the record's address
+ * as the default script table, copies two of its bytes into the cutscene state
+ * and two into the map fade parameters, then sets EVENT_702. */
+static LinkField18Result link_field18_and_set_event702(CutsceneState *cutscene) {
+    Rec_link_field18_and_set_event702_field18 *record =
+        (Rec_link_field18_and_set_event702_field18 *)eStruct2001010_field18_address();
+
+    cutscene->DefaultScriptTable = (uintptr_t)record;
+
+    cutscene->Unk_06 = record->unk_10;
+    cutscene->Unk_07 = record->unk_11;
+
+    GameState *game_state = eToolkit.GameStatePtr;
+    game_state->EnterMapFadeParam1 = record->unk_12;
+    game_state->EnterMapFadeParam2 = record->unk_13;
+
+    EventFlagByte flag = story_flag_set_from_immediate(EVENT_702_HIGH_BYTE, EVENT_702_LOW_BYTE);
+
+    return (LinkField18Result){ game_state, flag.mask, flag.address };
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_808A174;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_808A174 call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_808A174){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Links the current object to the field-18 record returned by e_getField18Ptr:
- * stores the record pointer at object+0x34, copies two bytes from the record
- * into the object (+6, +7) and two bytes into the toolkit's sub-struct
- * (+0x16, +0x17), then sets event flag 702. Returns the toolkit sub-struct
- * pointer, which the original leaves in r2. */
-static u32 link_field18_and_set_event702(void) {
-    /* The callee leaves its own r5 behind, and the original stores through
-     * that value, so use the returned r5 as the object pointer. */
-    call_e_getField18Ptr_result lookup = call_e_getField18Ptr();
-    Rec_link_field18_and_set_event702_field18 *field18 = lookup.r0;
-    Rec_link_field18_and_set_event702_object *object = lookup.r5;
-
-    object->unk_34 = (u32)(uintptr_t)field18;
-
-    object->unk_06 = field18->unk_10;
-    object->unk_07 = field18->unk_11;
-
-    /* Toolkit field at 0x3C points to a sub-struct that also receives two bytes. */
-    GameState *toolkit_sub = eToolkit.GameStatePtr;
-    toolkit_sub->EnterMapFadeParam1 = field18->unk_12;
-    toolkit_sub->EnterMapFadeParam2 = field18->unk_13;
-
-    /* EVENT_702: flag group 7, bit 2. */
-    call_SetEventFlagFromImmediate(7, 2);
-
-    return (u32)(uintptr_t)toolkit_sub;
-}
-
-/* sub_808A174: returns 0 (r0). r2 is the toolkit sub-struct pointer the
- * original leaves behind. Flags N/Z come from the result 0; C and V are left
- * by the SetEventFlagFromImmediate call. */
+/* sub_808A174(r5 = cutscene state) -> r0 = 0. Also leaves the game state in r2
+ * and the event flag's mask and byte address in r1 and r3. C and V end clear,
+ * as the flag setter leaves them for this flag. */
 Next sub_808A174(void) {
-    R2 = link_field18_and_set_event702();
+    LinkField18Result result = link_field18_and_set_event702(G(CutsceneState, R5));
     R0 = 0;
-    SET_FLAGS_NZ(0);
+    R1 = result.flag_mask;
+    R2 = (u32)(uintptr_t)result.game_state;
+    R3 = result.flag_address;
+    SET_FLAGS_NZ(R0);
+    cpu.c = cpu.v = false;
     RETURN_TO_CALLER();
 }
 
@@ -725,20 +720,8 @@ static inline u32 call_battle_getEnemyIndexFromMapGroup_8142080_sub_808A19C(void
     return find_enemy_index_for_map_group();
 }
 
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline void call_ClearEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-}
-
-typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result_sub_808A19C;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_sub_808A19C call_ClearEventFlagFromImmediate_sub_808A19C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_sub_808A19C){ R3 };
-}
+EventFlagByte story_flag_clear(u32 flag);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 void run_both_steps(void);
 /* generated wrapper: sub_814189A calls its typed function run_both_steps directly (C values, no guest registers) */
@@ -746,19 +729,25 @@ static inline void call_sub_814189A(void) {
     run_both_steps();
 }
 
+/* The two fixed event flags (0x677 and 0x678), each given as high and low byte. */
+enum {
+    FIXED_FLAGS_HIGH_BYTE = 0x06,
+    FIRST_FIXED_FLAG_LOW_BYTE = 0x77,
+    SECOND_FIXED_FLAG_LOW_BYTE = 0x78
+};
+
 /* Clears the event flags for the current enemy group and the two fixed flags (0x677, 0x678).
- * Returns 0, as the original's final `mov r0, #0` does. */
+ * Returns 0. */
 static u32 clear_enemy_event_flags(void) {
     call_battle_clearEnemyFlagRange_8142102();
 
     /* Look up the flag for the current enemy index in the table at byte_808A1D0 (halfword entries). */
     u32 enemy_index = call_battle_getEnemyIndexFromMapGroup_8142080_sub_808A19C();
     u16 table_flag = byte_808A1D0[enemy_index];
-    call_ClearEventFlag(table_flag);
+    story_flag_clear(table_flag);
 
-    /* movflag EVENT_677 and EVENT_678: group 6, flags 0x77 and 0x78. */
-    call_ClearEventFlagFromImmediate_sub_808A19C(6, 0x77);
-    call_ClearEventFlagFromImmediate_sub_808A19C(6, 0x78);
+    story_flag_clear_from_immediate(FIXED_FLAGS_HIGH_BYTE, FIRST_FIXED_FLAG_LOW_BYTE);
+    story_flag_clear_from_immediate(FIXED_FLAGS_HIGH_BYTE, SECOND_FIXED_FLAG_LOW_BYTE);
 
     call_sub_814189A();
     return 0;

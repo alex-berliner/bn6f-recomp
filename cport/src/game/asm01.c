@@ -267,35 +267,52 @@ Next eStruct203F7D8_getUnk01(void) {
 }
 
 /* ── eStruct200BC30_dispatchStateHandler_801FEEE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 jumpOffset; } call_eStruct200BC30_getJumpOffset00_result;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_getJumpOffset00(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result){ R0 };
-}
+JumpOffsetResult read_jump_offset00(void);
+void battle_link_exchange(u32 mode);
+BattleLinkUpdateResult update_battle_link(u32 mode, Struct203F7D8 *link, u32 previousSource, u32 previousSlot);
 
-/* Calls a guest handler through a code address with ctx in r0.
- * Register form: the target is reached by "mov lr, pc; bx r2", so the address
- * must be placed in r2 and the callee's return value is left in r0. */
-static u32 dispatch_through_address(u32 handler, u32 ctx) {
-    R0 = ctx;
-    R2 = handler;
-    GUEST_CALL_ADDR(handler);
-    return R0;
-}
+/* byte offsets into the handler jump table */
+enum {
+    HANDLER_EXCHANGE = 0x0,
+    HANDLER_UPDATE = 0x4,
+    HANDLER_UPDATE_ALT = 0x8,
+    HANDLER_EXCHANGE_ALT = 0xC
+};
 
-/* Runs the handler for the current state of the 200BC30 record: its first byte is the offset into the
- * handler jump table. The context is passed through. */
-void dispatch_state_handler(u32 ctx) {
-    u32 jumpOffset = call_eStruct200BC30_getJumpOffset00().jumpOffset;
+/* Runs the link handler for the current state of the 200BC30 record: its first byte is the offset into the
+ * handler jump table. The mode is passed through. The handler slot receives the address of the selected
+ * handler, or the slot value the link update hands back. */
+static void run_state_handler(u32 mode, Struct203F7D8 *link, u32 *handlerSlot) {
+    u32 jumpOffset = read_jump_offset00().offset_byte;
     u32 handler = off_801FF08[jumpOffset / sizeof(*off_801FF08)]; /* Handler jump table */
-    dispatch_through_address(handler, ctx);
+
+    *handlerSlot = handler;
+    switch (jumpOffset) {
+    case HANDLER_EXCHANGE:
+    case HANDLER_EXCHANGE_ALT:
+        battle_link_exchange(mode);
+        break;
+    case HANDLER_UPDATE:
+    case HANDLER_UPDATE_ALT:
+        *handlerSlot = update_battle_link(mode, link, A_off_801FF08, handler).slot;
+        break;
+    default: /* past the table: out of domain */
+        break;
+    }
+}
+
+/* Entry for callers that supply only the mode: they have no link record to hand on. */
+void dispatch_state_handler(u32 ctx) {
+    u32 handlerSlot;
+    run_state_handler(ctx, NULL, &handlerSlot);
 }
 
 /* eStruct200BC30_dispatchStateHandler_801FEEE: r0 = context -> handler runs, r0 clobbered */
 Next eStruct200BC30_dispatchStateHandler_801FEEE(void) {
-    dispatch_state_handler(R0);
+    u32 savedLink = R4, savedPacket = R5;
+    run_state_handler(R0, G(Struct203F7D8, R4), &R2);
+    R4 = savedLink;
+    R5 = savedPacket;
     RETURN_TO_CALLER();
 }
 

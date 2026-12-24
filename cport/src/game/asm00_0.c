@@ -69,42 +69,27 @@ Next PlaySoundEffect(void) {
 }
 
 /* ── PlayMusic ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SoundQueueFlags sound_dispatchTask(u32 song, u32 request_arg);
-typedef struct { u32 result; bool c; bool v; } call_sound_dispatchTask_8000630_result;
-/* generated wrapper: sound_dispatchTask_8000630 calls its typed function sound_dispatchTask directly (C values, no guest registers) */
-static inline call_sound_dispatchTask_8000630_result call_sound_dispatchTask_8000630(u32 song, u32 request_arg) {
-    SoundQueueFlags result = sound_dispatchTask(song, request_arg);
-    return (call_sound_dispatchTask_8000630_result){ song, (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
-}
-
-typedef struct {
-    u32 result;   /* value the callee leaves in the first argument register */
-    u32 toolkit;  /* toolkit pointer after the call (passed through unchanged) */
-    bool z, n, c, v;
-} call_m4a_800061E_result;
-/* register form: generated wrapper: m4a_800061E has no typed C interface yet */
-static inline call_m4a_800061E_result call_m4a_800061E(u32 song, u32 callee_arg) {
-    R0 = song;
-    R2 = callee_arg;
-    GUEST_CALL(m4a_800061E);
-    return (call_m4a_800061E_result){ R0, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SoundQueueFlags m4a_forward_to_sound(u32 song, u32 parameter);
 
 enum { BGM_TRACK_DISPATCH = 0x63 };
 
-/* The original leaves C and V from its last flag-setting operation, and the
- * callees overwrite the passthrough values, so the adapter writes them back. */
+/* Largest and smallest signed 32-bit values, as bit patterns. */
+enum { SIGNED_MAX_BITS = 0x7FFFFFFF };
+#define SIGNED_MIN_BITS (1u << 31)
+
+/* The original leaves C and V from its last flag-setting operation, so the
+ * result carries compare operands that reproduce them. */
 
 /* Finds CMP operands whose subtraction sets C (no borrow) and V (signed overflow)
  * as requested. Lets the adapter set the flags without branching. */
 void cmp_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
     if (c) {
-        *lhs = v ? 0x80000000u : 0u;
+        *lhs = v ? SIGNED_MIN_BITS : 0u;
         *rhs = v ? 1u : 0u;
     } else {
-        *lhs = v ? 0x7FFFFFFFu : 0u;
-        *rhs = v ? 0xFFFFFFFFu : 1u;
+        *lhs = v ? SIGNED_MAX_BITS : 0u;
+        *rhs = v ? -1 : 1;
     }
 }
 
@@ -115,41 +100,38 @@ play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1
     play_music_result out;
     GameState *game_state = eToolkit.GameStatePtr;
     u32 current = game_state->BGMusicIndicator;
+    SoundQueueFlags queued;
+    u32 sum;
     bool carry, overflow;
 
+    out.result = song;
     out.preserved_1 = preserved_1;
     out.preserved_2 = preserved_2;
     out.preserved_3 = preserved_3;
 
     if (song == current) {
-        /* Unchanged track: song is returned and flags are those of CMP(song, current). */
-        out.result = song;
+        /* Unchanged track: flags are those of comparing song with current. */
         out.flag_lhs = song;
         out.flag_rhs = current;
         return out;
     }
 
     game_state->BGMusicIndicator = song;
-    if (song == BGM_TRACK_DISPATCH) {
-        call_sound_dispatchTask_8000630_result d =
-            call_sound_dispatchTask_8000630(song, callee_arg);
-        out.result = d.result;
-        carry = d.c;
-        overflow = d.v;
-    } else {
-        call_m4a_800061E_result m = call_m4a_800061E(song, callee_arg);
-        out.result = m.result;
-        carry = m.c;
-        overflow = m.v;
-    }
+    if (song == BGM_TRACK_DISPATCH)
+        queued = sound_dispatchTask(song, callee_arg);
+    else
+        queued = m4a_forward_to_sound(song, callee_arg);
 
-    /* Flags are whatever the callee left. */
+    /* C and V are those of the addition the callee ended with. */
+    sum = queued.lhs + queued.rhs;
+    carry = sum < queued.lhs;
+    overflow = ((~(queued.lhs ^ queued.rhs) & (queued.lhs ^ sum)) >> 31) != 0;
     cmp_operands_for_cv(carry, overflow, &out.flag_lhs, &out.flag_rhs);
     return out;
 }
 
-/* Thin adapter. Reads song (R0), callee argument (R2) and the passthrough values
- * (R1, R2, R3); writes the song value to R0, restores the passthrough values and sets C and V. */
+/* Thin adapter. Passes in the song, the callee argument and the passthrough values;
+ * writes the song value back, restores the passthrough values and sets C and V. */
 Next PlayMusic(void) {
     play_music_result res = play_music_PlayMusic(R0, R2, R1, R2, R3);
     R0 = res.result;
@@ -2785,49 +2767,58 @@ Next sub_8001002(void) {
 }
 
 /* ── bbs_requestUnsetFlagRange_8001014 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+EventFlagByte story_flag_test(u32 flag);
+RequestAppend append_request(u32 requestPtr, u32 keptValue, u8 *keptPointer);
 
-typedef struct { u32 r0, r1, r2, r3, r7; } call_reqBBS_addRequest_813F9A0_result;
-/* register form: generated wrapper: reqBBS_addRequest_813F9A0 has no typed C interface yet */
-static inline call_reqBBS_addRequest_813F9A0_result call_reqBBS_addRequest_813F9A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(reqBBS_addRequest_813F9A0);
-    return (call_reqBBS_addRequest_813F9A0_result){ R0, R1, R2, R3, R7 };
-}
+/* What the walk over the flags leaves behind for the caller. */
+typedef struct {
+    u32 count_or_flag_byte;    /* last request's block fill count, or the last tested flag byte */
+    u32 counter_or_flag_mask;  /* last request's counter address, or the last tested flag's bit */
+    u32 request_block;         /* block of the latest request; the incoming value if there was none */
+    u32 flag_address;          /* address of the last tested flag's byte */
+    s32 last_remaining;        /* flags left before the final count-down step */
+} FlagRangeRequest;
 
-/* Walks `count` consecutive event flags starting at `first_flag`. For each flag
- * that is not set, it queues a BBS request. The loop always runs at least once,
- * matching the original's do-while structure. Returns the counter value from the
- * final iteration, which is what the last subtraction compared against. */
-static u32 request_unset_flag_range(u32 first_flag, s32 count) {
+/* Walks `count` consecutive event flags starting at `first_flag` and queues a
+ * BBS request for each one that is not set. At least one flag is always checked. */
+static FlagRangeRequest request_unset_flag_range(u32 first_flag, s32 count, u32 request_block, u8 *kept_pointer) {
+    FlagRangeRequest result;
     u32 flag = first_flag;
     s32 remaining = count;
-    u32 last_remaining = 0;
 
+    result.request_block = request_block;
     do {
-        /* Z set means the flag is clear, so request it. */
-        if (call_TestEventFlag(flag).z)
-            call_reqBBS_addRequest_813F9A0(flag);
+        EventFlagByte tested = story_flag_test(flag);
+
+        result.count_or_flag_byte = tested.value;
+        result.counter_or_flag_mask = tested.mask;
+        result.flag_address = tested.address;
+
+        if ((tested.value & tested.mask) == 0) {
+            RequestAppend request = append_request(flag, tested.address, kept_pointer);
+
+            result.count_or_flag_byte = request.newCount;
+            result.counter_or_flag_mask = request.counterAddr;
+            result.request_block = request.blockAddr;
+            result.flag_address = request.savedR3;
+        }
 
         flag++;
-        last_remaining = (u32)remaining;
+        result.last_remaining = remaining;
         remaining--;
-    } while (remaining > 0);
+    } while (result.last_remaining > 1);
 
-    return last_remaining;
+    return result;
 }
 
 /* bbs_requestUnsetFlagRange_8001014(r0 = first flag, r1 = count) */
 Next bbs_requestUnsetFlagRange_8001014(void) {
-    u32 last_remaining = request_unset_flag_range(R0, (s32)R1);
-    SET_FLAGS_CMP(last_remaining, 1);   /* flags from the final SUBS r4, #1 */
+    FlagRangeRequest result = request_unset_flag_range(R0, (s32)R1, R2, G(u8, R7));
+    R0 = result.count_or_flag_byte;
+    R1 = result.counter_or_flag_mask;
+    R2 = result.request_block;
+    R3 = result.flag_address;
+    SET_FLAGS_CMP(result.last_remaining, 1);   /* flags from the final count-down */
     RETURN_TO_CALLER();
 }
 
@@ -4169,51 +4160,52 @@ Next map_lookupMapIdByGroupAndNumber_8001708(void) {
 }
 
 /* ── render_flushDisplayRegisters_800172C ── */
-/* register form: calls CopyWords outside this file, which has no typed C interface yet */
-static void call_copy_words(u32 src, u32 dest, u32 count) {
-    R0 = src;
-    R1 = dest;
-    R2 = count;
-    GUEST_CALL(CopyWords);
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
 
-/* register form: calls CopyHalfwords outside this file, which has no typed C interface yet */
-static void call_copy_halfwords(u32 src, u32 dest, u32 count) {
-    R0 = src;
-    R1 = dest;
-    R2 = count;
-    GUEST_CALL(CopyHalfwords);
-}
+enum {
+    BG_REGISTERS_SIZE = 0x38,     /* bytes of the BG register block, from BG0CNT on */
+    WINDOW_REGISTERS_SIZE = 0xC,  /* bytes of the window register block, from WIN0H on */
+};
+
+/* Cached colour special effects, layout as this function uses it. */
+typedef struct {
+    u32 BlendControl;           /* written as one word starting at BLDCNT */
+    u16 BrightnessCoefficient;  /* written to BLDY */
+} ColorEffectsRecord;
 
 /* Copy display-registers data from the toolkit's cached tables into hardware I/O. */
 u32 render_display_registers(void) {
     /* RenderInfo holds the cached DISPCNT, BG0CTL, mosaic, etc. */
-    RenderInfo *ri = eToolkit.RenderInfoPtr;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
-    /* Mosaic size (halfword at RenderInfo+2) -> MOSAIC register */
-    REG_MOSAIC = ri->MosaicSize;
+    REG_MOSAIC = render_info->MosaicSize;
 
-    /* BG0 control block: 0x38 bytes starting at RenderInfo+4 */
-    call_copy_words((uintptr_t)ri + 4, A_BG0Control, 0x38);
+    /* The cached BG register block follows the mosaic size */
+    copy_words_CopyWords((uintptr_t)(&render_info->MosaicSize + 1),
+                         (uintptr_t)&REG_BG0CNT, BG_REGISTERS_SIZE);
 
-    /* Window0 horizontal dimensions: 12 halfwords from toolkit's window table */
-    call_copy_halfwords((uintptr_t)eToolkit.Unk200f3a0_Ptr,
-                        A_Window0HorizontalDimensions, 0xc);
+    /* Window dimensions and controls from the toolkit's window table */
+    copy_halfwords_CopyHalfwords((uintptr_t)eToolkit.Unk200f3a0_Ptr,
+                                 (uintptr_t)&REG_WIN0H, WINDOW_REGISTERS_SIZE);
 
-    /* Color-special-effects selection: word + halfword fade coefficient */
-    S2009740 *fx = eToolkit.Unk2009740_Ptr;
-    ST32(A_ColorSpecialEffectsSelection,     LD32(fx));
-    REG_BLDY = LD16((uintptr_t)fx + 4);
+    /* Colour special effects: blend word, then brightness fade coefficient */
+    const ColorEffectsRecord *effects = (const ColorEffectsRecord *)eToolkit.Unk2009740_Ptr;
+    *(volatile u32 *)&REG_BLDCNT = effects->BlendControl;
+    REG_BLDY = effects->BrightnessCoefficient;
 
-    /* DISPCNT low halfword from the render-info header */
-    REG_DISPCNT = ri->LCDControl;
+    /* Display control last */
+    render_info = eToolkit.RenderInfoPtr;
+    REG_DISPCNT = render_info->LCDControl;
 
-    return (uintptr_t)ri;
+    return (uintptr_t)render_info;
 }
 
-/* render_flushDisplayRegisters_800172C(r10 = Toolkit) -> v from (render_info + 4) */
+/* render_flushDisplayRegisters_800172C(r10 = Toolkit) */
 Next render_flushDisplayRegisters_800172C(void) {
-    u32 ri = render_display_registers();
+    u32 saved_r3 = R3;
+    render_display_registers();
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 
@@ -5872,38 +5864,29 @@ Next sprite_playFrameSound(void) {
 }
 
 /* ── sprite_setOrClearEventFlag ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlag_result;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result call_SetEventFlag_sprite_setOrClearEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_set(u32 flag);
+EventFlagByte story_flag_clear(u32 flag);
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlag_result;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Sets or clears the event flag named by the 32-bit entry word at flagWordAddr.
+/* Sets or clears the event flag named by an entry's 32-bit flag word.
  * A negative word means clear: the sign bit is dropped and the low 31 bits name the flag.
- * Otherwise the word itself names the flag to set. The flag call leaves r0, r1, r3 and the flags as it returns them. */
-static void apply_sprite_event_flag(u32 *flagWordAddr) {
-    s32 entryWord = (s32)*flagWordAddr;
-    if (entryWord >= 0) {
-        call_SetEventFlag_sprite_setOrClearEventFlag((u32)entryWord);
-    } else {
-        call_ClearEventFlag(((u32)entryWord << 1) >> 1);
-    }
+ * Otherwise the word itself names the flag to set. Returns the flag's byte as the flag call reports it. */
+static EventFlagByte apply_sprite_event_flag(const u32 *flagWord) {
+    u32 entryWord = *flagWord;
+    if ((s32)entryWord >= 0)
+        return story_flag_set(entryWord);
+    return story_flag_clear((entryWord << 1) >> 1);
 }
 
-/* sprite_setOrClearEventFlag(r0 = address of entry flag word) -> r0 r1 r3 nz c v, left by the flag call */
+/* sprite_setOrClearEventFlag(r0 = address of entry flag word) -> r0 r1 r3 nz c v, as the flag call leaves them:
+ * the flag's byte, its bit mask and the byte's address; carry and overflow end up clear. */
 Next sprite_setOrClearEventFlag(void) {
-    apply_sprite_event_flag(G(u32, R0));
+    EventFlagByte flagByte = apply_sprite_event_flag(G(u32, R0));
+    R0 = flagByte.value;
+    R1 = flagByte.mask;
+    R3 = flagByte.address;
+    SET_FLAGS_NZ(flagByte.value);
+    cpu.c = 0;
+    cpu.v = 0;
     RETURN_TO_CALLER();
 }
 

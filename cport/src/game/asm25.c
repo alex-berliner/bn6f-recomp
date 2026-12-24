@@ -1030,42 +1030,43 @@ Next ow_endEventResetPlayer(void) {
 }
 
 /* ── e_checkAndClearEventBE7 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_e_checkAndClearEventBE7;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_e_checkAndClearEventBE7 call_TestEventFlagFromImmediate_e_checkAndClearEventBE7(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_e_checkAndClearEventBE7){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result_e_checkAndClearEventBE7;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_e_checkAndClearEventBE7 call_ClearEventFlagFromImmediate_e_checkAndClearEventBE7(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_e_checkAndClearEventBE7){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* Event flag BE7 is addressed as bank 0x0B, index 0xE7 (the movflag EVENT_BE7 pair). */
 #define EVENT_BE7_BANK  0x0B
 #define EVENT_BE7_INDEX 0xE7
 
-/* If EVENT_BE7 is set, clear it and return 0. Otherwise return 1 and leave it alone. */
-static u32 check_and_clear_event_be7(void) {
-    /* TestEventFlagFromImmediate: Z is set when the flag is clear */
-    if (call_TestEventFlagFromImmediate_e_checkAndClearEventBE7(EVENT_BE7_BANK, EVENT_BE7_INDEX).z)
-        return 1;
-    call_ClearEventFlagFromImmediate_e_checkAndClearEventBE7(EVENT_BE7_BANK, EVENT_BE7_INDEX);
-    return 0;
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+
+typedef struct {
+    u32 was_clear;    /* 1 if the flag was already clear, 0 if it was set and got cleared */
+    u32 flag_mask;    /* the flag's bit in its byte */
+    u32 flag_address; /* address of the flag's byte */
+    bool carry;       /* clear after either flag access */
+    bool overflow;    /* clear after either flag access */
+} CheckEventBE7Result;
+
+/* If EVENT_BE7 is set, clear it and report 0. Otherwise report 1 and leave it alone. */
+static CheckEventBE7Result check_and_clear_event_be7(void) {
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_BE7_BANK, EVENT_BE7_INDEX);
+    u32 was_clear = 1;
+
+    if ((flag.value & flag.mask) != 0) {
+        flag = story_flag_clear_from_immediate(EVENT_BE7_BANK, EVENT_BE7_INDEX);
+        was_clear = 0;
+    }
+    return (CheckEventBE7Result){ was_clear, flag.mask, flag.address, false, false };
 }
 
-/* e_checkAndClearEventBE7(void) -> r0 (1 if the flag was clear, else 0 after clearing it) */
+/* e_checkAndClearEventBE7(void) -> r0 (1 if the flag was clear, else 0 after clearing it);
+ * the flag's mask and byte address stay behind as the last flag access leaves them. */
 Next e_checkAndClearEventBE7(void) {
-    R0 = check_and_clear_event_be7();
+    CheckEventBE7Result result = check_and_clear_event_be7();
+    R0 = result.was_clear;
+    R1 = result.flag_mask;
+    R3 = result.flag_address;
     SET_FLAGS_NZ(R0);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -1299,55 +1300,50 @@ Next camera_snapToIndexedTarget(void) {
 }
 
 /* ── camera_loadMapCameraPos ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline void call_camera_writeUnk03_14_80301b2_camera_loadMapCameraPos(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-}
+u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z);
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
 
-typedef struct { u32 r3; } call_SetCameraXYZ_result_camera_loadMapCameraPos;
-/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
-static inline call_SetCameraXYZ_result_camera_loadMapCameraPos call_SetCameraXYZ_camera_loadMapCameraPos(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCameraXYZ);
-    return (call_SetCameraXYZ_result_camera_loadMapCameraPos){ R3 };
-}
-
-/* byte_808FC24 holds one 4-byte entry per map: u16 camera X, u16 camera Y. */
-#define MAP_CAMERA_POS_SIZE 4
-/* Map group 0x85 uses entry 3 for all of its maps. */
-#define FIXED_CAMERA_MAP_GROUP 0x85
+/* byte_808FC24 holds one entry per map: u16 camera X, u16 camera Y. */
+/* The overworld map group uses this one entry for all of its maps. */
 #define FIXED_CAMERA_ENTRY 3
 
-/* Put the camera at the current map's starting position (Z = 0).
- * unk is handed through to camera_writeUnk03_14_80301b2. Always returns 0. */
-static u32 load_map_camera_pos(u32 unk) {
-    GameState *game_state; u32 entry; Rec_byte_808FC24 *pos; u32 x, y;
+typedef struct {
+    u32 status;           /* always 0 */
+    u32 camera_y;         /* 16.16 starting Y given to the camera */
+    u32 camera_z;         /* starting Z given to the camera */
+    u32 set_xyz_result;   /* what set_camera_xyz returned */
+} LoadMapCameraPosResult;
 
-    call_camera_writeUnk03_14_80301b2_camera_loadMapCameraPos(0, unk);
+/* Put the camera at the current map's starting position (Z = 0).
+ * position_src is handed through to set_camera_shake_and_source. */
+static LoadMapCameraPosResult load_map_camera_pos(u32 position_src) {
+    GameState *game_state;
+    u32 entry, x, y, z, set_xyz_result;
+
+    set_camera_shake_and_source(0, position_src);
 
     game_state = eToolkit.GameStatePtr;
-    if (game_state->MapGroup == FIXED_CAMERA_MAP_GROUP)
+    if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
         entry = FIXED_CAMERA_ENTRY;
     else
         entry = game_state->MapNumber;
 
     /* the table's integer coordinates become 16.16 fixed point */
-    pos = G(Rec_byte_808FC24, A_byte_808FC24 + entry * MAP_CAMERA_POS_SIZE);
-    x = (u32)pos->unk_00 << 16;
-    y = (u32)pos->unk_02 << 16;
-    call_SetCameraXYZ_camera_loadMapCameraPos(x, y, 0);
+    x = byte_808FC24[entry].unk_00 << 16;
+    y = byte_808FC24[entry].unk_02 << 16;
+    z = 0;
+    set_xyz_result = set_camera_xyz(x, y, z);
 
-    return 0;
+    return (LoadMapCameraPosResult){ 0, y, z, set_xyz_result };
 }
 
-/* camera_loadMapCameraPos(r1) -> r0 = 0; r1-r3 are left as the callees leave them */
+/* camera_loadMapCameraPos(r1) -> r0 = 0, r1 = camera Y, r2 = camera Z, r3 = set_camera_xyz's result */
 Next camera_loadMapCameraPos(void) {
-    R0 = load_map_camera_pos(R1);
+    LoadMapCameraPosResult result = load_map_camera_pos(R1);
+    R0 = result.status;
+    R1 = result.camera_y;
+    R2 = result.camera_z;
+    R3 = result.set_xyz_result;
     /* result 0 (N clear, Z set); C and V are clear from the table offset arithmetic */
     SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();

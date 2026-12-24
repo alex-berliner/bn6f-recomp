@@ -2013,75 +2013,56 @@ Next sub_800F50C(void) {
 }
 
 /* ── object_isPanelStandable ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n, c, v; } call_object_isValidPanel_result_object_isPanelStandable;
-/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
-static inline call_object_isValidPanel_result_object_isPanelStandable call_object_isValidPanel_object_isPanelStandable(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_isValidPanel);
-    return (call_object_isValidPanel_result_object_isPanelStandable){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    PANEL_STANDABLE_REQUIRED_FLAGS = 0x10,      /* panel flags that must all be set */
+    PANEL_STANDABLE_BLOCKING_FLAGS = 0x3800000  /* panel flags that must all be clear */
+};
 
-typedef struct { u32 r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_checkPanelParameters_result_object_isPanelStandable;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_object_isPanelStandable call_object_checkPanelParameters_object_isPanelStandable(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_object_isPanelStandable){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelOnGrid panel_on_grid(u32 column, u32 row);
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 
-/* object_isPanelStandable: r0 = panel position, r1 = panel argument.
- * Returns 0 (Z set) if object_isValidPanel reports the panel invalid,
- * otherwise the result of object_checkPanelParameters with fixed
- * parameters 0x10 and 0x3800000. r2, r3 and r5 pass through unchanged
- * when the panel is invalid. */
+/* Can the panel at (column, row) be stood on?
+ * The answer (which sets N and Z) is 0 for a panel off the battle grid,
+ * otherwise the result of the panel flag check. Carry and overflow are those of
+ * the last compare made by the callee that decided the answer.
+ * The second coordinate output is what that callee passed back. */
+PanelStandableResult object_is_panel_standable(u32 column, u32 row,
+                                               u32 entry_wanted_set, u32 entry_wanted_clear,
+                                               u32 caller_value) {
+    PanelOnGrid on_grid = panel_on_grid(column, row);
 
-PanelStandableResult object_is_panel_standable(u32 pos, u32 arg,
-                                                      u32 r2_in, u32 r3_in, u32 r5_in) {
-    PanelStandableResult out;
-    call_object_isValidPanel_result_object_isPanelStandable valid = call_object_isValidPanel_object_isPanelStandable(pos, arg);
+    if (on_grid.valid == 0) {
+        bool carry = on_grid.compared >= on_grid.limit;
+        bool overflow = (((on_grid.compared ^ on_grid.limit)
+                          & (on_grid.compared ^ (on_grid.compared - on_grid.limit))) >> 31) != 0;
 
-    if (valid.z) {
-        /* Panel is not valid: return 0 with Z set, leave r2, r3, r5 as they were. */
-        out.r1 = valid.r1;
-        out.r2 = r2_in;
-        out.r3 = r3_in;
-        out.r5 = r5_in;
-        out.nzValue = 0;
-        out.c = valid.c;
-        out.v = valid.v;
-        return out;
+        /* initialized in the field order of the result type */
+        return (PanelStandableResult){
+            on_grid.row, entry_wanted_set, entry_wanted_clear, caller_value,
+            0, carry, overflow
+        };
     }
 
-    /* Panel is valid: check its standable parameters. */
-    call_object_checkPanelParameters_result_object_isPanelStandable check =
-        call_object_checkPanelParameters_object_isPanelStandable(pos, arg, 0x10, 0x3800000);
-    out.r1 = check.r1;
-    out.r2 = check.r2;
-    out.r3 = check.r3;
-    out.r5 = check.r5;
-    /* Pick a value whose N and Z match the callee's flags:
-     * zero gives Z, top bit gives N, anything else gives neither. */
-    out.nzValue = check.z ? 0 : (check.n ? 0x80000000u : 1u);
-    out.c = check.c;
-    out.v = check.v;
-    return out;
+    PanelCheckResult_object_checkPanelParameters check =
+        check_panel_flags(column, row, PANEL_STANDABLE_REQUIRED_FLAGS, PANEL_STANDABLE_BLOCKING_FLAGS);
+    bool carry = check.cmp_lhs >= check.cmp_rhs;
+    bool overflow = (((check.cmp_lhs ^ check.cmp_rhs)
+                      & (check.cmp_lhs ^ (check.cmp_lhs - check.cmp_rhs))) >> 31) != 0;
+
+    return (PanelStandableResult){
+        check.panel_aux, PANEL_STANDABLE_REQUIRED_FLAGS, PANEL_STANDABLE_BLOCKING_FLAGS, caller_value,
+        check.result, carry, overflow
+    };
 }
 
-/* NOTE: SET_FLAGS_NZ only sets N and Z, so the adapter cannot write the
- * C and V flags returned in the struct. Those two flags are not reproduced
- * here and this port is not exact until a macro for setting C and V exists. */
+/* Only the second coordinate and the flags are written back: the other
+ * outputs stay as the callees leave them. */
 Next object_isPanelStandable(void) {
     PanelStandableResult res = object_is_panel_standable(R0, R1, R2, R3, R5);
     R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.r5;
     SET_FLAGS_NZ(res.nzValue);
+    cpu.c = res.c;
+    cpu.v = res.v;
     RETURN_TO_CALLER();
 }
 
@@ -5849,28 +5830,18 @@ static inline bool call_battle_isPaused(void) {
     return result.paused == 0;
 }
 
-typedef struct { u32 r0, r6; bool c, v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_tickAiSelfDrain_8010230;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_tickAiSelfDrain_8010230 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_tickAiSelfDrain_8010230(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_tickAiSelfDrain_8010230){ R0, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
+HPSubtractResult subtract_object_hp(BattleObject *object, u32 damage);
 
-typedef struct { AIData *r4; bool c, v; } call_object_subtractHP_result;
-/* register form: generated wrapper: object_subtractHP has no typed C interface yet */
-static inline call_object_subtractHP_result call_object_subtractHP(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_subtractHP);
-    return (call_object_subtractHP_result){ G(AIData, R4), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    NAVI_STATS_SELF_DRAIN_INTERVAL = 0x18, /* NaviStats byte that selects the self-drain interval */
+    SELF_DRAIN_DAMAGE = 1
+};
 
 /* Per-tick self-drain for an AI-controlled object. Skipped during time stop or pause,
  * and once HP is 1 or less. Each alliance has a threshold (0 = no self-drain). The
  * counter ticks up each frame. Once it reaches the threshold, the object takes 1 damage
- * and the counter resets. Otherwise the counter is cleared. */
+ * and the counter resets. With no threshold the counter is just cleared. */
 void battle_tickAiSelfDrain(BattleObject *battleObject) {
     if (!call_battle_isTimeStop())
         return;
@@ -5882,25 +5853,24 @@ void battle_tickAiSelfDrain(BattleObject *battleObject) {
     if (hp <= 1)
         return;
 
-    /* Per-alliance threshold, read from the byte table at byte_80102A4. */
-    u32 tableIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_tickAiSelfDrain_8010230(0x18, battleObject).r0;
-    u8 threshold = byte_80102A4[tableIndex];
+    /* Per-alliance threshold, looked up in the byte table with the side's navi stat. */
+    u8 intervalIndex = get_alliance_navi_stats_byte((uintptr_t)battleObject, NAVI_STATS_SELF_DRAIN_INTERVAL);
+    u8 threshold = byte_80102A4[intervalIndex];
 
     if (threshold != 0) {
-        s32 ticks = (u32)aiData->PoisonTickCounter + 1;
+        s32 ticks = aiData->PoisonTickCounter + 1;
         aiData->PoisonTickCounter = ticks;
         if (ticks < threshold)
             return;
 
-        /* Threshold reached: take 1 HP damage. The callee returns the AI data pointer
-         * it left in r4, which the original uses for the reset below. */
-        aiData = call_object_subtractHP(1, (u32)(uintptr_t)battleObject).r4;
+        /* Threshold reached: drain HP. */
+        subtract_object_hp(battleObject, SELF_DRAIN_DAMAGE);
     }
 
     aiData->PoisonTickCounter = 0;
 }
 
-/* battle_tickAiSelfDrain_8010230: r5 = battle object. Leaves r6 as the callee left it. */
+/* battle_tickAiSelfDrain_8010230: drain HP from the given battle object when its interval is up. */
 Next battle_tickAiSelfDrain_8010230(void) {
     battle_tickAiSelfDrain(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -6660,9 +6630,8 @@ static inline call_sub_80E1D7A_result_battle_onHit call_sub_80E1D7A_battle_onHit
     return (call_sub_80E1D7A_result_battle_onHit){ result.r1, result.r2, result.r3 };
 }
 
-typedef struct { u32 r1, r3; } battle_hit_result;
 
-static battle_hit_result handle_battle_hit(BattleObject *object) {
+battle_hit_result handle_battle_hit(BattleObject *object) {
     AIAttackVars *attack = G(AIAttackVars, (uintptr_t)object->AIDataPtr + oAIData_AttackVars);
 
     if (attack->IsInvincible) {
@@ -6746,7 +6715,7 @@ static inline void call_PlaySoundEffect_battle_stepObjectForward(u32 sound_id, u
 
 /* Spawn the step effect slightly ahead of the object (toward the enemy side)
  * and play its sound. */
-static void spawn_step_forward_effect(const BattleObject *obj, BattleObject *obj_addr) {
+void spawn_step_forward_effect(const BattleObject *obj, BattleObject *obj_addr) {
     call_object_getCoordinatesForPanels_result panel_pos =
         call_object_getCoordinatesForPanels(obj->PanelX,
                                             obj->PanelY);
@@ -6797,7 +6766,7 @@ static inline call_PlaySoundEffect_result_battle_allianceTickAndSpawnEffects_801
 /* Ticks one alliance's effect timers. For each of the alliance's three battle-object slots: if the
  * object exists and its timer (+0x24) is running, reload the timer from +0x26, spawn an effect from
  * the object's +0x34/+0x38/+0x3C fields, and play the spawn sound. */
-static u32 tick_and_spawn_alliance_effects(Rec_tick_and_spawn_alliance_effects_battle_object *battle_object) {
+u32 tick_and_spawn_alliance_effects(Rec_tick_and_spawn_alliance_effects_battle_object *battle_object) {
     u32 alliance = battle_object->Alliance;
     u32 *slot_base = G(u32, (u32)(uintptr_t)eToolkit.BattleStatePtr
                     + alliance * 12 + oBattleState_BattleObjectList);
@@ -13523,67 +13492,29 @@ Next ai_beastSpAtkInit(void) {
 }
 
 /* ── battle_beastPwrAtk_initAllianceAttackVars_8011E40 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_alliance_list(BattleObject *obj_addr);
-/* generated wrapper: battle_getAllianceList calls its typed function get_alliance_list directly (C values, no guest registers) */
-static inline u32 call_battle_getAllianceList_battle_beastPwrAtk_initAllianceAttackVars_8011E40(BattleObject *obj_addr) {
-    return get_alliance_list(obj_addr);
-}
+SpendBugfragsResult spend_alliance_bugfrags(u32 amount, BattleObject *object);
 
-typedef struct {
-    u32 left;
-    u32 right;
-} CompareOperands;
+enum {
+    /* Attack-variable setup values. */
+    PWRATK_DAMAGE_WITH_ALLIANCE = 200,
+    PWRATK_DAMAGE_WITHOUT_ALLIANCE = 80,
+    PWRATK_TIER_WITH_ALLIANCE = 6,
+
+    /* Value handed back to the caller once the setup is done. */
+    PWRATK_SETUP_RESULT = 0x13
+};
 
 typedef struct {
     u32 difficultyTier;
-    u32 objectAfterCall;          /* the battle object as the original leaves it on return */
-    CompareOperands carryOverflow;
+    SpendBugfragsResult bugfragSpend;   /* result of the bugfrag spend; as passed in when nothing is spent */
+    bool carry;
+    bool overflow;
 } AttackVarsSetup;
 
-#define CMP_SIGN_BIT_ONLY      0x80000000u
-#define CMP_ALL_BITS_BUT_SIGN  0x7FFFFFFFu
-#define CMP_ALL_ONES           0xFFFFFFFFu
-
-/* Attack-variable setup values. */
-#define PWRATK_DAMAGE_WITH_ALLIANCE     200
-#define PWRATK_DAMAGE_WITHOUT_ALLIANCE  80
-#define PWRATK_TIER_WITH_ALLIANCE       6
-
-#define SETUP_RESULT 0x13
-
-/* Result of the callee, with its registers named by what the original uses them for.
- * The wrapper below is register form because battle_spendAllianceBugfrags_800F4B2 has no typed C interface yet. */
-typedef struct {
-    u32 result2, result3, result4;
-    u32 objectAfterCall;           /* the battle object as the callee leaves it */
-    u32 result6, result7;
-    bool carry, overflow;
-} call_sub_800F4B2_result_sub_8011E40;
-
-/* register form: generated wrapper: battle_spendAllianceBugfrags_800F4B2 has no typed C interface yet */
-static inline call_sub_800F4B2_result_sub_8011E40 call_sub_800F4B2_sub_8011E40(u32 mode, u32 battleObject) {
-    R0 = mode;
-    R5 = battleObject;
-    GUEST_CALL(battle_spendAllianceBugfrags_800F4B2);
-    return (call_sub_800F4B2_result_sub_8011E40){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-static CompareOperands compare_for_flags(bool carry, bool overflow) {
-    CompareOperands operands;
-
-    if (overflow) {
-        operands.left = carry ? CMP_SIGN_BIT_ONLY : CMP_ALL_BITS_BUT_SIGN;
-        operands.right = carry ? 1 : CMP_ALL_ONES;
-    } else {
-        operands.left = 0;
-        operands.right = carry ? 0 : 1;
-    }
-    return operands;
-}
-
 /* Reset the AI's attack variables and choose its damage and difficulty tier. */
-static AttackVarsSetup init_ai_attack_vars(AIAttackVars *attackVars, BattleObject *battleObject) {
+static AttackVarsSetup init_ai_attack_vars(AIAttackVars *attackVars, BattleObject *battleObject,
+                                           SpendBugfragsResult bugfragSpend) {
     AttackVarsSetup setup;
     u32 damage;
     u32 allianceResult;
@@ -13594,27 +13525,30 @@ static AttackVarsSetup init_ai_attack_vars(AIAttackVars *attackVars, BattleObjec
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
     attackVars->InitFlag = AI_ATTACK_INIT_AI_INIT;
 
-    allianceResult = call_battle_getAllianceList_battle_beastPwrAtk_initAllianceAttackVars_8011E40(battleObject);
+    allianceResult = get_alliance_list(battleObject);
     if ((s32)allianceResult >= 1) {
-        call_sub_800F4B2_result_sub_8011E40 callee = call_sub_800F4B2_sub_8011E40(1, (uintptr_t)battleObject);
+        u32 flagSum;
+
+        bugfragSpend = spend_alliance_bugfrags(1, battleObject);
+        flagSum = bugfragSpend.flag_a + bugfragSpend.flag_b;
 
         damage = PWRATK_DAMAGE_WITH_ALLIANCE;
         setup.difficultyTier = PWRATK_TIER_WITH_ALLIANCE;
-        setup.objectAfterCall = callee.objectAfterCall;
-        /* the callee's carry and overflow survive to the return */
-        setup.carryOverflow = compare_for_flags(callee.carry, callee.overflow);
+        /* the carry and overflow of the spend's final addition survive to the return */
+        setup.carry = flagSum < bugfragSpend.flag_a;
+        setup.overflow = ((~(bugfragSpend.flag_a ^ bugfragSpend.flag_b) & (bugfragSpend.flag_a ^ flagSum)) >> 31) != 0;
     } else {
         damage = PWRATK_DAMAGE_WITHOUT_ALLIANCE;
         setup.difficultyTier = 0;
-        setup.objectAfterCall = (uintptr_t)battleObject;
         /* carry and overflow are those of the "allianceResult >= 1" comparison */
-        setup.carryOverflow.left = allianceResult;
-        setup.carryOverflow.right = 1;
+        setup.carry = allianceResult >= 1;
+        setup.overflow = (((allianceResult ^ 1) & (allianceResult ^ (allianceResult - 1))) >> 31) != 0;
     }
+    setup.bugfragSpend = bugfragSpend;
 
     attackVars->Damage = damage;
     attackVars->AiDifficultyTier = setup.difficultyTier;
-    /* the original clears the four bytes from offset 0x0C with one 32-bit store */
+    /* the original clears the four bytes from AttackBoost2 on with one 32-bit store */
     attackVars->AttackBoost2 = 0;
     attackVars->TimerOrCycles = 0;
     attackVars->SubStepIndex = 0;
@@ -13625,33 +13559,22 @@ static AttackVarsSetup init_ai_attack_vars(AIAttackVars *attackVars, BattleObjec
 
 /* battle_beastPwrAtk_initAllianceAttackVars_8011E40(r5 = battle object, r7 = AI attack vars) -> r0 = 0x13, r1 = difficulty tier */
 Next battle_beastPwrAtk_initAllianceAttackVars_8011E40(void) {
-    AttackVarsSetup setup = init_ai_attack_vars(G(AIAttackVars, R7), G(BattleObject, R5));
-    R0 = SETUP_RESULT;
+    SpendBugfragsResult unspent = { R3, 0, 0 };
+    AttackVarsSetup setup = init_ai_attack_vars(G(AIAttackVars, R7), G(BattleObject, R5), unspent);
+    R0 = PWRATK_SETUP_RESULT;
     R1 = setup.difficultyTier;
-    R5 = setup.objectAfterCall;
-    SET_FLAGS_CMP(setup.carryOverflow.left, setup.carryOverflow.right);
+    R3 = setup.bugfragSpend.r3;
+    cpu.c = setup.carry;
+    cpu.v = setup.overflow;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_beastPwrAtk_initAllianceBoostVars_8011E78 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_alliance_list(BattleObject *obj_addr);
-/* generated wrapper: battle_getAllianceList calls its typed function get_alliance_list directly (C values, no guest registers) */
-static inline u32 call_battle_getAllianceList_sub_8011E78(BattleObject *obj_addr) {
-    return get_alliance_list(obj_addr);
-}
-
-typedef struct { u32 scratchA, scratchB, scratchC, battleObject, scratchD, attackVarsAddr; bool c, v; } call_sub_800F4B2_result_sub_8011E78;
-/* register form: generated wrapper: battle_spendAllianceBugfrags_800F4B2 has no typed C interface yet */
-static inline call_sub_800F4B2_result_sub_8011E78 call_sub_800F4B2_sub_8011E78(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_spendAllianceBugfrags_800F4B2);
-    return (call_sub_800F4B2_result_sub_8011E78){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpendBugfragsResult spend_alliance_bugfrags(u32 amount, BattleObject *object);
 
 enum {
-    CHIP_USE_DELAY_FRAMES_battle_beastPwrAtk_initAllianceBoostVars_8011E78 = 20,
+    BUGFRAG_SPEND_AMOUNT = 1,
     DAMAGE_WITH_ALLIANCE = 200,
     DAMAGE_WITHOUT_ALLIANCE = 40,
     /* packed AttackBoost2 / TimerOrCycles / SubStepIndex / AttackStepIndex bytes */
@@ -13659,58 +13582,49 @@ enum {
     BOOST_WORD_WITHOUT_ALLIANCE = 0x100501
 };
 
-#define CMP_SIGN_BIT 0x80000000u
-#define CMP_SIGNED_MAX 0x7FFFFFFFu
-#define CMP_ALL_ONES_battle_beastPwrAtk_initAllianceBoostVars_8011E78 0xFFFFFFFFu
-
 /* What the setup leaves for its caller: the value it put in the boost word,
- * the battle object value left behind, and a pair of values whose comparison
- * gives the carry/overflow flags it ends with. */
+ * what the bugfrag spend reported (only its first value is kept from entry when
+ * nothing is spent) and the carry/overflow flags it ends with. */
 typedef struct {
     u32 attackBoost2;
-    u32 battleObject;
-    u32 flagLhs;
-    u32 flagRhs;
-} sub_8011E78_result;
-
-static void compare_operands_for_flags(bool carry, bool overflow, u32 *lhs, u32 *rhs) {
-    if (carry) {
-        *lhs = overflow ? CMP_SIGN_BIT : 0;
-        *rhs = overflow ? 1 : 0;
-    } else {
-        *lhs = overflow ? CMP_SIGNED_MAX : 0;
-        *rhs = overflow ? CMP_ALL_ONES_battle_beastPwrAtk_initAllianceBoostVars_8011E78 : 1;
-    }
-}
+    SpendBugfragsResult spend;
+    bool carry;
+    bool overflow;
+} InitAllianceBoostResult;
 
 /* Initialise the attack variables for this attack. A non-empty alliance list
- * (signed count of at least 1) gives the stronger damage setting. */
-static sub_8011E78_result init_attack_vars(BattleObject *battleObject, AIAttackVars *attackVars) {
-    sub_8011E78_result result;
+ * (signed count of at least 1) spends bugfrags and gives the stronger damage
+ * setting. */
+static InitAllianceBoostResult init_attack_vars(BattleObject *battleObject, AIAttackVars *attackVars,
+                                                u32 spendLeftover) {
+    InitAllianceBoostResult result;
     u32 damage;
     u32 allianceCount;
 
     attackVars->ChargeReadyFlag = 0;
     attackVars->AttackBoost = 0;
-    attackVars->ChipUseDelay = CHIP_USE_DELAY_FRAMES_battle_beastPwrAtk_initAllianceBoostVars_8011E78;
+    attackVars->ChipUseDelay = AI_CHIP_USE_DELAY_SHORT;
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
     attackVars->InitFlag = AI_ATTACK_INIT_RESET;
 
-    allianceCount = call_battle_getAllianceList_sub_8011E78(battleObject);
-    result.battleObject = (uintptr_t)battleObject;
+    allianceCount = get_alliance_list(battleObject);
+    result.spend = (SpendBugfragsResult){ spendLeftover, 0, 0 };
     if ((s32)allianceCount >= 1) {
-        call_sub_800F4B2_result_sub_8011E78 target = call_sub_800F4B2_sub_8011E78(1, (uintptr_t)battleObject);
+        u32 sum;
+
+        result.spend = spend_alliance_bugfrags(BUGFRAG_SPEND_AMOUNT, battleObject);
         damage = DAMAGE_WITH_ALLIANCE;
         result.attackBoost2 = BOOST_WORD_WITH_ALLIANCE;
-        result.battleObject = target.battleObject;
-        /* carry and overflow are whatever battle_spendAllianceBugfrags_800F4B2 left */
-        compare_operands_for_flags(target.c, target.v, &result.flagLhs, &result.flagRhs);
+        /* carry and overflow of the addition the bugfrag spend ended on */
+        sum = result.spend.flag_a + result.spend.flag_b;
+        result.carry = sum < result.spend.flag_a;
+        result.overflow = (~(result.spend.flag_a ^ result.spend.flag_b) & (result.spend.flag_a ^ sum)) >> 31;
     } else {
         damage = DAMAGE_WITHOUT_ALLIANCE;
         result.attackBoost2 = BOOST_WORD_WITHOUT_ALLIANCE;
-        /* carry and overflow still come from the count check */
-        result.flagLhs = allianceCount;
-        result.flagRhs = 1;
+        /* carry and overflow still come from the count check (count - 1) */
+        result.carry = allianceCount >= 1;
+        result.overflow = ((allianceCount ^ 1) & (allianceCount ^ (allianceCount - 1))) >> 31;
     }
 
     attackVars->Damage = damage;
@@ -13722,13 +13636,14 @@ static sub_8011E78_result init_attack_vars(BattleObject *battleObject, AIAttackV
     return result;
 }
 
-/* battle_beastPwrAtk_initAllianceBoostVars_8011E78(r5 = battle object, r7 = attack vars) -> r0 = 0x1F, r1 = AttackBoost2, r5, flags */
+/* battle_beastPwrAtk_initAllianceBoostVars_8011E78(r5 = battle object, r7 = attack vars) -> r0 = 0x1F, r1 = AttackBoost2, r3, c, v */
 Next battle_beastPwrAtk_initAllianceBoostVars_8011E78(void) {
-    sub_8011E78_result result = init_attack_vars(G(BattleObject, R5), G(AIAttackVars, R7));
-    R5 = result.battleObject;
+    InitAllianceBoostResult result = init_attack_vars(G(BattleObject, R5), G(AIAttackVars, R7), R3);
     R0 = 0x1F;
     R1 = result.attackBoost2;
-    SET_FLAGS_CMP(result.flagLhs, result.flagRhs);
+    R3 = result.spend.r3;
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 

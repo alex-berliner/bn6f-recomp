@@ -262,59 +262,78 @@ static inline u32 call_GetCurPETNaviStatsByte_pet_applyNaviStatUpdates(u32 pet_n
     return find_curpet_navi_stats_byte(pet_navi, byte_offset).value;
 }
 
-typedef struct { u32 r2, r3; } call_SetCurPETNaviStatsByte_result;
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result){ R2, R3 };
-}
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
-/* Adds the pending bonus at A_word_200DCF0 + bonus_offset to a navi stat byte,
- * clamps the sum to cap (signed compare, as the original's ble does), and writes it back.
- * Order matches the original: read stat, read bonus, clamp, write. */
-static void add_capped_navi_stat(u32 navi, u32 stat_id, u32 bonus_offset, s32 cap) {
+enum {
+    /* NaviStats fields that receive updates */
+    STAT_ATTACK = 0x1,
+    STAT_SPEED = 0x2,
+    STAT_CHARGE = 0x3,
+    STAT_UNK_07 = 0x7,
+    STAT_UNK_0A = 0xA,
+    STAT_UNK_0B = 0xB,
+    STAT_UNK_1B = 0x1B,
+    STAT_UNK_1C = 0x1C,
+    STAT_UNK_23 = 0x23,
+    STAT_MAX_HP = 0x42,
+
+    /* halfword slots of the pending bonuses at word_200DCF0 */
+    BONUS_MAX_HP = 0,
+    BONUS_ATTACK = 1,
+    BONUS_UNK_0B = 2,
+    BONUS_UNK_0A = 3,
+    BONUS_SPEED = 4,
+    BONUS_CHARGE = 5,
+
+    /* upper limits of the byte stats */
+    BUSTER_STAT_CAP = 4,
+    UNK_0B_CAP = 10,
+    UNK_0A_CAP = 8,
+
+    /* values the two grants of the same stat write */
+    UNK_07_FIRST_GRANT = 0x30,
+    UNK_07_LAST_GRANT = 0x34
+};
+
+/* Adds a pending bonus to a navi stat byte, limits the sum to cap (signed compare) and writes it back. */
+static void add_capped_navi_stat(u32 navi, u32 stat_id, u32 bonus_slot, s32 cap) {
     u32 current = call_GetCurPETNaviStatsByte_pet_applyNaviStatUpdates(navi, stat_id);
-    u32 total = (u32)word_200DCF0[bonus_offset / sizeof(*word_200DCF0)] + current;
-    if ((s32)total > cap)
-        total = (u32)cap;
-    call_SetCurPETNaviStatsByte(navi, stat_id, total);
+    s32 total = word_200DCF0[bonus_slot] + current;
+    if (total > cap)
+        total = cap;
+    store_cur_pet_navi_stats_byte(navi, stat_id, total);
 }
 
 /* Applies the pending stat bonuses to the current PET navi.
- * Returns the r2 value the original leaves behind: 0 when the last bonus flag is clear,
- * otherwise the r2 returned by the final SetCurPETNaviStatsByte call. */
+ * Returns the value of the last grant if its flag is set, otherwise 0. */
 static u32 apply_navi_stat_updates(void) {
     u32 navi = call_GetCurPETNavi_pet_applyNaviStatUpdates();
 
-    /* Hword stat 0x42 takes its bonus uncapped. */
-    u32 hword_current = call_GetCurPETNaviStatsHword_pet_applyNaviStatUpdates(navi, 0x42);
-    u32 hword_total = (u32)word_200DCF0[0] + hword_current;
-    call_SetCurPETNaviStatsHword_pet_applyNaviStatUpdates(navi, 0x42, hword_total);
+    /* The max HP bonus has no cap. */
+    u32 current_max_hp = call_GetCurPETNaviStatsHword_pet_applyNaviStatUpdates(navi, STAT_MAX_HP);
+    u32 new_max_hp = word_200DCF0[BONUS_MAX_HP] + current_max_hp;
+    call_SetCurPETNaviStatsHword_pet_applyNaviStatUpdates(navi, STAT_MAX_HP, new_max_hp);
 
-    /* Byte stats: (stat id, bonus offset, cap). */
-    add_capped_navi_stat(navi, 1,   0x2, 4);
-    add_capped_navi_stat(navi, 2,   0x8, 4);
-    add_capped_navi_stat(navi, 3,   0xA, 4);
-    add_capped_navi_stat(navi, 0xB, 0x4, 10);
-    add_capped_navi_stat(navi, 0xA, 0x6, 8);
+    add_capped_navi_stat(navi, STAT_ATTACK, BONUS_ATTACK, BUSTER_STAT_CAP);
+    add_capped_navi_stat(navi, STAT_SPEED, BONUS_SPEED, BUSTER_STAT_CAP);
+    add_capped_navi_stat(navi, STAT_CHARGE, BONUS_CHARGE, BUSTER_STAT_CAP);
+    add_capped_navi_stat(navi, STAT_UNK_0B, BONUS_UNK_0B, UNK_0B_CAP);
+    add_capped_navi_stat(navi, STAT_UNK_0A, BONUS_UNK_0A, UNK_0A_CAP);
 
-    /* Flag-gated grants: a nonzero bonus halfword grants the listed stat value. */
+    /* Flag-gated grants: a nonzero flag halfword writes the listed stat value. */
     if (word_200DCFC != 0)
-        call_SetCurPETNaviStatsByte(navi, 7, 0x30);
+        store_cur_pet_navi_stats_byte(navi, STAT_UNK_07, UNK_07_FIRST_GRANT);
     if (word_200DCFE != 0)
-        call_SetCurPETNaviStatsByte(navi, 0x1C, 1);
+        store_cur_pet_navi_stats_byte(navi, STAT_UNK_1C, 1);
     if (word_200DD00 != 0)
-        call_SetCurPETNaviStatsByte(navi, 0x1B, 1);
+        store_cur_pet_navi_stats_byte(navi, STAT_UNK_1B, 1);
     if (word_200DD02 != 0)
-        call_SetCurPETNaviStatsByte(navi, 0x23, 1);
+        store_cur_pet_navi_stats_byte(navi, STAT_UNK_23, 1);
 
-    /* The original's last instruction leaves r2 as the halfword just tested (0) when clear,
-     * or as the callee's r2 when the final grant runs. */
-    if (word_200DD04 != 0)
-        return call_SetCurPETNaviStatsByte(navi, 7, 0x34).r2;
+    if (word_200DD04 != 0) {
+        store_cur_pet_navi_stats_byte(navi, STAT_UNK_07, UNK_07_LAST_GRANT);
+        return UNK_07_LAST_GRANT;
+    }
     return 0;
 }
 
@@ -4025,63 +4044,51 @@ Next buildKeyItemFlagsTable_8124384(void) {
 /* ------------------------------------------------------------------
  * Subchip graphics initialisation.
  *
- * Builds a table of "init refs" at eDecompInitRefsBuffer from a static template
- * table: each template entry is { source ptr, size, word, word } and
- * becomes { getKeyedTableEntry_811FB84(ptr, size), word, word } in the output table,
- * terminated by a 0 word. The ref tables are then decompressed and
- * the subchip background tiles are copied into the text layer.
+ * Builds a list of "init refs" at eDecompInitRefsBuffer from a static template
+ * table: each template entry is { key, table index, word, word } and becomes
+ * { key table lookup result, word, word } in the output list, which ends with
+ * a 0 word. The ref lists are then decompressed and the subchip background
+ * tiles are copied into the text layer.
  * ------------------------------------------------------------------ */
 
-/* register form: calls getKeyedTableEntry_811FB84 outside this file, which has no typed C interface yet */
-static u32 make_gfx_ref(u32 source, u32 size) {
-    R0 = source;
-    R1 = size;
-    GUEST_CALL(getKeyedTableEntry_811FB84);
-    return R0;
-}
+enum {
+    TEMPLATE_KEY = 0,            /* word of an entry: key to look up */
+    TEMPLATE_TABLE_INDEX = 1,    /* word of an entry: which key table to search */
+    TEMPLATE_COPIED_WORDS = 2,   /* first word of an entry that is copied unchanged */
+    TEMPLATE_ENTRY_WORDS = 4,
+    TEMPLATE_WORDS = 12,         /* three entries */
 
-/* register form: calls decompAndCopyData outside this file, which has no typed C interface yet */
-static void decomp_and_copy(u32 *table) {
-    R0 = (u32)(uintptr_t)table;
-    GUEST_CALL(decompAndCopyData);
-}
+    SUBCHIP_TILE_BLOCK = 1,
+    SUBCHIP_MAP_WIDTH = 30,      /* in tiles: one full screen */
+    SUBCHIP_MAP_HEIGHT = 20
+};
 
+KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 void decompress_navi_graphic(u32 bank_table, u8 *dest_buf, u32 *out_buf);
-/* generated wrapper: battle_loadTileGridByNavi_8123300 calls its typed function decompress_navi_graphic directly (C values, no guest registers) */
-static inline void call_setup_text_script(u32 comp_texts, u8 *text_script, u32 *decomp_buffer) {
-    decompress_navi_graphic(comp_texts, text_script, decomp_buffer);
-}
-
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
-/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_copy_background_tiles_subchip_initGfx_81243B0(u32 j, u32 i, u32 which_tile_block_32x32, u32 tile_ids, u32 j_size, u32 i_size) {
-    copy_background_tile_block(j, i, which_tile_block_32x32, tile_ids, j_size, i_size);
-}
 
-void subchip_initGfx_init(void) {
-    u32 refs = A_eDecompInitRefsBuffer;   /* output table, fed to decompAndCopyData below */
-    u32 template = A_off_8124450; /* 3 entries of { ptr, size, word, word } */
-
+static void subchip_initGfx_init(void) {
     u32 out = 0;
-    for (u32 in = 0; in < 0x30; in += 16) {
-        u32 source = LD32(template + in);
-        u32 size = LD32(template + in + 4);
-        ST32(refs + out, make_gfx_ref(source, size));
-        out += 4;
+    for (u32 in = 0; in < TEMPLATE_WORDS; in += TEMPLATE_ENTRY_WORDS) {
+        u32 key = off_8124450[in + TEMPLATE_KEY];
+        u32 table_index = off_8124450[in + TEMPLATE_TABLE_INDEX];
+        /* the lookup only hands its last four arguments back, and they are not used here */
+        eDecompInitRefsBuffer[out++] = find_key_entry(key, table_index, 0, 0, 0, 0).value;
         /* the two trailing words of each entry are copied unchanged */
-        for (u32 k = 0; k < 2; k++) {
-            ST32(refs + out, LD32(template + in + 8 + k * 4));
-            out += 4;
-        }
+        for (u32 word = TEMPLATE_COPIED_WORDS; word < TEMPLATE_ENTRY_WORDS; word++)
+            eDecompInitRefsBuffer[out++] = off_8124450[in + word];
     }
-    ST32(refs + out, 0); /* terminate the ref table */
+    eDecompInitRefsBuffer[out] = 0; /* terminate the ref list */
 
-    decomp_and_copy(G(u32, refs));
-    decomp_and_copy(byte_8124488);
+    /* the other two arguments only matter for values the loader hands back, unused here */
+    process_copy_list(A_eDecompInitRefsBuffer, 0, 0);
+    process_copy_list(A_byte_8124488, 0, 0);
 
-    call_setup_text_script(A_off_8124410, eTextScript201C100, G(u32, A_eDecompBuffer2013A00));
+    decompress_navi_graphic(A_off_8124410, eTextScript201C100, (u32 *)eDecompBuffer2013A00);
 
-    call_copy_background_tiles_subchip_initGfx_81243B0(0, 0, 1, A_eTextScript201BA00, 0x1E, 0x14);
+    copy_background_tile_block(0, 0, SUBCHIP_TILE_BLOCK, A_eTextScript201BA00,
+                               SUBCHIP_MAP_WIDTH, SUBCHIP_MAP_HEIGHT);
 }
 
 /* subchip_initGfx_81243B0() -> r4 r5 r6 r7 (all preserved; the original
@@ -4308,54 +4315,75 @@ Next bg_CopyTileBlock2At2_6_8x12_81245BC(void) {
 }
 
 /* ── mapObj_interactDispatch_81245D4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r6; } call_chatbox_runScript201C100_812474C_result;
-/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
-static inline call_chatbox_runScript201C100_812474C_result call_chatbox_runScript201C100_812474C(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript201C100_812474C);
-    return (call_chatbox_runScript201C100_812474C_result){ R1, R2, R3, R5, R6 };
-}
+void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
+u32 chatbox_show_next_page(SubMenu *chatbox, u32 page_mode, u32 runner_arg_entry);
+u32 run_beast_out_dialog(u32 arg, SubMenu *obj);
+void show_npc_story_text(u8 text_index, SubMenu *npc);
+void run_conditional_chatbox_script(u32 text_id, SubMenu *box);
+void npc_conditional_chat(u32 value, u32 chatContext, Chatbox *task);
 
 /* Chatbox request for NPC/object dialog, based on the current map group.
  * Map groups below 0x80 show the default text: the actor's state byte becomes 8
  * and script 6 runs. From 0x80 up, the actor's script id selects a dialog handler
  * from a jump table, and that handler is called. */
 
-#define FIRST_DIALOG_MAP_GROUP  0x80
-#define DIALOG_STATE_DEFAULT    8
-#define DIALOG_SCRIPT_DEFAULT   6
+enum {
+    FIRST_DIALOG_MAP_GROUP = 0x80,
+    FIRST_DIALOG_HANDLER_TYPE = 0x80,
+    DIALOG_STATE_DEFAULT = 8,
+    DIALOG_SCRIPT_DEFAULT = 6,
+    DIALOG_ENTRY_SIZE = 2,
 
-/* register form: the handler is a code address taken from a jump table */
-static void call_dialog_handler(u32 handler_address, u32 table_entry, u32 table_offset) {
-    R0 = table_entry;
-    R1 = table_offset;
-    GUEST_CALL_ADDR(handler_address);
-}
+    /* byte offsets into the dialog handler jump table */
+    HANDLER_NEXT_PAGE = 0,
+    HANDLER_NEXT_PAGE_ALT = 4,
+    HANDLER_BEAST_OUT = 8,
+    HANDLER_STORY_FLAG = 0xC,
+    HANDLER_CONDITIONAL_SCRIPT = 0x10,
+    HANDLER_CONDITIONAL_CHAT = 0x14
+};
 
-static void run_map_group_dialog(u32 context, SubMenu *actor) {
+/* chatbox_address receives the value returned by the handlers that produce one;
+ * on the other paths it is left as the callee leaves it. */
+static void run_map_group_dialog(u32 context, SubMenu *actor, u32 *chatbox_address) {
     u8 map_group = eToolkit.GameStatePtr->MapGroup;
 
     if (map_group < FIRST_DIALOG_MAP_GROUP) {
         actor->JumpOffset02 = DIALOG_STATE_DEFAULT;
-        call_chatbox_runScript201C100_812474C(DIALOG_SCRIPT_DEFAULT, context, (u32)(uintptr_t)actor);
+        chatbox_run_text_script(DIALOG_SCRIPT_DEFAULT, context, (uintptr_t)actor);
         return;
     }
 
     /* The actor's script id indexes a byte table; the byte selects a jump-table entry. */
     u16 script_id = actor->SelectedIndex;
-    u8 table_entry = unk_201C400[script_id * 2];
-    u32 table_offset = (table_entry - FIRST_DIALOG_MAP_GROUP) << 2;
-    u32 handler_address = off_812460C[table_offset / sizeof(*off_812460C)];
+    u8 handler_type = unk_201C400[script_id * DIALOG_ENTRY_SIZE];
+    u32 handler_offset = (handler_type - FIRST_DIALOG_HANDLER_TYPE) << 2;
 
-    call_dialog_handler(handler_address, table_entry, table_offset);
+    switch (handler_offset) {
+    case HANDLER_NEXT_PAGE:
+    case HANDLER_NEXT_PAGE_ALT:
+        *chatbox_address = chatbox_show_next_page(actor, handler_type, context);
+        break;
+    case HANDLER_BEAST_OUT:
+        *chatbox_address = run_beast_out_dialog(handler_type, actor);
+        break;
+    case HANDLER_STORY_FLAG:
+        show_npc_story_text(handler_type, actor);
+        break;
+    case HANDLER_CONDITIONAL_SCRIPT:
+        run_conditional_chatbox_script(handler_type, actor);
+        break;
+    case HANDLER_CONDITIONAL_CHAT:
+        npc_conditional_chat(handler_type, context, (Chatbox *)actor);
+        break;
+    default: /* past the end of the handler table: out of domain */
+        break;
+    }
 }
 
-/* mapObj_interactDispatch_81245D4: r4 = context, r5 = actor, r10 = toolkit. No results; returns to caller. */
+/* mapObj_interactDispatch_81245D4: r4 = context, r5 = actor, r10 = toolkit; r5 may be replaced by the handler. */
 Next mapObj_interactDispatch_81245D4(void) {
-    run_map_group_dialog(R4, G(SubMenu, R5));
+    run_map_group_dialog(R4, G(SubMenu, R5), &R5);
     RETURN_TO_CALLER();
 }
 
@@ -7587,157 +7615,99 @@ Next menu_handleStartAndDpad_8125594(void) {
 }
 
 /* ── menu_tickInput_81255F8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void menu_confirmExitAndFade(u32 exitState, u32 soundArg, SubMenu *base);
-/* generated wrapper: menu_confirmExitAndFade_812580C calls its typed function menu_confirmExitAndFade directly (C values, no guest registers) */
-static inline void call_menu_confirmExitAndFade_812580C_sub_81255F8(u32 exitState, u32 soundArg, SubMenu *base) {
-    menu_confirmExitAndFade(exitState, soundArg, base);
-}
-
 u32 play_sound_effect_7a(u32 caller_arg);
-/* generated wrapper: playSoundEffect_7A_81258E8 calls its typed function play_sound_effect_7a directly (C values, no guest registers) */
-static inline void call_playSoundEffect_7A_81258E8_sub_81255F8(u32 caller_arg) {
-    play_sound_effect_7a(caller_arg);
-}
+SubmenuCursorMove submenu_move_list_cursor(u32 keys, u32 index_arg, u32 wrap_on, SubMenu *base, u32 obj_off);
 
-typedef struct { u32 r5, r7, r9, r10, r12; } call_sub_8125820_result_sub_81255F8;
-/* register form: generated wrapper: submenu_moveListCursor has no typed C interface yet */
-static inline call_sub_8125820_result_sub_81255F8 call_sub_8125820_sub_81255F8(u32 r0, u32 r1, u32 r2, SubMenu *r5, u32 r8) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    R8 = r8;
-    GUEST_CALL(submenu_moveListCursor);
-    return (call_sub_8125820_result_sub_81255F8){ R5, R7, R9, R10, R12 };
-}
+enum {
+    CONFIRM_EXIT_STATE = 0x38,   /* exit state recorded when Start or B leaves the menu */
+    JUMP_OFFSET_RIGHT = 0x10,    /* jump offset set by Right */
+    JUMP_OFFSET_LEFT = 8,        /* jump offset set by Left */
+    PENDING_LIST_INDEX = 7,      /* list index handed to the cursor mover */
+};
 
-/* menu_tickInput_81255F8 — menu input tick.
- * Checks pressed L/R and held L/R, plus a pending navigation operation stored at
- * state+0x5C.  When the operation is set the cursor word at +0x1C is temporarily
- * overwritten with it so that submenu_moveListCursor can switch the menu layout; afterwards the
- * original cursor is restored.
- *
- * Arguments follow the guest calling convention (r0, r2, r5, r10 are the input regs).
- * Returns the r8 output (= input r0, which the original copies in the prologue).
- */
+/* What the list cursor mover reports back to the menu's caller. */
+typedef struct {
+    u32 index;       /* selected list index */
+    u32 wrap_flag;   /* nonzero allows wrapping */
+} MenuTickListState;
 
-/* Joypad button bitmasks used as raw immediates in the original. */
-#define BTN_L_HELD   0x10
-#define BTN_R_HELD   0x20
-#define BTN_LR_MASK  0x300
-#define BTN_SELECT_START_MASK 0xC0
-
-/* State-block field offsets. */
-#define oMenuState_Kind        0x02
-#define oMenuState_Cursor      0x1C
-#define oMenuState_PendingOp   0x5C
-#define oMenuState_CursorMoved 0x70   /* submenu_moveListCursor's r7: 0xFF if it moved, else 0 */
-
-/* Menu exit confirmation kind value. */
-#define CONFIRM_KIND_START_B  0x38
-
-static u32 tick_menu_input(u32 r0_in, u32 r2_in, SubMenu *state) {
-    /* r8 = r0_in — set once in the prologue and preserved throughout. */
-
+/* Menu input tick: Start/B leaves the menu, Right/Left start a page turn, and a
+ * pending list operation temporarily replaces the cursor index while the list
+ * cursor reacts to Up/Down and L/R. The list index and wrap flag are returned
+ * unchanged when the cursor mover does not run. */
+static MenuTickListState tick_menu_input(u32 obj_off, u32 sound_arg, SubMenu *menu,
+                                         u32 list_index, u32 wrap_flag) {
+    MenuTickListState list = { list_index, wrap_flag };
     Joypad *joypad = eToolkit.JoypadPtr;
 
-    /* Start or B freshly pressed → open the "confirm exit and fade" menu. */
-    u32 pressed = joypad->Pressed;
-    if (pressed & (JOYPAD_START | JOYPAD_B)) {
-        call_menu_confirmExitAndFade_812580C_sub_81255F8(CONFIRM_KIND_START_B, r2_in, state);
-        return r0_in;
+    /* Start or B freshly pressed: confirm the exit and fade out. */
+    if (joypad->Pressed & (JOYPAD_START | JOYPAD_B)) {
+        menu_confirmExitAndFade(CONFIRM_EXIT_STATE, sound_arg, menu);
+        return list;
     }
 
-    /* L held → set kind to 0x10 and play the page-turn sound. */
-    u32 held = joypad->LowSensitivityHeld;
-    if (held & BTN_L_HELD) {
-        state->JumpOffset02 = BTN_L_HELD;
-        call_playSoundEffect_7A_81258E8_sub_81255F8(r2_in);
-        return r0_in;
+    /* Right or Left: set the jump offset and play the page-turn sound. */
+    u32 repeat_keys = joypad->LowSensitivityHeld;
+    if (repeat_keys & JOYPAD_RIGHT) {
+        menu->JumpOffset02 = JUMP_OFFSET_RIGHT;
+        play_sound_effect_7a(sound_arg);
+        return list;
+    }
+    if (repeat_keys & JOYPAD_LEFT) {
+        menu->JumpOffset02 = JUMP_OFFSET_LEFT;
+        play_sound_effect_7a(sound_arg);
+        return list;
     }
 
-    /* R held → set kind to 0x08 and play the page-turn sound. */
-    if (held & BTN_R_HELD) {
-        state->JumpOffset02 = 0x08;
-        call_playSoundEffect_7A_81258E8_sub_81255F8(r2_in);
-        return r0_in;
-    }
-
-    /* Pending navigation operation in the state block? */
-    u32 pending_op = state->PendingOperation;
+    u32 pending_op = menu->PendingOperation;
     if (pending_op == 0)
-        return r0_in;
+        return list;
 
-    /* Temporarily overwrite the cursor index with the target operation,
-       let submenu_moveListCursor react to the shoulder buttons, then restore. */
-    u16 saved_cursor = state->SavedIndex;
-    state->SavedIndex = pending_op;
+    /* Swap the pending operation in as the cursor index, then restore it. */
+    u16 saved_index = menu->SavedIndex;
+    menu->SavedIndex = pending_op;
 
-    /* Re-read joypad because the cursor change may have altered the layout. */
-    u32 held_now    = joypad->LowSensitivityHeld;
-    u32 pressed_now = joypad->Held;
+    u32 keys = joypad->LowSensitivityHeld;
+    u32 held_keys = joypad->Held;
 
-    /* The original stores r7 after the call (`str r7, [r5,#0x70]`): by then r7
-       is submenu_moveListCursor's result (0xFF if the cursor moved, 0 if not),
-       no longer the joypad pointer it loaded in the prologue. */
-    if (held_now & BTN_LR_MASK) {
-        /* L or R is held: strip the SELECT/START bits and switch layout. */
-        call_sub_8125820_result_sub_81255F8 m =
-            call_sub_8125820_sub_81255F8(held_now & ~BTN_SELECT_START_MASK, 7, 0, state, r0_in);
-        state->CursorMoved = m.r7;
-    } else {
-        /* No fresh L/R press and at least one SELECT/START bit held
-           → same layout switch but with the full held value. */
-        if ((pressed_now & BTN_LR_MASK) == 0 && (held_now & BTN_SELECT_START_MASK)) {
-            call_sub_8125820_result_sub_81255F8 m =
-                call_sub_8125820_sub_81255F8(held_now, 7, 0, state, r0_in);
-            state->CursorMoved = m.r7;
-        }
+    if (keys & (JOYPAD_L | JOYPAD_R)) {
+        /* L or R repeating: page jump, ignoring Up/Down. */
+        SubmenuCursorMove move = submenu_move_list_cursor(
+            keys & ~(JOYPAD_UP | JOYPAD_DOWN), PENDING_LIST_INDEX, 0, menu, obj_off);
+        menu = move.base;
+        list.index = move.index;
+        list.wrap_flag = move.wrap_flag;
+        menu->CursorMoved = move.cursor_sound;
+    } else if (!(held_keys & (JOYPAD_L | JOYPAD_R)) && (keys & (JOYPAD_UP | JOYPAD_DOWN))) {
+        /* Up or Down with neither L nor R held: move one row. */
+        SubmenuCursorMove move = submenu_move_list_cursor(keys, PENDING_LIST_INDEX, 0, menu, obj_off);
+        menu = move.base;
+        list.index = move.index;
+        list.wrap_flag = move.wrap_flag;
+        menu->CursorMoved = move.cursor_sound;
     }
 
-    state->SavedIndex = saved_cursor;
-
-    return r0_in;
+    menu->SavedIndex = saved_index;
+    return list;
 }
 
-/* menu_tickInput_81255F8(r0=?, r2=?, r5=menu-state, r10=toolkit, lr=return)
- *   outputs: r8, r9, r12   (r4-r7 and r10 preserved: the original pushes and
- *   pops r4-r7, and submenu_moveListCursor writes r4, r6 and r7)
- *   clobbers: r0-r3, flags, lr
- */
+/* menu_tickInput_81255F8(r0 = object offset, r2 = sound argument, r5 = menu state)
+ *   -> r8 = object offset, r9 = list index, r12 = wrap flag; r4-r7 are kept. */
 Next menu_tickInput_81255F8(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* register form: original's push {r4-r7,lr} */
-    R8 = tick_menu_input(R0, R2, G(SubMenu, R5));
-    R4 = saved_r4; R6 = saved_r6; R7 = saved_r7;       /* register form: original's pop {r4-r7,pc} */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R8 = R0;
+    MenuTickListState list = tick_menu_input(R8, R2, G(SubMenu, R5), R9, R12);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R9 = list.index;
+    R12 = list.wrap_flag;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_stage2SubmenuHandleInput ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void menu_confirmExitAndFade(u32 exitState, u32 soundArg, SubMenu *base);
-/* generated wrapper: menu_confirmExitAndFade_812580C calls its typed function menu_confirmExitAndFade directly (C values, no guest registers) */
-static inline void call_menu_confirmExitAndFade_812580C_sprite_stage2SubmenuHandleInput(u32 exitState, u32 soundArg, SubMenu *base) {
-    menu_confirmExitAndFade(exitState, soundArg, base);
-}
-
 u32 play_sound_effect_7a(u32 caller_arg);
-/* generated wrapper: playSoundEffect_7A_81258E8 calls its typed function play_sound_effect_7a directly (C values, no guest registers) */
-static inline void call_playSoundEffect_7A_81258E8_sprite_stage2SubmenuHandleInput(u32 caller_arg) {
-    play_sound_effect_7a(caller_arg);
-}
-
-typedef struct { SubMenu *r5; u32 r7, r9, r10, r12; } call_submenu_moveListCursor_result_sprite_stage2SubmenuHandleInput;
-/* register form: generated wrapper: submenu_moveListCursor has no typed C interface yet */
-static inline call_submenu_moveListCursor_result_sprite_stage2SubmenuHandleInput call_submenu_moveListCursor_sprite_stage2SubmenuHandleInput(u32 r0, u32 r1, u32 r2, SubMenu *r5, u32 r8) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    R8 = r8;
-    GUEST_CALL(submenu_moveListCursor);
-    return (call_submenu_moveListCursor_result_sprite_stage2SubmenuHandleInput){ G(SubMenu, R5), R7, R9, R10, R12 };
-}
+SubmenuCursorMove submenu_move_list_cursor(u32 keys, u32 index_arg, u32 wrap_on, SubMenu *base, u32 obj_off);
 
 /* Joypad bits tested here */
 enum {
@@ -7747,55 +7717,62 @@ enum {
     KEY_SHOULDERS    = 0x300,   /* L and R */
 };
 
-/* Joypad struct halfwords: held keys at +0, and a third key set at +4 that drives menu navigation */
-#define JOYPAD_HELD_OFFSET 0
-#define JOYPAD_NAV_OFFSET  4
+enum {
+    EXIT_SELECTION         = 0x3C,  /* selection recorded when Start/B leaves the submenu */
+    SUBMENU_STEP_LEFT      = 0x14,  /* submenu state entered with Left */
+    SUBMENU_STEP_RIGHT_ALT = 0x1C,  /* submenu state entered with Right when AltFlag is set */
+    SUBMENU_STEP_RIGHT     = 0x48,  /* submenu state entered with Right otherwise */
+    LIST_CURSOR_INDEX_ARG  = 7,     /* index argument this list gives the cursor code */
+};
 
-/* Fields of this submenu's state */
-#define SUBMENU_STATE        0x02
-#define SUBMENU_SCROLL       0x26   /* scroll position used by the list cursor code */
-#define SUBMENU_LIST_SCROLL  0x60   /* scroll position of this list; 0 = nothing to move through */
-#define SUBMENU_RIGHT_CHOICE 0x64
-#define SUBMENU_CURSOR_MOVED 0x70
+/* What the list cursor code reports back to this submenu's caller */
+typedef struct {
+    u32 index;      /* selected list index */
+    u32 wrap_flag;  /* nonzero allows wrapping */
+} ListCursorReport;
 
 /* Move the list cursor for the given keys and record the result.
  * Returns the submenu state pointer as the cursor code leaves it. */
-static SubMenu *move_list_cursor(u32 keys, u32 param, SubMenu *menu) {
-    call_submenu_moveListCursor_result_sprite_stage2SubmenuHandleInput moved = call_submenu_moveListCursor_sprite_stage2SubmenuHandleInput(keys, 7, 0, menu, param);
-    moved.r5->CursorMoved = moved.r7;
-    return moved.r5;
+static SubMenu *move_list_cursor(u32 keys, u32 param, SubMenu *menu, ListCursorReport *report) {
+    SubmenuCursorMove moved = submenu_move_list_cursor(keys, LIST_CURSOR_INDEX_ARG, 0, menu, param);
+    moved.base->CursorMoved = moved.cursor_sound;
+    report->index = moved.index;
+    report->wrap_flag = moved.wrap_flag;
+    return moved.base;
 }
 
 /* Handle one frame of joypad input for the submenu:
- * Start/B leaves, Right/Left switch state, L/R or Up/Down move through the list. */
-void handle_submenu_input(u32 param, u32 r2, SubMenu *menu) {
+ * Start/B leaves, Right/Left switch state, L/R or Up/Down move through the list.
+ * The cursor report is returned unchanged unless the cursor code runs. */
+ListCursorReport handle_submenu_input(u32 param, u32 sound_arg, SubMenu *menu, ListCursorReport report) {
     Joypad *joypad = eToolkit.JoypadPtr;
 
     if (joypad->Pressed & (JOYPAD_START | JOYPAD_B)) {
-        call_menu_confirmExitAndFade_812580C_sprite_stage2SubmenuHandleInput(0x3C, r2, menu);
-        return;
+        menu_confirmExitAndFade(EXIT_SELECTION, sound_arg, menu);
+        return report;
     }
 
     u32 keys = joypad->LowSensitivityHeld;
 
     if (keys & KEY_DPAD_RIGHT) {
         if (menu->AltFlag == 0)
-            menu->JumpOffset02 = 0x48;
+            menu->JumpOffset02 = SUBMENU_STEP_RIGHT;
         else
-            menu->JumpOffset02 = 0x1C;
-        call_playSoundEffect_7A_81258E8_sprite_stage2SubmenuHandleInput(r2);
-        return;
+            menu->JumpOffset02 = SUBMENU_STEP_RIGHT_ALT;
+        play_sound_effect_7a(sound_arg);
+        return report;
     }
 
     if (keys & KEY_DPAD_LEFT) {
-        menu->JumpOffset02 = 0x14;
-        call_playSoundEffect_7A_81258E8_sprite_stage2SubmenuHandleInput(r2);
-        return;
+        menu->JumpOffset02 = SUBMENU_STEP_LEFT;
+        play_sound_effect_7a(sound_arg);
+        return report;
     }
 
+    /* This list's scroll position; 0 = nothing to move through */
     u32 list_scroll = menu->HistoryCursor;
     if (list_scroll == 0)
-        return;
+        return report;
 
     /* Swap this list's scroll position into the field the cursor code works on */
     u16 saved_scroll = menu->CursorBPrev;
@@ -7805,24 +7782,23 @@ void handle_submenu_input(u32 param, u32 r2, SubMenu *menu) {
     u32 held = joypad->Held;
     if (keys & KEY_SHOULDERS) {
         /* L/R take priority: drop Up/Down */
-        menu = move_list_cursor(keys & ~KEY_DPAD_UP_DOWN, param, menu);
+        menu = move_list_cursor(keys & ~KEY_DPAD_UP_DOWN, param, menu, &report);
     } else if (!(held & KEY_SHOULDERS) && (keys & KEY_DPAD_UP_DOWN)) {
-        menu = move_list_cursor(keys, param, menu);
+        menu = move_list_cursor(keys, param, menu, &report);
     }
 
     menu->CursorBPrev = saved_scroll;
+    return report;
 }
 
-/* sprite_stage2SubmenuHandleInput(r0 = param, r2, r5 = submenu state, r10 = toolkit) -> r8 = param
+/* sprite_stage2SubmenuHandleInput(r0 = param, r2, r5 = submenu state) -> r8 = param, r9, r12 = cursor report
  * r4-r7 are preserved: the cursor code may change them, so they are restored here. */
 Next sprite_stage2SubmenuHandleInput(void) {
     u32 param = R0, menu = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    handle_submenu_input(param, R2, G(SubMenu, menu));
+    ListCursorReport report = handle_submenu_input(param, R2, G(SubMenu, menu), (ListCursorReport){ R9, R12 });
     R8 = param;
-    R4 = saved_r4;
-    R5 = menu;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R9 = report.index, R12 = report.wrap_flag;
+    R4 = saved_r4, R5 = menu, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7840,95 +7816,94 @@ static inline void call_playSoundEffect_7A_81258E8_submenu_handleEntryScreenInpu
     play_sound_effect_7a(caller_arg);
 }
 
-typedef struct { SubMenu *r5; u32 r7, r9, r10, r12; } call_submenu_moveListCursor_result_submenu_handleEntryScreenInput;
-/* register form: generated wrapper: submenu_moveListCursor has no typed C interface yet */
-static inline call_submenu_moveListCursor_result_submenu_handleEntryScreenInput call_submenu_moveListCursor_submenu_handleEntryScreenInput(u32 r0, u32 r1, u32 r2, SubMenu *r5, u32 r8) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    R8 = r8;
-    GUEST_CALL(submenu_moveListCursor);
-    return (call_submenu_moveListCursor_result_submenu_handleEntryScreenInput){ G(SubMenu, R5), R7, R9, R10, R12 };
+SubmenuCursorMove submenu_move_list_cursor(u32 keys, u32 index_arg, u32 wrap_on, SubMenu *base, u32 obj_off);
+
+enum {
+    /* Argument for menu_confirmExitAndFade when START or B leaves the entry screen. */
+    ENTRY_CONFIRM_FADE_ARG = 0x40,
+    /* Values stored to the menu's mode byte for Right and Left. */
+    MENU_STATE_RIGHT = 0x28,
+    MENU_STATE_LEFT = 0x20,
+    /* Rows of the list the cursor moves through. */
+    ENTRY_LIST_ROWS = 7,
+};
+
+/* What the list cursor routine reports; unchanged when the cursor routine is not run. */
+typedef struct {
+    u32 selected_index;
+    u32 wrap_flag;
+} EntryScreenCursor;
+
+/* Move the list cursor by the given keys and store the cursor routine's sound
+ * status in the menu. Returns the menu pointer the cursor routine hands back. */
+static SubMenu *move_cursor_and_latch(u32 keys, u32 obj_off, SubMenu *menu, EntryScreenCursor *cursor) {
+    SubmenuCursorMove move = submenu_move_list_cursor(keys, ENTRY_LIST_ROWS, 0, menu, obj_off);
+
+    move.base->CursorMoved = move.cursor_sound;
+    cursor->selected_index = move.index;
+    cursor->wrap_flag = move.wrap_flag;
+    return move.base;
 }
 
-/* Argument for menu_confirmExitAndFade when START or B leaves the entry screen. */
-#define ENTRY_CONFIRM_FADE_ARG 0x40
-
-/* Values stored to the menu state byte (menu+2) for Right (0x10) and Left (0x20). */
-#define MENU_STATE_RIGHT 0x28
-#define MENU_STATE_LEFT  0x20
-
-/* Move the list cursor by key_bits and store the joypad word the cursor routine
- * leaves in r7 at menu+0x70. The original passes its r8 (the entry r0) as well.
- * Returns the menu pointer the cursor routine leaves in r5. */
-static SubMenu *move_cursor_and_latch(u32 key_bits, u32 entry_r0, SubMenu *menu) {
-    call_submenu_moveListCursor_result_submenu_handleEntryScreenInput cursor =
-        call_submenu_moveListCursor_submenu_handleEntryScreenInput(key_bits, 7, 0, menu, entry_r0);
-    cursor.r5->CursorMoved = cursor.r7;
-    return cursor.r5;
-}
-
-/* One frame of input on the entry screen. The menu pointer is the caller's r5,
- * which the original restores on exit. */
-void handle_entry_screen_input(u32 entry_r0, u32 entry_r2, SubMenu *menu) {
+/* One frame of input on the entry screen. */
+EntryScreenCursor handle_entry_screen_input(u32 obj_off, u32 sound_arg, SubMenu *menu, EntryScreenCursor cursor) {
     Joypad *joypad = eToolkit.JoypadPtr;
 
     /* START or B: leave the entry screen with the fade-out. */
     if (joypad->Pressed & (JOYPAD_START | JOYPAD_B)) {
-        call_menu_confirmExitAndFade_812580C_submenu_handleEntryScreenInput(ENTRY_CONFIRM_FADE_ARG, entry_r2, menu);
-        return;
+        call_menu_confirmExitAndFade_812580C_submenu_handleEntryScreenInput(ENTRY_CONFIRM_FADE_ARG, sound_arg, menu);
+        return cursor;
     }
 
-    /* Newly pressed keys, from the same halfword as the check above. */
+    /* Directional and shoulder keys, with low-sensitivity repeat. */
     u32 pressed = joypad->LowSensitivityHeld;
 
-    /* Right: set the state byte and play the cursor sound. */
-    if (pressed & 0x10) {
+    /* Right: set the mode byte and play the cursor sound. */
+    if (pressed & JOYPAD_RIGHT) {
         menu->JumpOffset02 = MENU_STATE_RIGHT;
-        call_playSoundEffect_7A_81258E8_submenu_handleEntryScreenInput(entry_r2);
-        return;
+        call_playSoundEffect_7A_81258E8_submenu_handleEntryScreenInput(sound_arg);
+        return cursor;
     }
 
-    /* Left: set the state byte and play the cursor sound. */
-    if (pressed & 0x20) {
+    /* Left: set the mode byte and play the cursor sound. */
+    if (pressed & JOYPAD_LEFT) {
         menu->JumpOffset02 = MENU_STATE_LEFT;
-        call_playSoundEffect_7A_81258E8_submenu_handleEntryScreenInput(entry_r2);
-        return;
+        call_playSoundEffect_7A_81258E8_submenu_handleEntryScreenInput(sound_arg);
+        return cursor;
     }
 
     /* Nothing to do unless the menu has a cursor latch set. */
     u32 cursor_latch = menu->AltFlag;
     if (cursor_latch == 0)
-        return;
+        return cursor;
 
-    /* The cursor routine reads the latch from menu+0x30, so place it there
-     * temporarily and restore the old halfword afterwards. */
-    u16 saved_field = menu->PageScroll;
+    /* The cursor routine reads the latch from the page scroll field, so place it
+     * there temporarily and restore the old halfword afterwards. */
+    u16 saved_page_scroll = menu->PageScroll;
     menu->PageScroll = cursor_latch;
 
     u32 held = joypad->Held;
-    if (pressed & 0x300) {
+    if (pressed & (JOYPAD_L | JOYPAD_R)) {
         /* L or R pressed: move the cursor by the keys other than Up/Down. */
-        menu = move_cursor_and_latch(pressed & ~0xC0, entry_r0, menu);
-    } else if (!(held & 0x300) && (pressed & 0xC0)) {
+        menu = move_cursor_and_latch(pressed & ~(JOYPAD_UP | JOYPAD_DOWN), obj_off, menu, &cursor);
+    } else if (!(held & (JOYPAD_L | JOYPAD_R)) && (pressed & (JOYPAD_UP | JOYPAD_DOWN))) {
         /* Up or Down pressed while L and R are not held: move by the full key set. */
-        menu = move_cursor_and_latch(pressed, entry_r0, menu);
+        menu = move_cursor_and_latch(pressed, obj_off, menu, &cursor);
     }
 
-    menu->PageScroll = saved_field;
+    menu->PageScroll = saved_page_scroll;
+    return cursor;
 }
 
-/* submenu_handleEntryScreenInput: r0 = entry value, r2 = sound argument, r5 = menu.
- * Outputs r5 (unchanged), r8 (entry r0). r4, r6 and r7 are restored as the original's pops do. */
+/* submenu_handleEntryScreenInput: r0 = object offset, r2 = sound argument, r5 = menu.
+ * Outputs r8 (entry r0), r9 and r12 (from the list cursor). r4 to r7 are kept, as the original's pops do. */
 Next submenu_handleEntryScreenInput(void) {
-    u32 entry_r0 = R0, entry_r5 = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    handle_entry_screen_input(entry_r0, R2, G(SubMenu, entry_r5));
-    R5 = entry_r5;
-    R8 = entry_r0;
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    u32 obj_off = R0, saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    EntryScreenCursor cursor = handle_entry_screen_input(obj_off, R2, G(SubMenu, R5), (EntryScreenCursor){ R9, R12 });
+    R8 = obj_off;
+    R9 = cursor.selected_index;
+    R12 = cursor.wrap_flag;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -8234,7 +8209,7 @@ Next playSoundEffect_7A_81258E8(void) {
 }
 
 /* ── buildChipAvailabilityTable_81258F8 ── */
-/* Chip availability table: 8 bytes per slot (u16 chip_id, u8 status, u8 pad) */
+/* Chip availability table: 4 bytes per slot (u16 chip_id, u8 status, u8 pad) */
 #define CHIP_TABLE_ADDR        A_unk_201DC20
 #define CHIP_TABLE_SIZE        0x320
 #define CHIP_COUNT_MAX_sub_81258F8         0x13F
@@ -8245,12 +8220,16 @@ Next playSoundEffect_7A_81258E8(void) {
 #define CHIP_FLAG_CAN_ACQUIRE  0x2020   /* available to acquire */
 #define CHIP_FLAG_ALREADY_GOT  0x1711   /* "has ever been obtained" check */
 
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_by_word(u32 addr, u32 size) {
-    R0 = addr;
-    R1 = size;
-    GUEST_CALL(ZeroFillByWord);
-}
+enum {
+    CHIP_SPECIAL_BIT = 0x40,            /* chip data byte 0x09: chip belongs in the table */
+    CHIP_DISABLED_BIT = 1,              /* chip data byte 0x16: chip is left out */
+
+    CHIP_STATUS_OWNED = 0,
+    CHIP_STATUS_NEW = 1,
+    CHIP_STATUS_OBTAINED_BEFORE = 2
+};
+
+void zero_fill_by_word(u32 dest, u32 size);
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
@@ -8276,57 +8255,55 @@ static inline bool call_event_flag_set_from_immediate(u32 page, u32 bit) {
 /* Build the chip availability table in RAM.
  *
  * Iterates chips 1..319. A chip qualifies when:
- *   - byte 0x09 has bit 0x40 (special-type chip)
- *   - byte 0x16 bit 0 is clear (not disabled)
+ *   - byte 0x09 has the special-type bit set
+ *   - byte 0x16 has the disabled bit clear
  *   - byte 0x07 == 0         (category zero only)
  *
- * For each qualifying chip the group index (byte 0x15 − 1) selects a 4-byte slot.
- * The slot stores the chip id (u16) and a status byte at offset +2:
- *   0 = already owned, 1 = newly acquired, 2 = acquirable but previously obtained.
+ * For each qualifying chip the group index (byte 0x15 - 1) selects a slot.
+ * The slot stores the chip id and a status:
+ *   owned, newly acquired (or acquirable), or acquirable but previously obtained.
  *
- * Returns the count written and the final value of r2 left by the loop
- * (0x40 when the last chip failed the special-bit test, 1 otherwise). */
+ * Returns the count written, plus the last chip bit the loop tested
+ * (the special bit when the last chip lacked it, else the disabled bit). */
 ChipTableResult build_chip_availability_table(void) {
     zero_fill_by_word(CHIP_TABLE_ADDR, CHIP_TABLE_SIZE);
 
     s32 count = 0;
-    u32 r2 = 0;
+    u32 last_tested_bit = 0;
 
     for (s32 chip = 1; chip <= CHIP_COUNT_MAX_sub_81258F8; chip++) {
         Rec_build_chip_availability_table_data *data = call_get_chip_data_sub_81258F8(chip);
 
-        /* Original sets r2 = 0x40 unconditionally after the call. */
-        r2 = 0x40;
-        if (!(data->unk_09 & 0x40))
+        last_tested_bit = CHIP_SPECIAL_BIT;
+        if (!(data->unk_09 & CHIP_SPECIAL_BIT))
             continue;
 
-        /* Original sets r2 = 1 for the disabled-bit test. */
-        r2 = 1;
-        if (data->unk_16 & 1)
+        last_tested_bit = CHIP_DISABLED_BIT;
+        if (data->unk_16 & CHIP_DISABLED_BIT)
             continue;
 
         if (data->unk_07 != 0)
             continue;
 
-        u32 group = (u32)data->unk_15 - 1;
-        Rec_unk_201DC20 *entry = G(Rec_unk_201DC20, CHIP_TABLE_ADDR + (group << 2));
+        s32 group = data->unk_15 - 1;
+        Rec_unk_201DC20 *entry = &unk_201DC20[group];
         count++;
 
         if (call_event_flag_set_sub_81258F8(CHIP_FLAG_OWNED + chip)) {
             entry->unk_00 = chip;
-            entry->unk_02 = 0;
+            entry->unk_02 = CHIP_STATUS_OWNED;
         } else if (call_event_flag_set_sub_81258F8(CHIP_FLAG_ACQUIRED + chip)) {
             entry->unk_00 = chip;
-            entry->unk_02 = 1;
+            entry->unk_02 = CHIP_STATUS_NEW;
         } else if (call_event_flag_set_sub_81258F8(CHIP_FLAG_CAN_ACQUIRE + chip)) {
             entry->unk_00 = chip;
             entry->unk_02 = call_event_flag_set_from_immediate(
                     CHIP_FLAG_ALREADY_GOT >> 8,
-                    CHIP_FLAG_ALREADY_GOT & 0xFF) ? 2 : 1;
+                    CHIP_FLAG_ALREADY_GOT & 0xFF) ? CHIP_STATUS_OBTAINED_BEFORE : CHIP_STATUS_NEW;
         }
     }
 
-    return (ChipTableResult){count, r2};
+    return (ChipTableResult){count, last_tested_bit};
 }
 
 /* buildChipAvailabilityTable_81258F8() -> r0 = chip count, r2 = loop leftover */

@@ -1593,80 +1593,38 @@ Next ai_tryUseChipFromHand_8013236(void) {
 }
 
 /* ── aiTrySelectChipFromHand_801336C ── */
-/* Note: the three callees (returnBoolIfAIDataFlagsAreSet_8012F3E, getCurChipInBattleHand_8010004,
- * ai_tryUseChipFromHand_8013236) have no typed C interface, so their wrappers below remain the only
- * register-form calls. They are the one part of the register-free request this rewrite cannot remove. */
-
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flagsCheckResult; bool z, n; } call_returnBoolIfAIDataFlagsAreSet_8012F3E_result;
-/* register form: generated wrapper: returnBoolIfAIDataFlagsAreSet_8012F3E has no typed C interface yet */
-static inline call_returnBoolIfAIDataFlagsAreSet_8012F3E_result call_returnBoolIfAIDataFlagsAreSet_8012F3E(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(returnBoolIfAIDataFlagsAreSet_8012F3E);
-    return (call_returnBoolIfAIDataFlagsAreSet_8012F3E_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-CurChipLookup lookup_current_chip(BattleObject *battle_object);
-/* generated wrapper: getCurChipInBattleHand_8010004 calls its typed function lookup_current_chip directly (C values, no guest registers) */
-static inline u32 call_getCurChipInBattleHand_8010004(u32 battle_object) {
-    return lookup_current_chip(G(BattleObject, battle_object)).chip;
-}
-
-typedef struct { u32 ctx4, ctx6, ctx7; bool z, n; } call_ai_tryUseChipFromHand_8013236_result;
-/* register form: generated wrapper: ai_tryUseChipFromHand_8013236 has no typed C interface yet */
-static inline call_ai_tryUseChipFromHand_8013236_result call_ai_tryUseChipFromHand_8013236(u32 r0, u32 r3, u32 r4, BattleObject *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ai_tryUseChipFromHand_8013236);
-    return (call_ai_tryUseChipFromHand_8013236_result){ R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 /* aiTrySelectChipFromHand_801336C: 0801336C-08013396 THUMB, bn6f asm00_2.s:10607 */
 
-/* What the routine leaves behind: the pass-through values, the battle object and a flags word.
- * SET_FLAGS_NZ(flags_word) reproduces the Z and N flags the original leaves. */
+enum {
+    AI_NO_POWER_ATTACK = 0xFF, /* value of an unset A-button power attack field */
+    NO_CHIP_IN_HAND = 0xFFFF,
+};
 
-/* Encode the callee's Z and N flags as a word with the same zero-ness and sign. */
-static u32 flags_word_from_zn(bool z, bool n) {
-    if (z)
-        return 0;
-    if (n)
-        return 0x80000000u;
-    return 1;
-}
+u32 ai_data_flags_are_set(u32 ai_data);
+CurChipLookup lookup_current_chip(BattleObject *battle_object);
+u32 ai_try_use_chip_from_hand(s32 chip_id, BattleObject *battle_object);
 
-/* battleObject is the guest address of the BattleObject that the AI controls. */
+/* Lets the AI that controls the battle object try to play the chip waiting in its battle hand.
+ * The pass-through values and the battle object are returned unchanged. The flags word is zero
+ * when no chip was tried, else the result of the chip-use decision. */
 ChipSelectResult try_select_chip_from_hand(u32 ctx4, BattleObject *battleObject, u32 ctx6, u32 ctx7) {
-    /* No chip selected: the pass-through values and the battle object stay, and the flags
-     * are those of a zero result (Z set, N clear), which is the same as a zero flags word. */
-    ChipSelectResult none = { ctx4, (uintptr_t)battleObject, ctx6, ctx7, 0 };
+    ChipSelectResult result = { ctx4, (uintptr_t)battleObject, ctx6, ctx7, 0 };
 
-    /* Skip the AI when both attack power fields are unset (0xFF). */
+    /* Skip the AI when both power attack fields are unset. */
     AIData *aiData = battleObject->AIDataPtr;
-    bool hasAttackPower = aiData->APwrAtk != 0xFF;
-    if (!hasAttackPower && aiData->BeastOutAPwrAtk == 0xFF)
-        return none;
+    if (aiData->APwrAtk == AI_NO_POWER_ATTACK && aiData->BeastOutAPwrAtk == AI_NO_POWER_ATTACK)
+        return result;
 
     /* The AI's flag check must pass. */
-    call_returnBoolIfAIDataFlagsAreSet_8012F3E_result flagsCheck =
-        call_returnBoolIfAIDataFlagsAreSet_8012F3E((uintptr_t)battleObject);
-    if (flagsCheck.z)
-        return none;
+    if (ai_data_flags_are_set((uintptr_t)battleObject) == 0)
+        return result;
 
-    /* Look up the current chip in hand; 0xFFFF means there is none. */
-    u32 hand =
-        call_getCurChipInBattleHand_8010004((uintptr_t)battleObject);
-    if (hand == 0xFFFF)
-        return none;
+    u32 chip = lookup_current_chip(battleObject).chip;
+    if (chip == NO_CHIP_IN_HAND)
+        return result;
 
-    /* Try to use that chip. Its flags are the routine's final flags. */
-    call_ai_tryUseChipFromHand_8013236_result used =
-        call_ai_tryUseChipFromHand_8013236(hand, flagsCheck.flagsCheckResult, ctx4, battleObject, ctx6, ctx7);
-    ChipSelectResult result = { used.ctx4, (uintptr_t)battleObject, used.ctx6, used.ctx7, flags_word_from_zn(used.z, used.n) };
+    /* Try to use that chip. Its result sets the routine's final flags. */
+    result.flags_word = ai_try_use_chip_from_hand(chip, battleObject);
     return result;
 }
 
@@ -4934,46 +4892,42 @@ enum {
     NAVI_STAT_ROLL_MASK = 7,        /* d8: roll 0..7 */
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 alliance; u32 unused_1; u32 unused_2; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_RollNaviStatChance_8013FAE;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_RollNaviStatChance_8013FAE call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_RollNaviStatChance_8013FAE(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_RollNaviStatChance_8013FAE){ R0, R1, R6 };
-}
+/* Result of the chance roll, plus the two RNG working values the function
+ * leaves behind (unchanged from entry when no roll is made). */
+typedef struct {
+    u32 success;
+    u32 rng_shifted;
+    u32 rng_sign_bit;
+} NaviStatRoll;
 
-typedef struct { u32 rng_value; u32 unused_1; u32 unused_2; u32 unused_3; } call_GetRNG_result_battle_RollNaviStatChance_8013FAE;
-/* register form: generated wrapper: GetRNG has no typed C interface yet */
-static inline call_GetRNG_result_battle_RollNaviStatChance_8013FAE call_GetRNG_battle_RollNaviStatChance_8013FAE(void) {
-    GUEST_CALL(GetRNG);
-    return (call_GetRNG_result_battle_RollNaviStatChance_8013FAE){ R0, R2, R3, R7 };
-}
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
+RngStep advance_rng_GetRNG(void);
 
 /* battle_RollNaviStatChance_8013FAE: 08013FAE-08013FD0 THUMB, bn6f asm00_2.s:12545
  *
  * Looks up the chance stat of the battle object's side. A stat of 0 gives no
  * chance (result 0). Otherwise roll 0..7 and succeed (result 1) when the roll
  * is at most stat - 1, compared as signed values. */
-u32 navi_stat_chance_roll(BattleObject *battle_object) {
-    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_RollNaviStatChance_8013FAE(
-        NAVI_STAT_CHANCE_BYTE, battle_object).alliance;
+NaviStatRoll navi_stat_chance_roll(BattleObject *battle_object, u32 rng_shifted, u32 rng_sign_bit) {
+    u8 chance = get_alliance_navi_stats_byte((uintptr_t)battle_object, NAVI_STAT_CHANCE_BYTE);
 
-    /* No alliance: the roll never succeeds. */
-    if (alliance == 0)
-        return 0;
+    /* No chance stat: the roll never succeeds and the RNG is not advanced. */
+    if (chance == 0)
+        return (NaviStatRoll){ 0, rng_shifted, rng_sign_bit };
 
-    s32 roll = call_GetRNG_battle_RollNaviStatChance_8013FAE().rng_value & NAVI_STAT_ROLL_MASK;
-    s32 limit = alliance - 1;
+    RngStep step = advance_rng_GetRNG();
+    s32 roll = step.result & NAVI_STAT_ROLL_MASK;
 
-    return (roll <= limit) ? 1 : 0;
+    return (NaviStatRoll){ roll <= chance - 1, step.shifted, step.signBit };
 }
 
 /* 08013FAE: push {r4,lr} ... pop {r4,pc}
- * Input: the battle object. Output: the result. The saved register is never written. */
+ * Input: the battle object. Output: the result and the RNG working values. */
 Next battle_RollNaviStatChance_8013FAE(void) {
-    R0 = navi_stat_chance_roll(G(BattleObject, R5));
+    NaviStatRoll roll = navi_stat_chance_roll(G(BattleObject, R5), R2, R3);
+    R0 = roll.success;
+    R2 = roll.rng_shifted;
+    R3 = roll.rng_sign_bit;
     RETURN_TO_CALLER();
 }
 
@@ -5234,14 +5188,7 @@ Next battle_playerHPRegenTick_8014040(void) {
 
 /* ── battle_resetNaviBattleState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_resetNaviBattleState;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_resetNaviBattleState call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_resetNaviBattleState){ R0, R1, R6 };
-}
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
 
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 /* generated wrapper: object_clearFlag calls its typed function clear_object_flags directly (C values, no guest registers) */
@@ -5267,33 +5214,51 @@ static inline void call_object_updateCollisionData_battle_resetNaviBattleState(u
     update_collision_data(obj, hit_modifier_base, self_table_arg, target_table_arg);
 }
 
+enum {
+    /* NaviStats byte offsets */
+    STAT_SKIP_BATTLE_RESET = 0x29,       /* nonzero: leave the navi's state alone */
+    STAT_KEEP_LEFT_ABILITY = 0x2C,       /* nonzero: leave the AI data's B+Left ability alone */
+    STAT_CLEARED_WITH_FLAG_BIT17 = 0x23,
+    STAT_CLEARED_AFTER_COLLISION = 0x1B,
+    STAT_CLEARED_WITH_FLAG_BIT18 = 0x1D,
+    STAT_CLEARED_WITH_FLAG_BIT4 = 0x1C,
+    STAT_SET_TO_NONE = 0x07,
+
+    STAT_NONE = 0xFF,
+    ABILITY_UNSET = 0xFF,
+
+    /* collision type table arguments for the refresh */
+    SELF_COLLISION_ARG = 1,
+    TARGET_COLLISION_ARG = 2
+};
+
 /* battle_resetNaviBattleState: clears the navi's battle-start state on the battle object.
- * Does nothing if stat 0x29 is nonzero; skips the AI-data write if stat 0x2C is nonzero. */
+ * Does nothing if the skip-reset stat is nonzero; skips the AI-data write if the keep-ability stat is nonzero. */
 void reset_navi_battle_state(BattleObject *battleObject) {
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(0x29, battleObject).r0 != 0)
+    if (get_alliance_navi_stats_byte((uintptr_t)battleObject, STAT_SKIP_BATTLE_RESET) != 0)
         return;
 
     call_object_clearFlag_battle_resetNaviBattleState(1u << 17, battleObject);
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(0x23, 0, battleObject);
-    call_object_clearFlag_battle_resetNaviBattleState(0x20, battleObject);
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(STAT_CLEARED_WITH_FLAG_BIT17, 0, battleObject);
+    call_object_clearFlag_battle_resetNaviBattleState(1u << 5, battleObject);
 
-    /* The collision update takes the r3 that the custom-plus check leaves behind. */
-    u32 customPlusR3 = call_battle_IsNoCustomPlusActive_80107C0_battle_resetNaviBattleState();
-    call_object_updateCollisionData_battle_resetNaviBattleState(1, 2, customPlusR3, battleObject);
+    /* The collision update takes the result of the custom-plus check as its hit modifier base. */
+    u32 customPlusStatus = call_battle_IsNoCustomPlusActive_80107C0_battle_resetNaviBattleState();
+    call_object_updateCollisionData_battle_resetNaviBattleState(SELF_COLLISION_ARG, TARGET_COLLISION_ARG, customPlusStatus, battleObject);
 
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(0x1B, 0, battleObject);
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(STAT_CLEARED_AFTER_COLLISION, 0, battleObject);
     call_object_clearFlag_battle_resetNaviBattleState(1u << 18, battleObject);
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(0x1D, 0, battleObject);
-    call_object_clearFlag_battle_resetNaviBattleState(0x10, battleObject);
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(0x1C, 0, battleObject);
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(0x07, 0xFF, battleObject);
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(STAT_CLEARED_WITH_FLAG_BIT18, 0, battleObject);
+    call_object_clearFlag_battle_resetNaviBattleState(1u << 4, battleObject);
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(STAT_CLEARED_WITH_FLAG_BIT4, 0, battleObject);
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(STAT_SET_TO_NONE, STAT_NONE, battleObject);
 
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_resetNaviBattleState(0x2C, battleObject).r0 != 0)
+    if (get_alliance_navi_stats_byte((uintptr_t)battleObject, STAT_KEEP_LEFT_ABILITY) != 0)
         return;
 
     /* Mark the AI data's left ability as unset. */
     AIData *aiData = battleObject->AIDataPtr;
-    aiData->BLeftAbility = 0xFF;
+    aiData->BLeftAbility = ABILITY_UNSET;
 }
 
 Next battle_resetNaviBattleState(void) {
@@ -8195,79 +8160,48 @@ Next battle_setupNoCustomPlusObjectCollision(void) {
 }
 
 /* ── battle_clearStatusAndSetupCollision_8014776 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_battle_clearObjectStatusFlagsAndTimers_801A264_result_battle_clearStatusAndSetupCollision_8014776;
-/* register form: generated wrapper: battle_clearObjectStatusFlagsAndTimers_801A264 has no typed C interface yet */
-static inline call_battle_clearObjectStatusFlagsAndTimers_801A264_result_battle_clearStatusAndSetupCollision_8014776 call_battle_clearObjectStatusFlagsAndTimers_801A264_battle_clearStatusAndSetupCollision_8014776(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearObjectStatusFlagsAndTimers_801A264);
-    return (call_battle_clearObjectStatusFlagsAndTimers_801A264_result_battle_clearStatusAndSetupCollision_8014776){ R3 };
-}
+u32 clear_object_status_and_timers(BattleObject *object);
+u32 battle_setup_no_custom_plus_collision(BattleObject *object);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r6, r7; bool z, n, c, v; } call_battle_setupNoCustomPlusObjectCollision_result_battle_clearStatusAndSetupCollision_8014776;
-/* register form: generated wrapper: battle_setupNoCustomPlusObjectCollision has no typed C interface yet */
-static inline call_battle_setupNoCustomPlusObjectCollision_result_battle_clearStatusAndSetupCollision_8014776 call_battle_setupNoCustomPlusObjectCollision_battle_clearStatusAndSetupCollision_8014776(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_setupNoCustomPlusObjectCollision);
-    return (call_battle_setupNoCustomPlusObjectCollision_result_battle_clearStatusAndSetupCollision_8014776){ R0, R1, R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    BATTLE_PHASE_KEEPS_STATUS = 1 /* in this phase the object's status is not cleared */
+};
 
 /* battle_clearStatusAndSetupCollision_8014776: 08014776-0801478C THUMB, bn6f asm00_2.s:14314
  *
  * Clears the object's status flags and timers unless the battle is in phase 1,
- * then sets up the object's collision. The collision setup's results are the
- * function's results, and its condition flags are left by the last call.
+ * then sets up the object's collision. The collision setup's result is the
+ * function's result, and its condition flags are left by the last call.
  */
+static u32 clear_status_and_setup_collision(BattleObject *object) {
+    if (eToolkit.BattleStatePtr->BattlePhase != BATTLE_PHASE_KEEPS_STATUS)
+        clear_object_status_and_timers(object);
 
-/* Clears the object's status flags and timers unless the battle is in phase 1. */
-static void clear_status_unless_battle_phase_1(u32 object) {
-    BattleState *battleState = eToolkit.BattleStatePtr;
-    u8 battlePhase = battleState->BattlePhase;
-
-    if (battlePhase != 1)
-        call_battle_clearObjectStatusFlagsAndTimers_801A264_battle_clearStatusAndSetupCollision_8014776(object);
+    return battle_setup_no_custom_plus_collision(object);
 }
 
-/* battle_clearStatusAndSetupCollision_8014776(r5 = object) -> r0..r4, r6, r7, flags */
+/* battle_clearStatusAndSetupCollision_8014776(r5 = object) -> r2 */
 Next battle_clearStatusAndSetupCollision_8014776(void) {
-    clear_status_unless_battle_phase_1(R5);
-    /* The collision setup's call leaves all outputs and flags in place. */
-    call_battle_setupNoCustomPlusObjectCollision_battle_clearStatusAndSetupCollision_8014776(R5);
+    R2 = clear_status_and_setup_collision(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_applySuperArmorEffect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline void call_object_setFlag1_battle_applySuperArmorEffect(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r6, r7; bool z, n, c, v; } call_battle_setupNoCustomPlusObjectCollision_result;
-/* register form: generated wrapper: battle_setupNoCustomPlusObjectCollision has no typed C interface yet */
-static inline call_battle_setupNoCustomPlusObjectCollision_result call_battle_setupNoCustomPlusObjectCollision(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_setupNoCustomPlusObjectCollision);
-    return (call_battle_setupNoCustomPlusObjectCollision_result){ R0, R1, R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+u32 battle_setup_no_custom_plus_collision(BattleObject *object);
 
 /* battle_applySuperArmorEffect: 0801478C-0801479C THUMB, bn6f asm00_2.s:14332
  *
- * Sets the super-armor bit on the object in r5 through object_setFlag1, then runs
- * battle_setupNoCustomPlusObjectCollision on the same object. The registers and
- * flags seen by the caller are those left by the last callee, as in the original. */
-static void apply_super_armor_effect(u32 object) {
-    u32 superArmorFlag = 1u << OBJECT_FLAGS_SUPERARMOR_BIT;
-
-    call_object_setFlag1_battle_applySuperArmorEffect(superArmorFlag, object);
-    call_battle_setupNoCustomPlusObjectCollision(object);
+ * Sets the super-armor flag on the battle object, then sets up its collision
+ * for the NoCustomPlus case. Returns the value the collision setup returns. */
+static u32 apply_super_armor_effect(BattleObject *object) {
+    object_set_flag1(1u << OBJECT_FLAGS_SUPERARMOR_BIT, object);
+    return battle_setup_no_custom_plus_collision(object);
 }
 
-/* battle_applySuperArmorEffect(r5 = object, r10 = toolkit) -> registers and flags from the callees */
+/* battle_applySuperArmorEffect(r5 = object) -> r2 = result of the collision setup */
 Next battle_applySuperArmorEffect(void) {
-    apply_super_armor_effect(R5);
+    R2 = apply_super_armor_effect(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -17507,45 +17441,43 @@ Next handleRenderBlindForSpecificObjectsMaybe_80169BE(void) {
 }
 
 /* ── battle_applyFormColorCyclingShader ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
-static inline u32 call_battle_getStateUnk40_800A704_battle_applyFormColorCyclingShader(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
-}
-
-typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setColorShader_result_battle_applyFormColorCyclingShader;
-/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
-static inline call_sprite_setColorShader_result_battle_applyFormColorCyclingShader call_sprite_setColorShader_battle_applyFormColorCyclingShader(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setColorShader);
-    return (call_sprite_setColorShader_result_battle_applyFormColorCyclingShader){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 battle_get_chip_use_frame_counter(void);
+u32 set_color_shader(u32 color_shader, ObjectHeader *header);
 
 /* Length of each form's colour cycle, in halfword shader colours. */
 #define FORM_SHADER_CYCLE_LENGTH 26
 /* The one form that uses its own colour cycle (byte_8016A9C). */
 #define FORM_WITH_ALTERNATE_CYCLE 0x18
 
-/* Tint the sprite with the current step of its form's colour cycle.
- * Returns the byte offset of that step in the table (the original leaves it in r1). */
-u32 apply_form_color_cycle(u32 form, u32 r5) {
-    u32 colorTable = A_byte_8016A68;
+typedef struct {
+    u32 color;         /* shader colour of the current step */
+    u32 color_offset;  /* byte offset of that step in the colour table */
+    u32 sprite_offset; /* what set_color_shader returns */
+} FormColorCycleResult;
+
+/* Tint the sprite with the current step of its form's colour cycle. */
+FormColorCycleResult apply_form_color_cycle(u32 form, ObjectHeader *header) {
+    const u16 *color_table = byte_8016A68;
     if (form == FORM_WITH_ALTERNATE_CYCLE)
-        colorTable = A_byte_8016A9C;
+        color_table = byte_8016A9C;
 
-    s32 counter = call_battle_getStateUnk40_800A704_battle_applyFormColorCyclingShader();
-    u32 colorOffset = (counter % FORM_SHADER_CYCLE_LENGTH) * 2;
+    s32 counter = battle_get_chip_use_frame_counter();
+    s32 step = counter % FORM_SHADER_CYCLE_LENGTH;
 
-    /* r3 and the flags are left as sprite_setColorShader sets them */
-    call_sprite_setColorShader_battle_applyFormColorCyclingShader(LD16(colorTable + colorOffset), r5);
-    return colorOffset;
+    FormColorCycleResult result;
+    result.color_offset = step * sizeof(u16);
+    result.color = color_table[step];
+    result.sprite_offset = set_color_shader(result.color, header);
+    return result;
 }
 
 /* battle_applyFormColorCyclingShader(r0 = form, r5 = object) */
 Next battle_applyFormColorCyclingShader(void) {
-    R1 = apply_form_color_cycle(R0, R5);
+    FormColorCycleResult result = apply_form_color_cycle(R0, G(ObjectHeader, R5));
+    R0 = result.color;
+    R1 = result.color_offset;
+    R3 = R5 + result.sprite_offset;
+    SET_FLAGS_ADD(result.sprite_offset, R5);
     RETURN_TO_CALLER();
 }
 
@@ -18070,40 +18002,35 @@ static inline void call_RemoveBattleObjectPanelReserves_object_genericDestroy(Ob
     remove_battle_object_panel_reserves(object);
 }
 
-/* register form: generated wrapper: object_freeCollisionData has no typed C interface yet */
-static inline void call_object_freeCollisionData_object_genericDestroy(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(object_freeCollisionData);
+void free_collision_data(Rec_free_collision_data_collisionData *collisionData);
+UnscalableResult release_battle_object_memory(BattleObject *obj);
+
+/* Release reserved panels and collision data before freeing the object's slot.
+ * Returns what the slot release reports. */
+static UnscalableResult destroy_and_report_slot_release(BattleObject *object) {
+    call_RemoveBattleObjectPanelReserves_object_genericDestroy((ObjectHeader *)object);
+    free_collision_data((Rec_free_collision_data_collisionData *)object->CollisionDataPtr);
+    return release_battle_object_memory(object);
 }
 
-typedef struct {
-    u32 slotFlags, slotMask, slotIndex, slotBitmap, object;
-    bool z, n, c, v;
-} call_object_freeMemory_result_object_genericDestroy;
-
-/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
-static inline call_object_freeMemory_result_object_genericDestroy call_object_freeMemory_object_genericDestroy(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_freeMemory);
-    return (call_object_freeMemory_result_object_genericDestroy){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Release reserved panels and collision data before freeing the object's slot. */
+/* Destroy the object and return its address; the slot release's report is not passed on. */
 u32 release_battle_object_object_genericDestroy(BattleObject *object) {
-    BattleObject *objectAddress = object;
-
-    call_RemoveBattleObjectPanelReserves_object_genericDestroy(((ObjectHeader *)objectAddress));
-    call_object_freeCollisionData_object_genericDestroy((uintptr_t)object->CollisionDataPtr);
-    return call_object_freeMemory_object_genericDestroy((u32)(uintptr_t)objectAddress).object;
+    destroy_and_report_slot_release(object);
+    return (uintptr_t)object;
 }
 
 /* Keep the existing interface for direct callers. */
 void destroy_battle_object_object_genericDestroy(BattleObject *battleObject_addr) {
-    release_battle_object_object_genericDestroy((BattleObject *)(uintptr_t)battleObject_addr);
+    release_battle_object_object_genericDestroy(battleObject_addr);
 }
 
 Next object_genericDestroy(void) {
-    R5 = release_battle_object_object_genericDestroy(G(BattleObject, R5));
+    UnscalableResult res = destroy_and_report_slot_release(G(BattleObject, R5));
+    R0 = res.value;
+    R1 = res.mask_or_addr;
+    R2 = res.pass_or_after;
+    R3 = res.offset_or_mask;
+    SET_FLAGS_ADD(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
 }
 
@@ -18502,50 +18429,35 @@ Next battleObject_landOnDestinationPanel_8016D8C(void) {
 }
 
 /* ── battle_objectCountdownPhaseOrReset_8016E3C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_battle_objectCountdownPhaseOrReset_8016E3C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
-
-typedef struct {
-    u32 collision_data;
-    u32 object_flags2;
-} call_object_clearFlag2_result_battle_objectCountdownPhaseOrReset_8016E3C;
-
-/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
-static inline call_object_clearFlag2_result_battle_objectCountdownPhaseOrReset_8016E3C call_object_clearFlag2_battle_objectCountdownPhaseOrReset_8016E3C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag2);
-    return (call_object_clearFlag2_result_battle_objectCountdownPhaseOrReset_8016E3C){ R1, R2 };
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 
 enum {
     PHASE_RESET_OBJECT_FLAGS1 = 0x101000,
     PHASE_RESET_OBJECT_FLAGS2 = 0x10
 };
 
-static void battle_object_countdown_phase_or_reset(BattleObject *obj, u32 object_addr) {
+/* Count down the object's phase; when it expires, clear its flags, reset the AI and resume the
+ * saved state. Returns the collision data from the flag clear, or the value passed in while the
+ * countdown is still running. */
+static u32 battle_object_countdown_phase_or_reset(BattleObject *obj, u32 collision_data) {
     /* The phase expires when the countdown underflows. */
     if (obj->CurPhase-- != 0)
-        return;
+        return collision_data;
 
-    call_object_clearFlag_battle_objectCountdownPhaseOrReset_8016E3C(
-        PHASE_RESET_OBJECT_FLAGS1, object_addr);
-    call_object_clearFlag2_battle_objectCountdownPhaseOrReset_8016E3C(
-        PHASE_RESET_OBJECT_FLAGS2, object_addr);
+    clear_object_flags(PHASE_RESET_OBJECT_FLAGS1, obj);
+    FlagUpdate update = clear_object_flags2(PHASE_RESET_OBJECT_FLAGS2, obj);
 
     /* Reset the AI and resume the saved state. */
     obj->AIType = 0;
     obj->CurStateActionPhaseAndPhaseInitialized = obj->PendingStateAction;
     obj->PendingStateAction = 0;
+
+    return update.collisionData;
 }
 
 Next battle_objectCountdownPhaseOrReset_8016E3C(void) {
-    battle_object_countdown_phase_or_reset(G(BattleObject, R5), R5);
+    R1 = battle_object_countdown_phase_or_reset(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
@@ -19817,41 +19729,40 @@ Next battle_whiteFlashVanishHandler(void) {
 /* Fade status bit that makes the object flash white. */
 enum { FADE_STATUS_WHITE_FLASH_MASK = 2 };
 
-/* Fade status is the first result; the other two are kept for the callee's contract. */
-typedef struct { u32 fade_status, aux1, aux3; bool c, v; } call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+FinalPaletteResult force_white_palette_sprite_forceWhitePalette(ObjectHeader *object);
 
-typedef struct { u32 result, aux1, aux2, aux3; bool z, n, c, v; } call_sprite_forceWhitePalette_result_object_stepOnFadeEnd;
-/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
-static inline call_sprite_forceWhitePalette_result_object_stepOnFadeEnd call_sprite_forceWhitePalette_object_stepOnFadeEnd(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_forceWhitePalette);
-    return (call_sprite_forceWhitePalette_result_object_stepOnFadeEnd){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Values left over for the caller: from the fade check, or from the palette write when it runs. */
+typedef struct {
+    u32 palette;        /* 1 after the fade check, else the palette bits written */
+    u32 sprite_address; /* 0 after the fade check, else the object's sprite data */
+} FadeEndResult;
 
 /* While the screen fade is running, make the sprite flicker white. Once the fade
- * has ended, move the object into its destroy state. object_addr is the guest
- * address of the same object, which the palette helper takes as a number. */
-void step_on_fade_end(BattleObject *object, u32 object_addr) {
-    u32 fade_status = call_IsScreenFadeActive().fade_status;
+ * has ended, move the object into its destroy state. */
+static FadeEndResult step_on_fade_end(BattleObject *object) {
+    u32 fade_status = screen_fade_active_flag();
+    FadeEndResult result = { 1, 0 };
 
     if (fade_status == 0) {
         /* Sets the state and clears action, phase and phase-initialized in one write. */
         object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-        return;
+        return result;
     }
 
     /* The flash-white bit of the fade status gates the white palette. */
-    if (fade_status & FADE_STATUS_WHITE_FLASH_MASK)
-        call_sprite_forceWhitePalette_object_stepOnFadeEnd(object_addr);
+    if (fade_status & FADE_STATUS_WHITE_FLASH_MASK) {
+        FinalPaletteResult white = force_white_palette_sprite_forceWhitePalette((ObjectHeader *)object);
+        result.palette = white.palette;
+        result.sprite_address = (uintptr_t)white.sprite;
+    }
+    return result;
 }
 
-/* object_stepOnFadeEnd(battle object); the callees' results are left as they set them. */
+/* object_stepOnFadeEnd(battle object) */
 Next object_stepOnFadeEnd(void) {
-    step_on_fade_end(G(BattleObject, R5), R5);
+    FadeEndResult result = step_on_fade_end(G(BattleObject, R5));
+    R1 = result.palette;
+    R3 = result.sprite_address;
     RETURN_TO_CALLER();
 }
