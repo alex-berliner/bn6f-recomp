@@ -9,7 +9,7 @@ interface: void battleObject_spawnStandingOnPanel_80CC4EC(battle_object* r5, u32
   in r5 and one extra value in r8 (forwarded to object_presentCollisionData); clobbers r0-r3, r5-r8, lr and nz/c/v;
   preserves r4, r5-r7.
 details: 'r5 is the battle object header. First calls object_setCoordinatesFromPanels to derive its position from
-  its panel coordinates, then zeroes oBattleObject_Z and adds 1 to both oBattleObject_Z and oBattleObject_Y (single-panel
+  its panel coordinates, then zeroes oBattleObject_Z and adds 1 to both oBattleObject_Z and oBattleObject_YFraction (single-panel
   forward/height step in fixed-point). Loads sprite (0x80, 0x10, 0x29) via sprite_load and suppresses its shadow
   with sprite_noShadow. Sets bit 1 (0x2) of oObjectHeader_Flags to mark the object as owning a loaded sprite, resets
   oBattleObject_CurAnim and oBattleObject_CurAnimCopy to 0, and applies animation 0 with sprite_setAnimation / sprite_loadAnimationData

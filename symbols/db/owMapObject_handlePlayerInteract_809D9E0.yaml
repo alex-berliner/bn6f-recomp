@@ -32,12 +32,12 @@ details: "Entry: r5 = OWPlayerObject*, r10 = Toolkit*, lr = return address.\n  R
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- ldrb r0,[r7,#oS200ace0_fixOWPlayerAnim_15]; tst r0,r0; bne loc_809DA98 -- branch on the fixOWPlayerAnim
+  detail: '- ldrb r0,[r7,#oS200ace0_SpecialPlayerModeActive]; tst r0,r0; bne loc_809DA98 -- branch on the fixOWPlayerAnim
     flag at S200ace0.+0x15. - bl IsScreenFadeActive ; beq loc_809DA94 -- skip while fade active. - movflag
     EVENT_PLAYER_CAN_MOVE ; bl TestEventFlagFromImmediate ; beq loc_809DA82 -- bail when player-move flag
     is unset. - movflag EVENT_1717_PLAYER_ADVANCE_FORWARD ; bl TestEventFlagFromImmediate ; bne loc_809DA94
     -- bail when player-forced-forward flag set. - bl IsCutsceneScriptNonNull ; bne loc_809DA94 -- bail
-    during a cutscene. - ldrb r0,[r5,#oOWPlayerObject_FacingDirection] ; strb r0,[r5,#oOWPlayerObject_Unk_11]
+    during a cutscene. - ldrb r0,[r5,#oOWPlayerObject_FacingDirection] ; strb r0,[r5,#oOWPlayerObject_PrevFacingDirection]
     -- snapshot FacingDirection into Unk_11. - ldrh r1,[r7,#oJoypad_Pressed] ; tst with JOYPAD_START/--JOYPAD_A
     paths. - ldrb r0,[r5,#oOWPlayerObject_FacingDirection] ; lsl r0,#2 ; ldr r7,off_809DBBC ;'
   refs:

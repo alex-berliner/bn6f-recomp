@@ -18,7 +18,7 @@ interface: 'void startscreen_render_802F544(void);
 details: "Per VLM-driven screen, the function is the title/start screen's per-frame\nupdate. It does three things\
   \ in order:\n  1. Calls startScreen_AnimatePressStart_803E938 to advance the blinking\n     \"Press Start\" text.\
   \ That callee mutates r2-r4, r6-r12 and the flags,\n     which is why the comment notes r8-r12 \"pass through\"\
-  \ to the caller.\n  2. Reads the state byte at eStartScreen + oStartScreen_JumpTableOff_00\n     and dispatches\
+  \ to the caller.\n  2. Reads the state byte at eStartScreen + oStartScreen_State\n     and dispatches\
   \ one of four handlers from jt_802F560 via the\n     \"mov lr, pc; bx r0\" computed-call trick:\n       - state\
   \ 0: startScreen_initGfx_802F574 (init/startup)\n       - state 1: startscreen_802F60C\n       - state 2: startScreen_RunStateHandler_802F63C\
   \ (main loop)\n       - state 3: load_game_802F756 (transition into the game)\n     r5 is loaded from off_802F570\
@@ -146,7 +146,7 @@ coverage:
 - story9
 - wander
 open_questions:
-- What does the "jumping state offset" at oStartScreen_JumpTableOff_00 actually represent (full state id, sub-state,
+- What does the "jumping state offset" at oStartScreen_State actually represent (full state id, sub-state,
   init-vs-run count of 4)?
 - Why is r10 listed as an input register from the caller's contract but never explicitly named in the readable C
   (likely just passes through AnimatePressStart unchanged).

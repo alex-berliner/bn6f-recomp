@@ -1,0 +1,70 @@
+name: oPalette20097a0_PaletteCount
+address: '0x2'
+kind: struct-field
+status: probable
+summary: Number of 16-colour palettes (32 bytes each) the effect processes when the destination is given
+  as an address.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Stored under the same guard (r1 != 0 && r2 != 0) as Unk_01/Unk_04; r2 is the second guarded
+    u8, matching a count/width-style parameter to the palette slot init."'
+  refs:
+  - bn6f/asm/asm00_0.s:5126
+  reproduce: grep -n 'oPalette20097a0_PaletteCount' bn6f/asm/asm00_0.s | head
+  result: '"strb r2, [r7,#oPalette20097a0_PaletteCount]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Reloaded together with Unk_01, Unk_04, and Unk_08 for an active palette slot, indicating it
+    is per-slot state used alongside the other palette descriptors rather than scratch."'
+  refs:
+  - bn6f/asm/asm00_0.s:5126
+  reproduce: grep -n 'oPalette20097a0_PaletteCount' bn6f/asm/asm00_0.s | head
+  result: '"ldrb r6, [r5,#oPalette20097a0_PaletteCount]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPalette20097a0_PaletteCount is a 1-byte field at offset 0x2 of struct Palette20097a0.
+  refs:
+  - bn6f/include/structs/Palette20097a0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PaletteCount[[:space:]].*loc=0x2$' bn6f/include/structs/Palette20097a0.inc
+  result: "8:\tu8 PaletteCount // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from getPalleteAndTransition_80023E0, get_palette_and_transition,
+    palette_fillSoftwareSlot_8002378, set_palette_slot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPalette20097a0_PaletteCount' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: palette_fillSoftwareSlot_8002378 stores r2 here and only fills the slot when r2 is nonzero,
+    which suggests a count.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: set_palette_slot writes it from a parameter named color_count, and get_palette_and_transition
+    reads it back as byte_count.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): getPalleteAndTransition_80023E0
+    has `byte_count = G(Palette20097a0, slot)->PaletteCount;`. It becomes the length of the effect.'
+  refs:
+  - getPalleteAndTransition_80023E0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PaletteCount\b|\boPalette20097a0_PaletteCount\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/asm00_0.c:5958:        slot->PaletteCount = color_count;'
+changes:
+- date: '2026-10-15'
+  what: rename oPalette20097a0_Unk_02 -> oPalette20097a0_PaletteCount
+  where: bn6f aed41812
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oPalette20097a0_ColorCountOrDepth -> oPalette20097a0_PaletteCount
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oPalette20097a0_Unk_02
+- oPalette20097a0_ColorCountOrDepth

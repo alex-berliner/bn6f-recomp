@@ -6,7 +6,7 @@ summary: 'AI attack step: if the enemy can move, gets a destination panel from a
   callback, reserves it and plays the move-in animation; otherwise aborts the move.'
 interface: (r0 = battle object ptr (also in r5), r5 = same object, r7 = AI attack vars block) -> r0 =
   destroyed; sets object fields and AI vars
-details: Calls object_canMove; if the object is blocked, it clears oAIAttackVars_HasMoved and calls object_exitAttackState.
+details: Calls object_canMove; if the object is blocked, it clears oAIAttackVars_AttackSucceeded and calls object_exitAttackState.
   Otherwise it indexes byte_80F5CE0 by Alliance*8 to fetch two words (r2/r3) and calls the PanelChooseCallback
   stored in the AI vars with the target object pointer in r0, expecting the chosen panel X in r0 and Y
   in r1. If the callback reports failure (r0==0) it takes the same abort path. On success it stores X/Y

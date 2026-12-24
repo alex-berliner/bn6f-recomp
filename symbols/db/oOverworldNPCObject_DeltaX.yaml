@@ -1,9 +1,9 @@
 name: oOverworldNPCObject_DeltaX
 address: '0x40'
 kind: struct-field
-status: hypothesis
-summary: The horizontal distance moved each frame during a walking step, in fixed point. It is the step
-  speed shifted left by 12 bits.
+status: probable
+summary: X distance the NPC moves per frame (signed 16.16), set from walk direction and speed when a step
+  starts.
 struct: OverworldNPCObject
 offset: '0x40'
 size: 4
@@ -36,10 +36,37 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: npc_nonCutsceneMovementUpdate_809E7D8 reads DeltaX and adds it to NextX during the walk.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The context does not show where the sum in the update is stored. The exact fixed point scale is only
-  inferred from the shift.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_nonCutsceneMovementInit_809E704
+    has `ST32(npc + oOverworldNPCObject_DeltaX, ((u32)LDS8(unit) * speed) << 12);`. It is the direction''s
+    X unit times speed.'
+  refs:
+  - npc_nonCutsceneMovementInit_809E704
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)DeltaX\b|\boOverworldNPCObject_DeltaX\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/npc.c:478:    ST32(npc + oOverworldNPCObject_DeltaX, ((u32)LDS8(unit)
+    * speed) << 12);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(DeltaX) and DeltaX != 0 and MovementSpeed
+    != 0` then `abs(signed(DeltaX)) % (MovementSpeed << 12) == 0`. Held on 937 of 937 frames in 39 routes;
+    the field took 16384, 24576, 32768, 65536, 86016, 131072. Put in its place, 26 of 26 other fields
+    of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_DeltaX --when 'changed(DeltaX)
+    and DeltaX != 0 and MovementSpeed != 0' --then 'abs(signed(DeltaX)) % (MovementSpeed << 12) == 0'
+    --routes story3 story4
+  result: held on 48 of 48 frames; 1 of 26 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_DeltaX)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

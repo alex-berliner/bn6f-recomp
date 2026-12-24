@@ -1,0 +1,66 @@
+name: oCollisionData_CounterHealHits
+address: '0x92'
+kind: struct-field
+status: probable
+summary: Count of hits this frame from attacks with type flag 0x100. It is added to the opposing side's
+  counter heal tally, where each point later heals a tenth of max HP, and is cleared with the other hit
+  data.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: ">\n      Zeroed as a 16-bit word right after PanelDamage1-5 and the sibling Unk_8e/Unk_90,\
+    \ inside hiveBlockHappensHere_802CEF4 which resets the per-panel damage scratch buffer for hive/AntiSword\
+    \ collis"
+  refs:
+  - bn6f/asm/asm03_0.s:14676
+  reproduce: grep -n 'oCollisionData_CounterHealHits' bn6f/asm/asm03_0.s | head
+  result: '"mov r1, #oCollisionData_CounterHealHits / strh r0, [r4,r1]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_CounterHealHits is a 2-byte field at offset 0x92 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CounterHealHits[[:space:]].*loc=0x92$' bn6f/include/structs/CollisionData.inc
+  result: "189:\tu16 CounterHealHits // loc=0x92"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from clear_collision_damage, hiveBlockHappensHere_802CEF4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_CounterHealHits' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: clear_collision_damage stores the constant 0 into this halfword. hiveBlockHappensHere_802CEF4
+    stores r0 into it through strh, after the other PanelDamage clears in the same block.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_processCollisionHit has
+    `self->CounterHealHits = self->CounterHealHits + 1;`. It counts hits from attackers whose type flags
+    include 0x100.'
+  refs:
+  - battle_processCollisionHit
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_updateBarrierStatus_801A802
+    has `coll->CounterHealHits = 0;`. It is cleared along with the pending hit data.'
+  refs:
+  - battleObject_updateBarrierStatus_801A802
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CounterHealHits\b|\boCollisionData_CounterHealHits\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:9723:    c->CounterHealHits = 0;'
+previous_names:
+- oCollisionData_Unk_92
+- oCollisionData_PanelDamageAccumulatorU16
+changes:
+- date: '2026-12-24'
+  what: rename oCollisionData_PanelDamageAccumulatorU16 -> oCollisionData_CounterHealHits
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

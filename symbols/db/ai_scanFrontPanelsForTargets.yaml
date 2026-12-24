@@ -10,7 +10,7 @@ details: Loops a counter from 0 to 2 and computes dy = counter-1, so it examines
   For each row it computes x = object_getFrontDirection() + PanelX (i.e. the panel one column in front of the object,
   direction-aware via the alliance/DirectionFlip logic) and reads that panel's status word with object_getPanelParameters.
   If bit 0x10 of the panel status is set, it packs a word from the caller's arguments (r3 | r1<<8 | r2<<16), indexes
-  the r0 array by counter*4 (one slot per row), and calls sub_80C8C4C(slotPtr, packedWord, r7->oAIAttackVars_InitFlag,
+  the r0 array by counter*4 (one slot per row), and calls sub_80C8C4C(slotPtr, packedWord, r7->oAIAttackVars_HitElementFlags,
   savedR6). Bit 0x10 of the panel flags is likely an occupancy/blocking property (e.g. an object or hole on the
   panel). The per-row slot pointer and packed word suggest entries are queued for a later attack/damage step rather
   than executed here.
@@ -20,7 +20,7 @@ evidence:
   detail: 'loop counter 0..2 with ''sub r2,#1'' gives dy=-1,0,1 around oBattleObject_PanelY (loc_80F383E..loc_80F3880);
     x = object_getFrontDirection() + PanelX targets the single column in front of the object; tst r0,#0x10 / beq
     skips the call unless panel status bit 0x10 is set; r0 = [sp] + counter<<2 selects one of three consecutive
-    array slots per row; callees object_getFrontDirection/object_getPanelParameters and r7#oAIAttackVars_InitFlag
+    array slots per row; callees object_getFrontDirection/object_getPanelParameters and r7#oAIAttackVars_HitElementFlags
     place it in enemy-AI attack targeting (route: battlesweep)'
   refs:
   - bn6f/asm/asm31.s:127584

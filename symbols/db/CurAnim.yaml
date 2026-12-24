@@ -1,9 +1,9 @@
 name: CurAnim
 address: '0x10'
 kind: struct-field
-status: probable
-summary: Animation ID that the battle object is asked to play. The sprite update compares it with CurAnimCopy
-  to see if a new animation must be loaded.
+status: confirmed
+summary: Animation number the battle object should be playing. It changes when an action or script starts
+  a new animation.
 struct: BattleObject
 offset: '0x10'
 size: 1
@@ -34,8 +34,46 @@ evidence:
   date: '2026-12-10'
   detail: battle_runTransformationIntroStep_8014BEE and battle_ai_attackVars_step3_8014E08 call object_setAnimation
     and then pass CurAnim to sprite_setAnimation, so the requested ID is the one played.
-open_questions:
-- The game meaning of each animation ID is not in the context. The roles of ID 0 and ID 0x11 are not stated.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_setObjectAnim has `object->CurAnim
+    = anim;`. The function that sets an object''s animation stores the animation number here.'
+  refs:
+  - battle_setObjectAnim
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_initVisualsFromRelatedObject
+    has `u32 anim = related->CurAnim;`. The value is read and then passed to sprite_setAnimation.'
+  refs:
+  - battleObject_initVisualsFromRelatedObject
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_clampCurAnim_80B8810
+    has `self->CurAnim = anim;`. The related object''s animation number is copied here, clamped to a maximum.'
+  refs:
+  - battleObject_clampCurAnim_80B8810
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 1289 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)CurAnim\b|\boBattleObject_CurAnim\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:12713:    obj->CurAnim = 3;     /* the original
+    stores this twice; one store writes the'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(CurAnimCopy) and CurAnimCopy != 255
+    and CurAnimCopy != 0` then `CurAnim == CurAnimCopy`. Held on 60,662 of 60,662 frames in 103 routes;
+    the field took 1, 2, 3, 4, 5, 6. Put in its place, 60 of 61 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_CurAnim --when 'changed(CurAnimCopy)
+    and CurAnimCopy != 255 and CurAnimCopy != 0' --then 'CurAnim == CurAnimCopy' --routes scn_n_r11_ai18
+  result: held on 348 of 348 frames; 1 of 42 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurAnim in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

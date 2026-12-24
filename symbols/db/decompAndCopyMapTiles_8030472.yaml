@@ -16,7 +16,7 @@ details: "Reads the per-map tile-loading state at A_eMapTilesState200be70, then 
   \ tilemap (via oMapTilesState200be70_MapBGDescriptorPtr ->\n   oMapBGDescriptor_TilemapPtr) into A_eDecompBuffer2013A00\
   \ with\n   CopyWords, then LZ77-decompresses the tile entries that follow\n   the header (tilemap + oMapBGTilemapHeader_Size)\
   \ into\n   A_eDecompBuffer2013A00 + oMapBGTilemapHeader_Size via\n   SWI_LZ77UnCompReadNormalWrite8bit.\n\n4.\
-  \ Calls the function pointer stored at oMapTilesState200be70_UnkCallback_1c\n   using a \"mov lr, pc; bx r0\"\
+  \ Calls the function pointer stored at oMapTilesState200be70_MapLoadCallback\n   using a \"mov lr, pc; bx r0\"\
   \ trick (so the callback sees the caller's\n   return address). On entry to the callback r0 is the callback's\
   \ own\n   address and r1-r3 are the leftovers of the last LZ77 SWI; r5 holds\n   the state pointer, r6 the tileset\
   \ list base, and r7 the end of the\n   tileset list (r6/r7 are used as a register-form arg pair).\n\nThe function\

@@ -1775,8 +1775,8 @@ void init_battle_object_chipFolder_initVramAndState_81237E0(u32 flag, u32 battle
     /* Configure the render-info block: BG mode and zero the scanline fields. */
     RenderInfo *render = eToolkit.RenderInfoPtr;
     render->LCDControl = 0x1F40;
-    render->BGScrollXOffset = 0;
-    render->BGScrollY = 0;
+    render->BG1ScrollX = 0;
+    render->BG1ScrollY = 0;
     render->BG1ScrollXAlt = 0;
     render->BGScrollY2 = 0;
     render->BG2ScrollX = 0;
@@ -3042,8 +3042,8 @@ static void set_render_info_defaults(void) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     render_info->LCDControl = 0x1F40;
-    render_info->BGScrollXOffset = 0;
-    render_info->BGScrollY = 0;
+    render_info->BG1ScrollX = 0;
+    render_info->BG1ScrollY = 0;
     render_info->BG1ScrollXAlt = 0;
     render_info->BGScrollY2 = 0;
     render_info->BG2ScrollX = 0;
@@ -3561,7 +3561,7 @@ static u32 submenu_subchip_core(u32 state) {
     call_SetEventFlagFromImmediate(0x17, 0xA);            /* EVENT_170A: r0 = 0x17, r1 = 10 */
 
     S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
-    s2001c04->EncounterGate = 0x1770;
+    s2001c04->SneakRunStepsLeft = 0x1770;
 
     ST8(state + 2, 0x10);
 
@@ -3658,7 +3658,7 @@ static u32 submenu_subchip_setup(SubMenu *menu) {
 
     S2001c04 *subchip = eToolkit.S2001c04_Ptr;
     subchip->EncounterGateFlag = SUBCHIP_ENCOUNTER_GATE_VALUE;
-    subchip->OptCurBattleDataPtr = subchip->Unk_1c;
+    subchip->OptCurBattleDataPtr = subchip->LastLockableBattlePtr;
     menu->JumpOffset02 = SUBMENU_STATE_SUBCHIP_SCRIPT;
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
@@ -3707,7 +3707,7 @@ static void submenu_subchip_close(u32 state) {
     call_chatbox_runScript201C100_812474C_submenu_subchip_81242AC(0xA, (uintptr_t)chatbox, state);
 
     GameState *game_state = eToolkit.GameStatePtr;
-    game_state->EnterMapFadeParam1 = 0xC;
+    game_state->EnterMapFadeType = 0xC;
     game_state->EnterMapFadeParam2 = fade_param2;
 }
 
@@ -4458,7 +4458,7 @@ u32 run_beast_out_dialog(u32 arg, SubMenu *obj) {
 
     obj->TextParam = arg;
 
-    if (s2001c04->EncounterGate == 0) {
+    if (s2001c04->SneakRunStepsLeft == 0) {
         /* First time: set up the full dialog state and play the first script. */
         obj->JumpOffset02 = BEAST_OUT_STATE_FIRST;
         obj->JumpOffset03 = BEAST_OUT_SUBSTATE_FIRST;
@@ -4591,7 +4591,7 @@ void run_conditional_chatbox_script(u32 text_id, SubMenu *box) {
         chatbox->TextParam1 = stored;
         ret = call_chatbox_runScript201C100_812474C_t4_runConditionalChatboxScript(CHATBOX_SCRIPT_QUEUED, (uintptr_t)chatbox, (u32)(uintptr_t)box);
         ret.r5->unk_02 = BOX_STATE_DONE;
-    } else if (ctrl->Unk_1c != 0) {
+    } else if (ctrl->LastLockableBattlePtr != 0) {
         /* Pending: set up the box for the primary script and run it.
          * The box is not marked done here. */
         box->JumpOffset02 = BOX_PRIMARY_A;
@@ -4758,7 +4758,7 @@ static void update_background_strips(void) {
     S2001c04 *state = eToolkit.S2001c04_Ptr;
 
     /* Strip at i=8: real tiles when state+0x24 is set, cleared otherwise. */
-    if (state->EncounterGate != 0)
+    if (state->SneakRunStepsLeft != 0)
         call_copy_background_tiles_sub_812475C(0x15, 8, 2, (const u16 *)A_unk_201EC8C, 8, 2);
     else
         clear_background_tiles(0x15, 8, 2, 0, 8, 2);
@@ -5023,8 +5023,8 @@ static u32 init_battle_data(SubMenu *battle_data) {
     /* Reset render-info header: first u16 to 0x7F40, six following u16s to 0 */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl = 0x7F40;
-    render_info->BGScrollXOffset = 0;
-    render_info->BGScrollY = 0;
+    render_info->BG1ScrollX = 0;
+    render_info->BG1ScrollY = 0;
     render_info->BG1ScrollXAlt = 0;
     render_info->BGScrollY2 = 0;
     render_info->BG2ScrollX = 0;
@@ -6641,7 +6641,7 @@ static u32 battle_update_and_fade_check(BattleState *scene, u32 *result_out) {
     u32 fade_status = call_is_screen_fade_active(&fade_active);
 
     if (fade_active) {
-        scene->Index_01 = SCENE_STATE_FADE_RUNNING;
+        scene->PhaseIndex = SCENE_STATE_FADE_RUNNING;
         *result_out = FADE_CHECK_RESULT_ACTIVE;
         return 1;
     }
@@ -6728,7 +6728,7 @@ static u32 transition_wait_for_fade(BattleState *battleState, u32 battleStateAdd
     if (fade.z) {
         /* Fade still running: stay on this step. */
     } else {
-        battleState->Index_01 = TRANSITION_STEP_AFTER_FADE;
+        battleState->PhaseIndex = TRANSITION_STEP_AFTER_FADE;
     }
     return result;
 }

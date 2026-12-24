@@ -1,29 +1,74 @@
 name: oS2008450_RadiusStep
 address: '0x1c'
 kind: struct-field
-status: hypothesis
-summary: 'Change of Radius per frame.'
+status: confirmed
+summary: In the floating effect, the speed at which Radius (the sprite scale) shrinks each frame. It is
+  loaded from a config record and grows by RadiusStepAccel every frame.
 struct: S2008450
 offset: '0x1c'
 size: 2
 evidence:
 - method: data-inspection
   date: '2026-12-21'
-  detail: 'oS2008450_RadiusStep is a 2-byte field at offset 0x1c of struct S2008450.'
+  detail: oS2008450_RadiusStep is a 2-byte field at offset 0x1c of struct S2008450.
   refs:
   - bn6f/include/structs/S2008450.inc
-  reproduce: 'grep -n -E ''u16[[:space:]]+RadiusStep[[:space:]].*loc=0x1c$'' bn6f/include/structs/S2008450.inc'
-  result: '52:	u16 RadiusStep // loc=0x1c'
+  reproduce: grep -n -E 'u16[[:space:]]+RadiusStep[[:space:]].*loc=0x1c$' bn6f/include/structs/S2008450.inc
+  result: "52:\tu16 RadiusStep // loc=0x1c"
 - method: caller-analysis
   date: '2026-12-21'
-  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S2008450 pointer under these names: FLOAT_ANIM_RADIUS_STEP.'
-  reproduce: 'git grep -nE ''FLOAT_ANIM_RADIUS_STEP'' 25df3e73d -- cport/src/game | head -5'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S2008450 pointer
+    under these names: FLOAT_ANIM_RADIUS_STEP.'
+  reproduce: git grep -nE 'FLOAT_ANIM_RADIUS_STEP' 25df3e73d -- cport/src/game | head -5
 - method: caller-analysis
   date: '2026-12-21'
-  detail: '1 lines of readable C name a member RadiusStep; that C passed the full route suite.'
-  reproduce: 'grep -rnE ''(->|\.)RadiusStep\b'' cport/src/game --include=''*.c'' | head -5'
+  detail: 1 lines of readable C name a member RadiusStep; that C passed the full route suite.
+  reproduce: grep -rnE '(->|\.)RadiusStep\b' cport/src/game --include='*.c' | head -5
   result: 'first: cport/src/game/asm32_811CAEC.c:92:    obj->RadiusStep = LD16(cfg + FLOAT_CFG_RADIUS_STEP);'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_runFloatingAnim_811CAEC
+    has `obj->RadiusStep = cfg->unk_0A;`. It gets its starting value from the animation''s config record.'
+  refs:
+  - battleObject_runFloatingAnim_811CAEC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)RadiusStep\b|\boS2008450_RadiusStep\b' cport/src/game --include='*.c' |
+    head -5
+  result: '3 lines; first: cport/src/game/asm32_811CAEC.c:61:    obj->RadiusStep = cfg->unk_0A;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(CurAction) == 1 and CurAction == 1 and
+    FrameTimer == prev(FrameTimer) - 1 and prev(TargetPos) != 0 and PosY == ((prev(PosY) + prev(TargetPos))
+    & 65535) and TargetPos == ((prev(TargetPos) + SpeedStep) & 65535)` then `Radius == max(prev(Radius)
+    - prev(RadiusStep), 0)`. Held on 221,609 of 221,609 frames in 28 routes; the field took 210, 275,
+    340, 370, 383, 384. Put in its place, 10 of 10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2008450_RadiusStep --when 'prev(CurAction) == 1 and
+    CurAction == 1 and FrameTimer == prev(FrameTimer) - 1 and prev(TargetPos) != 0 and PosY == ((prev(PosY)
+    + prev(TargetPos)) & 65535) and TargetPos == ((prev(TargetPos) + SpeedStep) & 65535)' --then 'Radius
+    == max(prev(Radius) - prev(RadiusStep), 0)' --routes beastsp_r2b
+  result: held on 65023 of 65023 frames; 0 of 10 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(CurAction) == 1 and CurAction == 1 and
+    FrameTimer == prev(FrameTimer) - 1 and prev(TargetPos) != 0 and PosY == ((prev(PosY) + prev(TargetPos))
+    & 65535) and TargetPos == ((prev(TargetPos) + SpeedStep) & 65535)` then `RadiusStep == ((prev(RadiusStep)
+    + RadiusStepAccel) & 65535)`. Held on 221,609 of 221,609 frames in 28 routes; the field took 210,
+    275, 340, 370, 383, 384. Put in its place, 10 of 10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2008450_RadiusStep --when 'prev(CurAction) == 1 and
+    CurAction == 1 and FrameTimer == prev(FrameTimer) - 1 and prev(TargetPos) != 0 and PosY == ((prev(PosY)
+    + prev(TargetPos)) & 65535) and TargetPos == ((prev(TargetPos) + SpeedStep) & 65535)' --then 'RadiusStep
+    == ((prev(RadiusStep) + RadiusStepAccel) & 65535)' --routes beastsp_r2b
+  result: held on 65023 of 65023 frames; 0 of 10 other fields pass
 changes:
 - date: '2026-12-21'
-  what: 'field added to struct S2008450'
+  what: field added to struct S2008450
   where: bn6f/include/structs/S2008450.inc
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

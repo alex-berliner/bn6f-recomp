@@ -21,7 +21,7 @@ details: "- Reads the NPC's UnkFlags_60 (oOverworldNPCObject_UnkFlags_60) to dec
   \ check. Comment notes the fall-through into the HP-memory test from the 0x800-clear branch is suspect because\
   \ sprite_loadAnimationData's r3 clobber is the only writer visible.\n- HP-memory special case (looks like an HP\
   \ chip pickup): if r3==8 and r0==0x70 and GetCurPETNavi() returns non-zero, runs the \"navi can't use this\" script\
-  \ via chatbox_runScript with script index 0x78 instead of the normal index.\n- Writes 4 to oOverworldNPCObject_MovementFlag_0a\
+  \ via chatbox_runScript with script index 0x78 instead of the normal index.\n- Writes 4 to oOverworldNPCObject_ActionStep\
   \ (movement locked while talking).\n- Tail-calls npc_inChatbox_curAction_waitClose_809EBBC; its r0/r1/r2/r3/r7\
   \ and flag outputs are the function's outputs.\n"
 evidence:

@@ -4,7 +4,7 @@ kind: function
 status: probable
 summary: Spawns three short-lived debris/particle effects at a battle object's position, each flying with
   a preset velocity, starting from a random entry in a 4-entry velocity table.
-interface: (r5 = battle object whose oBattleObject_X/oBattleObject_Y fields give the spawn point) -> r0
+interface: (r5 = battle object whose oBattleObject_X/oBattleObject_YFraction fields give the spawn point) -> r0
   = spawn-subroutine result of last call; clobbers r4, r6, r7
 details: Rolls GetPositiveSignedRNG and masks to 0-3 for a starting table index, then loops three times.
   Each iteration loads two 16.16 fixed-point values from byte_80D5550 + index*8 into r6/r7 and calls sub_80E1084
@@ -33,7 +33,7 @@ evidence:
 open_questions:
 - exact meaning of sub_80E1084's kind value 2 and how it consumes r6/r7 (velocity vs. offset)
 - which enemy/attack handlers sub_80D53F4 and sub_80D54C0 belong to
-- what field layout oBattleObject_X/oBattleObject_Y offsets correspond to
+- what field layout oBattleObject_X/oBattleObject_YFraction offsets correspond to
 sources:
 - wf investigate investigate-20261019-030611
 changes:

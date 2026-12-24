@@ -7,7 +7,7 @@ summary: Spawns battle object type 0x55 at a source object's position, on the sa
 interface: (r0 = source BattleObject ptr) -> r0 = new BattleObject ptr or null on spawn failure; flags
   not meaningful to caller
 details: Calls object_spawnType1 with object index 0x55; if the spawn fails it returns immediately. On
-  success it copies oBattleObject_X, oBattleObject_Y and oBattleObject_Z from the source object passed
+  success it copies oBattleObject_X, oBattleObject_YFraction and oBattleObject_Z from the source object passed
   in r0 (kept in r5) into the new object, copies the byte oBattleObject_Alliance so the new object shares
   the source's side, stores the source pointer in oBattleObject_RelatedObject1Ptr so the new object can
   reference its owner, and ORs flag bit 0x14 into oObjectHeader_Flags. Returns the new object pointer.

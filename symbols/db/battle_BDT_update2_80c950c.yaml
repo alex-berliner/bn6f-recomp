@@ -7,7 +7,7 @@ summary: 'Per-frame BDT object update: integrates XY velocity into position, ref
   clears the collision region and queues destruction.'
 interface: void battle_BDT_update2_80c950c(struct BattleObject* r5)
 details: "Operates on a BattleObject pointed to by r5. Reads/writes oBattleObject_X, oBattleObject_XVelocity,\n\
-  oBattleObject_Y, oBattleObject_YVelocity, oBattleObject_Timer (u16), oBattleObject_Param2 (u8),\noBattleObject_CurAnim\
+  oBattleObject_YFraction, oBattleObject_YVelocity, oBattleObject_Timer (u16), oBattleObject_Param2 (u8),\noBattleObject_CurAnim\
   \ (u8), oBattleObject_CurStateActionPhaseAndPhaseInitialized. Each frame:\n  1. Adds XVelocity into X and YVelocity\
   \ into Y (s32 accumulation).\n  2. Calls object_setPanelsFromCoordinates and object_updateCollisionPanels to keep\
   \ the\n     object's occupied panels and collision map in sync with the new position.\n  3. Decrements oBattleObject_Timer;\

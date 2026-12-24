@@ -21,7 +21,7 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r5,#oBattleState_Index_01]; ldr r1,[r1,r0]; mov lr,pc; bx r1. off_8009630 holds battle intro,
+  detail: ldrb r0,[r5,#oBattleState_PhaseIndex]; ldr r1,[r1,r0]; mov lr,pc; bx r1. off_8009630 holds battle intro,
     phase, finish wait, result, fade out and navi message handlers, plus three NULL slots. battle_update_8007A44
     refers to it.
   refs:

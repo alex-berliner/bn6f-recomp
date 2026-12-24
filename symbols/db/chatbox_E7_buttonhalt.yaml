@@ -22,8 +22,8 @@ details: "Per-frame routine dispatched by the chatbox script engine when the cur
   \ (0 on early frames, the operand byte once in state 2, and the operand byte after a confirmed exit).\n\nFlags\
   \ handling: on entry the routine always sets FLAGS_3E_UNK_0400 (left set for the whole command) and FLAGS_3E_UNK_0020|FLAGS_3E_UNK_0001\
   \ (cleared on confirmation). `self->Unk_03` is zeroed at entry.\n\nFields of the Chatbox struct touched:\n  oChatbox_Unk_03\
-  \            (u8,  written to 0 each frame)\n  oChatbox_TextScriptState_04 (u8,  state machine 0/1/2)\n  oChatbox_BoxYX\
-  \             (u16, countdown counter, range 0..0xA)\n  oChatbox_JoypadUp          (u16, freshly-pressed buttons)\n\
+  \            (u8,  written to 0 each frame)\n  oChatbox_CommandState (u8,  state machine 0/1/2)\n  oChatbox_WaitTimer\
+  \             (u16, countdown counter, range 0..0xA)\n  oChatbox_JoypadPressed          (u16, freshly-pressed buttons)\n\
   \  oChatbox_JoypadHeld        (u16, currently-held buttons; only B = 0x0002 is checked)\n  oChatbox_TextScriptIdx\
   \      (offset into the script pointer for r4)\n  oChatbox_Unk_74            (u32, written 1 on confirmation)\n"
 evidence:

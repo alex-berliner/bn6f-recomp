@@ -21,13 +21,13 @@ evidence:
     object_setAttack0 with state 0xC.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly calls battle_getAiDifficultyTier_800FE36 and stores r0 as a byte into oAIAttackVars_AiDifficultyTier.
+  detail: The assembly calls battle_getAiDifficultyTier_800FE36 and stores r0 as a byte into oAIAttackVars_AttackVariant.
     This is the tier store described in the summary.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F91F6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It clears oAIAttackVars_InitFlag, then calls ai_tenguLoadAttackDamage with r0 = 2. The damage
+  detail: It clears oAIAttackVars_HitElementFlags, then calls ai_tenguLoadAttackDamage with r0 = 2. The damage
     itself is stored by that callee, not by this function.
 - method: caller-analysis
   date: '2026-12-15'

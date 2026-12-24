@@ -1,0 +1,106 @@
+name: oCollisionData_HitByMask
+address: '0x7c'
+kind: struct-field
+status: probable
+summary: Bit mask of the collision entries that have hit this one. Each hit ORs in the attacker's CollisionIndexBit,
+  and the mask is used to list the colliding objects.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: ">\n      Field is a 32-bit-wide accumulator: load, OR with the colliding object's CollisionIndexBit\
+    \ (offset\n      0x44), store back. The next two lines OR FlagsFromCollision with r3 as well, confirming"
+  refs:
+  - bn6f/asm/asm38.s:3447
+  reproduce: grep -n 'oCollisionData_HitByMask' bn6f/asm/asm38.s | head
+  result: '"ldr r2, [r6,#oCollisionData_HitByMask] / orr r2, r3 / str r2, [r6,#oCollisionData_HitByMask]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: ">\n      Field is read (as a 32-bit word) and then used in a bounded loop (cmp r5,#4; blt ...)\
+    \ while r2\n      is set to a base collision-data table pointer (off_801A550 = eCollisionData), strongly\
+    \ impl"
+  refs:
+  - bn6f/asm/asm38.s:3447
+  reproduce: grep -n 'oCollisionData_HitByMask' bn6f/asm/asm38.s | head
+  result: '"ldr r1, [r2,#oCollisionData_HitByMask]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oCollisionData_HitByMask.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitByMask' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (HitByMask of struct CollisionData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)HitByMask\b|\boCollisionData_HitByMask\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_2_801728E.c:3309:    u32 flags = LD32(collisionData
+    + oCollisionData_CollisionFlagsAccumu'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_processCollisionHit loads the accumulated value, ORs in a type flag taken from the attacker's
+    record at offset 0x44, and stores it back. This builds up the mask over time.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_getCollidingObjects reads the same field and uses it as a bit set to decide which collision
+    entries to collect. get_colliding_objects reads it into a local flags value in the same way.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_HitByMask is a 4-byte field at offset 0x7c of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HitByMask[[:space:]].*loc=0x7c$' bn6f/include/structs/CollisionData.inc
+  result: "164:\tu32 HitByMask // loc=0x7c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battle_getCollidingObjects, battle_processCollisionHit,
+    get_colliding_objects.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitByMask' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_processCollisionHit loads this word, ORs in a flag value taken from the hit, and stores
+    it back, so each accepted hit adds its flag bits to the set.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_getCollidingObjects reads this word and walks the collision entries, keeping the parent
+    object of each entry whose flag bit is set in this value, up to a capacity.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_processCollisionHit has
+    `self->HitByMask = self->HitByMask | other->CollisionIndexBit;`. Each processed hit adds the other
+    entry''s index bit.'
+  refs:
+  - battle_processCollisionHit
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_getCollidingObjects has
+    `u32 flags = collisionData->HitByMask;`. The bits are walked in entry order to collect the parent
+    objects of the colliders.'
+  refs:
+  - battle_getCollidingObjects
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)HitByMask\b|\boCollisionData_HitByMask\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/asm38.c:3006:    self->HitByMask = self->HitByMask | other->CollisionIndexBit;'
+changes:
+- date: '2026-10-15'
+  what: rename oCollisionData_Unk_7c -> oCollisionData_HitByMask
+  where: bn6f aed41812
+  tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oCollisionData_CollisionFlagsAccumulated -> oCollisionData_HitByMask
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oCollisionData_Unk_7c
+- oCollisionData_CollisionFlagsAccumulated

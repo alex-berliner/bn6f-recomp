@@ -4,8 +4,8 @@ kind: function
 status: probable
 summary: Wrapper that pulls init flag, AI difficulty tier and damage from the current AI attack vars and passes
   them to the per-panel effect routine used by the panel-targeting AI attack.
-interface: (r7 = oAIAttackVars struct, no args in registers) -> r0 = result of sub_80D5EB0; r0 = oAIAttackVars_InitFlag,
-  r1 = oAIAttackVars_AiDifficultyTier, r2 = oAIAttackVars_Damage
+interface: (r7 = oAIAttackVars struct, no args in registers) -> r0 = result of sub_80D5EB0; r0 = oAIAttackVars_HitElementFlags,
+  r1 = oAIAttackVars_AttackVariant, r2 = oAIAttackVars_Damage
 details: 'Pure argument-marshalling thunk: it reads three fields out of the oAIAttackVars structure addressed by
   r7 — the byte InitFlag, the byte AiDifficultyTier, and the word Damage — then calls sub_80D5EB0 with those as
   r0-r2 and returns its result. It saves only r4 and r6 (loaded but unused locally, presumably clobbered by the
@@ -16,7 +16,7 @@ details: 'Pure argument-marshalling thunk: it reads three fields out of the oAIA
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r2,[r7,#oAIAttackVars_InitFlag] / ldrb r4,[r7,#oAIAttackVars_AiDifficultyTier] / ldr r6,[r7,#oAIAttackVars_Damage]
+  detail: ldrb r2,[r7,#oAIAttackVars_HitElementFlags] / ldrb r4,[r7,#oAIAttackVars_AttackVariant] / ldr r6,[r7,#oAIAttackVars_Damage]
     load AI attack vars; values in r2/r4/r6 are the only setup before bl sub_80D5EB0, so they are its arguments;
     only caller 0x080F7238 ai_pickRandomMatchingPanels 'invokes a per-panel effect', matching an effect-dispatch
     wrapper
@@ -31,7 +31,7 @@ coverage:
 - battlesweep
 open_questions:
 - purpose of callee sub_80D5EB0 — decompiling it would confirm which panel effect is performed
-- exact meaning/valid range of oAIAttackVars_InitFlag and AiDifficultyTier fields
+- exact meaning/valid range of oAIAttackVars_HitElementFlags and AiDifficultyTier fields
 sources:
 - wf investigate investigate-20261018-200615
 changes:

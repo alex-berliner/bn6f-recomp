@@ -7,7 +7,7 @@ summary: 'AI attack sub-step: checks object_canMove, invokes PanelChooseCallback
   0, loads StepTimer from ScratchVar, and sets HitElement to 4; on any failure clears HasMoved and calls
   object_exitAttackState.'
 interface: (uses battle object r5 and oAIAttackVars frame r7) -> r0 = 1 if the move was queued, 0 if aborted;
-  sets oAIAttackVars_HasMoved accordingly
+  sets oAIAttackVars_AttackSucceeded accordingly
 details: First it checks via object_canMove that this object is free to act; if not, it exits the attack
   state. Otherwise it invokes the stored PanelChooseCallback, which returns a target panel id in r0 and
   a chosen animation/sub-step in r1; if the callback reports failure the attack state is exited too. On
@@ -23,8 +23,8 @@ evidence:
   detail: bl object_canMove / beq loc_8114270 gates the whole step on the object being able to act; ldr
     r1,[r7,#oAIAttackVars_PanelChooseCallback]; bx r1 then stores r0/r1 to FuturePanelX/FuturePanelY —
     callback returns the move destination; bl object_reservePanel then object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE)
-    reserves the panel and blocks sliding during the move; ldrb r0,[r7,#oAIAttackVars_AiDifficultyTier];
-    tst r0,#1 gates copying SubStepIndex into oBattleObject_CurAnim; strb r0,[r7,#oAIAttackVars_HasMoved]=0
+    reserves the panel and blocks sliding during the move; ldrb r0,[r7,#oAIAttackVars_AttackVariant];
+    tst r0,#1 gates copying SubStepIndex into oBattleObject_CurAnim; strb r0,[r7,#oAIAttackVars_AttackSucceeded]=0
     and bl object_exitAttackState on both failure paths; success leaves HasMoved set
   refs:
   - bn6f/asm/asm32.s:12378

@@ -23,7 +23,7 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r6 is byte_8102B68, or byte_8102B78 when oAIAttackVars_AiDifficultyTier is not 0. The loop reads signed
+  detail: r6 is byte_8102B68, or byte_8102B78 when oAIAttackVars_AttackVariant is not 0. The loop reads signed
     byte pairs two bytes at a time and stops when dx is 0x7F. r0 = dx * object_getFrontDirection() + PanelX and
     r1 = dy + PanelY are passed to object_highlightPanel. byte_8102B68 decodes to (1,0),(2,-1),(2,0),(2,1),(3,-1),(3,0),(3,1).
     byte_8102B78 decodes to (1,0),(2,0),(3,-1),(3,0),(3,1).

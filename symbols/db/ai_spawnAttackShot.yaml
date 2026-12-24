@@ -15,7 +15,7 @@ details: r0 is shifted left 8 and ORed with the attacker's AI difficulty tier by
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: lsl r0,#8 + orr with oAIAttackVars_AiDifficultyTier packs kind<<8|tier as one 16-bit argument;
+  detail: lsl r0,#8 + orr with oAIAttackVars_AttackVariant packs kind<<8|tier as one 16-bit argument;
     ldrb r0/[r5,#oBattleObject_PanelX], ldrb r1/[r5,#oBattleObject_PanelY] pass the attacker's panel coords;
     ldr r6 [r7,#oAIAttackVars_Damage] and ldr r7 [r7,#oAIAttackVars_TargetObjectPtr] pass damage and target;
     sole caller ai_stepMultiShotAttack calls this between shots while decrementing a shot budget

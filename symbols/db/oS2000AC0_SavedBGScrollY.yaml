@@ -1,0 +1,54 @@
+name: oS2000AC0_SavedBGScrollY
+address: '0x1c'
+kind: struct-field
+status: confirmed
+summary: Snapshot of the background vertical scroll (BGScrollY2), taken when the navi sprite state is
+  saved for chatbox rendering.
+struct: S2000AC0
+offset: '0x1c'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2000AC0_SavedBGScrollY is a 2-byte field at offset 0x1c of struct S2000AC0.
+  refs:
+  - bn6f/include/structs/S2000AC0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedBGScrollY[[:space:]].*loc=0x1c$' bn6f/include/structs/S2000AC0.inc
+  result: "21:\tu16 SavedBGScrollY // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_copyNaviSpriteState_804C298
+    has `chatboxSprite->SavedBGScrollY = renderInfo->BGScrollY2;`. It receives the render info''s Y scroll
+    value, paired with the BG1 X scroll.'
+  refs:
+  - chatbox_copyNaviSpriteState_804C298
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SavedBGScrollY\b|\boS2000AC0_SavedBGScrollY\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines; first: cport/src/game/asm03_2.c:15617:    chatboxSprite->SavedBGScrollY = renderInfo->BGScrollY2;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(SavedBGScrollY)` then `SavedBGScrollY
+    == RenderInfo.BGScrollY2`. Held on 5,655 of 5,672 frames in 19 routes; the field took 0, 1, 2, 4,
+    5, 6. Put in its place, 15 of 15 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2000AC0_SavedBGScrollY --when 'changed(SavedBGScrollY)'
+    --then 'SavedBGScrollY == RenderInfo.BGScrollY2' --routes beastsp_r1
+  result: held on 2322 of 2322 frames; 0 of 15 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS2000AC0_SavedBGScrollY)
+previous_names:
+- oS2000AC0_Unk_1c
+changes:
+- date: '2026-12-24'
+  what: rename oS2000AC0_Unk_1c -> oS2000AC0_SavedBGScrollY
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -1317,7 +1317,7 @@ u32 get_battle_object_palette(BattleObject *obj) {
     AIData *ai_data = obj->AIDataPtr;
     u32 actor_type = ai_data->ActorType;
     u32 version = ai_data->Version_16;
-    u32 variant = ai_data->VersionVariant;
+    u32 variant = ai_data->PaletteVersionStride;
 
     if (actor_type == ACTOR_TYPE_VIRUS)
         return version * variant;
@@ -5877,7 +5877,7 @@ void process_poison_tick(BattleObject *object) {
     if (object->HP <= 1)
         return;                                     /* poison never deletes the object */
 
-    interval = byte_80102A4[ai->CounterHitChain];
+    interval = byte_80102A4[ai->HPDrainLevel];
     if (interval != 0) {
         /* The stored counter is a byte; the comparison uses the unwrapped sum. */
         ticks = ai->PoisonTickCounter + 1;
@@ -6929,9 +6929,9 @@ void use_chip_attack(u32 chip_flags, u32 use_delay, u32 difficulty_tier,
     attack->DamageAndExtraDamage = entry.r1;
     attack->AttackBoost = entry.r2;
     attack->ChipID = entry.r0;
-    attack->InitFlag = 0;
+    attack->HitElementFlags = 0;
     attack->ChipUseDelay = use_delay;
-    attack->AiDifficultyTier = difficulty_tier;
+    attack->AttackVariant = difficulty_tier;
 
     /* Under network play, refresh the chip list when a valid chip was chosen. */
     if (call_battle_networkInvert_ai_useChipAttack(battle->Alliance).r0 != 0) {
@@ -7050,9 +7050,9 @@ call_object_setAttack0_result_ai_beginAttack begin_ai_attack(u32 attackFlags, u3
     attack->DamageAndExtraDamage = damage;
     attack->AttackBoost = 0;
     attack->ChipID = 0;
-    attack->InitFlag = 0;
+    attack->HitElementFlags = 0;
     attack->ChipUseDelay = chipUseDelay;
-    attack->AiDifficultyTier = difficultyTier;
+    attack->AttackVariant = difficultyTier;
 
     /* If the object's network is inverted and a chip is selected, refresh its chip list line. */
     if (call_battle_networkInvert_ai_beginAttack(obj->Alliance) != 0) {
@@ -7573,7 +7573,7 @@ u32 per_frame_ai_update(u32 preserved_value, BattleObject *battle_object_ptr) {
 
     AIData *ai_data_ptr = battle_object_ptr->AIDataPtr;
     tick_down_u8(&ai_data_ptr->ChipLockoutTimer);
-    tick_down_u8(&ai_data_ptr->ChipUseDelayAlt);
+    tick_down_u8(&ai_data_ptr->BLeftCooldownTimer);
 
     u8 alliance = battle_object_ptr->Alliance;
     /* The original looks up the entry's address here; the same entry is indexed from the typed array below. */
@@ -11066,7 +11066,7 @@ u32 set_attack3(u8 action, BattleObject *object) {
     object->CurPhaseAndPhaseInitialized = 0;
 
     AIAttackVars *attackVars = (AIAttackVars *)((u8 *)object->AIDataPtr + AI_ATTACK_VARS_OFFSET_object_setAttack3);
-    attackVars->HitElementAndAttackElement = 0;
+    attackVars->StepAndInitFlag = 0;
     attackVars->Unk_1c = ATTACK3_UNK_1C;
 
     return clear_pwr_atk_fields(object).targetClearValue;
@@ -11114,7 +11114,7 @@ u32 set_object_attack(BattleObject *object, u32 action, u32 unk1c) {
 
     /* Clear the hit element and set the unk_1c byte in the AI attack variables. */
     AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)object->AIDataPtr + AI_ATTACK_VARS_OFFSET_object_setAttack5);
-    attackVars->HitElementAndAttackElement = 0;
+    attackVars->StepAndInitFlag = 0;
     attackVars->Unk_1c = unk1c;
 
     /* Clear the power-attack state; the callee's results and flags stay in place. */
@@ -11167,7 +11167,7 @@ SavedRegs_aiAttack_initVarsAndStart_80116AE init_attack_vars_and_start(u32 attac
 
     attackVars->AttackBoost2 = attackBoost2;
     attackVars->AttackDuration = duration;
-    attackVars->AiDifficultyTier = difficultyTier;
+    attackVars->AttackVariant = difficultyTier;
     attackVars->TargetObjectPtr = NULL;
 
     call_object_setAttack4(0x10, (uintptr_t)battleObject);
@@ -11216,7 +11216,7 @@ static void start_boosted_attack(u32 boost, u32 duration, u32 r4, BattleObject *
 
     aiVars->AttackBoost2 = boost;
     aiVars->AttackDuration = duration;
-    aiVars->AiDifficultyTier = 1;
+    aiVars->AttackVariant = 1;
     ST32((u32)(uintptr_t)aiVars + oAIAttackVars_TargetObjectPtr, 0);
 
     call_object_setAttack4_aiAttack_startBoostedAttack(0x10, (u32)(uintptr_t)object);
@@ -11377,8 +11377,8 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
         if (kind == 2)
             aiData->ChipLockoutTimer = attackVars->ChipUseDelay;
         if (kind == 3)
-            aiData->ChipUseDelayAlt = attackVars->ChipUseDelay;
-        aiData->AttackTeardownScratch = 0;
+            aiData->BLeftCooldownTimer = attackVars->ChipUseDelay;
+        aiData->QueuedAttackBoost = 0;
 
         call_ClearAIData_Unk_44_Flag_object_exitAttackState_801171C(0x1000003F, (uintptr_t)object);
         call_battleObject_clearPwrAtkState_8012EA8((uintptr_t)object);
@@ -11387,7 +11387,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
     }
 
     object->CurAction = CUR_ACTION_DELAY_WAIT;
-    attackVars->HitElementAndAttackElement = 0;
+    attackVars->StepAndInitFlag = 0;
     return result;
 }
 
@@ -11747,7 +11747,7 @@ static ChargeShotInit set_up_charge_shot(BattleObject *object, AIAttackVars *att
         object = cap.r5;
     }
     attack_vars->Damage = damage;
-    attack_vars->InitFlag = 0;
+    attack_vars->HitElementFlags = 0;
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
     attack_vars->ExtraDamage = 0;
@@ -11767,7 +11767,7 @@ static ChargeShotInit set_up_charge_shot(BattleObject *object, AIAttackVars *att
             boost = 0;
     }
     attack_vars->AttackBoost2 = boost;
-    attack_vars->AiDifficultyTier = 0;
+    attack_vars->AttackVariant = 0;
 
     result.r0 = CHARGE_SHOT_INIT_RESULT;
     return result;
@@ -11876,8 +11876,8 @@ ChargeShotSetup setup_charge_shot(BattleObject *navi_addr, BattleObject *navi, A
     attack_vars->SubStepIndex = 0;
     attack_vars->AttackStepIndex = 0;
 
-    attack_vars->InitFlag = 0;
-    attack_vars->AiDifficultyTier = 0;
+    attack_vars->HitElementFlags = 0;
+    attack_vars->AttackVariant = 0;
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
     attack_vars->ExtraDamage = 0;
@@ -11903,8 +11903,8 @@ Next busterBugChargeShotDamageCalcHappensHere_8011A7E(void) {
 
 /* sub_08011ADA(r7 = AI attack vars block) -> r0 = AI_MODULE_DONE_STATUS, NZ from r0 */
 u32 clear_attack_vars(AIAttackVars *attack_vars) {
-    attack_vars->InitFlag = 0;
-    attack_vars->AiDifficultyTier = 0;
+    attack_vars->HitElementFlags = 0;
+    attack_vars->AttackVariant = 0;
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->ChipUseDelay = 0;
     attack_vars->AttackBoost = 0;
@@ -11970,7 +11970,7 @@ sub_8011AF2_ret setup_ai_attack_vars_battle_setupAIAttackVars_8011AF2(BattleObje
 
     /* Clear auxiliary attack fields */
     ai_vars->ExtraDamage = 0;
-    ai_vars->InitFlag = 0;
+    ai_vars->HitElementFlags = 0;
     ai_vars->ChargeReadyFlag = 0;
     ai_vars->AttackBoost = 0;
     ai_vars->ChipUseDelay = 0;
@@ -11979,7 +11979,7 @@ sub_8011AF2_ret setup_ai_attack_vars_battle_setupAIAttackVars_8011AF2(BattleObje
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2 boost =
         call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x4D, battle_obj);
     ai_vars->BoostTimerAndStepIndexes = boost.r0;
-    ai_vars->AiDifficultyTier = 0;
+    ai_vars->AttackVariant = 0;
     ai_vars->ScratchVarWord = 0;
 
     /* Determine sub-step and timer: if alliance flag 0x40 is set, check
@@ -12031,13 +12031,13 @@ sub_8011AF2_ret setup_ai_attack_vars_battle_setupAIAttackVars_8011AF2(BattleObje
 
     sub_8011AF2_ret ret;
     ret.r0 = 0x1E;
-    ret.r1 = timer;
+    ret.r1 = 0;    /* the NULL stored just above */
     ret.cmp_a = cmp_a;
     ret.cmp_b = cmp_b;
     return ret;
 }
 
-/* battle_setupAIAttackVars_8011AF2(r5 = battle object, r7 = AI attack vars, r10 = alliance ctx) -> r0=0x1E, r1=timer */
+/* battle_setupAIAttackVars_8011AF2(r5 = battle object, r7 = AI attack vars, r10 = alliance ctx) -> r0=0x1E, r1=0 */
 Next battle_setupAIAttackVars_8011AF2(void) {
     sub_8011AF2_ret result = setup_ai_attack_vars_battle_setupAIAttackVars_8011AF2(G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = result.r0;
@@ -12081,8 +12081,8 @@ L_08011B56:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08011B5C: mov r0, #0 */
     r0 = 0;
-    /* 08011B5E: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08011B5E: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08011B60: strb r0, [r7,#oAIAttackVars_ChargeReadyFlag] */
     ST8(r7 + oAIAttackVars_ChargeReadyFlag, r0);
     /* 08011B62: strh r0, [r7,#oAIAttackVars_AttackBoost] */
@@ -12097,8 +12097,8 @@ L_08011B56:;
     ST32(r7 + oAIAttackVars_AttackBoost2, r0);
     /* 08011B6E: mov r1, #0 */
     r1 = 0;
-    /* 08011B70: strb r1, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r1);
+    /* 08011B70: strb r1, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r1);
     /* 08011B72: mov r0, #0 */
     r0 = 0;
     /* 08011B74: str r0, [r7,#oAIAttackVars_ScratchVar] */
@@ -12209,12 +12209,12 @@ L_08011BA2:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08011BB2: mov r0, #1 */
     r0 = 1;
-    /* 08011BB4: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08011BB4: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08011BB6: mov r0, #1 */
     r0 = 1;
-    /* 08011BB8: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 08011BB8: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 08011BBA: mov r0, #0 */
     r0 = 0;
     /* 08011BBC: strb r0, [r7,#oAIAttackVars_ChargeReadyFlag] */
@@ -12297,8 +12297,8 @@ L_08011BD0:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08011BE0: mov r0, #1 */
     r0 = 1;
-    /* 08011BE2: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08011BE2: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08011BE4: mov r0, #0x35 */
     r0 = 0x35;
     nz = r0;
@@ -12361,7 +12361,7 @@ static u32 setup_beast_out_attack_damage(u32 battle_object, AIAttackVars *attack
 
     attack_vars->Damage = damage;
     attack_vars->ExtraDamage = BEAST_OUT_ATTACK_EXTRA_DAMAGE;
-    attack_vars->InitFlag = BEAST_OUT_ATTACK_INIT_FLAG;
+    attack_vars->HitElementFlags = BEAST_OUT_ATTACK_INIT_FLAG;
     return BEAST_OUT_ATTACK_RESULT;
 }
 
@@ -12404,8 +12404,8 @@ L_08011C00:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08011C10: mov r0, #3 */
     r0 = 3;
-    /* 08011C12: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08011C12: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08011C14: mov r0, #0x3c */
     r0 = 0x3C;
     nz = r0;
@@ -12465,7 +12465,7 @@ static BeastScaledPower init_beast_power_attack_vars(u32 battle_object, AIAttack
 
     attack_vars->Damage = power.total;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_POWER_BASE;
-    attack_vars->InitFlag = AI_ATTACK_INIT_BEAST_SCALED_SETUP;
+    attack_vars->HitElementFlags = AI_ATTACK_INIT_BEAST_SCALED_SETUP;
 
     /* Initialize AttackBoost2 through AttackStepIndex in one word. */
     __builtin_memcpy(&attack_vars->AttackBoost2, &boost_word, sizeof(boost_word));
@@ -12517,8 +12517,8 @@ L_08011C38:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08011C4C: mov r0, #3 */
     r0 = 3;
-    /* 08011C4E: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08011C4E: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08011C50: mov r0, #1 */
     r0 = 1;
     /* 08011C52: lsl r0, r0, #8 */
@@ -12592,12 +12592,12 @@ static void spoutcrossBPwrAtk_init(AIAttackVars *vars, u32 battle_object) {
     vars->Damage = scaled.total;
     vars->AttackBoost = 0;
     vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
-    vars->AiDifficultyTier = BEAST_POWER_AI_TIER;
+    vars->AttackVariant = BEAST_POWER_AI_TIER;
     vars->AttackBoost2 = BEAST_POWER_ATTACK_BOOST2;
     vars->TimerOrCycles = 0;
     vars->SubStepIndex = 0;
     vars->AttackStepIndex = 0;
-    vars->InitFlag = AI_ATTACK_INIT_BEAST_POWER_SETUP;
+    vars->HitElementFlags = AI_ATTACK_INIT_BEAST_POWER_SETUP;
 }
 
 Next spoutcrossBPwrAtk_init_8011C5E(void) {
@@ -12625,8 +12625,8 @@ static u32 init_beast_scaled_attack_vars(AIAttackVars *attack_vars, u32 battle_o
     attack_vars->Damage = damage;
     attack_vars->AttackBoost = 0;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
-    attack_vars->AiDifficultyTier = 1;
-    attack_vars->InitFlag = AI_ATTACK_INIT_BEAST_SCALED_SETUP;
+    attack_vars->AttackVariant = 1;
+    attack_vars->HitElementFlags = AI_ATTACK_INIT_BEAST_SCALED_SETUP;
 
     return BEAST_ATTACK_INIT_RESULT;
 }
@@ -12646,7 +12646,7 @@ enum {
 /* Set this AI's difficulty tier and chip use delay.
  * Returns AI_INIT_RESULT, the result the caller receives. */
 static u32 init_ai_difficulty_and_chip_delay(AIAttackVars *attackVars) {
-    attackVars->AiDifficultyTier = AI_INITIAL_DIFFICULTY_TIER;
+    attackVars->AttackVariant = AI_INITIAL_DIFFICULTY_TIER;
     attackVars->ChipUseDelay = AI_CHIP_USE_DELAY_NORMAL;
     return AI_INIT_RESULT;
 }
@@ -12706,8 +12706,8 @@ L_08011CCA:;
     if (COND_NE) goto L_08011CD2;
     /* 08011CCE: mov r0, #0x11 */
     r0 = 0x11;
-    /* 08011CD0: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 08011CD0: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
 L_08011CD2:;
     /* 08011CD2: mov r0, #0x41 */
     r0 = 0x41;
@@ -12786,12 +12786,12 @@ L_08011CD6:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08011CE6: mov r0, #0x10 */
     r0 = 0x10;
-    /* 08011CE8: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 08011CE8: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 08011CEA: mov r0, #0x80 */
     r0 = 0x80;
-    /* 08011CEC: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08011CEC: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08011CEE: mov r0, #0 */
     r0 = 0;
     /* 08011CF0: str r0, [r7,#oAIAttackVars_AttackBoost2] */
@@ -12878,12 +12878,12 @@ L_08011CF8:;
     /* 08011D14: mov r1, #1 */
     r1 = 1;
 L_08011D16:;
-    /* 08011D16: strb r1, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r1);
+    /* 08011D16: strb r1, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r1);
     /* 08011D18: mov r0, #0 */
     r0 = 0;
-    /* 08011D1A: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08011D1A: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08011D1C: mov r0, #0x45 */
     r0 = 0x45;
     nz = r0;
@@ -12953,8 +12953,8 @@ L_08011D20:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08011D30: mov r0, #0x40 */
     r0 = 0x40;
-    /* 08011D32: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08011D32: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08011D34: mov r0, #0x46 */
     r0 = 0x46;
     nz = r0;
@@ -13060,7 +13060,7 @@ static u32 init_attack_vars_8011d54(AIAttackVars *attackVars, u32 battle_object)
         &helper_battle_object
     ).total;
 
-    attackVars->InitFlag = AI_ATTACK_INIT_GENERIC_SETUP;
+    attackVars->HitElementFlags = AI_ATTACK_INIT_GENERIC_SETUP;
     return CHARGE_ATTACK_INIT_RESULT;
 }
 
@@ -13089,7 +13089,7 @@ static u32 init_attack_vars_8011D74(u32 object, AIAttackVars *attackVars) {
 
     attackVars->Damage = power.total;
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
-    attackVars->InitFlag = AI_ATTACK_INIT_GENERIC_SETUP;
+    attackVars->HitElementFlags = AI_ATTACK_INIT_GENERIC_SETUP;
     attackVars->ChargeReadyFlag = 0;
     attackVars->AttackBoost = 0;
     attackVars->ChipUseDelay = 0;
@@ -13150,8 +13150,8 @@ L_08011D9C:;
     ST16(r7 + oAIAttackVars_Damage, r0);
     /* 08011DB4: mov r0, #0x80 */
     r0 = 0x80;
-    /* 08011DB6: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08011DB6: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08011DB8: mov r0, #0x4c */
     r0 = 0x4C;
     nz = r0;
@@ -13219,7 +13219,7 @@ static BeastPwrAtkSetup setup_beast_pwr_atk_vars(u32 battle_object, AIAttackVars
                             battle_object, &returned_object);
     attack_vars->Damage = power.total;
 
-    attack_vars->InitFlag = BEAST_PWR_ATK_INIT_FLAG;
+    attack_vars->HitElementFlags = BEAST_PWR_ATK_INIT_FLAG;
 
     setup.result = BEAST_PWR_ATK_SETUP_RESULT;
     setup.running_total = power.base;
@@ -13276,8 +13276,8 @@ L_08011DDC:;
     ST16(r7 + oAIAttackVars_Damage, r0);
     /* 08011DF4: mov r0, #1 */
     r0 = 1;
-    /* 08011DF6: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08011DF6: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08011DF8: mov r0, #0x4f */
     r0 = 0x4F;
     nz = r0;
@@ -13339,7 +13339,7 @@ static BeastScaledPower init_beast_pwr_atk_vars(AIAttackVars *vars, u32 battle_o
                                              battle_object, &handed_back_object);
     vars->Damage = power.total;
 
-    vars->InitFlag = AI_ATTACK_INIT_GENERIC_SETUP;
+    vars->HitElementFlags = AI_ATTACK_INIT_GENERIC_SETUP;
     return power;
 }
 
@@ -13378,7 +13378,7 @@ static u32 beast_sp_atk_init(AIAttackVars *aiVars, u32 battleObject) {
                                              battleObject, &helperBattleObject);
     aiVars->Damage = power.total;
 
-    aiVars->InitFlag = 0;
+    aiVars->HitElementFlags = 0;
     aiVars->ChargeCycles = BEAST_SP_ATK_CHARGE_CYCLES;
 
     return AI_OPCODE_NEXT_BEAST_SP_ATK;
@@ -13423,7 +13423,7 @@ static AttackVarsSetup init_ai_attack_vars(AIAttackVars *attackVars, BattleObjec
     attackVars->AttackBoost = 0;
     attackVars->ChipUseDelay = AI_CHIP_USE_DELAY_SHORT;
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
-    attackVars->InitFlag = AI_ATTACK_INIT_AI_INIT;
+    attackVars->HitElementFlags = AI_ATTACK_INIT_AI_INIT;
 
     allianceResult = get_alliance_list(battleObject);
     if ((s32)allianceResult >= 1) {
@@ -13447,7 +13447,7 @@ static AttackVarsSetup init_ai_attack_vars(AIAttackVars *attackVars, BattleObjec
     setup.bugfragSpend = bugfragSpend;
 
     attackVars->Damage = damage;
-    attackVars->AiDifficultyTier = setup.difficultyTier;
+    attackVars->AttackVariant = setup.difficultyTier;
     /* the original clears the four bytes from AttackBoost2 on with one 32-bit store */
     attackVars->AttackBoost2 = 0;
     attackVars->TimerOrCycles = 0;
@@ -13505,7 +13505,7 @@ static InitAllianceBoostResult init_attack_vars(BattleObject *battleObject, AIAt
     attackVars->AttackBoost = 0;
     attackVars->ChipUseDelay = AI_CHIP_USE_DELAY_SHORT;
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
-    attackVars->InitFlag = AI_ATTACK_INIT_RESET;
+    attackVars->HitElementFlags = AI_ATTACK_INIT_RESET;
 
     allianceCount = get_alliance_list(battleObject);
     result.spend = (SpendBugfragsResult){ spendLeftover, 0, 0 };
@@ -13561,9 +13561,9 @@ static u32 init_ai_attack_vars_sub_8011EAC(AIAttackVars *attack_vars, u32 *ai_ti
     attack_vars->AttackBoost = 0;
     attack_vars->ChipUseDelay = AI_CHIP_USE_DELAY_SHORT;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
-    attack_vars->InitFlag = 1;
+    attack_vars->HitElementFlags = 1;
     attack_vars->Damage = AI_ATTACK_DAMAGE_TIER8;
-    attack_vars->AiDifficultyTier = DEFAULT_AI_DIFFICULTY_TIER;
+    attack_vars->AttackVariant = DEFAULT_AI_DIFFICULTY_TIER;
 
     /* The boost is one 32-bit word over AttackBoost2..AttackStepIndex (little-endian). */
     attack_vars->AttackBoost2    = DEFAULT_ATTACK_BOOST2 & 0xFF;
@@ -13598,7 +13598,7 @@ static u32 init_attack_vars_sub_8011ED0(AIAttackVars *attackVars) {
     attackVars->AttackBoost = 0;
     attackVars->ChipUseDelay = CHIP_USE_DELAY_FRAMES_sub_8011ED0;
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
-    attackVars->InitFlag = AI_ATTACK_INIT_BEAST_POWER_SETUP;
+    attackVars->HitElementFlags = AI_ATTACK_INIT_BEAST_POWER_SETUP;
     attackVars->Damage = ATTACK_BASE_DAMAGE_sub_8011ED0;
     /* Clear the 32-bit word at AttackBoost2: its four bytes are these fields. */
     attackVars->AttackBoost2 = 0;
@@ -13629,7 +13629,7 @@ static u32 reset_ai_attack_vars(AIAttackVars *attack_vars) {
     attack_vars->AttackBoost = 0;
     attack_vars->ChipUseDelay = AI_CHIP_USE_DELAY_SHORT;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
-    attack_vars->InitFlag = AI_ATTACK_INIT_RESET;
+    attack_vars->HitElementFlags = AI_ATTACK_INIT_RESET;
     attack_vars->Damage = AI_ATTACK_DAMAGE_TIER8;
     /* the four bytes of the packed boost/timer word, in address order */
     attack_vars->AttackBoost2 = 0;
@@ -13667,10 +13667,10 @@ static AISetupOutcome init_ai_attack_vars_sub_8011F10(AIAttackVars *attack_vars)
     attack_vars->AttackBoost = 0;
     attack_vars->ChipUseDelay = AI_CHIP_USE_DELAY_START_sub_8011F10;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
-    attack_vars->InitFlag = AI_ATTACK_INIT_AI_SETUP;
+    attack_vars->HitElementFlags = AI_ATTACK_INIT_AI_SETUP;
     attack_vars->Damage = AI_ATTACK_DAMAGE_TIER8;
 
-    attack_vars->AiDifficultyTier = difficulty_tier;
+    attack_vars->AttackVariant = difficulty_tier;
 
     /* clear the four bytes from AttackBoost2 through AttackStepIndex */
     attack_vars->AttackBoost2 = 0;
@@ -13727,8 +13727,8 @@ L_08011F44:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08011F54: mov r0, #1 */
     r0 = 1;
-    /* 08011F56: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08011F56: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08011F58: mov r0, #0 */
     r0 = 0;
     /* 08011F5A: strb r0, [r7,#oAIAttackVars_ChargeReadyFlag] */
@@ -13794,7 +13794,7 @@ static u32 init_beast_power_atk_vars(AIAttackVars *attack_vars, u32 battle_objec
 
     attack_vars->Damage = power.total;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
-    attack_vars->InitFlag = AI_ATTACK_INIT_GENERIC_SETUP;
+    attack_vars->HitElementFlags = AI_ATTACK_INIT_GENERIC_SETUP;
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
     attack_vars->ChipUseDelay = 0;
@@ -13858,12 +13858,12 @@ static u32 prep_charge_shot_b_attack(BattleObject *navi, AIData *ai_data, AIAtta
 
     attack_vars->Damage = 200;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
-    attack_vars->InitFlag = 0;
+    attack_vars->HitElementFlags = 0;
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
     attack_vars->ExtraDamage = 0;
     attack_vars->ChipUseDelay = 0;
-    attack_vars->AiDifficultyTier = 2;
+    attack_vars->AttackVariant = 2;
 
     return 0x11;
 }
@@ -13904,12 +13904,12 @@ static sub_8011AF2_ret setup_next_charge_shot(BattleObject *battle_obj, AIData *
 
     attack_vars->Damage = SCRIPTED_SHOT_DAMAGE;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
-    attack_vars->InitFlag = 0;
+    attack_vars->HitElementFlags = 0;
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
     attack_vars->ExtraDamage = 0;
     attack_vars->ChipUseDelay = 0;
-    attack_vars->AiDifficultyTier = SCRIPTED_SHOT_DIFFICULTY_TIER;
+    attack_vars->AttackVariant = SCRIPTED_SHOT_DIFFICULTY_TIER;
 
     /* comparing 0 with 1 leaves carry and overflow clear */
     return (sub_8011AF2_ret){ SCRIPTED_SHOT_NEXT_STATE, SCRIPTED_SHOT_DIFFICULTY_TIER, 0, 1 };
@@ -13938,8 +13938,8 @@ enum {
 /* Sets up the attack variables for the third B+power attack step of this battle object:
  * clears the flags and boosts, and takes the damage from its alliance's navi stats. */
 static void init_bpwr_attack_step_c(AIAttackVars *attackVars, BattleObject *battleObject) {
-    attackVars->InitFlag = 0;
-    attackVars->AiDifficultyTier = AI_TIER_BPWR_STEP_C;
+    attackVars->HitElementFlags = 0;
+    attackVars->AttackVariant = AI_TIER_BPWR_STEP_C;
     attackVars->ChargeReadyFlag = 0;
     attackVars->AttackBoost = 0;
     attackVars->ExtraDamage = 0;
@@ -13981,12 +13981,12 @@ L_08012044:;
     }
     /* 08012046: mov r0, #0 */
     r0 = 0;
-    /* 08012048: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08012048: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 0801204A: mov r0, #1 */
     r0 = 1;
-    /* 0801204C: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 0801204C: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 0801204E: mov r0, #1 */
     r0 = 1;
     /* 08012050: strb r0, [r7,#oAIAttackVars_ChargeReadyFlag] */
@@ -14184,8 +14184,8 @@ enum {
 /* Reset the AI attack state block at `vars` to its defaults for a new battle.
  * Returns BPOWER_ATK_INIT_RESULT. */
 static u32 init_ai_attack_vars_sub_80120A6(AIAttackVars *vars) {
-    vars->InitFlag = 0;
-    vars->AiDifficultyTier = BPOWER_ATK_DIFFICULTY_TIER;
+    vars->HitElementFlags = 0;
+    vars->AttackVariant = BPOWER_ATK_DIFFICULTY_TIER;
     vars->ChargeReadyFlag = 0;
     vars->AttackBoost = 0;
     vars->ExtraDamage = 0;
@@ -14280,12 +14280,12 @@ L_080120D6:;
     }
     /* 080120D8: mov r0, #0 */
     r0 = 0;
-    /* 080120DA: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 080120DA: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 080120DC: mov r0, #1 */
     r0 = 1;
-    /* 080120DE: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 080120DE: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 080120E0: mov r0, #0 */
     r0 = 0;
     /* 080120E2: strb r0, [r7,#oAIAttackVars_ChargeReadyFlag] */
@@ -14363,12 +14363,12 @@ static Next L_sub_80120FE(void) {
 L_080120FE:;
     /* 080120FE: mov r0, #0 */
     r0 = 0;
-    /* 08012100: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08012100: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08012102: mov r0, #4 */
     r0 = 4;
-    /* 08012104: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 08012104: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 08012106: mov r0, #0 */
     r0 = 0;
     /* 08012108: strb r0, [r7,#oAIAttackVars_ChargeReadyFlag] */
@@ -14535,12 +14535,12 @@ L_08012144:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08012158: mov r0, #1 */
     r0 = 1;
-    /* 0801215A: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 0801215A: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 0801215C: mov r0, #0 */
     r0 = 0;
-    /* 0801215E: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 0801215E: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08012160: mov r0, #0 */
     r0 = 0;
     /* 08012162: strh r0, [r7,#oAIAttackVars_AttackBoost] */
@@ -14602,8 +14602,8 @@ enum {
 };
 
 static u32 reset_ai_attack_vars_tier3(AIAttackVars *attackVars) {
-    attackVars->InitFlag = 0;
-    attackVars->AiDifficultyTier = AI_DIFFICULTY_TIER_3;
+    attackVars->HitElementFlags = 0;
+    attackVars->AttackVariant = AI_DIFFICULTY_TIER_3;
     attackVars->ChargeReadyFlag = 0;
     attackVars->ChipUseDelay = 0;
     attackVars->AttackBoost = 0;
@@ -14640,12 +14640,12 @@ static Next L_sub_8012194(void) {
 L_08012194:;
     /* 08012194: mov r0, #0 */
     r0 = 0;
-    /* 08012196: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08012196: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08012198: mov r0, #4 */
     r0 = 4;
-    /* 0801219A: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 0801219A: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 0801219C: mov r0, #0 */
     r0 = 0;
     /* 0801219E: strb r0, [r7,#oAIAttackVars_ChargeReadyFlag] */
@@ -14709,8 +14709,8 @@ Next sub_8012194(void) {
  * difficulty tier, charge flag and damage bonuses, then set the base damage,
  * step timer and chip use delay. */
 static u32 init_ai_attack_vars_sub_80121BC(AIAttackVars *attackVars) {
-    attackVars->InitFlag = 0;
-    attackVars->AiDifficultyTier = 0;
+    attackVars->HitElementFlags = 0;
+    attackVars->AttackVariant = 0;
     attackVars->ChargeReadyFlag = 0;
     attackVars->AttackBoost = 0;
     attackVars->ExtraDamage = 0;
@@ -14765,8 +14765,8 @@ L_080121DC:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 080121EC: mov r0, #1 */
     r0 = 1;
-    /* 080121EE: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 080121EE: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 080121F0: mov r0, #0x1e */
     r0 = 0x1E;
     /* 080121F2: strb r0, [r7,#oAIAttackVars_AttackBoost2] */
@@ -14840,7 +14840,7 @@ static u32 setup_beast_power_attack_vars(u32 battle_object_addr,
 
     attackVars->Damage = lookup.damage;
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_POWER_BASE;
-    attackVars->InitFlag = AI_ATTACK_INIT_BEAST_POWER_SETUP;
+    attackVars->HitElementFlags = AI_ATTACK_INIT_BEAST_POWER_SETUP;
     return lookup.battle_object_after;
 }
 
@@ -14921,8 +14921,8 @@ L_08012228:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08012238: mov r0, #0 */
     r0 = 0;
-    /* 0801223A: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 0801223A: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 0801223C: mov r0, #9 */
     r0 = 9;
     nz = r0;
@@ -14993,8 +14993,8 @@ L_08012240:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08012250: mov r0, #3 */
     r0 = 3;
-    /* 08012252: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08012252: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08012254: mov r0, #9 */
     r0 = 9;
     nz = r0;
@@ -15079,7 +15079,7 @@ enum {
 static u32 ai_setup_attack_vars(AIAttackVars *attack_vars) {
     attack_vars->Damage = AI_ATTACK_DAMAGE_BASE;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_POWER_BASE;
-    attack_vars->InitFlag = AI_ATTACK_INIT_AI_SETUP;
+    attack_vars->HitElementFlags = AI_ATTACK_INIT_AI_SETUP;
     attack_vars->AttackBoost2 = AI_ATTACK_BOOST2_DEFAULT;
     attack_vars->TimerOrCycles = AI_ATTACK_TIMER_DEFAULT;
     return AI_SETUP_RETURN_VALUE;
@@ -15124,8 +15124,8 @@ L_08012292:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 080122A2: mov r0, #0 */
     r0 = 0;
-    /* 080122A4: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 080122A4: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 080122A6: mov r0, #9 */
     r0 = 9;
     nz = r0;
@@ -15195,8 +15195,8 @@ L_080122AA:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 080122BA: mov r0, #1 */
     r0 = 1;
-    /* 080122BC: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 080122BC: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 080122BE: mov r0, #9 */
     r0 = 9;
     nz = r0;
@@ -15273,7 +15273,7 @@ static u32 setup_beast_power_attack(u32 object, AIAttackVars *attack_vars, u32 *
 
     attack_vars->Damage = scaled.Damage;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_POWER_BASE;
-    attack_vars->InitFlag = 0;
+    attack_vars->HitElementFlags = 0;
     *object_out = scaled.ObjectOut;
 
     return ATTACK_SETUP_RESULT;
@@ -15335,7 +15335,7 @@ enum {
 static u32 init_attack_vars_80122F2(AIAttackVars *attackVars) {
     attackVars->Damage = AI_ATTACK_DAMAGE_BASE;
     attackVars->ExtraDamage = 0;
-    attackVars->InitFlag = 0;
+    attackVars->HitElementFlags = 0;
     attackVars->AttackBoost2 = AI_ATTACK_BOOST2_DEFAULT;
     attackVars->TimerOrCycles = AI_ATTACK_TIMER_DEFAULT;
     return ATTACK_STEP_INIT_DONE;
@@ -15359,7 +15359,7 @@ enum {
 static u32 setup_attack_vars(AIAttackVars *attack_vars) {
     attack_vars->Damage = AI_ATTACK_DAMAGE_BASE;
     attack_vars->ExtraDamage = 0;
-    attack_vars->InitFlag = 0;
+    attack_vars->HitElementFlags = 0;
     attack_vars->AttackBoost2 = AI_ATTACK_BOOST2_DEFAULT;
     attack_vars->TimerOrCycles = AI_ATTACK_TIMER_DEFAULT;
     return AI_SETUP_NEXT_STEP;
@@ -16026,16 +16026,16 @@ L_080123AA:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 080123B4: mov r0, #2 */
     r0 = 2;
-    /* 080123B6: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 080123B6: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 080123B8: ldr r0, dword_80123C4 // =0x7 */
     r0 = 7;
     /* 080123BA: str r0, [r7,#oAIAttackVars_AttackBoost2] */
     ST32(r7 + oAIAttackVars_AttackBoost2, r0);
     /* 080123BC: mov r0, #2 */
     r0 = 2;
-    /* 080123BE: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 080123BE: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 080123C0: mov r0, #0x25 */
     r0 = 0x25;
     nz = r0;
@@ -16960,8 +16960,8 @@ L_08012464:;
 L_08012478:;
     /* 08012478: mov r0, #2 */
     r0 = 2;
-    /* 0801247A: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 0801247A: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 0801247C: mov r0, #0x78 */
     r0 = 0x78;
     /* 0801247E: strb r0, [r7,#oAIAttackVars_AttackBoost2] */
@@ -17146,16 +17146,16 @@ L_08012498:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 080124A2: mov r0, #1 */
     r0 = 1;
-    /* 080124A4: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 080124A4: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 080124A6: ldr r0, dword_80124B4 // =0x8 */
     r0 = 8;
     /* 080124A8: str r0, [r7,#oAIAttackVars_AttackBoost2] */
     ST32(r7 + oAIAttackVars_AttackBoost2, r0);
     /* 080124AA: mov r0, #1 */
     r0 = 1;
-    /* 080124AC: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 080124AC: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 080124AE: mov r0, #0x25 */
     r0 = 0x25;
     nz = r0;
@@ -17617,16 +17617,16 @@ L_080124FE:;
     ST16(r7 + oAIAttackVars_ExtraDamage, r0);
     /* 08012508: mov r0, #2 */
     r0 = 2;
-    /* 0801250A: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 0801250A: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 0801250C: ldr r0, dword_8012518 // =0x4 */
     r0 = 4;
     /* 0801250E: str r0, [r7,#oAIAttackVars_AttackBoost2] */
     ST32(r7 + oAIAttackVars_AttackBoost2, r0);
     /* 08012510: mov r0, #2 */
     r0 = 2;
-    /* 08012512: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 08012512: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 08012514: mov r0, #0x25 */
     r0 = 0x25;
     nz = r0;
@@ -17735,8 +17735,8 @@ static Next L_ai_attackResetVars(void) {
 L_08012526:;
     /* 08012526: mov r0, #9 */
     r0 = 9;
-    /* 08012528: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 08012528: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 0801252A: mov r0, #0x78 */
     r0 = 0x78;
     /* 0801252C: strb r0, [r7,#oAIAttackVars_ChipUseDelay] */
@@ -17904,8 +17904,8 @@ static Next L_ai_setDifficultyTier20(void) {
 L_0801254A:;
     /* 0801254A: mov r0, #0x14 */
     r0 = 0x14;
-    /* 0801254C: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 0801254C: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 0801254E: mov r0, #0x1c */
     r0 = 0x1C;
     nz = r0;
@@ -18191,8 +18191,8 @@ enum {
 /* Initialise an AI actor's attack variables to this enemy's starting setup.
  * Returns AI_ATTACK_VARS_INIT_RESULT for the caller. */
 static u32 init_ai_attack_vars_battle_aiAttackVarsInitDefaults_8012586(AIAttackVars *vars) {
-    vars->InitFlag = 0;
-    vars->AiDifficultyTier = AI_DIFFICULTY_TIER_START;
+    vars->HitElementFlags = 0;
+    vars->AttackVariant = AI_DIFFICULTY_TIER_START;
     vars->ChargeReadyFlag = 0;
     vars->ChipUseDelay = 0;
     vars->AttackBoost = 0;
@@ -18230,12 +18230,12 @@ static Next L_sub_80125AC(void) {
 L_080125AC:;
     /* 080125AC: mov r0, #0 */
     r0 = 0;
-    /* 080125AE: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 080125AE: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 080125B0: mov r0, #3 */
     r0 = 3;
-    /* 080125B2: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 080125B2: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 080125B4: mov r0, #0 */
     r0 = 0;
     /* 080125B6: strb r0, [r7,#oAIAttackVars_ChargeReadyFlag] */
@@ -18321,12 +18321,12 @@ L_080125D0:;
     ST16(r7 + oAIAttackVars_Damage, r0);
     /* 080125E0: mov r0, #0 */
     r0 = 0;
-    /* 080125E2: strb r0, [r7,#oAIAttackVars_InitFlag] */
-    ST8(r7 + oAIAttackVars_InitFlag, r0);
+    /* 080125E2: strb r0, [r7,#oAIAttackVars_HitElementFlags] */
+    ST8(r7 + oAIAttackVars_HitElementFlags, r0);
     /* 080125E4: mov r0, #0 */
     r0 = 0;
-    /* 080125E6: strb r0, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r0);
+    /* 080125E6: strb r0, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r0);
     /* 080125E8: strb r0, [r7,#oAIAttackVars_ChargeReadyFlag] */
     ST8(r7 + oAIAttackVars_ChargeReadyFlag, r0);
     /* 080125EA: strh r0, [r7,#oAIAttackVars_AttackBoost] */
@@ -18471,8 +18471,8 @@ L_08012612:;
     /* 08012618: mov r1, #1 */
     r1 = 1;
     nz = r1;
-    /* 0801261A: strb r1, [r7,#oAIAttackVars_AiDifficultyTier] */
-    ST8(r7 + oAIAttackVars_AiDifficultyTier, r1);
+    /* 0801261A: strb r1, [r7,#oAIAttackVars_AttackVariant] */
+    ST8(r7 + oAIAttackVars_AttackVariant, r1);
     /* 0801261C: pop {pc} */
     { u32 a = SP;
       u32 t = LD32(a);
@@ -18878,11 +18878,11 @@ ChipParamsResult write_chip_params(u32 chipId, u32 object, u32 attackVars, bool 
 
     ST8(attackVars + oAIAttackVars_ChipUseDelay, LD8(chip + 0x14));
     ST16(attackVars + oAIAttackVars_AttackBoost, 0);
-    ST8(attackVars + oAIAttackVars_AiDifficultyTier, LD8(chip + 0xC));
+    ST8(attackVars + oAIAttackVars_AttackVariant, LD8(chip + 0xC));
 
     u32 flags = LD8(chip + 4);
     result.initFlagKey = LD8(chip + 6);
-    ST8(attackVars + oAIAttackVars_InitFlag, flags | LD8(A_byte_80129E4 + result.initFlagKey));
+    ST8(attackVars + oAIAttackVars_HitElementFlags, flags | LD8(A_byte_80129E4 + result.initFlagKey));
     ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
 
     if (countUse) {

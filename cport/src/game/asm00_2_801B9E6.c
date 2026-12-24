@@ -6913,7 +6913,7 @@ static inline u32 call_battle_preUpdateAndGetPlayerObject_80103EC_battle_sceneFr
  * store the player object pointer in the battle struct for later frames. */
 void battle_setupSceneFrame(void) {
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    renderInfo->DisplayControlBits = 0x1F09;
+    renderInfo->BG3Control = 0x1F09;
 
     call_QueueGFXTransfersInList_battle_sceneFrameSetup_801DA24(A_battleSceneGfxTransferList);
 

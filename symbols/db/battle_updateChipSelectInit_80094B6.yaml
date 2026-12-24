@@ -26,7 +26,7 @@ evidence:
     says it "copies the 12-byte result record (r0 = unk_2035260, record battle state +0x0D) into eS20364C0…",
     confirming the battle-state +0xD == result record pointer match. - `mov r0, #4` / `strb r0, [r5,#oBattleState_Unk_03]`:
     marks init done (0 -> 4). - `bl battle_initChipSelect_802BD60` then `tst r0, r0` + `bne locret_80094D8`:
-    only the false (in-progress) branch falls through to update phase. - `mov r0, #0x14` / `strb r0, [r5,#oBattleState_Index_01]`
+    only the false (in-progress) branch falls through to update phase. - `mov r0, #0x14` / `strb r0, [r5,#oBattleState_PhaseIndex]`
     and `strh r0, [r5,#oBattleState_Unk_02_03]` with x=0: advance Index_01 to 0x14 (result phase) and
     reset Unk_02_03. - `pop {pc}` (Thumb tail) — caller-saved r4/r5/r6/r7/r10 are in the in/out contract.'
   refs:

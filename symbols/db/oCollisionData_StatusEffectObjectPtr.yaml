@@ -1,0 +1,115 @@
+name: oCollisionData_StatusEffectObjectPtr
+address: '0x48'
+kind: struct-field
+status: probable
+summary: Pointer to the linked effect object spawned while a status effect (object flag 0x8000) is active;
+  zero when there is none.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Field is zeroed by ClearObjectCollisionResult, paired with a clear of the +0x4c field, treating
+    it as part of the collision-result record.
+  refs:
+  - bn6f/asm/asm31.s:88125
+  reproduce: grep -n 'oCollisionData_StatusEffectObjectPtr' bn6f/asm/asm31.s | head
+  result: '"str r1, [r0,#oCollisionData_StatusEffectObjectPtr]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Treats the field as a pointer; if non-null, clears bit 1 of the pointee's first byte — i.e.,
+    flags on another object are being toggled based on a saved reference.
+  refs:
+  - bn6f/asm/asm31.s:88125
+  reproduce: grep -n 'oCollisionData_StatusEffectObjectPtr' bn6f/asm/asm31.s | head
+  result: '"ldr r1, [r4,#oCollisionData_StatusEffectObjectPtr] / tst r1, r1 / beq ... / ldrb r2, [r1]
+    / bic r2, #2"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Symmetric "set bit 1" path for the same pointee, confirming the field stores a handle to another
+    object whose flag bit is being set/cleared.
+  refs:
+  - bn6f/asm/asm31.s:88125
+  reproduce: grep -n 'oCollisionData_StatusEffectObjectPtr' bn6f/asm/asm31.s | head
+  result: '"ldr r1, [r4,#oCollisionData_StatusEffectObjectPtr] / tst r1, r1 / beq ... / ldrb r2, [r1]
+    / orr r2, #2"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Cleared by the per-frame status/interaction timer tick alongside reset of other interaction
+    bookkeeping, consistent with a per-frame-cleared "last interaction target" handle.
+  refs:
+  - bn6f/asm/asm31.s:88125
+  reproduce: grep -n 'oCollisionData_StatusEffectObjectPtr' bn6f/asm/asm31.s | head
+  result: '"str r0, [r6,#oCollisionData_StatusEffectObjectPtr]  (r0=0)"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 assembly lines use oCollisionData_StatusEffectObjectPtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_StatusEffectObjectPtr' bn6f
+    | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (StatusEffectObjectPtr of struct CollisionData); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)StatusEffectObjectPtr\b|\boCollisionData_StatusEffectObjectPtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:789:        result.r1 = LD32(collision
+    + oCollisionData_StatusEffectObjectPtr);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several teardown and cleanup functions load this field, test it against 0, and only act on it
+    when it is nonzero. kill_object_with_dependents then marks the linked object as hit.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_ClearObjectCollisionResult_801A5E2, tick_status_effect_timers and object_tickStatusEffectTimers_800E730
+    store 0 into it to reset the hit record.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_StatusEffectObjectPtr is a 4-byte field at offset 0x48 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StatusEffectObjectPtr[[:space:]].*loc=0x48$' bn6f/include/structs/CollisionData.inc
+  result: "148:\tu32 StatusEffectObjectPtr // loc=0x48"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from battle_ClearObjectCollisionResult_801A5E2,
+    battle_flagSelfAndRelatedForRemoval, battle_killObjectWithDependents, battle_objectCleanup, cleanup_battle_object,
+    kill_object_with_dependents, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_StatusEffectObjectPtr' bn6f
+    | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_tickStatusEffectTimers_800E730
+    has `if (coll->StatusEffectObjectPtr == 0) {`. An object is spawned only when none is stored, and
+    its address is handed to the spawner.'
+  refs:
+  - object_tickStatusEffectTimers_800E730
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_tickStatusEffectTimers_800E730
+    has `coll->StatusEffectObjectPtr = 0;`. It is dropped when the status timer runs out.'
+  refs:
+  - object_tickStatusEffectTimers_800E730
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 6 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)StatusEffectObjectPtr\b|\boCollisionData_StatusEffectObjectPtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/object.c:7568:        coll->StatusEffectObjectPtr = 0;'
+changes:
+- date: '2026-10-15'
+  what: rename oCollisionData_Unk_48 -> oCollisionData_StatusEffectObjectPtr
+  where: bn6f c8e36299
+  tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oCollisionData_LastHitObjectPtr -> oCollisionData_StatusEffectObjectPtr
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oCollisionData_Unk_48
+- oCollisionData_LastHitObjectPtr

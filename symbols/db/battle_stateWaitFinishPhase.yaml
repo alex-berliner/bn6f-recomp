@@ -10,7 +10,7 @@ details: 'Standard one-shot subphase: on the init pass (SubPhaseInitFlag == 0) i
   waited on) and ORs battle flag 1 via battle_setFlags. Every frame afterwards it calls sub_802A87C and treats the
   return as a status: 0 means keep waiting, 2 means jump into phase 0x14 via battle_stateGotoPhase14_800AABC (a
   battle-state restart into a late phase with setup argument 4). Any other nonzero result means the wait is over
-  in the normal way: it clears Unk_11 bit 4, calls sub_8009704, writes 0xC into oBattleState_Index_01 (the next
+  in the normal way: it clears Unk_11 bit 4, calls sub_8009704, writes 0xC into oBattleState_PhaseIndex (the next
   battle state/step) and zeroes StatePhaseAndInitFlag so the new state starts fresh at phase 0. The exact meaning
   of statuses 1 vs 2 and of sub_802A866/802A87C is not visible here.'
 evidence:
@@ -19,7 +19,7 @@ evidence:
   detail: 'init branch: ''bl setBattleStateUnk11Flag_800A9CA'' with r0=4, strb 1 to SubPhaseInitFlag, bl sub_802A866,
     mov r0,#1 / bl battle_setFlags; loop: ''bl sub_802A87C; cmp r0,#0; beq locret'' — returns 0 = still waiting;
     status 2 path: ''bl battle_stateGotoPhase14_800AABC'' — abnormal exit into phase 0x14; normal exit: clear BattleStateUnk11Flag
-    bit 4, bl sub_8009704, strb 0xC to oBattleState_Index_01, strh 0 to StatePhaseAndInitFlag; callees battle_setFlags
+    bit 4, bl sub_8009704, strb 0xC to oBattleState_PhaseIndex, strh 0 to StatePhaseAndInitFlag; callees battle_setFlags
     / set+clear Unk11 flag helpers confirm it drives the shared battle-state struct'
   refs:
   - bn6f/asm/asm00_1.s:14287

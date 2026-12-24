@@ -138,7 +138,7 @@ signature:
   - 'contract (lifter, refined): may read r2 r3 r5 r7 r8 r9 r11 r12; result flag:z'
   - 'liveness: r11 r12 r5 r7 r8 r9, but through a callee it could not narrow'
   - 'r2: captures: 16 calls, mixed 0x0, 0x1, 0x100, 0x200'
-  - 'r3: captures: 16 calls, ram eStruct2001c04_Size+0x2e3, eChatbox_Unk_9c+0x15c, eOWPlayerObject_ObjectHeader
+  - 'r3: captures: 16 calls, ram eStruct2001c04_Size+0x2e3, eChatbox_SavedScriptIdx+0x15c, eOWPlayerObject_ObjectHeader
     or NULL'
   - 'r5: captures: 16 calls, struct eCutsceneState'
   - 'r7: captures: 16 calls, rom CutsceneScriptObjectInteract_8098358+0xe, CutsceneScriptJackIn_8098824+0xc, CutsceneScriptAskJackOut_80988E4+0x18,

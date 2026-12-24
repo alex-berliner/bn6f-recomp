@@ -1,0 +1,107 @@
+name: oChatbox_ReturnScriptPtr
+address: '0x44'
+kind: struct-field
+status: probable
+summary: Script position to resume at after the latest nested text insert (name, number or string), set
+  when that insert opens.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'After `add r4, #4` (advancing past a 4-byte token arg) and storing the new TextScriptCursorPtr,
+    the advanced pointer is duplicated into Unk_44.'
+  refs:
+  - bn6f/asm/chatbox.s:5186
+  reproduce: grep -n 'oChatbox_ReturnScriptPtr' bn6f/asm/chatbox.s | head
+  result: '"str r4, [r5,#oChatbox_ReturnScriptPtr]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'Same pattern with `add r4, #3` — 3-byte token arg, cursor duplicated into Unk_44.'
+  refs:
+  - bn6f/asm/chatbox.s:5186
+  reproduce: grep -n 'oChatbox_ReturnScriptPtr' bn6f/asm/chatbox.s | head
+  result: '"str r4, [r5,#oChatbox_ReturnScriptPtr]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'After formatBcdNumber token consumes 4 args, `add r4, #4` then stored as next cursor in Unk_44.'
+  refs:
+  - bn6f/asm/chatbox.s:5186
+  reproduce: grep -n 'oChatbox_ReturnScriptPtr' bn6f/asm/chatbox.s | head
+  result: '"str r4, [r5,#oChatbox_ReturnScriptPtr]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: formatBcdNumber path; cursor advanced by 4 and saved.
+  refs:
+  - bn6f/asm/chatbox.s:5186
+  reproduce: grep -n 'oChatbox_ReturnScriptPtr' bn6f/asm/chatbox.s | head
+  result: '"str r4, [r5,#oChatbox_ReturnScriptPtr]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'String-fill token path; `add r4, #3` then stored — consistent next-cursor pattern.'
+  refs:
+  - bn6f/asm/chatbox.s:5186
+  reproduce: grep -n 'oChatbox_ReturnScriptPtr' bn6f/asm/chatbox.s | head
+  result: '"str r4, [r5,#oChatbox_ReturnScriptPtr]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'CopyWords token path; `add r4, #3` then stored.'
+  refs:
+  - bn6f/asm/chatbox.s:5186
+  reproduce: grep -n 'oChatbox_ReturnScriptPtr' bn6f/asm/chatbox.s | head
+  result: '"str r4, [r5,#oChatbox_ReturnScriptPtr]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'Same CopyBytes token epilogue with `add r4, #3` — uniform across every multi-byte token handler.'
+  refs:
+  - bn6f/asm/chatbox.s:5186
+  reproduce: grep -n 'oChatbox_ReturnScriptPtr' bn6f/asm/chatbox.s | head
+  result: '"str r4, [r5,#oChatbox_ReturnScriptPtr]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_ReturnScriptPtr is a 4-byte field at offset 0x44 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ReturnScriptPtr[[:space:]].*loc=0x44$' bn6f/include/structs/Chatbox.inc
+  result: "86:\tu32 ReturnScriptPtr // loc=0x44"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from chatbox_8041FB4, chatbox_8042184, chatbox_80421D8,
+    chatbox_804222C, chatbox_80430A0, chatbox_advance, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_ReturnScriptPtr' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Seven assembly script handlers each copy a text block into the chatbox, add 3 or 4 to the current
+    script pointer r4, and store the result into ReturnScriptPtr. The pointer always moves forward past
+    the command just handled.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C versions (chatbox_open_text_script, chatbox_load_text, chatbox_push_text_level) store
+    the next command, new script, or current command pointer into the same field. chatbox_pushTextLevel_8042128
+    and chatbox_push_text_level both save this as the resume point for a nested text level.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_pushTextLevel_8042128
+    has `chat->ReturnScriptPtr = cmd;`. It gets the address just past the command that opens the nested
+    text.'
+  refs:
+  - chatbox_pushTextLevel_8042128
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 7 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ReturnScriptPtr\b|\boChatbox_ReturnScriptPtr\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/chatbox.c:7210:    chatbox->ReturnScriptPtr = next_cmd;'
+changes:
+- date: '2026-10-15'
+  what: rename oChatbox_Unk_44 -> oChatbox_ReturnScriptPtr
+  where: bn6f 5995013d
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oChatbox_NextScriptCursorPtr -> oChatbox_ReturnScriptPtr
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oChatbox_Unk_44
+- oChatbox_NextScriptCursorPtr

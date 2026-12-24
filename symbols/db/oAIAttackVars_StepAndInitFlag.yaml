@@ -1,0 +1,65 @@
+name: oAIAttackVars_StepAndInitFlag
+address: '0x0'
+kind: struct-field
+status: probable
+summary: Attack step offset (low byte) and the step's initialized byte (high byte) as one halfword. Writing
+  it moves to a new step and marks that step as not yet started.
+struct: AIAttackVars
+offset: '0x0'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: oAIAttackVars_StepAndInitFlag is a 2-byte field at offset 0x0 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E 'u16[[:space:]]+StepAndInitFlag[[:space:]].*loc=0x0$' bn6f/include/structs/AIData.inc
+  result: "120:\tu16 StepAndInitFlag // loc=0x0"
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 2 bytes at once at oAIAttackVars_HitElement (ldrh|strh): 858
+    instructions.'
+  reproduce: grep -rhE '(ldrh|strh) r[0-7], ?\[r[0-7],#oAIAttackVars_HitElement\]' bn6f/asm | wc -l
+  result: '858'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 503 lines of readable C name a member StepAndInitFlag; that C passed the full route suite.
+  reproduce: grep -rnE '(->|\.)StepAndInitFlag\b' cport/src/game --include='*.c' | head -5
+  result: 'first: cport/src/game/asm31_80E0F02.c:50362:        G(AIAttackVars, vars)->StepAndInitFlag
+    = AI_ATTACK_STEP_START;'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_8108986 has `attackVars->StepAndInitFlag
+    = ATTACK_STEP_AFTER_WAIT;`. When the step timer runs out, the next step is stored here.'
+  refs:
+  - sub_8108986
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_setAttack5 has `attackVars->StepAndInitFlag
+    = 0;`. Starting a new attack resets both the step and its initialized byte.'
+  refs:
+  - object_setAttack5
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_aiAttackTimerExpire has
+    `attackVars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;`. The expiring countdown advances the attack
+    to another step.'
+  refs:
+  - battle_aiAttackTimerExpire
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 469 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)StepAndInitFlag\b|\boAIAttackVars_StepAndInitFlag\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:12757:    side.r7->StepAndInitFlag = NAVI_INIT_HIT_ELEMENT;'
+changes:
+- date: '2026-12-21'
+  what: field added to struct AIAttackVars
+  where: bn6f/include/structs/AIData.inc
+- date: '2026-12-24'
+  what: rename oAIAttackVars_HitElementAndAttackElement -> oAIAttackVars_StepAndInitFlag
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oAIAttackVars_HitElementAndAttackElement

@@ -1,0 +1,50 @@
+name: oS200F3A0_OutsideWindowLayers
+address: '0xa'
+kind: struct-field
+status: probable
+summary: Mask of layers and effects shown outside all windows, set when a screen or effect configures
+  its windows.
+struct: S200F3A0
+offset: '0xa'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200F3A0_OutsideWindowLayers is a 1-byte field at offset 0xa of struct S200F3A0.
+  refs:
+  - bn6f/include/structs/S200F3A0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OutsideWindowLayers[[:space:]].*loc=0xa$' bn6f/include/structs/S200F3A0.inc
+  result: "16:\tu8 OutsideWindowLayers // loc=0xa"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_813FA54 has `regs->OutsideWindowLayers
+    = BBS_DISPLAY_SETTING_0A;`. The BBS panel writes a fixed layer mask with its window edges.'
+  refs:
+  - reqBBS_813FA54
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_beastOutSetup has `sprite->OutsideWindowLayers
+    = 0x37;`. A battle effect sets its own layer mask while setting up blending.'
+  refs:
+  - object_beastOutSetup
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 18 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)OutsideWindowLayers\b|\boS200F3A0_OutsideWindowLayers\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_1_1.c:7371:        wipe->OutsideWindowLayers = 0x11;'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200F3A0_OutsideWindowLayers)
+previous_names:
+- oS200F3A0_Unk_0a
+changes:
+- date: '2026-12-24'
+  what: rename oS200F3A0_Unk_0a -> oS200F3A0_OutsideWindowLayers
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

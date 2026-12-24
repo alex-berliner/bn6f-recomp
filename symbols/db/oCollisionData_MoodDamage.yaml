@@ -1,0 +1,87 @@
+name: oCollisionData_MoodDamage
+address: '0x8e'
+kind: struct-field
+status: probable
+summary: Mood damage gathered from incoming hits, taken off this side's Navi mood when the collision is
+  handled, then cleared with the other hit data
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Zeroed together with PanelDamage1-6 and Unk_90/Unk_92 in a function that resets the per-panel
+    damage scratch buffer for hive/AntiSword collision — suggests it belongs to the same scratch-damage
+    famil'
+  refs:
+  - bn6f/asm/asm03_0.s:14672
+  reproduce: grep -n 'oCollisionData_MoodDamage' bn6f/asm/asm03_0.s | head
+  result: '"mov r1, #oCollisionData_MoodDamage\nstrh r0, [r4,r1]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oCollisionData_MoodDamage.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_MoodDamage' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (MoodDamage of struct CollisionData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MoodDamage\b|\boCollisionData_MoodDamage\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm03_0_80299B6.c:7831:    ST16(c + oCollisionData_MoodDamage,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: clear_collision_damage stores zero into this halfword alongside the other damage accumulator
+    fields.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: hiveBlockHappensHere_802CEF4 stores zero into this halfword next to the slot 4 and slot 5 clears.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_MoodDamage is a 2-byte field at offset 0x8e of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MoodDamage[[:space:]].*loc=0x8e$' bn6f/include/structs/CollisionData.inc
+  result: "187:\tu16 MoodDamage // loc=0x8e"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from clear_collision_damage, hiveBlockHappensHere_802CEF4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_MoodDamage' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: clear_collision_damage stores the constant 0 into this halfword. hiveBlockHappensHere_802CEF4
+    stores r0 into the same field through strh while it clears the other per-panel damage fields. The
+    r0 value is not shown in the snippet, but its surrounding description says it clears per-panel damage.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_processCollisionHit has
+    `self->MoodDamage = self->MoodDamage + add_to_8e;`. Each hit adds to it'
+  refs:
+  - battle_processCollisionHit
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_updateBarrierStatus_801A802
+    has `coll->MoodDamage = 0;`. It is cleared with the rest of the hit data'
+  refs:
+  - battleObject_updateBarrierStatus_801A802
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MoodDamage\b|\boCollisionData_MoodDamage\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:9721:    c->MoodDamage = 0;'
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oCollisionData_PanelDamage7 -> oCollisionData_MoodDamage
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oCollisionData_Unk_8e
+- oCollisionData_PanelDamage7

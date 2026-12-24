@@ -1,9 +1,8 @@
 name: oOWPlayerObject_FacingDirection
 address: '0x10'
 kind: struct-field
-status: probable
-summary: The direction the overworld player is facing, stored as a small value (0 to 7) in one byte. It
-  drives the player's animation choice and is carried into game state across warps.
+status: confirmed
+summary: Direction the player is facing (0 to 7), changed by movement, scripts and map entry.
 struct: OWPlayerObject
 offset: '0x10'
 size: 1
@@ -57,9 +56,42 @@ evidence:
   date: '2026-12-15'
   detail: owPlayer_spawnInit masks the stored value with 7 before writing it, which fits a direction index
     from 0 to 7.
-open_questions:
-- The meaning of each value from 0 to 7 (which compass direction maps to which number) is not stated in
-  this context.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): updatePlayerGameState_800107A
+    has `game_state->FacingDirectionAfterWarp = player_object->FacingDirection;`. It is saved as the facing
+    direction across warps.'
+  refs:
+  - updatePlayerGameState_800107A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_initSlipRunDirs has `u32 facing
+    = player->FacingDirection;`. It indexes per-direction movement deltas.'
+  refs:
+  - ow_initSlipRunDirs
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_809E0C8 has `u8 facing
+    = player_obj->FacingDirection & FACING_DIRECTION_MASK;`. It is a direction with 8 values.'
+  refs:
+  - owPlayer_809E0C8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 22 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)FacingDirection\b|\boOWPlayerObject_FacingDirection\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_1_1.c:25106:    gameState->PlayerFacingDirection = player->FacingDirection;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(GameState.PlayerFacingDirection)` then
+    `GameState.PlayerFacingDirection == FacingDirection`. Held on 723 of 723 frames in 77 routes; the
+    field took 0, 1, 2, 3, 4, 5. Put in its place, 19 of 19 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_FacingDirection --when 'changed(GameState.PlayerFacingDirection)'
+    --then 'GameState.PlayerFacingDirection == FacingDirection' --routes scn_w4m_unl scn_w5b_r9_yoyo scn_w4m_bc
+    scn_w4b_r9_bomb scn_w4b_r2_dust_b scn_vm_pc
+  result: unseen on 7 of 7 frames; 0 of 9 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOWPlayerObject_FacingDirection)
@@ -69,3 +101,7 @@ changes:
     field as its name says'
   where: recomp (tools/name_data.py field-judge 20261215-155759)
   tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

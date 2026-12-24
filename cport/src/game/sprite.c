@@ -156,15 +156,15 @@ void init_sprite_fields(u32 resource_base, ObjectSprite *sprite) {
     /* The original clears two halfwords here (0x10-0x11 and 0x12-0x13), so each
      * byte of both is cleared in the same order. */
     sprite->ScratchHalfword = 0;
-    sprite->SpriteFlags = 0;
+    sprite->OamModeFlags = 0;
     sprite->FrameCounter = 0;
-    sprite->SpriteFlags3 = 0;
+    sprite->OamFlipAffine = 0;
     sprite->InitFlag = 0;
     sprite->PaletteRowIndex = 0;
     sprite->SpriteFlags4Ptr = 0;
     sprite->ScratchByte = 0;
     sprite->SpriteAttrs2Ptr = SPRITE_ATTRS2_NONE;
-    sprite->OamAttributes = DEFAULT_CELL_SIZE_8X8;
+    sprite->OamPalettePriority = DEFAULT_CELL_SIZE_8X8;
     sprite->CurFrame = DEFAULT_CELL_SIZE_8X8;
 }
 
@@ -1041,10 +1041,10 @@ ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, Obj
     u32 sprite_offset = object_sprite_offset(object);
     ObjectSprite *sprite = object_sprite(object);
 
-    if ((sprite->SpriteFlags & SPRITE_SCALE_FLAGS_MASK) == 0)
+    if ((sprite->OamModeFlags & SPRITE_SCALE_FLAGS_MASK) == 0)
         return (ScaleParameters){ sprite_offset, raw_x, raw_y };
 
-    u32 affine_index = (sprite->SpriteFlags3 & SPRITE_AFFINE_INDEX_MASK) >> 1;
+    u32 affine_index = (sprite->OamFlipAffine & SPRITE_AFFINE_INDEX_MASK) >> 1;
     AffineSetup setup = set_affine_entries(affine_tag, raw_x, affine_index, raw_y);
     return (ScaleParameters){ setup.scale_y, A_math_sinTable, setup.table_index };
 }
@@ -1083,9 +1083,9 @@ ObjWindowModeResult set_obj_window_mode(ObjectHeader *object) {
     ObjectSprite *sprite = object_sprite(object);
 
     /* Clear bits 2-3, then set bit 3 (object-window mode). */
-    u32 flags = sprite->SpriteFlags;
+    u32 flags = sprite->OamModeFlags;
     flags = (flags & ~SPRITE_OBJ_WINDOW_MODE_MASK) | SPRITE_OBJ_WINDOW_MODE;
-    sprite->SpriteFlags = flags;
+    sprite->OamModeFlags = flags;
 
     result.return_value = OBJ_WINDOW_MODE_RESULT;
     result.sprite_flags = flags;
@@ -1181,17 +1181,17 @@ enum {
 /* Set the object's sprite blend flags and write the alpha level into the toolkit's alpha block. */
 SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase) {
     ObjectSprite *sprite = object_sprite(objectBase);
-    sprite->SpriteFlags = (sprite->SpriteFlags & ~SPRITE_BLEND_FLAGS_MASK) | spriteBits;
+    sprite->OamModeFlags = (sprite->OamModeFlags & ~SPRITE_BLEND_FLAGS_MASK) | spriteBits;
 
     /* The first byte is written twice: first without the effect mode bits, then zeroed below.
      * The first write is kept so the write sequence matches the original. */
     S2009740 *blend = eToolkit.Unk2009740_Ptr;
-    u32 firstTargets = blend->Unk_00 & BLEND_FIRST_TARGETS_MASK;
-    blend->Unk_00 = firstTargets;
-    blend->Unk_02 = alpha;
-    blend->Unk_03 = BLEND_COEFFICIENT_MAX - alpha;
-    blend->Unk_00 = 0;
-    blend->Unk_01 = BLEND_ALL_SECOND_TARGETS;
+    u32 firstTargets = blend->BlendControlLow & BLEND_FIRST_TARGETS_MASK;
+    blend->BlendControlLow = firstTargets;
+    blend->BlendAlphaFirst = alpha;
+    blend->BlendAlphaSecond = BLEND_COEFFICIENT_MAX - alpha;
+    blend->BlendControlLow = 0;
+    blend->BlendSecondTargets = BLEND_ALL_SECOND_TARGETS;
 
     /* The values the original leaves behind, then the operand of its last negation (for the flags). */
     SpriteAlphaResult_sprite_setAlpha res = {
@@ -1258,8 +1258,8 @@ SpriteAlphaResult disable_sprite_alpha(ObjectHeader *object, u32 object_addr) {
 
     /* Clear the alpha bits in the sprite flags and write them back. */
     ObjectSprite *sprite = object_sprite(object);
-    u8 flags = sprite->SpriteFlags & ~SPRITE_FLAG_ALPHA_MASK;
-    sprite->SpriteFlags = flags;
+    u8 flags = sprite->OamModeFlags & ~SPRITE_FLAG_ALPHA_MASK;
+    sprite->OamModeFlags = flags;
     result.flags = flags;
 
     return result;
@@ -1287,8 +1287,8 @@ MosaicScalingResult get_mosaic_scaling_params(ObjectHeader *object) {
     MosaicScalingResult result;
 
     ObjectSprite *spriteData = object_sprite(object);
-    result.spriteFlags = spriteData->SpriteFlags & SPRITE_MOSAIC_FLAGS_MASK;
-    result.scalingParam = eToolkit.Unk2009740_Ptr->Unk_02;
+    result.spriteFlags = spriteData->OamModeFlags & SPRITE_MOSAIC_FLAGS_MASK;
+    result.scalingParam = eToolkit.Unk2009740_Ptr->BlendAlphaFirst;
 
     return result;
 }
@@ -1314,7 +1314,7 @@ enum {
 static u32 sprite_lookup_flag4(ObjectHeader *obj) {
     u32 sprite_offset = (obj->SpriteOffset >> 4) << 4;
     ObjectSprite *sprite = (ObjectSprite *)((u8 *)obj + sprite_offset);
-    return sprite->SpriteFlags & SPRITE_FLAG_QUERIED;
+    return sprite->OamModeFlags & SPRITE_FLAG_QUERIED;
 }
 
 /* sub_8002CF6(r0 = object) -> r0 */
@@ -1397,7 +1397,7 @@ typedef struct {
  * cannot branch. */
 static ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 r2) {
     ActorSlotResult result;
-    u32 sprite_flags = LD8((u32)(uintptr_t)sprite + oObjectSprite_SpriteFlags);
+    u32 sprite_flags = LD8((u32)(uintptr_t)sprite + oObjectSprite_OamModeFlags);
 
     if (sprite_flags & SPRITE_ACTOR_SLOT_ASSIGNED) {
         result.assigned = 0;
@@ -1417,12 +1417,12 @@ static ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 r2) {
         return result;
     }
 
-    u32 new_flags = LD8((u32)(uintptr_t)sprite + oObjectSprite_SpriteFlags) | SPRITE_ACTOR_SLOT_ASSIGNED;
-    ST8((u32)(uintptr_t)sprite + oObjectSprite_SpriteFlags, new_flags);
+    u32 new_flags = LD8((u32)(uintptr_t)sprite + oObjectSprite_OamModeFlags) | SPRITE_ACTOR_SLOT_ASSIGNED;
+    ST8((u32)(uintptr_t)sprite + oObjectSprite_OamModeFlags, new_flags);
 
-    u32 flags3 = LD8((u32)(uintptr_t)sprite + oObjectSprite_SpriteFlags3);
+    u32 flags3 = LD8((u32)(uintptr_t)sprite + oObjectSprite_OamFlipAffine);
     flags3 = (flags3 & ~(u32)SPRITE_ACTOR_SLOT_MASK) | (slot.r0 << 1);
-    ST8((u32)(uintptr_t)sprite + oObjectSprite_SpriteFlags3, flags3);
+    ST8((u32)(uintptr_t)sprite + oObjectSprite_OamFlipAffine, flags3);
 
     result.assigned = 1;
     result.r1 = SPRITE_ACTOR_SLOT_MASK;
@@ -1515,7 +1515,7 @@ UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_throu
     UnscalableResult out;
     u32 sprite_offset = object_sprite_offset(object);
     ObjectSprite *sprite = object_sprite(object);
-    u32 sprite_flags = sprite->SpriteFlags;
+    u32 sprite_flags = sprite->OamModeFlags;
 
     if ((sprite_flags & SPRITE_SCALE_MODE_MASK) == 0) {
         /* Not scaled: the original exits after the test, so Z=1 and N=0.
@@ -1533,10 +1533,10 @@ UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_throu
     }
 
     /* Clear the scale mode, then clear the matching bit in the flag word. */
-    sprite->SpriteFlags = sprite_flags & ~SPRITE_SCALE_MODE_MASK;
-    u32 flags3 = sprite->SpriteFlags3;
+    sprite->OamModeFlags = sprite_flags & ~SPRITE_SCALE_MODE_MASK;
+    u32 flags3 = sprite->OamFlipAffine;
     u32 bit_index = (flags3 & SPRITE_SCALE_INDEX_MASK) >> 1;
-    sprite->SpriteFlags3 = flags3 & ~SPRITE_SCALE_INDEX_MASK;
+    sprite->OamFlipAffine = flags3 & ~SPRITE_SCALE_INDEX_MASK;
 
     /* The callee's results and flags are the final ones on this path.
      * V is not set by the callee, so it is taken as 0 here. */
@@ -1622,9 +1622,9 @@ FinalPaletteResult set_final_palette_sprite_setFinalPalette(ObjectHeader *object
     res.sprite_base = object->TypeAndSpriteOffset & SPRITE_PALETTE_MASK;
     res.sprite = G(ObjectSprite, res.sprite_base + (u32)(uintptr_t)object);
 
-    u32 attr = res.sprite->OamAttributes;
+    u32 attr = res.sprite->OamPalettePriority;
     attr = (attr & ~SPRITE_PALETTE_MASK) | palette_bits;
-    res.sprite->OamAttributes = attr;
+    res.sprite->OamPalettePriority = attr;
 
     res.attr = attr;
     res.palette = palette_bits;
@@ -1672,7 +1672,7 @@ enum { OAM_PALETTE_MASK = 0xF0 };
  * high nibble of the header's type/sprite byte (low nibble is ignored). */
 u32 sprite_palette_of(ObjectHeader *object) {
     ObjectSprite *sprite = object_sprite(object);
-    u32 oamAttributes = sprite->OamAttributes;
+    u32 oamAttributes = sprite->OamPalettePriority;
     return oamAttributes & OAM_PALETTE_MASK;
 }
 
@@ -1699,8 +1699,8 @@ SpritePaletteInfo clear_final_palette(ObjectHeader *header) {
     u8 shifted = object_sprite_offset(header);
     ObjectSprite *sprite = object_sprite(header);
 
-    u8 masked = sprite->OamAttributes & SPRITE_PALETTE_LOW_NIBBLE_MASK;
-    sprite->OamAttributes = masked;
+    u8 masked = sprite->OamPalettePriority & SPRITE_PALETTE_LOW_NIBBLE_MASK;
+    sprite->OamPalettePriority = masked;
 
     return (SpritePaletteInfo){ .masked = masked, .shifted = shifted };
 }
@@ -1728,8 +1728,8 @@ struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(Ob
 
     p.sprite = object_sprite(object);
 
-    p.attr_flags = p.sprite->AttributeFlags;
-    p.anim_frame_duration = p.sprite->AnimFrameDuration;
+    p.attr_flags = p.sprite->FrameFlags;
+    p.anim_frame_duration = p.sprite->AnimFrameTimer;
 
     /* A frame with a duration keeps only the attribute bits outside the mask. */
     if (p.anim_frame_duration != 0)
@@ -1797,9 +1797,9 @@ SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority
 
     result.sprite = object + spriteOffset;
     result.priorityMask = OAM_PRIORITY_MASK;
-    result.attributes = LD8(result.sprite + oObjectSprite_OamAttributes) & ~result.priorityMask;
+    result.attributes = LD8(result.sprite + oObjectSprite_OamPalettePriority) & ~result.priorityMask;
     result.attributes |= priority << OAM_PRIORITY_SHIFT;
-    ST8(result.sprite + oObjectSprite_OamAttributes, result.attributes);
+    ST8(result.sprite + oObjectSprite_OamPalettePriority, result.attributes);
     return result;
 }
 
@@ -2102,8 +2102,8 @@ static MosaicRegs apply_mosaic(u32 size, u32 sizeY, u32 spriteFlag, ObjectHeader
 
     /* the header's high nibble gives the sprite struct's offset within the object */
     ObjectSprite *sprite = G(ObjectSprite, (uintptr_t)object + ((object->TypeAndSpriteOffset >> 4) << 4));
-    u32 spriteFlags = sprite->SpriteFlags;
-    sprite->SpriteFlags = spriteFlags | spriteFlag;
+    u32 spriteFlags = sprite->OamModeFlags;
+    sprite->OamModeFlags = spriteFlags | spriteFlag;
 
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
     u32 objSize = size << 8;

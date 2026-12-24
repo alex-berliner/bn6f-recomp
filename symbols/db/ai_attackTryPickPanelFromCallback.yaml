@@ -8,7 +8,7 @@ summary: 'AI attack step: if the battle object can move, invokes a configured pa
 interface: (r0 = battle object (r5 via caller convention), r7 = oAIAttackVars state) -> r0 = destroyed;
   uses PanelChooseCallback(r2=0x10000, r3=0x0F880080 as fixed args) returning r0=panelX, r1=panelY (0
   = none)
-details: First calls object_canMove; if blocked, clears oAIAttackVars_HasMoved and calls object_exitAttackState.
+details: First calls object_canMove; if blocked, clears oAIAttackVars_AttackSucceeded and calls object_exitAttackState.
   Otherwise loads two words from a local data table (0x10000, 0x0F880080) and calls the callback stored
   in oAIAttackVars_PanelChooseCallback with lr=pc, which returns panel coordinates in r0/r1. If nonzero,
   it stores them into oBattleObject_FuturePanelX/Y, reserves that panel via object_reservePanel, sets

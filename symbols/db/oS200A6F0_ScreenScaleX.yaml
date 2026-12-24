@@ -1,0 +1,65 @@
+name: oS200A6F0_ScreenScaleX
+address: '0x9'
+kind: struct-field
+status: probable
+summary: Horizontal on-screen scale of this affine sprite entry, the reciprocal of the X matrix scale.
+  It is set when the affine transform is built and used to place sprite pieces.
+struct: S200A6F0
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200A6F0_ScreenScaleX is a 1-byte field at offset 0x9 of struct S200A6F0.
+  refs:
+  - bn6f/include/structs/S200A6F0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScreenScaleX[[:space:]].*loc=0x9$' bn6f/include/structs/S200A6F0.inc
+  result: "13:\tu8 ScreenScaleX // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_transformPieceOffsets has
+    `scale_x = entry->ScreenScaleX;`. It is read back as the X scale applied to each piece''s X offset.'
+  refs:
+  - sprite_transformPieceOffsets
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ScreenScaleX\b|\boS200A6F0_ScreenScaleX\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/asm03_0_802F2C8.c:1347:    entry_a->ScreenScaleX = quotient_x;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `MatrixPA == MatrixPD and MatrixPA != 0 and
+    abs(signed(MatrixPA)) >= abs(signed(MatrixPB))` then `ScreenScaleX == ScreenScaleY`. Held on 526,563
+    of 526,563 frames in 112 routes; the field took 8, 9, 10, 11, 12, 14. Put in its place, 5 of 6 other
+    fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A6F0_ScreenScaleX --when 'MatrixPA == MatrixPD
+    and MatrixPA != 0 and abs(signed(MatrixPA)) >= abs(signed(MatrixPB))' --then 'ScreenScaleX == ScreenScaleY'
+    --routes scn_battles1_virus scn_w4m_bc scn_r4_boss4
+  result: held on 4412 of 4412 frames; 1 of 6 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(ScreenScaleX) and not changed(RotationAngle)`
+    then `changed(MatrixPA) or changed(MatrixPB)`. Held on 24,199 of 24,199 frames in 113 routes; the
+    field took 0, 7, 8, 9, 10, 11. Put in its place, 5 of 6 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A6F0_ScreenScaleX --when 'changed(ScreenScaleX)
+    and not changed(RotationAngle)' --then 'changed(MatrixPA) or changed(MatrixPB)' --routes scn_battles1_virus
+    scn_w4m_bc scn_lib_r11 beastsp_r10
+  result: held on 281 of 281 frames; 1 of 6 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200A6F0_ScreenScaleX)
+previous_names:
+- oS200A6F0_Unk_09
+changes:
+- date: '2026-12-24'
+  what: rename oS200A6F0_Unk_09 -> oS200A6F0_ScreenScaleX
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

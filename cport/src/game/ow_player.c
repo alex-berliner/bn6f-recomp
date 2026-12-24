@@ -238,10 +238,10 @@ static GameState *update_ow_player(OWPlayerObject *player, u32 *spritePtr, u32 *
 
     /* restart the sprite animation only when the selection changes */
     animation = player->AnimationSelect;
-    if (animation != player->AnimationSelectUpdate) {
+    if (animation != player->LoadedAnimation) {
         call_sprite_loadAnimationData_result_owPlayer_main loaded;
 
-        player->AnimationSelectUpdate = animation;
+        player->LoadedAnimation = animation;
         call_sprite_setAnimation_owPlayer_main(animation, (u32)(uintptr_t)playerAddr);
         loaded = call_sprite_loadAnimationData_owPlayer_main((u32)(uintptr_t)playerAddr);
         *spritePtr = loaded.spritePtr;
@@ -403,7 +403,7 @@ static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry,
     obj = loaded.r5;
 
     ST8(obj + oOWPlayerObject_AnimationSelect, 0);
-    ST8(obj + oOWPlayerObject_AnimationSelectUpdate, 0xFF);
+    ST8(obj + oOWPlayerObject_LoadedAnimation, 0xFF);
     call_sprite_noShadow(obj);
 
     ST32(LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr) + oGameState_OverworldPlayerObjectPtr, obj);
@@ -420,17 +420,17 @@ static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry,
     ST8(obj + oOWPlayerObject_FacingDirection,
         LD8(obj + oOWPlayerObject_FacingDirection) & 7);
 
-    ST8(obj + oOWPlayerObject_Unk_11, 0xFF);
+    ST8(obj + oOWPlayerObject_PrevFacingDirection, 0xFF);
     ST16(obj + 0x4C, 0);
     ST16(obj + 0x4E, 0);
     ST32(obj + oOWPlayerObject_Unk_38, 0);
-    ST32(obj + oOWPlayerObject_Unk_3c, 0);
+    ST32(obj + oOWPlayerObject_VelocityY, 0);
     ST32(obj + oOWPlayerObject_Unk_40, 0);
     ST32(obj + oOWPlayerObject_Unk_44, 0);
-    ST8(obj + oOWPlayerObject_Unk_0d, 0);
-    ST8(obj + oOWPlayerObject_Unk_0e, 0);
-    ST8(obj + oOWPlayerObject_Unk_0f, 0);
-    ST16(obj + oOWPlayerObject_Unk_18, 0);
+    ST8(obj + oOWPlayerObject_FrontTriggerValue, 0);
+    ST8(obj + oOWPlayerObject_PrevFrontTriggerValue, 0);
+    ST8(obj + oOWPlayerObject_DelayedFrontTriggerValue, 0);
+    ST16(obj + oOWPlayerObject_ActionTimer, 0);
     ST8(LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr) + oGameState_OWPlayerBusyOrCutscene, 0);
 
     /* Next position starts at the current position. */
@@ -440,7 +440,7 @@ static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry,
         u32 z = LD32(obj + oOWPlayerObject_Z);
         ST32(obj + oOWPlayerObject_NextX, x);
         ST32(obj + oOWPlayerObject_NextY, y);
-        ST32(obj + oOWPlayerObject_NextZ, z);
+        ST32(obj + oOWPlayerObject_PreviousZ, z);
     }
 
     /* r3 is 0x4E here (last set before the stores above); r4 is the
@@ -624,12 +624,12 @@ static void update_ow_player_owPlayer_update_809D348(u32 player) {
 
     /* reset per-frame fields and shift the Unk_0d history along */
     ST8(gameState + oGameState_CoordInteractionTriggered, 0);
-    ST8(player + oOWPlayerObject_Unk_13, 0);
-    ST8(player + oOWPlayerObject_Unk_13, 0);
-    ST8(player + oOWPlayerObject_Unk_0f, LD8(player + oOWPlayerObject_Unk_0e));
-    previousUnk0d = LD8(player + oOWPlayerObject_Unk_0d);
-    ST8(player + oOWPlayerObject_Unk_0e, previousUnk0d);
-    ST8(player + oOWPlayerObject_Unk_0d, 0);
+    ST8(player + oOWPlayerObject_StepIncrement, 0);
+    ST8(player + oOWPlayerObject_StepIncrement, 0);
+    ST8(player + oOWPlayerObject_DelayedFrontTriggerValue, LD8(player + oOWPlayerObject_PrevFrontTriggerValue));
+    previousUnk0d = LD8(player + oOWPlayerObject_FrontTriggerValue);
+    ST8(player + oOWPlayerObject_PrevFrontTriggerValue, previousUnk0d);
+    ST8(player + oOWPlayerObject_FrontTriggerValue, 0);
 
     /* the next position starts as the current one */
     x = LD32(player + oOWPlayerObject_X);
@@ -637,9 +637,9 @@ static void update_ow_player_owPlayer_update_809D348(u32 player) {
     z = LD32(player + oOWPlayerObject_Z);
     ST32(player + oOWPlayerObject_NextX, x);
     ST32(player + oOWPlayerObject_NextY, y);
-    ST32(player + oOWPlayerObject_NextZ, z);
+    ST32(player + oOWPlayerObject_PreviousZ, z);
 
-    stateOffset = LD8(player + oOWPlayerObject_JumptableIndex_09);
+    stateOffset = LD8(player + oOWPlayerObject_ActionState);
     player = call_player_state_handler(stateOffset, previousUnk0d, z,
                                        LD32(A_off_809D450 + stateOffset));
 
@@ -689,7 +689,7 @@ static void update_ow_player_owPlayer_update_809D348(u32 player) {
 
     /* moving outside a cutscene advances a step total and runs down two counters */
     if (call_owPlayer_isMoving_809DFA0_owPlayer_update_809D348(player) != 0 && cutscene_script_status() == 0) {
-        u32 step = LD8(player + oOWPlayerObject_Unk_13);
+        u32 step = LD8(player + oOWPlayerObject_StepIncrement);
         u32 stepData = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
 
         ST16(stepData + 0x12, LD16(stepData + 0x12) + step);
@@ -920,7 +920,7 @@ static void tick_ow_player(OWPlayerObject *player) {
 
     if (interact.r0 != 0) {
         u32 facing = player->FacingDirection;
-        u32 previousDirection = player->Unk_11;
+        u32 previousDirection = player->PrevFacingDirection;
 
         /* turning restarts the sub-state */
         if (facing != previousDirection)
@@ -962,7 +962,7 @@ static void tick_ow_player(OWPlayerObject *player) {
     }
 
     /* the original rewrites this byte with its own value */
-    player->Unk_13 = player->Unk_13;
+    player->StepIncrement = player->StepIncrement;
 }
 
 /* owPlayer_tickPerFrame_809D4DC(r5 = overworld player object) */
@@ -1012,11 +1012,11 @@ static void set_player_anim_by_direction(OWPlayerObject *playerObj) {
 
     /* A running script timer overrides the table with the OW routine pointer. */
     if (eStruct200ace0.ScriptTimer != 0)
-        base = G(Rec_set_player_anim_by_direction_entry, eStruct200ace0.OWRoutinePointer);
+        base = G(Rec_set_player_anim_by_direction_entry, eStruct200ace0.AnimTableOverride);
 
     entry = G(Rec_set_player_anim_by_direction_entry, (u32)(uintptr_t)base + facing * 12);
     playerObj->Unk_38 = entry->unk_04;
-    playerObj->Unk_3c = entry->unk_08;
+    playerObj->VelocityY = entry->unk_08;
     playerObj->AnimationSelect = entry->unk_00;
     playerObj->ActionSubState = 4;
 }
@@ -1065,7 +1065,7 @@ static void apply_countdown_update(OWPlayerObject *obj) {
         /* Countdown finished: snap to the pending target position. */
         u32 next_x = obj->NextX;
         u32 next_y = obj->NextY;
-        u32 next_z = obj->NextZ;
+        u32 next_z = obj->PreviousZ;
         obj->X = next_x;
         obj->Y = next_y;
         obj->Z = next_z;
@@ -1087,12 +1087,12 @@ static void apply_countdown_update(OWPlayerObject *obj) {
         }
     }
 
-    obj->Unk_13 = state;
+    obj->StepIncrement = state;
 
     u32 x_delta = obj->Unk_38 << shift;
     obj->X = obj->X + x_delta;
 
-    u32 y_delta = obj->Unk_3c << shift;
+    u32 y_delta = obj->VelocityY << shift;
     obj->Y = obj->Y + y_delta;
 }
 
@@ -1226,7 +1226,7 @@ static void run_sliprun_or_engine(OWPlayerObject *player, u32 return_addr) {
         run_substate = interact.r0 != 0;
         if (run_substate) {
             /* Facing changed: restart the slip-run sub-state */
-            if (LD8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection) != LD8((u32)(uintptr_t)player + oOWPlayerObject_Unk_11))
+            if (LD8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection) != LD8((u32)(uintptr_t)player + oOWPlayerObject_PrevFacingDirection))
                 ST8((u32)(uintptr_t)player + oOWPlayerObject_ActionSubState, 0);
         }
     }
@@ -1334,7 +1334,7 @@ static FacingAnimResult load_facing_anim(u32 r3, OWPlayerObject *player) {
     Rec_load_facing_anim_entry *entry = G(Rec_load_facing_anim_entry, (u32)(uintptr_t)anim_array + facing * 12);
 
     player->Unk_38 = entry->unk_04;
-    player->Unk_3c = entry->unk_08;
+    player->VelocityY = entry->unk_08;
     player->AnimationSelect = entry->unk_00;
     player->ActionSubState = 4;
 
@@ -1378,14 +1378,14 @@ enum { OW_PLAYER_STATE_KNOCKBACK = 2 };
 static u32 apply_knockback_or_snap(OWPlayerObject *player, OWPlayerObject *player_addr) {
     if (call_owPlayer_TickCountdownOrWait_809DDCC(player_addr) != 0) {
         u32 new_x = player->X + player->Unk_38;
-        u32 new_y = player->Y + player->Unk_3c;
+        u32 new_y = player->Y + player->VelocityY;
         player->X = new_x;
         player->Y = new_y;
-        player->Unk_13 = OW_PLAYER_STATE_KNOCKBACK;
+        player->StepIncrement = OW_PLAYER_STATE_KNOCKBACK;
     } else {
         player->X = player->NextX;
         player->Y = player->NextY;
-        player->Z = player->NextZ;
+        player->Z = player->PreviousZ;
     }
     return (uintptr_t)player_addr;
 }
@@ -1519,7 +1519,7 @@ Next owPlayer_triggerNpcChat(void) {
  * put the player into the counter-talk action sub-state. */
 void ow_player_set_counter_talk_after_npc_interact(OWPlayerObject *player_obj) {
     OverworldNPCObject *npc_obj = G(OverworldNPCObject, player_obj->interactedNPCObject_58);
-    u8 npc_movement_flag = npc_obj->MovementFlag_0a;
+    u8 npc_movement_flag = npc_obj->ActionStep;
 
     if (npc_movement_flag == NPC_MOVEMENT_FLAG_TALK_READY)
         player_obj->ActionSubState = PLAYER_SUBSTATE_COUNTER_TALK;
@@ -1547,7 +1547,7 @@ static void owPlayer_clearActionState(OWPlayerObject *playerObj) {
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->OWPlayerBusyOrCutscene = 0;
     playerObj->Unk_07 = 0;
-    playerObj->JumptableIndex_09 = 0;
+    playerObj->ActionState = 0;
     playerObj->ActionSubState = 0;
 }
 
@@ -1678,16 +1678,16 @@ static void update_player_collision_and_pos(u32 player) {
     u32 old_z = G(OWPlayerObject, player)->Z;
     G(OWPlayerObject, player)->NextX = old_x;
     G(OWPlayerObject, player)->NextY = old_y;
-    G(OWPlayerObject, player)->NextZ = old_z;
+    G(OWPlayerObject, player)->PreviousZ = old_z;
     G(OWPlayerObject, player)->X = shared->PlayerX;
     G(OWPlayerObject, player)->Y = shared->PlayerY;
     G(OWPlayerObject, player)->Z = shared->PlayerZ;
 
     /* Either apply the fixed animation, or let the current substate handler run. */
-    if (shared->fixOWPlayerAnim_15 == 0) {
+    if (shared->SpecialPlayerModeActive == 0) {
         G(OWPlayerObject, player)->AnimationSelect = shared->owPlayerFixedAnimationSelect_02;
     } else {
-        u32 table_offset = G(OWPlayerObject, player)->Unk_0b;
+        u32 table_offset = G(OWPlayerObject, player)->LockedSubAction;
         run_player_substate(off_809D8B0[table_offset / sizeof(*off_809D8B0)], table_offset, old_y, old_z);
     }
 
@@ -1772,9 +1772,9 @@ static void update_chatbox_mask_state(OWPlayerObject *obj) {
     if (!call_chatbox_mask_eFlags2009F38_sub_809D8CC(CHATBOX_MASK_FLAG))
         return;
 
-    obj->JumptableIndex_09 = 0;
+    obj->ActionState = 0;
     obj->ActionSubState = MASK_SUBSTATE_IDLE;
-    obj->Unk_0b = 0;
+    obj->LockedSubAction = 0;
 }
 
 /* sub_809D8CC(r5 = object) */
@@ -1881,12 +1881,12 @@ void ow_player_set_facing_and_state(OWPlayerObject *player) {
     const OWFacingEntry *entry = &table[direction];
 
     player->Unk_38 = entry->unk_04;
-    player->Unk_3c = entry->unk_08;
+    player->VelocityY = entry->unk_08;
 
     u8 facing = entry->Facing;
     player->AnimationSelect = facing;
     player->FacingDirection = facing;
-    player->Unk_11 = facing;
+    player->PrevFacingDirection = facing;
 
     player->ActionSubState = ACTION_SUBSTATE_FACING_SET;
 
@@ -1930,7 +1930,7 @@ u32 forced_walk_step(u32 player, u32 caller_r2) {
         G(OWPlayerObject, player)->ActionSubState = 8;
 
     G(OWPlayerObject, player)->X = G(OWPlayerObject, player)->X + G(OWPlayerObject, player)->Unk_38;
-    G(OWPlayerObject, player)->Y = G(OWPlayerObject, player)->Y + G(OWPlayerObject, player)->Unk_3c;
+    G(OWPlayerObject, player)->Y = G(OWPlayerObject, player)->Y + G(OWPlayerObject, player)->VelocityY;
 
     return player;
 }
@@ -1972,14 +1972,14 @@ void ow_player_advance_forward(OWPlayerObject *player) {
         u32 dx = player->Unk_38;
         player->X = player->X + dx;
 
-        u32 dy = player->Unk_3c;
+        u32 dy = player->VelocityY;
         player->Y = player->Y + dy;
     } else {
         call_ClearEventFlagFromImmediate_ow_playerAdvanceForwardStep(EVENT_PLAYER_ADVANCE_FORWARD,
                                          EVENT_PLAYER_ADVANCE_FORWARD);
-        player->JumptableIndex_09 = 0;
+        player->ActionState = 0;
         player->ActionSubState = 0;
-        player->Unk_0b = 0;
+        player->LockedSubAction = 0;
     }
 }
 
@@ -2037,7 +2037,7 @@ static void check_player_interaction(OWPlayerObject *player, Rec_check_player_in
     coords->unk_08 = player->Z + offset->unk_08;
 
     u32 trigger = call_checkCoordinateTrigger_8031a7a_owMapObject_handlePlayerInteract_809D9E0((uintptr_t)coords).r0;
-    player->Unk_0d = trigger;
+    player->FrontTriggerValue = trigger;
 
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->CoordInteractionTriggered = 1;
@@ -2047,9 +2047,9 @@ static PlayerInteractionResult read_player_interaction(OWPlayerObject *player, R
                                                        u32 previousMask) {
     u16 held;
 
-    if (LD8(A_eStruct200ace0 + oS200ace0_fixOWPlayerAnim_15)) {
+    if (LD8(A_eStruct200ace0 + oS200ace0_SpecialPlayerModeActive)) {
         /* The animation override supplies its own movement input. */
-        ST8((u32)(uintptr_t)player + oOWPlayerObject_Unk_11,
+        ST8((u32)(uintptr_t)player + oOWPlayerObject_PrevFacingDirection,
             LD8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection));
         (void)LD16(A_eStruct200ace0 + 0x18);
         held = LD16(A_eStruct200ace0 + 0x1A);
@@ -2072,7 +2072,7 @@ static PlayerInteractionResult read_player_interaction(OWPlayerObject *player, R
         if (call_player_has_active_cutscene())
             return (PlayerInteractionResult){0, previousMask};
 
-        ST8((u32)(uintptr_t)player + oOWPlayerObject_Unk_11,
+        ST8((u32)(uintptr_t)player + oOWPlayerObject_PrevFacingDirection,
             LD8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection));
 
         Joypad *joypad = G(Joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
@@ -2289,20 +2289,20 @@ static void ow_player_input_tick(OWPlayerObject *player_r5) {
     if (slip || arrows_held) {
         u32 facing = player_r5->FacingDirection;
         u32 ptr = off_809DCEC[facing];
-        call_809DBC4(ptr, &player_r5->Unk_50);
+        call_809DBC4(ptr, &player_r5->FacingAreaHitFlags);
     }
 
     GameState *gamestate_ptr = eToolkit.GameStatePtr;
     if (gamestate_ptr->CoordInteractionTriggered != 0) {
         u32 facing = player_r5->FacingDirection;
         u32 ptr = off_809DC0C[facing];
-        call_809DBC4(ptr, &player_r5->Unk_48);
+        call_809DBC4(ptr, &player_r5->FacingInteractionFlags);
     }
 
     /* Always clear the three animation slots on the player object. */
     player_r5->Unk_34 = 0;
-    player_r5->Unk_48 = 0;
-    player_r5->Unk_50 = 0;
+    player_r5->FacingInteractionFlags = 0;
+    player_r5->FacingAreaHitFlags = 0;
 }
 
 Next owPlayerInputTick_809DB60(void) {
@@ -2348,7 +2348,7 @@ Next createOWPlayerInteractionArea_809DBC4(void) {
 }
 
 /* ── owPlayer_TickCountdownOrWait_809DDCC ── */
-/* Bits of oOWPlayerObject_Unk_50 that keep the player from acting. */
+/* Bits of oOWPlayerObject_FacingAreaHitFlags that keep the player from acting. */
 #define OW_PLAYER_WAIT_MASK 0x00C00000
 
 /* Tick a player's countdown timer, or check whether the player may act.
@@ -2356,14 +2356,14 @@ Next createOWPlayerInteractionArea_809DBC4(void) {
  * Otherwise report "free to act" unless the wait bits in the status word are set.
  * Returns 1 while the caller should keep waiting, 0 when the wait bits block it. */
 u32 owPlayer_TickCountdownOrWait(OWPlayerObject *player) {
-    u16 countdown = player->Unk_18;
+    u16 countdown = player->ActionTimer;
 
     if (countdown != 0) {
-        player->Unk_18 = countdown - 1;
+        player->ActionTimer = countdown - 1;
         return 1;
     }
 
-    u32 status_word = player->Unk_50;
+    u32 status_word = player->FacingAreaHitFlags;
     if ((status_word & OW_PLAYER_WAIT_MASK) != 0)
         return 0;
     return 1;
@@ -2394,7 +2394,7 @@ static void sliprun_state_exit(OWPlayerObject *player) {
     flag = story_flag_test_from_immediate(EVENT_IN_SLIPRUN_STATE >> 8, EVENT_IN_SLIPRUN_STATE & 0xFF);
     if ((flag.value & flag.mask) == 0)
         return;
-    if ((player->Unk_50 & SLIPRUN_ACTIVE_MASK) == 0)
+    if ((player->FacingAreaHitFlags & SLIPRUN_ACTIVE_MASK) == 0)
         return;
 
     story_flag_clear_from_immediate(EVENT_IN_SLIPRUN_STATE >> 8, EVENT_IN_SLIPRUN_STATE & 0xFF);
@@ -2476,7 +2476,7 @@ void init_slip_run_dirs(OWPlayerObject *player) {
     u32 *first_vector = G(u32, entry + 4);  /* second word of the entry */
     u32 *second_vector = G(u32, entry + 8); /* third word of the entry */
     player->Unk_38 = *first_vector;
-    player->Unk_3c = *second_vector;
+    player->VelocityY = *second_vector;
 }
 
 /* ow_initSlipRunDirs: inputs r5 (player object), r10 (toolkit); no outputs. */
@@ -2613,10 +2613,10 @@ FindNpcResult ow_tryTileInteraction(OWPlayerObject *playerObj) {
         return result;
     }
 
-    u8 interactionValue = playerObj->Unk_0f;
+    u8 interactionValue = playerObj->DelayedFrontTriggerValue;
     gameState->CoordInteractionValue = interactionValue;
     if (interactionValue != 0)
-        gameState->ChipDescDirtyFlag = interactionValue;
+        gameState->LastInteractionValue = interactionValue;
     result.status = 0;
     return result;
 }
@@ -2644,7 +2644,7 @@ enum {
 /* Check the overworld player's jumptable index: returns 0 when it is the one that
  * skips the freeze check, otherwise the result of the player facing-freeze check. */
 u32 check_player_jumptable_index(OWPlayerObject *player) {
-    if (player->JumptableIndex_09 == JUMPTABLE_INDEX_SKIPS_FREEZE_CHECK)
+    if (player->ActionState == JUMPTABLE_INDEX_SKIPS_FREEZE_CHECK)
         return 0;
     return call_run_not_at_0x10_path();
 }
@@ -2739,7 +2739,7 @@ MovingCheck owPlayer_checkMoving(OWPlayerObject *player) {
         return check;
 
     return check_axis(player->Z,
-                      player->NextZ);
+                      player->PreviousZ);
 }
 
 /* Thin adapter: returns 1 if the player is still moving, 0 if stationary. */
@@ -2776,7 +2776,7 @@ static void accumulate_landing_facing(OWPlayerObject *player) {
     if (facingBits != LANDING_FACING_COMPLETE)
         return;
 
-    player->Unk_18 = LANDING_TIMER_VALUE;
+    player->ActionTimer = LANDING_TIMER_VALUE;
     ST8((uintptr_t)player + OW_LANDING_FACING_BITS, 0);
 }
 
@@ -2784,7 +2784,7 @@ static void accumulate_landing_facing(OWPlayerObject *player) {
  * accumulate facing bits. Otherwise clear the mask (halfword write, as the
  * original's strh does). The push/pop of LR is not reproduced here. */
 static void owPlayer_checkJumpLandingAccumulateFacing(OWPlayerObject *player) {
-    u8 jumptableIndex = player->JumptableIndex_09;
+    u8 jumptableIndex = player->ActionState;
     bool isLandingState = (jumptableIndex == 4 || jumptableIndex == 8);
 
     if (isLandingState && call_owPlayer_isMoving_809DFA0((uintptr_t)player) == 0) {
@@ -2811,10 +2811,10 @@ enum {
  * if the jumptable index is at its deferring state, otherwise into the jumptable index. */
 void owPlayer_setJumptableIndex09AndOthers(OWPlayerObject *player, u8 value) {
     player->ActionSubState = 0;
-    if (player->JumptableIndex_09 == OW_PLAYER_JUMPTABLE_INDEX_DEFERRING)
-        player->Unk_0b = value;
+    if (player->ActionState == OW_PLAYER_JUMPTABLE_INDEX_DEFERRING)
+        player->LockedSubAction = value;
     else
-        player->JumptableIndex_09 = value;
+        player->ActionState = value;
 }
 
 /* owPlayer_setJumptableIndex09AndOthers_809e004(r0 = value, r5 = player object), no results */
@@ -2846,7 +2846,7 @@ FindNpcResult find_interactable_npc(OWPlayerObject *player) {
         OverworldNPCObject *npc = &npcs[i];
 
         /* Skip NPC slots that are not in use. */
-        if ((npc->BusyFlag & 1) == 0)
+        if ((npc->InteractionFlags & 1) == 0)
             continue;
 
         u32 flags = npc->UnkFlags_60;
@@ -2875,9 +2875,9 @@ Next ow_findInteractableNPC_809E01C(void) {
 /* Zero the three state bytes at +0xD, +0xE and +0xF of the overworld player object
  * (byte_2009F4D..byte_2009F4F). Only memory changes; r0, r1 and the flags are untouched. */
 void clear_owplayer_state_bytes(void) {
-    eOWPlayerObject.Unk_0d = 0;
-    eOWPlayerObject.Unk_0e = 0;
-    eOWPlayerObject.Unk_0f = 0;
+    eOWPlayerObject.FrontTriggerValue = 0;
+    eOWPlayerObject.PrevFrontTriggerValue = 0;
+    eOWPlayerObject.DelayedFrontTriggerValue = 0;
 }
 
 /* owPlayer_ClearStateBytes_D_E_F_809E04C: 0809E04C-0809E064 THUMB, bn6f ow_player.s:2078 */
@@ -2915,7 +2915,7 @@ u32 spawn_ow_player_for_enter_map(u32 spawn_param1, u32 spawn_param2,
     player->X = state->PlayerX;
     player->Y = state->PlayerY;
     player->Z = state->PlayerZ;
-    player->FacingDirection = state->FacingDirectionAfterWarp;
+    player->FacingDirection = state->PlayerFacingDirection;
 
     return (u32)(uintptr_t)player_address;
 }
@@ -3109,14 +3109,14 @@ typedef struct {
 static OwPlayerResetResult reset_overworld_player_state(void) {
 
     /* Force the overworld player animation fix on. */
-    eStruct200ace0.fixOWPlayerAnim_15 = TRUE;
+    eStruct200ace0.SpecialPlayerModeActive = TRUE;
 
     /* Clear the script timer and the routine pointer. */
     eStruct200ace0.ScriptTimer = 0;
-    eStruct200ace0.OWRoutinePointer = 0;
+    eStruct200ace0.AnimTableOverride = 0;
 
     /* Set the overworld routine to byte_809CF5C. */
-    eStruct200ace0.OWRoutinePointer = A_byte_809CF5C;
+    eStruct200ace0.AnimTableOverride = A_byte_809CF5C;
 
     OwPlayerResetResult result;
     result.routineAddress = A_byte_809CF5C;
@@ -3135,9 +3135,9 @@ Next owPlayer_809E0FC(void) {
 /* Clear the overworld player's animation-fix flag, script timer and overworld routine pointer.
  * Returns the state struct address (the original leaves it in r3). */
 static u32 reset_ow_player_state(void) {
-    eStruct200ace0.fixOWPlayerAnim_15 = FALSE;
+    eStruct200ace0.SpecialPlayerModeActive = FALSE;
     eStruct200ace0.ScriptTimer = 0;
-    eStruct200ace0.OWRoutinePointer = 0;
+    eStruct200ace0.AnimTableOverride = 0;
     return A_eStruct200ace0;
 }
 
@@ -3278,7 +3278,7 @@ static void set_state1719(u8 state) {
     /* Player object: toolkit -> game state -> overworld player object. */
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
-    player->AnimationSelectUpdate = ~state;
+    player->LoadedAnimation = ~state;
 
     /* Mark EVENT_1719 as set. */
     call_SetEventFlagFromImmediate_e_setState1719(EVENT_1719_FLAG_R0, EVENT_1719_FLAG_R1);
@@ -3299,7 +3299,7 @@ void move_overworld_player(u32 new_x, u32 new_y, u32 new_z) {
 
     player->NextX = player->X;
     player->NextY = player->Y;
-    player->NextZ = player->Z;
+    player->PreviousZ = player->Z;
 
     player->X = new_x;
     player->Y = new_y;
@@ -3431,7 +3431,7 @@ u32 move_ow_player_and_s200ace0(u32 dx, u32 dy, u32 dz) {
     player->Y = y + dy;
 
     u32 z = player->Z;
-    player->NextZ = z;
+    player->PreviousZ = z;
     player->Z = z + dz;
 
     return offset_player_position(dx, dy, dz).z_after;
@@ -3470,7 +3470,7 @@ Next owPlayer_offsetS200ace0Coords_809e1fa(void) {
 /* Store the script timer if the OW player fix-animation flag is set.
  * Returns the flag byte (the original leaves it in r1); the struct base is always A_eStruct200ace0. */
 u32 update_ow_player_script_timer(u32 timer) {
-    u32 fix_anim_flag = eStruct200ace0.fixOWPlayerAnim_15;
+    u32 fix_anim_flag = eStruct200ace0.SpecialPlayerModeActive;
     if (fix_anim_flag != 0)
         eStruct200ace0.ScriptTimer16 = timer;
     return fix_anim_flag;
@@ -4360,7 +4360,7 @@ Next overworld_CheckPlayerAdvanceForwardTrigger_809E46E(void) {
 /* Store the overworld routine pointer (r0) into the eStruct200ace0 block.
  * Returns the block's address, which the original leaves in r1. */
 u32 write_ow_routine_pointer(u32 routine) {
-    eStruct200ace0.OWRoutinePointer = routine;
+    eStruct200ace0.AnimTableOverride = routine;
     return A_eStruct200ace0;
 }
 

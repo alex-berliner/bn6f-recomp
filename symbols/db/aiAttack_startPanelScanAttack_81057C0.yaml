@@ -20,7 +20,7 @@ evidence:
     with attack id 0xB, which is the attack-state dispatch.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first call is battle_getAiDifficultyTier_800FE36, and its result is stored at oAIAttackVars_AiDifficultyTier,
+  detail: The first call is battle_getAiDifficultyTier_800FE36, and its result is stored at oAIAttackVars_AttackVariant,
     which matches the difficulty step in the summary.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81057C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'

@@ -1,0 +1,116 @@
+name: oPanelData_CrackedPanelFlags
+address: '0x18'
+kind: struct-field
+status: confirmed
+summary: Snapshot of a cracked panel's parameter (flags) word, refreshed each panel update. It is zero
+  for panels that are not cracked.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Result of object_getPanelParameters (or 0 fallback) is stored here only when Type==3, suggesting
+    a type-conditional cached parameter blob packed into the 4 bytes at offset 0x18."'
+  refs:
+  - bn6f/asm/object.s:1091
+  reproduce: grep -n 'oPanelData_CrackedPanelFlags' bn6f/asm/object.s | head
+  result: '"str r0, [r7,#oPanelData_CrackedPanelFlags]"'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 assembly lines use oPanelData_CrackedPanelFlags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_CrackedPanelFlags' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 1 lines of readable C name the field (CrackedPanelFlags of struct PanelData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CrackedPanelFlags\b|\boPanelData_CrackedPanelFlags\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/object.c:1322:            G(PanelData, panel)->CrackedPanelFlags
+    = params;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: update_battle_panels calls getPanelParameters for a column and row, then stores the result in
+    the panel's CrackedPanelFlags field.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: panel_800BFC4 stores the r0 result of object_getPanelParameters into CrackedPanelFlags for each
+    panel in its per-frame loop.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_CrackedPanelFlags is a 4-byte field at offset 0x18 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CrackedPanelFlags[[:space:]].*loc=0x18$' bn6f/include/structs/PanelData.inc
+  result: "33:\tu32 CrackedPanelFlags // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from panel_800BFC4, update_battle_panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_CrackedPanelFlags' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: panel_800BFC4 calls object_getPanelParameters and stores the returned word into this field.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: update_battle_panels writes a params value into this field with a 32 bit store, which treats
+    it the same way as panel_800BFC4.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): panel_800BFC4 has `G(PanelData,
+    panel)->CrackedPanelFlags = params;`. It is stored every update, and is zero for other panel types.'
+  refs:
+  - panel_800BFC4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CrackedPanelFlags\b|\boPanelData_CrackedPanelFlags\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines; first: cport/src/game/object.c:1714:            G(PanelData, panel)->CrackedPanelFlags
+    = params;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Type != 3 and prev(Type) != 3` then `CrackedPanelFlags
+    == 0`. Held on 52,802,168 of 52,802,375 frames in 110 routes; the field took 0, 65619, 139526227.
+    Put in its place, 8 of 9 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oPanelData_CrackedPanelFlags --when 'Type != 3 and
+    prev(Type) != 3' --then 'CrackedPanelFlags == 0' --routes scn_vm_pc scn_hp_r11_ai18 scn_tier_r11_1
+    scn_n_r11_ai8 scn_n_r11_ai3 scn_n_r11_ai2
+  result: weak on 2076592 of 2076592 frames; 0 of 10 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `CrackedPanelFlags != 0` then `(CrackedPanelFlags
+    & 15) == 3`. Held on 262,673 of 262,673 frames in 35 routes; the field took 65619, 65651, 65747, 65779,
+    69271667, 69271795. Put in its place, 9 of 9 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oPanelData_CrackedPanelFlags --when 'CrackedPanelFlags
+    != 0' --then '(CrackedPanelFlags & 15) == 3' --routes scn_st_r11_gs
+  result: held on 13334 of 13334 frames; 0 of 9 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `CrackedPanelFlags != 0` then `(CrackedPanelFlags
+    & 0x50) == 0x50`. Held on 262,673 of 262,673 frames in 35 routes; the field took 65619, 65651, 65747,
+    65779, 69271667, 69271795. Put in its place, 9 of 9 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oPanelData_CrackedPanelFlags --when 'CrackedPanelFlags
+    != 0' --then '(CrackedPanelFlags & 0x50) == 0x50' --routes scn_st_r11_gs
+  result: held on 13334 of 13334 frames; 0 of 9 other fields pass
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oPanelData_PanelParameters -> oPanelData_CrackedPanelFlags
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oPanelData_Unk_18
+- oPanelData_PanelParameters

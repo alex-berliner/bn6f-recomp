@@ -20,7 +20,7 @@ evidence:
   detail: index math add r0,r0,r1 / mul by 0x20 / ldr r7,off_8134A38 targets word_202A020 record table;
     ldrh r0,[r7,#0x1c] lsr 7 gates entry; ldr r4,[r7,#0x18] lsr 0x10 is the compared cost; cmp r1,r4 after
     0x3C-[r5+0x64] clears bit1; after RegUP/0x1E clears bit0 via bic on r6=3; callees submenu_isOpen_81355D8
-    and GetNaviStatsAddrGivenCurPETNavi (oNaviStats_RegUP) provide the two limits; caller battle_confirmSpawnPanel
+    and GetNaviStatsAddrGivenCurPETNavi (oNaviStats_RegMemory) provide the two limits; caller battle_confirmSpawnPanel
     'rejects occupied or blocked spots', consistent with nonzero = reject
   refs:
   - bn6f/asm/asm36.s:9511

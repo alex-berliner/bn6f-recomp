@@ -276,7 +276,7 @@ WarpTriggerFromEntryResult set_warp_trigger_from_entry(OverworldMapObject *entry
     u32 x = entry->X;
     u32 y = entry->Y;
     u32 z = entry->Z;
-    u32 index = entry->ObjectID;
+    u32 index = entry->SpawnParams;
 
     u32 trigger_value = set_warp_trigger(x, y, z, index);
     return (WarpTriggerFromEntryResult){ 0, trigger_value, z, index };
@@ -670,7 +670,7 @@ static LinkField18Result link_field18_and_set_event702(CutsceneState *cutscene) 
     cutscene->Unk_07 = record->unk_11;
 
     GameState *game_state = eToolkit.GameStatePtr;
-    game_state->EnterMapFadeParam1 = record->unk_12;
+    game_state->EnterMapFadeType = record->unk_12;
     game_state->EnterMapFadeParam2 = record->unk_13;
 
     EventFlagByte flag = story_flag_set_from_immediate(EVENT_702_HIGH_BYTE, EVENT_702_LOW_BYTE);

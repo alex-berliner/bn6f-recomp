@@ -1,8 +1,9 @@
 name: oNaviStats_MaxHP
 address: '0x42'
 kind: struct-field
-status: hypothesis
-summary: The navi's current maximum HP, shown in menus and battle displays and used as the full-heal target.
+status: confirmed
+summary: The navi's current maximum HP, used to fill and cap CurHP. It starts equal to MaxBaseHP from
+  the default table and can be raised above it.
 struct: NaviStats
 offset: '0x42'
 size: 2
@@ -42,10 +43,57 @@ evidence:
   date: '2026-12-11'
   detail: pet_navi_scene_init and battle_petNaviDisplayInit_8126B6C read MaxHP next to CurHP to fill the
     display scene, and submenu_subchip_init_8123F7C reads it for the sub-chip menu.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The context does not show whether boosts are added to MaxHP at read time or stored into it, so the exact
-  relation to MaxBaseHP is unclear.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): init_8013B64 has `stats->MaxHP
+    = hp;`. It starts equal to the base maximum HP.'
+  refs:
+  - init_8013B64
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 6 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MaxHP\b|\boNaviStats_MaxHP\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:5283:    u16 quarter_max = player->MaxHP /
+    4;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `NaviIndex == 0 and MaxBaseHP >= 100 and MaxBaseHP
+    <= 1000 and MaxBaseHP % 20 == 0 and MaxHP > 0` then `CurHP <= MaxHP`. Held on 4,591,460 of 4,591,460
+    frames in 56 routes; the field took 100, 120, 140, 620, 640, 680. Put in its place, 36 of 37 other
+    fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oNaviStats_MaxHP --when 'NaviIndex == 0 and MaxBaseHP
+    >= 100 and MaxBaseHP <= 1000 and MaxBaseHP % 20 == 0 and MaxHP > 0' --then 'CurHP <= MaxHP' --routes
+    scn_hp_r4_bass
+  result: held on 72365 of 72365 frames; 2 of 37 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `NaviIndex == 0 and MaxBaseHP >= 100 and MaxBaseHP
+    <= 1000 and MaxBaseHP % 20 == 0` then `MaxHP >= MaxBaseHP and MaxHP <= 3000`. Held on 4,591,460 of
+    4,591,460 frames in 56 routes; the field took 100, 120, 140, 620, 640, 680. Put in its place, 36 of
+    37 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oNaviStats_MaxHP --when 'NaviIndex == 0 and MaxBaseHP
+    >= 100 and MaxBaseHP <= 1000 and MaxBaseHP % 20 == 0' --then 'MaxHP >= MaxBaseHP and MaxHP <= 3000'
+    --routes scn_hp_r4_bass
+  result: held on 72365 of 72365 frames; 1 of 37 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(CurHP) and CurHP > prev(CurHP) and
+    NaviIndex == 0 and MaxBaseHP >= 100 and MaxBaseHP <= 1000 and MaxBaseHP % 20 == 0` then `CurHP <=
+    MaxHP`. Held on 1,696 of 1,696 frames in 51 routes; the field took 100, 120, 140, 620, 640, 1040.
+    Put in its place, 36 of 37 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oNaviStats_MaxHP --when 'changed(CurHP) and CurHP >
+    prev(CurHP) and NaviIndex == 0 and MaxBaseHP >= 100 and MaxBaseHP <= 1000 and MaxBaseHP % 20 == 0'
+    --then 'CurHP <= MaxHP' --routes scn_nc_4 scn_w4p_cs6 scn_w4p_cs5 scn_w4p_cs4 scn_n_r4_ai18 scn_w4m_ncs
+  result: held on 35 of 35 frames; 1 of 37 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oNaviStats_MaxHP)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

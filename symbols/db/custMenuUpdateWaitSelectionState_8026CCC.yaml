@@ -7,7 +7,7 @@ summary: Per-frame update for a custom-menu object while the player hasn't confi
 interface: void custMenuUpdateWaitSelectionState_8026CCC(S20364C0 *self /* r5 */)
 details: "Runs one frame of the S20364C0 custom-menu object (self passed in r5 by callers).\nCalls sub_802A220 to\
   \ get the menu's current selection result:\n- If the result is not 0xFF (0xFF = \"no selection yet\"), it stores\
-  \ the halfword\n  result at self+0x38 (oS20364C0_Unk_38, the chosen item/selection), sets\n  self+1 (oS20364C0_JumpOffset01)\
+  \ the halfword\n  result at self+0x38 (oS20364C0_Unk_38, the chosen item/selection), sets\n  self+1 (oS20364C0_CustMenuState)\
   \ to 0x40 so the dispatcher\n  custMenuMainMaybe_8026A88 routes to sub_8027548 on subsequent frames,\n  clears\
   \ self+2 (oS20364C0_Unk_02), zeroes the frame counter at self+0x40,\n  and returns without ticking anything.\n\
   - If the result is 0xFF, the menu is still open: it loads the toolkit's joypad\n  pointer (R10 + oToolkit_JoypadPtr)\
@@ -50,7 +50,7 @@ evidence:
   reproduce: grep -l '^08026ccc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-06'
-  detail: "The only store of custom-screen state 0x40 (oS20364C0_JumpOffset01); it runs only when battleObject_computePuppeteerSwitchElement_802A220 != 0xFF, which needs sub_8120B54 != 0xFF (a live link)."
+  detail: "The only store of custom-screen state 0x40 (oS20364C0_CustMenuState); it runs only when battleObject_computePuppeteerSwitchElement_802A220 != 0xFF, which needs sub_8120B54 != 0xFF (a live link)."
   reproduce: "grep -n 'JumpOffset01\\]' bn6f/asm/*.s | grep str"
   result: "docs/reviews/never-run-roots.md \"Custom screen state 0x40\"; 6 link exclusions"
 changes:

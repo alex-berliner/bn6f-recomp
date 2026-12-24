@@ -1,0 +1,55 @@
+name: oS200A290_StateOffset
+address: '0x0'
+kind: struct-field
+status: probable
+summary: Current state of this subsystem, stored as a byte offset (steps of 4) into its six-entry handler
+  table; it selects which handler runs each frame. The recorded play never had this structure in use,
+  so this rests on the code alone.
+struct: S200A290
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200A290_StateOffset is a 1-byte field at offset 0x0 of struct S200A290.
+  refs:
+  - bn6f/include/structs/S200A290.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StateOffset[[:space:]].*loc=0x0$' bn6f/include/structs/S200A290.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oS200A290_StateOffset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200A290_StateOffset' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cb_80395A4 loads this byte from the struct base and uses it to pick one of six entries in a
+    jump table. It then calls the chosen battle subsystem state handler every frame, and sets up the chip
+    cursor after that handler runs.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): cb_80395A4 has `u32 state_index
+    = LD8(A_eS200A290 + oS200A290_Index_00);`. The byte at offset 0 is read as the state index.'
+  refs:
+  - cb_80395A4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)StateOffset\b|\boS200A290_StateOffset\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines; first: cport/src/game/asm03_1_1.c:2046:    u32 state_index = LD8(A_eS200A290 + oS200A290_StateOffset);'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oS200A290_StateOffset)
+previous_names:
+- oS200A290_Index_00
+changes:
+- date: '2026-12-24'
+  what: rename oS200A290_Index_00 -> oS200A290_StateOffset
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

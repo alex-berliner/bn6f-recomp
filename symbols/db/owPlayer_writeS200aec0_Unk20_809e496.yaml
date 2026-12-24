@@ -7,7 +7,7 @@ summary: Stores the word in r0 into the OWRoutinePointer field (+0x20) of eStruc
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads eStruct200ace0 and does one word store of r0 into oS200ace0_OWRoutinePointer. It is
+  detail: The function loads eStruct200ace0 and does one word store of r0 into oS200ace0_AnimTableOverride. It is
     a plain setter with no logic.
 - method: caller-analysis
   date: '2026-12-09'
@@ -18,12 +18,12 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldr r1, =eStruct200ace0; str r0, [r1,#oS200ace0_OWRoutinePointer]; mov pc, lr`. The source comment gives
+  detail: '`ldr r1, =eStruct200ace0; str r0, [r1,#oS200ace0_AnimTableOverride]; mov pc, lr`. The source comment gives
     the address as dword_200AD00, which is 0x20 past 0x200ace0. CutsceneCmd_write_S200ace0_unk_20 (command 0x44)
     reads a 32-bit word from the script and passes it here.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: ldr r1, =eStruct200ace0; str r0, [r1,#oS200ace0_OWRoutinePointer]. The assembly comment dword_200AD00
+  detail: ldr r1, =eStruct200ace0; str r0, [r1,#oS200ace0_AnimTableOverride]. The assembly comment dword_200AD00
     - 0x200ace0 gives offset 0x20. The caller CutsceneCmd_write_S200ace0_unk_20 is described as reading a 32-bit
     script word and passing it here.
   refs:

@@ -1,0 +1,101 @@
+name: oBattleState_EscapeRequested
+address: '0x3a'
+kind: struct-field
+status: probable
+summary: Request to end the battle early. It is set to 1 by request_battle_end, and the main flow then
+  ends the battle as escaped instead of advancing the phase step.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Read inside the BattlePhase==1 ending branch; if nonzero, sub_800AAD6 is invoked, otherwise
+    control falls through — the field is a flag/counter that triggers a teardown sub.
+  refs:
+  - bn6f/asm/asm00_1.s:11079
+  reproduce: grep -n 'oBattleState_EscapeRequested' bn6f/asm/asm00_1.s | head
+  result: '"ldrh r0, [r1,#oBattleState_EscapeRequested]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: sub_800AAE8 writes 1 unconditionally as a 16-bit store immediately after pairing with sub_800AAD6's
+    `setTwoStructs(2)`, marking the end-of-battle sub as already dispatched.
+  refs:
+  - bn6f/asm/asm00_1.s:11079
+  reproduce: grep -n 'oBattleState_EscapeRequested' bn6f/asm/asm00_1.s | head
+  result: '"strh r0, [r1,#oBattleState_EscapeRequested]  ; r0 = #1"'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 2 assembly lines use oBattleState_EscapeRequested.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_EscapeRequested' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 1 lines of readable C name the field (EscapeRequested of struct BattleState); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)EscapeRequested\b|\boBattleState_EscapeRequested\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_1_800801C.c:327:        if (G(BattleState, battle)->EscapeRequested
+    != 0) {'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: update_main_flow and battle_updateMainFlow_80080D2 read the field each tick and test it against
+    0. The C code calls battle_endBattleEscaped when it is nonzero.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_800AAE8 writes the halfword 1 to the field, which sets the request.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_EscapeRequested is a 2-byte field at offset 0x3a of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+EscapeRequested[[:space:]].*loc=0x3a$' bn6f/include/structs/BattleState.inc
+  result: "72:\tu16 EscapeRequested // loc=0x3a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_updateMainFlow_80080D2, sub_800AAE8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_EscapeRequested' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_800AAE8 stores 1 into this field, which sets the request.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updateMainFlow_80080D2 loads the field each frame and branches past its handling when
+    the value is 0, so it treats any nonzero value as a pending request.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_800AAE8 has `battle_state->EscapeRequested
+    = 1;`. It is a flag raised on request.'
+  refs:
+  - sub_800AAE8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updateMainFlow_80080D2
+    has `if (battle->EscapeRequested != 0) {`. When it is set, the battle ends as escaped.'
+  refs:
+  - battle_updateMainFlow_80080D2
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)EscapeRequested\b|\boBattleState_EscapeRequested\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/asm00_1_800801C.c:319:        if (battle->EscapeRequested !=
+    0) {'
+changes:
+- date: '2026-10-15'
+  what: rename oBattleState_Unk_3a -> oBattleState_EscapeRequested
+  where: bn6f fdae3ce0
+  tool: tools/rename_symbol.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055335)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oBattleState_PendingBattleEndAction -> oBattleState_EscapeRequested
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oBattleState_Unk_3a
+- oBattleState_PendingBattleEndAction

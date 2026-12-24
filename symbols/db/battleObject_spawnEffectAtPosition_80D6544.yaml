@@ -19,7 +19,7 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the object's X and Y from oBattleObject_X and oBattleObject_Y into r1 and
+  detail: The assembly loads the object's X and Y from oBattleObject_X and oBattleObject_YFraction into r1 and
     r2, sets r3 to the literal 0x100000 and r4 to 0x12, then calls spawn_t1_0x0_EffectObject.
   refs:
   - cport/src/game/asm31_80C6CE4.c

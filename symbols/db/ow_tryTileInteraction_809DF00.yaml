@@ -10,7 +10,7 @@ interface: u32 ow_tryTileInteraction_809DF00(OWPlayerObject* r5 player, Toolkit*
 details: Called when the player presses the interact action facing a tile. First calls sub_809E01C, which reports
   whether tile interaction is currently disallowed (e.g. during a cutscene or scripted sequence). If blocked (returns
   0), it stores 1 into GameState+oGameState_Unk_10 and returns 1. If allowed, it reads the overworld player object's
-  byte oOWPlayerObject_Unk_0f — the interaction/coord value of the tile being faced — copies it to GameState+oGameState_CoordInteractionValue,
+  byte oOWPlayerObject_DelayedFrontTriggerValue — the interaction/coord value of the tile being faced — copies it to GameState+oGameState_CoordInteractionValue,
   and if it is nonzero also latches the same value into GameState+0x03; then returns 0. r7 is left holding the GameState
   pointer (loaded from toolkit+oToolkit_GameStatePtr) on both paths, and flags are set from the return value so
   callers can branch on 'blocked' directly.
@@ -83,7 +83,7 @@ related:
 open_questions:
 - Exact meaning of oGameState_Unk_10 and GameState+0x03 (likely a 'pending interaction' latch consumed by the overworld
   main loop)
-- What values oOWPlayerObject_Unk_0f can take (tile interaction IDs vs. NPC slot indices)
+- What values oOWPlayerObject_DelayedFrontTriggerValue can take (tile interaction IDs vs. NPC slot indices)
 sources:
 - tools/wf run convert-20261009-023333
 previous_names:

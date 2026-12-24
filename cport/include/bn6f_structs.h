@@ -1389,8 +1389,8 @@ typedef u32 u32_a2 __attribute__((aligned(2)));
 struct AIData {
     u8 ActorType;                            /* 0x00 */
     u8 AIIndex;                              /* 0x01 */
-    u8 DisableCounterDecrement;              /* 0x02 */
-    u8 VersionVariant;                       /* 0x03 */
+    u8 IsUncountedActor;                     /* 0x02 */
+    u8 PaletteVersionStride;                 /* 0x03 */
     u8 NaviBonusIndex;                       /* 0x04 */
     u8 APwrAtk;                              /* 0x05 */
     u8 BButton;                              /* 0x06 */
@@ -1398,22 +1398,22 @@ struct AIData {
     u8 BLeftAbility;                         /* 0x08 */
     u8 PoisonTickCounter;                    /* 0x09 */
     u8 SelfDestructTurnCounter;              /* 0x0A */
-    u8 AIScratchByte;                        /* 0x0B */
+    u8 AiActionState;                        /* 0x0B */
     u8 AiDifficultyTier;                     /* 0x0C */
     u8 ChargeShotStepIndex;                  /* 0x0D */
     u8 AISubordinateSlot;                    /* 0x0E */
     u8 BeastOutLockoutTimer;                 /* 0x0F */
-    u8 CounterHealDamage;                    /* 0x10 */
+    u8 PendingHealUnits;                     /* 0x10 */
     u8 BeastOutAPwrAtk;                      /* 0x11 */
-    u8 CounterHitChain;                      /* 0x12 */
+    u8 HPDrainLevel;                         /* 0x12 */
     u8 BurstShotTimer;                       /* 0x13 */
     u8 pad_14[0x1];
-    u8 ChipUseDelayAlt;                      /* 0x15 */
+    u8 BLeftCooldownTimer;                   /* 0x15 */
     u8 Version_16;                           /* 0x16 */
-    u8 Version_17;                           /* 0x17 */
+    u8 AppliedVersion;                       /* 0x17 */
     u8 AISubState;                           /* 0x18 */
     u8 ChipLockoutTimer;                     /* 0x19 */
-    u8 AttackTeardownScratch;                /* 0x1A */
+    u8 QueuedAttackBoost;                    /* 0x1A */
     u8 PwrAtkCurChargeTime;                  /* 0x1B */
     u8 PanelDamageReactionFlag;              /* 0x1C */
     u8 PwrAtkState;                          /* 0x1D */
@@ -1422,14 +1422,14 @@ struct AIData {
     u16 TotalDamageTaken;                    /* 0x20 */
     u16 JoypadHeld;                          /* 0x22 */
     u16 JoypadPressed;                       /* 0x24 */
-    u16 JoypadUp;                            /* 0x26 */
+    u16 JoypadJustReleased;                  /* 0x26 */
     u16 JoypadReleased;                      /* 0x28 */
-    u16 FrozenJoypadReleased;                /* 0x2A */
+    u16 TimeStopJoypadHeld;                  /* 0x2A */
     u16 TimeStopMirrorHeld;                  /* 0x2C */
-    u16 JoypadHeldPrev;                      /* 0x2E */
-    u16 JoypadFrozen;                        /* 0x30 */
-    u16 CounterHitChainFlag;                 /* 0x32 */
-    u16 Anger;                               /* 0x34 */
+    u16 TimeStopJoypadReleased;              /* 0x2E */
+    u16 TimeStopPrevHeld;                    /* 0x30 */
+    u16 FullSynchroFlag;                     /* 0x32 */
+    u16 AngerTimer;                          /* 0x34 */
     u16 PoisonDamagePerTick;                 /* 0x36 */
     u16 CollisionFreezeTimer;                /* 0x38 */
     u16 ActionRerollFrameCounter;            /* 0x3A */
@@ -1457,8 +1457,8 @@ struct AIData {
 };
 _Static_assert(offsetof(AIData, ActorType) == 0x0, "AIData.ActorType");
 _Static_assert(offsetof(AIData, AIIndex) == 0x1, "AIData.AIIndex");
-_Static_assert(offsetof(AIData, DisableCounterDecrement) == 0x2, "AIData.DisableCounterDecrement");
-_Static_assert(offsetof(AIData, VersionVariant) == 0x3, "AIData.VersionVariant");
+_Static_assert(offsetof(AIData, IsUncountedActor) == 0x2, "AIData.IsUncountedActor");
+_Static_assert(offsetof(AIData, PaletteVersionStride) == 0x3, "AIData.PaletteVersionStride");
 _Static_assert(offsetof(AIData, NaviBonusIndex) == 0x4, "AIData.NaviBonusIndex");
 _Static_assert(offsetof(AIData, APwrAtk) == 0x5, "AIData.APwrAtk");
 _Static_assert(offsetof(AIData, BButton) == 0x6, "AIData.BButton");
@@ -1466,21 +1466,21 @@ _Static_assert(offsetof(AIData, BPwrAtk) == 0x7, "AIData.BPwrAtk");
 _Static_assert(offsetof(AIData, BLeftAbility) == 0x8, "AIData.BLeftAbility");
 _Static_assert(offsetof(AIData, PoisonTickCounter) == 0x9, "AIData.PoisonTickCounter");
 _Static_assert(offsetof(AIData, SelfDestructTurnCounter) == 0xA, "AIData.SelfDestructTurnCounter");
-_Static_assert(offsetof(AIData, AIScratchByte) == 0xB, "AIData.AIScratchByte");
+_Static_assert(offsetof(AIData, AiActionState) == 0xB, "AIData.AiActionState");
 _Static_assert(offsetof(AIData, AiDifficultyTier) == 0xC, "AIData.AiDifficultyTier");
 _Static_assert(offsetof(AIData, ChargeShotStepIndex) == 0xD, "AIData.ChargeShotStepIndex");
 _Static_assert(offsetof(AIData, AISubordinateSlot) == 0xE, "AIData.AISubordinateSlot");
 _Static_assert(offsetof(AIData, BeastOutLockoutTimer) == 0xF, "AIData.BeastOutLockoutTimer");
-_Static_assert(offsetof(AIData, CounterHealDamage) == 0x10, "AIData.CounterHealDamage");
+_Static_assert(offsetof(AIData, PendingHealUnits) == 0x10, "AIData.PendingHealUnits");
 _Static_assert(offsetof(AIData, BeastOutAPwrAtk) == 0x11, "AIData.BeastOutAPwrAtk");
-_Static_assert(offsetof(AIData, CounterHitChain) == 0x12, "AIData.CounterHitChain");
+_Static_assert(offsetof(AIData, HPDrainLevel) == 0x12, "AIData.HPDrainLevel");
 _Static_assert(offsetof(AIData, BurstShotTimer) == 0x13, "AIData.BurstShotTimer");
-_Static_assert(offsetof(AIData, ChipUseDelayAlt) == 0x15, "AIData.ChipUseDelayAlt");
+_Static_assert(offsetof(AIData, BLeftCooldownTimer) == 0x15, "AIData.BLeftCooldownTimer");
 _Static_assert(offsetof(AIData, Version_16) == 0x16, "AIData.Version_16");
-_Static_assert(offsetof(AIData, Version_17) == 0x17, "AIData.Version_17");
+_Static_assert(offsetof(AIData, AppliedVersion) == 0x17, "AIData.AppliedVersion");
 _Static_assert(offsetof(AIData, AISubState) == 0x18, "AIData.AISubState");
 _Static_assert(offsetof(AIData, ChipLockoutTimer) == 0x19, "AIData.ChipLockoutTimer");
-_Static_assert(offsetof(AIData, AttackTeardownScratch) == 0x1A, "AIData.AttackTeardownScratch");
+_Static_assert(offsetof(AIData, QueuedAttackBoost) == 0x1A, "AIData.QueuedAttackBoost");
 _Static_assert(offsetof(AIData, PwrAtkCurChargeTime) == 0x1B, "AIData.PwrAtkCurChargeTime");
 _Static_assert(offsetof(AIData, PanelDamageReactionFlag) == 0x1C, "AIData.PanelDamageReactionFlag");
 _Static_assert(offsetof(AIData, PwrAtkState) == 0x1D, "AIData.PwrAtkState");
@@ -1488,14 +1488,14 @@ _Static_assert(offsetof(AIData, PwrAtkButton) == 0x1E, "AIData.PwrAtkButton");
 _Static_assert(offsetof(AIData, TotalDamageTaken) == 0x20, "AIData.TotalDamageTaken");
 _Static_assert(offsetof(AIData, JoypadHeld) == 0x22, "AIData.JoypadHeld");
 _Static_assert(offsetof(AIData, JoypadPressed) == 0x24, "AIData.JoypadPressed");
-_Static_assert(offsetof(AIData, JoypadUp) == 0x26, "AIData.JoypadUp");
+_Static_assert(offsetof(AIData, JoypadJustReleased) == 0x26, "AIData.JoypadJustReleased");
 _Static_assert(offsetof(AIData, JoypadReleased) == 0x28, "AIData.JoypadReleased");
-_Static_assert(offsetof(AIData, FrozenJoypadReleased) == 0x2A, "AIData.FrozenJoypadReleased");
+_Static_assert(offsetof(AIData, TimeStopJoypadHeld) == 0x2A, "AIData.TimeStopJoypadHeld");
 _Static_assert(offsetof(AIData, TimeStopMirrorHeld) == 0x2C, "AIData.TimeStopMirrorHeld");
-_Static_assert(offsetof(AIData, JoypadHeldPrev) == 0x2E, "AIData.JoypadHeldPrev");
-_Static_assert(offsetof(AIData, JoypadFrozen) == 0x30, "AIData.JoypadFrozen");
-_Static_assert(offsetof(AIData, CounterHitChainFlag) == 0x32, "AIData.CounterHitChainFlag");
-_Static_assert(offsetof(AIData, Anger) == 0x34, "AIData.Anger");
+_Static_assert(offsetof(AIData, TimeStopJoypadReleased) == 0x2E, "AIData.TimeStopJoypadReleased");
+_Static_assert(offsetof(AIData, TimeStopPrevHeld) == 0x30, "AIData.TimeStopPrevHeld");
+_Static_assert(offsetof(AIData, FullSynchroFlag) == 0x32, "AIData.FullSynchroFlag");
+_Static_assert(offsetof(AIData, AngerTimer) == 0x34, "AIData.AngerTimer");
 _Static_assert(offsetof(AIData, PoisonDamagePerTick) == 0x36, "AIData.PoisonDamagePerTick");
 _Static_assert(offsetof(AIData, CollisionFreezeTimer) == 0x38, "AIData.CollisionFreezeTimer");
 _Static_assert(offsetof(AIData, ActionRerollFrameCounter) == 0x3A, "AIData.ActionRerollFrameCounter");
@@ -1558,10 +1558,10 @@ struct AIAttackVars {
             u8 HitElement;                   /* 0x00 */
             u8 AttackElement;                /* 0x01 */
         };
-        u16 HitElementAndAttackElement;      /* 0x00 */
+        u16 StepAndInitFlag;                 /* 0x00 */
     };
-    u8 InitFlag;                             /* 0x02 */
-    u8 AiDifficultyTier;                     /* 0x03 */
+    u8 HitElementFlags;                      /* 0x02 */
+    u8 AttackVariant;                        /* 0x03 */
     u8 ChargeReadyFlag;                      /* 0x04 */
     u8 ChipUseDelay;                         /* 0x05 */
     u16 AttackBoost;                         /* 0x06 */
@@ -1587,7 +1587,7 @@ struct AIAttackVars {
     u8 TargetPanelX;                         /* 0x16 */
     u8 TargetPanelY;                         /* 0x17 */
     u16 AttackDuration;                      /* 0x18 */
-    u8 HasMoved;                             /* 0x1A */
+    u8 AttackSucceeded;                      /* 0x1A */
     u8 IsInvincible;                         /* 0x1B */
     u8 Unk_1c;                               /* 0x1C */
     u8 PwrAtkState;                          /* 0x1D */
@@ -1612,14 +1612,14 @@ struct AIAttackVars {
     u32 PanelParamFlags2;                    /* 0x38 */
     u32 ScratchPointerOrPanel;               /* 0x3C */
     u32 Unk_40;                              /* 0x40 */
-    u32 Unk_44;                              /* 0x44 */
+    u32 ExtraSwingInputState;                /* 0x44 */
     u8 pad_48[0x8];
 };
 _Static_assert(offsetof(AIAttackVars, HitElement) == 0x0, "AIAttackVars.HitElement");
 _Static_assert(offsetof(AIAttackVars, AttackElement) == 0x1, "AIAttackVars.AttackElement");
-_Static_assert(offsetof(AIAttackVars, HitElementAndAttackElement) == 0x0, "AIAttackVars.HitElementAndAttackElement");
-_Static_assert(offsetof(AIAttackVars, InitFlag) == 0x2, "AIAttackVars.InitFlag");
-_Static_assert(offsetof(AIAttackVars, AiDifficultyTier) == 0x3, "AIAttackVars.AiDifficultyTier");
+_Static_assert(offsetof(AIAttackVars, StepAndInitFlag) == 0x0, "AIAttackVars.StepAndInitFlag");
+_Static_assert(offsetof(AIAttackVars, HitElementFlags) == 0x2, "AIAttackVars.HitElementFlags");
+_Static_assert(offsetof(AIAttackVars, AttackVariant) == 0x3, "AIAttackVars.AttackVariant");
 _Static_assert(offsetof(AIAttackVars, ChargeReadyFlag) == 0x4, "AIAttackVars.ChargeReadyFlag");
 _Static_assert(offsetof(AIAttackVars, ChipUseDelay) == 0x5, "AIAttackVars.ChipUseDelay");
 _Static_assert(offsetof(AIAttackVars, AttackBoost) == 0x6, "AIAttackVars.AttackBoost");
@@ -1637,7 +1637,7 @@ _Static_assert(offsetof(AIAttackVars, ChipID) == 0x14, "AIAttackVars.ChipID");
 _Static_assert(offsetof(AIAttackVars, TargetPanelX) == 0x16, "AIAttackVars.TargetPanelX");
 _Static_assert(offsetof(AIAttackVars, TargetPanelY) == 0x17, "AIAttackVars.TargetPanelY");
 _Static_assert(offsetof(AIAttackVars, AttackDuration) == 0x18, "AIAttackVars.AttackDuration");
-_Static_assert(offsetof(AIAttackVars, HasMoved) == 0x1A, "AIAttackVars.HasMoved");
+_Static_assert(offsetof(AIAttackVars, AttackSucceeded) == 0x1A, "AIAttackVars.AttackSucceeded");
 _Static_assert(offsetof(AIAttackVars, IsInvincible) == 0x1B, "AIAttackVars.IsInvincible");
 _Static_assert(offsetof(AIAttackVars, Unk_1c) == 0x1C, "AIAttackVars.Unk_1c");
 _Static_assert(offsetof(AIAttackVars, PwrAtkState) == 0x1D, "AIAttackVars.PwrAtkState");
@@ -1653,16 +1653,16 @@ _Static_assert(offsetof(AIAttackVars, AiAttackParamWord) == 0x34, "AIAttackVars.
 _Static_assert(offsetof(AIAttackVars, PanelParamFlags2) == 0x38, "AIAttackVars.PanelParamFlags2");
 _Static_assert(offsetof(AIAttackVars, ScratchPointerOrPanel) == 0x3C, "AIAttackVars.ScratchPointerOrPanel");
 _Static_assert(offsetof(AIAttackVars, Unk_40) == 0x40, "AIAttackVars.Unk_40");
-_Static_assert(offsetof(AIAttackVars, Unk_44) == 0x44, "AIAttackVars.Unk_44");
+_Static_assert(offsetof(AIAttackVars, ExtraSwingInputState) == 0x44, "AIAttackVars.ExtraSwingInputState");
 _Static_assert(sizeof(AIAttackVars) == 0x50, "sizeof AIAttackVars");
 
 /* oBGScrollCBCounters: bg_scroll_cb_counters_struct (bn6f/include/structs/BGScrollCallbackCounters.inc) */
 struct BGScrollCBCounters {
     u32 Counter0;                            /* 0x00 */
-    u32 Counter1;                            /* 0x04 */
+    u32 ScrollAccumulatorY;                  /* 0x04 */
 };
 _Static_assert(offsetof(BGScrollCBCounters, Counter0) == 0x0, "BGScrollCBCounters.Counter0");
-_Static_assert(offsetof(BGScrollCBCounters, Counter1) == 0x4, "BGScrollCBCounters.Counter1");
+_Static_assert(offsetof(BGScrollCBCounters, ScrollAccumulatorY) == 0x4, "BGScrollCBCounters.ScrollAccumulatorY");
 _Static_assert(sizeof(BGScrollCBCounters) == 0x8, "sizeof BGScrollCBCounters");
 
 /* oBGScrollCallbacks: bg_scroll_callbacks_struct (bn6f/include/structs/BGScrollCallbacks.inc) */
@@ -1688,8 +1688,8 @@ _Static_assert(sizeof(BattleObjectsLinkedListSentinel) == 0x10, "sizeof BattleOb
 
 /* oBattleState: battle_state_struct (bn6f/include/structs/BattleState.inc) */
 struct BattleState {
-    u8 Index_00;                             /* 0x00 */
-    u8 Index_01;                             /* 0x01 */
+    u8 StateIndex;                           /* 0x00 */
+    u8 PhaseIndex;                           /* 0x01 */
     union {
         struct {
             u8 StatePhase;                   /* 0x02 */
@@ -1702,7 +1702,7 @@ struct BattleState {
             u8 AliveActorTurnIndex;          /* 0x04 */
             u8 OpponentAliveCount;           /* 0x05 */
         };
-        u16 AliveActorAndOpponent;           /* 0x04 */
+        u16 AliveActorCounts;                /* 0x04 */
     };
     u8 BattleField;                          /* 0x06 */
     u8 BattlePhase;                          /* 0x07 */
@@ -1712,27 +1712,27 @@ struct BattleState {
     u8 BattleOverConditionFlag;              /* 0x0B */
     u8 pad_0C[0x1];
     u8 PlayerSide;                           /* 0x0D */
-    u8 PanelTurnCount;                       /* 0x0E */
+    u8 PanelEffectTimer;                     /* 0x0E */
     u8 BattleType;                           /* 0x0F */
     u8 LoserSide;                            /* 0x10 */
     u8 StateFlags;                           /* 0x11 */
     union {
         struct {
-            u8 AliveAllianceCount;           /* 0x12 */
-            u8 BattleOverSecondaryFlag;      /* 0x13 */
+            u8 Alliance0AliveCount;          /* 0x12 */
+            u8 Alliance1AliveCount;          /* 0x13 */
         };
         u16 HeldChipIndex;                   /* 0x12 */
     };
-    u8 BackgroundType;                       /* 0x14 */
+    u8 Player0StateFlags;                    /* 0x14 */
     u8 PendingFieldChange;                   /* 0x15 */
     u8 PanelTurnStepCounter;                 /* 0x16 */
-    u8 BeastOutFlag;                         /* 0x17 */
-    u8 PhaseStepIndex;                       /* 0x18 */
+    u8 RegularChipPending;                   /* 0x17 */
+    u8 RoundsWon;                            /* 0x18 */
     u8 CustGaugeChargeLevel;                 /* 0x19 */
     u8 State4EventCount;                     /* 0x1A */
     u8 PanelSelectedCount;                   /* 0x1B */
-    u8 PhaseMessageDelayCounter;             /* 0x1C */
-    u8 MessageTimer;                         /* 0x1D */
+    u8 MultiDeleteCount;                     /* 0x1C */
+    u8 MultiDeleteTimer;                     /* 0x1D */
     u8 BustingLevelCategory;                 /* 0x1E */
     u8 BattleResult;                         /* 0x1F */
     u16 LowHPAlertTimers;                    /* 0x20 */
@@ -1743,11 +1743,11 @@ struct BattleState {
     u16 PlayerHPSnapshot;                    /* 0x34 */
     u16 Reward2Bonus;                        /* 0x36 */
     u16 Unk_38;                              /* 0x38 */
-    u16 PendingBattleEndAction;              /* 0x3A */
+    u16 EscapeRequested;                     /* 0x3A */
     u32 BattleSettings;                      /* 0x3C */
     u32 ChipUseFrameCounter;                 /* 0x40 */
-    u8 Unk_44;                               /* 0x44 */
-    u8 Unk_45;                               /* 0x45 */
+    u8 HasTagChipPair;                       /* 0x44 */
+    u8 TagChipFolderIndex;                   /* 0x45 */
     u8 pad_46[0x16];
     u32 AlliancePermissionFlags;             /* 0x5C */
     u32 FrameCounter;                        /* 0x60 */
@@ -1759,37 +1759,37 @@ struct BattleState {
     u8 PlayerActors[16];                     /* 0xD0 */
     u8 OpponentActors[16];                   /* 0xE0 */
 };
-_Static_assert(offsetof(BattleState, Index_00) == 0x0, "BattleState.Index_00");
-_Static_assert(offsetof(BattleState, Index_01) == 0x1, "BattleState.Index_01");
+_Static_assert(offsetof(BattleState, StateIndex) == 0x0, "BattleState.StateIndex");
+_Static_assert(offsetof(BattleState, PhaseIndex) == 0x1, "BattleState.PhaseIndex");
 _Static_assert(offsetof(BattleState, StatePhase) == 0x2, "BattleState.StatePhase");
 _Static_assert(offsetof(BattleState, SubPhaseInitFlag) == 0x3, "BattleState.SubPhaseInitFlag");
 _Static_assert(offsetof(BattleState, StatePhaseAndInitFlag) == 0x2, "BattleState.StatePhaseAndInitFlag");
 _Static_assert(offsetof(BattleState, AliveActorTurnIndex) == 0x4, "BattleState.AliveActorTurnIndex");
 _Static_assert(offsetof(BattleState, OpponentAliveCount) == 0x5, "BattleState.OpponentAliveCount");
-_Static_assert(offsetof(BattleState, AliveActorAndOpponent) == 0x4, "BattleState.AliveActorAndOpponent");
+_Static_assert(offsetof(BattleState, AliveActorCounts) == 0x4, "BattleState.AliveActorCounts");
 _Static_assert(offsetof(BattleState, BattleField) == 0x6, "BattleState.BattleField");
 _Static_assert(offsetof(BattleState, BattlePhase) == 0x7, "BattleState.BattlePhase");
 _Static_assert(offsetof(BattleState, AllianceEntryCount) == 0x8, "BattleState.AllianceEntryCount");
 _Static_assert(offsetof(BattleState, PauseFlag) == 0xA, "BattleState.PauseFlag");
 _Static_assert(offsetof(BattleState, BattleOverConditionFlag) == 0xB, "BattleState.BattleOverConditionFlag");
 _Static_assert(offsetof(BattleState, PlayerSide) == 0xD, "BattleState.PlayerSide");
-_Static_assert(offsetof(BattleState, PanelTurnCount) == 0xE, "BattleState.PanelTurnCount");
+_Static_assert(offsetof(BattleState, PanelEffectTimer) == 0xE, "BattleState.PanelEffectTimer");
 _Static_assert(offsetof(BattleState, BattleType) == 0xF, "BattleState.BattleType");
 _Static_assert(offsetof(BattleState, LoserSide) == 0x10, "BattleState.LoserSide");
 _Static_assert(offsetof(BattleState, StateFlags) == 0x11, "BattleState.StateFlags");
-_Static_assert(offsetof(BattleState, AliveAllianceCount) == 0x12, "BattleState.AliveAllianceCount");
-_Static_assert(offsetof(BattleState, BattleOverSecondaryFlag) == 0x13, "BattleState.BattleOverSecondaryFlag");
+_Static_assert(offsetof(BattleState, Alliance0AliveCount) == 0x12, "BattleState.Alliance0AliveCount");
+_Static_assert(offsetof(BattleState, Alliance1AliveCount) == 0x13, "BattleState.Alliance1AliveCount");
 _Static_assert(offsetof(BattleState, HeldChipIndex) == 0x12, "BattleState.HeldChipIndex");
-_Static_assert(offsetof(BattleState, BackgroundType) == 0x14, "BattleState.BackgroundType");
+_Static_assert(offsetof(BattleState, Player0StateFlags) == 0x14, "BattleState.Player0StateFlags");
 _Static_assert(offsetof(BattleState, PendingFieldChange) == 0x15, "BattleState.PendingFieldChange");
 _Static_assert(offsetof(BattleState, PanelTurnStepCounter) == 0x16, "BattleState.PanelTurnStepCounter");
-_Static_assert(offsetof(BattleState, BeastOutFlag) == 0x17, "BattleState.BeastOutFlag");
-_Static_assert(offsetof(BattleState, PhaseStepIndex) == 0x18, "BattleState.PhaseStepIndex");
+_Static_assert(offsetof(BattleState, RegularChipPending) == 0x17, "BattleState.RegularChipPending");
+_Static_assert(offsetof(BattleState, RoundsWon) == 0x18, "BattleState.RoundsWon");
 _Static_assert(offsetof(BattleState, CustGaugeChargeLevel) == 0x19, "BattleState.CustGaugeChargeLevel");
 _Static_assert(offsetof(BattleState, State4EventCount) == 0x1A, "BattleState.State4EventCount");
 _Static_assert(offsetof(BattleState, PanelSelectedCount) == 0x1B, "BattleState.PanelSelectedCount");
-_Static_assert(offsetof(BattleState, PhaseMessageDelayCounter) == 0x1C, "BattleState.PhaseMessageDelayCounter");
-_Static_assert(offsetof(BattleState, MessageTimer) == 0x1D, "BattleState.MessageTimer");
+_Static_assert(offsetof(BattleState, MultiDeleteCount) == 0x1C, "BattleState.MultiDeleteCount");
+_Static_assert(offsetof(BattleState, MultiDeleteTimer) == 0x1D, "BattleState.MultiDeleteTimer");
 _Static_assert(offsetof(BattleState, BustingLevelCategory) == 0x1E, "BattleState.BustingLevelCategory");
 _Static_assert(offsetof(BattleState, BattleResult) == 0x1F, "BattleState.BattleResult");
 _Static_assert(offsetof(BattleState, LowHPAlertTimers) == 0x20, "BattleState.LowHPAlertTimers");
@@ -1798,11 +1798,11 @@ _Static_assert(offsetof(BattleState, BattleStateFlags) == 0x32, "BattleState.Bat
 _Static_assert(offsetof(BattleState, PlayerHPSnapshot) == 0x34, "BattleState.PlayerHPSnapshot");
 _Static_assert(offsetof(BattleState, Reward2Bonus) == 0x36, "BattleState.Reward2Bonus");
 _Static_assert(offsetof(BattleState, Unk_38) == 0x38, "BattleState.Unk_38");
-_Static_assert(offsetof(BattleState, PendingBattleEndAction) == 0x3A, "BattleState.PendingBattleEndAction");
+_Static_assert(offsetof(BattleState, EscapeRequested) == 0x3A, "BattleState.EscapeRequested");
 _Static_assert(offsetof(BattleState, BattleSettings) == 0x3C, "BattleState.BattleSettings");
 _Static_assert(offsetof(BattleState, ChipUseFrameCounter) == 0x40, "BattleState.ChipUseFrameCounter");
-_Static_assert(offsetof(BattleState, Unk_44) == 0x44, "BattleState.Unk_44");
-_Static_assert(offsetof(BattleState, Unk_45) == 0x45, "BattleState.Unk_45");
+_Static_assert(offsetof(BattleState, HasTagChipPair) == 0x44, "BattleState.HasTagChipPair");
+_Static_assert(offsetof(BattleState, TagChipFolderIndex) == 0x45, "BattleState.TagChipFolderIndex");
 _Static_assert(offsetof(BattleState, AlliancePermissionFlags) == 0x5C, "BattleState.AlliancePermissionFlags");
 _Static_assert(offsetof(BattleState, FrameCounter) == 0x60, "BattleState.FrameCounter");
 _Static_assert(offsetof(BattleState, SpriteRenderFrameCounter) == 0x64, "BattleState.SpriteRenderFrameCounter");
@@ -1816,7 +1816,7 @@ _Static_assert(sizeof(BattleState) == 0xF0, "sizeof BattleState");
 struct Camera {
     u8 pad_00[0x2];
     u8 Mode;                                 /* 0x02 */
-    u8 ShakeEffectIndex;                     /* 0x03 */
+    u8 PositionUpdateMode;                   /* 0x03 */
     u16 ScrollX;                             /* 0x04 */
     u16 CameraYInt;                          /* 0x06 */
     u16 SavedScrollX;                        /* 0x08 */
@@ -1830,19 +1830,19 @@ struct Camera {
     u32 MaxScrollX;                          /* 0x1C */
     u32 CameraMinZ;                          /* 0x20 */
     u32 MinY;                                /* 0x24 */
-    u32 Unk_28;                              /* 0x28 */
-    u32 Unk_2c;                              /* 0x2C */
+    u32 MaxZ;                                /* 0x28 */
+    u32 MinZ;                                /* 0x2C */
     u32 X;                                   /* 0x30 */
     u32 Y;                                   /* 0x34 */
     u32 Z;                                   /* 0x38 */
     u32 nextX_3c;                            /* 0x3C */
     u32 nextY_40;                            /* 0x40 */
     u32 nextZ_44;                            /* 0x44 */
-    u32 ShakeOffsetX;                        /* 0x48 */
+    u32 MirrorShakeCorrectionX;              /* 0x48 */
     u8 pad_4C[0x4];
 };
 _Static_assert(offsetof(Camera, Mode) == 0x2, "Camera.Mode");
-_Static_assert(offsetof(Camera, ShakeEffectIndex) == 0x3, "Camera.ShakeEffectIndex");
+_Static_assert(offsetof(Camera, PositionUpdateMode) == 0x3, "Camera.PositionUpdateMode");
 _Static_assert(offsetof(Camera, ScrollX) == 0x4, "Camera.ScrollX");
 _Static_assert(offsetof(Camera, CameraYInt) == 0x6, "Camera.CameraYInt");
 _Static_assert(offsetof(Camera, SavedScrollX) == 0x8, "Camera.SavedScrollX");
@@ -1856,15 +1856,15 @@ _Static_assert(offsetof(Camera, MinX16_16) == 0x18, "Camera.MinX16_16");
 _Static_assert(offsetof(Camera, MaxScrollX) == 0x1C, "Camera.MaxScrollX");
 _Static_assert(offsetof(Camera, CameraMinZ) == 0x20, "Camera.CameraMinZ");
 _Static_assert(offsetof(Camera, MinY) == 0x24, "Camera.MinY");
-_Static_assert(offsetof(Camera, Unk_28) == 0x28, "Camera.Unk_28");
-_Static_assert(offsetof(Camera, Unk_2c) == 0x2C, "Camera.Unk_2c");
+_Static_assert(offsetof(Camera, MaxZ) == 0x28, "Camera.MaxZ");
+_Static_assert(offsetof(Camera, MinZ) == 0x2C, "Camera.MinZ");
 _Static_assert(offsetof(Camera, X) == 0x30, "Camera.X");
 _Static_assert(offsetof(Camera, Y) == 0x34, "Camera.Y");
 _Static_assert(offsetof(Camera, Z) == 0x38, "Camera.Z");
 _Static_assert(offsetof(Camera, nextX_3c) == 0x3C, "Camera.nextX_3c");
 _Static_assert(offsetof(Camera, nextY_40) == 0x40, "Camera.nextY_40");
 _Static_assert(offsetof(Camera, nextZ_44) == 0x44, "Camera.nextZ_44");
-_Static_assert(offsetof(Camera, ShakeOffsetX) == 0x48, "Camera.ShakeOffsetX");
+_Static_assert(offsetof(Camera, MirrorShakeCorrectionX) == 0x48, "Camera.MirrorShakeCorrectionX");
 _Static_assert(sizeof(Camera) == 0x50, "sizeof Camera");
 
 /* oChatbox: chatbox_struct (bn6f/include/structs/Chatbox.inc) */
@@ -1873,7 +1873,7 @@ struct Chatbox {
     u8 TextScriptIdx;                        /* 0x01 */
     u8 CurrLine;                             /* 0x02 */
     u8 SubState;                             /* 0x03 */
-    u8 TextScriptState_04;                   /* 0x04 */
+    u8 CommandState;                         /* 0x04 */
     u8 TextScriptDepth;                      /* 0x05 */
     u8 Und_06;                               /* 0x06 */
     u8 MugshotPaletteIdx;                    /* 0x07 */
@@ -1886,10 +1886,10 @@ struct Chatbox {
             u8 BoxY;                         /* 0x0C */
             u8 BoxX;                         /* 0x0D */
         };
-        u16 BoxYX;                           /* 0x0C */
+        u16 WaitTimer;                       /* 0x0C */
     };
     u8 ResetFlag;                            /* 0x0E */
-    u8 BoxGfxLoadState_0F;                   /* 0x0F */
+    u8 PrintLine;                            /* 0x0F */
     u8 OpenState_10;                         /* 0x10 */
     u8 JumpTableOffset_11;                   /* 0x11 */
     u8 ChoicesPageTag;                       /* 0x12 */
@@ -1897,19 +1897,19 @@ struct Chatbox {
     u8 ScriptTokenParam;                     /* 0x14 */
     u8 ChoiceCursorSource;                   /* 0x15 */
     u8 SelectCursorFrame;                    /* 0x16 */
-    u8 MugshotAnimTableIdx;                  /* 0x17 */
+    u8 BoxIconAnimIdx;                       /* 0x17 */
     u8 TextScriptCharIdx;                    /* 0x18 */
     u8 CursorY;                              /* 0x19 */
-    u8 CursorIdx;                            /* 0x1A */
+    u8 IconX;                                /* 0x1A */
     u8 CursorX;                              /* 0x1B */
-    u8 CurTileXBlockPos;                     /* 0x1C */
-    u8 CurTileYBlockPos;                     /* 0x1D */
-    u8 CurTileWidth16;                       /* 0x1E */
-    u8 CurTileHeight16;                      /* 0x1F */
+    u8 WindowTileX;                          /* 0x1C */
+    u8 WindowTileY;                          /* 0x1D */
+    u8 WindowTileWidth;                      /* 0x1E */
+    u8 WindowTileHeight;                     /* 0x1F */
     u16 Und_20;                              /* 0x20 */
     u16 JoypadHeld;                          /* 0x22 */
     u16 JoypadDown;                          /* 0x24 */
-    u16 JoypadUp;                            /* 0x26 */
+    u16 JoypadPressed;                       /* 0x26 */
     u16 JoypadReleased;                      /* 0x28 */
     u8 pad_2A[0x2];
     u32 TextScriptCursorPtr;                        /* 0x2C -> void */
@@ -1923,39 +1923,39 @@ struct Chatbox {
     u8 DroppedName;                          /* 0x3D */
     u16 flags_3E;                            /* 0x3E */
     u32 MugshotColorFilter_40;               /* 0x40 */
-    u32 NextScriptCursorPtr;                 /* 0x44 */
+    u32 ReturnScriptPtr;                     /* 0x44 */
     u32 Und_48;                              /* 0x48 */
     u32 TextParam1;                          /* 0x4C */
     u32 TextParam2;                          /* 0x50 */
-    u32 ParamC;                              /* 0x54 */
+    u32 TextParam3;                          /* 0x54 */
     u32 TextParam4;                          /* 0x58 */
     u8 pad_5C[0x8];
     u16 TextScriptTimer;                     /* 0x64 */
     u16 Und_66;                              /* 0x66 */
     u16 NextScriptDesc;                      /* 0x68 */
-    u16 Unk_6A;                              /* 0x6A */
-    u16 Unk_6C;                              /* 0x6C */
+    u16 CancelSoundId;                       /* 0x6A */
+    u16 CursorSoundId;                       /* 0x6C */
     u16 Unk_6E;                              /* 0x6E */
     u32 TileBufferOffset;                    /* 0x70 */
-    u32 ScriptFlags;                         /* 0x74 */
+    u32 ScriptYieldFlag;                     /* 0x74 */
     u32 PrintDelay;                          /* 0x78 */
-    u32 Unk_7C;                              /* 0x7C */
+    u32 TextDrawBitPos;                      /* 0x7C */
     u8 ChoiceSlotCount;                      /* 0x80 */
     u8 pad_81[0x3];
-    u32 Unk_84;                              /* 0x84 */
-    u32 Unk_88;                              /* 0x88 */
+    u32 MugshotX;                            /* 0x84 */
+    u32 MugshotY;                            /* 0x88 */
     u32 Und_8C;                              /* 0x8C */
-    u32 InitialUnk_90;                       /* 0x90 */
+    u32 MugshotPaletteBank;                  /* 0x90 */
     u8 Unk_94;                               /* 0x94 */
     u8 pad_95[0x7];
-    u8 Unk_9c;                               /* 0x9C */
+    u8 SavedScriptIdx;                       /* 0x9C */
     u8 pad_9D[0x193];
 };
 _Static_assert(offsetof(Chatbox, Visible) == 0x0, "Chatbox.Visible");
 _Static_assert(offsetof(Chatbox, TextScriptIdx) == 0x1, "Chatbox.TextScriptIdx");
 _Static_assert(offsetof(Chatbox, CurrLine) == 0x2, "Chatbox.CurrLine");
 _Static_assert(offsetof(Chatbox, SubState) == 0x3, "Chatbox.SubState");
-_Static_assert(offsetof(Chatbox, TextScriptState_04) == 0x4, "Chatbox.TextScriptState_04");
+_Static_assert(offsetof(Chatbox, CommandState) == 0x4, "Chatbox.CommandState");
 _Static_assert(offsetof(Chatbox, TextScriptDepth) == 0x5, "Chatbox.TextScriptDepth");
 _Static_assert(offsetof(Chatbox, Und_06) == 0x6, "Chatbox.Und_06");
 _Static_assert(offsetof(Chatbox, MugshotPaletteIdx) == 0x7, "Chatbox.MugshotPaletteIdx");
@@ -1965,9 +1965,9 @@ _Static_assert(offsetof(Chatbox, ChoiceNumOptions) == 0xA, "Chatbox.ChoiceNumOpt
 _Static_assert(offsetof(Chatbox, PageLoadReset) == 0xB, "Chatbox.PageLoadReset");
 _Static_assert(offsetof(Chatbox, BoxY) == 0xC, "Chatbox.BoxY");
 _Static_assert(offsetof(Chatbox, BoxX) == 0xD, "Chatbox.BoxX");
-_Static_assert(offsetof(Chatbox, BoxYX) == 0xC, "Chatbox.BoxYX");
+_Static_assert(offsetof(Chatbox, WaitTimer) == 0xC, "Chatbox.WaitTimer");
 _Static_assert(offsetof(Chatbox, ResetFlag) == 0xE, "Chatbox.ResetFlag");
-_Static_assert(offsetof(Chatbox, BoxGfxLoadState_0F) == 0xF, "Chatbox.BoxGfxLoadState_0F");
+_Static_assert(offsetof(Chatbox, PrintLine) == 0xF, "Chatbox.PrintLine");
 _Static_assert(offsetof(Chatbox, OpenState_10) == 0x10, "Chatbox.OpenState_10");
 _Static_assert(offsetof(Chatbox, JumpTableOffset_11) == 0x11, "Chatbox.JumpTableOffset_11");
 _Static_assert(offsetof(Chatbox, ChoicesPageTag) == 0x12, "Chatbox.ChoicesPageTag");
@@ -1975,19 +1975,19 @@ _Static_assert(offsetof(Chatbox, ChoiceCursorPos) == 0x13, "Chatbox.ChoiceCursor
 _Static_assert(offsetof(Chatbox, ScriptTokenParam) == 0x14, "Chatbox.ScriptTokenParam");
 _Static_assert(offsetof(Chatbox, ChoiceCursorSource) == 0x15, "Chatbox.ChoiceCursorSource");
 _Static_assert(offsetof(Chatbox, SelectCursorFrame) == 0x16, "Chatbox.SelectCursorFrame");
-_Static_assert(offsetof(Chatbox, MugshotAnimTableIdx) == 0x17, "Chatbox.MugshotAnimTableIdx");
+_Static_assert(offsetof(Chatbox, BoxIconAnimIdx) == 0x17, "Chatbox.BoxIconAnimIdx");
 _Static_assert(offsetof(Chatbox, TextScriptCharIdx) == 0x18, "Chatbox.TextScriptCharIdx");
 _Static_assert(offsetof(Chatbox, CursorY) == 0x19, "Chatbox.CursorY");
-_Static_assert(offsetof(Chatbox, CursorIdx) == 0x1A, "Chatbox.CursorIdx");
+_Static_assert(offsetof(Chatbox, IconX) == 0x1A, "Chatbox.IconX");
 _Static_assert(offsetof(Chatbox, CursorX) == 0x1B, "Chatbox.CursorX");
-_Static_assert(offsetof(Chatbox, CurTileXBlockPos) == 0x1C, "Chatbox.CurTileXBlockPos");
-_Static_assert(offsetof(Chatbox, CurTileYBlockPos) == 0x1D, "Chatbox.CurTileYBlockPos");
-_Static_assert(offsetof(Chatbox, CurTileWidth16) == 0x1E, "Chatbox.CurTileWidth16");
-_Static_assert(offsetof(Chatbox, CurTileHeight16) == 0x1F, "Chatbox.CurTileHeight16");
+_Static_assert(offsetof(Chatbox, WindowTileX) == 0x1C, "Chatbox.WindowTileX");
+_Static_assert(offsetof(Chatbox, WindowTileY) == 0x1D, "Chatbox.WindowTileY");
+_Static_assert(offsetof(Chatbox, WindowTileWidth) == 0x1E, "Chatbox.WindowTileWidth");
+_Static_assert(offsetof(Chatbox, WindowTileHeight) == 0x1F, "Chatbox.WindowTileHeight");
 _Static_assert(offsetof(Chatbox, Und_20) == 0x20, "Chatbox.Und_20");
 _Static_assert(offsetof(Chatbox, JoypadHeld) == 0x22, "Chatbox.JoypadHeld");
 _Static_assert(offsetof(Chatbox, JoypadDown) == 0x24, "Chatbox.JoypadDown");
-_Static_assert(offsetof(Chatbox, JoypadUp) == 0x26, "Chatbox.JoypadUp");
+_Static_assert(offsetof(Chatbox, JoypadPressed) == 0x26, "Chatbox.JoypadPressed");
 _Static_assert(offsetof(Chatbox, JoypadReleased) == 0x28, "Chatbox.JoypadReleased");
 _Static_assert(offsetof(Chatbox, TextScriptCursorPtr) == 0x2C, "Chatbox.TextScriptCursorPtr");
 _Static_assert(offsetof(Chatbox, TextScriptPtr) == 0x30, "Chatbox.TextScriptPtr");
@@ -1998,29 +1998,29 @@ _Static_assert(offsetof(Chatbox, Und_3C) == 0x3C, "Chatbox.Und_3C");
 _Static_assert(offsetof(Chatbox, DroppedName) == 0x3D, "Chatbox.DroppedName");
 _Static_assert(offsetof(Chatbox, flags_3E) == 0x3E, "Chatbox.flags_3E");
 _Static_assert(offsetof(Chatbox, MugshotColorFilter_40) == 0x40, "Chatbox.MugshotColorFilter_40");
-_Static_assert(offsetof(Chatbox, NextScriptCursorPtr) == 0x44, "Chatbox.NextScriptCursorPtr");
+_Static_assert(offsetof(Chatbox, ReturnScriptPtr) == 0x44, "Chatbox.ReturnScriptPtr");
 _Static_assert(offsetof(Chatbox, Und_48) == 0x48, "Chatbox.Und_48");
 _Static_assert(offsetof(Chatbox, TextParam1) == 0x4C, "Chatbox.TextParam1");
 _Static_assert(offsetof(Chatbox, TextParam2) == 0x50, "Chatbox.TextParam2");
-_Static_assert(offsetof(Chatbox, ParamC) == 0x54, "Chatbox.ParamC");
+_Static_assert(offsetof(Chatbox, TextParam3) == 0x54, "Chatbox.TextParam3");
 _Static_assert(offsetof(Chatbox, TextParam4) == 0x58, "Chatbox.TextParam4");
 _Static_assert(offsetof(Chatbox, TextScriptTimer) == 0x64, "Chatbox.TextScriptTimer");
 _Static_assert(offsetof(Chatbox, Und_66) == 0x66, "Chatbox.Und_66");
 _Static_assert(offsetof(Chatbox, NextScriptDesc) == 0x68, "Chatbox.NextScriptDesc");
-_Static_assert(offsetof(Chatbox, Unk_6A) == 0x6A, "Chatbox.Unk_6A");
-_Static_assert(offsetof(Chatbox, Unk_6C) == 0x6C, "Chatbox.Unk_6C");
+_Static_assert(offsetof(Chatbox, CancelSoundId) == 0x6A, "Chatbox.CancelSoundId");
+_Static_assert(offsetof(Chatbox, CursorSoundId) == 0x6C, "Chatbox.CursorSoundId");
 _Static_assert(offsetof(Chatbox, Unk_6E) == 0x6E, "Chatbox.Unk_6E");
 _Static_assert(offsetof(Chatbox, TileBufferOffset) == 0x70, "Chatbox.TileBufferOffset");
-_Static_assert(offsetof(Chatbox, ScriptFlags) == 0x74, "Chatbox.ScriptFlags");
+_Static_assert(offsetof(Chatbox, ScriptYieldFlag) == 0x74, "Chatbox.ScriptYieldFlag");
 _Static_assert(offsetof(Chatbox, PrintDelay) == 0x78, "Chatbox.PrintDelay");
-_Static_assert(offsetof(Chatbox, Unk_7C) == 0x7C, "Chatbox.Unk_7C");
+_Static_assert(offsetof(Chatbox, TextDrawBitPos) == 0x7C, "Chatbox.TextDrawBitPos");
 _Static_assert(offsetof(Chatbox, ChoiceSlotCount) == 0x80, "Chatbox.ChoiceSlotCount");
-_Static_assert(offsetof(Chatbox, Unk_84) == 0x84, "Chatbox.Unk_84");
-_Static_assert(offsetof(Chatbox, Unk_88) == 0x88, "Chatbox.Unk_88");
+_Static_assert(offsetof(Chatbox, MugshotX) == 0x84, "Chatbox.MugshotX");
+_Static_assert(offsetof(Chatbox, MugshotY) == 0x88, "Chatbox.MugshotY");
 _Static_assert(offsetof(Chatbox, Und_8C) == 0x8C, "Chatbox.Und_8C");
-_Static_assert(offsetof(Chatbox, InitialUnk_90) == 0x90, "Chatbox.InitialUnk_90");
+_Static_assert(offsetof(Chatbox, MugshotPaletteBank) == 0x90, "Chatbox.MugshotPaletteBank");
 _Static_assert(offsetof(Chatbox, Unk_94) == 0x94, "Chatbox.Unk_94");
-_Static_assert(offsetof(Chatbox, Unk_9c) == 0x9C, "Chatbox.Unk_9c");
+_Static_assert(offsetof(Chatbox, SavedScriptIdx) == 0x9C, "Chatbox.SavedScriptIdx");
 _Static_assert(sizeof(Chatbox) == 0x230, "sizeof Chatbox");
 
 /* oCollisionData: collision_data_struct (bn6f/include/structs/CollisionData.inc) */
@@ -2028,7 +2028,7 @@ struct CollisionData {
     u8 Enabled;                              /* 0x00 */
     u8 Region;                               /* 0x01 */
     u8 PrimaryElement;                       /* 0x02 */
-    u8 HitFlagMask;                          /* 0x03 */
+    u8 HitFlipMask;                          /* 0x03 */
     union {
         struct {
             u8 Alliance;                     /* 0x04 */
@@ -2053,11 +2053,11 @@ struct CollisionData {
     u8 HitModifierFinal;                     /* 0x0F */
     u8 StatusEffectBase;                     /* 0x10 */
     u8 StatusEffectFinal;                    /* 0x11 */
-    u16 Bugs;                                /* 0x12 */
+    u16 BugToInflict;                        /* 0x12 */
     u8 BarrierIndex;                         /* 0x14 */
     u8 SavedHitModifier;                     /* 0x15 */
     u8 BarrierHP;                            /* 0x16 */
-    u8 BarrierRelatedValue;                  /* 0x17 */
+    u8 BarrierDamageThreshold;               /* 0x17 */
     u8 SecondaryElementWeakness;             /* 0x18 */
     u8 SecondaryElement;                     /* 0x19 */
     union {
@@ -2065,9 +2065,9 @@ struct CollisionData {
             u8 BarrierBreakCounter;          /* 0x1A */
             u8 BarrierBreakCooldown;         /* 0x1B */
         };
-        u16 BarrierCounterU16;               /* 0x1A */
+        u16 BarrierTimer;                    /* 0x1A */
     };
-    u16 StatusEffectTimer1;                  /* 0x1C */
+    u16 ParalyzeTimer;                       /* 0x1C */
     u16 StatusEffectTimer;                   /* 0x1E */
     u16 BlindTimer;                          /* 0x20 */
     u16 StatusEffectTimer8;                  /* 0x22 */
@@ -2083,22 +2083,22 @@ struct CollisionData {
     u32 ObjectFlags1;                        /* 0x3C */
     u32 ObjectFlags2;                        /* 0x40 */
     u32 CollisionIndexBit;                   /* 0x44 */
-    u32 LastHitObjectPtr;                    /* 0x48 */
+    u32 StatusEffectObjectPtr;               /* 0x48 */
     u8 pad_4C[0x8];
     u32 CollisionFlagsAccumulator;           /* 0x54 */
-    u32 Unk_58;                              /* 0x58 */
+    u32 StatusEffectPtr;                     /* 0x58 */
     u8 pad_5C[0x4];
-    u32 StunSubTimer;                        /* 0x60 */
+    u32 StunEffectObjectPtr;                 /* 0x60 */
     u32 ExtraElementDamage;                  /* 0x64 */
     u32 LinkedCollisionIndices;              /* 0x68 */
-    u32 CollisionFlags;                      /* 0x6C */
+    u32 HitByTypeFlags;                      /* 0x6C */
     u32 FlagsFromCollision;                  /* 0x70 */
     u8 ExclamationIndicator;                 /* 0x74 */
-    u8 DamageMultiplier;                     /* 0x75 */
-    u8 DamageElements;                       /* 0x76 */
-    u8 Unk_77;                               /* 0x77 */
+    u8 WeaknessBonus;                        /* 0x75 */
+    u8 HitSecondaryElements;                 /* 0x76 */
+    u8 CollisionSecondaryElements;           /* 0x77 */
     u32 ElecElementDamageAccumulator;        /* 0x78 */
-    u32 CollisionFlagsAccumulated;           /* 0x7C */
+    u32 HitByMask;                           /* 0x7C */
     u16 FinalDamage;                         /* 0x80 */
     union {
         struct {
@@ -2121,9 +2121,9 @@ struct CollisionData {
         };
         u32_a2 PanelDamage5and6;             /* 0x8A */
     };
-    u16 PanelDamage7;                        /* 0x8E */
-    u16 PanelDamageAccumulatorU16a;          /* 0x90 */
-    u16 PanelDamageAccumulatorU16;           /* 0x92 */
+    u16 MoodDamage;                          /* 0x8E */
+    u16 MoodHitAccumulator;                  /* 0x90 */
+    u16 CounterHealHits;                     /* 0x92 */
     union {
         u16 NullElementDamage;               /* 0x94 */
         u16 PrimaryElementDamages;           /* 0x94: alias */
@@ -2139,7 +2139,7 @@ struct CollisionData {
 _Static_assert(offsetof(CollisionData, Enabled) == 0x0, "CollisionData.Enabled");
 _Static_assert(offsetof(CollisionData, Region) == 0x1, "CollisionData.Region");
 _Static_assert(offsetof(CollisionData, PrimaryElement) == 0x2, "CollisionData.PrimaryElement");
-_Static_assert(offsetof(CollisionData, HitFlagMask) == 0x3, "CollisionData.HitFlagMask");
+_Static_assert(offsetof(CollisionData, HitFlipMask) == 0x3, "CollisionData.HitFlipMask");
 _Static_assert(offsetof(CollisionData, Alliance) == 0x4, "CollisionData.Alliance");
 _Static_assert(offsetof(CollisionData, Flip) == 0x5, "CollisionData.Flip");
 _Static_assert(offsetof(CollisionData, AllianceAndDirectionFlip) == 0x4, "CollisionData.AllianceAndDirectionFlip");
@@ -2156,17 +2156,17 @@ _Static_assert(offsetof(CollisionData, HitModifierBase) == 0xE, "CollisionData.H
 _Static_assert(offsetof(CollisionData, HitModifierFinal) == 0xF, "CollisionData.HitModifierFinal");
 _Static_assert(offsetof(CollisionData, StatusEffectBase) == 0x10, "CollisionData.StatusEffectBase");
 _Static_assert(offsetof(CollisionData, StatusEffectFinal) == 0x11, "CollisionData.StatusEffectFinal");
-_Static_assert(offsetof(CollisionData, Bugs) == 0x12, "CollisionData.Bugs");
+_Static_assert(offsetof(CollisionData, BugToInflict) == 0x12, "CollisionData.BugToInflict");
 _Static_assert(offsetof(CollisionData, BarrierIndex) == 0x14, "CollisionData.BarrierIndex");
 _Static_assert(offsetof(CollisionData, SavedHitModifier) == 0x15, "CollisionData.SavedHitModifier");
 _Static_assert(offsetof(CollisionData, BarrierHP) == 0x16, "CollisionData.BarrierHP");
-_Static_assert(offsetof(CollisionData, BarrierRelatedValue) == 0x17, "CollisionData.BarrierRelatedValue");
+_Static_assert(offsetof(CollisionData, BarrierDamageThreshold) == 0x17, "CollisionData.BarrierDamageThreshold");
 _Static_assert(offsetof(CollisionData, SecondaryElementWeakness) == 0x18, "CollisionData.SecondaryElementWeakness");
 _Static_assert(offsetof(CollisionData, SecondaryElement) == 0x19, "CollisionData.SecondaryElement");
 _Static_assert(offsetof(CollisionData, BarrierBreakCounter) == 0x1A, "CollisionData.BarrierBreakCounter");
 _Static_assert(offsetof(CollisionData, BarrierBreakCooldown) == 0x1B, "CollisionData.BarrierBreakCooldown");
-_Static_assert(offsetof(CollisionData, BarrierCounterU16) == 0x1A, "CollisionData.BarrierCounterU16");
-_Static_assert(offsetof(CollisionData, StatusEffectTimer1) == 0x1C, "CollisionData.StatusEffectTimer1");
+_Static_assert(offsetof(CollisionData, BarrierTimer) == 0x1A, "CollisionData.BarrierTimer");
+_Static_assert(offsetof(CollisionData, ParalyzeTimer) == 0x1C, "CollisionData.ParalyzeTimer");
 _Static_assert(offsetof(CollisionData, StatusEffectTimer) == 0x1E, "CollisionData.StatusEffectTimer");
 _Static_assert(offsetof(CollisionData, BlindTimer) == 0x20, "CollisionData.BlindTimer");
 _Static_assert(offsetof(CollisionData, StatusEffectTimer8) == 0x22, "CollisionData.StatusEffectTimer8");
@@ -2182,20 +2182,20 @@ _Static_assert(offsetof(CollisionData, ParentObjectPtr) == 0x38, "CollisionData.
 _Static_assert(offsetof(CollisionData, ObjectFlags1) == 0x3C, "CollisionData.ObjectFlags1");
 _Static_assert(offsetof(CollisionData, ObjectFlags2) == 0x40, "CollisionData.ObjectFlags2");
 _Static_assert(offsetof(CollisionData, CollisionIndexBit) == 0x44, "CollisionData.CollisionIndexBit");
-_Static_assert(offsetof(CollisionData, LastHitObjectPtr) == 0x48, "CollisionData.LastHitObjectPtr");
+_Static_assert(offsetof(CollisionData, StatusEffectObjectPtr) == 0x48, "CollisionData.StatusEffectObjectPtr");
 _Static_assert(offsetof(CollisionData, CollisionFlagsAccumulator) == 0x54, "CollisionData.CollisionFlagsAccumulator");
-_Static_assert(offsetof(CollisionData, Unk_58) == 0x58, "CollisionData.Unk_58");
-_Static_assert(offsetof(CollisionData, StunSubTimer) == 0x60, "CollisionData.StunSubTimer");
+_Static_assert(offsetof(CollisionData, StatusEffectPtr) == 0x58, "CollisionData.StatusEffectPtr");
+_Static_assert(offsetof(CollisionData, StunEffectObjectPtr) == 0x60, "CollisionData.StunEffectObjectPtr");
 _Static_assert(offsetof(CollisionData, ExtraElementDamage) == 0x64, "CollisionData.ExtraElementDamage");
 _Static_assert(offsetof(CollisionData, LinkedCollisionIndices) == 0x68, "CollisionData.LinkedCollisionIndices");
-_Static_assert(offsetof(CollisionData, CollisionFlags) == 0x6C, "CollisionData.CollisionFlags");
+_Static_assert(offsetof(CollisionData, HitByTypeFlags) == 0x6C, "CollisionData.HitByTypeFlags");
 _Static_assert(offsetof(CollisionData, FlagsFromCollision) == 0x70, "CollisionData.FlagsFromCollision");
 _Static_assert(offsetof(CollisionData, ExclamationIndicator) == 0x74, "CollisionData.ExclamationIndicator");
-_Static_assert(offsetof(CollisionData, DamageMultiplier) == 0x75, "CollisionData.DamageMultiplier");
-_Static_assert(offsetof(CollisionData, DamageElements) == 0x76, "CollisionData.DamageElements");
-_Static_assert(offsetof(CollisionData, Unk_77) == 0x77, "CollisionData.Unk_77");
+_Static_assert(offsetof(CollisionData, WeaknessBonus) == 0x75, "CollisionData.WeaknessBonus");
+_Static_assert(offsetof(CollisionData, HitSecondaryElements) == 0x76, "CollisionData.HitSecondaryElements");
+_Static_assert(offsetof(CollisionData, CollisionSecondaryElements) == 0x77, "CollisionData.CollisionSecondaryElements");
 _Static_assert(offsetof(CollisionData, ElecElementDamageAccumulator) == 0x78, "CollisionData.ElecElementDamageAccumulator");
-_Static_assert(offsetof(CollisionData, CollisionFlagsAccumulated) == 0x7C, "CollisionData.CollisionFlagsAccumulated");
+_Static_assert(offsetof(CollisionData, HitByMask) == 0x7C, "CollisionData.HitByMask");
 _Static_assert(offsetof(CollisionData, FinalDamage) == 0x80, "CollisionData.FinalDamage");
 _Static_assert(offsetof(CollisionData, PanelDamage1) == 0x82, "CollisionData.PanelDamage1");
 _Static_assert(offsetof(CollisionData, PanelDamage2) == 0x84, "CollisionData.PanelDamage2");
@@ -2206,9 +2206,9 @@ _Static_assert(offsetof(CollisionData, PanelDamage3and4) == 0x86, "CollisionData
 _Static_assert(offsetof(CollisionData, PanelDamage5) == 0x8A, "CollisionData.PanelDamage5");
 _Static_assert(offsetof(CollisionData, PanelDamage6) == 0x8C, "CollisionData.PanelDamage6");
 _Static_assert(offsetof(CollisionData, PanelDamage5and6) == 0x8A, "CollisionData.PanelDamage5and6");
-_Static_assert(offsetof(CollisionData, PanelDamage7) == 0x8E, "CollisionData.PanelDamage7");
-_Static_assert(offsetof(CollisionData, PanelDamageAccumulatorU16a) == 0x90, "CollisionData.PanelDamageAccumulatorU16a");
-_Static_assert(offsetof(CollisionData, PanelDamageAccumulatorU16) == 0x92, "CollisionData.PanelDamageAccumulatorU16");
+_Static_assert(offsetof(CollisionData, MoodDamage) == 0x8E, "CollisionData.MoodDamage");
+_Static_assert(offsetof(CollisionData, MoodHitAccumulator) == 0x90, "CollisionData.MoodHitAccumulator");
+_Static_assert(offsetof(CollisionData, CounterHealHits) == 0x92, "CollisionData.CounterHealHits");
 _Static_assert(offsetof(CollisionData, PrimaryElementDamages) == 0x94, "CollisionData.PrimaryElementDamages");
 _Static_assert(offsetof(CollisionData, NullElementDamage) == 0x94, "CollisionData.NullElementDamage");
 _Static_assert(offsetof(CollisionData, HeatElementDamage) == 0x96, "CollisionData.HeatElementDamage");
@@ -2229,10 +2229,10 @@ struct CutsceneCameraInfo {
         };
         u32 Timer_CommandInitialized;        /* 0x04 */
     };
-    u32 OldX;                                /* 0x08 */
-    u32 OldY;                                /* 0x0C */
-    u32 OldZ;                                /* 0x10 */
-    u32 NewX;                                /* 0x14 */
+    u32 ScrollStartX;                        /* 0x08 */
+    u32 ScrollStartY;                        /* 0x0C */
+    u32 ScrollStartZ;                        /* 0x10 */
+    u32 ScrollTargetX;                       /* 0x14 */
     u32 NewY;                                /* 0x18 */
     u32 NewZ;                                /* 0x1C */
     u32 SmoothAutoScrollDelta;               /* 0x20 */
@@ -2243,10 +2243,10 @@ _Static_assert(offsetof(CutsceneCameraInfo, CutsceneCameraScriptPtr) == 0x0, "Cu
 _Static_assert(offsetof(CutsceneCameraInfo, Timer) == 0x4, "CutsceneCameraInfo.Timer");
 _Static_assert(offsetof(CutsceneCameraInfo, CommandInitialized) == 0x6, "CutsceneCameraInfo.CommandInitialized");
 _Static_assert(offsetof(CutsceneCameraInfo, Timer_CommandInitialized) == 0x4, "CutsceneCameraInfo.Timer_CommandInitialized");
-_Static_assert(offsetof(CutsceneCameraInfo, OldX) == 0x8, "CutsceneCameraInfo.OldX");
-_Static_assert(offsetof(CutsceneCameraInfo, OldY) == 0xC, "CutsceneCameraInfo.OldY");
-_Static_assert(offsetof(CutsceneCameraInfo, OldZ) == 0x10, "CutsceneCameraInfo.OldZ");
-_Static_assert(offsetof(CutsceneCameraInfo, NewX) == 0x14, "CutsceneCameraInfo.NewX");
+_Static_assert(offsetof(CutsceneCameraInfo, ScrollStartX) == 0x8, "CutsceneCameraInfo.ScrollStartX");
+_Static_assert(offsetof(CutsceneCameraInfo, ScrollStartY) == 0xC, "CutsceneCameraInfo.ScrollStartY");
+_Static_assert(offsetof(CutsceneCameraInfo, ScrollStartZ) == 0x10, "CutsceneCameraInfo.ScrollStartZ");
+_Static_assert(offsetof(CutsceneCameraInfo, ScrollTargetX) == 0x14, "CutsceneCameraInfo.ScrollTargetX");
 _Static_assert(offsetof(CutsceneCameraInfo, NewY) == 0x18, "CutsceneCameraInfo.NewY");
 _Static_assert(offsetof(CutsceneCameraInfo, NewZ) == 0x1C, "CutsceneCameraInfo.NewZ");
 _Static_assert(offsetof(CutsceneCameraInfo, SmoothAutoScrollDelta) == 0x20, "CutsceneCameraInfo.SmoothAutoScrollDelta");
@@ -2322,13 +2322,13 @@ struct GFXAnimState {
     u16 Timer;                               /* 0x02 */
     u32 LoopAddress;                         /* 0x04 */
     u32 CommandPos;                          /* 0x08 */
-    u32 Param0;                              /* 0x0C */
+    u32 ScriptParam0;                        /* 0x0C */
     u32 Param1;                              /* 0x10 */
     union {
         struct {
             u8 Command;                      /* 0x14 */
             u8 IndexRedundant;               /* 0x15 */
-            u8 Param2;                       /* 0x16 */
+            u8 CopyCount;                    /* 0x16 */
             u8 Param3;                       /* 0x17 */
         };
         u32 Command_Param2to3;               /* 0x14 */
@@ -2339,11 +2339,11 @@ _Static_assert(offsetof(GFXAnimState, Index) == 0x1, "GFXAnimState.Index");
 _Static_assert(offsetof(GFXAnimState, Timer) == 0x2, "GFXAnimState.Timer");
 _Static_assert(offsetof(GFXAnimState, LoopAddress) == 0x4, "GFXAnimState.LoopAddress");
 _Static_assert(offsetof(GFXAnimState, CommandPos) == 0x8, "GFXAnimState.CommandPos");
-_Static_assert(offsetof(GFXAnimState, Param0) == 0xC, "GFXAnimState.Param0");
+_Static_assert(offsetof(GFXAnimState, ScriptParam0) == 0xC, "GFXAnimState.ScriptParam0");
 _Static_assert(offsetof(GFXAnimState, Param1) == 0x10, "GFXAnimState.Param1");
 _Static_assert(offsetof(GFXAnimState, Command) == 0x14, "GFXAnimState.Command");
 _Static_assert(offsetof(GFXAnimState, IndexRedundant) == 0x15, "GFXAnimState.IndexRedundant");
-_Static_assert(offsetof(GFXAnimState, Param2) == 0x16, "GFXAnimState.Param2");
+_Static_assert(offsetof(GFXAnimState, CopyCount) == 0x16, "GFXAnimState.CopyCount");
 _Static_assert(offsetof(GFXAnimState, Param3) == 0x17, "GFXAnimState.Param3");
 _Static_assert(offsetof(GFXAnimState, Command_Param2to3) == 0x14, "GFXAnimState.Command_Param2to3");
 _Static_assert(sizeof(GFXAnimState) == 0x18, "sizeof GFXAnimState");
@@ -2353,7 +2353,7 @@ struct GameState {
     u8 SubsystemIndex;                       /* 0x00 */
     u8 CurPETNavi;                           /* 0x01 */
     u8 SavedChipDescByte;                    /* 0x02 */
-    u8 ChipDescDirtyFlag;                    /* 0x03 */
+    u8 LastInteractionValue;                 /* 0x03 */
     union {
         struct {
             u8 MapGroup;                     /* 0x04 */
@@ -2373,11 +2373,11 @@ struct GameState {
     u8 BGMusicIndicator;                     /* 0x0F */
     u8 OWPlayerBusyOrCutscene;               /* 0x10 */
     u8 CoordInteractionTriggered;            /* 0x11 */
-    u8 LastMapChangeCounter;                 /* 0x12 */
-    u8 PendingByte;                          /* 0x13 */
+    u8 CopyBotSpotIndex;                     /* 0x12 */
+    u8 SeenListEntryCount;                   /* 0x13 */
     u8 BattleEndSubState;                    /* 0x14 */
-    u8 SavedByte;                            /* 0x15 */
-    u8 EnterMapFadeParam1;                   /* 0x16 */
+    u8 LMessageScriptIndex;                  /* 0x15 */
+    u8 EnterMapFadeType;                     /* 0x16 */
     u8 EnterMapFadeParam2;                   /* 0x17 */
     OWPlayerObject *OverworldPlayerObjectPtr;          /* 0x18 -> OWPlayerObject */
     BattleState *CurBattleDataPtr;           /* 0x1C -> BattleState */
@@ -2385,7 +2385,7 @@ struct GameState {
     u32 PlayerX;                             /* 0x24 */
     u32 PlayerY;                             /* 0x28 */
     u32 PlayerZ;                             /* 0x2C */
-    u32 FacingDirectionAfterWarp;            /* 0x30 */
+    u32 PlayerFacingDirection;               /* 0x30 */
     union {
         u32 SavedRealWorldX;                 /* 0x34 */
         u32 SavedRealWorldCoords_FacingDirection_MapId; /* 0x34: alias */
@@ -2415,7 +2415,7 @@ struct GameState {
 _Static_assert(offsetof(GameState, SubsystemIndex) == 0x0, "GameState.SubsystemIndex");
 _Static_assert(offsetof(GameState, CurPETNavi) == 0x1, "GameState.CurPETNavi");
 _Static_assert(offsetof(GameState, SavedChipDescByte) == 0x2, "GameState.SavedChipDescByte");
-_Static_assert(offsetof(GameState, ChipDescDirtyFlag) == 0x3, "GameState.ChipDescDirtyFlag");
+_Static_assert(offsetof(GameState, LastInteractionValue) == 0x3, "GameState.LastInteractionValue");
 _Static_assert(offsetof(GameState, MapGroup) == 0x4, "GameState.MapGroup");
 _Static_assert(offsetof(GameState, MapNumber) == 0x5, "GameState.MapNumber");
 _Static_assert(offsetof(GameState, MapId) == 0x4, "GameState.MapId");
@@ -2431,11 +2431,11 @@ _Static_assert(offsetof(GameState, CoordInteractionValue) == 0xE, "GameState.Coo
 _Static_assert(offsetof(GameState, BGMusicIndicator) == 0xF, "GameState.BGMusicIndicator");
 _Static_assert(offsetof(GameState, OWPlayerBusyOrCutscene) == 0x10, "GameState.OWPlayerBusyOrCutscene");
 _Static_assert(offsetof(GameState, CoordInteractionTriggered) == 0x11, "GameState.CoordInteractionTriggered");
-_Static_assert(offsetof(GameState, LastMapChangeCounter) == 0x12, "GameState.LastMapChangeCounter");
-_Static_assert(offsetof(GameState, PendingByte) == 0x13, "GameState.PendingByte");
+_Static_assert(offsetof(GameState, CopyBotSpotIndex) == 0x12, "GameState.CopyBotSpotIndex");
+_Static_assert(offsetof(GameState, SeenListEntryCount) == 0x13, "GameState.SeenListEntryCount");
 _Static_assert(offsetof(GameState, BattleEndSubState) == 0x14, "GameState.BattleEndSubState");
-_Static_assert(offsetof(GameState, SavedByte) == 0x15, "GameState.SavedByte");
-_Static_assert(offsetof(GameState, EnterMapFadeParam1) == 0x16, "GameState.EnterMapFadeParam1");
+_Static_assert(offsetof(GameState, LMessageScriptIndex) == 0x15, "GameState.LMessageScriptIndex");
+_Static_assert(offsetof(GameState, EnterMapFadeType) == 0x16, "GameState.EnterMapFadeType");
 _Static_assert(offsetof(GameState, EnterMapFadeParam2) == 0x17, "GameState.EnterMapFadeParam2");
 _Static_assert(offsetof(GameState, OverworldPlayerObjectPtr) == 0x18, "GameState.OverworldPlayerObjectPtr");
 _Static_assert(offsetof(GameState, CurBattleDataPtr) == 0x1C, "GameState.CurBattleDataPtr");
@@ -2443,7 +2443,7 @@ _Static_assert(offsetof(GameState, Ptr_20) == 0x20, "GameState.Ptr_20");
 _Static_assert(offsetof(GameState, PlayerX) == 0x24, "GameState.PlayerX");
 _Static_assert(offsetof(GameState, PlayerY) == 0x28, "GameState.PlayerY");
 _Static_assert(offsetof(GameState, PlayerZ) == 0x2C, "GameState.PlayerZ");
-_Static_assert(offsetof(GameState, FacingDirectionAfterWarp) == 0x30, "GameState.FacingDirectionAfterWarp");
+_Static_assert(offsetof(GameState, PlayerFacingDirection) == 0x30, "GameState.PlayerFacingDirection");
 _Static_assert(offsetof(GameState, SavedRealWorldCoords_FacingDirection_MapId) == 0x34, "GameState.SavedRealWorldCoords_FacingDirection_MapId");
 _Static_assert(offsetof(GameState, SavedRealWorldX) == 0x34, "GameState.SavedRealWorldX");
 _Static_assert(offsetof(GameState, SavedRealWorldY) == 0x38, "GameState.SavedRealWorldY");
@@ -2506,46 +2506,46 @@ _Static_assert(sizeof(Joypad) == 0x14, "sizeof Joypad");
 
 /* oLinkState: link_state_struct (bn6f/include/structs/LinkState.inc) */
 struct LinkState {
-    u8 Unk_00;                               /* 0x00 */
+    u8 State;                                /* 0x00 */
     u8 pad_01[0x4];
     u8 Unk_05;                               /* 0x05 */
     u8 pad_06[0x4];
-    u16 Unk_0a;                              /* 0x0A */
+    u16 LinkModeId;                          /* 0x0A */
     u8 pad_0C[0x2];
     u16 Unk_0e;                              /* 0x0E */
     u8 pad_10[0xC];
     u32 Unk_1c;                              /* 0x1C */
     u8 pad_20[0x14];
-    u32 Unk_34;                              /* 0x34 */
+    u32 BlockSourcePtr;                      /* 0x34 */
     u8 pad_38[0x8];
     u32 Unk_40;                              /* 0x40 */
     u8 pad_44[0x4];
     u32 Unk_48;                              /* 0x48 */
     u8 pad_4C[0x8];
-    u32 Unk_54;                              /* 0x54 */
+    u32 StateCountdown;                      /* 0x54 */
     u32 Unk_58;                              /* 0x58 */
 };
-_Static_assert(offsetof(LinkState, Unk_00) == 0x0, "LinkState.Unk_00");
+_Static_assert(offsetof(LinkState, State) == 0x0, "LinkState.State");
 _Static_assert(offsetof(LinkState, Unk_05) == 0x5, "LinkState.Unk_05");
-_Static_assert(offsetof(LinkState, Unk_0a) == 0xA, "LinkState.Unk_0a");
+_Static_assert(offsetof(LinkState, LinkModeId) == 0xA, "LinkState.LinkModeId");
 _Static_assert(offsetof(LinkState, Unk_0e) == 0xE, "LinkState.Unk_0e");
 _Static_assert(offsetof(LinkState, Unk_1c) == 0x1C, "LinkState.Unk_1c");
-_Static_assert(offsetof(LinkState, Unk_34) == 0x34, "LinkState.Unk_34");
+_Static_assert(offsetof(LinkState, BlockSourcePtr) == 0x34, "LinkState.BlockSourcePtr");
 _Static_assert(offsetof(LinkState, Unk_40) == 0x40, "LinkState.Unk_40");
 _Static_assert(offsetof(LinkState, Unk_48) == 0x48, "LinkState.Unk_48");
-_Static_assert(offsetof(LinkState, Unk_54) == 0x54, "LinkState.Unk_54");
+_Static_assert(offsetof(LinkState, StateCountdown) == 0x54, "LinkState.StateCountdown");
 _Static_assert(offsetof(LinkState, Unk_58) == 0x58, "LinkState.Unk_58");
 _Static_assert(sizeof(LinkState) == 0x5C, "sizeof LinkState");
 
 /* oLogoScreenState: LogoScreenState_struct (bn6f/include/structs/LogoScreenState.inc) */
 struct LogoScreenState {
-    u8 Index_00;                             /* 0x00 */
+    u8 StateIndex;                           /* 0x00 */
     u8 pad_01[0x4];
-    u8 State;                                /* 0x05 */
+    u8 AltFadeFlag;                          /* 0x05 */
     u8 pad_06[0x2];
 };
-_Static_assert(offsetof(LogoScreenState, Index_00) == 0x0, "LogoScreenState.Index_00");
-_Static_assert(offsetof(LogoScreenState, State) == 0x5, "LogoScreenState.State");
+_Static_assert(offsetof(LogoScreenState, StateIndex) == 0x0, "LogoScreenState.StateIndex");
+_Static_assert(offsetof(LogoScreenState, AltFadeFlag) == 0x5, "LogoScreenState.AltFadeFlag");
 _Static_assert(sizeof(LogoScreenState) == 0x8, "sizeof LogoScreenState");
 
 /* oMapScriptState: map_script_state_struct (bn6f/include/structs/MapScriptState.inc) */
@@ -2566,27 +2566,27 @@ struct MapTilesState200be70 {
     u8 MapWidth;                             /* 0x00 */
     u8 MapHeight;                            /* 0x01 */
     u8 pad_02[0x2];
-    u16 Unk_04;                              /* 0x04 */
-    u16 Unk_06;                              /* 0x06 */
+    u16 CameraTileX;                         /* 0x04 */
+    u16 CameraTileY;                         /* 0x06 */
     u32 MapBGDescriptorPtr;                  /* 0x08 */
-    u32 UnkCallback0C;                       /* 0x0C */
+    u32 TilemapPtr;                          /* 0x0C */
     u32 PalettePtr;                          /* 0x10 */
     u32 TilesetPtr;                          /* 0x14 */
-    u32 UnkCallback_18;                      /* 0x18 */
-    u32 UnkCallback_1c;                      /* 0x1C */
-    u32 UnkCallback_20;                      /* 0x20 */
+    u32 PutTileCallback;                     /* 0x18 */
+    u32 MapLoadCallback;                     /* 0x1C */
+    u32 RedrawWindowCallback;                /* 0x20 */
 };
 _Static_assert(offsetof(MapTilesState200be70, MapWidth) == 0x0, "MapTilesState200be70.MapWidth");
 _Static_assert(offsetof(MapTilesState200be70, MapHeight) == 0x1, "MapTilesState200be70.MapHeight");
-_Static_assert(offsetof(MapTilesState200be70, Unk_04) == 0x4, "MapTilesState200be70.Unk_04");
-_Static_assert(offsetof(MapTilesState200be70, Unk_06) == 0x6, "MapTilesState200be70.Unk_06");
+_Static_assert(offsetof(MapTilesState200be70, CameraTileX) == 0x4, "MapTilesState200be70.CameraTileX");
+_Static_assert(offsetof(MapTilesState200be70, CameraTileY) == 0x6, "MapTilesState200be70.CameraTileY");
 _Static_assert(offsetof(MapTilesState200be70, MapBGDescriptorPtr) == 0x8, "MapTilesState200be70.MapBGDescriptorPtr");
-_Static_assert(offsetof(MapTilesState200be70, UnkCallback0C) == 0xC, "MapTilesState200be70.UnkCallback0C");
+_Static_assert(offsetof(MapTilesState200be70, TilemapPtr) == 0xC, "MapTilesState200be70.TilemapPtr");
 _Static_assert(offsetof(MapTilesState200be70, PalettePtr) == 0x10, "MapTilesState200be70.PalettePtr");
 _Static_assert(offsetof(MapTilesState200be70, TilesetPtr) == 0x14, "MapTilesState200be70.TilesetPtr");
-_Static_assert(offsetof(MapTilesState200be70, UnkCallback_18) == 0x18, "MapTilesState200be70.UnkCallback_18");
-_Static_assert(offsetof(MapTilesState200be70, UnkCallback_1c) == 0x1C, "MapTilesState200be70.UnkCallback_1c");
-_Static_assert(offsetof(MapTilesState200be70, UnkCallback_20) == 0x20, "MapTilesState200be70.UnkCallback_20");
+_Static_assert(offsetof(MapTilesState200be70, PutTileCallback) == 0x18, "MapTilesState200be70.PutTileCallback");
+_Static_assert(offsetof(MapTilesState200be70, MapLoadCallback) == 0x1C, "MapTilesState200be70.MapLoadCallback");
+_Static_assert(offsetof(MapTilesState200be70, RedrawWindowCallback) == 0x20, "MapTilesState200be70.RedrawWindowCallback");
 _Static_assert(sizeof(MapTilesState200be70) == 0x24, "sizeof MapTilesState200be70");
 
 /* oNaviStats: navi_stats_struct (bn6f/include/structs/NaviStats.inc) */
@@ -2600,9 +2600,9 @@ struct NaviStats {
     u8 FstBarr;                              /* 0x06 */
     u8 BLeftAbility;                         /* 0x07 */
     u8 pad_08[0x1];
-    u8 RegUP;                                /* 0x09 */
+    u8 RegMemory;                            /* 0x09 */
     u8 CustomLevel;                          /* 0x0A */
-    u8 MegaLevel;                            /* 0x0B */
+    u8 MegaChipLimit;                        /* 0x0B */
     u8 GigaLevel;                            /* 0x0C */
     u8 pad_0D[0x1];
     u8 Mood;                                 /* 0x0E */
@@ -2655,9 +2655,9 @@ _Static_assert(offsetof(NaviStats, BButton) == 0x4, "NaviStats.BButton");
 _Static_assert(offsetof(NaviStats, BPwrAtk) == 0x5, "NaviStats.BPwrAtk");
 _Static_assert(offsetof(NaviStats, FstBarr) == 0x6, "NaviStats.FstBarr");
 _Static_assert(offsetof(NaviStats, BLeftAbility) == 0x7, "NaviStats.BLeftAbility");
-_Static_assert(offsetof(NaviStats, RegUP) == 0x9, "NaviStats.RegUP");
+_Static_assert(offsetof(NaviStats, RegMemory) == 0x9, "NaviStats.RegMemory");
 _Static_assert(offsetof(NaviStats, CustomLevel) == 0xA, "NaviStats.CustomLevel");
-_Static_assert(offsetof(NaviStats, MegaLevel) == 0xB, "NaviStats.MegaLevel");
+_Static_assert(offsetof(NaviStats, MegaChipLimit) == 0xB, "NaviStats.MegaChipLimit");
 _Static_assert(offsetof(NaviStats, GigaLevel) == 0xC, "NaviStats.GigaLevel");
 _Static_assert(offsetof(NaviStats, Mood) == 0xE, "NaviStats.Mood");
 _Static_assert(offsetof(NaviStats, CustHPBug) == 0x19, "NaviStats.CustHPBug");
@@ -2707,7 +2707,7 @@ struct OWObjectInteractionArea {
     };
     u32 Flags;                               /* 0x08 */
     u32 InteractionFlagMask;                 /* 0x0C */
-    u32 InteractionFlags;                    /* 0x10 */
+    u32 InteractionFlagsPtr;                 /* 0x10 */
 };
 _Static_assert(offsetof(OWObjectInteractionArea, X) == 0x0, "OWObjectInteractionArea.X");
 _Static_assert(offsetof(OWObjectInteractionArea, Y) == 0x2, "OWObjectInteractionArea.Y");
@@ -2718,7 +2718,7 @@ _Static_assert(offsetof(OWObjectInteractionArea, ZReachAmount) == 0x7, "OWObject
 _Static_assert(offsetof(OWObjectInteractionArea, Z_Radius_ZReachAmount) == 0x4, "OWObjectInteractionArea.Z_Radius_ZReachAmount");
 _Static_assert(offsetof(OWObjectInteractionArea, Flags) == 0x8, "OWObjectInteractionArea.Flags");
 _Static_assert(offsetof(OWObjectInteractionArea, InteractionFlagMask) == 0xC, "OWObjectInteractionArea.InteractionFlagMask");
-_Static_assert(offsetof(OWObjectInteractionArea, InteractionFlags) == 0x10, "OWObjectInteractionArea.InteractionFlags");
+_Static_assert(offsetof(OWObjectInteractionArea, InteractionFlagsPtr) == 0x10, "OWObjectInteractionArea.InteractionFlagsPtr");
 _Static_assert(sizeof(OWObjectInteractionArea) == 0x14, "sizeof OWObjectInteractionArea");
 
 /* oObjectHeader: object_header_struct (bn6f/include/structs/ObjectHeader.inc) */
@@ -2746,8 +2746,8 @@ _Static_assert(offsetof(ObjectHeader, ListIndex) == 0x3, "ObjectHeader.ListIndex
 /* oObjectSprite: object_sprite_struct (bn6f/include/structs/ObjectSprite.inc) */
 struct ObjectSprite {
     u8 AnimationIndex;                       /* 0x00 */
-    u8 AnimFrameDuration;                    /* 0x01 */
-    u8 AttributeFlags;                       /* 0x02 */
+    u8 AnimFrameTimer;                       /* 0x01 */
+    u8 FrameFlags;                           /* 0x02 */
     u8 SpriteFlags2;                         /* 0x03 */
     u8 PaletteIndex;                         /* 0x04 */
     u8 PaletteRowIndex;                      /* 0x05 */
@@ -2756,11 +2756,11 @@ struct ObjectSprite {
     u16 SpriteExtraBytes;                    /* 0x0A */
     u8 pad_0C[0x4];
     u8 ScratchHalfword;                      /* 0x10 */
-    u8 SpriteFlags;                          /* 0x11 */
+    u8 OamModeFlags;                         /* 0x11 */
     u8 FrameCounter;                         /* 0x12 */
-    u8 SpriteFlags3;                         /* 0x13 */
+    u8 OamFlipAffine;                        /* 0x13 */
     u8 InitFlag;                             /* 0x14 */
-    u8 OamAttributes;                        /* 0x15 */
+    u8 OamPalettePriority;                   /* 0x15 */
     u16 CurFrame;                            /* 0x16 */
     u32 AnimationResourcePtr;                /* 0x18 */
     u32 AnimationSubFramePtr;                /* 0x1C */
@@ -2772,19 +2772,19 @@ struct ObjectSprite {
     u32 ScratchByte;                         /* 0x34 */
 };
 _Static_assert(offsetof(ObjectSprite, AnimationIndex) == 0x0, "ObjectSprite.AnimationIndex");
-_Static_assert(offsetof(ObjectSprite, AnimFrameDuration) == 0x1, "ObjectSprite.AnimFrameDuration");
-_Static_assert(offsetof(ObjectSprite, AttributeFlags) == 0x2, "ObjectSprite.AttributeFlags");
+_Static_assert(offsetof(ObjectSprite, AnimFrameTimer) == 0x1, "ObjectSprite.AnimFrameTimer");
+_Static_assert(offsetof(ObjectSprite, FrameFlags) == 0x2, "ObjectSprite.FrameFlags");
 _Static_assert(offsetof(ObjectSprite, SpriteFlags2) == 0x3, "ObjectSprite.SpriteFlags2");
 _Static_assert(offsetof(ObjectSprite, PaletteIndex) == 0x4, "ObjectSprite.PaletteIndex");
 _Static_assert(offsetof(ObjectSprite, PaletteRowIndex) == 0x5, "ObjectSprite.PaletteRowIndex");
 _Static_assert(offsetof(ObjectSprite, ColorShader) == 0x6, "ObjectSprite.ColorShader");
 _Static_assert(offsetof(ObjectSprite, SpriteExtraBytes) == 0xA, "ObjectSprite.SpriteExtraBytes");
 _Static_assert(offsetof(ObjectSprite, ScratchHalfword) == 0x10, "ObjectSprite.ScratchHalfword");
-_Static_assert(offsetof(ObjectSprite, SpriteFlags) == 0x11, "ObjectSprite.SpriteFlags");
+_Static_assert(offsetof(ObjectSprite, OamModeFlags) == 0x11, "ObjectSprite.OamModeFlags");
 _Static_assert(offsetof(ObjectSprite, FrameCounter) == 0x12, "ObjectSprite.FrameCounter");
-_Static_assert(offsetof(ObjectSprite, SpriteFlags3) == 0x13, "ObjectSprite.SpriteFlags3");
+_Static_assert(offsetof(ObjectSprite, OamFlipAffine) == 0x13, "ObjectSprite.OamFlipAffine");
 _Static_assert(offsetof(ObjectSprite, InitFlag) == 0x14, "ObjectSprite.InitFlag");
-_Static_assert(offsetof(ObjectSprite, OamAttributes) == 0x15, "ObjectSprite.OamAttributes");
+_Static_assert(offsetof(ObjectSprite, OamPalettePriority) == 0x15, "ObjectSprite.OamPalettePriority");
 _Static_assert(offsetof(ObjectSprite, CurFrame) == 0x16, "ObjectSprite.CurFrame");
 _Static_assert(offsetof(ObjectSprite, AnimationResourcePtr) == 0x18, "ObjectSprite.AnimationResourcePtr");
 _Static_assert(offsetof(ObjectSprite, AnimationSubFramePtr) == 0x1C, "ObjectSprite.AnimationSubFramePtr");
@@ -2810,7 +2810,7 @@ struct OverworldMapObject {
     };
     u8 ListIndex;                            /* 0x03 */
     union {
-        u32 ObjectID;                        /* 0x04 */
+        u32 SpawnParams;                     /* 0x04 */
         struct {
             u8 Param1;                       /* 0x04 */
             u8 Param2;                       /* 0x05 */
@@ -2860,7 +2860,7 @@ _Static_assert(offsetof(OverworldMapObject, TypeAndSpriteOffset) == 0x2, "Overwo
 _Static_assert(offsetof(OverworldMapObject, Type) == 0x2, "OverworldMapObject.Type");
 _Static_assert(offsetof(OverworldMapObject, SpriteOffset) == 0x2, "OverworldMapObject.SpriteOffset");
 _Static_assert(offsetof(OverworldMapObject, ListIndex) == 0x3, "OverworldMapObject.ListIndex");
-_Static_assert(offsetof(OverworldMapObject, ObjectID) == 0x4, "OverworldMapObject.ObjectID");
+_Static_assert(offsetof(OverworldMapObject, SpawnParams) == 0x4, "OverworldMapObject.SpawnParams");
 _Static_assert(offsetof(OverworldMapObject, Param1) == 0x4, "OverworldMapObject.Param1");
 _Static_assert(offsetof(OverworldMapObject, Param2) == 0x5, "OverworldMapObject.Param2");
 _Static_assert(offsetof(OverworldMapObject, Param3) == 0x6, "OverworldMapObject.Param3");
@@ -2889,19 +2889,19 @@ _Static_assert(offsetof(OverworldMapObject, ExtraWord34) == 0x34, "OverworldMapO
 _Static_assert(offsetof(OverworldMapObject, ExtraWord38) == 0x38, "OverworldMapObject.ExtraWord38");
 _Static_assert(offsetof(OverworldMapObject, SpriteData) == 0x40, "OverworldMapObject.SpriteData");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.AnimationIndex) == 0x40, "OverworldMapObject.SpriteData.AnimationIndex");
-_Static_assert(offsetof(OverworldMapObject, SpriteData.AnimFrameDuration) == 0x41, "OverworldMapObject.SpriteData.AnimFrameDuration");
-_Static_assert(offsetof(OverworldMapObject, SpriteData.AttributeFlags) == 0x42, "OverworldMapObject.SpriteData.AttributeFlags");
+_Static_assert(offsetof(OverworldMapObject, SpriteData.AnimFrameTimer) == 0x41, "OverworldMapObject.SpriteData.AnimFrameTimer");
+_Static_assert(offsetof(OverworldMapObject, SpriteData.FrameFlags) == 0x42, "OverworldMapObject.SpriteData.FrameFlags");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.SpriteFlags2) == 0x43, "OverworldMapObject.SpriteData.SpriteFlags2");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.PaletteIndex) == 0x44, "OverworldMapObject.SpriteData.PaletteIndex");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.PaletteRowIndex) == 0x45, "OverworldMapObject.SpriteData.PaletteRowIndex");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.ColorShader) == 0x46, "OverworldMapObject.SpriteData.ColorShader");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.SpriteExtraBytes) == 0x4A, "OverworldMapObject.SpriteData.SpriteExtraBytes");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.ScratchHalfword) == 0x50, "OverworldMapObject.SpriteData.ScratchHalfword");
-_Static_assert(offsetof(OverworldMapObject, SpriteData.SpriteFlags) == 0x51, "OverworldMapObject.SpriteData.SpriteFlags");
+_Static_assert(offsetof(OverworldMapObject, SpriteData.OamModeFlags) == 0x51, "OverworldMapObject.SpriteData.OamModeFlags");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.FrameCounter) == 0x52, "OverworldMapObject.SpriteData.FrameCounter");
-_Static_assert(offsetof(OverworldMapObject, SpriteData.SpriteFlags3) == 0x53, "OverworldMapObject.SpriteData.SpriteFlags3");
+_Static_assert(offsetof(OverworldMapObject, SpriteData.OamFlipAffine) == 0x53, "OverworldMapObject.SpriteData.OamFlipAffine");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.InitFlag) == 0x54, "OverworldMapObject.SpriteData.InitFlag");
-_Static_assert(offsetof(OverworldMapObject, SpriteData.OamAttributes) == 0x55, "OverworldMapObject.SpriteData.OamAttributes");
+_Static_assert(offsetof(OverworldMapObject, SpriteData.OamPalettePriority) == 0x55, "OverworldMapObject.SpriteData.OamPalettePriority");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.CurFrame) == 0x56, "OverworldMapObject.SpriteData.CurFrame");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.AnimationResourcePtr) == 0x58, "OverworldMapObject.SpriteData.AnimationResourcePtr");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.AnimationSubFramePtr) == 0x5C, "OverworldMapObject.SpriteData.AnimationSubFramePtr");
@@ -2930,7 +2930,7 @@ struct OverworldNPCObject {
         struct {
             u8 MovementSpeed;                /* 0x04 */
             u8 MovementDistance;             /* 0x05 */
-            u8 Undetected_06;                /* 0x06 */
+            u8 LeapDirection;                /* 0x06 */
             u8 MovementCoordOffset;          /* 0x07 */
         };
         u32 MovementSpeed_MovementTimer_Undetected_06_Unk_07; /* 0x04 */
@@ -2939,7 +2939,7 @@ struct OverworldNPCObject {
     u8 CurAction;                            /* 0x09 */
     union {
         struct {
-            u8 MovementFlag_0a;              /* 0x0A */
+            u8 ActionStep;                   /* 0x0A */
             u8 ScriptPauseFlag;              /* 0x0B */
         };
         u16 MovementFlag_0a_Unk_0b;          /* 0x0A */
@@ -2958,19 +2958,19 @@ struct OverworldNPCObject {
     u8 CenterOffsetY;                        /* 0x12 */
     u8 CenterOffsetZ;                        /* 0x13 */
     u8 AnimationSelect;                      /* 0x14 */
-    u8 AnimationSelectUpdate;                /* 0x15 */
+    u8 LastAppliedAnimation;                 /* 0x15 */
     u8 PaletteIndex;                         /* 0x16 */
     u8 InteractionLocked;                    /* 0x17 */
     u8 ChatTriggered;                        /* 0x18 */
-    u8 TerminateScript_19;                   /* 0x19 */
+    u8 ScriptSuspended;                      /* 0x19 */
     u8 Undetected_1a;                        /* 0x1A */
     u8 Undetected_1b;                        /* 0x1B */
     u8 TextScriptIndex;                      /* 0x1C */
     u8 CurActionBackup;                      /* 0x1D */
     u8 MovementFlagBackup;                   /* 0x1E */
-    u8 TerminateScript_1f;                   /* 0x1F */
+    u8 SecondaryScriptPaused;                /* 0x1F */
     u16 Timer;                               /* 0x20 */
-    u16 Timer_22;                            /* 0x22 */
+    u16 SecondaryScriptTimer;                /* 0x22 */
     union {
         u16 X;                               /* 0x24 */
         u16 Coords;                          /* 0x24: alias */
@@ -2984,7 +2984,7 @@ struct OverworldNPCObject {
     u32 NextY;                               /* 0x34 */
     u32 NextZ;                               /* 0x38 */
     u16 NPCSprite;                           /* 0x3C */
-    u16 NPCSpriteUpdate;                     /* 0x3E */
+    u16 LoadedNPCSprite;                     /* 0x3E */
     u32 DeltaX;                              /* 0x40 */
     union {
         struct {
@@ -2997,18 +2997,18 @@ struct OverworldNPCObject {
         };
     };
     u32 AnimationScriptPtr;                       /* 0x4C -> void */
-    u32 BusyFlag;                            /* 0x50 */
+    u32 InteractionFlags;                    /* 0x50 */
     u32 InteractionAreaPtr;                  /* 0x54 */
     u32 InteractionAreaHandle;               /* 0x58 */
     u32 UnkNPCScriptPtr_5c;                  /* 0x5C -> void */
     u32 UnkFlags_60;                         /* 0x60 */
     u32 LayerPriorityOverride;               /* 0x64 */
     u32 HiddenOAMPieces;                     /* 0x68 */
-    u32 HiddenOAMPiecesUpdate;               /* 0x6C */
+    u32 HiddenOAMPiecesPrev;                 /* 0x6C */
     u32 NextYBackup;                         /* 0x70 */
     u32 Unk_74;                              /* 0x74 */
     u32 NPCSpriteCategory;                   /* 0x78 */
-    u32 Undetected_7c;                       /* 0x7C */
+    u32 NativeCallbackPtr;                   /* 0x7C */
     union {
         struct {
             u8 Unk_80;                       /* 0x80 */
@@ -3038,12 +3038,12 @@ _Static_assert(offsetof(OverworldNPCObject, SpriteOffset) == 0x2, "OverworldNPCO
 _Static_assert(offsetof(OverworldNPCObject, ListIndex) == 0x3, "OverworldNPCObject.ListIndex");
 _Static_assert(offsetof(OverworldNPCObject, MovementSpeed) == 0x4, "OverworldNPCObject.MovementSpeed");
 _Static_assert(offsetof(OverworldNPCObject, MovementDistance) == 0x5, "OverworldNPCObject.MovementDistance");
-_Static_assert(offsetof(OverworldNPCObject, Undetected_06) == 0x6, "OverworldNPCObject.Undetected_06");
+_Static_assert(offsetof(OverworldNPCObject, LeapDirection) == 0x6, "OverworldNPCObject.LeapDirection");
 _Static_assert(offsetof(OverworldNPCObject, MovementCoordOffset) == 0x7, "OverworldNPCObject.MovementCoordOffset");
 _Static_assert(offsetof(OverworldNPCObject, MovementSpeed_MovementTimer_Undetected_06_Unk_07) == 0x4, "OverworldNPCObject.MovementSpeed_MovementTimer_Undetected_06_Unk_07");
 _Static_assert(offsetof(OverworldNPCObject, CurState) == 0x8, "OverworldNPCObject.CurState");
 _Static_assert(offsetof(OverworldNPCObject, CurAction) == 0x9, "OverworldNPCObject.CurAction");
-_Static_assert(offsetof(OverworldNPCObject, MovementFlag_0a) == 0xA, "OverworldNPCObject.MovementFlag_0a");
+_Static_assert(offsetof(OverworldNPCObject, ActionStep) == 0xA, "OverworldNPCObject.ActionStep");
 _Static_assert(offsetof(OverworldNPCObject, ScriptPauseFlag) == 0xB, "OverworldNPCObject.ScriptPauseFlag");
 _Static_assert(offsetof(OverworldNPCObject, MovementFlag_0a_Unk_0b) == 0xA, "OverworldNPCObject.MovementFlag_0a_Unk_0b");
 _Static_assert(offsetof(OverworldNPCObject, CollisionRadius) == 0xC, "OverworldNPCObject.CollisionRadius");
@@ -3056,19 +3056,19 @@ _Static_assert(offsetof(OverworldNPCObject, CenterOffsetX) == 0x11, "OverworldNP
 _Static_assert(offsetof(OverworldNPCObject, CenterOffsetY) == 0x12, "OverworldNPCObject.CenterOffsetY");
 _Static_assert(offsetof(OverworldNPCObject, CenterOffsetZ) == 0x13, "OverworldNPCObject.CenterOffsetZ");
 _Static_assert(offsetof(OverworldNPCObject, AnimationSelect) == 0x14, "OverworldNPCObject.AnimationSelect");
-_Static_assert(offsetof(OverworldNPCObject, AnimationSelectUpdate) == 0x15, "OverworldNPCObject.AnimationSelectUpdate");
+_Static_assert(offsetof(OverworldNPCObject, LastAppliedAnimation) == 0x15, "OverworldNPCObject.LastAppliedAnimation");
 _Static_assert(offsetof(OverworldNPCObject, PaletteIndex) == 0x16, "OverworldNPCObject.PaletteIndex");
 _Static_assert(offsetof(OverworldNPCObject, InteractionLocked) == 0x17, "OverworldNPCObject.InteractionLocked");
 _Static_assert(offsetof(OverworldNPCObject, ChatTriggered) == 0x18, "OverworldNPCObject.ChatTriggered");
-_Static_assert(offsetof(OverworldNPCObject, TerminateScript_19) == 0x19, "OverworldNPCObject.TerminateScript_19");
+_Static_assert(offsetof(OverworldNPCObject, ScriptSuspended) == 0x19, "OverworldNPCObject.ScriptSuspended");
 _Static_assert(offsetof(OverworldNPCObject, Undetected_1a) == 0x1A, "OverworldNPCObject.Undetected_1a");
 _Static_assert(offsetof(OverworldNPCObject, Undetected_1b) == 0x1B, "OverworldNPCObject.Undetected_1b");
 _Static_assert(offsetof(OverworldNPCObject, TextScriptIndex) == 0x1C, "OverworldNPCObject.TextScriptIndex");
 _Static_assert(offsetof(OverworldNPCObject, CurActionBackup) == 0x1D, "OverworldNPCObject.CurActionBackup");
 _Static_assert(offsetof(OverworldNPCObject, MovementFlagBackup) == 0x1E, "OverworldNPCObject.MovementFlagBackup");
-_Static_assert(offsetof(OverworldNPCObject, TerminateScript_1f) == 0x1F, "OverworldNPCObject.TerminateScript_1f");
+_Static_assert(offsetof(OverworldNPCObject, SecondaryScriptPaused) == 0x1F, "OverworldNPCObject.SecondaryScriptPaused");
 _Static_assert(offsetof(OverworldNPCObject, Timer) == 0x20, "OverworldNPCObject.Timer");
-_Static_assert(offsetof(OverworldNPCObject, Timer_22) == 0x22, "OverworldNPCObject.Timer_22");
+_Static_assert(offsetof(OverworldNPCObject, SecondaryScriptTimer) == 0x22, "OverworldNPCObject.SecondaryScriptTimer");
 _Static_assert(offsetof(OverworldNPCObject, Coords) == 0x24, "OverworldNPCObject.Coords");
 _Static_assert(offsetof(OverworldNPCObject, X) == 0x24, "OverworldNPCObject.X");
 _Static_assert(offsetof(OverworldNPCObject, X16) == 0x26, "OverworldNPCObject.X16");
@@ -3080,25 +3080,25 @@ _Static_assert(offsetof(OverworldNPCObject, NextX) == 0x30, "OverworldNPCObject.
 _Static_assert(offsetof(OverworldNPCObject, NextY) == 0x34, "OverworldNPCObject.NextY");
 _Static_assert(offsetof(OverworldNPCObject, NextZ) == 0x38, "OverworldNPCObject.NextZ");
 _Static_assert(offsetof(OverworldNPCObject, NPCSprite) == 0x3C, "OverworldNPCObject.NPCSprite");
-_Static_assert(offsetof(OverworldNPCObject, NPCSpriteUpdate) == 0x3E, "OverworldNPCObject.NPCSpriteUpdate");
+_Static_assert(offsetof(OverworldNPCObject, LoadedNPCSprite) == 0x3E, "OverworldNPCObject.LoadedNPCSprite");
 _Static_assert(offsetof(OverworldNPCObject, DeltaX) == 0x40, "OverworldNPCObject.DeltaX");
 _Static_assert(offsetof(OverworldNPCObject, DeltaY) == 0x44, "OverworldNPCObject.DeltaY");
 _Static_assert(offsetof(OverworldNPCObject, DeltaZ) == 0x48, "OverworldNPCObject.DeltaZ");
 _Static_assert(offsetof(OverworldNPCObject, HopDelta) == 0x44, "OverworldNPCObject.HopDelta");
 _Static_assert(offsetof(OverworldNPCObject, HopDeltaCompounded) == 0x48, "OverworldNPCObject.HopDeltaCompounded");
 _Static_assert(offsetof(OverworldNPCObject, AnimationScriptPtr) == 0x4C, "OverworldNPCObject.AnimationScriptPtr");
-_Static_assert(offsetof(OverworldNPCObject, BusyFlag) == 0x50, "OverworldNPCObject.BusyFlag");
+_Static_assert(offsetof(OverworldNPCObject, InteractionFlags) == 0x50, "OverworldNPCObject.InteractionFlags");
 _Static_assert(offsetof(OverworldNPCObject, InteractionAreaPtr) == 0x54, "OverworldNPCObject.InteractionAreaPtr");
 _Static_assert(offsetof(OverworldNPCObject, InteractionAreaHandle) == 0x58, "OverworldNPCObject.InteractionAreaHandle");
 _Static_assert(offsetof(OverworldNPCObject, UnkNPCScriptPtr_5c) == 0x5C, "OverworldNPCObject.UnkNPCScriptPtr_5c");
 _Static_assert(offsetof(OverworldNPCObject, UnkFlags_60) == 0x60, "OverworldNPCObject.UnkFlags_60");
 _Static_assert(offsetof(OverworldNPCObject, LayerPriorityOverride) == 0x64, "OverworldNPCObject.LayerPriorityOverride");
 _Static_assert(offsetof(OverworldNPCObject, HiddenOAMPieces) == 0x68, "OverworldNPCObject.HiddenOAMPieces");
-_Static_assert(offsetof(OverworldNPCObject, HiddenOAMPiecesUpdate) == 0x6C, "OverworldNPCObject.HiddenOAMPiecesUpdate");
+_Static_assert(offsetof(OverworldNPCObject, HiddenOAMPiecesPrev) == 0x6C, "OverworldNPCObject.HiddenOAMPiecesPrev");
 _Static_assert(offsetof(OverworldNPCObject, NextYBackup) == 0x70, "OverworldNPCObject.NextYBackup");
 _Static_assert(offsetof(OverworldNPCObject, Unk_74) == 0x74, "OverworldNPCObject.Unk_74");
 _Static_assert(offsetof(OverworldNPCObject, NPCSpriteCategory) == 0x78, "OverworldNPCObject.NPCSpriteCategory");
-_Static_assert(offsetof(OverworldNPCObject, Undetected_7c) == 0x7C, "OverworldNPCObject.Undetected_7c");
+_Static_assert(offsetof(OverworldNPCObject, NativeCallbackPtr) == 0x7C, "OverworldNPCObject.NativeCallbackPtr");
 _Static_assert(offsetof(OverworldNPCObject, Unk_80) == 0x80, "OverworldNPCObject.Unk_80");
 _Static_assert(offsetof(OverworldNPCObject, MovementDirectionReload) == 0x81, "OverworldNPCObject.MovementDirectionReload");
 _Static_assert(offsetof(OverworldNPCObject, MovementSpeedReload) == 0x82, "OverworldNPCObject.MovementSpeedReload");
@@ -3112,19 +3112,19 @@ _Static_assert(offsetof(OverworldNPCObject, Chatbox_90) == 0x90, "OverworldNPCOb
 _Static_assert(offsetof(OverworldNPCObject, TextScriptPtr) == 0x94, "OverworldNPCObject.TextScriptPtr");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData) == 0xA0, "OverworldNPCObject.SpriteData");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.AnimationIndex) == 0xA0, "OverworldNPCObject.SpriteData.AnimationIndex");
-_Static_assert(offsetof(OverworldNPCObject, SpriteData.AnimFrameDuration) == 0xA1, "OverworldNPCObject.SpriteData.AnimFrameDuration");
-_Static_assert(offsetof(OverworldNPCObject, SpriteData.AttributeFlags) == 0xA2, "OverworldNPCObject.SpriteData.AttributeFlags");
+_Static_assert(offsetof(OverworldNPCObject, SpriteData.AnimFrameTimer) == 0xA1, "OverworldNPCObject.SpriteData.AnimFrameTimer");
+_Static_assert(offsetof(OverworldNPCObject, SpriteData.FrameFlags) == 0xA2, "OverworldNPCObject.SpriteData.FrameFlags");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.SpriteFlags2) == 0xA3, "OverworldNPCObject.SpriteData.SpriteFlags2");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.PaletteIndex) == 0xA4, "OverworldNPCObject.SpriteData.PaletteIndex");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.PaletteRowIndex) == 0xA5, "OverworldNPCObject.SpriteData.PaletteRowIndex");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.ColorShader) == 0xA6, "OverworldNPCObject.SpriteData.ColorShader");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.SpriteExtraBytes) == 0xAA, "OverworldNPCObject.SpriteData.SpriteExtraBytes");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.ScratchHalfword) == 0xB0, "OverworldNPCObject.SpriteData.ScratchHalfword");
-_Static_assert(offsetof(OverworldNPCObject, SpriteData.SpriteFlags) == 0xB1, "OverworldNPCObject.SpriteData.SpriteFlags");
+_Static_assert(offsetof(OverworldNPCObject, SpriteData.OamModeFlags) == 0xB1, "OverworldNPCObject.SpriteData.OamModeFlags");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.FrameCounter) == 0xB2, "OverworldNPCObject.SpriteData.FrameCounter");
-_Static_assert(offsetof(OverworldNPCObject, SpriteData.SpriteFlags3) == 0xB3, "OverworldNPCObject.SpriteData.SpriteFlags3");
+_Static_assert(offsetof(OverworldNPCObject, SpriteData.OamFlipAffine) == 0xB3, "OverworldNPCObject.SpriteData.OamFlipAffine");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.InitFlag) == 0xB4, "OverworldNPCObject.SpriteData.InitFlag");
-_Static_assert(offsetof(OverworldNPCObject, SpriteData.OamAttributes) == 0xB5, "OverworldNPCObject.SpriteData.OamAttributes");
+_Static_assert(offsetof(OverworldNPCObject, SpriteData.OamPalettePriority) == 0xB5, "OverworldNPCObject.SpriteData.OamPalettePriority");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.CurFrame) == 0xB6, "OverworldNPCObject.SpriteData.CurFrame");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.AnimationResourcePtr) == 0xB8, "OverworldNPCObject.SpriteData.AnimationResourcePtr");
 _Static_assert(offsetof(OverworldNPCObject, SpriteData.AnimationSubFramePtr) == 0xBC, "OverworldNPCObject.SpriteData.AnimationSubFramePtr");
@@ -3153,22 +3153,22 @@ struct OWPlayerObject {
     u8 pad_05[0x2];
     u8 Unk_07;                               /* 0x07 */
     u8 Unk_08;                               /* 0x08 */
-    u8 JumptableIndex_09;                    /* 0x09 */
+    u8 ActionState;                          /* 0x09 */
     u8 ActionSubState;                       /* 0x0A */
-    u8 Unk_0b;                               /* 0x0B */
+    u8 LockedSubAction;                      /* 0x0B */
     u8 wallCollision_0c;                     /* 0x0C */
-    u8 Unk_0d;                               /* 0x0D */
-    u8 Unk_0e;                               /* 0x0E */
-    u8 Unk_0f;                               /* 0x0F */
+    u8 FrontTriggerValue;                    /* 0x0D */
+    u8 PrevFrontTriggerValue;                /* 0x0E */
+    u8 DelayedFrontTriggerValue;             /* 0x0F */
     u8 FacingDirection;                      /* 0x10 */
-    u8 Unk_11;                               /* 0x11 */
+    u8 PrevFacingDirection;                  /* 0x11 */
     u8 pad_12[0x1];
-    u8 Unk_13;                               /* 0x13 */
+    u8 StepIncrement;                        /* 0x13 */
     u8 AnimationSelect;                      /* 0x14 */
-    u8 AnimationSelectUpdate;                /* 0x15 */
+    u8 LoadedAnimation;                      /* 0x15 */
     u8 LayerIndexOverride;                   /* 0x16 */
     u8 InteractionLocked;                    /* 0x17 */
-    u16 Unk_18;                              /* 0x18 */
+    u16 ActionTimer;                         /* 0x18 */
     u8 pad_1A[0x2];
     union {
         u32 X;                               /* 0x1C */
@@ -3178,21 +3178,21 @@ struct OWPlayerObject {
     u32 Z;                                   /* 0x24 */
     u32 NextX;                               /* 0x28 */
     u32 NextY;                               /* 0x2C */
-    u32 NextZ;                               /* 0x30 */
+    u32 PreviousZ;                           /* 0x30 */
     u32 Unk_34;                              /* 0x34 */
     u32 Unk_38;                              /* 0x38 */
-    u32 Unk_3c;                              /* 0x3C */
+    u32 VelocityY;                           /* 0x3C */
     u32 Unk_40;                              /* 0x40 */
     u32 Unk_44;                              /* 0x44 */
-    u32 Unk_48;                              /* 0x48 */
+    u32 FacingInteractionFlags;              /* 0x48 */
     u16 Unk_4c;                              /* 0x4C */
     u8 pad_4E[0x2];
-    u32 Unk_50;                              /* 0x50 */
+    u32 FacingAreaHitFlags;                  /* 0x50 */
     u8 pad_54[0x4];
     u32 interactedNPCObject_58;              /* 0x58 */
     u8 pad_5C[0x16];
-    u16 Unk_72;                              /* 0x72 */
-    u16 Unk_74;                              /* 0x74 */
+    u16 TouchedX;                            /* 0x72 */
+    u16 TouchedY;                            /* 0x74 */
     u16 Unk_76;                              /* 0x76 */
     u8 pad_78[0x18];
     ObjectSprite SpriteData;                 /* 0x90 */
@@ -3207,55 +3207,55 @@ _Static_assert(offsetof(OWPlayerObject, ListIndex) == 0x3, "OWPlayerObject.ListI
 _Static_assert(offsetof(OWPlayerObject, Unk_04) == 0x4, "OWPlayerObject.Unk_04");
 _Static_assert(offsetof(OWPlayerObject, Unk_07) == 0x7, "OWPlayerObject.Unk_07");
 _Static_assert(offsetof(OWPlayerObject, Unk_08) == 0x8, "OWPlayerObject.Unk_08");
-_Static_assert(offsetof(OWPlayerObject, JumptableIndex_09) == 0x9, "OWPlayerObject.JumptableIndex_09");
+_Static_assert(offsetof(OWPlayerObject, ActionState) == 0x9, "OWPlayerObject.ActionState");
 _Static_assert(offsetof(OWPlayerObject, ActionSubState) == 0xA, "OWPlayerObject.ActionSubState");
-_Static_assert(offsetof(OWPlayerObject, Unk_0b) == 0xB, "OWPlayerObject.Unk_0b");
+_Static_assert(offsetof(OWPlayerObject, LockedSubAction) == 0xB, "OWPlayerObject.LockedSubAction");
 _Static_assert(offsetof(OWPlayerObject, wallCollision_0c) == 0xC, "OWPlayerObject.wallCollision_0c");
-_Static_assert(offsetof(OWPlayerObject, Unk_0d) == 0xD, "OWPlayerObject.Unk_0d");
-_Static_assert(offsetof(OWPlayerObject, Unk_0e) == 0xE, "OWPlayerObject.Unk_0e");
-_Static_assert(offsetof(OWPlayerObject, Unk_0f) == 0xF, "OWPlayerObject.Unk_0f");
+_Static_assert(offsetof(OWPlayerObject, FrontTriggerValue) == 0xD, "OWPlayerObject.FrontTriggerValue");
+_Static_assert(offsetof(OWPlayerObject, PrevFrontTriggerValue) == 0xE, "OWPlayerObject.PrevFrontTriggerValue");
+_Static_assert(offsetof(OWPlayerObject, DelayedFrontTriggerValue) == 0xF, "OWPlayerObject.DelayedFrontTriggerValue");
 _Static_assert(offsetof(OWPlayerObject, FacingDirection) == 0x10, "OWPlayerObject.FacingDirection");
-_Static_assert(offsetof(OWPlayerObject, Unk_11) == 0x11, "OWPlayerObject.Unk_11");
-_Static_assert(offsetof(OWPlayerObject, Unk_13) == 0x13, "OWPlayerObject.Unk_13");
+_Static_assert(offsetof(OWPlayerObject, PrevFacingDirection) == 0x11, "OWPlayerObject.PrevFacingDirection");
+_Static_assert(offsetof(OWPlayerObject, StepIncrement) == 0x13, "OWPlayerObject.StepIncrement");
 _Static_assert(offsetof(OWPlayerObject, AnimationSelect) == 0x14, "OWPlayerObject.AnimationSelect");
-_Static_assert(offsetof(OWPlayerObject, AnimationSelectUpdate) == 0x15, "OWPlayerObject.AnimationSelectUpdate");
+_Static_assert(offsetof(OWPlayerObject, LoadedAnimation) == 0x15, "OWPlayerObject.LoadedAnimation");
 _Static_assert(offsetof(OWPlayerObject, LayerIndexOverride) == 0x16, "OWPlayerObject.LayerIndexOverride");
 _Static_assert(offsetof(OWPlayerObject, InteractionLocked) == 0x17, "OWPlayerObject.InteractionLocked");
-_Static_assert(offsetof(OWPlayerObject, Unk_18) == 0x18, "OWPlayerObject.Unk_18");
+_Static_assert(offsetof(OWPlayerObject, ActionTimer) == 0x18, "OWPlayerObject.ActionTimer");
 _Static_assert(offsetof(OWPlayerObject, Coords) == 0x1C, "OWPlayerObject.Coords");
 _Static_assert(offsetof(OWPlayerObject, X) == 0x1C, "OWPlayerObject.X");
 _Static_assert(offsetof(OWPlayerObject, Y) == 0x20, "OWPlayerObject.Y");
 _Static_assert(offsetof(OWPlayerObject, Z) == 0x24, "OWPlayerObject.Z");
 _Static_assert(offsetof(OWPlayerObject, NextX) == 0x28, "OWPlayerObject.NextX");
 _Static_assert(offsetof(OWPlayerObject, NextY) == 0x2C, "OWPlayerObject.NextY");
-_Static_assert(offsetof(OWPlayerObject, NextZ) == 0x30, "OWPlayerObject.NextZ");
+_Static_assert(offsetof(OWPlayerObject, PreviousZ) == 0x30, "OWPlayerObject.PreviousZ");
 _Static_assert(offsetof(OWPlayerObject, Unk_34) == 0x34, "OWPlayerObject.Unk_34");
 _Static_assert(offsetof(OWPlayerObject, Unk_38) == 0x38, "OWPlayerObject.Unk_38");
-_Static_assert(offsetof(OWPlayerObject, Unk_3c) == 0x3C, "OWPlayerObject.Unk_3c");
+_Static_assert(offsetof(OWPlayerObject, VelocityY) == 0x3C, "OWPlayerObject.VelocityY");
 _Static_assert(offsetof(OWPlayerObject, Unk_40) == 0x40, "OWPlayerObject.Unk_40");
 _Static_assert(offsetof(OWPlayerObject, Unk_44) == 0x44, "OWPlayerObject.Unk_44");
-_Static_assert(offsetof(OWPlayerObject, Unk_48) == 0x48, "OWPlayerObject.Unk_48");
+_Static_assert(offsetof(OWPlayerObject, FacingInteractionFlags) == 0x48, "OWPlayerObject.FacingInteractionFlags");
 _Static_assert(offsetof(OWPlayerObject, Unk_4c) == 0x4C, "OWPlayerObject.Unk_4c");
-_Static_assert(offsetof(OWPlayerObject, Unk_50) == 0x50, "OWPlayerObject.Unk_50");
+_Static_assert(offsetof(OWPlayerObject, FacingAreaHitFlags) == 0x50, "OWPlayerObject.FacingAreaHitFlags");
 _Static_assert(offsetof(OWPlayerObject, interactedNPCObject_58) == 0x58, "OWPlayerObject.interactedNPCObject_58");
-_Static_assert(offsetof(OWPlayerObject, Unk_72) == 0x72, "OWPlayerObject.Unk_72");
-_Static_assert(offsetof(OWPlayerObject, Unk_74) == 0x74, "OWPlayerObject.Unk_74");
+_Static_assert(offsetof(OWPlayerObject, TouchedX) == 0x72, "OWPlayerObject.TouchedX");
+_Static_assert(offsetof(OWPlayerObject, TouchedY) == 0x74, "OWPlayerObject.TouchedY");
 _Static_assert(offsetof(OWPlayerObject, Unk_76) == 0x76, "OWPlayerObject.Unk_76");
 _Static_assert(offsetof(OWPlayerObject, SpriteData) == 0x90, "OWPlayerObject.SpriteData");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.AnimationIndex) == 0x90, "OWPlayerObject.SpriteData.AnimationIndex");
-_Static_assert(offsetof(OWPlayerObject, SpriteData.AnimFrameDuration) == 0x91, "OWPlayerObject.SpriteData.AnimFrameDuration");
-_Static_assert(offsetof(OWPlayerObject, SpriteData.AttributeFlags) == 0x92, "OWPlayerObject.SpriteData.AttributeFlags");
+_Static_assert(offsetof(OWPlayerObject, SpriteData.AnimFrameTimer) == 0x91, "OWPlayerObject.SpriteData.AnimFrameTimer");
+_Static_assert(offsetof(OWPlayerObject, SpriteData.FrameFlags) == 0x92, "OWPlayerObject.SpriteData.FrameFlags");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.SpriteFlags2) == 0x93, "OWPlayerObject.SpriteData.SpriteFlags2");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.PaletteIndex) == 0x94, "OWPlayerObject.SpriteData.PaletteIndex");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.PaletteRowIndex) == 0x95, "OWPlayerObject.SpriteData.PaletteRowIndex");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.ColorShader) == 0x96, "OWPlayerObject.SpriteData.ColorShader");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.SpriteExtraBytes) == 0x9A, "OWPlayerObject.SpriteData.SpriteExtraBytes");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.ScratchHalfword) == 0xA0, "OWPlayerObject.SpriteData.ScratchHalfword");
-_Static_assert(offsetof(OWPlayerObject, SpriteData.SpriteFlags) == 0xA1, "OWPlayerObject.SpriteData.SpriteFlags");
+_Static_assert(offsetof(OWPlayerObject, SpriteData.OamModeFlags) == 0xA1, "OWPlayerObject.SpriteData.OamModeFlags");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.FrameCounter) == 0xA2, "OWPlayerObject.SpriteData.FrameCounter");
-_Static_assert(offsetof(OWPlayerObject, SpriteData.SpriteFlags3) == 0xA3, "OWPlayerObject.SpriteData.SpriteFlags3");
+_Static_assert(offsetof(OWPlayerObject, SpriteData.OamFlipAffine) == 0xA3, "OWPlayerObject.SpriteData.OamFlipAffine");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.InitFlag) == 0xA4, "OWPlayerObject.SpriteData.InitFlag");
-_Static_assert(offsetof(OWPlayerObject, SpriteData.OamAttributes) == 0xA5, "OWPlayerObject.SpriteData.OamAttributes");
+_Static_assert(offsetof(OWPlayerObject, SpriteData.OamPalettePriority) == 0xA5, "OWPlayerObject.SpriteData.OamPalettePriority");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.CurFrame) == 0xA6, "OWPlayerObject.SpriteData.CurFrame");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.AnimationResourcePtr) == 0xA8, "OWPlayerObject.SpriteData.AnimationResourcePtr");
 _Static_assert(offsetof(OWPlayerObject, SpriteData.AnimationSubFramePtr) == 0xAC, "OWPlayerObject.SpriteData.AnimationSubFramePtr");
@@ -3270,15 +3270,15 @@ _Static_assert(sizeof(OWPlayerObject) == 0xC8, "sizeof OWPlayerObject");
 /* oPalette20097a0: palette_20097a0_struct (bn6f/include/structs/Palette20097a0.inc) */
 struct Palette20097a0 {
     u8 ActiveFlag;                           /* 0x00 */
-    u8 Priority;                             /* 0x01 */
-    u8 ColorCountOrDepth;                    /* 0x02 */
+    u8 EffectRoutineOffset;                  /* 0x01 */
+    u8 PaletteCount;                         /* 0x02 */
     u8 pad_03[0x1];
     u32 SourceAddress;                       /* 0x04 */
     u32 PalettePointerOrIndex;               /* 0x08 */
 };
 _Static_assert(offsetof(Palette20097a0, ActiveFlag) == 0x0, "Palette20097a0.ActiveFlag");
-_Static_assert(offsetof(Palette20097a0, Priority) == 0x1, "Palette20097a0.Priority");
-_Static_assert(offsetof(Palette20097a0, ColorCountOrDepth) == 0x2, "Palette20097a0.ColorCountOrDepth");
+_Static_assert(offsetof(Palette20097a0, EffectRoutineOffset) == 0x1, "Palette20097a0.EffectRoutineOffset");
+_Static_assert(offsetof(Palette20097a0, PaletteCount) == 0x2, "Palette20097a0.PaletteCount");
 _Static_assert(offsetof(Palette20097a0, SourceAddress) == 0x4, "Palette20097a0.SourceAddress");
 _Static_assert(offsetof(Palette20097a0, PalettePointerOrIndex) == 0x8, "Palette20097a0.PalettePointerOrIndex");
 _Static_assert(sizeof(Palette20097a0) == 0xC, "sizeof Palette20097a0");
@@ -3291,17 +3291,17 @@ struct PanelData {
     u8 Alliance;                             /* 0x03 */
     u8 StatusOrVariant;                      /* 0x04 */
     u8 pad_05[0x1];
-    u8 Animation;                            /* 0x06 */
-    u8 CachedAlliance;                       /* 0x07 */
+    u8 CachedType;                           /* 0x06 */
+    u8 DisplayAlliance;                      /* 0x07 */
     u8 BlinkParamA;                          /* 0x08 */
     u8 BlinkPanelTypeSecondary;              /* 0x09 */
     u8 pad_0A[0x3];
     u8 TypeBlinkFlag;                        /* 0x0D */
     u8 pad_0E[0x2];
-    u16 ClaimTimer;                          /* 0x10 */
-    u16 PanelStatusFlags;                    /* 0x12 */
+    u16 AllianceBlinkTimer;                  /* 0x10 */
+    u16 TypeTimer;                           /* 0x12 */
     u32 Flags;                               /* 0x14 */
-    u32 PanelParameters;                     /* 0x18 */
+    u32 CrackedPanelFlags;                   /* 0x18 */
     BattleObject *ReserverObjectPtr;          /* 0x1C -> BattleObject */
 };
 _Static_assert(offsetof(PanelData, Visible) == 0x0, "PanelData.Visible");
@@ -3309,15 +3309,15 @@ _Static_assert(offsetof(PanelData, HighlightState) == 0x1, "PanelData.HighlightS
 _Static_assert(offsetof(PanelData, Type) == 0x2, "PanelData.Type");
 _Static_assert(offsetof(PanelData, Alliance) == 0x3, "PanelData.Alliance");
 _Static_assert(offsetof(PanelData, StatusOrVariant) == 0x4, "PanelData.StatusOrVariant");
-_Static_assert(offsetof(PanelData, Animation) == 0x6, "PanelData.Animation");
-_Static_assert(offsetof(PanelData, CachedAlliance) == 0x7, "PanelData.CachedAlliance");
+_Static_assert(offsetof(PanelData, CachedType) == 0x6, "PanelData.CachedType");
+_Static_assert(offsetof(PanelData, DisplayAlliance) == 0x7, "PanelData.DisplayAlliance");
 _Static_assert(offsetof(PanelData, BlinkParamA) == 0x8, "PanelData.BlinkParamA");
 _Static_assert(offsetof(PanelData, BlinkPanelTypeSecondary) == 0x9, "PanelData.BlinkPanelTypeSecondary");
 _Static_assert(offsetof(PanelData, TypeBlinkFlag) == 0xD, "PanelData.TypeBlinkFlag");
-_Static_assert(offsetof(PanelData, ClaimTimer) == 0x10, "PanelData.ClaimTimer");
-_Static_assert(offsetof(PanelData, PanelStatusFlags) == 0x12, "PanelData.PanelStatusFlags");
+_Static_assert(offsetof(PanelData, AllianceBlinkTimer) == 0x10, "PanelData.AllianceBlinkTimer");
+_Static_assert(offsetof(PanelData, TypeTimer) == 0x12, "PanelData.TypeTimer");
 _Static_assert(offsetof(PanelData, Flags) == 0x14, "PanelData.Flags");
-_Static_assert(offsetof(PanelData, PanelParameters) == 0x18, "PanelData.PanelParameters");
+_Static_assert(offsetof(PanelData, CrackedPanelFlags) == 0x18, "PanelData.CrackedPanelFlags");
 _Static_assert(offsetof(PanelData, ReserverObjectPtr) == 0x1C, "PanelData.ReserverObjectPtr");
 _Static_assert(sizeof(PanelData) == 0x20, "sizeof PanelData");
 
@@ -3326,11 +3326,11 @@ struct RenderInfo {
     u16 LCDControl;                          /* 0x00 */
     u16 MosaicSize;                          /* 0x02 */
     u8 pad_04[0x6];
-    u16 DisplayControlBits;                  /* 0x0A */
+    u16 BG3Control;                          /* 0x0A */
     u16 RenderEntryCountA;                   /* 0x0C */
     u16 RenderEntryCountB;                   /* 0x0E */
-    u16 BGScrollXOffset;                     /* 0x10 */
-    u16 BGScrollY;                           /* 0x12 */
+    u16 BG1ScrollX;                          /* 0x10 */
+    u16 BG1ScrollY;                          /* 0x12 */
     u16 BG1ScrollXAlt;                       /* 0x14 */
     u16 BGScrollY2;                          /* 0x16 */
     u16 BG2ScrollX;                          /* 0x18 */
@@ -3339,11 +3339,11 @@ struct RenderInfo {
 };
 _Static_assert(offsetof(RenderInfo, LCDControl) == 0x0, "RenderInfo.LCDControl");
 _Static_assert(offsetof(RenderInfo, MosaicSize) == 0x2, "RenderInfo.MosaicSize");
-_Static_assert(offsetof(RenderInfo, DisplayControlBits) == 0xA, "RenderInfo.DisplayControlBits");
+_Static_assert(offsetof(RenderInfo, BG3Control) == 0xA, "RenderInfo.BG3Control");
 _Static_assert(offsetof(RenderInfo, RenderEntryCountA) == 0xC, "RenderInfo.RenderEntryCountA");
 _Static_assert(offsetof(RenderInfo, RenderEntryCountB) == 0xE, "RenderInfo.RenderEntryCountB");
-_Static_assert(offsetof(RenderInfo, BGScrollXOffset) == 0x10, "RenderInfo.BGScrollXOffset");
-_Static_assert(offsetof(RenderInfo, BGScrollY) == 0x12, "RenderInfo.BGScrollY");
+_Static_assert(offsetof(RenderInfo, BG1ScrollX) == 0x10, "RenderInfo.BG1ScrollX");
+_Static_assert(offsetof(RenderInfo, BG1ScrollY) == 0x12, "RenderInfo.BG1ScrollY");
 _Static_assert(offsetof(RenderInfo, BG1ScrollXAlt) == 0x14, "RenderInfo.BG1ScrollXAlt");
 _Static_assert(offsetof(RenderInfo, BGScrollY2) == 0x16, "RenderInfo.BGScrollY2");
 _Static_assert(offsetof(RenderInfo, BG2ScrollX) == 0x18, "RenderInfo.BG2ScrollX");
@@ -3370,19 +3370,19 @@ struct ReqBBSGui {
     u8 Und_06;                               /* 0x06 */
     u8 Und_07;                               /* 0x07 */
     u8 AnimationTimer0;                      /* 0x08 */
-    u8 AnimationTimer1;                      /* 0x09 */
+    u8 CursorAnimStep;                       /* 0x09 */
     u8 Und_0A;                               /* 0x0A */
     u8 UnkState_0B;                          /* 0x0B */
     u8 Und_0C;                               /* 0x0C */
     u8 NumPoints;                            /* 0x0D */
-    u8 TotalPointsIdx;                       /* 0x0E */
-    u8 Unk_0F;                               /* 0x0F */
+    u8 RequestRank;                          /* 0x0E */
+    u8 SelectedRequestId;                    /* 0x0F */
     u8 pad_10[0xE];
-    u16 TotalNewRequests;                    /* 0x1E */
+    u16 NumRequests;                         /* 0x1E */
     u16 CursorPos;                           /* 0x20 */
-    u16 CursorPosUpdate;                     /* 0x22 */
+    u16 PrevCursorPos;                       /* 0x22 */
     u16 PagePos;                             /* 0x24 */
-    u16 PagePosUpdate;                       /* 0x26 */
+    u16 PrevPagePos;                         /* 0x26 */
     u32 TwoTextRelatedPointers;              /* 0x28 -> void */
 };
 _Static_assert(offsetof(ReqBBSGui, SubsystemJumpTableOffset) == 0x0, "ReqBBSGui.SubsystemJumpTableOffset");
@@ -3391,18 +3391,18 @@ _Static_assert(offsetof(ReqBBSGui, NumNewRequests) == 0x5, "ReqBBSGui.NumNewRequ
 _Static_assert(offsetof(ReqBBSGui, Und_06) == 0x6, "ReqBBSGui.Und_06");
 _Static_assert(offsetof(ReqBBSGui, Und_07) == 0x7, "ReqBBSGui.Und_07");
 _Static_assert(offsetof(ReqBBSGui, AnimationTimer0) == 0x8, "ReqBBSGui.AnimationTimer0");
-_Static_assert(offsetof(ReqBBSGui, AnimationTimer1) == 0x9, "ReqBBSGui.AnimationTimer1");
+_Static_assert(offsetof(ReqBBSGui, CursorAnimStep) == 0x9, "ReqBBSGui.CursorAnimStep");
 _Static_assert(offsetof(ReqBBSGui, Und_0A) == 0xA, "ReqBBSGui.Und_0A");
 _Static_assert(offsetof(ReqBBSGui, UnkState_0B) == 0xB, "ReqBBSGui.UnkState_0B");
 _Static_assert(offsetof(ReqBBSGui, Und_0C) == 0xC, "ReqBBSGui.Und_0C");
 _Static_assert(offsetof(ReqBBSGui, NumPoints) == 0xD, "ReqBBSGui.NumPoints");
-_Static_assert(offsetof(ReqBBSGui, TotalPointsIdx) == 0xE, "ReqBBSGui.TotalPointsIdx");
-_Static_assert(offsetof(ReqBBSGui, Unk_0F) == 0xF, "ReqBBSGui.Unk_0F");
-_Static_assert(offsetof(ReqBBSGui, TotalNewRequests) == 0x1E, "ReqBBSGui.TotalNewRequests");
+_Static_assert(offsetof(ReqBBSGui, RequestRank) == 0xE, "ReqBBSGui.RequestRank");
+_Static_assert(offsetof(ReqBBSGui, SelectedRequestId) == 0xF, "ReqBBSGui.SelectedRequestId");
+_Static_assert(offsetof(ReqBBSGui, NumRequests) == 0x1E, "ReqBBSGui.NumRequests");
 _Static_assert(offsetof(ReqBBSGui, CursorPos) == 0x20, "ReqBBSGui.CursorPos");
-_Static_assert(offsetof(ReqBBSGui, CursorPosUpdate) == 0x22, "ReqBBSGui.CursorPosUpdate");
+_Static_assert(offsetof(ReqBBSGui, PrevCursorPos) == 0x22, "ReqBBSGui.PrevCursorPos");
 _Static_assert(offsetof(ReqBBSGui, PagePos) == 0x24, "ReqBBSGui.PagePos");
-_Static_assert(offsetof(ReqBBSGui, PagePosUpdate) == 0x26, "ReqBBSGui.PagePosUpdate");
+_Static_assert(offsetof(ReqBBSGui, PrevPagePos) == 0x26, "ReqBBSGui.PrevPagePos");
 _Static_assert(offsetof(ReqBBSGui, TwoTextRelatedPointers) == 0x28, "ReqBBSGui.TwoTextRelatedPointers");
 _Static_assert(sizeof(ReqBBSGui) == 0x2C, "sizeof ReqBBSGui");
 
@@ -3412,15 +3412,15 @@ struct S2000210 {
     u8 pad_01[0x1];
     u8 Unk_02;                               /* 0x02 */
     u8 Unk_03;                               /* 0x03 */
-    u16 Unk_04;                              /* 0x04 */
-    u16 Unk_06;                              /* 0x06 */
+    u16 MapId;                               /* 0x04 */
+    u16 PickedSpotId;                        /* 0x06 */
     u32 Unk_08;                              /* 0x08 */
 };
 _Static_assert(offsetof(S2000210, Unk_00) == 0x0, "S2000210.Unk_00");
 _Static_assert(offsetof(S2000210, Unk_02) == 0x2, "S2000210.Unk_02");
 _Static_assert(offsetof(S2000210, Unk_03) == 0x3, "S2000210.Unk_03");
-_Static_assert(offsetof(S2000210, Unk_04) == 0x4, "S2000210.Unk_04");
-_Static_assert(offsetof(S2000210, Unk_06) == 0x6, "S2000210.Unk_06");
+_Static_assert(offsetof(S2000210, MapId) == 0x4, "S2000210.MapId");
+_Static_assert(offsetof(S2000210, PickedSpotId) == 0x6, "S2000210.PickedSpotId");
 _Static_assert(offsetof(S2000210, Unk_08) == 0x8, "S2000210.Unk_08");
 _Static_assert(sizeof(S2000210) == 0xC, "sizeof S2000210");
 
@@ -3438,8 +3438,8 @@ struct S2000AC0 {
     u8 Unk_17;                               /* 0x17 */
     u8 Unk_18;                               /* 0x18 */
     u8 Unk_19;                               /* 0x19 */
-    u16 Unk_1a;                              /* 0x1A */
-    u16 Unk_1c;                              /* 0x1C */
+    u16 SavedBG1ScrollX;                     /* 0x1A */
+    u16 SavedBGScrollY;                      /* 0x1C */
     u8 Unk_1e;                               /* 0x1E */
     u8 Unk_1f;                               /* 0x1F */
     u16 Unk_20;                              /* 0x20 */
@@ -3457,8 +3457,8 @@ _Static_assert(offsetof(S2000AC0, Unk_16) == 0x16, "S2000AC0.Unk_16");
 _Static_assert(offsetof(S2000AC0, Unk_17) == 0x17, "S2000AC0.Unk_17");
 _Static_assert(offsetof(S2000AC0, Unk_18) == 0x18, "S2000AC0.Unk_18");
 _Static_assert(offsetof(S2000AC0, Unk_19) == 0x19, "S2000AC0.Unk_19");
-_Static_assert(offsetof(S2000AC0, Unk_1a) == 0x1A, "S2000AC0.Unk_1a");
-_Static_assert(offsetof(S2000AC0, Unk_1c) == 0x1C, "S2000AC0.Unk_1c");
+_Static_assert(offsetof(S2000AC0, SavedBG1ScrollX) == 0x1A, "S2000AC0.SavedBG1ScrollX");
+_Static_assert(offsetof(S2000AC0, SavedBGScrollY) == 0x1C, "S2000AC0.SavedBGScrollY");
 _Static_assert(offsetof(S2000AC0, Unk_1e) == 0x1E, "S2000AC0.Unk_1e");
 _Static_assert(offsetof(S2000AC0, Unk_1f) == 0x1F, "S2000AC0.Unk_1f");
 _Static_assert(offsetof(S2000AC0, Unk_20) == 0x20, "S2000AC0.Unk_20");
@@ -3496,12 +3496,12 @@ struct S2001c04 {
     u8 CurPETNaviId;                         /* 0x07 */
     u8 pad_08[0xA];
     u16 EncounterStepAccumulator;            /* 0x12 */
-    u16 EncounterRollValue;                  /* 0x14 */
+    u16 LastEncounterCheckSteps;             /* 0x14 */
     u8 pad_16[0x2];
     u32 GameTimeFrames;                      /* 0x18 */
-    u32 Unk_1c;                              /* 0x1C */
+    u32 LastLockableBattlePtr;               /* 0x1C */
     u8 pad_20[0x4];
-    u32 EncounterGate;                       /* 0x24 */
+    u32 SneakRunStepsLeft;                   /* 0x24 */
     u32 EncounterGateFlag;                   /* 0x28 */
     u32 OptCurBattleDataPtr;                 /* 0x2C */
     u8 pad_30[0x3C];
@@ -3511,10 +3511,10 @@ struct S2001c04 {
 _Static_assert(offsetof(S2001c04, MapMusic) == 0x4, "S2001c04.MapMusic");
 _Static_assert(offsetof(S2001c04, CurPETNaviId) == 0x7, "S2001c04.CurPETNaviId");
 _Static_assert(offsetof(S2001c04, EncounterStepAccumulator) == 0x12, "S2001c04.EncounterStepAccumulator");
-_Static_assert(offsetof(S2001c04, EncounterRollValue) == 0x14, "S2001c04.EncounterRollValue");
+_Static_assert(offsetof(S2001c04, LastEncounterCheckSteps) == 0x14, "S2001c04.LastEncounterCheckSteps");
 _Static_assert(offsetof(S2001c04, GameTimeFrames) == 0x18, "S2001c04.GameTimeFrames");
-_Static_assert(offsetof(S2001c04, Unk_1c) == 0x1C, "S2001c04.Unk_1c");
-_Static_assert(offsetof(S2001c04, EncounterGate) == 0x24, "S2001c04.EncounterGate");
+_Static_assert(offsetof(S2001c04, LastLockableBattlePtr) == 0x1C, "S2001c04.LastLockableBattlePtr");
+_Static_assert(offsetof(S2001c04, SneakRunStepsLeft) == 0x24, "S2001c04.SneakRunStepsLeft");
 _Static_assert(offsetof(S2001c04, EncounterGateFlag) == 0x28, "S2001c04.EncounterGateFlag");
 _Static_assert(offsetof(S2001c04, OptCurBattleDataPtr) == 0x2C, "S2001c04.OptCurBattleDataPtr");
 _Static_assert(offsetof(S2001c04, BuildString) == 0x6C, "S2001c04.BuildString");
@@ -3625,19 +3625,19 @@ _Static_assert(offsetof(S2008450, RadiusStep) == 0x1C, "S2008450.RadiusStep");
 _Static_assert(offsetof(S2008450, RadiusStepAccel) == 0x1E, "S2008450.RadiusStepAccel");
 _Static_assert(offsetof(S2008450, SpriteData) == 0x20, "S2008450.SpriteData");
 _Static_assert(offsetof(S2008450, SpriteData.AnimationIndex) == 0x20, "S2008450.SpriteData.AnimationIndex");
-_Static_assert(offsetof(S2008450, SpriteData.AnimFrameDuration) == 0x21, "S2008450.SpriteData.AnimFrameDuration");
-_Static_assert(offsetof(S2008450, SpriteData.AttributeFlags) == 0x22, "S2008450.SpriteData.AttributeFlags");
+_Static_assert(offsetof(S2008450, SpriteData.AnimFrameTimer) == 0x21, "S2008450.SpriteData.AnimFrameTimer");
+_Static_assert(offsetof(S2008450, SpriteData.FrameFlags) == 0x22, "S2008450.SpriteData.FrameFlags");
 _Static_assert(offsetof(S2008450, SpriteData.SpriteFlags2) == 0x23, "S2008450.SpriteData.SpriteFlags2");
 _Static_assert(offsetof(S2008450, SpriteData.PaletteIndex) == 0x24, "S2008450.SpriteData.PaletteIndex");
 _Static_assert(offsetof(S2008450, SpriteData.PaletteRowIndex) == 0x25, "S2008450.SpriteData.PaletteRowIndex");
 _Static_assert(offsetof(S2008450, SpriteData.ColorShader) == 0x26, "S2008450.SpriteData.ColorShader");
 _Static_assert(offsetof(S2008450, SpriteData.SpriteExtraBytes) == 0x2A, "S2008450.SpriteData.SpriteExtraBytes");
 _Static_assert(offsetof(S2008450, SpriteData.ScratchHalfword) == 0x30, "S2008450.SpriteData.ScratchHalfword");
-_Static_assert(offsetof(S2008450, SpriteData.SpriteFlags) == 0x31, "S2008450.SpriteData.SpriteFlags");
+_Static_assert(offsetof(S2008450, SpriteData.OamModeFlags) == 0x31, "S2008450.SpriteData.OamModeFlags");
 _Static_assert(offsetof(S2008450, SpriteData.FrameCounter) == 0x32, "S2008450.SpriteData.FrameCounter");
-_Static_assert(offsetof(S2008450, SpriteData.SpriteFlags3) == 0x33, "S2008450.SpriteData.SpriteFlags3");
+_Static_assert(offsetof(S2008450, SpriteData.OamFlipAffine) == 0x33, "S2008450.SpriteData.OamFlipAffine");
 _Static_assert(offsetof(S2008450, SpriteData.InitFlag) == 0x34, "S2008450.SpriteData.InitFlag");
-_Static_assert(offsetof(S2008450, SpriteData.OamAttributes) == 0x35, "S2008450.SpriteData.OamAttributes");
+_Static_assert(offsetof(S2008450, SpriteData.OamPalettePriority) == 0x35, "S2008450.SpriteData.OamPalettePriority");
 _Static_assert(offsetof(S2008450, SpriteData.CurFrame) == 0x36, "S2008450.SpriteData.CurFrame");
 _Static_assert(offsetof(S2008450, SpriteData.AnimationResourcePtr) == 0x38, "S2008450.SpriteData.AnimationResourcePtr");
 _Static_assert(offsetof(S2008450, SpriteData.AnimationSubFramePtr) == 0x3C, "S2008450.SpriteData.AnimationSubFramePtr");
@@ -3651,20 +3651,20 @@ _Static_assert(sizeof(S2008450) == 0x58, "sizeof S2008450");
 
 /* oS2009740: s_2009740_struct (bn6f/include/structs/S2009740.inc) */
 struct S2009740 {
-    u8 Unk_00;                               /* 0x00 */
-    u8 Unk_01;                               /* 0x01 */
-    u8 Unk_02;                               /* 0x02 */
-    u8 Unk_03;                               /* 0x03 */
-    u8 Unk_04;                               /* 0x04 */
+    u8 BlendControlLow;                      /* 0x00 */
+    u8 BlendSecondTargets;                   /* 0x01 */
+    u8 BlendAlphaFirst;                      /* 0x02 */
+    u8 BlendAlphaSecond;                     /* 0x03 */
+    u8 BlendFadeLevel;                       /* 0x04 */
     u8 pad_05[0x1];
     u8 Unk_06;                               /* 0x06 */
     u8 pad_07[0x1];
 };
-_Static_assert(offsetof(S2009740, Unk_00) == 0x0, "S2009740.Unk_00");
-_Static_assert(offsetof(S2009740, Unk_01) == 0x1, "S2009740.Unk_01");
-_Static_assert(offsetof(S2009740, Unk_02) == 0x2, "S2009740.Unk_02");
-_Static_assert(offsetof(S2009740, Unk_03) == 0x3, "S2009740.Unk_03");
-_Static_assert(offsetof(S2009740, Unk_04) == 0x4, "S2009740.Unk_04");
+_Static_assert(offsetof(S2009740, BlendControlLow) == 0x0, "S2009740.BlendControlLow");
+_Static_assert(offsetof(S2009740, BlendSecondTargets) == 0x1, "S2009740.BlendSecondTargets");
+_Static_assert(offsetof(S2009740, BlendAlphaFirst) == 0x2, "S2009740.BlendAlphaFirst");
+_Static_assert(offsetof(S2009740, BlendAlphaSecond) == 0x3, "S2009740.BlendAlphaSecond");
+_Static_assert(offsetof(S2009740, BlendFadeLevel) == 0x4, "S2009740.BlendFadeLevel");
 _Static_assert(offsetof(S2009740, Unk_06) == 0x6, "S2009740.Unk_06");
 _Static_assert(sizeof(S2009740) == 0x8, "sizeof S2009740");
 
@@ -3673,88 +3673,88 @@ struct S200A220 {
     u8 Unk_00;                               /* 0x00 */
     u8 Unk_01;                               /* 0x01 */
     u8 Unk_02;                               /* 0x02 */
-    u8 Unk_03;                               /* 0x03 */
+    u8 GlyphWidthTableIndex;                 /* 0x03 */
     u8 Unk_04;                               /* 0x04 */
     u8 pad_05[0x3];
     u32 Unk_08;                              /* 0x08 */
     u32 Unk_0c;                              /* 0x0C */
     u32 Unk_10;                              /* 0x10 */
     u32 Unk_14;                              /* 0x14 */
-    u32 Unk_18;                              /* 0x18 */
+    u32 GlyphTilesPtr;                       /* 0x18 */
     u32 Unk_1c;                              /* 0x1C */
-    u32 Unk_20;                              /* 0x20 */
+    u32 BitmapPtr;                           /* 0x20 */
     u32 Unk_24;                              /* 0x24 */
     u8 pad_28[0x8];
-    u32 Unk_30;                              /* 0x30 */
-    u32 Unk_34;                              /* 0x34 */
-    u32 Unk_38;                              /* 0x38 */
-    u32 Unk_3c;                              /* 0x3C */
-    u32 Unk_40;                              /* 0x40 */
+    u32 InsertDepth;                         /* 0x30 */
+    u32 TextSlotIndex;                       /* 0x34 */
+    u32 PixelColorBase;                      /* 0x38 */
+    u32 TextPixelWidth;                      /* 0x3C */
+    u32 TextArchivePtr;                      /* 0x40 */
 };
 _Static_assert(offsetof(S200A220, Unk_00) == 0x0, "S200A220.Unk_00");
 _Static_assert(offsetof(S200A220, Unk_01) == 0x1, "S200A220.Unk_01");
 _Static_assert(offsetof(S200A220, Unk_02) == 0x2, "S200A220.Unk_02");
-_Static_assert(offsetof(S200A220, Unk_03) == 0x3, "S200A220.Unk_03");
+_Static_assert(offsetof(S200A220, GlyphWidthTableIndex) == 0x3, "S200A220.GlyphWidthTableIndex");
 _Static_assert(offsetof(S200A220, Unk_04) == 0x4, "S200A220.Unk_04");
 _Static_assert(offsetof(S200A220, Unk_08) == 0x8, "S200A220.Unk_08");
 _Static_assert(offsetof(S200A220, Unk_0c) == 0xC, "S200A220.Unk_0c");
 _Static_assert(offsetof(S200A220, Unk_10) == 0x10, "S200A220.Unk_10");
 _Static_assert(offsetof(S200A220, Unk_14) == 0x14, "S200A220.Unk_14");
-_Static_assert(offsetof(S200A220, Unk_18) == 0x18, "S200A220.Unk_18");
+_Static_assert(offsetof(S200A220, GlyphTilesPtr) == 0x18, "S200A220.GlyphTilesPtr");
 _Static_assert(offsetof(S200A220, Unk_1c) == 0x1C, "S200A220.Unk_1c");
-_Static_assert(offsetof(S200A220, Unk_20) == 0x20, "S200A220.Unk_20");
+_Static_assert(offsetof(S200A220, BitmapPtr) == 0x20, "S200A220.BitmapPtr");
 _Static_assert(offsetof(S200A220, Unk_24) == 0x24, "S200A220.Unk_24");
-_Static_assert(offsetof(S200A220, Unk_30) == 0x30, "S200A220.Unk_30");
-_Static_assert(offsetof(S200A220, Unk_34) == 0x34, "S200A220.Unk_34");
-_Static_assert(offsetof(S200A220, Unk_38) == 0x38, "S200A220.Unk_38");
-_Static_assert(offsetof(S200A220, Unk_3c) == 0x3C, "S200A220.Unk_3c");
-_Static_assert(offsetof(S200A220, Unk_40) == 0x40, "S200A220.Unk_40");
+_Static_assert(offsetof(S200A220, InsertDepth) == 0x30, "S200A220.InsertDepth");
+_Static_assert(offsetof(S200A220, TextSlotIndex) == 0x34, "S200A220.TextSlotIndex");
+_Static_assert(offsetof(S200A220, PixelColorBase) == 0x38, "S200A220.PixelColorBase");
+_Static_assert(offsetof(S200A220, TextPixelWidth) == 0x3C, "S200A220.TextPixelWidth");
+_Static_assert(offsetof(S200A220, TextArchivePtr) == 0x40, "S200A220.TextArchivePtr");
 _Static_assert(sizeof(S200A220) == 0x44, "sizeof S200A220");
 
 /* oS200A290: s_200A290_struct (bn6f/include/structs/S200A290.inc) */
 struct S200A290 {
-    u8 Index_00;                             /* 0x00 */
+    u8 StateOffset;                          /* 0x00 */
     u8 pad_01[0x1AF];
 };
-_Static_assert(offsetof(S200A290, Index_00) == 0x0, "S200A290.Index_00");
+_Static_assert(offsetof(S200A290, StateOffset) == 0x0, "S200A290.StateOffset");
 _Static_assert(sizeof(S200A290) == 0x1B0, "sizeof S200A290");
 
 /* oS200A6F0: s_200a6f0_struct (bn6f/include/structs/S200A6F0.inc) */
 struct S200A6F0 {
-    u16 Unk_00;                              /* 0x00 */
-    u16 Unk_02;                              /* 0x02 */
-    u16 Unk_04;                              /* 0x04 */
-    u16 Unk_06;                              /* 0x06 */
-    u8 Unk_08;                               /* 0x08 */
-    u8 Unk_09;                               /* 0x09 */
-    u8 Unk_0a;                               /* 0x0A */
+    u16 MatrixPA;                            /* 0x00 */
+    u16 MatrixPB;                            /* 0x02 */
+    u16 MatrixPC;                            /* 0x04 */
+    u16 MatrixPD;                            /* 0x06 */
+    u8 RotationAngle;                        /* 0x08 */
+    u8 ScreenScaleX;                         /* 0x09 */
+    u8 ScreenScaleY;                         /* 0x0A */
     u8 pad_0B[0x1];
 };
-_Static_assert(offsetof(S200A6F0, Unk_00) == 0x0, "S200A6F0.Unk_00");
-_Static_assert(offsetof(S200A6F0, Unk_02) == 0x2, "S200A6F0.Unk_02");
-_Static_assert(offsetof(S200A6F0, Unk_04) == 0x4, "S200A6F0.Unk_04");
-_Static_assert(offsetof(S200A6F0, Unk_06) == 0x6, "S200A6F0.Unk_06");
-_Static_assert(offsetof(S200A6F0, Unk_08) == 0x8, "S200A6F0.Unk_08");
-_Static_assert(offsetof(S200A6F0, Unk_09) == 0x9, "S200A6F0.Unk_09");
-_Static_assert(offsetof(S200A6F0, Unk_0a) == 0xA, "S200A6F0.Unk_0a");
+_Static_assert(offsetof(S200A6F0, MatrixPA) == 0x0, "S200A6F0.MatrixPA");
+_Static_assert(offsetof(S200A6F0, MatrixPB) == 0x2, "S200A6F0.MatrixPB");
+_Static_assert(offsetof(S200A6F0, MatrixPC) == 0x4, "S200A6F0.MatrixPC");
+_Static_assert(offsetof(S200A6F0, MatrixPD) == 0x6, "S200A6F0.MatrixPD");
+_Static_assert(offsetof(S200A6F0, RotationAngle) == 0x8, "S200A6F0.RotationAngle");
+_Static_assert(offsetof(S200A6F0, ScreenScaleX) == 0x9, "S200A6F0.ScreenScaleX");
+_Static_assert(offsetof(S200A6F0, ScreenScaleY) == 0xA, "S200A6F0.ScreenScaleY");
 _Static_assert(sizeof(S200A6F0) == 0xC, "sizeof S200A6F0");
 
 /* oS200BC50: s_200BC50_struct (bn6f/include/structs/S200BC50.inc) */
 struct S200BC50 {
-    u8 Index00;                              /* 0x00 */
+    u8 LinkStep;                             /* 0x00 */
     u8 pad_01[0xF];
 };
-_Static_assert(offsetof(S200BC50, Index00) == 0x0, "S200BC50.Index00");
+_Static_assert(offsetof(S200BC50, LinkStep) == 0x0, "S200BC50.LinkStep");
 _Static_assert(sizeof(S200BC50) == 0x10, "sizeof S200BC50");
 
 /* oS200F348: s_200F348_struct (bn6f/include/structs/S200F348.inc) */
 struct S200F348 {
-    u8 Index_00;                             /* 0x00 */
+    u8 State;                                /* 0x00 */
     u8 pad_01[0x3];
     u16 DownCounter;                         /* 0x04 */
     u8 pad_06[0x2];
 };
-_Static_assert(offsetof(S200F348, Index_00) == 0x0, "S200F348.Index_00");
+_Static_assert(offsetof(S200F348, State) == 0x0, "S200F348.State");
 _Static_assert(offsetof(S200F348, DownCounter) == 0x4, "S200F348.DownCounter");
 _Static_assert(sizeof(S200F348) == 0x8, "sizeof S200F348");
 
@@ -3764,23 +3764,23 @@ struct S200F3A0 {
     u8 Unk_02;                               /* 0x02 */
     u8 Unk_03;                               /* 0x03 */
     u16 Unk_04;                              /* 0x04 */
-    u8 Unk_06;                               /* 0x06 */
-    u8 Unk_07;                               /* 0x07 */
-    u8 Unk_08;                               /* 0x08 */
-    u8 Unk_09;                               /* 0x09 */
-    u8 Unk_0a;                               /* 0x0A */
-    u8 Unk_0b;                               /* 0x0B */
+    u8 Win1Bottom;                           /* 0x06 */
+    u8 Win1Top;                              /* 0x07 */
+    u8 Window0InsideLayers;                  /* 0x08 */
+    u8 Win1InsideLayers;                     /* 0x09 */
+    u8 OutsideWindowLayers;                  /* 0x0A */
+    u8 ObjWindowLayers;                      /* 0x0B */
 };
 _Static_assert(offsetof(S200F3A0, Unk_00) == 0x0, "S200F3A0.Unk_00");
 _Static_assert(offsetof(S200F3A0, Unk_02) == 0x2, "S200F3A0.Unk_02");
 _Static_assert(offsetof(S200F3A0, Unk_03) == 0x3, "S200F3A0.Unk_03");
 _Static_assert(offsetof(S200F3A0, Unk_04) == 0x4, "S200F3A0.Unk_04");
-_Static_assert(offsetof(S200F3A0, Unk_06) == 0x6, "S200F3A0.Unk_06");
-_Static_assert(offsetof(S200F3A0, Unk_07) == 0x7, "S200F3A0.Unk_07");
-_Static_assert(offsetof(S200F3A0, Unk_08) == 0x8, "S200F3A0.Unk_08");
-_Static_assert(offsetof(S200F3A0, Unk_09) == 0x9, "S200F3A0.Unk_09");
-_Static_assert(offsetof(S200F3A0, Unk_0a) == 0xA, "S200F3A0.Unk_0a");
-_Static_assert(offsetof(S200F3A0, Unk_0b) == 0xB, "S200F3A0.Unk_0b");
+_Static_assert(offsetof(S200F3A0, Win1Bottom) == 0x6, "S200F3A0.Win1Bottom");
+_Static_assert(offsetof(S200F3A0, Win1Top) == 0x7, "S200F3A0.Win1Top");
+_Static_assert(offsetof(S200F3A0, Window0InsideLayers) == 0x8, "S200F3A0.Window0InsideLayers");
+_Static_assert(offsetof(S200F3A0, Win1InsideLayers) == 0x9, "S200F3A0.Win1InsideLayers");
+_Static_assert(offsetof(S200F3A0, OutsideWindowLayers) == 0xA, "S200F3A0.OutsideWindowLayers");
+_Static_assert(offsetof(S200F3A0, ObjWindowLayers) == 0xB, "S200F3A0.ObjWindowLayers");
 _Static_assert(sizeof(S200F3A0) == 0xC, "sizeof S200F3A0");
 
 /* oS200ace0: s_200ace0_struct (bn6f/include/structs/S200ace0.inc) */
@@ -3792,7 +3792,7 @@ struct S200ace0 {
     s32 PlayerY;                             /* 0x0C */
     s32 PlayerZ;                             /* 0x10 */
     u8 pad_14[0x1];
-    u8 fixOWPlayerAnim_15;                   /* 0x15 */
+    u8 SpecialPlayerModeActive;              /* 0x15 */
     u8 pad_16[0x2];
     union {
         struct {
@@ -3802,31 +3802,31 @@ struct S200ace0 {
         u32 ScriptTimer;                     /* 0x18 */
     };
     u32 PendingFixedAnimationId;             /* 0x1C */
-    u32 OWRoutinePointer;                    /* 0x20 */
+    u32 AnimTableOverride;                   /* 0x20 */
 };
 _Static_assert(offsetof(S200ace0, owPlayerFixedAnimationSelect_02) == 0x2, "S200ace0.owPlayerFixedAnimationSelect_02");
 _Static_assert(offsetof(S200ace0, PlayerX) == 0x8, "S200ace0.PlayerX");
 _Static_assert(offsetof(S200ace0, PlayerY) == 0xC, "S200ace0.PlayerY");
 _Static_assert(offsetof(S200ace0, PlayerZ) == 0x10, "S200ace0.PlayerZ");
-_Static_assert(offsetof(S200ace0, fixOWPlayerAnim_15) == 0x15, "S200ace0.fixOWPlayerAnim_15");
+_Static_assert(offsetof(S200ace0, SpecialPlayerModeActive) == 0x15, "S200ace0.SpecialPlayerModeActive");
 _Static_assert(offsetof(S200ace0, Unk_18) == 0x18, "S200ace0.Unk_18");
 _Static_assert(offsetof(S200ace0, ScriptTimer16) == 0x1A, "S200ace0.ScriptTimer16");
 _Static_assert(offsetof(S200ace0, ScriptTimer) == 0x18, "S200ace0.ScriptTimer");
 _Static_assert(offsetof(S200ace0, PendingFixedAnimationId) == 0x1C, "S200ace0.PendingFixedAnimationId");
-_Static_assert(offsetof(S200ace0, OWRoutinePointer) == 0x20, "S200ace0.OWRoutinePointer");
+_Static_assert(offsetof(S200ace0, AnimTableOverride) == 0x20, "S200ace0.AnimTableOverride");
 _Static_assert(sizeof(S200ace0) == 0x24, "sizeof S200ace0");
 
 /* oS2011E30: s_2011E30_struct (bn6f/include/structs/S2011E30.inc) */
 struct S2011E30 {
     u8 pad_00[0x4];
-    u8 Idx_04;                               /* 0x04 */
+    u8 PETStateIndex;                        /* 0x04 */
     u8 pad_05[0x2];
-    u8 EffectPending;                        /* 0x07 */
+    u8 AlertSoundTimer;                      /* 0x07 */
     u16 CurPETNaviMaxHP;                     /* 0x08 */
     u8 pad_0A[0x6];
 };
-_Static_assert(offsetof(S2011E30, Idx_04) == 0x4, "S2011E30.Idx_04");
-_Static_assert(offsetof(S2011E30, EffectPending) == 0x7, "S2011E30.EffectPending");
+_Static_assert(offsetof(S2011E30, PETStateIndex) == 0x4, "S2011E30.PETStateIndex");
+_Static_assert(offsetof(S2011E30, AlertSoundTimer) == 0x7, "S2011E30.AlertSoundTimer");
 _Static_assert(offsetof(S2011E30, CurPETNaviMaxHP) == 0x8, "S2011E30.CurPETNaviMaxHP");
 _Static_assert(sizeof(S2011E30) == 0x10, "sizeof S2011E30");
 
@@ -3851,7 +3851,7 @@ _Static_assert(sizeof(S2034018) == 0x8, "sizeof S2034018");
 /* oS20364C0: s_20364C0_struct (bn6f/include/structs/S20364C0.inc) */
 struct S20364C0 {
     u8 JumpOffset00;                         /* 0x00 */
-    u8 JumpOffset01;                         /* 0x01 */
+    u8 CustMenuState;                        /* 0x01 */
     union {
         struct {
             u8 StateHandled;                 /* 0x02 */
@@ -3882,18 +3882,18 @@ struct S20364C0 {
     u8 FadeSeqIndex;                         /* 0x13 */
     u8 TickCounter;                          /* 0x14 */
     u8 Unk_15;                               /* 0x15 */
-    u8 Unk_16;                               /* 0x16 */
+    u8 ShuffleUseCount;                      /* 0x16 */
     u8 ChipSelectReady;                      /* 0x17 */
     union {
         struct {
-            u8 BattleInitFlag;               /* 0x18 */
-            u8 HasPendingAction;             /* 0x19 */
+            u8 CrossChoiceCount;             /* 0x18 */
+            u8 CrossChosen;                  /* 0x19 */
             u8 EmotionSpriteVariant;         /* 0x1A */
             u8 SelectedColumn;               /* 0x1B */
         };
         u32 TableEntryPtr;                   /* 0x18 */
     };
-    u32 Unk_1c;                              /* 0x1C */
+    u32 BattleTime;                          /* 0x1C */
     u16 Unk_20;                              /* 0x20 */
     u8 pad_22[0x2];
     u16 ScrollTop;                           /* 0x24 */
@@ -3916,7 +3916,7 @@ struct S20364C0 {
     u8 pad_60[0x10];
 };
 _Static_assert(offsetof(S20364C0, JumpOffset00) == 0x0, "S20364C0.JumpOffset00");
-_Static_assert(offsetof(S20364C0, JumpOffset01) == 0x1, "S20364C0.JumpOffset01");
+_Static_assert(offsetof(S20364C0, CustMenuState) == 0x1, "S20364C0.CustMenuState");
 _Static_assert(offsetof(S20364C0, StateHandled) == 0x2, "S20364C0.StateHandled");
 _Static_assert(offsetof(S20364C0, CustMenuStep) == 0x3, "S20364C0.CustMenuStep");
 _Static_assert(offsetof(S20364C0, StateHandledAndCustMenuStep) == 0x2, "S20364C0.StateHandledAndCustMenuStep");
@@ -3939,14 +3939,14 @@ _Static_assert(offsetof(S20364C0, JumpOffset12) == 0x12, "S20364C0.JumpOffset12"
 _Static_assert(offsetof(S20364C0, FadeSeqIndex) == 0x13, "S20364C0.FadeSeqIndex");
 _Static_assert(offsetof(S20364C0, TickCounter) == 0x14, "S20364C0.TickCounter");
 _Static_assert(offsetof(S20364C0, Unk_15) == 0x15, "S20364C0.Unk_15");
-_Static_assert(offsetof(S20364C0, Unk_16) == 0x16, "S20364C0.Unk_16");
+_Static_assert(offsetof(S20364C0, ShuffleUseCount) == 0x16, "S20364C0.ShuffleUseCount");
 _Static_assert(offsetof(S20364C0, ChipSelectReady) == 0x17, "S20364C0.ChipSelectReady");
-_Static_assert(offsetof(S20364C0, BattleInitFlag) == 0x18, "S20364C0.BattleInitFlag");
-_Static_assert(offsetof(S20364C0, HasPendingAction) == 0x19, "S20364C0.HasPendingAction");
+_Static_assert(offsetof(S20364C0, CrossChoiceCount) == 0x18, "S20364C0.CrossChoiceCount");
+_Static_assert(offsetof(S20364C0, CrossChosen) == 0x19, "S20364C0.CrossChosen");
 _Static_assert(offsetof(S20364C0, EmotionSpriteVariant) == 0x1A, "S20364C0.EmotionSpriteVariant");
 _Static_assert(offsetof(S20364C0, SelectedColumn) == 0x1B, "S20364C0.SelectedColumn");
 _Static_assert(offsetof(S20364C0, TableEntryPtr) == 0x18, "S20364C0.TableEntryPtr");
-_Static_assert(offsetof(S20364C0, Unk_1c) == 0x1C, "S20364C0.Unk_1c");
+_Static_assert(offsetof(S20364C0, BattleTime) == 0x1C, "S20364C0.BattleTime");
 _Static_assert(offsetof(S20364C0, Unk_20) == 0x20, "S20364C0.Unk_20");
 _Static_assert(offsetof(S20364C0, ScrollTop) == 0x24, "S20364C0.ScrollTop");
 _Static_assert(offsetof(S20364C0, ConfirmCount) == 0x30, "S20364C0.ConfirmCount");
@@ -3977,7 +3977,7 @@ _Static_assert(sizeof(S2036720) == 0x10, "sizeof S2036720");
 
 /* oS203CBE0: s_203cbe0_struct (bn6f/include/structs/S203CBE0.inc) */
 struct S203CBE0 {
-    u32 Unk_00;                              /* 0x00 */
+    u32 BufferMarker;                        /* 0x00 */
     u32 Unk_04;                              /* 0x04 */
     u32 Unk_08;                              /* 0x08 */
     u8 pad_0C[0x17];
@@ -4005,7 +4005,7 @@ struct S203CBE0 {
     u8 pad_CC[0x28];
     u32 Unk_f4;                              /* 0xF4 */
 };
-_Static_assert(offsetof(S203CBE0, Unk_00) == 0x0, "S203CBE0.Unk_00");
+_Static_assert(offsetof(S203CBE0, BufferMarker) == 0x0, "S203CBE0.BufferMarker");
 _Static_assert(offsetof(S203CBE0, Unk_04) == 0x4, "S203CBE0.Unk_04");
 _Static_assert(offsetof(S203CBE0, Unk_08) == 0x8, "S203CBE0.Unk_08");
 _Static_assert(offsetof(S203CBE0, Unk_23) == 0x23, "S203CBE0.Unk_23");
@@ -4104,13 +4104,13 @@ _Static_assert(sizeof(Struct2035280) == 0x60, "sizeof Struct2035280");
 struct Struct203F7D8 {
     u8 Unk_00;                               /* 0x00 */
     u8 Unk_01;                               /* 0x01 */
-    u8 Unk_02;                               /* 0x02 */
-    u8 Unk_03;                               /* 0x03 */
+    u8 LinkSendFlags;                        /* 0x02 */
+    u8 SendCountdown;                        /* 0x03 */
 };
 _Static_assert(offsetof(Struct203F7D8, Unk_00) == 0x0, "Struct203F7D8.Unk_00");
 _Static_assert(offsetof(Struct203F7D8, Unk_01) == 0x1, "Struct203F7D8.Unk_01");
-_Static_assert(offsetof(Struct203F7D8, Unk_02) == 0x2, "Struct203F7D8.Unk_02");
-_Static_assert(offsetof(Struct203F7D8, Unk_03) == 0x3, "Struct203F7D8.Unk_03");
+_Static_assert(offsetof(Struct203F7D8, LinkSendFlags) == 0x2, "Struct203F7D8.LinkSendFlags");
+_Static_assert(offsetof(Struct203F7D8, SendCountdown) == 0x3, "Struct203F7D8.SendCountdown");
 _Static_assert(sizeof(Struct203F7D8) == 0x4, "sizeof Struct203F7D8");
 
 /* oSubMenu: sub_menu_struct (bn6f/include/structs/SubMenu.inc) */
@@ -4213,9 +4213,9 @@ struct SubMenu {
     union {
         u32 PieceShapePtr;                   /* 0x44 */
         struct {
-            u8 FolderSlotA;                  /* 0x44 */
+            u8 MarkedChipList;               /* 0x44 */
             u8 FolderSlotAPrev;              /* 0x45 */
-            u16 PairFirst;                   /* 0x46 */
+            u16 FirstMarkedIndex;            /* 0x46 */
         };
     };
     union {
@@ -4292,9 +4292,9 @@ _Static_assert(offsetof(SubMenu, TransferPosition) == 0x40, "SubMenu.TransferPos
 _Static_assert(offsetof(SubMenu, Unk_40) == 0x40, "SubMenu.Unk_40");
 _Static_assert(offsetof(SubMenu, Unk_42) == 0x42, "SubMenu.Unk_42");
 _Static_assert(offsetof(SubMenu, PieceShapePtr) == 0x44, "SubMenu.PieceShapePtr");
-_Static_assert(offsetof(SubMenu, FolderSlotA) == 0x44, "SubMenu.FolderSlotA");
+_Static_assert(offsetof(SubMenu, MarkedChipList) == 0x44, "SubMenu.MarkedChipList");
 _Static_assert(offsetof(SubMenu, FolderSlotAPrev) == 0x45, "SubMenu.FolderSlotAPrev");
-_Static_assert(offsetof(SubMenu, PairFirst) == 0x46, "SubMenu.PairFirst");
+_Static_assert(offsetof(SubMenu, FirstMarkedIndex) == 0x46, "SubMenu.FirstMarkedIndex");
 _Static_assert(offsetof(SubMenu, TileAttr48) == 0x48, "SubMenu.TileAttr48");
 _Static_assert(offsetof(SubMenu, FolderSlotB) == 0x48, "SubMenu.FolderSlotB");
 _Static_assert(offsetof(SubMenu, FolderSlotBPrev) == 0x49, "SubMenu.FolderSlotBPrev");
@@ -4545,7 +4545,7 @@ struct BattleObject {
     };
     union {
         struct {
-            u16 Y;                           /* 0x38 */
+            u16 YFraction;                   /* 0x38 */
             u16 Y16;                         /* 0x3A */
         };
         u32 YCoord;                          /* 0x38 */
@@ -4691,7 +4691,7 @@ _Static_assert(offsetof(BattleObject, ChipIDAndZ16Save) == 0x30, "BattleObject.C
 _Static_assert(offsetof(BattleObject, X) == 0x34, "BattleObject.X");
 _Static_assert(offsetof(BattleObject, X16) == 0x36, "BattleObject.X16");
 _Static_assert(offsetof(BattleObject, XCoord) == 0x34, "BattleObject.XCoord");
-_Static_assert(offsetof(BattleObject, Y) == 0x38, "BattleObject.Y");
+_Static_assert(offsetof(BattleObject, YFraction) == 0x38, "BattleObject.YFraction");
 _Static_assert(offsetof(BattleObject, Y16) == 0x3A, "BattleObject.Y16");
 _Static_assert(offsetof(BattleObject, YCoord) == 0x38, "BattleObject.YCoord");
 _Static_assert(offsetof(BattleObject, Z) == 0x3C, "BattleObject.Z");
@@ -4761,19 +4761,19 @@ _Static_assert(offsetof(BattleObject, ExtraByte7a) == 0x7A, "BattleObject.ExtraB
 _Static_assert(offsetof(BattleObject, ExtraByte7b) == 0x7B, "BattleObject.ExtraByte7b");
 _Static_assert(offsetof(BattleObject, SpriteData) == 0x90, "BattleObject.SpriteData");
 _Static_assert(offsetof(BattleObject, SpriteData.AnimationIndex) == 0x90, "BattleObject.SpriteData.AnimationIndex");
-_Static_assert(offsetof(BattleObject, SpriteData.AnimFrameDuration) == 0x91, "BattleObject.SpriteData.AnimFrameDuration");
-_Static_assert(offsetof(BattleObject, SpriteData.AttributeFlags) == 0x92, "BattleObject.SpriteData.AttributeFlags");
+_Static_assert(offsetof(BattleObject, SpriteData.AnimFrameTimer) == 0x91, "BattleObject.SpriteData.AnimFrameTimer");
+_Static_assert(offsetof(BattleObject, SpriteData.FrameFlags) == 0x92, "BattleObject.SpriteData.FrameFlags");
 _Static_assert(offsetof(BattleObject, SpriteData.SpriteFlags2) == 0x93, "BattleObject.SpriteData.SpriteFlags2");
 _Static_assert(offsetof(BattleObject, SpriteData.PaletteIndex) == 0x94, "BattleObject.SpriteData.PaletteIndex");
 _Static_assert(offsetof(BattleObject, SpriteData.PaletteRowIndex) == 0x95, "BattleObject.SpriteData.PaletteRowIndex");
 _Static_assert(offsetof(BattleObject, SpriteData.ColorShader) == 0x96, "BattleObject.SpriteData.ColorShader");
 _Static_assert(offsetof(BattleObject, SpriteData.SpriteExtraBytes) == 0x9A, "BattleObject.SpriteData.SpriteExtraBytes");
 _Static_assert(offsetof(BattleObject, SpriteData.ScratchHalfword) == 0xA0, "BattleObject.SpriteData.ScratchHalfword");
-_Static_assert(offsetof(BattleObject, SpriteData.SpriteFlags) == 0xA1, "BattleObject.SpriteData.SpriteFlags");
+_Static_assert(offsetof(BattleObject, SpriteData.OamModeFlags) == 0xA1, "BattleObject.SpriteData.OamModeFlags");
 _Static_assert(offsetof(BattleObject, SpriteData.FrameCounter) == 0xA2, "BattleObject.SpriteData.FrameCounter");
-_Static_assert(offsetof(BattleObject, SpriteData.SpriteFlags3) == 0xA3, "BattleObject.SpriteData.SpriteFlags3");
+_Static_assert(offsetof(BattleObject, SpriteData.OamFlipAffine) == 0xA3, "BattleObject.SpriteData.OamFlipAffine");
 _Static_assert(offsetof(BattleObject, SpriteData.InitFlag) == 0xA4, "BattleObject.SpriteData.InitFlag");
-_Static_assert(offsetof(BattleObject, SpriteData.OamAttributes) == 0xA5, "BattleObject.SpriteData.OamAttributes");
+_Static_assert(offsetof(BattleObject, SpriteData.OamPalettePriority) == 0xA5, "BattleObject.SpriteData.OamPalettePriority");
 _Static_assert(offsetof(BattleObject, SpriteData.CurFrame) == 0xA6, "BattleObject.SpriteData.CurFrame");
 _Static_assert(offsetof(BattleObject, SpriteData.AnimationResourcePtr) == 0xA8, "BattleObject.SpriteData.AnimationResourcePtr");
 _Static_assert(offsetof(BattleObject, SpriteData.AnimationSubFramePtr) == 0xAC, "BattleObject.SpriteData.AnimationSubFramePtr");
@@ -4904,7 +4904,7 @@ struct T4BattleObject {
     };
     union {
         struct {
-            u16 Y;                           /* 0x38 */
+            u16 YFraction;                   /* 0x38 */
             u16 Y16;                         /* 0x3A */
         };
         u32 YCoord;                          /* 0x38 */
@@ -5046,7 +5046,7 @@ _Static_assert(offsetof(T4BattleObject, ChipIDAndZ16Save) == 0x30, "T4BattleObje
 _Static_assert(offsetof(T4BattleObject, X) == 0x34, "T4BattleObject.X");
 _Static_assert(offsetof(T4BattleObject, X16) == 0x36, "T4BattleObject.X16");
 _Static_assert(offsetof(T4BattleObject, XCoord) == 0x34, "T4BattleObject.XCoord");
-_Static_assert(offsetof(T4BattleObject, Y) == 0x38, "T4BattleObject.Y");
+_Static_assert(offsetof(T4BattleObject, YFraction) == 0x38, "T4BattleObject.YFraction");
 _Static_assert(offsetof(T4BattleObject, Y16) == 0x3A, "T4BattleObject.Y16");
 _Static_assert(offsetof(T4BattleObject, YCoord) == 0x38, "T4BattleObject.YCoord");
 _Static_assert(offsetof(T4BattleObject, Z) == 0x3C, "T4BattleObject.Z");
@@ -5112,19 +5112,19 @@ _Static_assert(offsetof(T4BattleObject, ExtraByte7a) == 0x7A, "T4BattleObject.Ex
 _Static_assert(offsetof(T4BattleObject, ExtraByte7b) == 0x7B, "T4BattleObject.ExtraByte7b");
 _Static_assert(offsetof(T4BattleObject, SpriteData) == 0x80, "T4BattleObject.SpriteData");
 _Static_assert(offsetof(T4BattleObject, SpriteData.AnimationIndex) == 0x80, "T4BattleObject.SpriteData.AnimationIndex");
-_Static_assert(offsetof(T4BattleObject, SpriteData.AnimFrameDuration) == 0x81, "T4BattleObject.SpriteData.AnimFrameDuration");
-_Static_assert(offsetof(T4BattleObject, SpriteData.AttributeFlags) == 0x82, "T4BattleObject.SpriteData.AttributeFlags");
+_Static_assert(offsetof(T4BattleObject, SpriteData.AnimFrameTimer) == 0x81, "T4BattleObject.SpriteData.AnimFrameTimer");
+_Static_assert(offsetof(T4BattleObject, SpriteData.FrameFlags) == 0x82, "T4BattleObject.SpriteData.FrameFlags");
 _Static_assert(offsetof(T4BattleObject, SpriteData.SpriteFlags2) == 0x83, "T4BattleObject.SpriteData.SpriteFlags2");
 _Static_assert(offsetof(T4BattleObject, SpriteData.PaletteIndex) == 0x84, "T4BattleObject.SpriteData.PaletteIndex");
 _Static_assert(offsetof(T4BattleObject, SpriteData.PaletteRowIndex) == 0x85, "T4BattleObject.SpriteData.PaletteRowIndex");
 _Static_assert(offsetof(T4BattleObject, SpriteData.ColorShader) == 0x86, "T4BattleObject.SpriteData.ColorShader");
 _Static_assert(offsetof(T4BattleObject, SpriteData.SpriteExtraBytes) == 0x8A, "T4BattleObject.SpriteData.SpriteExtraBytes");
 _Static_assert(offsetof(T4BattleObject, SpriteData.ScratchHalfword) == 0x90, "T4BattleObject.SpriteData.ScratchHalfword");
-_Static_assert(offsetof(T4BattleObject, SpriteData.SpriteFlags) == 0x91, "T4BattleObject.SpriteData.SpriteFlags");
+_Static_assert(offsetof(T4BattleObject, SpriteData.OamModeFlags) == 0x91, "T4BattleObject.SpriteData.OamModeFlags");
 _Static_assert(offsetof(T4BattleObject, SpriteData.FrameCounter) == 0x92, "T4BattleObject.SpriteData.FrameCounter");
-_Static_assert(offsetof(T4BattleObject, SpriteData.SpriteFlags3) == 0x93, "T4BattleObject.SpriteData.SpriteFlags3");
+_Static_assert(offsetof(T4BattleObject, SpriteData.OamFlipAffine) == 0x93, "T4BattleObject.SpriteData.OamFlipAffine");
 _Static_assert(offsetof(T4BattleObject, SpriteData.InitFlag) == 0x94, "T4BattleObject.SpriteData.InitFlag");
-_Static_assert(offsetof(T4BattleObject, SpriteData.OamAttributes) == 0x95, "T4BattleObject.SpriteData.OamAttributes");
+_Static_assert(offsetof(T4BattleObject, SpriteData.OamPalettePriority) == 0x95, "T4BattleObject.SpriteData.OamPalettePriority");
 _Static_assert(offsetof(T4BattleObject, SpriteData.CurFrame) == 0x96, "T4BattleObject.SpriteData.CurFrame");
 _Static_assert(offsetof(T4BattleObject, SpriteData.AnimationResourcePtr) == 0x98, "T4BattleObject.SpriteData.AnimationResourcePtr");
 _Static_assert(offsetof(T4BattleObject, SpriteData.AnimationSubFramePtr) == 0x9C, "T4BattleObject.SpriteData.AnimationSubFramePtr");

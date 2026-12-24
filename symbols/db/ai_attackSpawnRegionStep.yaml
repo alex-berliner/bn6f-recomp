@@ -8,7 +8,7 @@ interface: (r5 = battle object, r7 = AI attack vars struct) -> void; sets oAIAtt
 details: 'Runs as a three-state script keyed by oAIAttackVars_AttackElement: state 0 initializes it to
   1 with a 10-frame StepTimer delay. State 1, once the timer expires, sets the object''s anim to 0x11,
   computes the target panel as PanelX + object_getEnemyDirection(alliance-based facing) and PanelY, and
-  calls object_spawnCollisionRegion with args r2 = oAIAttackVars_InitFlag, r4 = 0x705FF04 (region descriptor),
+  calls object_spawnCollisionRegion with args r2 = oAIAttackVars_HitElementFlags, r4 = 0x705FF04 (region descriptor),
   r6 = oAIAttackVars_Damage, r7(overwritten) = 3, then plays sound 0xB0, calls sub_80F4778, and re-arms
   the timer to 14 + oAIAttackVars_AttackDuration before moving to state 2. State 2 counts the timer down
   and, at zero, writes HitElement = 0x18, presumably marking the attack''s element for the spawned region''s

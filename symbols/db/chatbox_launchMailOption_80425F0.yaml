@@ -10,7 +10,7 @@ interface: 'void chatbox_launchMailOption_80425F0(void); /* r4: chatbox object (
   r4/r5 preserved */'
 details: 'Sets a chatbox flag mask via chatbox_setflags_3e with FLAGS_3E_UNK_0001. Then, only if the guard
 
-  byte at oChatbox_TextScriptState_04 in r5 is zero (first activation), it reads the mail index
+  byte at oChatbox_CommandState in r5 is zero (first activation), it reads the mail index
 
   from [r4+2] into r0 and calls subsystem_launchMail, finally writing 1 to that guard byte so the
 
@@ -20,7 +20,7 @@ details: 'Sets a chatbox flag mask via chatbox_setflags_3e with FLAGS_3E_UNK_000
 
   Touches: chatbox flags (via chatbox_setflags_3e), chatbox object [r4+2] (mail index), and the
 
-  text-script state byte at oChatbox_TextScriptState_04 in r5.
+  text-script state byte at oChatbox_CommandState in r5.
 
 
   Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;

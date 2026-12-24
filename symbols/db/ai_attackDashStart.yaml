@@ -6,7 +6,7 @@ summary: 'Setup handler for an AI dash attack: validates the target panel, and i
   panel, records the future coords, sets HitElement=4, finalizes via sub_8110840, and launches the per-frame dash
   move; otherwise clears HasMoved and exits the attack state.'
 interface: (r5 = battle object, r7 = AI attack vars) -> r0 = ...; sets oBattleObject_FuturePanelX/Y, oAIAttackVars_HitElement,
-  oAIAttackVars_HasMoved
+  oAIAttackVars_AttackSucceeded
 details: Reads the target panel X/Y and panel-param flag masks from the oAIAttackVars scratch block and calls object_checkPanelParameters
   on that panel. If the panel still matches, it copies the target coords into the battle object's FuturePanelX/Y
   fields, reserves the panel via object_reservePanel, stores HitElement = 4, calls sub_8110840 (unexamined), and

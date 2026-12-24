@@ -1,0 +1,57 @@
+name: oLinkState_LinkModeId
+address: '0xa'
+kind: struct-field
+status: probable
+summary: Code of the chosen link activity, built from a high byte group and small sub-options. It is picked
+  by menu row, sent to the partner and must match in both received entries.
+struct: LinkState
+offset: '0xa'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oLinkState_LinkModeId is a 2-byte field at offset 0xa of struct LinkState.
+  refs:
+  - bn6f/include/structs/LinkState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LinkModeId[[:space:]].*loc=0xa$' bn6f/include/structs/LinkState.inc
+  result: "12:\tu16 LinkModeId // loc=0xa"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_8132380 has `dest->LinkModeId
+    = value;`. It is taken from a table {0x200, 0x210, 0x220, 0} indexed by the menu row.'
+  refs:
+  - sub_8132380
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_812F0F8 has `u32 local_half
+    = link_state->LinkModeId;`. The partner''s entry must carry the same value before the link proceeds.'
+  refs:
+  - sub_812F0F8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): e_packScreenNaviId has `u16 screen_key
+    = link_state->LinkModeId;`. It is looked up in an 11-entry key table to identify the selected screen
+    or mode.'
+  refs:
+  - e_packScreenNaviId
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 36 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)LinkModeId\b|\boLinkState_LinkModeId\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/dat33.c:522:        if (record->unk_02 != link->LinkModeId)'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oLinkState_LinkModeId)
+previous_names:
+- oLinkState_Unk_0a
+changes:
+- date: '2026-12-24'
+  what: rename oLinkState_Unk_0a -> oLinkState_LinkModeId
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

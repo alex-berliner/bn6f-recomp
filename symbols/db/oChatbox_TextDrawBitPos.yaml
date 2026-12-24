@@ -1,0 +1,86 @@
+name: oChatbox_TextDrawBitPos
+address: '0x7c'
+kind: struct-field
+status: probable
+summary: Bit position in the text tile buffer where the next glyph is drawn; it advances with each character,
+  centering or line change and is zeroed when the buffers are cleared.
+struct: Chatbox
+offset: '0x7c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oChatbox_TextDrawBitPos is a 4-byte field at offset 0x7c of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextDrawBitPos[[:space:]].*loc=0x7c$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 21 assembly lines use oChatbox_TextDrawBitPos.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_TextDrawBitPos' bn6f | grep -v '//
+    symdb:'
+  result: '21 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 14 lines of readable C name the field (TextDrawBitPos of struct Chatbox); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TextDrawBitPos\b|\boChatbox_TextDrawBitPos\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/chatbox.c:361:            blit_glyph(glyph, cursor, chatbox,
+    LD32(chatbox + oChatbox_TextDrawBitPos));'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_E9_newline overwrites the field with a value loaded from a table (A_byte_803FCE4) on
+    a newline, which fits a reset of the draw position but the function's comment describes a loader state
+    and box-ready flag instead.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_blitGlyph has `chatbox->TextDrawBitPos
+    = position + width * 4;`. After drawing a glyph it advances by the glyph width at 4 bits per pixel.'
+  refs:
+  - chatbox_blitGlyph
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_resetAndClearBuffers_8045F60
+    has `chatbox->TextDrawBitPos = 0;`. It restarts when the text buffers are wiped.'
+  refs:
+  - chatbox_resetAndClearBuffers_8045F60
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_E9_newline has `chatbox->TextDrawBitPos
+    = byte_803FCE4[offset / sizeof(*byte_803FCE4)];`. A newline moves it to the start position of the
+    next line.'
+  refs:
+  - chatbox_E9_newline
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 13 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TextDrawBitPos\b|\boChatbox_TextDrawBitPos\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/chatbox.c:723:            blit_glyph(glyph, cursor, (u32)(uintptr_t)chatbox,
+    chatbox->TextDrawBitPos);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Visible != 0` then `TextDrawBitPos % 4 == 0`.
+    Held on 412,751 of 412,751 frames in 86 routes; the field took 0, 24, 28, 32, 48, 52. Put in its place,
+    13 of 16 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oChatbox_TextDrawBitPos --when 'Visible != 0' --then
+    'TextDrawBitPos % 4 == 0' --routes scn_hp_r4_bass
+  result: held on 10549 of 10549 frames; 1 of 7 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
+  uses of oChatbox_TextDrawBitPos)
+previous_names:
+- oChatbox_Unk_7C
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_Unk_7C -> oChatbox_TextDrawBitPos
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

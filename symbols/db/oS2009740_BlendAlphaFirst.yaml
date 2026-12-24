@@ -1,0 +1,59 @@
+name: oS2009740_BlendAlphaFirst
+address: '0x2'
+kind: struct-field
+status: confirmed
+summary: Alpha blend weight of the first target layer (EVA, 0 to 16). Set when a blend starts and lowered
+  step by step during fades.
+struct: S2009740
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2009740_BlendAlphaFirst is a 1-byte field at offset 0x2 of struct S2009740.
+  refs:
+  - bn6f/include/structs/S2009740.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BlendAlphaFirst[[:space:]].*loc=0x2$' bn6f/include/structs/S2009740.inc
+  result: "10:\tu8 BlendAlphaFirst // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_setAlpha has `blend->BlendAlphaFirst
+    = alpha;`. Holds the alpha level, while F4 gets 16 minus it.'
+  refs:
+  - sprite_setAlpha
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_stepBgBlendCounters_804CE3C
+    has `counters->BlendAlphaFirst = falling - 1;`. Fades out one step at a time as F4 rises.'
+  refs:
+  - battle_stepBgBlendCounters_804CE3C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 27 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)BlendAlphaFirst\b|\boS2009740_BlendAlphaFirst\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/sprite.c:1191:    blend->BlendAlphaFirst = alpha;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `BlendControlLow == 0x44` then `BlendAlphaFirst
+    + BlendAlphaSecond == 16`. Held on 23,737 of 23,737 frames in 4 routes; the field took 0, 1, 2, 3,
+    4, 5. Put in its place, 3 of 3 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2009740_BlendAlphaFirst --when 'BlendControlLow ==
+    0x44' --then 'BlendAlphaFirst + BlendAlphaSecond == 16' --routes story6
+  result: held on 7711 of 7711 frames; 0 of 3 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS2009740_BlendAlphaFirst)
+previous_names:
+- oS2009740_Unk_02
+changes:
+- date: '2026-12-24'
+  what: rename oS2009740_Unk_02 -> oS2009740_BlendAlphaFirst
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

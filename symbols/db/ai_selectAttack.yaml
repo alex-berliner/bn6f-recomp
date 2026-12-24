@@ -13,7 +13,7 @@ details: Runs with registers r4-r7 already holding the object/AI context, so it 
   it checks whether any actor with nonzero param shares the enemy's PanelY row (mask from FindBattleActorsWithNonzeroParam_ReturnCountAndSum)
   and, via battle_pickRandomRowObjectFields, picks a random object there, loading per-version attack parameters
   from byte_8115556/byte_8115550/byte_8115538 indexed by oAIData_Version_16, then object_setAttack0(0xB)
-  and marks ExtraVars+8 = 1<<PanelY. Otherwise it clears oAIAttackVars_HasMoved, optionally clears a halfword
+  and marks ExtraVars+8 = 1<<PanelY. Otherwise it clears oAIAttackVars_AttackSucceeded, optionally clears a halfword
   at object+0x6C and sets oAIState_ScriptId=4 when flag 0x8000 is also set, then calls sub_81156AC or
   sub_8115668 to obtain target panel X/Y, stores them in TargetPanelX/Y, sets ExtraVars+4 = PanelY^targetY,
   fetches alliance-dependent panel params via GetAllianceDependentPanelParamArgs into AiAttackParam/PanelParamFlags2,

@@ -5,7 +5,7 @@ status: probable
 summary: AI attack-routine setup that forces easy-tier behavior (no chip use, zero damage) and returns
   0x1c.
 interface: (r7 = oAIAttackVars struct, no args) -> r0 = 0x1c; no flags meaningful
-details: 'The function writes into the AI attack vars block addressed by r7: it stores 9 into oAIAttackVars_AiDifficultyTier
+details: 'The function writes into the AI attack vars block addressed by r7: it stores 9 into oAIAttackVars_AttackVariant
   (tier 9), 0x78 (120) into oAIAttackVars_ChipUseDelay, and zeroes oAIAttackVars_Damage, then returns
   the constant 0x1c in r0. Writing damage = 0 and a long chip-use delay suggests this is an attack routine
   for a non-damaging/idle enemy behavior, with 0x1c likely a frame duration or next-state value consumed
@@ -14,7 +14,7 @@ details: 'The function writes into the AI attack vars block addressed by r7: it 
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'strb #9 to oAIAttackVars_AiDifficultyTier pins the AI difficulty tier; strb #0x78 to oAIAttackVars_ChipUseDelay
+  detail: 'strb #9 to oAIAttackVars_AttackVariant pins the AI difficulty tier; strb #0x78 to oAIAttackVars_ChipUseDelay
     delays chip use for 120 frames; str #0 to oAIAttackVars_Damage means the routine deals no damage;
     mov r0, #0x1c; mov pc, lr returns a fixed constant to the caller (AI dispatcher); no callees and only
     struct field stores indicate a pure state-setter'

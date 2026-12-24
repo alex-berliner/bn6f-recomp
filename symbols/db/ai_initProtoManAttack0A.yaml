@@ -8,7 +8,7 @@ summary: 'Initializes one of ProtoMan''s AI attack states: records difficulty ti
 interface: (r0 = attacker BattleObject, r5 = same object, r7 = oAIAttackVars struct) -> r0 clobbered;
   writes tier/initFlag/callback/AttackDuration/AttackBoost2/ScratchVar/TargetObjectPtr into r7 struct
   and attack id 0xA onto the object
-details: Stores battle_getAiDifficultyTier result into oAIAttackVars_AiDifficultyTier and clears InitFlag,
+details: Stores battle_getAiDifficultyTier result into oAIAttackVars_AttackVariant and clears InitFlag,
   then zeroes a value passed to sub_80FBF92 (likely a reset/clear of remaining attack state). It loads
   the callback pointer sub_80FCD70+1 into oAIAttackVars_PanelChooseCallback, and fills oAIAttackVars_AttackDuration
   and oAIAttackVars_AttackBoost2 from helper calls sub_80FBD04/sub_80FBD18, which presumably scale with
@@ -19,7 +19,7 @@ details: Stores battle_getAiDifficultyTier result into oAIAttackVars_AiDifficult
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'strb r0,[r7,#oAIAttackVars_AiDifficultyTier] + strb r0(0),[r7,#oAIAttackVars_InitFlag]: resets
+  detail: 'strb r0,[r7,#oAIAttackVars_AttackVariant] + strb r0(0),[r7,#oAIAttackVars_HitElementFlags]: resets
     an AI attack-state struct; ldr r0,off_80FC064 (=sub_80FCD70+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback]:
     installs an attack-specific callback; bl sub_80FBD04 / sub_80FBD18 feeding strh ... AttackDuration
     and strb ... AttackBoost2: loads attack parameters; eor alliance with 1 then battle_findPlayer stored

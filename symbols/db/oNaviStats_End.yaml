@@ -1,8 +1,8 @@
 name: oNaviStats_End
 address: '0x64'
 kind: struct-field
-status: hypothesis
-summary: Field End of struct NaviStats (0 byte(s) at 0x64); meaning not yet established.
+status: confirmed
+summary: 'End of struct NaviStats: 0x64 bytes.'
 struct: NaviStats
 offset: '0x64'
 size: 0
@@ -14,8 +14,19 @@ evidence:
   - bn6f/include/structs/NaviStats.inc
   reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+End[[:space:]].*loc=0x64$' bn6f/include/structs/NaviStats.inc
   result: "63:\tu0 End // loc=0x64"
-open_questions:
-- 'Kept hypothesis: nothing uses it by name.'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Clears and copies of the original game (tools/field_flow.c): the game writes stretches that
+    start at an instance and stop exactly 0x64 bytes later: 1817 times at 6 of 10 instances (first 0x020047CC),
+    in 90 routes. A struct of another length would show another number.'
+  reproduce: python3 tools/field_sizes.py check NaviStats --routes scn_battles2_virus1 scn_battles1_virus2
+  result: 'confirmed the game writes stretches that start at an instance and stop exactly 0x64 bytes later:
+    11 times at 5 of 10 instances (first 0x020047CC), in 2 routes'
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oNaviStats_End)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: the length the game clears or copies'
+  where: recomp
+  tool: tools/field_sizes.py

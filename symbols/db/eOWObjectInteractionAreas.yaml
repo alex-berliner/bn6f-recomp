@@ -13,7 +13,7 @@ evidence:
     LD32(inner + oOWObjectInteractionArea_Flags)). Fields (an offset name, not a meaning): X u16 at 0x0, Y u16 at
     0x2, Z u16 at 0x4, Flags u32 at 0x8, InteractionFlagMask u32 at 0xc, InteractionFlags u32 at 0x10. stride 20,
     20 bytes, 6 fields at offsets 0x0/16, 0x2/16, 0x4/16, 0x8/32, 0xc/32, 0x10/32; its bytes also hold 8 other symbol(s)
-    of bn6f.elf (eOWObjectInteractionArea_0_Flags, eOWObjectInteractionArea_0_InteractionFlagMask, eOWObjectInteractionArea_0_InteractionFlags,
+    of bn6f.elf (eOWObjectInteractionArea_0_Flags, eOWObjectInteractionArea_0_InteractionFlagMask, eOWObjectInteractionArea_0_InteractionFlagsPtr,
     eOWObjectInteractionArea_0_Radius...); the symbol is 2 bytes, not a whole number of records: the table is unsized.
     The type is in cport/include/bn6f_structs.h and the label in cport/include/bn6f_data.h; tools/struct_pass.py
     rewrites the reads.'

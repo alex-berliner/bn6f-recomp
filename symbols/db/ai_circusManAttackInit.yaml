@@ -6,7 +6,7 @@ summary: 'Initializes the CircusMan AI''s per-attack state: difficulty tier, tim
   target object, then enters attack state 0xA.'
 interface: (r0 = attack-related arg passed to sub_80FEBE4, r5 = owning BattleObject, r7 = oAIAttackVars state block)
   -> r0 = 0xA (attack state set via object_setAttack0)
-details: Stores the AI difficulty tier (from battle_getAiDifficultyTier_800FE36) into oAIAttackVars_AiDifficultyTier
+details: Stores the AI difficulty tier (from battle_getAiDifficultyTier_800FE36) into oAIAttackVars_AttackVariant
   and clears InitFlag. Installs sub_80FF614+1 as the oAIAttackVars_PanelChooseCallback and zeroes fields via sub_80FEBE4.
   Calls sub_80FE9B0 and sub_80FE9E4 to derive the attack duration, boost, and timer values stored into oAIAttackVars_AttackDuration/AttackBoost2/TimerOrCycles.
   Sets two scratch pointers to r5+0x74 and r5+0x78. Resolves the target as battle_findPlayer(Alliance ^ 1), i.e.
@@ -15,7 +15,7 @@ details: Stores the AI difficulty tier (from battle_getAiDifficultyTier_800FE36)
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AiDifficultyTier] after bl battle_getAiDifficultyTier_800FE36 — state init;
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 — state init;
     ldr r0,=sub_80FF614+1; str r0,[r7,#oAIAttackVars_PanelChooseCallback] — installs AI callback; bl battle_findPlayer
     with r0 = oBattleObject_Alliance eor 1 — target is the opposite side's player; mov r0,#0xA; bl object_setAttack0
     — enters attack state 0xA at the end; Caller 0x080FE8E4 is a CircusMan AI step that RNG-gates reaching this

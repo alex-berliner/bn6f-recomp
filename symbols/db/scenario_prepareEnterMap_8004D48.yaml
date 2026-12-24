@@ -6,7 +6,7 @@ summary: Resets all per-location game state (EnterMap parameters, event flags, c
   packs, shop table) so the player can transition to a new map area.
 interface: void scenario_prepareEnterMap_8004D48(void *toolkit /* r10 */)
 details: Reads the game-state pointer from the Toolkit at oToolkit_GameStatePtr (r10+offset). Zeroes oGameState_SubsystemIndex
-  and sets fade parameters (oGameState_EnterMapFadeParam1 = 8, oGameState_EnterMapFadeParam2 = 0x10) to
+  and sets fade parameters (oGameState_EnterMapFadeType = 8, oGameState_EnterMapFadeParam2 = 0x10) to
   trigger the EnterMap callback cbGameState_80050EC. Clears interaction and coordination fields (CoordInteractionValue,
   Unk_03, Unk_15, BattlePaused, Unk_74), sets the overworld BGM indicator (0x63), and zeroes per-map tracking
   bytes (Unk_11, Unk_10, byte_200F410). Resets the auxiliary struct at eStruct200ace0 (clears header,

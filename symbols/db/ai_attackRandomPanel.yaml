@@ -9,7 +9,7 @@ details: Reads the object's Alliance field and indexes the pair table at off_80F
   panel-attribute masks. It fills a stack list with all panels matching those masks except the object's own panel
   via object_getPanelsExceptCurrentFiltered and bails out if the count is zero. It then rolls GetPositiveSignedRNG
   and uses SWI 6 (Div) to take rand % count as an index into the panel list. The selected packed panel byte is decoded
-  as x = byte>>4, y = byte & 7. Finally it calls sub_80D54F0 with (r0 = y, r1 = x, r2 = oAIAttackVars_InitFlag,
+  as x = byte>>4, y = byte & 7. Finally it calls sub_80D54F0 with (r0 = y, r1 = x, r2 = oAIAttackVars_HitElementFlags,
   r3 = 0, r4 = 0xA, r6 = oAIAttackVars_Damage), i.e. spawning the attack effect on the chosen panel.
 evidence:
 - method: assembly-reading
@@ -18,7 +18,7 @@ evidence:
     masks for the panel filter; bl object_getPanelsExceptCurrentFiltered with list buffer at sp, then ''beq'' exit
     when zero matches; bl GetPositiveSignedRNG; r1=count; svc 6 (Div) -> remainder = random index; ldrb r0,[sp,r1]
     selects the panel byte; lsr r1,#4 / lsl+lsr #0x1d unpack panel byte into x and y before the attack call; ldr
-    r6,[r7,#oAIAttackVars_Damage] and r2=[r7,#oAIAttackVars_InitFlag] passed into sub_80D54F0, showing it spawns
+    r6,[r7,#oAIAttackVars_Damage] and r2=[r7,#oAIAttackVars_HitElementFlags] passed into sub_80D54F0, showing it spawns
     a damage-dealing attack'
   refs:
   - bn6f/asm/asm31.s:126040

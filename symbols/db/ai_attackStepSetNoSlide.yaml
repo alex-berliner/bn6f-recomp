@@ -8,7 +8,7 @@ interface: (r0 = battle object, r5 = object struct, r7 = AI attack vars) -> r0 =
   object_canMove comparison
 details: Calls object_canMove; on success it ORs OBJECT_FLAGS_CANNOT_SLIDE into the object's ObjectFlags1
   via object_setFlag1, stores animation id 0x43 into oBattleObject_CurAnim, writes step timer 3 and hit
-  element 4 into the oAIAttackVars fields, and returns. On failure (canMove == 0) it clears oAIAttackVars_HasMoved
+  element 4 into the oAIAttackVars fields, and returns. On failure (canMove == 0) it clears oAIAttackVars_AttackSucceeded
   and calls object_exitAttackState_801171C to cancel the attack cleanly. The 0x43 anim plus hit-element
   4 suggest a short wind-up/pre-hit phase of an enemy attack. No callers are known, so which enemy/AI
   uses this step is unconfirmed.
@@ -18,7 +18,7 @@ evidence:
   detail: 'bl object_canMove / beq loc_810435C branches between the ''proceed'' and ''abort'' paths; mov
     r0,#OBJECT_FLAGS_CANNOT_SLIDE; bl object_setFlag1 pins the object against sliding; strb r0(0x43),[r5,#oBattleObject_CurAnim]
     selects a specific animation; strh 3/4 into oAIAttackVars_StepTimer / oAIAttackVars_HitElement sets
-    attack timing and element; abort path: strb 0 to oAIAttackVars_HasMoved then bl object_exitAttackState_801171C'
+    attack timing and element; abort path: strb 0 to oAIAttackVars_AttackSucceeded then bl object_exitAttackState_801171C'
   refs:
   - bn6f/asm/asm31.s:163168
   - 0x0800E5E2 object_canMove

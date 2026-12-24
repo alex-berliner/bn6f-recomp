@@ -1,0 +1,75 @@
+name: oS203CBE0_BufferMarker
+address: '0x0'
+kind: struct-field
+status: confirmed
+summary: 'Magic stamp saying how the buffer was last filled: 0x12345678 at battle start, 0x1F2F3F4F for
+  link result sync, 0x56789123 for a restart backup.'
+struct: S203CBE0
+offset: '0x0'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS203CBE0_BufferMarker is a 4-byte field at offset 0x0 of struct S203CBE0.
+  refs:
+  - bn6f/include/structs/S203CBE0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BufferMarker[[:space:]].*loc=0x0$' bn6f/include/structs/S203CBE0.inc
+  result: "8:\tu32 BufferMarker // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_initBattleStateBuffer_800B144
+    has `buf->BufferMarker = SENTINEL;`. Battle setup stamps a fixed constant after filling the buffer.'
+  refs:
+  - battle_initBattleStateBuffer_800B144
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_800B428 has `dword_203CBE0.Unk_00
+    = BATTLE_MODE_SENTINEL;`. The link sync path stamps a different constant.'
+  refs:
+  - sub_800B428
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_backupStateForRestart_800B3A2
+    has `dword_203CBE0.Unk_00 = RESTART_BACKUP_MARKER;`. The restart backup stamps a third constant.'
+  refs:
+  - battle_backupStateForRestart_800B3A2
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)BufferMarker\b|\boS203CBE0_BufferMarker\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm00_1_800801C.c:14484:    buf->BufferMarker = SENTINEL;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(BufferMarker)` then `BufferMarker in
+    [0, 0x12345678, 0x1F2F3F4F, 0x56789123]`. Held on 2,001 of 2,001 frames in 110 routes; the field took
+    305419896, 523190095, 1450742051. Put in its place, 15 of 15 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS203CBE0_BufferMarker --when 'changed(BufferMarker)'
+    --then 'BufferMarker in [0, 0x12345678, 0x1F2F3F4F, 0x56789123]' --routes scn_w5b_r9_yoyo scn_w4b_r2_dust_b
+    scn_co_r11_own scn_st_r11_ke scn_st2_r11_sw scn_st2_r11_gn
+  result: unseen on 15 of 15 frames; 0 of 15 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `BufferMarker != 0` then `BufferMarker in [0x12345678,
+    0x1F2F3F4F, 0x56789123]`. Held on 1,325,081 of 1,325,081 frames in 110 routes; the field took 305419896,
+    523190095, 1450742051. Put in its place, 15 of 15 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS203CBE0_BufferMarker --when 'BufferMarker != 0' --then
+    'BufferMarker in [0x12345678, 0x1F2F3F4F, 0x56789123]' --routes scn_w4b_r2_dust_b
+  result: held on 4944 of 4944 frames; 0 of 15 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS203CBE0_BufferMarker)
+previous_names:
+- oS203CBE0_Unk_00
+changes:
+- date: '2026-12-24'
+  what: rename oS203CBE0_Unk_00 -> oS203CBE0_BufferMarker
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

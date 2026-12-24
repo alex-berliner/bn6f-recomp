@@ -6,7 +6,7 @@ summary: 'Initializes a ProtoMan AI attack: reset vars, roll difficulty-scaled a
   the opponent as target, and start attack 0xb.'
 interface: (r4 = attacker BattleObject, r5 = attacker BattleObject, r7 = oAIAttackVars of attacker) ->
   void; no meaningful flags
-details: Clears oBattleObject_ExtraVars and reads the AI difficulty tier into oAIAttackVars_AiDifficultyTier,
+details: Clears oBattleObject_ExtraVars and reads the AI difficulty tier into oAIAttackVars_AttackVariant,
   clearing the InitFlag. Sets the PanelChooseCallback to sub_80FCD92, then queries sub_80FBD2C/sub_80FBD40/sub_80FBD54
   for AttackDuration, AttackBoost2 and TimerOrCycles. Stores the attacker pointer (r5+0x64) in ScratchVar
   and r5+0x60 in AiAttackParam, resolves the opposing player via battle_findPlayer(alliance^1) into TargetObjectPtr,

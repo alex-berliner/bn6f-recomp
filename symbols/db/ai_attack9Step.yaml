@@ -7,7 +7,7 @@ summary: 'AI attack-9 state step: first invocation queues the panel-choose attac
 interface: (r6 = AI state object, r7 = AI attack vars) -> r0 = 0; no meaningful return
 details: Reads oAIState_AttackDecisionFlag from the AI state struct at r6; when clear, writes 4 to that
   flag and tail-calls ai_setupAttack9PanelChoose (which saves the chosen panel/object and starts attack
-  9). Once the flag is set, it zeroes oAIState_ScriptId and oAIState_SubState, checks oAIAttackVars_HasMoved
+  9). Once the flag is set, it zeroes oAIState_ScriptId and oAIState_SubState, checks oAIAttackVars_AttackSucceeded
   at r7, and only then calls sub_8101F70 (unknown follow-up, likely executing the attack after the move).
   Reached via recorded battlesweep routes with no direct caller found, so it is presumably dispatched
   through the AI script/state table.
@@ -16,7 +16,7 @@ evidence:
   date: '2026-10-18'
   detail: ldrb/tst on [r6,#oAIState_AttackDecisionFlag] gates two phases (sub_8101E24+2..+A); bl ai_setupAttack9PanelChoose
     with flag=4 stored first shows it arms attack 9 panel selection; strb/strh zeroing oAIState_ScriptId
-    and oAIState_SubState resets the AI script state in phase 2; ldrb [r7,#oAIAttackVars_HasMoved] guards
+    and oAIState_SubState resets the AI script state in phase 2; ldrb [r7,#oAIAttackVars_AttackSucceeded] guards
     bl sub_8101F70, tying phase 2 to the enemy having moved
   refs:
   - bn6f/asm/asm31.s:157902

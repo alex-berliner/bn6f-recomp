@@ -7,9 +7,9 @@ summary: Resets the chatbox state fields and wipes its text buffer and glyph/til
 interface: void chatbox_8045F60(void) /* r5 = chatbox work area; clobbers r0, r1, flags; preserves r2, r3 */
 details: 'Takes the chatbox work area in r5 and clears its runtime state: zeroes the word at
 
-  oChatbox_Unk_70, the bytes at oChatbox_BoxGfxLoadState_0F (gfx load progress/phase) and
+  oChatbox_Unk_70, the bytes at oChatbox_PrintLine (gfx load progress/phase) and
 
-  oChatbox_Unk_0E, and the word at oChatbox_Unk_7C. Then calls ZeroFillByEightWords twice:
+  oChatbox_Unk_0E, and the word at oChatbox_TextDrawBitPos. Then calls ZeroFillByEightWords twice:
 
   once on the text buffer at unk_200BEA0 with length 0xF00, and once on the buffer at
 
@@ -87,7 +87,7 @@ coverage:
 - story3
 - wander
 open_questions:
-- exact meaning of oChatbox_Unk_70 and oChatbox_Unk_7C (likely pointer/counter state cleared on reset)
+- exact meaning of oChatbox_Unk_70 and oChatbox_TextDrawBitPos (likely pointer/counter state cleared on reset)
 - whether callers ever pass a different buffer size (0xF00 is hardcoded via r1)
 sources:
 - tools/wf run convert-20261009-023333

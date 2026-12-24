@@ -10045,7 +10045,7 @@ u32 pet_menuExitToMap(void) {
 
     /* Map transition: fade parameter in the game state. */
     GameState *gameState = eToolkit.GameStatePtr;
-    gameState->EnterMapFadeParam1 = EXIT_MAP_FADE_PARAM;
+    gameState->EnterMapFadeType = EXIT_MAP_FADE_PARAM;
 
     PetMenuData *petMenu = (PetMenuData *)ePETMenuData;
     petMenu->State = PET_MENU_STATE_EXIT;

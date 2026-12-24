@@ -1,8 +1,9 @@
 name: MaxBaseHP
 address: '0x3e'
 kind: struct-field
-status: probable
-summary: The navi's base maximum HP, set from the default value and read at battle setup.
+status: confirmed
+summary: The navi's base max HP, apart from the MaxHP that may include boosts. It starts at 100 and is
+  kept when the PET stats are rebuilt.
 struct: NaviStats
 offset: '0x3e'
 size: 2
@@ -41,9 +42,55 @@ evidence:
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_init_type_and_field reads it as a halfword named hp and divides it by 100.
-open_questions:
-- The uses shown do not show how it comes to differ from MaxHP, such as whether HP bonuses are left out
-  of it.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): init_8013B64 has `stats->MaxBaseHP
+    = hp;`. It is loaded with the same value as MaxHP from the navi table.'
+  refs:
+  - init_8013B64
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_initTypeAndFieldFromSettings_800A2F8
+    has `u16 hp = navi_stats->MaxBaseHP;`. The code treats it as an HP value.'
+  refs:
+  - battle_initTypeAndFieldFromSettings_800A2F8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MaxBaseHP\b|\boNaviStats_MaxBaseHP\b' cport/src/game --include='*.c' |
+    head -5
+  result: '2 lines; first: cport/src/game/asm00_1_800801C.c:10727:    u16 hp = navi_stats->MaxBaseHP;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `CustomLevel >= 5 and CustomLevel <= 8 and MegaChipLimit
+    >= 5 and MegaChipLimit <= 10 and GigaLevel >= 1 and GigaLevel <= 3 and MaxHP >= 100 and MaxHP <= 2000
+    and NaviIndex == 0` then `MaxBaseHP >= 100 and MaxBaseHP <= 1000 and MaxBaseHP % 20 == 0`. Held on
+    4,580,079 of 4,580,079 frames in 56 routes; the field took 100, 120, 140, 280, 620, 640. Put in its
+    place, 37 of 37 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oNaviStats_MaxBaseHP --when 'CustomLevel >= 5 and CustomLevel
+    <= 8 and MegaChipLimit >= 5 and MegaChipLimit <= 10 and GigaLevel >= 1 and GigaLevel <= 3 and MaxHP
+    >= 100 and MaxHP <= 2000 and NaviIndex == 0' --then 'MaxBaseHP >= 100 and MaxBaseHP <= 1000 and MaxBaseHP
+    % 20 == 0' --routes scn_hp_r4_bass
+  result: held on 72365 of 72365 frames; 1 of 37 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `CustomLevel >= 5 and CustomLevel <= 8 and MegaChipLimit
+    >= 5 and MegaChipLimit <= 10 and GigaLevel >= 1 and GigaLevel <= 3 and MaxHP >= 100 and MaxHP <= 2000
+    and NaviIndex == 0 and prev(NaviIndex) == 0 and prev(CustomLevel) == CustomLevel and prev(MegaChipLimit)
+    == MegaChipLimit and prev(MaxBaseHP) >= 100 and prev(MaxBaseHP) <= 1000 and prev(MaxBaseHP) % 20 ==
+    0 and changed(MaxBaseHP) and MaxBaseHP >= 100 and MaxBaseHP <= 1000` then `(MaxBaseHP - prev(MaxBaseHP))
+    % 20 == 0`. Held on 259 of 259 frames in 30 routes; the field took 100, 120, 140, 620, 640. Put in
+    its place, 36 of 37 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oNaviStats_MaxBaseHP --when 'CustomLevel >= 5 and CustomLevel
+    <= 8 and MegaChipLimit >= 5 and MegaChipLimit <= 10 and GigaLevel >= 1 and GigaLevel <= 3 and MaxHP
+    >= 100 and MaxHP <= 2000 and NaviIndex == 0 and prev(NaviIndex) == 0 and prev(CustomLevel) == CustomLevel
+    and prev(MegaChipLimit) == MegaChipLimit and prev(MaxBaseHP) >= 100 and prev(MaxBaseHP) <= 1000 and
+    prev(MaxBaseHP) % 20 == 0 and changed(MaxBaseHP) and MaxBaseHP >= 100 and MaxBaseHP <= 1000' --then
+    '(MaxBaseHP - prev(MaxBaseHP)) % 20 == 0' --routes beastsp_r4
+  result: held on 42 of 42 frames; 1 of 37 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oNaviStats_MaxBaseHP in bn6f and cport/src/game;
   claude haiku description)
@@ -53,3 +100,7 @@ changes:
     field as its name says'
   where: recomp (tools/name_data.py field-judge 20261222-055335)
   tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -139,7 +139,7 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
     game_state->PlayerX = x;
     game_state->PlayerY = y;
     game_state->PlayerZ = z;
-    game_state->FacingDirectionAfterWarp = facing_direction;
+    game_state->PlayerFacingDirection = facing_direction;
 
     u32 target_group = target_map_id & 0xFF;
     u32 target_number = (target_map_id >> 8) & 0xFF;
@@ -157,7 +157,7 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
     /* reset the warp animation state */
     S2001c04 *warp_state = eToolkit.S2001c04_Ptr;
     warp_state->EncounterStepAccumulator = 0;
-    warp_state->EncounterRollValue = 0;
+    warp_state->LastEncounterCheckSteps = 0;
 
     result.old_map_group = previous_group;
     result.player_z = z;
@@ -397,7 +397,7 @@ u32 launch_chip_trader(u32 requiredChips, u32 libraryArgA, u32 libraryArgB, u32 
     gameState->PlayerX = player->X;
     gameState->PlayerY = player->Y;
     gameState->PlayerZ = player->Z;
-    gameState->FacingDirectionAfterWarp = player->FacingDirection;
+    gameState->PlayerFacingDirection = player->FacingDirection;
 
     /* Fade out, then switch to the trader scene. */
     gameState->SubsystemIndex = SUBSYSTEM_FADE_TRANSITION;
@@ -1051,7 +1051,7 @@ void launch_mail(u32 redraw_request) {
     game_state->PlayerX = player->X;
     game_state->PlayerY = player->Y;
     game_state->PlayerZ = player->Z;
-    game_state->FacingDirectionAfterWarp = player->FacingDirection;
+    game_state->PlayerFacingDirection = player->FacingDirection;
 
     /* Select the mail subsystem (handled by mainState_runFrame_8005814 via cbGameState_80050EC) */
     game_state->SubsystemIndex = MAIL_SUBSYSTEM_INDEX;
@@ -1365,7 +1365,7 @@ u32 reset_to_opening_state(void) {
     /* Game state back to kind 0, phase 8. */
     GameState *game_state_ptr = eToolkit.GameStatePtr;
     game_state_ptr->SubsystemIndex = 0;
-    game_state_ptr->EnterMapFadeParam1 = 8;
+    game_state_ptr->EnterMapFadeType = 8;
     return 8;
 }
 
@@ -2233,7 +2233,7 @@ static u32 step_color_cycle(Rec_step_color_cycle_object *object) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     ST16((uintptr_t)render_info + 6, LD16((uintptr_t)render_info + 6) | RENDER_LAYER_FLAG);
     ST16((uintptr_t)render_info + 8, LD16((uintptr_t)render_info + 8) | RENDER_LAYER_FLAG);
-    render_info->DisplayControlBits = render_info->DisplayControlBits | RENDER_LAYER_FLAG;
+    render_info->BG3Control = render_info->BG3Control | RENDER_LAYER_FLAG;
 
     /* Replicate the object's nibble into a blend coefficient word */
     u32 nibble = object->unk_06 >> 4;
@@ -2587,8 +2587,8 @@ static MarkerProjResult update_marker_proj(Rec_project_object_to_screen_sub_8003
     MarkerProjResult result;
 
     S200F3A0 *effect = eToolkit.Unk200f3a0_Ptr;
-    effect->Unk_08 = MARKER_WINDOW_INSIDE_LAYERS;
-    effect->Unk_0a = MARKER_WINDOW_OUTSIDE_LAYERS;
+    effect->Window0InsideLayers = MARKER_WINDOW_INSIDE_LAYERS;
+    effect->OutsideWindowLayers = MARKER_WINDOW_OUTSIDE_LAYERS;
 
     /* while still travelling and on screen, update the effect from the projected position */
     u32 screen_y, on_screen;
@@ -2605,10 +2605,10 @@ static MarkerProjResult update_marker_proj(Rec_project_object_to_screen_sub_8003
     }
 
     S2009740 *shape = eToolkit.Unk2009740_Ptr;
-    shape->Unk_00 = MARKER_SHAPE_X;
-    shape->Unk_01 = MARKER_SHAPE_Y;
-    shape->Unk_03 = MARKER_MAX_SIZE;
-    shape->Unk_02 = MARKER_SIZE >> 16;
+    shape->BlendControlLow = MARKER_SHAPE_X;
+    shape->BlendSecondTargets = MARKER_SHAPE_Y;
+    shape->BlendAlphaSecond = MARKER_MAX_SIZE;
+    shape->BlendAlphaFirst = MARKER_SIZE >> 16;
 
     /* accelerate the travel; the velocity stops being saved once it passes its maximum */
     u32 travel = MARKER_TRAVEL.unk_00;
@@ -4523,7 +4523,7 @@ static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle
     }
 
     /* Held chip index takes the alive actor/opponent mask */
-    battle_state->HeldChipIndex = battle_state->AliveActorAndOpponent;
+    battle_state->HeldChipIndex = battle_state->AliveActorCounts;
 
     /* Copy the alive battle-actor list and the battle actor table from the toolkit's battle state */
     BattleState *toolkit_battle_state = eToolkit.BattleStatePtr;
@@ -5294,7 +5294,7 @@ static void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance) {
     u32 coord_x, coord_y;
     helper_panel_to_coords(panel_x, panel_y, &coord_x, &coord_y);
     ST32((u32)(uintptr_t)obj + oBattleObject_X, coord_x);
-    ST32((u32)(uintptr_t)obj + oBattleObject_Y, coord_y);
+    ST32((u32)(uintptr_t)obj + oBattleObject_YFraction, coord_y);
     ST32((u32)(uintptr_t)obj + oBattleObject_Z, 0);
 
     /* Pause the object's per-frame update while it initialises. */
@@ -5652,7 +5652,7 @@ u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
     if (aiData == 0)
         return call_object_freeMemory((u32)(uintptr_t)object).r0;
 
-    G(AIData, aiData)->DisableCounterDecrement = counterDisabled;
+    G(AIData, aiData)->IsUncountedActor = counterDisabled;
     object->Param2 = counterDisabled;
 
     if (call_modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778((u32)(uintptr_t)object) == 0) {
@@ -5669,12 +5669,12 @@ u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
     Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *info = call_GetVerActorTyAndAIIdx_80182B4(enemyIndex).r0;
     u8 version = info->unk_00;
     G(AIData, aiData)->Version_16 = version;
-    G(AIData, aiData)->Version_17 = version;
+    G(AIData, aiData)->AppliedVersion = version;
     G(AIData, aiData)->ActorType = info->unk_01;
     G(AIData, aiData)->AIIndex = info->unk_02;
 
     u8 *enemyData = call_enemy_getStruct1_battle_spawnEnemyObject(enemyIndex);
-    G(AIData, aiData)->VersionVariant = enemyData[2];
+    G(AIData, aiData)->PaletteVersionStride = enemyData[2];
 
     /* stats: low 12 bits of the first halfword are HP, the top 4 the element */
     u32 stats = call_enemy_getStruct2_battle_spawnEnemyObject(enemyIndex).r0;
@@ -5759,7 +5759,7 @@ u32 register_alive_actor(BattleObject *actor) {
         lists->AliveBattleActors[alliance][i] = actor;
 
         AIData *ai_data = actor->AIDataPtr;
-        if (ai_data->DisableCounterDecrement != 1)
+        if (ai_data->IsUncountedActor != 1)
             lists->AliveActorCount[alliance]++;
         return 1;
     }
@@ -5923,7 +5923,7 @@ static BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     /* Dispatch to the handler selected by the state-byte jump table.
      * The byte at offset 0 is used directly as a table byte-offset
      * (entries at 0x00, 0x04, 0x08, 0x0C, 0x10, 0x14). */
-    u32 stateByte = battleState->Index_00;
+    u32 stateByte = battleState->StateIndex;
     battleState = G(BattleState, run_state_handler(stateByte, JumpTable8007838[stateByte / sizeof(*JumpTable8007838)], (uintptr_t)battleState));
 
     /* Increment the per-frame battle counter */
@@ -6045,7 +6045,7 @@ static void call_phase_handler_battle_finishBattle_8007850(u32 handler, u32 inde
 
 /* Runs the handler selected by BattleState.Index_01. */
 static void run_selected_phase(BattleState *battle_state) {
-    u32 index = battle_state->Index_01;
+    u32 index = battle_state->PhaseIndex;
     u32 handler = off_8007940[index / sizeof(*off_8007940)];
     call_phase_handler_battle_finishBattle_8007850(handler, index);
 }
@@ -6053,8 +6053,8 @@ static void run_selected_phase(BattleState *battle_state) {
 /* Sets the next battle state and clears the phase/init flag. */
 static void begin_finish_transition(BattleState *battle_state, u32 set_two_structs_arg) {
     call_setTwoStructs_800A840(set_two_structs_arg);
-    battle_state->Index_00 = 8;
-    battle_state->Index_01 = 4;
+    battle_state->StateIndex = 8;
+    battle_state->PhaseIndex = 4;
     battle_state->StatePhaseAndInitFlag = 0;
 }
 
@@ -6212,7 +6212,7 @@ static void battle_initForMatchStart(BattleState *battleState) {
     call_clearBattleCounters_800A0C6();
     call_resetBattleBuffers_801BE70();
     call_copy_8002668();
-    battleState->Index_01 = BATTLE_STATE_DISPATCH;
+    battleState->PhaseIndex = BATTLE_STATE_DISPATCH;
 }
 
 /* Entry point: the argument is the battle state pointer. */
@@ -6403,7 +6403,7 @@ void reveal_field_columns(BattleState *battle_state) {
     call_battle_populateBattleFolder_800A3E4();
 
     /* Move to the next step and clear its phase/init flag. */
-    battle_state->Index_01 = BATTLE_STEP_AFTER_FIELD_REVEAL;
+    battle_state->PhaseIndex = BATTLE_STEP_AFTER_FIELD_REVEAL;
     battle_state->StatePhaseAndInitFlag = 0;
 }
 
@@ -6478,7 +6478,7 @@ static void setup_battle_entry(BattleState *battle_state) {
     call_clear_enemy_fadein_list();
 
     /* Set the phase index to 4 → battle_main dispatches battle_update_8007A44 */
-    ST32(battle_state + oBattleState_Index_00, 4);
+    ST32(battle_state + oBattleState_StateIndex, 4);
 }
 
 Next battle_initEntry_8007A0C(void) {
@@ -6761,8 +6761,8 @@ static void load_r7_for_callees(u32 game_state) {
 
 /* Paused-free frames: advance the panel turn and step counters, wrapping at their limits. */
 static void advance_panel_counters(BattleState *battle_state) {
-    u32 turn = (u32)battle_state->PanelTurnCount + 1;
-    battle_state->PanelTurnCount = turn < PANEL_TURN_COUNT_LIMIT ? turn : 0;
+    u32 turn = (u32)battle_state->PanelEffectTimer + 1;
+    battle_state->PanelEffectTimer = turn < PANEL_TURN_COUNT_LIMIT ? turn : 0;
 
     u32 step = (u32)battle_state->PanelTurnStepCounter + 1;
     battle_state->PanelTurnStepCounter = step < PANEL_TURN_STEP_LIMIT ? step : 0;
@@ -6771,7 +6771,7 @@ static void advance_panel_counters(BattleState *battle_state) {
 /* Hand the mode to setTwoStructs, then arm the sub_8007F4E index. */
 static BattleRegs battle_submit_mode(BattleRegs regs, u32 mode) {
     call_setTwoStructs_800A840_battle_update_8007A44(mode);
-    ST32(regs.r5 + oBattleState_Index_00, BATTLE_INDEX_SUB_8007F4E);
+    ST32(regs.r5 + oBattleState_StateIndex, BATTLE_INDEX_SUB_8007F4E);
     return regs;
 }
 
@@ -6904,7 +6904,7 @@ static BattleRegs battle_update_core(BattleRegs regs) {
         if (kind == 2)
             return battle_end_of_frame(battle_submit_mode(regs, BATTLE_MODE_PRIMARY));
 
-        ST32(regs.r5 + oBattleState_Index_00, BATTLE_INDEX_RUN_FRAME);
+        ST32(regs.r5 + oBattleState_StateIndex, BATTLE_INDEX_RUN_FRAME);
         return battle_end_of_frame(regs);
     }
 
@@ -6948,7 +6948,7 @@ Next battle_update_8007A44(void) {
  * no typed wrapper covers a bx-to-computed-address call, and r5 (self)
  * is already placed by the caller. */
 static void battle_state_dispatch(BattleState *self) {
-    R0 = LD8((u32)(uintptr_t)self + oBattleState_Index_01);
+    R0 = LD8((u32)(uintptr_t)self + oBattleState_PhaseIndex);
     u32 handler = LD32(A_off_8007B94 + R0);
     GUEST_CALL_ADDR(handler);
 }
@@ -7136,7 +7136,7 @@ static inline void call_sub_801FE64(void) {
 
 /* Set the battle state index to 4 and clear the phase/init halfword. */
 static void enter_state4(BattleState *battleState) {
-    battleState->Index_01 = 4;
+    battleState->PhaseIndex = 4;
     battleState->StatePhaseAndInitFlag = 0;
 }
 
@@ -7618,10 +7618,10 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
             if (phase == 0) {
                 /* Restart the battle, keeping the current phase step */
                 clear_battle_screen();
-                u32 step = LD32((u32)(uintptr_t)battle_state + oBattleState_PhaseStepIndex);
+                u32 step = LD32((u32)(uintptr_t)battle_state + oBattleState_RoundsWon);
                 u32 settings = call_battleSettings_802D2B2();
                 restart_battle_8007204(settings, main_jumptable, (u32)(uintptr_t)game_state);
-                ST32((u32)(uintptr_t)battle_state + oBattleState_PhaseStepIndex, step);
+                ST32((u32)(uintptr_t)battle_state + oBattleState_RoundsWon, step);
                 return;
             }
             u32 mode;
@@ -7691,7 +7691,7 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
                 call_battle_updateSlotBestRecords_802C9B8();
 
             s2001c04->EncounterStepAccumulator = 0;
-            s2001c04->EncounterRollValue = 0;
+            s2001c04->LastEncounterCheckSteps = 0;
         }
 
         call_battle_getStateByteNibbles_800A832_result nibbles = call_battle_getStateByteNibbles_800A832();
@@ -7968,7 +7968,7 @@ void show_comm_error(u32 battleState) {
     /* The original stores through the r5 that chatbox_runScript leaves behind. */
     call_chatbox_runScript_result chat =
         call_chatbox_runScript(A_TextScriptCommError87370C0, scriptIndex);
-    ST8((u32)(uintptr_t)chat.r5 + oBattleState_Index_01, BATTLE_STATE_AFTER_COMM_ERROR);
+    ST8((u32)(uintptr_t)chat.r5 + oBattleState_PhaseIndex, BATTLE_STATE_AFTER_COMM_ERROR);
 }
 
 Next battle_showCommError(void) {
@@ -8020,7 +8020,7 @@ FadeCheckResult fade_when_chatbox_idle(u32 r2, u32 r3, BattleState *r5) {
 
     /* Flag is clear: fade the screen and set the battle state index. */
     call_SetScreenFade_result_sub_8007F14 fade = call_SetScreenFade_sub_8007F14(0xC, 0x10);
-    r5->Index_01 = 8;
+    r5->PhaseIndex = 8;
 
     res.r0 = 8;
     res.r1 = fade.r1;
@@ -8288,8 +8288,8 @@ void battle_request_state_transition(BattleState *battleState) {
     if (gateResult != 0)
         return;
 
-    battleState->Index_00 = REQUESTED_BATTLE_STATE;       /* main dispatcher: state handler */
-    battleState->Index_01 = REQUESTED_BATTLE_STATE_TICK;  /* state tick handler */
+    battleState->StateIndex = REQUESTED_BATTLE_STATE;       /* main dispatcher: state handler */
+    battleState->PhaseIndex = REQUESTED_BATTLE_STATE_TICK;  /* state tick handler */
     battleState->StatePhaseAndInitFlag = 0;
 }
 

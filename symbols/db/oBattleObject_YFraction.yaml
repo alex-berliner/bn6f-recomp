@@ -1,0 +1,79 @@
+name: oBattleObject_YFraction
+address: '0x38'
+kind: struct-field
+status: probable
+summary: Fraction (low half) of the object's 16.16 fixed-point YFraction position. It changes when YFraction
+  velocity is added with a fractional part, or when the whole YFraction position is set or copied.
+struct: BattleObject
+offset: '0x38'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_YFraction is a 2-byte field at offset 0x38 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+YFraction[[:space:]].*loc=0x38$' bn6f/include/structs/BattleObject.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 353 assembly lines use oBattleObject_YFraction.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_YFraction' bn6f | grep -v '//
+    symdb:'
+  result: '353 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 179 lines of readable C name the field (YFraction of struct BattleObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)YFraction\b|\boBattleObject_YFraction\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:2408:    u32 y = LD32(related + oBattleObject_YFraction);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Attack routines add 0xC00000 to YFraction to lift the attacker one tile, which fits a vertical
+    position. Spawn routines write YFraction as part of the initial position.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: attack_emerge_at_panel and rush_forward_arrive read YFraction as a 32-bit value next to X and
+    Z to place spawned effects.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_objectMoveLinearAndCheckDestroyFlag
+    has `*(u32 *)&obj->YFraction += obj->YVelocity;`. The word starting here is a position moved by YVelocity.'
+  refs:
+  - battle_objectMoveLinearAndCheckDestroyFlag
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 66 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)YFraction\b|\boBattleObject_YFraction\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:12585:    u32 y = *(u32 *)&self->YFraction;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `YVelocity % 65536 != 0 and YVelocity == prev(YVelocity)
+    and YFraction == (prev(YFraction) + YVelocity) % 65536` then `Y16 == (prev(Y16) + (YVelocity >> 16)
+    + ((prev(YFraction) + (YVelocity % 65536)) >> 16)) % 65536`. Held on 8,267 of 8,274 frames in 19 routes;
+    the field took 388, 776, 1164, 5623, 6011, 6399. Put in its place, 35 of 35 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_YFraction --when 'YVelocity % 65536 !=
+    0 and YVelocity == prev(YVelocity) and YFraction == (prev(YFraction) + YVelocity) % 65536' --then
+    'Y16 == (prev(Y16) + (YVelocity >> 16) + ((prev(YFraction) + (YVelocity % 65536)) >> 16)) % 65536'
+    --routes beastsp_r4
+  result: held on 1302 of 1302 frames; 0 of 34 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_YFraction)
+previous_names:
+- oBattleObject_Y
+changes:
+- date: '2026-12-24'
+  what: rename oBattleObject_Y -> oBattleObject_YFraction
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

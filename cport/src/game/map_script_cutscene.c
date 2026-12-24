@@ -1808,7 +1808,7 @@ static EnterMapFadeResult set_enter_map_fade(u8 *cursor) {
 
     /* First fade parameter */
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade first = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(FADE_PARAM1_OFFSET, cursor);
-    game_state->EnterMapFadeParam1 = first.result;
+    game_state->EnterMapFadeType = first.result;
 
     /* Second fade parameter, read from the cursor the first read left behind */
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade second = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(FADE_PARAM2_OFFSET, first.base);
@@ -3327,7 +3327,7 @@ void end_cutscene(void) {
 
     S2001c04 *encounter = eToolkit.S2001c04_Ptr;
     encounter->EncounterStepAccumulator = 0;
-    encounter->EncounterRollValue = 0;
+    encounter->LastEncounterCheckSteps = 0;
 
     /* movflag EVENT_1731: flag id bytes high and low */
     call_ClearEventFlagFromImmediate(EVENT_1731_HIGH_BYTE, EVENT_1731_LOW_BYTE);
@@ -4190,7 +4190,7 @@ static CameraCmdResult scroll_to_pos_relative_to_player(u32 r0, u32 script, u32 
     call_ReadCutsceneCameraScriptSignedHalfword_result_CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player offset;
 
     offset = call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player(1, script);
-    camera->NewX = (offset.result << 16) + player->X;
+    camera->ScrollTargetX = (offset.result << 16) + player->X;
 
     offset = call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player(3, offset.script_base);
     camera->NewY = (offset.result << 16) + player->Y;
@@ -4310,7 +4310,7 @@ static u32 smooth_scroll_to_soul_weapon_cursor(u32 scriptArgA, u32 scriptArgB,
         target = call_GetSoulWeaponCursorCameraCoords(cursorTiles);
 
         /* destination: the cursor's X/Y, keeping the player's backed-up Z */
-        camera->NewX = target.x;
+        camera->ScrollTargetX = target.x;
         camera->NewY = target.y;
         camera->NewZ = G(CutsceneCameraInfo, player)->CutsceneCameraBackupZ;
 
@@ -4319,9 +4319,9 @@ static u32 smooth_scroll_to_soul_weapon_cursor(u32 scriptArgA, u32 scriptArgB,
 
     push_script_regs(scriptArgA, scriptArgB, initialized, scriptArgC);
 
-    if (camera->NewX == camera->OldX && camera->NewY == camera->OldY) {
+    if (camera->ScrollTargetX == camera->ScrollStartX && camera->NewY == camera->ScrollStartY) {
         u32 newZ = camera->NewZ;
-        u32 oldZ = camera->OldZ;
+        u32 oldZ = camera->ScrollStartZ;
 
         if (newZ == oldZ)
             return finish_auto_scroll(newZ, oldZ, initialized, scriptArgC, returnAddr);
@@ -4369,7 +4369,7 @@ static void smooth_auto_scroll_cmd(void) {
         u32 targetX = LD32((u32)(uintptr_t)param + 0xC);
         u32 targetY = LD32((u32)(uintptr_t)param + 0x10);
         u32 targetZ = LD32((u32)(uintptr_t)param + 0x14);
-        ST32(camera + oCutsceneCameraInfo_NewX, targetX);
+        ST32(camera + oCutsceneCameraInfo_ScrollTargetX, targetX);
         ST32(camera + oCutsceneCameraInfo_NewY, targetY);
         ST32(camera + oCutsceneCameraInfo_NewZ, targetZ);
 
@@ -4381,14 +4381,14 @@ static void smooth_auto_scroll_cmd(void) {
     }
 
     /* later frames: has the camera reached the target on all three axes? */
-    u32 target = LD32(camera + oCutsceneCameraInfo_NewX);
-    u32 current = LD32(camera + oCutsceneCameraInfo_OldX);
+    u32 target = LD32(camera + oCutsceneCameraInfo_ScrollTargetX);
+    u32 current = LD32(camera + oCutsceneCameraInfo_ScrollStartX);
     if (target == current) {
         target = LD32(camera + oCutsceneCameraInfo_NewY);
-        current = LD32(camera + oCutsceneCameraInfo_OldY);
+        current = LD32(camera + oCutsceneCameraInfo_ScrollStartY);
         if (target == current) {
             target = LD32(camera + oCutsceneCameraInfo_NewZ);
-            current = LD32(camera + oCutsceneCameraInfo_OldZ);
+            current = LD32(camera + oCutsceneCameraInfo_ScrollStartZ);
         }
     }
 

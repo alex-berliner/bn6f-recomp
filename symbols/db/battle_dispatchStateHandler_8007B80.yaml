@@ -155,7 +155,7 @@ signature:
   - 'r11: captures: 40 calls, int 0x0'
   - 'r12: captures: 40 calls, int 0x4210'
   - 'model minimax/MiniMax-M3: Dropped r2, r3, r4, r6, r8, r9, r11, r12: this is a tiny dispatcher that only reads
-    r5 via oBattleState_Index_01; the rest are bookkeeping derived from the captured call frame but never accessed.'
+    r5 via oBattleState_PhaseIndex; the rest are bookkeeping derived from the captured call frame but never accessed.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

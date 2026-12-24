@@ -45,7 +45,7 @@ static bool on_map(u32 tiles, u32 x, u32 y) {
 static TileIds tile_ids_at(u32 tiles, u32 x, u32 y) {
     if (!on_map(tiles, x, y))
         x = y = 0;
-    u32 tilemap = LD32(tiles + oMapTilesState200be70_UnkCallback0C);
+    u32 tilemap = LD32(tiles + oMapTilesState200be70_TilemapPtr);
     u32 cell = x * 2 + y * (LD8(tiles + TILES_MAP_WIDTH) * 2);
     return (TileIds){
         .first = LD16(tilemap + LD32(tilemap + 4) + cell),
@@ -78,7 +78,7 @@ static void put_tile_ids(u32 tiles, TileIds ids, u32 column, u32 row) {
     R3 = column;
     R4 = row;
     R5 = tiles;
-    GUEST_CALL_ADDR(LD32(tiles + oMapTilesState200be70_UnkCallback_18));
+    GUEST_CALL_ADDR(LD32(tiles + oMapTilesState200be70_PutTileCallback));
 }
 
 /* The camera moved `count` tiles toward `edge` and is now at camera tile (x, y):
@@ -95,7 +95,7 @@ static bool draw_edge(u32 tiles, u32 x, u32 y, u32 count, const Edge *edge) {
         R0 = x;
         R1 = y;
         R5 = tiles;
-        GUEST_CALL_ADDR(LD32(tiles + oMapTilesState200be70_UnkCallback_20));
+        GUEST_CALL_ADDR(LD32(tiles + oMapTilesState200be70_RedrawWindowCallback));
         return true;
     }
     do {

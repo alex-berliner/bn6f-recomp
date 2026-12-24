@@ -1,9 +1,9 @@
 name: oAIState_Timer
 address: '0x8'
 kind: struct-field
-status: probable
-summary: Countdown timer (in frames) used by various AI state behaviors; initialized from version-specific
-  tables or fixed values, decremented each tick, and triggers state transitions or attacks when it expires.
+status: confirmed
+summary: 'Frame timer for the current AI action or wait: loaded or started at zero, then stepped by one
+  each tick until it expires.'
 details: 'Every load decrements the value by 1 (sub r0, #1 / strh) and tests against zero or expiry conditions
   (bne / bgt / blt 0x3c). Every store sets it from either a hard-coded constant (0x32, 0x1e, 0x3c, 0x78)
   or a table indexed by AIData version — classic countdown initialization. On expiry the code transitions
@@ -69,8 +69,43 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:173203
   reproduce: grep -n 'oAIState_Timer' bn6f/asm/asm31.s | head
-  result: '"mov r0,#0x1e / strh r0,[r6,#oAIState_Timer] ... ldrh r0,[r6,#oAIState_Timer] / sub r0,#1
-    / strh r'
+  result: '"mov r0,#0x1e / strh r0,[r6,#oAIState_Timer] ... ldrh r0,[r6,#oAIState_Timer] / sub r0,#1 /
+    strh r'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ai_startAction30FrameWait has
+    `aiState->Timer = 30;`. It is loaded with a 30 frame duration on first entry.'
+  refs:
+  - ai_startAction30FrameWait
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ai_waitThenScript4 has `u32 timer
+    = ai_state->Timer + 1;`. It counts elapsed frames against a per-version delay.'
+  refs:
+  - ai_waitThenScript4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ai_timerAttackSelect has `if (--aiState->Timer
+    == 0)`. Expiry of the countdown ends the substate.'
+  refs:
+  - ai_timerAttackSelect
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 7 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)Timer\b|\boAIState_Timer\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:3248:        step->Timer = WAIT_DURATION_FRAMES;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(Timer) and prev(Timer) != 0 and Timer
+    != 0 and not changed(SubState) and not changed(ScriptId)` then `abs(Timer - prev(Timer)) == 1`. Held
+    on 36,629 of 36,629 frames in 12 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 10 of
+    10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oAIState_Timer --when 'changed(Timer) and prev(Timer)
+    != 0 and Timer != 0 and not changed(SubState) and not changed(ScriptId)' --then 'abs(Timer - prev(Timer))
+    == 1' --routes beastsp_r2b
+  result: held on 11356 of 11356 frames; 0 of 6 other fields pass
 previous_names:
 - oAIState_Unk_08
 changes:
@@ -78,3 +113,7 @@ changes:
   what: rename oAIState_Unk_08 -> oAIState_Timer
   where: bn6f d2cd686c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

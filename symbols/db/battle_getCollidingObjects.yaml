@@ -6,7 +6,7 @@ summary: Collects the parent object pointers of all collision entries whose flag
   collision flags, up to a capacity.
 interface: (r0 = u32* out array, r1 = capacity in bytes) -> r0 = number of pointers written; flags clobbered
 details: Reads the battle object's CollisionDataPtr (oBattleObject_CollisionDataPtr) and its accumulated
-  collision flags word (oCollisionData_CollisionFlagsAccumulated), then walks the static eCollisionData
+  collision flags word (oCollisionData_HitByMask), then walks the static eCollisionData
   array in oCollisionData_Size strides. For each bit set in the flags (shifted left one bit per iteration),
   it stores the entry's oCollisionData_ParentObjectPtr into the caller's array, advancing the output pointer.
   The loop stops when the capacity r1 (decremented by 4 per entry, so given in bytes) is exhausted or
@@ -14,7 +14,7 @@ details: Reads the battle object's CollisionDataPtr (oBattleObject_CollisionData
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r2,[r5,#oBattleObject_CollisionDataPtr] + ldr r1,[r2,#oCollisionData_CollisionFlagsAccumulated]:
+  detail: 'ldr r2,[r5,#oBattleObject_CollisionDataPtr] + ldr r1,[r2,#oCollisionData_HitByMask]:
     source of flags is the object''s collision data; ldr r2,off_801A550 (=eCollisionData) with add r2,#oCollisionData_Size
     loop stride: iterates the collision entry table; ldr r4,[r2,#oCollisionData_ParentObjectPtr]; str
     r4,[r0]; add r0,#4: writes each colliding entry''s owning object pointer to the output array; cmp

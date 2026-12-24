@@ -8,7 +8,7 @@ evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_810D6EC stores its entry as oAIAttackVars_AttackDuration by indexing with oAIData_Version_16. The
-    neighbouring table entry in the same routine handles oAIAttackVars_AiDifficultyTier, so this table is likely
+    neighbouring table entry in the same routine handles oAIAttackVars_AttackVariant, so this table is likely
     the difficulty-dependent duration set.
   refs:
   - bn6f/data/dat31.s

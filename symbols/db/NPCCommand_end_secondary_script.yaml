@@ -8,7 +8,7 @@ interface: void NPCCommand_end_secondary_script(OverworldNPCObject *npc /* r5 */
   from r6==0
 details: 'One of the NPC script command handlers (r5 = NPC object, lr = return into the script interpreter). It
   stores NULL (0) into the NPC''s secondary script pointer at oOverworldNPCObject_UnkNPCScriptPtr_5c, zeroing the
-  halfword timer at oOverworldNPCObject_Timer_22 that drives that script, and sets r6 = 0 before returning. r6 =
+  halfword timer at oOverworldNPCObject_SecondaryScriptTimer that drives that script, and sets r6 = 0 before returning. r6 =
   0 is the interpreter''s "script ended" signal (a nonzero r6 presumably means the script jumped elsewhere / is
   still running); NZ flags are just the side effect of the final mov r6,#0. No other state is touched; the NPC falls
   back to whatever its primary behavior is once the pointer is NULL.

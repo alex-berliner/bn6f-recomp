@@ -1,0 +1,75 @@
+name: oOWPlayerObject_TouchedX
+address: '0x72'
+kind: struct-field
+status: confirmed
+summary: Whole-unit X position of the last touched area that records its position (probe flag 0x200000).
+  It is updated by the overlap scan.
+struct: OWPlayerObject
+offset: '0x72'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_TouchedX is a 2-byte field at offset 0x72 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TouchedX[[:space:]].*loc=0x72$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "47:\tu16 TouchedX // loc=0x72"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oOWPlayerObject_TouchedX.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_TouchedX' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (TouchedX of struct OWPlayerObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TouchedX\b|\boOWPlayerObject_TouchedX\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_1.c:1257:                ST16(player + oOWPlayerObject_TouchedX,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: scan_ow_pairs copies the interaction area's X value into the player's field at this offset as
+    a 16-bit store.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: checkOWObjectInteractions_80037f4 copies the same interaction area X into this offset, matching
+    the snap-to-touched behavior described in its comment.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): checkOWObjectInteractions_80037f4
+    has `eOWPlayerObject.Unk_72 = inner->X;`. It copies the X of the other area in an overlap.'
+  refs:
+  - checkOWObjectInteractions_80037f4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TouchedX\b|\boOWPlayerObject_TouchedX\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines; first: cport/src/game/asm00_1.c:1561:                eOWPlayerObject.TouchedX = inner->X;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(TouchedX) and TouchedX != 0` then `abs(((TouchedX
+    - (X >> 16) + 0x8000) & 0xFFFF) - 0x8000) <= 64`. Held on 455 of 455 frames in 19 routes; the field
+    took 28, 48, 52, 76, 84, 88. Put in its place, 6 of 6 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_TouchedX --when 'changed(TouchedX)
+    and TouchedX != 0' --then 'abs(((TouchedX - (X >> 16) + 0x8000) & 0xFFFF) - 0x8000) <= 64' --routes
+    beastsp_r2b
+  result: held on 138 of 138 frames; 0 of 30 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_TouchedX)
+previous_names:
+- oOWPlayerObject_Unk_72
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_Unk_72 -> oOWPlayerObject_TouchedX
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

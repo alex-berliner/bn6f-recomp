@@ -1,0 +1,115 @@
+name: oS2001c04_SneakRunStepsLeft
+address: '0x24'
+kind: struct-field
+status: probable
+summary: 'SneakRun steps left: set to 6000 when the SneakRun sub-chip is used, and 0 when SneakRun is
+  not active or has run out (which triggers the expiry cutscene). It is also cleared on new game and at
+  end of section.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: "|\n      Field is loaded as a 32-bit word and zero-tested right after `pickBattleSettingsEntry`\
+    \ succeeds. Non-zero skips the battle-initiation path and instead calls `GetCurPETNavi`, consistent\
+    \ with an"
+  refs:
+  - bn6f/asm/asm29.s:10755
+  reproduce: grep -n 'oS2001c04_SneakRunStepsLeft' bn6f/asm/asm29.s | head
+  result: ldr r1, [r6,#oS2001c04_SneakRunStepsLeft] / tst r1, r1 / bne loc_80AA5B8
+- method: runtime
+  date: '2026-10-19'
+  detail: 'vidsync run run9k: 1 fix(es) by the subchip handler wrote eStruct2001c04.oS2001c04_SneakRunStepsLeft
+    (games 1007058..1007058); after each, the sync matched the video again (the field decides what the
+    video shows there).'
+  reproduce: 'grep -n '' fix 13: '' data/auto/run9k.0.out   # in ~/vidsync on the driver PC; remote/py.sh
+    pathcheck.py data/auto/run9k.0/fix_0013.json replays the path with it'
+  result: '06:51:29 fix 13: write 0x2001f69=0x60/1,0x2001c28=0x0/4 at game 1007058; going on from there'
+- method: runtime
+  date: '2026-10-20'
+  detail: 'vidsync run run10f: 1 fix(es) by the subchip handler wrote eStruct2001c04.oS2001c04_SneakRunStepsLeft
+    (games 1184807..1184807); after each, the sync matched the video again (the field decides what the
+    video shows there).'
+  reproduce: 'grep -n '' fix 27: '' data/auto/run10f.0.out   # in ~/vidsync on the driver PC; remote/py.sh
+    pathcheck.py data/auto/run10f.0/fix_0027.json replays the path with it'
+  result: '23:50:17 fix 27: write 0x2001f69=0x20/1,0x2001c28=0x0/4 at game 1184807; going on from there'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oS2001c04_SneakRunStepsLeft.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_SneakRunStepsLeft' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (SneakRunStepsLeft of struct S2001c04); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)SneakRunStepsLeft\b|\boS2001c04_SneakRunStepsLeft\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm29.c:16362:    if (LD32(encounter + oS2001c04_SneakRunStepsLeft)
+    == 0) {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: try_encounter only runs the Navi stat 0x1E cancel check when this field is 0, as the comment
+    says.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_tryEncounter_80AA4C0 loads this field and tests it, and branches to a later label when
+    it is nonzero, which matches the skip.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2001c04_SneakRunStepsLeft is a 4-byte field at offset 0x24 of struct S2001c04.
+  refs:
+  - bn6f/include/structs/S2001c04.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SneakRunStepsLeft[[:space:]].*loc=0x24$' bn6f/include/structs/S2001c04.inc
+  result: '25:  u32 SneakRunStepsLeft // loc=0x24'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_tryEncounter_80AA4C0, try_encounter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_SneakRunStepsLeft' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In battle_tryEncounter_80AA4C0 the field is loaded into r1, tested with tst r1, r1, and bne
+    branches to loc_80AA5B8 when nonzero. The zero case continues the encounter path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In try_encounter the field is read with LD32 and the encounter body runs only in the branch
+    where it equals 0. A nonzero value skips that body, matching the assembly.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): submenu_subchip_8124230 has `s2001c04->SneakRunStepsLeft
+    = 0x1770;`. Using SneakRun (it sets flag 0x170A) starts this counter at 6000.'
+  refs:
+  - submenu_subchip_8124230
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_80350BC has `if (s2001c04->SneakRunStepsLeft
+    == 0) {`. With the SneakRun flag on, reaching 0 clears the flag and starts the expiry cutscene.'
+  refs:
+  - npc_80350BC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): background_updateSceneStrips_812475C
+    has `if (state->SneakRunStepsLeft != 0)`. A status strip is drawn only while the effect has a count
+    remaining.'
+  refs:
+  - background_updateSceneStrips_812475C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 7 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SneakRunStepsLeft\b|\boS2001c04_SneakRunStepsLeft\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_1_0.c:1733:    navi->SneakRunStepsLeft = 0;'
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oS2001c04_EncounterGate -> oS2001c04_SneakRunStepsLeft
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oS2001c04_Unk_24
+- oS2001c04_EncounterGate

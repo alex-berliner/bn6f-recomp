@@ -1,8 +1,8 @@
 name: oS200BC50_Size
 address: '0x10'
 kind: struct-field
-status: hypothesis
-summary: Field Size of struct S200BC50 (0 byte(s) at 0x10); meaning not yet established.
+status: confirmed
+summary: 'Length of struct S200BC50: 0x10 bytes.'
 struct: S200BC50
 offset: '0x10'
 size: 0
@@ -14,8 +14,19 @@ evidence:
   - bn6f/include/structs/S200BC50.inc
   reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x10$' bn6f/include/structs/S200BC50.inc
   result: "11:\tu0 Size // loc=0x10"
-open_questions:
-- 'Kept hypothesis: nothing uses it by name.'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Clears and copies of the original game (tools/field_flow.c): the game writes stretches that
+    start at an instance and stop exactly 0x10 bytes later: 51 times at 1 of 1 instances (first 0x0200BC50),
+    in 27 routes. A struct of another length would show another number.'
+  reproduce: python3 tools/field_sizes.py check S200BC50 --routes scn_battles1_virus2 title_mash_a
+  result: 'confirmed the game writes stretches that start at an instance and stop exactly 0x10 bytes later:
+    4 times at 1 of 1 instances (first 0x0200BC50), in 2 routes'
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oS200BC50_Size)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: the length the game clears or copies'
+  where: recomp
+  tool: tools/field_sizes.py

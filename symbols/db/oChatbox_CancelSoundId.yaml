@@ -1,0 +1,52 @@
+name: oChatbox_CancelSoundId
+address: '0x6a'
+kind: struct-field
+status: probable
+summary: Sound effect ID played when a chatbox choice or number menu is cancelled with the back button.
+  It is one of a set of three menu sounds.
+struct: Chatbox
+offset: '0x6a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oChatbox_CancelSoundId is a 2-byte field at offset 0x6a of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CancelSoundId[[:space:]].*loc=0x6a$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_80434E0 has `call_PlaySoundEffect_chatbox_80434E0(r5->CancelSoundId,
+    r2);`. It is the sound ID played in the back button branch.'
+  refs:
+  - chatbox_80434E0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_ED_select has `call_PlaySoundEffect_chatbox_ED_select(chatbox->CancelSoundId,
+    0x40);`. It is played while the cursor jumps to the last option and the menu closes, which is the
+    cancel path.'
+  refs:
+  - chatbox_ED_select
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CancelSoundId\b|\boChatbox_CancelSoundId\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/chatbox.c:3873:            call_PlaySoundEffect_chatbox_ED_select(chatbox->CancelSoundId,
+    0x40);   /* r2 '
+sources:
+- tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
+  uses of oChatbox_CancelSoundId)
+previous_names:
+- oChatbox_Unk_6A
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_Unk_6A -> oChatbox_CancelSoundId
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -21,7 +21,7 @@ evidence:
     mov lr,pc; bx r1 then stores r0/r1 to TargetPanelX/Y — callback returns the chosen panel; two object_reservePanel
     calls around copying PanelX/Y into FuturePanelX/Y show the enemy claims panels without moving; strb
     r0=4,[r5,#oBattleObject_CurAnim], StepTimer=3, HitElement=4 set up the attack animation/timing state;
-    failure path: mov r0,#0; strb [r7,#oAIAttackVars_HasMoved]; bl object_exitAttackState'
+    failure path: mov r0,#0; strb [r7,#oAIAttackVars_AttackSucceeded]; bl object_exitAttackState'
   refs:
   - bn6f/asm/asm31.s:168861
   - 0x0800E5E2 object_canMove

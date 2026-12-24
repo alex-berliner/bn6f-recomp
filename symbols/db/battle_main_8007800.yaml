@@ -7,7 +7,7 @@ summary: 'Per-frame battle tick: runs pre-frame hooks, dispatches to the active 
 interface: battle_tick_8007800(void) -> returns (r0 = stateByte@0x0A, r1 = stateByte_loNibble, r2 = stateByte_hiNibble,
   r3 = activeEffectsCount; flags N/Z from r0, C=0, V from callee); inputs r2 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr; preserves
   r4 r5
-details: 'Fetches the BattleState pointer from Toolkit (r10 + oToolkit_BattleStatePtr). Reads a byte at oBattleState_Index_00
+details: 'Fetches the BattleState pointer from Toolkit (r10 + oToolkit_BattleStatePtr). Reads a byte at oBattleState_StateIndex
   and uses it directly as a table offset into a 6-entry jump table at 0x08007838. Entries: 0x00 -> sub_8007850,
   0x04 -> battle_update_8007A44, 0x08 -> sub_8007B80, 0x0C -> sub_8007E62, 0x10 -> sub_8007F4E, 0x14 -> removed_8007FEA
   (stubbed out). After dispatch, increments the u32 counter at oBattleState_Unk_60 (per-frame tick counter), calls

@@ -2190,7 +2190,7 @@ static u32 handle_chip_lockout_transition(u32 state_ptr) {
 
     /* Reset the saved byte in the game state. */
     GameState *gameState = eToolkit.GameStatePtr;
-    gameState->SavedByte = 0;
+    gameState->LMessageScriptIndex = 0;
 
     /* Unless EVENT_28 is set, start the beast effects if the soul-weapon map index is below 6. */
     call_TestEventFlagFromImmediate_result eventFlag = call_TestEventFlagFromImmediate(0, 0x28);

@@ -20,7 +20,7 @@ evidence:
   detail: mov r6,#1 / mov r6,#6 keyed on oBattleObject_Alliance sets the panel scan distance per side;
     ldr r3,off_8101118 + alliance*8 indexes a per-alliance panel-filter word pair (0x20 = own-side panel
     filter); bl object_getFirstPanelInDirectionFiltered returns the panel to attack; beq skips the attack
-    when none found; fields oAIAttackVars_InitFlag/AttackBoost2/Damage/TargetObjectPtr loaded from r7
+    when none found; fields oAIAttackVars_HitElementFlags/AttackBoost2/Damage/TargetObjectPtr loaded from r7
     and passed to sub_80E6F10 with r0 = panel — an attack-execution call; push {r0,r7} ... pop {r0,r7}
     preserves caller state across the attack call, implying a dispatcher caller (0x08100E26)
   refs:

@@ -16,7 +16,7 @@ details: "Called each frame as the \"Next\" handler for one AI attack state. On 
   (3) queries getCoordinatesForPanels for the world position, (4) spawns a type-1 effect object (spark)\
   \ at those coordinates with flags 0x100000\n    and sprite attribute (flip << 8) + 0x33.\nFields touched:\
   \ oAIAttackVars_AttackElement, oAIAttackVars_StepTimer, oAIAttackVars_HitElement, oAIAttackVars_Damage,\
-  \ oAIAttackVars_InitFlag, oBattleObject_CurAnim, oBattleObject_PanelX, oBattleObject_PanelY. Quirk:\
+  \ oAIAttackVars_HitElementFlags, oBattleObject_CurAnim, oBattleObject_PanelX, oBattleObject_PanelY. Quirk:\
   \ the impact block pushes r7 around the spawnCollisionRegion call because that helper uses r7 as an\
   \ argument register (category), then restores it before the subsequent getFlip call.\n"
 evidence:

@@ -23,7 +23,7 @@ evidence:
   detail: dispatch on ldrb [r5,#oBattleState_BattlePhase] to three branches (1, 2, 7); each branch calls
     setTwoStructs_800A840 with the phase value — known to store the battle-result byte; battle_bustingLevelCategoryForEffect_800AF84
     result stored to [r5,#oBattleState_BustingLevelCategory]; phase-2 branch tst's GetBattleEffects against
-    8, 2 and 0x400 (off_8009FB8) before sub_800AF50; tail sets [r5,#oBattleState_Index_01]=r2 (0x14 or
+    8, 2 and 0x400 (off_8009FB8) before sub_800AF50; tail sets [r5,#oBattleState_PhaseIndex]=r2 (0x14 or
     0) and strh 0 to StatePhaseAndInitFlag
   refs:
   - bn6f/asm/asm00_1.s:15210

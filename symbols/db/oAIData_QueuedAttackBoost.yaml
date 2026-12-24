@@ -1,0 +1,100 @@
+name: oAIData_QueuedAttackBoost
+address: '0x1a'
+kind: struct-field
+status: probable
+summary: 'Queued attack boost: set from the attack''s boost value on a successful chance roll when a step
+  ends. A nonzero value makes the player AI start a boosted attack, and it is cleared when the attack
+  state exits. It was never seen to change in the tested play.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oAIData_QueuedAttackBoost.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_QueuedAttackBoost' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (QueuedAttackBoost of struct AIData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)QueuedAttackBoost\b|\boAIData_QueuedAttackBoost\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/asm31_80E0F02.c:12327:        G(AIData, ai_data)->QueuedAttackBoost
+    = boost;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attack_step_run_decrement writes a boost value to the field. ai_handle_normal_turn then reads
+    it and runs its branch only when the value is nonzero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_exitAttackState_801171C and ai_attackStepRunDecrement_80EB1C4 both store 0 to the field.
+    playerAI_sub_80F0354 checks it and branches when it is zero, so it reads the same flag from the player
+    side.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_QueuedAttackBoost is a 1-byte field at offset 0x1a of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+QueuedAttackBoost[[:space:]].*loc=0x1a$' bn6f/include/structs/AIData.inc
+  result: "34:\tu8 QueuedAttackBoost // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from ai_attackStepRunDecrement_80EB1C4, ai_attack_step_run_decrement,
+    ai_handle_normal_turn, object_exitAttackState_801171C, playerAI_sub_80F0354.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_QueuedAttackBoost' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_exitAttackState_801171C writes 0 to the byte during attack teardown, next to the call
+    that clears the AI data flags.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackStepRunDecrement_80EB1C4 also clears the byte in its assembly path before checking
+    the mystery data helper, so the attack step path ends the attack the same way.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: playerAI_sub_80F0354 loads the byte and branches on whether it is zero, and ai_handle_normal_turn
+    reads it into a teardown value. Both use it as a pending or done marker.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ai_attackStepRunDecrement_80EB1C4
+    has `ai_data->QueuedAttackBoost = boost;`. It receives zero or the attack boost value.'
+  refs:
+  - ai_attackStepRunDecrement_80EB1C4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): playerAI_sub_80F0354 has `u32
+    teardown = s->r6->QueuedAttackBoost;`. The value is read and passed to the boosted attack starter
+    when nonzero.'
+  refs:
+  - playerAI_sub_80F0354
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_exitAttackState_801171C
+    has `aiData->QueuedAttackBoost = 0;`. Leaving the attack state clears it.'
+  refs:
+  - object_exitAttackState_801171C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)QueuedAttackBoost\b|\boAIData_QueuedAttackBoost\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm31_80EBE00.c:22771:    u32 teardown = s->r6->QueuedAttackBoost;'
+changes:
+- date: '2026-10-15'
+  what: rename oAIData_Unk_1a -> oAIData_QueuedAttackBoost
+  where: bn6f 8174c8d0
+  tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oAIData_AttackTeardownScratch -> oAIData_QueuedAttackBoost
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oAIData_Unk_1a
+- oAIData_AttackTeardownScratch

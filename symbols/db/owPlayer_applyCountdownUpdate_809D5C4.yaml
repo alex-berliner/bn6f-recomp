@@ -16,7 +16,7 @@ details: "Called from somewhere in the OW player tick chain (callee `owPlayer_Ti
   \ shift count, r3 = Unk_13 value to write. Default path sets r2=0, r3=1 (shift 0, write 1). If r1==1,\
   \ set r2=1, r3=2 (write 2). Then, only on that elevated branch, additionally test EVENT_1716 via `TestEventFlagFromImmediate`;\
   \ if the flag is unset, fall back to the default (r2=0, r3=1). After the conditional, store r3 into\
-  \ `oOWPlayerObject_Unk_13` (offset 0x13). Then load `oOWPlayerObject_Unk_38`/`Unk_3c`, LSL by r2 (0\
+  \ `oOWPlayerObject_StepIncrement` (offset 0x13). Then load `oOWPlayerObject_Unk_38`/`Unk_3c`, LSL by r2 (0\
   \ or 1), and add them to X/Y respectively; store back. This implements a one-tile horizontal/vertical\
   \ nudge per tick where the magnitude (Unk_38/Unk_3c) doubles when on the elevated Z layer, gated by\
   \ EVENT_1716.\n  If the countdown expired (r0 == 0): copy `oOWPlayerObject_NextX/NextY/NextZ` into X/Y/Z\
@@ -36,7 +36,7 @@ evidence:
     add r0, r0, r5; bl checkZCoordModifiers_8031612` then `cmp r1, #1` uses r1 as the returned Z-modifier
     (call contract says r1 is out). - `movflag EVENT_1716; bl TestEventFlagFromImmediate` plus `beq loc_809D5F4`
     (the default-write block) gates the elevated branch on story progress EVENT_1716 being set. - `strb
-    r3, [r5,#oOWPlayerObject_Unk_13]` then `ldr r0, [r5,#oOWPlayerObject_Unk_38]; lsl r0, r2; ... add
+    r3, [r5,#oOWPlayerObject_StepIncrement]` then `ldr r0, [r5,#oOWPlayerObject_Unk_38]; lsl r0, r2; ... add
     ... str` and same for `Unk_3c`/Y implement the conditional nudge. - `loc_809D60C`: `ldr r0, [r5,#oOWPlayerObject_NextX]`
     etc., then `str r0, [r5,#oOWPlayerObject_X]; str r1, [r5,#oOWPlayerObject_Y]; str r2, [r5,#oOWPlayerObject_Z]`
     snap to target coords on countdown expiry. - All 40 captured snapshots show identical entry (r0=4,

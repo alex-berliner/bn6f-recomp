@@ -1,8 +1,9 @@
 name: oOverworldNPCObject_Timer
 address: '0x20'
 kind: struct-field
-status: hypothesis
-summary: A 16-bit frame countdown. It holds the frames left for a wait, a pause, or one walking step.
+status: confirmed
+summary: Frames left in the current pause or 8-pixel walk step, counting down once per frame. A native
+  callback command also loads it with a script byte.
 struct: OverworldNPCObject
 offset: '0x20'
 size: 2
@@ -38,10 +39,60 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: NPCCommand_pause loads Timer from a script byte, giving the number of frames to wait.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- NPCCommand_init_native_callback_with_args stores a script byte into Timer, and its meaning there is
-  not clear from the context.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_waitTimer_809e6c8 has `u32
+    timer = LD16(npc + oOverworldNPCObject_Timer) - 1;`. It is counted down each frame, and the script
+    resumes when it reaches zero.'
+  refs:
+  - npc_waitTimer_809e6c8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_pause has `ST16(npc
+    + oOverworldNPCObject_Timer, LD8(script + 1));`. The pause command loads it with a number of frames.'
+  refs:
+  - NPCCommand_pause
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_nonCutsceneMovementInit_809E704
+    has `ST16(npc + oOverworldNPCObject_Timer, (quotient + 0xFFF) >> 12);`. A walk step loads it with
+    the number of frames the step takes at the current speed.'
+  refs:
+  - npc_nonCutsceneMovementInit_809E704
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)Timer\b|\boOverworldNPCObject_Timer\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:3248:        step->Timer = WAIT_DURATION_FRAMES;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Flags != 0 and prev(Flags) != 0 and prev(Timer)
+    > 1 and changed(Timer) and not changed(CurAction)` then `Timer == prev(Timer) - 1`. Held on 404,266
+    of 404,285 frames in 81 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 11 of 11 other
+    fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_Timer --when 'Flags != 0 and prev(Flags)
+    != 0 and prev(Timer) > 1 and changed(Timer) and not changed(CurAction)' --then 'Timer == prev(Timer)
+    - 1' --routes scn_pa_r9_3
+  result: held on 4845 of 4845 frames; 0 of 6 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Flags != 0 and prev(Flags) != 0 and (changed(NextYBackup)
+    or changed(Unk_74)) and ActionStep == 4 and MovementSpeed != 0` then `Timer == ((0x80000 // MovementSpeed)
+    + 0xFFF) >> 12`. Held on 15,960 of 15,960 frames in 81 routes; the field took 4, 7, 8, 9, 16, 22.
+    Put in its place, 11 of 11 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_Timer --when 'Flags != 0 and prev(Flags)
+    != 0 and (changed(NextYBackup) or changed(Unk_74)) and ActionStep == 4 and MovementSpeed != 0' --then
+    'Timer == ((0x80000 // MovementSpeed) + 0xFFF) >> 12' --routes battle
+  result: held on 49 of 49 frames; 0 of 9 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_Timer)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

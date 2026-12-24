@@ -1,0 +1,73 @@
+name: oOverworldNPCObject_SecondaryScriptTimer
+address: '0x22'
+kind: struct-field
+status: confirmed
+summary: Frames left in the secondary script's wait. Set by the pause command, counted down while paused,
+  and cleared when the secondary script ends.
+struct: OverworldNPCObject
+offset: '0x22'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_SecondaryScriptTimer is a 2-byte field at offset 0x22 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SecondaryScriptTimer[[:space:]].*loc=0x22$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "72:\tu16 SecondaryScriptTimer // loc=0x22"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from NPCCommand_end_secondary_script, NPCCommand_pause_secondary_script,
+    npc_decrementSecondaryTimer_809ec1c, npc_decrement_secondary_timer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_SecondaryScriptTimer' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_pause_secondary_script stores a byte from the script into SecondaryScriptTimer as
+    the pause length, then the script waits for it to count down.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_decrementSecondaryTimer_809ec1c loads SecondaryScriptTimer, subtracts 1, and stores it back
+    each frame, and when it reaches zero it flags the script for termination.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: NPCCommand_end_secondary_script writes zero to SecondaryScriptTimer along with clearing the
+    secondary script pointer, so ending the script also clears the timer.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_pause_secondary_script
+    has `npc->SecondaryScriptTimer = wait_frames;`. It is loaded with the number of frames to wait.'
+  refs:
+  - NPCCommand_pause_secondary_script
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SecondaryScriptTimer\b|\boOverworldNPCObject_SecondaryScriptTimer\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines; first: cport/src/game/npc.c:1639:    u32 timer_before = npc->SecondaryScriptTimer;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(SecondaryScriptTimer) and SecondaryScriptTimer
+    > prev(SecondaryScriptTimer)` then `SecondaryScriptPaused == 1`. Held on 290 of 290 frames in 7 routes;
+    the field took 1, 3, 4, 9, 19, 29. Put in its place, 11 of 11 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_SecondaryScriptTimer --when 'changed(SecondaryScriptTimer)
+    and SecondaryScriptTimer > prev(SecondaryScriptTimer)' --then 'SecondaryScriptPaused == 1' --routes
+    story4
+  result: held on 192 of 192 frames; 0 of 11 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_SecondaryScriptTimer in bn6f
+  and cport/src/game; claude haiku description)
+previous_names:
+- oOverworldNPCObject_Timer_22
+changes:
+- date: '2026-12-24'
+  what: rename oOverworldNPCObject_Timer_22 -> oOverworldNPCObject_SecondaryScriptTimer
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

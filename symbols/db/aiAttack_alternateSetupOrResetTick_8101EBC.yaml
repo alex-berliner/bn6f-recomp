@@ -26,7 +26,7 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On the follow-up tick, it clears oAIState_ScriptId and oAIState_SubState, then checks oAIAttackVars_HasMoved.
+  detail: On the follow-up tick, it clears oAIState_ScriptId and oAIState_SubState, then checks oAIAttackVars_AttackSucceeded.
     If the object has moved, it calls battle_aiInitAttack0D, which re-initializes attack 0D.
 - method: caller-analysis
   date: '2026-12-15'

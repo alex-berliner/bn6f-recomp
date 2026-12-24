@@ -21,13 +21,13 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`(0xF0 - 0xB*[r4,#2]) >> 1` is stored in oChatbox_TextScriptCharIdx. That value plus 0xB*[r4,#2] is stored
-    in oChatbox_CursorIdx. `(0xA0 - 0xE*[r4,#3]) >> 1` is stored in oChatbox_CursorY. That value plus 0xE*[r4,#3]
+    in oChatbox_IconX. `(0xA0 - 0xE*[r4,#3]) >> 1` is stored in oChatbox_CursorY. That value plus 0xE*[r4,#3]
     is stored in oChatbox_CursorX. The function ends with `add r4, #4` and `mov r0, #1`. 0xF0 and 0xA0 match the
     GBA screen width and height, 240 and 160.'
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'mov r0,#0xb; mul r0,r1; 0xF0 minus r0, lsr #1, is stored at oChatbox_TextScriptCharIdx, and that value
-    plus r0 at oChatbox_CursorIdx. mov r0,#0xe; mul r0,r1; 0xA0 minus r0, lsr #1, is stored at oChatbox_CursorY,
+    plus r0 at oChatbox_IconX. mov r0,#0xe; mul r0,r1; 0xA0 minus r0, lsr #1, is stored at oChatbox_CursorY,
     and that value plus r0 at oChatbox_CursorX. add r4,#4; mov r0,#1; mov pc,lr. The only referrer shown is chatbox_F7_move.'
   refs:
   - cport/src/game/chatbox.c

@@ -9,7 +9,7 @@ interface: "void stepBattleObjectWobble_8016BFC(u32 /*r5*/ obj);\n  inputs:  r5 
   \      r4 = preserved from caller\n  clobbers: r0, r1, r2, r3, NZCV (r4/r6/r7 preserved)\n"
 details: "Operates on a battle object via global offsets oBattleObject_*:\n  - oBattleObject_PreventAnim,\
   \ oBattleObject_X16, oBattleObject_Z16,\n    oBattleObject_Unk_30, oBattleObject_Unk_32, oBattleObject_Unk_19,\n\
-  \    oBattleObject_CollisionDataPtr, oBattleObject_Y.\nFirst guard: if PreventAnim is clear, snapshot\
+  \    oBattleObject_CollisionDataPtr, oBattleObject_YFraction.\nFirst guard: if PreventAnim is clear, snapshot\
   \ X16->Unk_30 and Z16->Unk_32,\nclear Unk_19, and set PreventAnim to 4 (anti-re-trigger window).\nCollision\
   \ check: halfword at *(CollisionDataPtr + 0x80); if non-zero, force\nUnk_19 = 0x1E (30 frames of wobble).\n\
   If Unk_19 is non-zero, decrement it, build (X<<16, Y, Z<<16), and call\nAddRandomVarianceToTwoCoords(amplitude=3,\

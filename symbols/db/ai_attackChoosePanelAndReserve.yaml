@@ -6,7 +6,7 @@ summary: 'AI attack step: asks a per-attack callback to pick a target panel, res
   in place and starts the attack wind-up animation.'
 interface: (r0 = attack state in r5/r7 battle object + oAIAttackVars) -> r0 = HasMoved flag (via struct);
   flags not meaningful
-details: If object_canMove says the object is blocked, it clears oAIAttackVars_HasMoved and bails via
+details: If object_canMove says the object is blocked, it clears oAIAttackVars_AttackSucceeded and bails via
   object_exitAttackState. Otherwise it invokes the oAIAttackVars_PanelChooseCallback with r0 = TargetObjectPtr
   and two constants from dword_8107214/8107218 (0x10000, 0x0F880080, likely packed panel-range bounds),
   expecting the chosen panel in r0/r1. It stores those as TargetPanelX/Y, calls object_reservePanel, copies

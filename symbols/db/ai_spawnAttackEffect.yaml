@@ -10,7 +10,7 @@ interface: (r0 = enable flag/pointer, checked for NULL; r5 = battle object) -> r
 details: 'If r0 is NULL the function returns without doing anything; otherwise it reads the battle object
   at r5 and builds an effect spawn parameter: (oBattleObject_Alliance XOR oBattleObject_DirectionFlip)
   << 8 OR''d with 2, i.e. the low byte selects effect variant 2 and the high byte encodes the object''s
-  facing. It passes the object''s oBattleObject_X and oBattleObject_Y as the position, forces Z to 0,
+  facing. It passes the object''s oBattleObject_X and oBattleObject_YFraction as the position, forces Z to 0,
   and calls spawn_t1_0x0_EffectObject, which spawns a type-4 battle object with effect type 0 and returns
   its pointer. The XOR of alliance and direction flip mirrors how the engine derives sprite facing for
   objects. Both known callers are enemy attack state handlers, so this is the visual effect (dust/flash)
@@ -20,7 +20,7 @@ evidence:
   date: '2026-10-18'
   detail: 'tst r0,r0 / beq locret: NULL check on caller-supplied enable value before spawning; ldrb r0,[r5,#oBattleObject_Alliance];
     eor with oBattleObject_DirectionFlip, lsl #8: facing packed into high byte of spawn param; ldr r1/r2
-    from oBattleObject_X/oBattleObject_Y, mov r3,#0: effect placed at object''s X/Y on the ground plane
+    from oBattleObject_X/oBattleObject_YFraction, mov r3,#0: effect placed at object''s X/Y on the ground plane
     (Z=0); dword_810FC2C = 0x2 OR''d into param: effect subtype 2 passed to the spawner; callers ai_rushAttackStep
     and ai_swoopAttackUpdate both invoke it in their attack-state code paths'
   refs:

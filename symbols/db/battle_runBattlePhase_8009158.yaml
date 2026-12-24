@@ -9,7 +9,7 @@ summary: Top-level battle driver — dispatches the current BattleState sub-phas
 interface: '(r5 = BattleStatePtr, r10 = ToolkitPtr, lr = ...) -> r0 = 0x049e2 (battle effects helper return)
   ; side effects: may play/clear cue sounds, scratch r0-r7/r10, no callee-saved restore (r4-r6, r8-r10
   are live out)'
-details: '1. `push {lr}` then read `BattleState.Index_01` (`oBattleState_Index_01`).
+details: '1. `push {lr}` then read `BattleState.Index_01` (`oBattleState_PhaseIndex`).
 
   2. Use that byte as an index into `off_80091BC`, a 10-entry ARM jump table of `+1`-tagged Thumb phase
   routines (`battle_runBattleIntroSpawnStep_80091F0`, `battle_dispatchStatePhase_80092A0`, `sub_8009338`,
@@ -40,7 +40,7 @@ details: '1. `push {lr}` then read `BattleState.Index_01` (`oBattleState_Index_0
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrb r0, [r5,#oBattleState_Index_01]; ldr r1,[r1,r0]; bx r1` is a direct table dispatch
+  detail: '- `ldrb r0, [r5,#oBattleState_PhaseIndex]; ldr r1,[r1,r0]; bx r1` is a direct table dispatch
     off Index_01. - The 10-entry table at off_80091BC matches exactly the names listed above; one entry
     per Index_01 value 0x00..0x24 (stride 4). - `GetBattleEffects` followed by `tst r0, #8` tests effect
     bit 3 (low-HP music enabled setting). - `ldrh r1,[r0,#oBattleObject_MaxHP]` / `ldrh r0,[r0,#oBattleObject_HP]`

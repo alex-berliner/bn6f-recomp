@@ -22832,7 +22832,7 @@ static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_
 static u32 read_next_byte_into_version(AIData *ai_data, Rec_reset_version_and_charge_flags_aiData *ai_data_addr, u32 return_addr) {
     u32 version = call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data_addr);
 
-    ai_data->Version_17 = version;
+    ai_data->AppliedVersion = version;
     if (version == 0)
         call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data_addr);
 

@@ -1,0 +1,68 @@
+name: oPanelData_TypeTimer
+address: '0x12'
+kind: struct-field
+status: confirmed
+summary: Long panel countdown in frames. It is set to 1800 (30 s) when the battle grid is built and when
+  the panel becomes type 9 to 12. It likely times how long that panel type lasts, but the countdown code
+  is cut off in the context.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: "|\n      Writes the constant 0x708 to this field as a u16, but only after Type is checked\n\
+    \      to be >= 9 and <= 0xC. The write is conditional on a narrow Type range, suggesting\n      this\
+    \ field store"
+  refs:
+  - bn6f/asm/asm38.s:4381
+  reproduce: grep -n 'oPanelData_TypeTimer' bn6f/asm/asm38.s | head
+  result: '"strh r1, [r0,#oPanelData_TypeTimer]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_TypeTimer is a 2-byte field at offset 0x12 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TypeTimer[[:space:]].*loc=0x12$' bn6f/include/structs/PanelData.inc
+  result: "20:\tu16 TypeTimer // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from _object_setPanelType.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_TypeTimer' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: _object_setPanelType stores the constant 0x708 into this halfword for certain panel types before
+    it refreshes the panel parameters.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): _object_setPanelType has `panel->TypeTimer
+    = PANEL_STATUS_RESET_VALUE;`. It is reloaded with 0x708 when the panel is changed to one of types
+    9 to 12.'
+  refs:
+  - _object_setPanelType
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TypeTimer\b|\boPanelData_TypeTimer\b' cport/src/game --include='*.c' |
+    head -5
+  result: '1 lines; first: cport/src/game/asm38.c:4296:        panel->TypeTimer = PANEL_STATUS_RESET_VALUE;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(TypeTimer)` then `TypeTimer == prev(TypeTimer)
+    - 1 or TypeTimer == 1800 or TypeTimer == 0`. Held on 43,135 of 43,135 frames in 110 routes; the field
+    took 998, 999, 1000, 1001, 1002, 1003. Put in its place, 9 of 9 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oPanelData_TypeTimer --when 'changed(TypeTimer)' --then
+    'TypeTimer == prev(TypeTimer) - 1 or TypeTimer == 1800 or TypeTimer == 0' --routes scn_hp_r11_bass
+  result: held on 2002 of 2002 frames; 0 of 10 other fields pass
+previous_names:
+- oPanelData_Unk_12
+- oPanelData_PanelStatusFlags
+changes:
+- date: '2026-12-24'
+  what: rename oPanelData_PanelStatusFlags -> oPanelData_TypeTimer
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

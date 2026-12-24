@@ -1,0 +1,87 @@
+name: oGameState_LastInteractionValue
+address: '0x3'
+kind: struct-field
+status: probable
+summary: The last nonzero tile interaction value the player triggered; kept when a later check finds 0,
+  and cleared on map entry.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Reset to 0 as part of `scenario_prepareEnterMap_8004D48`'s bulk zeroing of per-map state (alongside
+    Unk_15, BattlePaused, CoordInteractionValue, Unk_74), implying transient/per-frame state.
+  refs:
+  - bn6f/asm/asm00_1.s:3984
+  reproduce: grep -n 'oGameState_LastInteractionValue' bn6f/asm/asm00_1.s | head
+  result: '"strb r0, [r5,#oGameState_LastInteractionValue]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Reset to 0 in `cbGameState_80050EC`'s per-tick housekeeping, again alongside CoordInteractionValue
+    and Unk_15 — same per-map-state lifetime pattern.
+  refs:
+  - bn6f/asm/asm00_1.s:3984
+  reproduce: grep -n 'oGameState_LastInteractionValue' bn6f/asm/asm00_1.s | head
+  result: '"strb r0, [r5,#oGameState_LastInteractionValue]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Stores the player-object interaction code (`oOWPlayerObject_DelayedFrontTriggerValue`) into
+    both CoordInteractionValue and this field iff non-zero, mirroring CoordInteractionValue's role as
+    the tile-interaction trigger
+  refs:
+  - bn6f/asm/asm00_1.s:3984
+  reproduce: grep -n 'oGameState_LastInteractionValue' bn6f/asm/asm00_1.s | head
+  result: '"strb r0, [r7,#oGameState_LastInteractionValue]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_LastInteractionValue is a 1-byte field at offset 0x3 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LastInteractionValue[[:space:]].*loc=0x3$' bn6f/include/structs/GameState.inc
+  result: "20:\tu8 LastInteractionValue // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from EnterMap, enter_map, ow_tryTileInteraction_809DF00,
+    scenario_prepareEnterMap_8004D48.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_LastInteractionValue' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: scenario_prepareEnterMap_8004D48 and EnterMap both clear this flag to 0 while preparing the
+    overworld for a map transition, and enter_map does the same in the C version.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_tryTileInteraction_809DF00 stores a nonzero value into this flag when a tile interaction
+    proceeds past the blocked check, so the flag is raised during play and cleared on map entry.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_tryTileInteraction_809DF00
+    has `gameState->LastInteractionValue = interactionValue;`. It receives the interaction value of the
+    tile, only when that value is nonzero.'
+  refs:
+  - ow_tryTileInteraction_809DF00
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): scenario_prepareEnterMap_8004D48
+    has `gs->LastInteractionValue = 0;`. It is cleared together with CoordInteractionValue for a new location.'
+  refs:
+  - scenario_prepareEnterMap_8004D48
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)LastInteractionValue\b|\boGameState_LastInteractionValue\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/asm00_1.c:5274:    gs->LastInteractionValue = 0;  /* Unk_03
+    */'
+changes:
+- date: '2026-10-15'
+  what: rename oGameState_Unk_03 -> oGameState_LastInteractionValue
+  where: bn6f bf3190a4
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oGameState_ChipDescDirtyFlag -> oGameState_LastInteractionValue
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oGameState_Unk_03
+- oGameState_ChipDescDirtyFlag

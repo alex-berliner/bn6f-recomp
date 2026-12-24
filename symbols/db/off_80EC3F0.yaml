@@ -20,7 +20,7 @@ evidence:
   detail: sub_80EC39C loads off_80EC3F0[AIAttackVars_AiDifficultyTier * 4] (the chip's attack_subfamily); it is
     AIAttackJumptable's entry for action 0x1C. Root of 101 never-run coverage-target functions.
   reproduce: grep -n -A14 '^sub_80EC39C:' bn6f/asm/asm31.s
-  result: 'ldrb r1, [r7,#oAIAttackVars_AiDifficultyTier]; lsl r1, #2; ldr r2, =off_80EC3F0; ldr r2, [r1,r2]'
+  result: 'ldrb r1, [r7,#oAIAttackVars_AttackVariant]; lsl r1, #2; ldr r2, =off_80EC3F0; ldr r2, [r1,r2]'
 related:
 - sub_80EC39C
 - AIAttackJumptable

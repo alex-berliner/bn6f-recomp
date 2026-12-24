@@ -1,0 +1,102 @@
+name: oGameState_PlayerFacingDirection
+address: '0x30'
+kind: struct-field
+status: probable
+summary: 'Player''s facing direction (0 to 7) kept in the game state: copied from the player object or
+  set from a warp or saved return point, then applied when the player is spawned.'
+struct: GameState
+offset: '0x30'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_PlayerFacingDirection is a 4-byte field at offset 0x30 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PlayerFacingDirection[[:space:]].*loc=0x30$' bn6f/include/structs/GameState.inc
+  result: "55:\tu32 PlayerFacingDirection // loc=0x30"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines in bn6f and cport/src/game use it, from copy_overworld_player_to_game_state, initNewGameData_8004DF0,
+    init_new_game_data, launch_mail, map_triggerEnterMapOnWarp_8005C04, save_writeAndVerifyEWRAMToSRAM_803F79E,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_PlayerFacingDirection' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 4 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: updatePlayerGameState_800107A and save_writeAndVerifyEWRAMToSRAM_803F79E load the object's facing
+    byte (offset 0x10 or oOWPlayerObject_FacingDirection) and store it into this word. subsystem_launchMail
+    and subsystem_launchChipTrader do the same before opening their subsystem.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: spawnOWPlayerObjectForEnterMap_809e064 reads this word and stores its low byte into oOWPlayerObject_FacingDirection.
+    initNewGameData_8004DF0 sets it to 4 for a new game, which matches the DEFAULT_FACING value in the
+    C port.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 assembly lines use oGameState_PlayerFacingDirection.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_PlayerFacingDirection' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 4 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (PlayerFacingDirection of struct GameState); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PlayerFacingDirection\b|\boGameState_PlayerFacingDirection\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_1.c:3431:    ST32(gs + oGameState_PlayerFacingDirection,
+    DEFAULT_FACING);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: copy_overworld_player_to_game_state, trigger_enter_map_on_warp, and launch_mail each copy the
+    player's facing direction from the overworld player object into this field before a map change or
+    sub-screen.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: spawnOWPlayerObjectForEnterMap_809e064 reads the field and writes it into the new player object's
+    FacingDirection, so the player faces the saved direction on entry.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: init_new_game_data sets it to DEFAULT_FACING, which fits a starting facing value.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): subsystem_launchMail has `game_state->PlayerFacingDirection
+    = player->FacingDirection;`. The player''s facing is stored before leaving the overworld.'
+  refs:
+  - subsystem_launchMail
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): spawnOWPlayerObjectForEnterMap_809e064
+    has `player->FacingDirection = state->PlayerFacingDirection;`. The spawned player takes its facing
+    from this field.'
+  refs:
+  - spawnOWPlayerObjectForEnterMap_809e064
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): initNewGameData_8004DF0 has `gs->PlayerFacingDirection
+    = DEFAULT_FACING;`. A new game starts it at the default direction 4.'
+  refs:
+  - initNewGameData_8004DF0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 7 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PlayerFacingDirection\b|\boGameState_PlayerFacingDirection\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_1_1.c:25106:    gameState->PlayerFacingDirection = player->FacingDirection;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_PlayerFacingDirection in bn6f and cport/src/game;
+  claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oGameState_FacingDirectionAfterWarp -> oGameState_PlayerFacingDirection
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oGameState_FacingDirectionAfterWarp

@@ -1,0 +1,111 @@
+name: oAIAttackVars_AttackSucceeded
+address: '0x1a'
+kind: struct-field
+status: probable
+summary: 'Flag saying the current attack step actually went off: set to 1 when it completes or finds a
+  target panel, 0 when no panel can be used; the AI reads it to choose what to do next.'
+details: ">-\n  Out of 125 accesses, the field is overwhelmingly written as either `1` immediately after\
+  \ `object_reservePanel` and animation setup (`mov r0, #1; strb r0, [r7,#oAIAttackVars_Unk_1a]`), or\
+  \ `0` on the failure/exit path before `object_exitAttackState`. The few `ldrb` reads treat it as a boolean\
+  \ (`tst r0, r0`) gating post-movement logic. After the movement completes (timer at 0, `object_removePanelReserve`\
+  \ ran), the flag is set back to `1` to mark \"movement done\" — strong semantic match for a \"has finished\
+  \ attack-step move\" latch."
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Read as a boolean; if zero, clears `oAIState_Unk_05` and calls `sub_80F5AA0`, indicating the
+    flag gates a "post-move" AI side-effect.
+  refs:
+  - bn6f/asm/asm31.s:125967
+  reproduce: grep -n 'oAIAttackVars_AttackSucceeded' bn6f/asm/asm31.s | head
+  result: '"ldrb r0, [r7,#oAIAttackVars_AttackSucceeded]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Set to 1 right after `object_reservePanel`, animation = 4, and `oAIAttackVars_Unk_10` (timer)
+    is initialized — the field marks "attack step reserved/started".
+  refs:
+  - bn6f/asm/asm31.s:125967
+  reproduce: grep -n 'oAIAttackVars_AttackSucceeded' bn6f/asm/asm31.s | head
+  result: '"mov r0, #1; strb r0, [r7,#oAIAttackVars_AttackSucceeded]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Set to 1 after `object_removePanelReserve`, `object_setCollisionPanelsToCurrent`, and the CURRENTLY_MOVING
+    flag toggle — i.e. when the panel-advance has actually finished, the "has-moved" latch is raised.
+  refs:
+  - bn6f/asm/asm31.s:125967
+  reproduce: grep -n 'oAIAttackVars_AttackSucceeded' bn6f/asm/asm31.s | head
+  result: '"mov r0, #1; strb r0, [r7,#oAIAttackVars_AttackSucceeded]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Cleared to 0 on the failure branch right before `object_exitAttackState`, reinforcing the boolean
+    (1 = active/has-moved, 0 = inactive/exited) interpretation.
+  refs:
+  - bn6f/asm/asm31.s:125967
+  reproduce: grep -n 'oAIAttackVars_AttackSucceeded' bn6f/asm/asm31.s | head
+  result: '"mov r0, #0; strb r0, [r7,#oAIAttackVars_AttackSucceeded]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIAttackVars_AttackSucceeded is a 1-byte field at offset 0x1a of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AttackSucceeded[[:space:]].*loc=0x1a$' bn6f/include/structs/AIData.inc
+  result: "135:\tu8 AttackSucceeded // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 152 lines in bn6f and cport/src/game use it, from abandon_attack, abandon_move_attack, aiAttackStep_panelSelect_8109820,
+    aiAttack_choosePanelAndReserve_80FD5D8, aiAttack_pickPanelAndWarpStep_8109D08, aiAttack_selectPanelAndStartMove_81127E8,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_AttackSucceeded' bn6f | grep
+    -v '// symdb:'
+  result: '129 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_attackStepChoosePanelAndCharge, ai_panelStep, and sub_80F52A8 each set AttackSucceeded to
+    1 right before calling ai_spawnIllusionOfSelf during the move step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_80F2FE4, ai_attackStepChoosePanelAndCharge, ai_panelStep, sub_80F52A8, and ai_attackDashToTarget
+    each clear AttackSucceeded to 0 on their exit path, just before object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_resetAttackIfNotMoved reads AttackSucceeded first and only runs its follow-up handler when
+    the flag is zero, so the flag decides whether the attack already moved.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): aiAttack_chooseAndReservePanel_80FC338
+    has `ai->AttackSucceeded = 0;`. Cleared on the failure path, when the object cannot move or no panel
+    is found, just before the attack is exited.'
+  refs:
+  - aiAttack_chooseAndReservePanel_80FC338
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ai_attackStateStep_810A080 has
+    `if (attack_vars->AttackSucceeded == 0) {`. A zero value sends the AI to the move script instead of
+    script 0.'
+  refs:
+  - ai_attackStateStep_810A080
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ai_attack9Step has `if (attack_vars->AttackSucceeded
+    != 0)`. The follow-up setup runs only if the flag was set.'
+  refs:
+  - ai_attack9Step
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 89 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)AttackSucceeded\b|\boAIAttackVars_AttackSucceeded\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm31_80EBE00.c:35110:    attack_vars->AttackSucceeded = 0;'
+changes:
+- date: '2026-10-15'
+  what: rename oAIAttackVars_Unk_1a -> oAIAttackVars_AttackSucceeded
+  where: bn6f d2cd686c
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oAIAttackVars_HasMoved -> oAIAttackVars_AttackSucceeded
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oAIAttackVars_Unk_1a
+- oAIAttackVars_HasMoved

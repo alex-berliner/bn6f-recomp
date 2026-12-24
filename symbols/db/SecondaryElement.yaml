@@ -1,9 +1,9 @@
 name: SecondaryElement
 address: '0x19'
 kind: struct-field
-status: probable
-summary: The high nibble of a battle object's packed element byte, holding the secondary element of the
-  object or hit.
+status: confirmed
+summary: Secondary element bits of this object or attack, taken from the high nibble of the owner's Element
+  byte.
 struct: CollisionData
 offset: '0x19'
 size: 1
@@ -31,9 +31,44 @@ evidence:
   detail: battle_processCollisionHit reads this field from the attacker's collision data and passes it
     to getSecondaryElementWeaknessMultipler_30074e2 together with the target's SecondaryElementWeakness,
     which means it is the element compared against the target's weakness.
-open_questions:
-- The context does not show the value of highMask in battle_object_set_element. It is assumed to be 0xF0
-  from the matching code, and sub_3007692 is only partly shown.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_setElement_8019F8C
+    has `collision->SecondaryElement = element & highMask;`. It holds the high nibble of the packed element
+    byte.'
+  refs:
+  - battleObject_setElement_8019F8C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_setupCollisionData has
+    `out_ptr->SecondaryElement = element & ELEMENT_SECONDARY_MASK;`. Setup copies the parent''s secondary
+    element here.'
+  refs:
+  - object_setupCollisionData
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SecondaryElement\b|\boCollisionData_SecondaryElement\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm38.c:3008:    self->HitSecondaryElements = self->HitSecondaryElements
+    | other->SecondaryElement;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Enabled != 0 and is_ram(ParentObjectPtr)` then
+    `SecondaryElement == via(ParentObjectPtr, BattleObject.Element) & 240`. Held on 3,760,359 of 3,760,359
+    frames in 110 routes; the field took 0, 16, 32, 64, 128. Put in its place, 20 of 22 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_SecondaryElement --when 'Enabled !=
+    0 and is_ram(ParentObjectPtr)' --then 'SecondaryElement == via(ParentObjectPtr, BattleObject.Element)
+    & 240' --routes scn_n_r11_ai3
+  result: held on 13378 of 13378 frames; 0 of 14 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_SecondaryElement in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -89,7 +89,7 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read r2 r4; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r4'
-  - 'r4: captures: 7 calls, ram byte_2034A10+0xa, byte_2034A10+0x1a, byte_2034A10+0x2d, eBattleNaviStats2034A60_MegaLevel'
+  - 'r4: captures: 7 calls, ram byte_2034A10+0xa, byte_2034A10+0x1a, byte_2034A10+0x2d, eBattleNaviStats2034A60_MegaChipLimit'
   - 'result: captures at exit: r0 int 0x1'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

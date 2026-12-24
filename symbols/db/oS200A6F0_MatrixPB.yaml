@@ -1,0 +1,62 @@
+name: oS200A6F0_MatrixPB
+address: '0x2'
+kind: struct-field
+status: probable
+summary: 'Affine matrix term PB of a sprite transform: sine of the rotation angle times the X scale (signed
+  fixed point), zero when unrotated.'
+struct: S200A6F0
+offset: '0x2'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200A6F0_MatrixPB is a 2-byte field at offset 0x2 of struct S200A6F0.
+  refs:
+  - bn6f/include/structs/S200A6F0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MatrixPB[[:space:]].*loc=0x2$' bn6f/include/structs/S200A6F0.inc
+  result: "9:\tu16 MatrixPB // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_setAffineTransform_802FE7A
+    has `entry_a->MatrixPB = scaled_sample((s16)math_sinTable[tag], scale_x, false) >> 4;`. It is sin(angle)
+    times the X scale.'
+  refs:
+  - sprite_setAffineTransform_802FE7A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_setAffineTransform_802FE7A
+    has `entry_b->MatrixPB = scaled_sample((s16)math_sinTable[0], scale_x, false) >> 4;`. In the unrotated
+    matrix it is sin(0) times the scale, which is zero.'
+  refs:
+  - sprite_setAffineTransform_802FE7A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MatrixPB\b|\boS200A6F0_MatrixPB\b' cport/src/game --include='*.c' | head
+    -5
+  result: '2 lines; first: cport/src/game/asm03_0_802F2C8.c:1350:    entry_b->MatrixPB = scaled_sample((s16)math_sinTable[0],
+    scale_x, false) >> 4;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `RotationAngle > 128` then `signed(MatrixPB)
+    <= 0`. Held on 47,061 of 47,061 frames in 100 routes; the field took 65328, 65344, 65350, 65377, 65388,
+    65411. Put in its place, 5 of 6 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A6F0_MatrixPB --when 'RotationAngle > 128' --then
+    'signed(MatrixPB) <= 0' --routes scn_pa_r9_3
+  result: held on 260 of 260 frames; 1 of 6 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200A6F0_MatrixPB)
+previous_names:
+- oS200A6F0_Unk_02
+changes:
+- date: '2026-12-24'
+  what: rename oS200A6F0_Unk_02 -> oS200A6F0_MatrixPB
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

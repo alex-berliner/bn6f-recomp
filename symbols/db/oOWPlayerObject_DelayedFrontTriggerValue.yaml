@@ -1,0 +1,98 @@
+name: oOWPlayerObject_DelayedFrontTriggerValue
+address: '0xf'
+kind: struct-field
+status: confirmed
+summary: The front trigger value from two player updates ago. It is the value forwarded to the game state
+  when the player interacts with a tile.
+struct: OWPlayerObject
+offset: '0xf'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_DelayedFrontTriggerValue is a 1-byte field at offset 0xf of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+DelayedFrontTriggerValue[[:space:]].*loc=0xf$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "17:\tu8 DelayedFrontTriggerValue // loc=0xf / 81:\t\tu8 DelayedFrontTriggerValue // loc=0xf"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oOWPlayerObject_DelayedFrontTriggerValue.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_DelayedFrontTriggerValue' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (DelayedFrontTriggerValue of struct OWPlayerObject); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)DelayedFrontTriggerValue\b|\boOWPlayerObject_DelayedFrontTriggerValue\b'
+    cport/src/game --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/ow_player.c:398:    ST8(obj + oOWPlayerObject_DelayedFrontTriggerValue,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_spawnInit_body clears the byte to 0 when the player object is created, so it starts
+    with no tile interaction.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_gatePendingTileInteraction_809DED4 copies the byte into oGameState_CoordInteractionValue
+    and latches it into game state offset 0x03 when it is nonzero, unless a menu or cutscene blocks it.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_tryTileInteraction_809DF00 reads the byte and forwards it as the interaction value when interaction
+    is allowed.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_update_809D348 copies Unk_0e into DelayedFrontTriggerValue each frame, so the value
+    moves down a pipeline from Unk_0d to Unk_0e to DelayedFrontTriggerValue.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_tryTileInteraction_809DF00
+    has `u8 interactionValue = playerObj->DelayedFrontTriggerValue;`. It is used as the tile interaction
+    value.'
+  refs:
+  - ow_tryTileInteraction_809DF00
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)DelayedFrontTriggerValue\b|\boOWPlayerObject_DelayedFrontTriggerValue\b'
+    cport/src/game --include='*.c' | head -5
+  result: '4 lines; first: cport/src/game/ow_player.c:432:    ST8(obj + oOWPlayerObject_DelayedFrontTriggerValue,
+    0);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(DelayedFrontTriggerValue)` then `DelayedFrontTriggerValue
+    == prev(PrevFrontTriggerValue) or DelayedFrontTriggerValue == 0`. Held on 772 of 772 frames in 21
+    routes; the field took 0, 3, 5, 7, 16, 17. Put in its place, 20 of 20 other fields of the struct fail
+    it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_DelayedFrontTriggerValue --when 'changed(DelayedFrontTriggerValue)'
+    --then 'DelayedFrontTriggerValue == prev(PrevFrontTriggerValue) or DelayedFrontTriggerValue == 0'
+    --routes beastsp_r1
+  result: held on 246 of 246 frames; 0 of 13 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(DelayedFrontTriggerValue) and prev(PrevFrontTriggerValue)
+    != 0` then `DelayedFrontTriggerValue == prev(PrevFrontTriggerValue) or DelayedFrontTriggerValue ==
+    0`. Held on 386 of 386 frames in 21 routes; the field took 3, 5, 7, 16, 17, 64. Put in its place,
+    19 of 20 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_DelayedFrontTriggerValue --when 'changed(DelayedFrontTriggerValue)
+    and prev(PrevFrontTriggerValue) != 0' --then 'DelayedFrontTriggerValue == prev(PrevFrontTriggerValue)
+    or DelayedFrontTriggerValue == 0' --routes beastsp_r1
+  result: held on 123 of 123 frames; 2 of 13 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_DelayedFrontTriggerValue)
+previous_names:
+- oOWPlayerObject_Unk_0f
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_Unk_0f -> oOWPlayerObject_DelayedFrontTriggerValue
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

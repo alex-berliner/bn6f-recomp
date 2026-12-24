@@ -5,7 +5,7 @@ status: probable
 summary: Loads three attack-timing fields (duration, boost, cycles) from a per-AI-difficulty table.
 interface: () -> r0 = AttackDuration, r1 = AttackBoost, r2 = Cycles; preserves byte_8103EA0 as a 12-byte
   table indexed by AI difficulty tier.
-details: Reads the calling AI's previously-fetched difficulty tier (stored at oAIAttackVars_AiDifficultyTier
+details: Reads the calling AI's previously-fetched difficulty tier (stored at oAIAttackVars_AttackVariant
   by the caller) and uses sub_800FE28 three times to index into the 12-byte table at byte_8103EA0 at offsets
   0, +4, and +8, returning three bytes. The table is laid out as three rows of 4 entries (A, A, A, A,
   1E, 1A, 14, 10, 3C, 3C, 28, 28), indexed by difficulty tier, with decreasing durations and increasing

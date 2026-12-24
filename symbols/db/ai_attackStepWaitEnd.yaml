@@ -9,7 +9,7 @@ interface: (r7 = battle object AI attack vars, r5 = battle object) -> r0 = destr
 details: Each invocation decrements oAIAttackVars_StepTimer and returns immediately while it is nonzero
   (bne to pop). When the timer hits zero, it clears ObjectFlags1 bit 0x40 (likely a 'step in progress'
   bit), sets the OBJECT_FLAGS_CURRENTLY_MOVING_1 bit via object_setFlag1, zeroes the object's current
-  animation (oBattleObject_CurAnim), sets oAIAttackVars_HasMoved = 1, and calls object_exitAttackState
+  animation (oBattleObject_CurAnim), sets oAIAttackVars_AttackSucceeded = 1, and calls object_exitAttackState
   to leave the attack routine. It is a state-machine tick callback for an AI attack phase that pauses
   during a step/move before committing the move.
 evidence:
@@ -17,7 +17,7 @@ evidence:
   date: '2026-10-18'
   detail: 'ldrh/sub/strh on oAIAttackVars_StepTimer with bne locret: waits N frames before acting; object_clearFlag(0x40)
     and object_setFlag1(1<<OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT) toggle movement flags on completion; strb
-    r0,[r5,#oBattleObject_CurAnim] resets animation to 0 and strb 1 to oAIAttackVars_HasMoved marks the
+    r0,[r5,#oBattleObject_CurAnim] resets animation to 0 and strb 1 to oAIAttackVars_AttackSucceeded marks the
     move done; tail call object_exitAttackState shows it is the terminal tick of an AI attack sub-state'
   refs:
   - bn6f/asm/asm32.s:9295

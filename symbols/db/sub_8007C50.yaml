@@ -28,7 +28,7 @@ evidence:
   detail: 'GetBattleEffects is tested against 0x400. A clear bit, a nibble of 5, 9 or 0xA, or a nonzero compare
     result all lead to loc_8007C74. loc_8007C74: if SubPhaseInitFlag is 0, it stores 4 there, calls battle_initWaitTimer
     and returns. Later calls return while test0x200bc50_0x5_813D60C is nonzero, then call battle_clearSubstateFlag_801FE64.
-    loc_8007C90 stores 4 to oBattleState_Index_01 and halfword 0 to oBattleState_StatePhaseAndInitFlag.'
+    loc_8007C90 stores 4 to oBattleState_PhaseIndex and halfword 0 to oBattleState_StatePhaseAndInitFlag.'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The branch to loc_8007C90 is reached early only when the 0x400 bit is set, the nibble is not 5, 9 or 10,

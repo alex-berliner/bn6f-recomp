@@ -1,9 +1,9 @@
 name: oObjectSprite_AnimationResourcePtr
 address: '0x18'
 kind: struct-field
-status: probable
-summary: '"Animation resource pointer (u32)."'
-details: ''
+status: confirmed
+summary: Pointer to the sprite's loaded animation data (sprite resource plus 4), set at sprite initialization.
+  Animation, frame and palette data are found by offsets from it.
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -20,7 +20,8 @@ evidence:
   refs:
   - bn6f/asm/asm38.s:1696
   reproduce: grep -n 'oObjectSprite_AnimationResourcePtr' bn6f/asm/asm38.s | head
-  result: '"ldr r1, [r5,#oObjectSprite_AnimationResourcePtr] / ldr r2, [r1] / add r3, r2, r1 / str r3, [r5,#oObjectSprite_Unk'
+  result: '"ldr r1, [r5,#oObjectSprite_AnimationResourcePtr] / ldr r2, [r1] / add r3, r2, r1 / str r3,
+    [r5,#oObjectSprite_Unk'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Indexed by AnimationIndex*4 as a 32-bit pointer table — characteristic of an animation resource
@@ -28,21 +29,66 @@ evidence:
   refs:
   - bn6f/asm/asm38.s:1696
   reproduce: grep -n 'oObjectSprite_AnimationResourcePtr' bn6f/asm/asm38.s | head
-  result: '"ldr r1, [r5,#oObjectSprite_AnimationResourcePtr] / ldr r2, [r1,r0] / add r3, r2, r1 / str r3, [r5,#oObjectSprite_'
+  result: '"ldr r1, [r5,#oObjectSprite_AnimationResourcePtr] / ldr r2, [r1,r0] / add r3, r2, r1 / str
+    r3, [r5,#oObjectSprite_'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Treated as the base for resolving per-frame cell entries via offsets stored in Unk_1c.
   refs:
   - bn6f/asm/asm38.s:1696
   reproduce: grep -n 'oObjectSprite_AnimationResourcePtr' bn6f/asm/asm38.s | head
-  result: '"ldr r1, [r5,#oObjectSprite_AnimationResourcePtr] / add r1, r1, r0 / ldr r2, [r1,r2] / add r2, r2, r1"'
+  result: '"ldr r1, [r5,#oObjectSprite_AnimationResourcePtr] / add r1, r1, r0 / ldr r2, [r1,r2] / add
+    r2, r2, r1"'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Same base-pointer usage to resolve the shadow offset entry for the current frame.
   refs:
   - bn6f/asm/asm38.s:1696
   reproduce: grep -n 'oObjectSprite_AnimationResourcePtr' bn6f/asm/asm38.s | head
-  result: '"ldr r3, [r5,#oObjectSprite_AnimationResourcePtr] / add r3, r3, r0 / ldr r2, [r3,r2] / add r2, r2, r3"'
+  result: '"ldr r3, [r5,#oObjectSprite_AnimationResourcePtr] / add r3, r3, r0 / ldr r2, [r3,r2] / add
+    r2, r2, r3"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_initialize has `sprite->AnimationResourcePtr
+    = resource_base + ANIMATION_RESOURCE_OFFSET;`. It holds the resource address past its header.'
+  refs:
+  - sprite_initialize
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): _sprite_update has `u32 table
+    = sprite->AnimationResourcePtr + LD32(sub_frame + 8);`. Frame tables are offsets from it.'
+  refs:
+  - _sprite_update
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)AnimationResourcePtr\b|\boObjectSprite_AnimationResourcePtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/sprite.c:148:    sprite->AnimationResourcePtr = resource_base
+    + ANIMATION_RESOURCE_OFFSET;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(AnimFrameDataPtr) and is_rom(AnimFrameDataPtr)
+    and is_rom(AnimationSubFramePtr)` then `is_rom(AnimationResourcePtr) and AnimationResourcePtr < AnimFrameDataPtr`.
+    Held on 786,152 of 786,152 frames in 56 routes; the field took 136151044, 137297484, 137312708, 137320096,
+    137326288, 137356156. Put in its place, 6 of 7 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oObjectSprite_AnimationResourcePtr --when 'changed(AnimFrameDataPtr)
+    and is_rom(AnimFrameDataPtr) and is_rom(AnimationSubFramePtr)' --then 'is_rom(AnimationResourcePtr)
+    and AnimationResourcePtr < AnimFrameDataPtr' --routes scn_nv_r2_dust2
+  result: held on 12046 of 12046 frames; 1 of 7 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(AnimationSubFramePtr) and is_rom(AnimationSubFramePtr)
+    and is_rom(AnimFrameDataPtr)` then `is_rom(AnimationResourcePtr) and AnimationResourcePtr < AnimationSubFramePtr`.
+    Held on 786,152 of 786,152 frames in 56 routes; the field took 136151044, 137297484, 137312708, 137320096,
+    137326288, 137356156. Put in its place, 7 of 7 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oObjectSprite_AnimationResourcePtr --when 'changed(AnimationSubFramePtr)
+    and is_rom(AnimationSubFramePtr) and is_rom(AnimFrameDataPtr)' --then 'is_rom(AnimationResourcePtr)
+    and AnimationResourcePtr < AnimationSubFramePtr' --routes scn_nv_r2_dust2
+  result: held on 12046 of 12046 frames; 0 of 7 other fields pass
 previous_names:
 - oObjectSprite_Unk_18
 changes:
@@ -50,3 +96,7 @@ changes:
   what: rename oObjectSprite_Unk_18 -> oObjectSprite_AnimationResourcePtr
   where: bn6f b2960686
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

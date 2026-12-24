@@ -11,7 +11,7 @@ details: r0 is a battle object; it loads a pointer at [r0,#0x54] (r6) holding ta
   and at difficulty 0 it does nothing at all; it also aborts if object_getPanelParameters for the target
   panel has any bit of mask 0x1c00 set (a group of terrain/status flags to avoid). It then computes damage
   as oAIAttackVars_Damage + oAIAttackVars_AttackBoost and calls object_spawnCollisionRegion with those
-  coordinates, oAIAttackVars_InitFlag, element/hit data pointer 0x705FF04, and region kind 3. Finally
+  coordinates, oAIAttackVars_HitElementFlags, element/hit data pointer 0x705FF04, and region kind 3. Finally
   it converts the panel coordinates to fixed-point screen coords and spawns a type-1 effect object there,
   packing difficultyTier+7<<16 plus the attacker's Alliance<<8 into the effect's parameter word.
 evidence:

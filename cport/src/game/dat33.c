@@ -519,7 +519,7 @@ static void update_link_records(SubMenu *screen, u32 mode) {
         Rec_update_link_records_record *record = G(Rec_update_link_records_record, (u32)(uintptr_t)records + i * RECORD_SIZE);
         if (record->unk_04 != link->Unk_1c)
             return;
-        if (record->unk_02 != link->Unk_0a)
+        if (record->unk_02 != link->LinkModeId)
             return;
     }
 
@@ -1350,7 +1350,7 @@ static LinkStepResult run_link_step(u32 r3, u32 r4, SubMenu *object, u32 r6,
         pending >>= 1;
 
         u32 recordKey = LD16(record + 2);
-        u32 linkKey = linkState->Unk_0a;
+        u32 linkKey = linkState->LinkModeId;
         if (recordKey != linkKey)
             return ended_on_compare(record, recordKey, linkKey, pending, recordKey, linkKey);
 
@@ -1622,7 +1622,7 @@ static LinkMenuResult_sub_812C7B4 update_link_chip_pack_menu(
 
         progress >>= 1;
         received = LD16(record + 2);
-        expected = linkState->Unk_0a;
+        expected = linkState->LinkModeId;
         if (received != expected)
             return link_menu_comparison(record, received, expected, progress);
 
@@ -2012,7 +2012,7 @@ static CommStepResult update_comm_menu(SubMenu *state, u32 r2, u32 r3, u32 r4, u
 
         remaining >>= 1;
         value = LD16(record + 2);
-        expected = linkState->Unk_0a;
+        expected = linkState->LinkModeId;
         if (value != expected)
             return comm_result_cmp(record, value, expected, remaining, value, expected);
 
@@ -2415,7 +2415,7 @@ ChipPackLinkResult update_chip_pack_link(u32 dispatchArg, u32 context,
         matchMask >>= 1;
 
         field = LD16(record + 2);
-        expected = linkState->Unk_0a;
+        expected = linkState->LinkModeId;
         if (field != expected)
             return link_comparison_result(record, field, expected, matchMask,
                                           field, expected);
@@ -2656,7 +2656,7 @@ LinkUpdateResult_sub_812CB74 update_link_exchange_sub_812CB74(u32 modeArg, u32 c
         progress >>= 1;
 
         actual = LD16(record + 2);
-        expected = linkState->Unk_0a;
+        expected = linkState->LinkModeId;
         if (actual != expected)
             return link_update_comparison(record, actual, expected, progress);
         progress >>= 1;
@@ -2914,7 +2914,7 @@ static LinkWaitResult check_both_players_ready(SubMenu *object) {
         pending >>= 1;
 
         u32 entryId = LD16(entry + 2);
-        u32 linkId = linkState->Unk_0a;
+        u32 linkId = linkState->LinkModeId;
         if (entryId != linkId)
             return result_after_compare((u32)(uintptr_t)firstEntry, entryId, linkId, pending, entryId, linkId);
 
@@ -3925,7 +3925,7 @@ static void check_link_records(LinkMenuUpdate *update) {
 
         update->matches >>= 1;
         u32 field = LD16(record + 2);
-        update->expected = linkState->Unk_0a;
+        update->expected = linkState->LinkModeId;
         if (field == update->expected)
             update->matches >>= 1;
 
@@ -4221,7 +4221,7 @@ static LinkCheckResult update_link_check(u32 arg3, u32 context, SubMenu *state,
         result.checks >>= 1;
 
         result.field = LD16(record + 2);
-        result.expected = link->Unk_0a;
+        result.expected = link->LinkModeId;
         if (result.field != result.expected) {
             result.compareLeft = result.field;
             result.compareRight = result.expected;
@@ -4751,8 +4751,8 @@ u32 init_battle_screen(u32 r8, u32 entry_r7) {
      * then six halfwords cleared. */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl = BATTLE_RENDER_INFO_INIT;
-    render_info->BGScrollXOffset = 0;
-    render_info->BGScrollY = 0;
+    render_info->BG1ScrollX = 0;
+    render_info->BG1ScrollY = 0;
     render_info->BG1ScrollXAlt = 0;
     render_info->BGScrollY2 = 0;
     render_info->BG2ScrollX = 0;

@@ -1,0 +1,85 @@
+name: oOWPlayerObject_FacingInteractionFlags
+address: '0x48'
+kind: struct-field
+status: probable
+summary: Result flags of the check area placed by facing direction when a coordinate interaction is triggered.
+  It is cleared on each player input tick and filled by the overlap pass.
+struct: OWPlayerObject
+offset: '0x48'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_FacingInteractionFlags is a 4-byte field at offset 0x48 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FacingInteractionFlags[[:space:]].*loc=0x48$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "40:\tu32 FacingInteractionFlags // loc=0x48"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oOWPlayerObject_FacingInteractionFlags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_FacingInteractionFlags' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (FacingInteractionFlags of struct OWPlayerObject); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)FacingInteractionFlags\b|\boOWPlayerObject_FacingInteractionFlags\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/ow_player.c:1751:        call_809DBC4(ptr, player_r5 +
+    oOWPlayerObject_FacingInteractionFlags);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C and asm of the tick pass the address of this field (player_r5 + FacingInteractionFlags)
+    to call_809DBC4 or createOWPlayerInteractionArea_809DBC4, with the function chosen from a facing-indexed
+    table. The callee therefore fills the field as a sub-structure, not as a single word.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The tick then stores zero to the field's first word, which resets it before or after the area
+    is built. The C and asm are the same routine, so this is one using function.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayerInputTick_809DB60 has
+    `call_809DBC4(ptr, &player_r5->FacingInteractionFlags);`. Its address is the output for an interaction
+    area chosen by facing direction.'
+  refs:
+  - owPlayerInputTick_809DB60
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayerInputTick_809DB60 has
+    `player_r5->FacingInteractionFlags = 0;`. It is reset every input tick before the overlap results
+    arrive.'
+  refs:
+  - owPlayerInputTick_809DB60
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)FacingInteractionFlags\b|\boOWPlayerObject_FacingInteractionFlags\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/ow_player.c:2299:        call_809DBC4(ptr, &player_r5->FacingInteractionFlags);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `FacingInteractionFlags != 0` then `next(FacingInteractionFlags)
+    == 0 or next(GameState.CoordInteractionTriggered) != 0`. Held on 767 of 767 frames in 37 routes; the
+    field took 131072, 262144. Put in its place, 16 of 16 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_FacingInteractionFlags --when 'FacingInteractionFlags
+    != 0' --then 'next(FacingInteractionFlags) == 0 or next(GameState.CoordInteractionTriggered) != 0'
+    --routes story4 story5 battles1 story6 story9 story3
+  result: weak on 102 of 102 frames; 0 of 11 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_FacingInteractionFlags)
+previous_names:
+- oOWPlayerObject_Unk_48
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_Unk_48 -> oOWPlayerObject_FacingInteractionFlags
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

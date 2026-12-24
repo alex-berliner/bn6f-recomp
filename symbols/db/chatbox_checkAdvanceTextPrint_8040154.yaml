@@ -7,7 +7,7 @@ summary: While the chatbox is printing text, skip to the next text-print phase w
 interface: chatbox_step_t chatbox_checkAdvanceTextPrint(chatbox_t *r5 /* state, in r5 */)
 details: "Called once per frame during the chatbox's text-printing state machine (r5 = chatbox\nobject). Reads the\
   \ chatbox's joypad latches and per-character print speed:\n  - [r5+oChatbox_JoypadHeld] & 2  -> B held: fast-forward\n\
-  \  - [r5+oChatbox_JoypadUp]  & 1   -> A newly pressed: advance\n  - [r5+oChatbox_TextScriptPrintSpeed] (offset\
+  \  - [r5+oChatbox_JoypadPressed]  & 1   -> A newly pressed: advance\n  - [r5+oChatbox_TextScriptPrintSpeed] (offset\
   \ 8) == 0 -> no per-character delay,\n    text renders instantly, so nothing to wait for\nIf any of those hold,\
   \ it stores 0 to [r5+oChatbox_JumpTableOffset_11], resetting the\nchatbox's state-machine step index so the next\
   \ handler moves printing on to the next\nphase. Otherwise the offset is left untouched and the state machine keeps\

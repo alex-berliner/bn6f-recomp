@@ -22,7 +22,7 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly takes the high byte of oBattleObject_Timer, doubles it, and uses it to index math_cosTable
-    and math_sinTable with ldrsh, then adds the results to ExtraVars to write oBattleObject_X and oBattleObject_Y.
+    and math_sinTable with ldrsh, then adds the results to ExtraVars to write oBattleObject_X and oBattleObject_YFraction.
     This matches the circular placement in the C.
   refs:
   - cport/src/game/asm31_80C6CE4.c

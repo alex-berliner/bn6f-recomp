@@ -848,8 +848,8 @@ Next mysteryData_rollGoldMysteryData_809FD70(void) {
 void record_write_u16_if_id_matches(u32 id_low, u32 id_high, u32 value) {
     u32 id = id_low | (id_high << 8);
 
-    if (byte_2000210.Unk_04 == id)
-        byte_2000210.Unk_06 = value;
+    if (byte_2000210.MapId == id)
+        byte_2000210.PickedSpotId = value;
 }
 
 Next record_writeU16IfIdMatches_809FDCE(void) {
@@ -894,7 +894,7 @@ static u32 hash_scratch_state(S2000210 *stateAddr) {
 static struct MysteryDataRoll roll_mystery_data(u32 inR1, u32 inR3) {
     struct MysteryDataRoll out = { inR1, inR3 };
 
-    u32 state = byte_2000210.Unk_06;
+    u32 state = byte_2000210.PickedSpotId;
     if (state == 0)
         return out;
 
@@ -909,13 +909,13 @@ static struct MysteryDataRoll roll_mystery_data(u32 inR1, u32 inR3) {
     for (;;) {
         u32 type = LD8(entry);
         if (type == 0) {                      /* end of list: nothing to place */
-            byte_2000210.Unk_06 = 0;
+            byte_2000210.PickedSpotId = 0;
             break;
         }
         if (type == 5) {                      /* a mystery-data slot: count it */
             hits++;
             if (hits == target) {             /* target-th slot reached: take it */
-                byte_2000210.Unk_06 = LD16(entry + 2);
+                byte_2000210.PickedSpotId = LD16(entry + 2);
                 break;
             }
         }
@@ -944,7 +944,7 @@ Next rollInternetMysteryData_809FDE0(void) {
 /* Bump a counter when the id matches the halfword at byte_2000210 + 6.
  * Returns count + 1 if id equals that halfword, else count unchanged. */
 u32 bump_if_matches_slot(u32 count, u32 id) {
-    u32 slot_id = byte_2000210.Unk_06;
+    u32 slot_id = byte_2000210.PickedSpotId;
     if (id != slot_id)
         return count;
     return count + 1;
@@ -959,7 +959,7 @@ Next bumpCounterIfMatchesWord2000210_6_809FE36(void) {
 /* ── goldMysteryData_GetEntryDataIfIdMatches_809FE44 ── */
 /* Keep the previous content byte and data pointer if the registered ID differs. */
 GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 content, Rec_extract_gold_output_entry_addr *data) {
-    if (id == byte_2000210.Unk_06) {
+    if (id == byte_2000210.PickedSpotId) {
         u8 entry_index = byte_2000210.Unk_03;
         data = GoldMysteryDataEntries[entry_index].unk_04;
         content = byte_2000210.Unk_02;

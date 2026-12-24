@@ -6,7 +6,7 @@ summary: 'Initializes one boss AI attack step: sets difficulty tier, attack dura
   callback, target = player, and attack mode 0.'
 interface: (r0 unused/this-state) -> r0 = attack-mode result from object_setAttack0; fields written in
   oAIAttackVars on r7
-details: Stores the difficulty tier from battle_getAiDifficultyTier into oAIAttackVars_AiDifficultyTier
+details: Stores the difficulty tier from battle_getAiDifficultyTier into oAIAttackVars_AttackVariant
   and sets InitFlag=2 (step in progress). sub_810067E(1) is called, then sub_8100480/sub_810046C supply
   the AttackDuration (halfword) and AttackBoost2 (byte). It installs sub_8100F8A as oAIAttackVars_PanelChooseCallback
   and stores battle_findPlayer(alliance ^ 1) as TargetObjectPtr, i.e. always targets the opposing side
@@ -14,7 +14,7 @@ details: Stores the difficulty tier from battle_getAiDifficultyTier into oAIAtta
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AiDifficultyTier] after bl battle_getAiDifficultyTier_800FE36; ldrb
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36; ldrb
     r0,[r5,#oBattleObject_Alliance]; eor r0,#1; bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr]
     — picks the opposite-alliance object; ldr r0,off_8100754 (=sub_8100F8A+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback];
     mov r0,#0xc; bl object_setAttack0 at the end; Called at 0x08100308/0x08100314 from ai_bossTurnThink's

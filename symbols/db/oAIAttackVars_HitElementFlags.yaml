@@ -1,0 +1,95 @@
+name: oAIAttackVars_HitElementFlags
+address: '0x2'
+kind: struct-field
+status: probable
+summary: Element and hit flags of the current attack, taken from chip data or set to 0 by fixed setups,
+  and handed to the spawned attack objects.
+details: Across the asm corpus, this field is consistently loaded into r2 and forwarded alongside panelX/Y,
+  damage, and the 0c flags word into spawn routines such as sub_80C5176, sub_80C5578, sub_80C67D8, sub_80D07A0,
+  sub_80D19D4, sub_80D1442, sub_80D398E, sub_80D5718, spawnDollThunderObject_80D5890, sub_80D6B78, sub_80D7ED4,
+  sub_80DDBAC, sub_80DDDCC, sub_80DE660, sub_80CF91E, spawnRiskyHoneyObject_80D32FE, sub_80DB800, sub_80DB970,
+  sub_80F0B80's collision-region spawn, and the asm31 sub_80EC350 attack resolver. Each spawn call pattern
+  is `ldrb r2, [r7,#oAIAttackVars_Unk_02]` followed by panelX/panelY damage/0c — the same slot that BattleChip/projectile
+  spawners receive as the element byte. Initialization sites also assign distinct per-attack values (1,
+  2, 3, 0x10, 0x20, 0x40, 0x80), matching a small enum of element IDs rather than a flag or counter. No
+  access pattern is consistent with a boolean, counter, index into a non-element table, or angle magnitude.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Passed as the element/type byte to a standard t3 projectile spawner alongside panelX/panelY/damage/0c.
+  refs:
+  - bn6f/asm/asm31.s:110514
+  reproduce: grep -n 'oAIAttackVars_HitElementFlags' bn6f/asm/asm31.s | head
+  result: '"ldrb r2, [r7,#oAIAttackVars_HitElementFlags]\n bl spawn_t3_0x12_80C6ADA"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Used by aiAttack_resolveDamage_80EC350 in the same canonical (panelX, panelY, r2=element, r3=flags,
+    r4=0c, r6=damage) spawner calling convention.
+  refs:
+  - bn6f/asm/asm31.s:110514
+  reproduce: grep -n 'oAIAttackVars_HitElementFlags' bn6f/asm/asm31.s | head
+  result: '"ldrb r2, [r7,#oAIAttackVars_HitElementFlags]\n mov r3, #0x18\n lsl r3, r3, #0x10\n ldr r6,
+    [r7,#oAIAttackVar'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Per-attack init routine writes a small enum value (1) distinct from neighboring flag fields
+    Unk_03/Unk_04, matching an element identifier.
+  refs:
+  - bn6f/asm/asm31.s:110514
+  reproduce: grep -n 'oAIAttackVars_HitElementFlags' bn6f/asm/asm31.s | head
+  result: '"mov r0, #0x94\n strh r0, [r7,#oAIAttackVars_Unk_0a]\n mov r0, #1\n strb r0, [r7,#oAIAttackVars_Unk_'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'Another attack variant stores #2 — distinct per-attack element IDs (1, 2, 3, 0x10, 0x20, 0x40,
+    0x80) across many init functions.'
+  refs:
+  - bn6f/asm/asm31.s:110514
+  reproduce: grep -n 'oAIAttackVars_HitElementFlags' bn6f/asm/asm31.s | head
+  result: '"mov r0, #2\n strb r0, [r7,#oAIAttackVars_HitElementFlags]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: OR-combines a bitmask from a small table (byte_80129E4) into this field, consistent with assembling
+    an element+flags byte from per-skill constants.
+  refs:
+  - bn6f/asm/asm31.s:110514
+  reproduce: grep -n 'oAIAttackVars_HitElementFlags' bn6f/asm/asm31.s | head
+  result: '"ldrb r1, [r6,#4]\n ldrb r2, [r6,#6]\n ldr r0, off_80129E0\n ldrb r0, [r0,r2]\n orr r1, r0\n
+    strb r1'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): somethingWriteChipParams_80126E4
+    has `ST8(attackVars + oAIAttackVars_InitFlag, flags | LD8(A_byte_80129E4 + result.initFlagKey));`.
+    F4 is built by ORing chip flag bits with a table entry.'
+  refs:
+  - somethingWriteChipParams_80126E4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ai_falzarAttackHitTargetPanel_8106590
+    has `u32 init_flag = attack_vars->HitElementFlags;`. It is passed to the attack hit routine.'
+  refs:
+  - ai_falzarAttackHitTargetPanel_8106590
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_80FAB2C has `u8 init_flag
+    = attack_vars->HitElementFlags;`. It is given to the collision region spawned for the attack.'
+  refs:
+  - sub_80FAB2C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 280 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)HitElementFlags\b|\boAIAttackVars_HitElementFlags\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm31_80EBE00.c:515:    u32 initFlag = attackVars->HitElementFlags;'
+changes:
+- date: '2026-10-15'
+  what: rename oAIAttackVars_Unk_02 -> oAIAttackVars_HitElementFlags
+  where: bn6f d2cd686c
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oAIAttackVars_InitFlag -> oAIAttackVars_HitElementFlags
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oAIAttackVars_Unk_02
+- oAIAttackVars_InitFlag

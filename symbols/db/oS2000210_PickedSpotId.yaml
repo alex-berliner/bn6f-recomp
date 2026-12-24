@@ -1,0 +1,61 @@
+name: oS2000210_PickedSpotId
+address: '0x6'
+kind: struct-field
+status: probable
+summary: ID of the mystery data spot picked as gold on the chosen internet map, or 0 if none. It is cleared
+  at each gold roll, briefly holds the map's candidate spot count, then gets the picked spot's ID.
+struct: S2000210
+offset: '0x6'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2000210_PickedSpotId is a 2-byte field at offset 0x6 of struct S2000210.
+  refs:
+  - bn6f/include/structs/S2000210.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PickedSpotId[[:space:]].*loc=0x6$' bn6f/include/structs/S2000210.inc
+  result: "13:\tu16 PickedSpotId // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): rollInternetMysteryData_809FDE0
+    has `byte_2000210.Unk_06 = LD16(entry + 2);`. It receives the halfword at offset 2 of the picked type-5
+    map entry, which identifies that spot.'
+  refs:
+  - rollInternetMysteryData_809FDE0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): goldMysteryData_GetEntryDataIfIdMatches_809FE44
+    has `if (id == byte_2000210.Unk_06) {`. A mystery data ID is compared with it to decide whether to
+    return the gold contents.'
+  refs:
+  - goldMysteryData_GetEntryDataIfIdMatches_809FE44
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PickedSpotId\b|\boS2000210_PickedSpotId\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm28_1.c:852:        byte_2000210.PickedSpotId = value;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `PickedSpotId != 0` then `PickedSpotId > 0xFF
+    and PickedSpotId != MapId`. Held on 552,466 of 552,466 frames in 22 routes; the field took 5155, 5219,
+    5250, 5258, 5267, 5283. Put in its place, 3 of 3 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2000210_PickedSpotId --when 'PickedSpotId != 0' --then
+    'PickedSpotId > 0xFF and PickedSpotId != MapId' --routes beastsp_r6
+  result: held on 384808 of 384808 frames; 0 of 4 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS2000210_PickedSpotId)
+previous_names:
+- oS2000210_Unk_06
+changes:
+- date: '2026-12-24'
+  what: rename oS2000210_Unk_06 -> oS2000210_PickedSpotId
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

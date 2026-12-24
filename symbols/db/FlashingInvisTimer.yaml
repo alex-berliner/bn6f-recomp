@@ -1,9 +1,9 @@
 name: FlashingInvisTimer
 address: '0x24'
 kind: struct-field
-status: probable
-summary: The frame countdown for a battle object's flashing or invisibility state. It is usually set to
-  120 frames and blinks the object while it counts down.
+status: confirmed
+summary: Frames left of the flashing (blinking, see-through to attacks) state. It is set when a fighter
+  turns invisible or flashes after a hit, counts down each frame, and the flags clear when it runs out.
 struct: CollisionData
 offset: '0x24'
 size: 2
@@ -36,9 +36,55 @@ evidence:
   detail: battle_clearInvisFlashTimer_801A648 and battle_resetFlashingInvisTimer_801A67E write 0 here
     to end the flashing state early. blindVisualHandledHere_8016934 reads the field and tests a bit of
     its shifted value to decide whether to hide the object.
-open_questions:
-- The exact flash pattern produced by the bit test in blindVisualHandledHere_8016934, and why the tick
-  handler reloads 0x78 on one path.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_setObjectInvisible has
+    `collision->FlashingInvisTimer = INVISIBLE_FRAMES;`. A 120 frame duration is stored together with
+    setting the invisible flag 0x200.'
+  refs:
+  - battle_setObjectInvisible
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 7 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)FlashingInvisTimer\b|\boCollisionData_FlashingInvisTimer\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:17151:        u16 timer = collision->FlashingInvisTimer;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `FlashingInvisTimer != 0 and prev(FlashingInvisTimer)
+    != 0` then `(ObjectFlags1 & 0x202) != 0`. Held on 246,943 of 246,943 frames in 92 routes; the field
+    took 1, 2, 3, 4, 5, 6. Put in its place, 18 of 18 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_FlashingInvisTimer --when 'FlashingInvisTimer
+    != 0 and prev(FlashingInvisTimer) != 0' --then '(ObjectFlags1 & 0x202) != 0' --routes scn_r4_boss2
+  result: held on 3889 of 3889 frames; 1 of 8 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `FlashingInvisTimer < prev(FlashingInvisTimer)
+    and FlashingInvisTimer != 0` then `FlashingInvisTimer == prev(FlashingInvisTimer) - 1`. Held on 134,576
+    of 134,576 frames in 90 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 15 of 18 other
+    fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_FlashingInvisTimer --when 'FlashingInvisTimer
+    < prev(FlashingInvisTimer) and FlashingInvisTimer != 0' --then 'FlashingInvisTimer == prev(FlashingInvisTimer)
+    - 1' --routes scn_n_r11_ai5
+  result: held on 1593 of 1593 frames; 0 of 12 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(FlashingInvisTimer) == 0 and FlashingInvisTimer
+    != 0` then `(ObjectFlags1 & 0x202) != 0`. Held on 1,015 of 1,015 frames in 89 routes; the field took
+    119, 120, 360. Put in its place, 18 of 18 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_FlashingInvisTimer --when 'prev(FlashingInvisTimer)
+    == 0 and FlashingInvisTimer != 0' --then '(ObjectFlags1 & 0x202) != 0' --routes scn_n_r11_ai5 scn_w4b_r9_tier
+    scn_w4b_r2_m7_idle scn_pa_r9_3 scn_n_r11_aie scn_n_r11_ai4
+  result: weak on 79 of 79 frames; 0 of 16 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_FlashingInvisTimer in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

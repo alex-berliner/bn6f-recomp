@@ -16,7 +16,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function is nearly identical to sub_8012228. It passes index 2 instead of 4 to battle_beastPwrAtk_addScaledBaseFromIndex_8010D04
-    and writes 3 to oAIAttackVars_InitFlag instead of 0.
+    and writes 3 to oAIAttackVars_HitElementFlags instead of 0.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly passes r0 = 2 and the alliance byte to battle_beastPwrAtk_addScaledBaseFromIndex_8010D04,

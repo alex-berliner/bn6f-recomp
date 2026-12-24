@@ -14,7 +14,7 @@ details: 'Called each frame from the logo-screen dispatcher (`logoScreen_dispatc
 
   reaches zero it kicks off the next fade stage via `SetScreenFade(0x0C, 0x10)` and
 
-  rewrites `state->oLogoScreenState_Index_00` (offset 0) with `0x0C`, causing the
+  rewrites `state->oLogoScreenState_StateIndex` (offset 0) with `0x0C`, causing the
 
   dispatcher''s `r0 = 0x0C` arm to be selected on the next call. The `.word 0x3FF`
 
@@ -97,7 +97,7 @@ coverage:
 - story9
 - wander
 open_questions:
-- Why does a fade ending reset `oLogoScreenState_Index_00` to `0x0C` only (one stage) instead of walking the full
+- Why does a fade ending reset `oLogoScreenState_StateIndex` to `0x0C` only (one stage) instead of walking the full
   logo sequence?
 - Is the fade-init `SetScreenFade(0x0C, 0x10)` actually `start_next_fade` or a recursive call to the same dispatcher?
 - What was the original purpose of `oLogoScreenState_Counter` -- is it the fade duration, a per-step delay, or a

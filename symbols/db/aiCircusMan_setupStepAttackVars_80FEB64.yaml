@@ -6,7 +6,7 @@ summary: 'Proposed name: aiCircusMan_setupStepAttackVars_80FEB64. CircusMan AI a
   fills the AIAttackVars block for a new attack and enters the attack state.'
 interface: (r0 = battle object/AI context, r7 = oAIAttackVars struct) -> r0 = result of object_setAttack0;
   no meaningful flags
-details: Reads the enemy's difficulty tier via battle_getAiDifficultyTier and stores it in oAIAttackVars_AiDifficultyTier,
+details: Reads the enemy's difficulty tier via battle_getAiDifficultyTier and stores it in oAIAttackVars_AttackVariant,
   then clears InitFlag. Installs sub_80FF614 as the PanelChooseCallback, calls sub_80FEBE4(1) (some per-attack
   setup with a fixed argument), and fills AttackDuration, AttackBoost2, TimerOrCycles and SubStepIndex
   from the return values of sub_80FEA08 and sub_80FEA3C. It looks up the opposing side's object with battle_findPlayer(alliance
@@ -15,7 +15,7 @@ details: Reads the enemy's difficulty tier via battle_getAiDifficultyTier and st
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb of battle_getAiDifficultyTier result into oAIAttackVars_AiDifficultyTier then InitFlag=0
+  detail: strb of battle_getAiDifficultyTier result into oAIAttackVars_AttackVariant then InitFlag=0
     (lines 2-4); ldr off_80FEC8C stores sub_80FF614+1 into oAIAttackVars_PanelChooseCallback (lines 5-7);
     returns of sub_80FEA08/sub_80FEA3C stored into AttackDuration/AttackBoost2/TimerOrCycles/SubStepIndex
     (lines 10-16); battle_findPlayer(alliance^1) result stored into oAIAttackVars_TargetObjectPtr (lines

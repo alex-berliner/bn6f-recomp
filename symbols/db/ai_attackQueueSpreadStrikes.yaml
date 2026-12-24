@@ -31,8 +31,8 @@ evidence:
     iterates r6 from 1 to 3 inclusive (cmp r6,#3 + bble loc_80F73CE), so three strikes — that part agrees. However,
     the name ''SpawnStrikeChain'' implies spawning entities, and the summary says ''damage and duration parameters,''
     but r6 holds damage and r7 holds duration only after they are loaded from oAIAttackVars_Damage/AttackDuration
-    at 0x080F73FA-0x080F73FE, then immediately consumed by sub_80D61A8 as args. The proposal''s mention of ''oAIAttackVars_InitFlag
-    low byte with (passIndex-1)<<8'' is actually oAIAttackVars_AiDifficultyTier being OR''d with the shifted index.
+    at 0x080F73FA-0x080F73FE, then immediately consumed by sub_80D61A8 as args. The proposal''s mention of ''oAIAttackVars_HitElementFlags
+    low byte with (passIndex-1)<<8'' is actually oAIAttackVars_AttackVariant being OR''d with the shifted index.
     A clearer name reflecting a staged/spread attack queuer is better.; run wf investigate investigate-20261019-010606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
@@ -43,8 +43,8 @@ open_questions:
 - The loop iterates r6 from 1 to 3 inclusive (cmp r6,#3 + bble loc_80F73CE), so three strikes — that part agrees.
   However, the name 'SpawnStrikeChain' implies spawning entities, and the summary says 'damage and duration parameters,'
   but r6 holds damage and r7 holds duration only after they are loaded from oAIAttackVars_Damage/AttackDuration
-  at 0x080F73FA-0x080F73FE, then immediately consumed by sub_80D61A8 as args. The proposal's mention of 'oAIAttackVars_InitFlag
-  low byte with (passIndex-1)<<8' is actually oAIAttackVars_AiDifficultyTier being OR'd with the shifted index.
+  at 0x080F73FA-0x080F73FE, then immediately consumed by sub_80D61A8 as args. The proposal's mention of 'oAIAttackVars_HitElementFlags
+  low byte with (passIndex-1)<<8' is actually oAIAttackVars_AttackVariant being OR'd with the shifted index.
   A clearer name reflecting a staged/spread attack queuer is better.
 sources:
 - wf investigate investigate-20261019-010606

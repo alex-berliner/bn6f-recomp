@@ -1,0 +1,91 @@
+name: oOWPlayerObject_PrevFacingDirection
+address: '0x11'
+kind: struct-field
+status: confirmed
+summary: Facing direction saved before this frame's input is applied, so a turn can be detected and the
+  action substate restarted. It is 0xFF just after spawn.
+struct: OWPlayerObject
+offset: '0x11'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_PrevFacingDirection is a 1-byte field at offset 0x11 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PrevFacingDirection[[:space:]].*loc=0x11$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "19:\tu8 PrevFacingDirection // loc=0x11 / 83:\t\tu8 PrevFacingDirection // loc=0x11"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 assembly lines use oOWPlayerObject_PrevFacingDirection.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_PrevFacingDirection' bn6f |
+    grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (PrevFacingDirection of struct OWPlayerObject); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PrevFacingDirection\b|\boOWPlayerObject_PrevFacingDirection\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/ow_player.c:389:    ST8(obj + oOWPlayerObject_PrevFacingDirection,
+    0xFF);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_spawnInit_body sets the byte to 0xFF, a value no real facing uses, so the first facing
+    comparison always sees a change.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: tick_ow_player reads the byte as previousDirection and compares it with the current facing.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: run_sliprun_or_engine resets the slip-run ActionSubState when FacingDirection differs from PrevFacingDirection,
+    so a turn restarts the sub-state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_player_set_facing_and_state and the interaction handler write the new facing into PrevFacingDirection
+    next to FacingDirection, which keeps the two in step after a deliberate change.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_spawnInit has `ST8(obj
+    + oOWPlayerObject_Unk_11, 0xFF);`. It starts as an invalid direction.'
+  refs:
+  - owPlayer_spawnInit
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_playerSetFacingAndState has
+    `player->PrevFacingDirection = facing;`. It receives the same direction value as FacingDirection.'
+  refs:
+  - ow_playerSetFacingAndState
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PrevFacingDirection\b|\boOWPlayerObject_PrevFacingDirection\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/ow_player.c:423:    ST8(obj + oOWPlayerObject_PrevFacingDirection,
+    0xFF);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(PrevFacingDirection)` then `PrevFacingDirection
+    == prev(FacingDirection) or PrevFacingDirection == FacingDirection or PrevFacingDirection == 255`.
+    Held on 17,382 of 17,382 frames in 98 routes; the field took 0, 1, 2, 3, 4, 5. Put in its place, 18
+    of 20 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_PrevFacingDirection --when 'changed(PrevFacingDirection)'
+    --then 'PrevFacingDirection == prev(FacingDirection) or PrevFacingDirection == FacingDirection or
+    PrevFacingDirection == 255' --routes scn_w4m_unl scn_w4m_bc
+  result: held on 47 of 47 frames; 1 of 9 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_PrevFacingDirection)
+previous_names:
+- oOWPlayerObject_Unk_11
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_Unk_11 -> oOWPlayerObject_PrevFacingDirection
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

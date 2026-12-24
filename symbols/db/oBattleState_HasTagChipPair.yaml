@@ -1,0 +1,58 @@
+name: oBattleState_HasTagChipPair
+address: '0x44'
+kind: struct-field
+status: probable
+summary: Flag set to 1 when the battle folder is built with a tag chip pair. It is cleared once a counter
+  passes the pair's position.
+struct: BattleState
+offset: '0x44'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleState_HasTagChipPair is a 1-byte field at offset 0x44 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HasTagChipPair[[:space:]].*loc=0x44$' bn6f/include/structs/BattleState.inc
+  result: "77:\tu8 HasTagChipPair // loc=0x44"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_populateBattleFolder_800A3E4
+    has `eToolkit.BattleStatePtr->HasTagChipPair = 1;`. It is set when the current navi has a valid pair
+    of chip slots.'
+  refs:
+  - battle_populateBattleFolder_800A3E4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): customScreen_refillFolderFromShuffle_802983C
+    has `if (battle_state->HasTagChipPair != 0)`. It gates whether the reserved pair position F4 is used.'
+  refs:
+  - customScreen_refillFolderFromShuffle_802983C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): expireBattleFlag_802A646 has `battleState->HasTagChipPair
+    = 0;`. It is cleared once the counter exceeds F4.'
+  refs:
+  - expireBattleFlag_802A646
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)HasTagChipPair\b|\boBattleState_HasTagChipPair\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:11087:                eToolkit.BattleStatePtr->HasTagChipPair
+    = 1;'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleState_HasTagChipPair)
+previous_names:
+- oBattleState_Unk_44
+changes:
+- date: '2026-12-24'
+  what: rename oBattleState_Unk_44 -> oBattleState_HasTagChipPair
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

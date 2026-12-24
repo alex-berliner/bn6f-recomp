@@ -1,9 +1,9 @@
 name: oCollisionData_LinkedCollisionIndices
 address: '0x68'
 kind: struct-field
-status: hypothesis
-summary: '"Linked collision indices (u32)."'
-details: ''
+status: confirmed
+summary: Bit mask of the other collision records already paired with this one through shared panels. A
+  bit is added when two records are first linked, so the pair is not handled twice.
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -30,5 +30,34 @@ evidence:
   reproduce: grep -n 'oCollisionData_LinkedCollisionIndices' bn6f/asm/asm38.s | head
   result: '"ldr r0, [r6,#0x68] / ldr r1, [r5,#oCollisionData_CollisionIndexBit] / orr r0, r1 / str r0,
     [r6,#0x6'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_linkCollisionData has `collision->LinkedCollisionIndices
+    = linked | other_bit;`. The other record''s CollisionIndexBit is added to the mask.'
+  refs:
+  - object_linkCollisionData
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)LinkedCollisionIndices\b|\boCollisionData_LinkedCollisionIndices\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/asm38.c:3478:            u32 linked = collision->LinkedCollisionIndices;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(HitByMask & ~prev(HitByMask)) != 0` then `(HitByMask
+    & ~prev(HitByMask) & ~LinkedCollisionIndices) == 0`. Held on 4,989 of 4,989 frames in 102 routes;
+    the field took 524288, 1048576, 2097152, 4194304, 8388608, 16777216. Put in its place, 11 of 12 other
+    fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_LinkedCollisionIndices --when '(HitByMask
+    & ~prev(HitByMask)) != 0' --then '(HitByMask & ~prev(HitByMask) & ~LinkedCollisionIndices) == 0' --routes
+    scn_n_r11_ai4 scn_n_r11_ai2
+  result: held on 31 of 31 frames; 1 of 13 other fields pass
 previous_names:
 - oCollisionData_Unk_68
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

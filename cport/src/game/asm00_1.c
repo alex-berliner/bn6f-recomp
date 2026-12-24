@@ -1478,7 +1478,7 @@ InteractionAreaPacked create_ow_object_interaction_area(
     area->Z_Radius_ZReachAmount = packed.zRadiusReach;
     area->Flags = flags;
     area->InteractionFlagMask = interactionFlagMask;
-    area->InteractionFlags = interactionFlags;
+    area->InteractionFlagsPtr = interactionFlags;
 
     eNumOWObjectInteractionAreas++;
     return packed;
@@ -1552,21 +1552,21 @@ OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in, u32 r7_in) {
 
             /* OR combined mask into outer area's event-flag word (*Unk_10) */
             u32 combined = outer_mask & inner_mask;
-            u32 *outer_evt = G(u32, outer->InteractionFlags);
+            u32 *outer_evt = G(u32, outer->InteractionFlagsPtr);
             *outer_evt = combined | *outer_evt;
 
             /* If outer has the snap-player flag, copy inner coords to player */
             u32 outer_unk08 = outer->Flags;
             if (outer_unk08 & OW_OBJECT_INTERACTION_AREA_FLAG_0x200000) {
-                eOWPlayerObject.Unk_72 = inner->X;
-                eOWPlayerObject.Unk_74 = inner->Y;
+                eOWPlayerObject.TouchedX = inner->X;
+                eOWPlayerObject.TouchedY = inner->Y;
                 eOWPlayerObject.Unk_76 = inner->Z;
             }
 
             /* OR (outer Unk_08) & (inner Unk_0c) into inner area's event word */
             u32 inner_mask2 = inner->InteractionFlagMask;
             u32 combined2 = outer_unk08 & inner_mask2;
-            u32 *inner_evt = G(u32, inner->InteractionFlags);
+            u32 *inner_evt = G(u32, inner->InteractionFlagsPtr);
             *inner_evt = combined2 | *inner_evt;
         }
 
@@ -3490,7 +3490,7 @@ MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
             object->X = x;
             object->Y = y;
             object->Z = z;
-            object->ObjectID = objectId;
+            object->SpawnParams = objectId;
             object->ObjectPtr = 0;
 
             result.resultIndex = 0;
@@ -5268,11 +5268,11 @@ void reset_state_for_new_location(void) {
 
     /* EnterMap subsystem: clear index, set fade params, zero interaction fields */
     gs->SubsystemIndex = 0;
-    gs->EnterMapFadeParam1 = 8;
+    gs->EnterMapFadeType = 8;
     gs->EnterMapFadeParam2 = 0x10;
     gs->CoordInteractionValue = 0;
-    gs->ChipDescDirtyFlag = 0;  /* Unk_03 */
-    gs->SavedByte = 0;
+    gs->LastInteractionValue = 0;  /* Unk_03 */
+    gs->LMessageScriptIndex = 0;
     gs->BattlePaused = 0;
     gs->AntiTamperFlags = 0;
 
@@ -5535,22 +5535,22 @@ static void init_new_game_data(void) {
     ST32((uintptr_t)gs + oGameState_CurBattleDataPtr, 0);
     gs->SavedChipDescByte = 0;
     gs->CurPETNavi = 0;
-    gs->LastMapChangeCounter = 0xFF;
+    gs->CopyBotSpotIndex = 0xFF;
 
     /* Zero out / set initial S2001c04 (scenario-state) fields */
     S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
     s2001c04->GameTimeFrames = 0;
     ST8((uintptr_t)s2001c04 + 5, 1);
     s2001c04->EncounterStepAccumulator = 0;
-    s2001c04->EncounterRollValue = 0;
-    s2001c04->Unk_1c = 0;
+    s2001c04->LastEncounterCheckSteps = 0;
+    s2001c04->LastLockableBattlePtr = 0;
     ST16((uintptr_t)s2001c04 + 0x8, 0);
     ST16((uintptr_t)s2001c04 + 0xA, 0);
     ST16((uintptr_t)s2001c04 + 0xC, 0);
     ST16((uintptr_t)s2001c04 + 0x10, 0);
     ST32(s2001c04 + 0x0, 0);
     ST32((uintptr_t)s2001c04 + 0x30, 0);
-    s2001c04->EncounterGate = 0;
+    s2001c04->SneakRunStepsLeft = 0;
     s2001c04->EncounterGateFlag = 0;
     s2001c04->MapMusic = 0x63;
     ST16((uintptr_t)s2001c04 + 0x16, 0);
@@ -5560,7 +5560,7 @@ static void init_new_game_data(void) {
     call_encryption_init();
     call_reset_key_items();
 
-    gs->PendingByte = 0;
+    gs->SeenListEntryCount = 0;
     gs->Unk_78 = 0;
 
     /* Overworld player / struct reset */
@@ -5656,7 +5656,7 @@ static void init_new_game_data(void) {
     gs->PlayerZ = 0;
     gs->SavedRealWorldZ = 0;
     gs->SavedInternetZ = 0;
-    gs->FacingDirectionAfterWarp = DEFAULT_FACING;
+    gs->PlayerFacingDirection = DEFAULT_FACING;
     gs->SavedRealWorldFacingDirection = DEFAULT_FACING;
     gs->SavedInternetFacingDirection = DEFAULT_FACING;
 
@@ -6023,9 +6023,9 @@ static struct EnterMapExit enter_map(void) {
     call_sub_8001172(0);
 
     /* Clear leftover interaction/coordination state from the previous map. */
-    game_state->SavedByte = 0;
+    game_state->LMessageScriptIndex = 0;
     game_state->CoordInteractionValue = 0;
-    game_state->ChipDescDirtyFlag = 0;
+    game_state->LastInteractionValue = 0;
     game_state->FrameCountdown = 0;
 
     /* Drop all the temporary mode flags a cutscene/battle may have left set. */
@@ -6065,10 +6065,10 @@ static struct EnterMapExit enter_map(void) {
 
     /* Start the fade-in from the parameters the caller stored, then reset them
      * for the next transition. */
-    set_screen_fade_EnterMap(game_state->EnterMapFadeParam1,
+    set_screen_fade_EnterMap(game_state->EnterMapFadeType,
                     game_state->EnterMapFadeParam2);
 
-    game_state->EnterMapFadeParam1 = 8;
+    game_state->EnterMapFadeType = 8;
     game_state->EnterMapFadeParam2 = 0x10;
 
     /* Clear the warp-state byte. */
@@ -10015,7 +10015,7 @@ StartBattleResult start_battle_StartBattle(Rec_get_battle_effects_from_settings_
     /* Flag 0x4000 from the battle settings: also remember the battle data
      * in the S2001c04 block. */
     if (call_GetBattleEffectsFromBattleSettings(battle_data) & 0x4000)
-        s2001c04->Unk_1c = (uintptr_t)game_state->CurBattleDataPtr;
+        s2001c04->LastLockableBattlePtr = (uintptr_t)game_state->CurBattleDataPtr;
 
     ST16((uintptr_t)game_state + oGameState_LastMapGroup,
          game_state->MapId);

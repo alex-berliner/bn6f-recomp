@@ -1,0 +1,58 @@
+name: oLinkState_State
+address: '0x0'
+kind: struct-field
+status: probable
+summary: 'Link connection state: loaded from the config record at link setup, set to 4 when a countdown
+  ends, and 0x0C once connected. Only 0 and 4 appeared in the tested play, which seems to have had no
+  completed connection.'
+struct: LinkState
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oLinkState_State is a 1-byte field at offset 0x0 of struct LinkState.
+  refs:
+  - bn6f/include/structs/LinkState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+State[[:space:]].*loc=0x0$' bn6f/include/structs/LinkState.inc
+  result: "8:\tu8 State // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): net_isLinkConnected_803EA2C has
+    `u8 link_state = eLinkState.Unk_00;`. The byte is compared with LINK_STATE_CONNECTED (0x0C) to report
+    that the link is up.'
+  refs:
+  - net_isLinkConnected_803EA2C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_803E1E0 has `state->State
+    = LINK_STATE_COUNTDOWN_DONE;`. It advances to state 4 when the countdown reaches zero.'
+  refs:
+  - sub_803E1E0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_803DCE8 has `eLinkState.Unk_00
+    = v;`. Link setup loads its starting value from the config record.'
+  refs:
+  - sub_803DCE8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)State\b|\boLinkState_State\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:6133:    ((TimerWindowHeader *)checked)->State
+    = TIMER_WINDOW_NEXT_STATE;'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oLinkState_State)
+previous_names:
+- oLinkState_Unk_00
+changes:
+- date: '2026-12-24'
+  what: rename oLinkState_Unk_00 -> oLinkState_State
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

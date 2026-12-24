@@ -8,7 +8,7 @@ summary: 'Per-frame panel-event handler: when a battle object stands on the 0xF6
 interface: (r0 = battle object, r5 assumed = same object base) -> r0 = 0 from object_setFlag2 / event
   consumed; no meaningful return
 details: 'Reads the panel/collision event byte at oBattleObject_CollisionDataPtr+0xA4 and bails if it
-  is not 0xF6. On match it sets flags2 bit 0x8 and stores 0x96 (150) into oCollisionData_StatusEffectTimer1.
+  is not 0xF6. On match it sets flags2 bit 0x8 and stores 0x96 (150) into oCollisionData_ParalyzeTimer.
   It then computes NameID - 0x173: if the object ID is NOT in 0x173..0x17E (signed/upper bound via bmi/ble),
   it sets flags2 bit 0x20 and writes 0x4B0 (1200) into oCollisionData_BlindTimer, i.e. the blind/status
   exclusion only applies to that ID range. Finally it zeroes byte 0xA4 so the panel event fires only once.
@@ -17,7 +17,7 @@ details: 'Reads the panel/collision event byte at oBattleObject_CollisionDataPtr
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'cmp r1,#0xF6 after ldrb from collisionData+0xA4 gates the entire body; strh #0x96,[r4,#oCollisionData_StatusEffectTimer1]
+  detail: 'cmp r1,#0xF6 after ldrb from collisionData+0xA4 gates the entire body; strh #0x96,[r4,#oCollisionData_ParalyzeTimer]
     plus object_setFlag2(0x8) starts the primary status; NameID minus 0x173 with cmp #0xB gates the blind
     branch: flag2 0x20 and BlindTimer 0x4B0; strb r0=0 to [r4,#0xA4] clears the panel event so it does
     not retrigger; both callers are documented 0xF6 collision hooks that run follow-up handlers, consistent

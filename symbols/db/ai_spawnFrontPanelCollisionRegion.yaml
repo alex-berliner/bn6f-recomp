@@ -16,7 +16,7 @@ evidence:
   date: '2026-10-18'
   detail: bl object_getFrontDirection then add r0,r0,panelX computes the adjacent panel in the facing
     direction; ldr r6,[r7,#oAIAttackVars_Damage] passes the AI attack's damage into the region spawn;
-    ldrb r2,[r7,#oAIAttackVars_InitFlag] and r3=0 feed the attack's state flags to the spawned region;
+    ldrb r2,[r7,#oAIAttackVars_HitElementFlags] and r3=0 feed the attack's state flags to the spawned region;
     bl object_spawnCollisionRegion is the sole side effect, with fixed constants 0x405FF02 and 0x1001;
     caller sub_8107518 is an AI attack routine (oAIAttackVars user), consistent with an attack-execution
     step

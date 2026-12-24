@@ -1,8 +1,9 @@
 name: oOWObjectInteractionArea_X
 address: '0x0'
 kind: struct-field
-status: hypothesis
-summary: The horizontal position of an overworld interaction area, stored as a 16-bit value.
+status: probable
+summary: X position of the area's centre in whole map pixels, rounded from the fixed-point X when the
+  area is registered.
 struct: OWObjectInteractionArea
 offset: '0x0'
 size: 2
@@ -30,15 +31,30 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: scan_ow_pairs and checkOWObjectInteractions_80037f4 copy this halfword into the player object
-    at oOWPlayerObject_Unk_72, so the player takes on the touched area's X value.
+    at oOWPlayerObject_TouchedX, so the player takes on the touched area's X value.
 - method: caller-analysis
   date: '2026-12-11'
   detail: checkOWObjectInteractionAreasOverlap_8003894 loads this field from two areas as signed halfwords
     and computes aX minus bX to test circle overlap on the X axis.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The context does not say whether X is the centre or the edge of the area. The overlap test treats it
-  as a centre point for the circle check.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): checkOWObjectInteractionAreasOverlap_8003894
+    has `u32 dx = (u32)(LDS16(areaA + oOWObjectInteractionArea_X)`. It is read as a signed coordinate
+    and used for the horizontal distance.'
+  refs:
+  - checkOWObjectInteractionAreasOverlap_8003894
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)X\b|\boOWObjectInteractionArea_X\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1506:    camera->X = x;'
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOWObjectInteractionArea_X)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

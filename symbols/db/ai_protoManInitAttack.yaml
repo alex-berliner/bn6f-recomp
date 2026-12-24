@@ -16,7 +16,7 @@ details: Stores the AI difficulty tier (from battle_getAiDifficultyTier_800FE36)
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl battle_getAiDifficultyTier_800FE36; strb r0,[r7,#oAIAttackVars_AiDifficultyTier] — initializes
+  detail: bl battle_getAiDifficultyTier_800FE36; strb r0,[r7,#oAIAttackVars_AttackVariant] — initializes
     per-attack AI state; ldr r0,off_80FC06C; str r0,[r7,#oAIAttackVars_PanelChooseCallback] — sets panel-selection
     callback for this attack; eor r0,r1; bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr]
     — picks opposing player as target; mov r0,#0xc; bl object_setAttack0 — starts the attack in state

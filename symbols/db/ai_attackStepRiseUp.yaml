@@ -19,7 +19,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne splits a first-run setup phase from a timer-only
-    phase; bl spawn_t1_0x0_EffectObject then oBattleObject_Y += 0xC00000 shows the enemy being lifted
+    phase; bl spawn_t1_0x0_EffectObject then oBattleObject_YFraction += 0xC00000 shows the enemy being lifted
     while an effect plays; bl battle_ai_getActorInfo_801595E with cmp r0,#0x12 selects sound 0x1CC vs
     0x1CD by actor type; strb #4 into AttackElement and later HitElement=8 matches the AI attack-state
     pattern (element chosen, then hit element); SetAIDataUnk0x48Flag(0x80000) marks the object''s AI data

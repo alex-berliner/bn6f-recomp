@@ -1,9 +1,10 @@
 name: MovementDistanceReload
 address: '0x83'
 kind: struct-field
-status: probable
-summary: Distance an overworld NPC walks before it stops. The init movement command stores it, and the
-  turn command copies it into the live movement distance field.
+status: confirmed
+summary: Saved walk distance from the script's init movement command, copied into MovementDistance when
+  the NPC turns and starts walking. Its byte is also the top of the wait argument word at 0x80, which
+  clears it.
 struct: OverworldNPCObject
 offset: '0x83'
 size: 1
@@ -29,10 +30,51 @@ evidence:
   date: '2026-12-10'
   detail: NPCCommand_change_movement_direction loads this field and stores it into OverworldNPCObject.MovementDistance,
     so the walk length is restored when the NPC turns.
-open_questions:
-- The units of the distance value are not shown. The C hit in NPCCommand_jump_with_link (cport/src/game/npc.c:1915)
-  only mentions this field in a comment about a register load, so it was not counted as evidence of a
-  use.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_init_movement has `npc->MovementDistanceReload
+    = command[MOVEMENT_DISTANCE_BYTE];`. It is loaded from the script''s movement distance byte, next
+    to the direction and speed reloads.'
+  refs:
+  - NPCCommand_init_movement
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MovementDistanceReload\b|\boOverworldNPCObject_MovementDistanceReload\b'
+    cport/src/game --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/npc.c:3393:    npc->MovementDistanceReload = command[MOVEMENT_DISTANCE_BYTE];'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `MovementDistanceReload != 0 and MovementDistanceReload
+    == prev(MovementDistanceReload) and prev(MovementDistance) == 0 and MovementDistance != 0 and MovementSpeed
+    == MovementSpeedReload` then `MovementDistance in [MovementDistanceReload, MovementDistanceReload
+    - 1]`. Held on 1,575 of 1,575 frames in 41 routes; the field took 4, 5, 6, 8, 9, 10. Put in its place,
+    29 of 29 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_MovementDistanceReload --when 'MovementDistanceReload
+    != 0 and MovementDistanceReload == prev(MovementDistanceReload) and prev(MovementDistance) == 0 and
+    MovementDistance != 0 and MovementSpeed == MovementSpeedReload' --then 'MovementDistance in [MovementDistanceReload,
+    MovementDistanceReload - 1]' --routes story4 scn_vm_2
+  result: held on 154 of 154 frames; 0 of 29 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `MovementDistanceReload != 0 and MovementDistanceReload
+    == prev(MovementDistanceReload) and MovementDistance > prev(MovementDistance) and MovementSpeed ==
+    MovementSpeedReload` then `MovementDistance in [MovementDistanceReload, MovementDistanceReload - 1]`.
+    Held on 1,586 of 1,586 frames in 41 routes; the field took 4, 5, 6, 8, 9, 10. Put in its place, 29
+    of 29 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_MovementDistanceReload --when 'MovementDistanceReload
+    != 0 and MovementDistanceReload == prev(MovementDistanceReload) and MovementDistance > prev(MovementDistance)
+    and MovementSpeed == MovementSpeedReload' --then 'MovementDistance in [MovementDistanceReload, MovementDistanceReload
+    - 1]' --routes story4 scn_vm_2
+  result: held on 154 of 154 frames; 0 of 29 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_MovementDistanceReload in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

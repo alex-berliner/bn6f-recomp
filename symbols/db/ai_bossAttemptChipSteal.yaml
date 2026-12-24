@@ -9,7 +9,7 @@ interface: (r7 = boss/attacker object) -> r0 = frames until next AI action (8 on
   r7 fields modified on failure
 details: Calls battleObject_stealChipFromEnemyNavi with 0x17E, which the callee treats as an ID (clearing
   the victim's anti-steal flag and spawning the steal effect there). If the steal is refused (returns
-  0), it writes 2 to oAIAttackVars_AiDifficultyTier and 0x78 (120) to oAIAttackVars_AttackBoost2 on the
+  0), it writes 2 to oAIAttackVars_AttackVariant and 0x78 (120) to oAIAttackVars_AttackBoost2 on the
   r7 object, then returns 0x1C as the wait time. If the steal succeeds, it calls object_exitAttackState
   and returns 8. The return value is almost certainly a frame delay consumed by the enclosing boss AI
   state machine. r0 is clobbered as scratch before the call since the real argument is the constant 0x17E.
@@ -18,7 +18,7 @@ evidence:
   date: '2026-10-19'
   detail: ldr r0, =0x17e; bl battleObject_stealChipFromEnemyNavi_8010740 — sole real action is triggering
     the chip-steal behavior; tst r0,r0; beq — branches on the callee's 'was the steal performed' result;
-    strb r2/[r7,#oAIAttackVars_AiDifficultyTier] / strb 0x78,[r7,#oAIAttackVars_AttackBoost2] — writes
+    strb r2/[r7,#oAIAttackVars_AttackVariant] / strb 0x78,[r7,#oAIAttackVars_AttackBoost2] — writes
     AI difficulty and boost timer fields of the r7 object; bl object_exitAttackState; mov r0,#8 vs mov
     r0,#0x1c — two exit paths each returning a small frame count, typical AI cooldown; callee summary
     says it clears the enemy Navi's anti-steal flag and spawns a steal effect at their panel

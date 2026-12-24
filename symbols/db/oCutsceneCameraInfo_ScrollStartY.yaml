@@ -1,0 +1,83 @@
+name: oCutsceneCameraInfo_ScrollStartY
+address: '0xc'
+kind: struct-field
+status: confirmed
+summary: Camera Y saved when a smooth cutscene glide starts; the glide moves the camera from it toward
+  the target Y. The memory holds unrelated data when no cutscene camera script is using it.
+struct: CutsceneCameraInfo
+offset: '0xc'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneCameraInfo_ScrollStartY is a 4-byte field at offset 0xc of struct CutsceneCameraInfo.
+  refs:
+  - bn6f/include/structs/CutsceneCameraInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScrollStartY[[:space:]].*loc=0xc$' bn6f/include/structs/CutsceneCameraInfo.inc
+  result: "16:\tu32 ScrollStartY // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec,
+    CutsceneCameraCmd_smooth_auto_scroll_to_pos, CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor,
+    smooth_scroll_to_soul_weapon_cursor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_ScrollStartY' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_pos stores the current camera Y from GetCameraXYZ into
+    this field, then computes NewY minus ScrollStartY and shifts the result right by 8.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor, CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec,
+    and smooth_scroll_to_soul_weapon_cursor compare NewY with ScrollStartY to see whether the glide has
+    finished.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_smooth_auto_scroll_to_pos
+    has `camera->ScrollStartY = position.r1;`. It is filled with the current camera Y when the glide is
+    set up.'
+  refs:
+  - CutsceneCameraCmd_smooth_auto_scroll_to_pos
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_smooth_auto_scroll_to_pos
+    has `offsetY + camera->ScrollStartY,`. The camera Y during the glide is this start value plus a growing
+    offset.'
+  refs:
+  - CutsceneCameraCmd_smooth_auto_scroll_to_pos
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ScrollStartY\b|\boCutsceneCameraInfo_ScrollStartY\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/map_script_cutscene.c:4322:    if (camera->ScrollTargetX ==
+    camera->ScrollStartX && camera->NewY == camer'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `is_rom(CutsceneCameraScriptPtr) and prev(CommandInitialized)
+    == 1 and CommandInitialized == 1 and SmoothAutoScrollDelta > 1 and prev(Timer) - Timer == SmoothAutoScrollDelta`
+    then `min(signed(ScrollStartY), signed(NewY)) - 256 <= signed(Camera.Y) and signed(Camera.Y) <= max(signed(ScrollStartY),
+    signed(NewY)) + 256`. Held on 420 of 420 frames in 3 routes; the field took 835584, 901120, 1441792,
+    7208960, 7602176, 8126464. Put in its place, 9 of 9 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCutsceneCameraInfo_ScrollStartY --when 'is_rom(CutsceneCameraScriptPtr)
+    and prev(CommandInitialized) == 1 and CommandInitialized == 1 and SmoothAutoScrollDelta > 1 and prev(Timer)
+    - Timer == SmoothAutoScrollDelta' --then 'min(signed(ScrollStartY), signed(NewY)) - 256 <= signed(Camera.Y)
+    and signed(Camera.Y) <= max(signed(ScrollStartY), signed(NewY)) + 256' --routes beastsp_r6
+  result: held on 300 of 300 frames; 0 of 9 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneCameraInfo_ScrollStartY in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oCutsceneCameraInfo_OldY
+changes:
+- date: '2026-12-24'
+  what: rename oCutsceneCameraInfo_OldY -> oCutsceneCameraInfo_ScrollStartY
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

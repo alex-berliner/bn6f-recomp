@@ -1,8 +1,9 @@
 name: CutsceneScript3PauseTimer
 address: '0xe'
 kind: struct-field
-status: hypothesis
-summary: Field CutsceneScript3PauseTimer of struct CutsceneState (1 byte(s) at 0xe); meaning not yet established.
+status: probable
+summary: Short pause countdown for cutscene script 3, loaded and counted down by the pause command. It
+  reads 255 after expiring. The recorded play seems to show only very short pauses for this script.
 struct: CutsceneState
 offset: '0xe'
 size: 1
@@ -20,8 +21,17 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_CutsceneScript3PauseTimer' bn6f
     | grep -v '// symdb:'
   result: no lines
-open_questions:
-- Nothing uses it by name; a user would settle what it holds.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCmd_pause has `ST8((uintptr_t)cutscene
+    + timer_offset, timer - 1);`. The selected timer falls by 1 per run and wraps to 255.'
+  refs:
+  - CutsceneCmd_pause
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_CutsceneScript3PauseTimer in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

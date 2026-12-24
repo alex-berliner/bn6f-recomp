@@ -9,7 +9,7 @@ interface: (r5 = OW player object) -> writes oOWPlayerObject_AnimationSelect, oO
 details: 'r1 is set to byte_2000AA3 (player-navi-in-internet flag) only when MapGroup >= INTERNET_MAP_GROUP_START,
   and selects which of two 2-entry table-pointer lists to use; EVENT_1716 switches to an alternate list
   (off_809D5BC vs off_809D5B0). If the script timer dword_200ACF8 in eStruct200ace0 is nonzero, the table
-  pointer is instead taken from oS200ace0_OWRoutinePointer, letting scripts override the animation tables.
+  pointer is instead taken from oS200ace0_AnimTableOverride, letting scripts override the animation tables.
   The final table is indexed by the player''s FacingDirection with 12-byte strides (dir*12 via dir*8+dir*4):
   byte at +0 is stored to AnimationSelect, words at +4 and +8 to Unk_38/Unk_3C, and ActionSubState is
   set to 4. The static tables byte_809CF5C/byte_809CFBC/byte_809D0DC hold these per-direction entries;
@@ -20,7 +20,7 @@ evidence:
   detail: ldrb r0,[r5,#oOWPlayerObject_FacingDirection] then stride-12 indexing (lsl r1,r0,#3; lsl r0,r0,#2;
     add) selects the table entry; strb r0,[r5,#oOWPlayerObject_AnimationSelect]; mov r0,#4; strb r0,[r5,#oOWPlayerObject_ActionSubState]
     writes the anim state; r1 = byte_2000AA3 only when MapGroup >= INTERNET_MAP_GROUP_START, picking normal
-    vs internet table set; tst r1,r1 on oS200ace0_ScriptTimer; if nonzero the table comes from oS200ace0_OWRoutinePointer
+    vs internet table set; tst r1,r1 on oS200ace0_ScriptTimer; if nonzero the table comes from oS200ace0_AnimTableOverride
     (script override); movflag EVENT_1716 / TestEventFlagFromImmediate swaps the pointer list off_809D5B0
     -> off_809D5BC
   refs:

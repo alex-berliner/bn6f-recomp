@@ -1,0 +1,136 @@
+name: oS200ace0_AnimTableOverride
+address: '0x20'
+kind: struct-field
+status: probable
+summary: Pointer to a replacement per-direction player animation table, installed by the scripted mode
+  or a cutscene command and zero when none is set. It stayed zero in the tested play.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'Used as a table pointer base — read into r7, then `add r7, r7, r0` with `r0` scaled by 5 (lsl
+    #3 + #2) to index into a routine/handler table, gated by the Unk_18_1a flag.'
+  refs:
+  - bn6f/asm/ow_player.s:541
+  reproduce: grep -n 'oS200ace0_AnimTableOverride' bn6f/asm/ow_player.s | head
+  result: ldr r7, [r6,#oS200ace0_AnimTableOverride]
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Field is cleared to 0 then immediately set to a code/data pointer (byte_809CF5C), confirming
+    it holds a routine/base pointer, not a scalar game value.
+  refs:
+  - bn6f/asm/ow_player.s:541
+  reproduce: grep -n 'oS200ace0_AnimTableOverride' bn6f/asm/ow_player.s | head
+  result: str r0, [r3,#oS200ace0_AnimTableOverride] ; ... ; str r1, [r3,#oS200ace0_AnimTableOverride]
+    (r1 = byte_809CF5C)
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Cleared to 0 on unlock — consistent with resetting a handler/routine pointer when player movement
+    is re-enabled.
+  refs:
+  - bn6f/asm/ow_player.s:2191
+  reproduce: grep -n 'oS200ace0_AnimTableOverride' bn6f/asm/ow_player.s | head
+  result: str r0, [r3,#oS200ace0_AnimTableOverride]
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Dedicated word-store setter takes arbitrary r0 — final storage is a 32-bit pointer/value despite
+    the field being typed u8.
+  refs:
+  - bn6f/asm/ow_player.s:2942
+  reproduce: grep -n 'oS200ace0_AnimTableOverride' bn6f/asm/ow_player.s | head
+  result: str r0, [r1,#oS200ace0_AnimTableOverride]
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oS200ace0_AnimTableOverride.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200ace0_AnimTableOverride' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (AnimTableOverride of struct S200ace0); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)AnimTableOverride\b|\boS200ace0_AnimTableOverride\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/ow_player.c:736:        base = LD32(A_eStruct200ace0 +
+    oS200ace0_AnimTableOverride);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_setPlayerAnimByDirection loads the field into r7 and tests it against zero before using it,
+    so a zero value is handled as the no-routine case.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_809E0FC clears the field to 0 and then stores a pointer to byte_809CF5C, which switches
+    the player into a special overworld mode.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_809E114 clears the field to 0 to end that special mode.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_writeS200aec0_Unk20_809e496 stores a routine pointer passed in r0 into the field, and
+    set_player_anim_by_direction reads it as a base address for the animation lookup.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS200ace0_AnimTableOverride is a 4-byte field at offset 0x20 of struct S200ace0.
+  refs:
+  - bn6f/include/structs/S200ace0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AnimTableOverride[[:space:]].*loc=0x20$' bn6f/include/structs/S200ace0.inc
+  result: "22:\tu32 AnimTableOverride // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from owPlayer_809E0FC, owPlayer_809E114, owPlayer_writeS200aec0_Unk20_809e496,
+    ow_setPlayerAnimByDirection, set_player_anim_by_direction.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200ace0_AnimTableOverride' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ow_setPlayerAnimByDirection and set_player_anim_by_direction both load this field when it is
+    nonzero and use it as the base for the lookup that picks the animation.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_809E0FC stores the address of byte_809CF5C here to enter the special mode, and owPlayer_809E114
+    clears it to leave that mode. owPlayer_writeS200aec0_Unk20_809e496 writes an arbitrary routine pointer
+    into it.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_809E0FC has `eStruct200ace0.OWRoutinePointer
+    = A_byte_809CF5C;`. The scripted mode stores a ROM data address.'
+  refs:
+  - owPlayer_809E0FC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_setPlayerAnimByDirection has
+    `base = G(Rec_set_player_anim_by_direction_entry, eStruct200ace0.OWRoutinePointer);`. It is used as
+    the base of the table indexed by facing direction.'
+  refs:
+  - ow_setPlayerAnimByDirection
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_writeS200aec0_Unk20_809e496
+    has `eStruct200ace0.OWRoutinePointer = routine;`. A cutscene script word can set it.'
+  refs:
+  - owPlayer_writeS200aec0_Unk20_809e496
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)AnimTableOverride\b|\boS200ace0_AnimTableOverride\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/ow_player.c:1015:        base = G(Rec_set_player_anim_by_direction_entry,
+    eStruct200ace0.AnimTableOverrid'
+changes:
+- date: '2026-10-15'
+  what: rename oS200ace0_Unk_20 -> oS200ace0_AnimTableOverride
+  where: bn6f bf3190a4
+  tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oS200ace0_OWRoutinePointer -> oS200ace0_AnimTableOverride
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oS200ace0_Unk_20
+- oS200ace0_OWRoutinePointer

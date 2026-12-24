@@ -1,0 +1,45 @@
+name: oBattleState_TagChipFolderIndex
+address: '0x45'
+kind: struct-field
+status: probable
+summary: Folder position of the tag chip pair, picked at random when the folder is shuffled. It drops
+  by 1 for each qualifying used chip while the pair flag is set.
+struct: BattleState
+offset: '0x45'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleState_TagChipFolderIndex is a 1-byte field at offset 0x45 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TagChipFolderIndex[[:space:]].*loc=0x45$' bn6f/include/structs/BattleState.inc
+  result: "78:\tu8 TagChipFolderIndex // loc=0x45"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): shuffleFolder_800A570 has `battle_state->TagChipFolderIndex
+    = pair_index;`. It stores the random position where the pair is swapped with the last folder entries.'
+  refs:
+  - shuffleFolder_800A570
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TagChipFolderIndex\b|\boBattleState_TagChipFolderIndex\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:11461:        battle_state->TagChipFolderIndex
+    = pair_index;'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleState_TagChipFolderIndex)
+previous_names:
+- oBattleState_Unk_45
+changes:
+- date: '2026-12-24'
+  what: rename oBattleState_Unk_45 -> oBattleState_TagChipFolderIndex
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

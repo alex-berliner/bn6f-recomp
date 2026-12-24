@@ -7,12 +7,12 @@ summary: 'State object: on first entry it fetches both players'' total damage ta
   the battle phase step (result 1 -> state 0xc), incrementing the custom-gauge charge (result 2 -> state
   0x10), or defaulting to state 0x14.'
 interface: '(r5 = state/controller object: +0 next-state word, +3 substate byte; r10 = toolkit) -> none;
-  advances oBattleState_PhaseStepIndex or oBattleState_CustGaugeChargeLevel and picks next state via [r5].'
+  advances oBattleState_RoundsWon or oBattleState_CustGaugeChargeLevel and picks next state via [r5].'
 details: 'r5 is a small state-machine object: byte [r5,#3] distinguishes first entry (0) from waiting
   (4), and word [r5] receives the next state id. On first entry it reads battle_getPlayerTotalDamageTaken(1)
   and (0) and passes both totals to sub_802CB38 — likely displaying/processing the damage-taken figures
   — then latches substate 4. On later frames it calls sub_802CB78, whose r1 return acts as a result code:
-  1 increments oBattleState_PhaseStepIndex and moves to state 0xc, 2 increments oBattleState_CustGaugeChargeLevel
+  1 increments oBattleState_RoundsWon and moves to state 0xc, 2 increments oBattleState_CustGaugeChargeLevel
   and moves to state 0x10, otherwise it falls to state 0x14. The involvement of damage totals, PhaseStepIndex
   and CustGaugeChargeLevel suggests a tutorial-style or scripted battle sequence rather than normal battle
   flow.'
@@ -22,7 +22,7 @@ evidence:
   detail: 'ldrb r0,[r5,#3] / bne loc_80083AE: one-shot init vs per-frame wait, typical state-object pattern;
     two battle_getPlayerTotalDamageTaken calls (r0=1 then 0) feeding sub_802CB38: it consumes both players''
     damage-taken totals; bl sub_802CB78 then cmp r1,#1 / cmp r1,#2: wait routine returns a choice/result
-    code driving the branch; branches increment oToolkit_BattleStatePtr->oBattleState_PhaseStepIndex or
+    code driving the branch; branches increment oToolkit_BattleStatePtr->oBattleState_RoundsWon or
     ->oBattleState_CustGaugeChargeLevel and store 0xc/0x10/0x14 into [r5]'
   refs:
   - bn6f/asm/asm00_1.s:11487

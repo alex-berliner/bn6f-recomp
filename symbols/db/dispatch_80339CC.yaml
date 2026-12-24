@@ -8,7 +8,7 @@ summary: 'PET menu scene dispatcher: runs the current sub-handler of the singlet
 interface: void dispatch_80339CC(u32 toolkit /* r10 */); // r4-r7 preserved by push/pop; r2,r3,r8-r12 and NZCV pass
   through from the last callee (bails out early if TestPETMenuDataFlag(1) returns 0)
 details: "Singleton scene state at eS2011E30 (loaded via `ldr r5, off_8033A78`) carries a 1-byte state index at\
-  \ `oS2011E30_Idx_04` that selects which scene handler runs this tick.\nSkips the entire tick when `TestPETMenuDataFlag(1)`\
+  \ `oS2011E30_PETStateIndex` that selects which scene handler runs this tick.\nSkips the entire tick when `TestPETMenuDataFlag(1)`\
   \ returns non-zero (uses r0=1, branches on Z flag).\nReads the current map group from `toolkit->GameStatePtr->MapGroup`\
   \ (offset `oToolkit_GameStatePtr` then `oGameState_MapGroup`); once it reaches `INTERNET_MAP_GROUP_START` the\
   \ scene is in internet mode and uses `JumpTableInternet8033A4C` directly (state byte times 8 = slot, so states\
@@ -23,7 +23,7 @@ details: "Singleton scene state at eS2011E30 (loaded via `ldr r5, off_8033A78`) 
   \ default handlers.\nBoth tables `bx` through r0 (handler address loaded with Thumb bit set), passing r5 = self\
   \ = `eS2011E30`; the prologue/epilogue `push {r4-r7,lr}` / `pop {r4-r7,pc}` shields the caller's r4-r7 from the\
   \ handler callees (which treat r5 as a transient parameter).\nPer-frame call is responsible for updating the state\
-  \ index `oS2011E30_Idx_04` itself; this function only dispatches.\n"
+  \ index `oS2011E30_PETStateIndex` itself; this function only dispatches.\n"
 evidence:
 - method: readable-c
   date: '2026-10-12'

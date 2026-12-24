@@ -1,0 +1,144 @@
+name: oBattleState_RoundsWon
+address: '0x18'
+kind: struct-field
+status: probable
+summary: Rounds won by the local player in a multi-round battle. It rises by one on a win result, and
+  is compared with the other side's score at offset 0x19 and the rounds left.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Incremented on phase-mode==1 transition, then r5 set to 0xc — sub-step index advancing on a
+    phase change
+  refs:
+  - bn6f/asm/asm00_1.s:10568
+  reproduce: grep -n 'oBattleState_RoundsWon' bn6f/asm/asm00_1.s | head
+  result: '"ldrb r0, [r1,#oBattleState_RoundsWon] / add r0, #1 / strb r0, [r1,#oBattleState_RoundsWon]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Same increment-on-transition pattern in a different battle setup state
+  refs:
+  - bn6f/asm/asm00_1.s:10568
+  reproduce: grep -n 'oBattleState_RoundsWon' bn6f/asm/asm00_1.s | head
+  result: '"ldrb r0, [r1,#oBattleState_RoundsWon] / add r0, #1 / strb r0, [r1,#oBattleState_RoundsWon]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Same pattern after battle_getPhaseMode==1, writing 0x8 to r5 — consistent step counter
+  refs:
+  - bn6f/asm/asm00_1.s:10568
+  reproduce: grep -n 'oBattleState_RoundsWon' bn6f/asm/asm00_1.s | head
+  result: '"ldrb r0, [r1,#oBattleState_RoundsWon] / add r0, #1 / strb r0, [r1,#oBattleState_RoundsWon]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Same increment pattern in another phase transition path (CustomGauge set to 0x4000)
+  refs:
+  - bn6f/asm/asm00_1.s:10568
+  reproduce: grep -n 'oBattleState_RoundsWon' bn6f/asm/asm00_1.s | head
+  result: '"ldrb r0, [r1,#oBattleState_RoundsWon] / add r0, #1 / strb r0, [r1,#oBattleState_RoundsWon]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Same increment pattern; further confirms a monotonically-advancing per-phase step counter
+  refs:
+  - bn6f/asm/asm00_1.s:10568
+  reproduce: grep -n 'oBattleState_RoundsWon' bn6f/asm/asm00_1.s | head
+  result: '"ldrb r0, [r1,#oBattleState_RoundsWon] / add r0, #1 / strb r0, [r1,#oBattleState_RoundsWon]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Read together with Unk_19 and State4EventCount to compute an offset (r5 = State + Unk_19 + (3
+    - EventCount)) — used as one component of a table/index computation
+  refs:
+  - bn6f/asm/asm00_1.s:10568
+  reproduce: grep -n 'oBattleState_RoundsWon' bn6f/asm/asm00_1.s | head
+  result: '"ldrb r0, [r5,#oBattleState_RoundsWon]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Word-sized save/restore around a call; either an unintended overlap read or the field is actually
+    word-sized in some contexts — weakens the "u8" assumption
+  refs:
+  - bn6f/asm/asm00_1.s:10568
+  reproduce: grep -n 'oBattleState_RoundsWon' bn6f/asm/asm00_1.s | head
+  result: '"ldr r1, [r5,#oBattleState_RoundsWon] / push {r1} / ... / pop {r1} / str r1, [r5,#oBattleState_RoundsWon]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 13 assembly lines use oBattleState_RoundsWon.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_RoundsWon' bn6f | grep -v '//
+    symdb:'
+  result: '13 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (RoundsWon of struct BattleState); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)RoundsWon\b|\boBattleState_RoundsWon\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_1_8005C04.c:5325:                u32 step = LD32(battle_state
+    + oBattleState_PhaseStepInd'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updateMainFlow_80080D2 and battle_showDamageTotalsPrompt both increment the field by
+    one to move to the next step of a phase.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_state_tick saves the field before calling the battle settings and restores it after the
+    restart, so the step survives a restart of battle state.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_RoundsWon is a 1-byte field at offset 0x18 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+RoundsWon[[:space:]].*loc=0x18$' bn6f/include/structs/BattleState.inc
+  result: "55:\tu8 RoundsWon // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 15 lines in bn6f and cport/src/game use it, from battle_advancePostMovePhase_80089CC, battle_comparePhaseToCustCharge,
+    battle_dispatchNextPhase, battle_showDamageTotalsPrompt, battle_state_tick, battle_state_tick_8007CA0,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_RoundsWon' bn6f | grep -v '//
+    symdb:'
+  result: '13 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updateMainFlow_80080D2, battle_showDamageTotalsPrompt, battle_dispatchNextPhase and battle_advancePostMovePhase_80089CC
+    each load the byte, add 1, and store it back. Each one then writes a new main state value such as
+    0xC or 8.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_state_tick_8007CA0 reads the field and passes it to battleSettings_802D2B2. It later
+    stores a value back to the field after a call, so the field is preserved across that call.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updateMainFlow_80080D2
+    has `battle->RoundsWon = battle->RoundsWon + 1;`. It rises on result mode 1, while mode 2 raises the
+    other counter instead.'
+  refs:
+  - battle_updateMainFlow_80080D2
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_showDamageTotalsPrompt
+    has `state->RoundsWon = (u32)state->RoundsWon + 1;`. A damage comparison between the two players can
+    also award it.'
+  refs:
+  - battle_showDamageTotalsPrompt
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 7 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)RoundsWon\b|\boBattleState_RoundsWon\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:322:            battle->RoundsWon = battle->RoundsWon
+    + 1;'
+changes:
+- date: '2026-10-15'
+  what: rename oBattleState_Unk_18 -> oBattleState_RoundsWon
+  where: bn6f e29a50de
+  tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oBattleState_PhaseStepIndex -> oBattleState_RoundsWon
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oBattleState_Unk_18
+- oBattleState_PhaseStepIndex

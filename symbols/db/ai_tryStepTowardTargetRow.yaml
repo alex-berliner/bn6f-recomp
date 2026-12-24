@@ -21,7 +21,7 @@ evidence:
   detail: 'bl object_canMove / beq exit: only moves when the object is free to act; cmp r1, r2 / neg r3:
     step direction derived from PanelY vs oAIAttackVars_AttackBoost2, only Y changes (add r1, r1, r3);
     bl object_checkPanelParameters with byte_80F3F8C masks indexed by oBattleObject_Alliance, then strb
-    to FuturePanelX/Y and bl object_reservePanel; byte_80F3FA0 table indexed by oAIAttackVars_AiDifficultyTier*4
+    to FuturePanelX/Y and bl object_reservePanel; byte_80F3FA0 table indexed by oAIAttackVars_AttackVariant*4
     feeds sub_80F46A4 whose r0/r1 are stored to X/YVelocity and r2 to StepTimer; OBJECT_FLAGS_CANNOT_SLIDE
     via object_setFlag1 and HitElement=8 set after committing to the move'
   refs:

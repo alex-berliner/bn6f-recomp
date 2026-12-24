@@ -11,7 +11,7 @@ details: "Iterates the ordered pair set (i, j), i != j, over eOWObjectInteractio
   \ 1. Quick-rejects if (outer.Unk_0c & inner.Unk_08) is zero.\n  2. Calls checkOWObjectInteractionAreasOverlap_8003894(outer,\
   \ inner); skips the pair on false.\n  3. ORs (outer.Unk_0c & inner.Unk_08) into the u32 pointed to by outer.Unk_10\
   \ (event-flag accumulator).\n  4. If outer.Unk_08 has bit OW_OBJECT_INTERACTION_AREA_FLAG_0x200000, copies inner.X/Y/Z\
-  \ (word16 each)\n     into eOWPlayerObject at offsets oOWPlayerObject_Unk_72, _74, _76 (player snap-to-touch).\n\
+  \ (word16 each)\n     into eOWPlayerObject at offsets oOWPlayerObject_TouchedX, _74, _76 (player snap-to-touch).\n\
   \  5. ORs (outer.Unk_08 & inner.Unk_0c) into the u32 pointed to by inner.Unk_10 (symmetric flag write).\nOn exit\
   \ writes 0 to eNumOWObjectInteractionAreas so the area list is empty for the next frame.\nReturned r4 carries\
   \ the last inner-area base (a pointer into eOWObjectInteractionAreas) and r6 the\nouter loop index; r5 is preserved\

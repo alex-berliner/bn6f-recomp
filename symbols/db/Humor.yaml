@@ -1,9 +1,9 @@
 name: Humor
 address: '0x25'
 kind: struct-field
-status: hypothesis
-summary: A byte the game reads from the player's PET Navi stats to decide whether a humor joke or poem
-  line plays in the chatbox.
+status: probable
+summary: 'Humor ability flag: when it is 1, the PET L button message is MegaMan''s joke, taking priority
+  over the Poem line.'
 struct: NaviStats
 offset: '0x25'
 size: 1
@@ -25,9 +25,25 @@ evidence:
   detail: RunLMessageTextScript gets the current PET Navi with GetCurPETNavi, then reads the byte at oNaviStats_Humor
     with GetNaviStatsByte. If the value is valid, it plays the PET Navi's chatbox line, and otherwise
     it falls back to the map's train or text script.
-open_questions:
-- The context does not show whether the byte is a line ID, a count, or a validity flag. Only one function
-  uses the field, so this is a single-caller reading.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): RunLMessageTextScript has `if
+    (call_GetNaviStatsByte(navi, oNaviStats_Humor).r0 == 1)`. A value of 1 selects a special PET Navi
+    text archive, checked before Poem.'
+  refs:
+  - RunLMessageTextScript
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)Humor\b|\boNaviStats_Humor\b' cport/src/game --include='*.c' | head -5
+  result: '1 lines; first: cport/src/game/asm28_0.c:524:    if (call_GetNaviStatsByte(navi, oNaviStats_Humor).r0
+    == 1)'
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oNaviStats_Humor in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

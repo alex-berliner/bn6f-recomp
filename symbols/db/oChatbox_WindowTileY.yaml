@@ -1,0 +1,59 @@
+name: oChatbox_WindowTileY
+address: '0x1d'
+kind: struct-field
+status: probable
+summary: Top edge of the chatbox window background, in tiles. It is 12 when the normal box opens, and
+  other layouts or the choice cursor command can move it.
+struct: Chatbox
+offset: '0x1d'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_WindowTileY is a 1-byte field at offset 0x1d of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+WindowTileY[[:space:]].*loc=0x1d$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from chatbox_CopyBackgroundTiles_8040344, chatbox_reqBBS_80404C0,
+    chatbox_request_bbs, chatbox_runScript, chatbox_runScript_impl, chatbox_setChoiceCursorGeometry, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_WindowTileY' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_CopyBackgroundTiles_8040344 loads this byte as the vertical start position (i) when
+    blitting the background tile array.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript, chatbox_reqBBS_80404C0, and their C ports chatbox_runScript_impl and chatbox_request_bbs
+    all set this byte to 0xC (12) as the default block Y position.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_setChoiceCursorGeometry loads script byte 3 into this field, and chatbox_set_choice_cursor_geometry
+    writes a computed blockY here, so the choice cursor sets the vertical origin.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_CopyBackgroundTiles_8040344
+    has `u32 y_block = chatbox->WindowTileY;`. It is passed as the y tile position to the background tile
+    copy.'
+  refs:
+  - chatbox_CopyBackgroundTiles_8040344
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)WindowTileY\b|\boChatbox_WindowTileY\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/chatbox.c:1147:    u32 y_block = chatbox->WindowTileY;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_WindowTileY in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oChatbox_CurTileYBlockPos
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_CurTileYBlockPos -> oChatbox_WindowTileY
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

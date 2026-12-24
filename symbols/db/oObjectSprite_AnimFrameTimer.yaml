@@ -1,0 +1,108 @@
+name: oObjectSprite_AnimFrameTimer
+address: '0x1'
+kind: struct-field
+status: confirmed
+summary: Game frames left on the current animation frame. It counts down on each sprite update and is
+  reloaded from the frame's duration when it runs out.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Frame-dur byte is copied out of the loaded animation data into the sprite each frame.
+  refs:
+  - bn6f/asm/asm38.s:1708
+  reproduce: grep -n 'oObjectSprite_AnimFrameTimer' bn6f/asm/asm38.s | head
+  result: '"ldrb r2, [r1,#1] / strb r2, [r5,#oObjectSprite_AnimFrameTimer]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Per-tick decrement with >=0 continue; classic frame timer semantics.
+  refs:
+  - bn6f/asm/asm38.s:1708
+  reproduce: grep -n 'oObjectSprite_AnimFrameTimer' bn6f/asm/asm38.s | head
+  result: '"ldrb r0, [r5,#oObjectSprite_AnimFrameTimer] / sub r0, #1 / strb r0, [r5,#oObjectSprite_AnimFrameTimer]
+    / cmp r0, #0'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Re-seeds the counter to 1 on loop wrap, consistent with a countdown timer.
+  refs:
+  - bn6f/asm/asm38.s:1708
+  reproduce: grep -n 'oObjectSprite_AnimFrameTimer' bn6f/asm/asm38.s | head
+  result: '"mov r4, #1 / strb r4, [r5,#oObjectSprite_AnimFrameTimer] / b loc_3006794"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: sprite_getFrameParameters reads this byte as part of the current animation frame's state.
+  refs:
+  - bn6f/asm/asm38.s:1708
+  reproduce: grep -n 'oObjectSprite_AnimFrameTimer' bn6f/asm/asm38.s | head
+  result: '"ldrb r1, [r3,#oObjectSprite_AnimFrameTimer] / cmp r1, #0 / beq loc_8002DFE"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_AnimFrameTimer is a 1-byte field at offset 0x1 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AnimFrameTimer[[:space:]].*loc=0x1$' bn6f/include/structs/ObjectSprite.inc
+  result: "7:\tu8 AnimFrameTimer // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from _sprite_loadAnimationData, _sprite_update, sprite_getFrameParameters.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_AnimFrameTimer' bn6f | grep -v
+    '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: _sprite_loadAnimationData copies the frame duration byte from the current frame data into this
+    field.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: _sprite_update subtracts 1 from this byte each tick and checks whether the result is still non-negative
+    before moving to the next frame.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_getFrameParameters reads this byte and returns early when it is zero, so a zero duration
+    is treated as having no frame to show.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): _sprite_update has `s32 time_left
+    = sprite->AnimFrameTimer - 1;`. Each update decrements it and advances the frame when it goes below
+    zero.'
+  refs:
+  - _sprite_update
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): _sprite_loadAnimationData has
+    `sprite->AnimFrameTimer = frame->unk_01;`. It is loaded from the duration in the frame data.'
+  refs:
+  - _sprite_loadAnimationData
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)AnimFrameTimer\b|\boObjectSprite_AnimFrameTimer\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/sprite.c:1732:    p.anim_frame_duration = p.sprite->AnimFrameTimer;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `AnimFrameTimer < prev(AnimFrameTimer) and not
+    changed(AnimFrameDataPtr) and not changed(AnimationIndex) and not changed(AnimationResourcePtr)` then
+    `AnimFrameTimer == prev(AnimFrameTimer) - 1`. Held on 9,426,579 of 9,426,878 frames in 119 routes;
+    the field took 0, 1, 2, 3, 4, 5. Put in its place, 11 of 11 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oObjectSprite_AnimFrameTimer --when 'AnimFrameTimer
+    < prev(AnimFrameTimer) and not changed(AnimFrameDataPtr) and not changed(AnimationIndex) and not changed(AnimationResourcePtr)'
+    --then 'AnimFrameTimer == prev(AnimFrameTimer) - 1' --routes scn_w4m_unl
+  result: held on 29660 of 29660 frames; 0 of 6 other fields pass
+changes:
+- date: '2026-10-15'
+  what: rename oObjectSprite_Unk_01 -> oObjectSprite_AnimFrameTimer
+  where: bn6f fdae3ce0
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oObjectSprite_AnimFrameDuration -> oObjectSprite_AnimFrameTimer
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oObjectSprite_Unk_01
+- oObjectSprite_AnimFrameDuration

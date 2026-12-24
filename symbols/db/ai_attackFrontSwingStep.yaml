@@ -15,7 +15,7 @@ details: 'On the initial step (AttackElement == 0) it marks the attack as starte
   as damage and constants 0x700FF04 and 3 (region shape/lifetime params), and spawns an effect object
   (effect type 0) at that same panel''s screen coordinates, x-flip-adjusted via object_getFlip. On every
   subsequent step it decrements StepTimer and, once it expires, writes the hit element to oAIAttackVars_HitElement:
-  0x10 normally, or 0x18 if oAIAttackVars_AiDifficultyTier is nonzero — the only difficulty-sensitive
+  0x10 normally, or 0x18 if oAIAttackVars_AttackVariant is nonzero — the only difficulty-sensitive
   behavior. The element stored in HitElement (0x10/0x18) presumably drives what damage/element the collision
   region applies when it lands.'
 evidence:

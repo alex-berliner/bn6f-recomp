@@ -1,8 +1,9 @@
 name: oOWPlayerObject_X
 address: '0x1c'
 kind: struct-field
-status: hypothesis
-summary: The player's horizontal position on the overworld map, used as the player's world X coordinate.
+status: confirmed
+summary: Player's overworld X position (16.16 fixed point), changed by walking, knockback, warps and scripted
+  moves, and mirrored into GameState.PlayerX
 struct: OWPlayerObject
 offset: '0x1c'
 size: 4
@@ -46,10 +47,45 @@ evidence:
   date: '2026-12-11'
   detail: save_writeAndVerifyEWRAMToSRAM_803F79E copies it into game state PlayerX before saving, and
     CutsceneCameraCmd_auto_scroll_to_player compares it with the camera X to scroll toward the player.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The exact unit of the stored value (tile or sub-tile precision) is not stated in the context. The camera
-  and NextX comparisons suggest it shares units with those fields.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_getPlayerPosition has `pos.x
+    = player->X;`. It is returned as the player''s X position'
+  refs:
+  - ow_getPlayerPosition
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): updatePlayerGameState_800107A
+    has `game_state->PlayerX = player_object->X;`. It is saved as PlayerX'
+  refs:
+  - updatePlayerGameState_800107A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_applyCountdownUpdate_809D5C4
+    has `obj->X = obj->X + x_delta;`. A per-frame velocity is added to it'
+  refs:
+  - owPlayer_applyCountdownUpdate_809D5C4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 41 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)X\b|\boOWPlayerObject_X\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1506:    camera->X = x;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(GameState.PlayerX) and changed(X) and
+    (Flags & 1)` then `GameState.PlayerX in [X, prev(X), next(X)]`. Held on 216 of 216 frames in 13 routes;
+    the field took 1359872, 1376256, 1949696, 1966080, 2686976, 2818048. Put in its place, 10 of 10 other
+    fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_X --when 'changed(GameState.PlayerX)
+    and changed(X) and (Flags & 1)' --then 'GameState.PlayerX in [X, prev(X), next(X)]' --routes beastsp_r6
+  result: held on 158 of 158 frames; 0 of 10 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOWPlayerObject_X)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -1,0 +1,90 @@
+name: oOWPlayerObject_FacingAreaHitFlags
+address: '0x50'
+kind: struct-field
+status: probable
+summary: Result bits of the area checked in the player's facing direction, rebuilt each tick only while
+  arrows are held or during a slip run. Bits 0xC00000 matter for ending waits and slip runs.
+struct: OWPlayerObject
+offset: '0x50'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_FacingAreaHitFlags is a 4-byte field at offset 0x50 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FacingAreaHitFlags[[:space:]].*loc=0x50$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "43:\tu32 FacingAreaHitFlags // loc=0x50 / 112:\t\tu32 FacingAreaHitFlags // loc=0x50"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oOWPlayerObject_FacingAreaHitFlags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_FacingAreaHitFlags' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (FacingAreaHitFlags of struct OWPlayerObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)FacingAreaHitFlags\b|\boOWPlayerObject_FacingAreaHitFlags\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/ow_player.c:1744:        call_809DBC4(ptr, player_r5 +
+    oOWPlayerObject_FacingAreaHitFlags);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_TickCountdownOrWait_809DDCC loads the word and tests it against 0xC00000 once its countdown
+    expires, so it reads the field as blocking status bits.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sliprun_bit_active loads the word and masks it with SLIPRUN_ACTIVE_MASK, so it reads the field
+    as slip-run status bits.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: oowExitSlipRun_809DDF0 checks the slip-run event flag, then tests the word against 0xC00000
+    before leaving the slip-run state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_player_input_tick and owPlayerInputTick_809DB60 store a value from a facing-indexed table
+    into the field, and ow_player_input_tick stores 0 there at the end of the tick. The assembly also
+    passes the field's address (player + 0x50) to call_809DBC4 as a pointer argument.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayerInputTick_809DB60 has
+    `call_809DBC4(ptr, &player_r5->FacingAreaHitFlags);`. F2 receives the result of the area chosen by
+    FacingDirection.'
+  refs:
+  - owPlayerInputTick_809DB60
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): oowExitSlipRun_809DDF0 has `R1
+    = LD32((u32)(uintptr_t)player + oOWPlayerObject_Unk_50);`. F2 is tested against the 0xC00000 bits
+    to leave a slip run.'
+  refs:
+  - oowExitSlipRun_809DDF0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_TickCountdownOrWait_809DDCC
+    has `u32 status_word = player->FacingAreaHitFlags;`. The same bits decide whether an expired countdown
+    is reported as done.'
+  refs:
+  - owPlayer_TickCountdownOrWait_809DDCC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)FacingAreaHitFlags\b|\boOWPlayerObject_FacingAreaHitFlags\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/ow_player.c:2292:        call_809DBC4(ptr, &player_r5->FacingAreaHitFlags);'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_FacingAreaHitFlags)
+previous_names:
+- oOWPlayerObject_Unk_50
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_Unk_50 -> oOWPlayerObject_FacingAreaHitFlags
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

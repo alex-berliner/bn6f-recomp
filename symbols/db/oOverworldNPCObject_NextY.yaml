@@ -1,8 +1,9 @@
 name: oOverworldNPCObject_NextY
 address: '0x34'
 kind: struct-field
-status: probable
-summary: The Y position the NPC is stepping to next, in the same fixed point as Y.
+status: confirmed
+summary: Next Y position of the NPC (16.16 fixed point). It is set to Y plus DeltaY when a walk step starts,
+  advances by DeltaY each walking frame, and becomes Y if the NPC is not blocked.
 struct: OverworldNPCObject
 offset: '0x34'
 size: 4
@@ -60,9 +61,55 @@ evidence:
 - method: caller-analysis
   date: '2026-12-22'
   detail: The interaction area functions build the NPC's area around NextY plus the center offset.
-open_questions:
-- The player-object uses of NextY are on a different struct, and one of them stores the old position there.
-  They were not counted.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_nonCutsceneMovementInit_809E704
+    has `ST32(npc + oOverworldNPCObject_NextY, LD32(npc + oOverworldNPCObject_Y) + delta_y);`. It starts
+    as the current Y plus the Y velocity.'
+  refs:
+  - npc_nonCutsceneMovementInit_809E704
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_nonCutsceneMovementUpdate_809E7D8
+    has `ST32(npc + oOverworldNPCObject_Y, LD32(npc + oOverworldNPCObject_NextY));`. It is committed as
+    the new Y position.'
+  refs:
+  - npc_nonCutsceneMovementUpdate_809E7D8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_rebuildInteractionArea_809F5B0
+    has `u32 y = npc->NextY + (center_y << 16);`. It is the Y coordinate of the interaction area around
+    the next position.'
+  refs:
+  - npc_rebuildInteractionArea_809F5B0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)NextY\b|\boOverworldNPCObject_NextY\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:3916:    s32 next_y = obj->NextY;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Timer == prev(Timer) - 1 and Timer > 0 and
+    (changed(Y) or changed(Y16))` then `Y + (Y16 << 16) == prev(NextY)`. Held on 147,615 of 147,615 frames
+    in 63 routes; the field took 3276800, 3309568, 3342336, 3375104, 3407872, 3440640. Put in its place,
+    26 of 26 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_NextY --when 'Timer == prev(Timer)
+    - 1 and Timer > 0 and (changed(Y) or changed(Y16))' --then 'Y + (Y16 << 16) == prev(NextY)' --routes
+    scn_battles1_virus
+  result: held on 1180 of 1180 frames; 0 of 16 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(NextY)` then `NextY == (Y + (Y16 <<
+    16) + DeltaY) % 4294967296`. Held on 156,163 of 156,210 frames in 63 routes; the field took 3276800,
+    3309568, 3342336, 3375104, 3407872, 3440640. Put in its place, 26 of 26 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_NextY --when 'changed(NextY)' --then
+    'NextY == (Y + (Y16 << 16) + DeltaY) % 4294967296' --routes scn_battles1_virus
+  result: held on 1236 of 1236 frames; 0 of 16 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_NextY)
@@ -72,3 +119,7 @@ changes:
     field as its name says'
   where: recomp (tools/name_data.py field-judge 20261222-055335)
   tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

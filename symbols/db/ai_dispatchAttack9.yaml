@@ -10,7 +10,7 @@ details: Reads oAIState_AttackDecisionFlag from the AI state struct at r6. If th
   the flag to 4 and calls ai_setupAttack9PanelChoose, which per its known summary loads duration/scratch
   table values and starts attack 9 — so this is the 'request the attack' phase. On a subsequent pass (flag
   already set), it zeroes oAIState_ScriptId and oAIState_SubState, resetting the AI back to its idle/decision
-  script state, then checks oAIAttackVars_HasMoved at r7 and, only if the AI has moved, calls sub_8101FAE,
+  script state, then checks oAIAttackVars_AttackSucceeded at r7 and, only if the AI has moved, calls sub_8101FAE,
   presumably undoing or finalizing the movement. The flag double-duty (0 = not started, 4 = in progress/done)
   makes this a two-phase state machine step, likely invoked repeatedly by the AI's per-frame attack dispatch.
 evidence:
@@ -19,7 +19,7 @@ evidence:
   detail: ldrb r0,[r6,#oAIState_AttackDecisionFlag]; tst/bne splits first call (queue attack) vs later
     calls (cleanup); mov r0,#4; strb -> flag set to 4 before bl ai_setupAttack9PanelChoose, whose summary
     says it starts attack 9; mov r0,#0; strb oAIState_ScriptId / strh oAIState_SubState reset the AI script/substate
-    on the second pass; ldrb r0,[r7,#oAIAttackVars_HasMoved]; beq skips bl sub_8101FAE, so cleanup only
+    on the second pass; ldrb r0,[r7,#oAIAttackVars_AttackSucceeded]; beq skips bl sub_8101FAE, so cleanup only
     fires if the AI moved
   refs:
   - bn6f/asm/asm31.s:159601

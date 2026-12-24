@@ -18,7 +18,7 @@ evidence:
   detail: 'clears ChargeReadyFlag/ChipUseDelay/AttackBoost then sets ExtraDamage=0x9E on the r7 oAIAttackVars_
     struct; calls battle_beastPwrAtk_addScaledBase_8012642 (known: adds baseDamage*beastOutMulti, multi
     clamped to 5) with r0=0x50, r1=0x14; result of the helper is stored to oAIAttackVars_Damage, confirming
-    this struct is the attack being configured; sets oAIAttackVars_InitFlag=0x10 and returns 0x50, the
+    this struct is the attack being configured; sets oAIAttackVars_HitElementFlags=0x10 and returns 0x50, the
     same base passed to the helper, as the final result'
   refs:
   - bn6f/asm/asm00_2.s:6968

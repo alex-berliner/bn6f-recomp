@@ -5738,7 +5738,7 @@ static struct StepResult step_object_forward(BattleObject *obj, u32 r10_in) {
 
             call_spawn_t1_0x0_EffectObject_result fx = call_spawn_t1_0x0_EffectObject(
                 LD32((u32)(uintptr_t)obj + oBattleObject_X),
-                LD32((u32)(uintptr_t)obj + oBattleObject_Y),
+                LD32((u32)(uintptr_t)obj + oBattleObject_YFraction),
                 0x20u << 16,   /* effect layer/priority word (0x00200000) */
                 0);
 
@@ -6708,7 +6708,7 @@ static highlight_result move_by_velocity_expire_on_timer(BattleObject *obj) {
     /* the header declares X and Y as 16 bits wide, but the movement updates
      * the whole 32-bit position word that starts at each of them */
     u32 *position_x = (u32 *)&obj->X;
-    u32 *position_y = (u32 *)&obj->Y;
+    u32 *position_y = (u32 *)&obj->YFraction;
     *position_x += obj->XVelocity;
     *position_y += obj->YVelocity;
 
@@ -8150,12 +8150,12 @@ L_080C8950:;
     ST32(r5 + oBattleObject_X, r0);
     /* 080C8958: ldr r1, [r5,#oBattleObject_YVelocity] */
     r1 = LD32(r5 + oBattleObject_YVelocity);
-    /* 080C895A: ldr r0, [r5,#oBattleObject_Y] */
-    r0 = LD32(r5 + oBattleObject_Y);
+    /* 080C895A: ldr r0, [r5,#oBattleObject_YFraction] */
+    r0 = LD32(r5 + oBattleObject_YFraction);
     /* 080C895C: add r0, r0, r1 */
     r0 = r0 + r1;
-    /* 080C895E: str r0, [r5,#oBattleObject_Y] */
-    ST32(r5 + oBattleObject_Y, r0);
+    /* 080C895E: str r0, [r5,#oBattleObject_YFraction] */
+    ST32(r5 + oBattleObject_YFraction, r0);
     /* 080C8960: ldr r1, [r5,#oBattleObject_ZVelocity] */
     r1 = LD32(r5 + oBattleObject_ZVelocity);
     /* 080C8962: ldr r0, [r5,#oBattleObject_Z] */
@@ -11927,7 +11927,7 @@ u32 battle_BDT_update2(BattleObject *object, BattleObject *object_addr) {
     /* Each coordinate is moved as a full 32-bit word starting at its member. The header
      * declares X and Y as 16-bit, so the pointers widen the access to match the game. */
     u32 *x_position = (u32 *)&object->X;
-    u32 *y_position = (u32 *)&object->Y;
+    u32 *y_position = (u32 *)&object->YFraction;
     u32 x_velocity = object->XVelocity;
     u32 y_velocity = object->YVelocity;
     *x_position += x_velocity;
@@ -13743,7 +13743,7 @@ void hop_spawn_trail_effect(BattleObject *obj) {
 
     /* note: the header types X, Y and Z as u16; the original loads 32 bits at each */
     u32 x = *(const u32 *)&obj->X;
-    u32 y = *(const u32 *)&obj->Y;
+    u32 y = *(const u32 *)&obj->YFraction;
     u32 z = *(const u32 *)&obj->Z;
 
     spawn_illusion_object(x, y, z, spawn_param, obj, HOP_TRAIL_SPAWN_ARG_A, HOP_TRAIL_SPAWN_ARG_B);
@@ -18391,12 +18391,12 @@ L_080CAAE2:;
     ST32(r5 + oBattleObject_X, r0);
     /* 080CAAEA: ldr r1, [r5,#oBattleObject_YVelocity] */
     r1 = LD32(r5 + oBattleObject_YVelocity);
-    /* 080CAAEC: ldr r0, [r5,#oBattleObject_Y] */
-    r0 = LD32(r5 + oBattleObject_Y);
+    /* 080CAAEC: ldr r0, [r5,#oBattleObject_YFraction] */
+    r0 = LD32(r5 + oBattleObject_YFraction);
     /* 080CAAEE: add r0, r0, r1 */
     r0 = r0 + r1;
-    /* 080CAAF0: str r0, [r5,#oBattleObject_Y] */
-    ST32(r5 + oBattleObject_Y, r0);
+    /* 080CAAF0: str r0, [r5,#oBattleObject_YFraction] */
+    ST32(r5 + oBattleObject_YFraction, r0);
     /* 080CAAF2: ldr r1, [r5,#oBattleObject_ZVelocity] */
     r1 = LD32(r5 + oBattleObject_ZVelocity);
     /* 080CAAF4: ldr r0, [r5,#oBattleObject_Z] */
@@ -28106,8 +28106,8 @@ L_080CCA60:;
     { R0 = r0; R1 = r1; SYNC_SNAP(R5) LR = (u32)0x80CCA94 | 1u; CALL_LEAF(object_getCoordinatesForPanels, 0x80CCA94); SYNC_CHECK(0x80CCA94, R5); r0 = R0; r1 = R1; r2 = R2; lr = LR; RET_ASSERT(0x80CCA94); }
     /* 080CCA94: str r0, [r5,#oBattleObject_X] */
     ST32(r5 + oBattleObject_X, r0);
-    /* 080CCA96: str r1, [r5,#oBattleObject_Y] */
-    ST32(r5 + oBattleObject_Y, r1);
+    /* 080CCA96: str r1, [r5,#oBattleObject_YFraction] */
+    ST32(r5 + oBattleObject_YFraction, r1);
     /* 080CCA98: ldr r0, dword_80CCAB4 // =0x1000000 */
     r0 = 0x1000000;
     /* 080CCA9A: str r0, [r5,#oBattleObject_Z] */
@@ -46909,7 +46909,8 @@ Next battleObject_runCollisionGatedAction_80D0868(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_spawnElementPanelHitbox_result;
 /* register form: generated wrapper: object_spawnElementPanelHitbox has no typed C interface yet */
-static inline call_object_spawnElementPanelHitbox_result call_object_spawnElementPanelHitbox(u32 r5) {
+static inline call_object_spawnElementPanelHitbox_result call_object_spawnElementPanelHitbox(u32 r1, u32 r5) {
+    R1 = r1;    /* comes back when nothing is spawned */
     R5 = r5;
     GUEST_CALL(object_spawnElementPanelHitbox);
     return (call_object_spawnElementPanelHitbox_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
@@ -46992,7 +46993,7 @@ static CountdownResult_battle_countdownPhaseHandler countdown_start(BattleObject
     u32 duration;
 
     obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
-    hitbox = call_object_spawnElementPanelHitbox((uintptr_t)obj);
+    hitbox = call_object_spawnElementPanelHitbox(BATTLE_OBJECT_PHASE_WAIT, (uintptr_t)obj);
     /* r2 goes into the sound call as the hitbox spawn left it. */
     sound = call_PlaySoundEffect_battle_countdownPhaseHandler(0xB7, hitbox.r2);
 
@@ -47028,7 +47029,7 @@ static CountdownResult_battle_countdownPhaseHandler countdown_tick(BattleObject 
         call_object_spawnElementPanelHitbox_result hitbox;
         CmpOperands flags;
 
-        hitbox = call_object_spawnElementPanelHitbox((uintptr_t)obj);
+        hitbox = call_object_spawnElementPanelHitbox(respawnMark, (uintptr_t)obj);
         flags = cmp_operands_for_flags(hitbox.z, hitbox.n, hitbox.c, hitbox.v);
         res.r0 = hitbox.r0;
         res.r1 = hitbox.r1;
@@ -55876,7 +55877,7 @@ static void battle_object_advance(BattleObject *obj) {
     ST32((u32)(uintptr_t)obj + oBattleObject_X, new_x);
 
     /* Convert world position to panel-grid coordinates */
-    u32 world_y = LD32((u32)(uintptr_t)obj + oBattleObject_Y);
+    u32 world_y = LD32((u32)(uintptr_t)obj + oBattleObject_YFraction);
     call_convertXYToPanelXY_800E258_result panel =
         call_convertXYToPanelXY_800E258(new_x, world_y);
     ST8((u32)(uintptr_t)obj + oBattleObject_PanelX, panel.r0);
@@ -62182,12 +62183,12 @@ L_080D3B72:;
     ST32(r5 + oBattleObject_X, r0);
     /* 080D3B7A: ldr r2, [r5,#oBattleObject_YVelocity] */
     r2 = LD32(r5 + oBattleObject_YVelocity);
-    /* 080D3B7C: ldr r3, [r5,#oBattleObject_Y] */
-    r3 = LD32(r5 + oBattleObject_Y);
+    /* 080D3B7C: ldr r3, [r5,#oBattleObject_YFraction] */
+    r3 = LD32(r5 + oBattleObject_YFraction);
     /* 080D3B7E: add r2, r2, r3 */
     r2 = r2 + r3;
-    /* 080D3B80: str r2, [r5,#oBattleObject_Y] */
-    ST32(r5 + oBattleObject_Y, r2);
+    /* 080D3B80: str r2, [r5,#oBattleObject_YFraction] */
+    ST32(r5 + oBattleObject_YFraction, r2);
     /* 080D3B82: ldrb r6, [r5,#oBattleObject_Param3] */
     r6 = LD8(r5 + oBattleObject_Param3);
     /* 080D3B84: lsr r6, r6, #1 */
@@ -62564,8 +62565,8 @@ L_080D3C6C:;
     r1 = LD32(r5 + oBattleObject_X);
     /* 080D3C84: add r1, r1, r0 */
     r1 = r1 + r0;
-    /* 080D3C86: ldr r2, [r5,#oBattleObject_Y] */
-    r2 = LD32(r5 + oBattleObject_Y);
+    /* 080D3C86: ldr r2, [r5,#oBattleObject_YFraction] */
+    r2 = LD32(r5 + oBattleObject_YFraction);
     /* 080D3C88: mov r3, #0x20 */
     r3 = 0x20;
     /* 080D3C8A: lsl r3, r3, #0x10 */
@@ -63079,8 +63080,8 @@ L_080D3D90:;
     ST8(r5 + oBattleObject_PhaseInitialized, r1);
     /* 080D3D9C: ldr r1, [r5,#oBattleObject_X] */
     r1 = LD32(r5 + oBattleObject_X);
-    /* 080D3D9E: ldr r2, [r5,#oBattleObject_Y] */
-    r2 = LD32(r5 + oBattleObject_Y);
+    /* 080D3D9E: ldr r2, [r5,#oBattleObject_YFraction] */
+    r2 = LD32(r5 + oBattleObject_YFraction);
     /* 080D3DA0: ldr r3, [r5,#oBattleObject_Z] */
     r3 = LD32(r5 + oBattleObject_Z);
     /* 080D3DA2: mov r4, #0x12 */
@@ -70989,7 +70990,7 @@ u32 spawn_debris_burst(BattleObject *object, const DebrisVelocity *velocities) {
 
         /* Each position word extends beyond its 16-bit coordinate field. */
         __builtin_memcpy(&x, &object->X, sizeof(x));
-        __builtin_memcpy(&y, &object->Y, sizeof(y));
+        __builtin_memcpy(&y, &object->YFraction, sizeof(y));
 
         spawn_result = spawn_velocity_particle(
             DEBRIS_PARTICLE_ANGLE, x, y, 0, i, velocity_x, velocity_z);
@@ -72887,11 +72888,11 @@ static inline void call_object_setPanelsFromCoordinates_object_copyPositionFromR
 static void copy_position_from_related_object(BattleObject *object) {
     BattleObject *related = G(BattleObject, LD32((u32)(uintptr_t)object + oBattleObject_RelatedObject1Ptr));
     u32 x = LD32((u32)(uintptr_t)related + oBattleObject_X);
-    u32 y = LD32((u32)(uintptr_t)related + oBattleObject_Y);
+    u32 y = LD32((u32)(uintptr_t)related + oBattleObject_YFraction);
     u32 z = LD32((u32)(uintptr_t)related + oBattleObject_Z);
 
     ST32((u32)(uintptr_t)object + oBattleObject_X, x);
-    ST32((u32)(uintptr_t)object + oBattleObject_Y, y);
+    ST32((u32)(uintptr_t)object + oBattleObject_YFraction, y);
     ST32((u32)(uintptr_t)object + oBattleObject_Z, z);
 
     R3 = z;
@@ -75968,7 +75969,7 @@ static inline void call_object_setCoordinatesFromPanels_object_snapToPanelRaised
 u32 snap_to_panel_raised(BattleObject *object, BattleObject *object_addr, u32 *object_addr_out) {
     call_object_setCoordinatesFromPanels_object_snapToPanelRaised(object_addr);
 
-    u32 *fixed_y = (u32 *)&object->Y;
+    u32 *fixed_y = (u32 *)&object->YFraction;
     u32 *fixed_z = (u32 *)&object->Z;
     u32 panel_y = *fixed_y;
     *fixed_y = panel_y + PANEL_RAISE_HEIGHT;
@@ -86268,7 +86269,7 @@ static inline call_airspinObject_update_80D8988_result call_airspinObject_update
 static u32 airspin_despawn(BattleObject *object) {
     /* Positions are full 32-bit (16.16) words. */
     u32 x = *(u32 *)&object->X;
-    u32 y = *(u32 *)&object->Y;
+    u32 y = *(u32 *)&object->YFraction;
     u32 height = *(u32 *)&object->Z + (0x10u << 16);
     u32 effect_owner = call_spawn_t1_0x0_EffectObject_airspinObject_init_80D8908(x, y, height, 0x14).effect;
     call_clearEntryOfBattleStateBattleObjectList_800F656_airspinObject_init_80D8908(effect_owner);
@@ -86504,7 +86505,7 @@ static void airspin_normal_frame(BattleObject *object, u32 entry_r8) {
     u32 flags = collision->FlagsFromCollision;
 
     if ((flags & AIRSPIN_CONTACT_FLAG) != 0 ||
-        (collision->DamageElements & AIRSPIN_PANEL_FLAG) != 0) {
+        (collision->HitSecondaryElements & AIRSPIN_PANEL_FLAG) != 0) {
         u8 param2 = object->Param2;
         object->Param2 = param2 + 1;
     }
@@ -95629,12 +95630,12 @@ L_080DA69C:;
     if (COND_LE) goto L_080DA6C2;
     /* 080DA6A4: ldr r0, [r5,#oBattleObject_YVelocity] */
     r0 = LD32(r5 + oBattleObject_YVelocity);
-    /* 080DA6A6: ldr r1, [r5,#oBattleObject_Y] */
-    r1 = LD32(r5 + oBattleObject_Y);
+    /* 080DA6A6: ldr r1, [r5,#oBattleObject_YFraction] */
+    r1 = LD32(r5 + oBattleObject_YFraction);
     /* 080DA6A8: add r0, r0, r1 */
     r0 = r0 + r1;
-    /* 080DA6AA: str r0, [r5,#oBattleObject_Y] */
-    ST32(r5 + oBattleObject_Y, r0);
+    /* 080DA6AA: str r0, [r5,#oBattleObject_YFraction] */
+    ST32(r5 + oBattleObject_YFraction, r0);
     /* 080DA6AC: ldr r0, [r5,#oBattleObject_XVelocity] */
     r0 = LD32(r5 + oBattleObject_XVelocity);
     /* 080DA6AE: ldr r1, [r5,#oBattleObject_X] */
@@ -95685,8 +95686,8 @@ L_080DA6C2:;
     /* 080DA6E0: beq loc_80DA6FC */
     /* 080DA6E2: ldr r1, [r5,#oBattleObject_X] */
     r1 = LD32(r5 + oBattleObject_X);
-    /* 080DA6E4: ldr r2, [r5,#oBattleObject_Y] */
-    r2 = LD32(r5 + oBattleObject_Y);
+    /* 080DA6E4: ldr r2, [r5,#oBattleObject_YFraction] */
+    r2 = LD32(r5 + oBattleObject_YFraction);
     /* 080DA6E6: mov r3, #4 */
     r3 = 4;
     /* 080DA6E8: lsl r3, r3, #0x10 */
@@ -97853,12 +97854,12 @@ L_080DADE0:;
 L_080DADFE:;
     /* 080DADFE: ldr r1, [r5,#oBattleObject_YVelocity] */
     r1 = LD32(r5 + oBattleObject_YVelocity);
-    /* 080DAE00: ldr r0, [r5,#oBattleObject_Y] */
-    r0 = LD32(r5 + oBattleObject_Y);
+    /* 080DAE00: ldr r0, [r5,#oBattleObject_YFraction] */
+    r0 = LD32(r5 + oBattleObject_YFraction);
     /* 080DAE02: add r0, r0, r1 */
     r0 = ADDS(r0, r1);
-    /* 080DAE04: str r0, [r5,#oBattleObject_Y] */
-    ST32(r5 + oBattleObject_Y, r0);
+    /* 080DAE04: str r0, [r5,#oBattleObject_YFraction] */
+    ST32(r5 + oBattleObject_YFraction, r0);
     /* 080DAE06: ldrb r4, [r5,#oBattleObject_PanelY] */
     r4 = LD8(r5 + oBattleObject_PanelY);
     /* 080DAE08: ldr r0, [r5,#oBattleObject_CollisionDataPtr] */
@@ -101258,8 +101259,8 @@ L_080DB8EC:;
     { R0 = r0; R1 = r1; SYNC_SNAP(R3, R5, R7) LR = (u32)0x80DB8FE | 1u; CALL_LEAF(object_getCoordinatesForPanels, 0x80DB8FE); SYNC_CHECK(0x80DB8FE, R3, R5, R7); r0 = R0; r1 = R1; lr = LR; RET_ASSERT(0x80DB8FE); }
     /* 080DB8FE: str r0, [r5,#oBattleObject_X] */
     ST32(r5 + oBattleObject_X, r0);
-    /* 080DB900: str r1, [r5,#oBattleObject_Y] */
-    ST32(r5 + oBattleObject_Y, r1);
+    /* 080DB900: str r1, [r5,#oBattleObject_YFraction] */
+    ST32(r5 + oBattleObject_YFraction, r1);
     /* 080DB902: bl object_createCollisionData */
     {  SYNC_SNAP(R5, R7) LR = (u32)0x80DB906 | 1u; CALL_LEAF(object_createCollisionData, 0x80DB906); SYNC_CHECK(0x80DB906, R5, R7); r0 = R0; lr = LR; RET_ASSERT(0x80DB906); }
     /* 080DB906: mov r7, r0 */
@@ -108836,7 +108837,7 @@ u32 move_linear_and_check_destroy_flag(BattleObject *obj, ObjectHeader *obj_addr
 
     /* each coordinate moves as one full word, starting at its 16-bit member */
     *(u32 *)&obj->X += obj->XVelocity;
-    *(u32 *)&obj->Y += obj->YVelocity;
+    *(u32 *)&obj->YFraction += obj->YVelocity;
 
     if (call_sprite_getFrameParameters_battle_objectMoveLinearAndCheckDestroyFlag(obj_addr) & FRAME_PARAM_DESTROY_FLAG) {
         /* one word write: also resets the action, phase and phase-initialized bytes */
@@ -109753,7 +109754,7 @@ void step_velocity_and_panels(BattleObject *obj) {
 
     /* Move by the current velocity; each position is updated as a full 32-bit word. */
     *(u32 *)&obj->X += obj->XVelocity;
-    *(u32 *)&obj->Y += obj->YVelocity;
+    *(u32 *)&obj->YFraction += obj->YVelocity;
 
     /* Count the timer down; when it hits zero, step to the next panel. */
     if (--obj->Timer == 0)
@@ -114440,7 +114441,7 @@ void spawn_ground_effect(u32 enabled, BattleObject *object) {
 
     u32 facing = object->Alliance ^ object->DirectionFlip;
     u32 x = *(u32 *)&object->X;
-    u32 y = *(u32 *)&object->Y;
+    u32 y = *(u32 *)&object->YFraction;
 
     call_spawn_t1_0x0_EffectObject_sub_80DE38C(x, y, 0, SPAWN_EFFECT_TYPE | (facing << EFFECT_FACING_SHIFT));
 }
@@ -119705,12 +119706,12 @@ L_080DF5F6:;
     ST32(r5 + oBattleObject_X, r0);
     /* 080DF5FE: ldr r1, [r5,#oBattleObject_YVelocity] */
     r1 = LD32(r5 + oBattleObject_YVelocity);
-    /* 080DF600: ldr r0, [r5,#oBattleObject_Y] */
-    r0 = LD32(r5 + oBattleObject_Y);
+    /* 080DF600: ldr r0, [r5,#oBattleObject_YFraction] */
+    r0 = LD32(r5 + oBattleObject_YFraction);
     /* 080DF602: add r0, r0, r1 */
     r0 = r0 + r1;
-    /* 080DF604: str r0, [r5,#oBattleObject_Y] */
-    ST32(r5 + oBattleObject_Y, r0);
+    /* 080DF604: str r0, [r5,#oBattleObject_YFraction] */
+    ST32(r5 + oBattleObject_YFraction, r0);
     /* 080DF606: ldr r1, [r5,#oBattleObject_ZVelocity] */
     r1 = LD32(r5 + oBattleObject_ZVelocity);
     /* 080DF608: ldr r0, [r5,#oBattleObject_Z] */
@@ -119963,8 +119964,8 @@ L_080DF69E:;
     r1 = LD16(r5 + oBattleObject_ChipID);
     /* 080DF6A0: lsl r1, r1, #0x10 */
     r1 = (r1 << 16);
-    /* 080DF6A2: ldr r2, [r5,#oBattleObject_Y] */
-    r2 = LD32(r5 + oBattleObject_Y);
+    /* 080DF6A2: ldr r2, [r5,#oBattleObject_YFraction] */
+    r2 = LD32(r5 + oBattleObject_YFraction);
     /* 080DF6A4: ldrh r3, [r5,#oBattleObject_Z16Save] */
     r3 = LD16(r5 + oBattleObject_Z16Save);
     /* 080DF6A6: lsl r3, r3, #0x10 */
@@ -120458,8 +120459,8 @@ L_080DF802:;
     r1 = LD16(r5 + oBattleObject_ChipID);
     /* 080DF804: lsl r1, r1, #0x10 */
     r1 = (r1 << 16);
-    /* 080DF806: ldr r2, [r5,#oBattleObject_Y] */
-    r2 = LD32(r5 + oBattleObject_Y);
+    /* 080DF806: ldr r2, [r5,#oBattleObject_YFraction] */
+    r2 = LD32(r5 + oBattleObject_YFraction);
     /* 080DF808: ldrh r3, [r5,#oBattleObject_Z16Save] */
     r3 = LD16(r5 + oBattleObject_Z16Save);
     /* 080DF80A: lsl r3, r3, #0x10 */
@@ -121036,8 +121037,8 @@ static Next L_object_spawnJitteredEffectAboveSelf(void) {
     }
     /* 080DF8D4: ldr r1, [r5,#oBattleObject_X] */
     r1 = LD32(r5 + oBattleObject_X);
-    /* 080DF8D6: ldr r2, [r5,#oBattleObject_Y] */
-    r2 = LD32(r5 + oBattleObject_Y);
+    /* 080DF8D6: ldr r2, [r5,#oBattleObject_YFraction] */
+    r2 = LD32(r5 + oBattleObject_YFraction);
     /* 080DF8D8: ldr r3, [r5,#oBattleObject_Z] */
     r3 = LD32(r5 + oBattleObject_Z);
     /* 080DF8DA: mov r0, #0x20 */
@@ -123627,8 +123628,8 @@ L_080E01BA:;
     { R2 = r2; R3 = r3; R6 = r6; R7 = r7; SYNC_SNAP(R5) LR = (u32)0x80E01CC | 1u; CALL_LEAF(object_lerpCoordinates, 0x80E01CC); SYNC_CHECK(0x80E01CC, R5); r0 = R0; r1 = R1; r3 = R3; lr = LR; RET_ASSERT(0x80E01CC); }
     /* 080E01CC: str r0, [r5,#oBattleObject_X] */
     ST32(r5 + oBattleObject_X, r0);
-    /* 080E01CE: str r1, [r5,#oBattleObject_Y] */
-    ST32(r5 + oBattleObject_Y, r1);
+    /* 080E01CE: str r1, [r5,#oBattleObject_YFraction] */
+    ST32(r5 + oBattleObject_YFraction, r1);
     /* 080E01D0: bl object_setPanelsFromCoordinates */
     {  SYNC_SNAP(R5, R6, R7) LR = (u32)0x80E01D4 | 1u; CALL_LEAF(object_setPanelsFromCoordinates, 0x80E01D4); SYNC_CHECK(0x80E01D4, R5, R6, R7); r3 = R3; lr = LR; RET_ASSERT(0x80E01D4); }
     /* 080E01D4: ldr r2, [r5,#oBattleObject_CollisionDataPtr] */

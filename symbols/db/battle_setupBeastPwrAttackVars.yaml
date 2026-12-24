@@ -17,7 +17,7 @@ evidence:
   date: '2026-10-18'
   detail: 'mov r0, #0xa + bl battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 selects beast power table
     entry 10, scaled by alliance; strh r0, [r7,#oAIAttackVars_Damage] stores the scaled result as the
-    attack''s base damage; strh 0x8a into oAIAttackVars_ExtraDamage and strb 2 into oAIAttackVars_InitFlag
+    attack''s base damage; strh 0x8a into oAIAttackVars_ExtraDamage and strb 2 into oAIAttackVars_HitElementFlags
     are fixed one-time init values; returning 9 in r0 matches a step-handler pattern (state machine advance
     value); sole callee''s known summary (forwards idx + two table bytes to sub_8012642) confirms a scaled
     base-attack lookup'

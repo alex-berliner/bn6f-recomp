@@ -1,0 +1,54 @@
+name: oChatbox_MugshotY
+address: '0x88'
+kind: struct-field
+status: confirmed
+summary: Screen Y position of the chatbox mugshot portrait. It is 128 when a chatbox opens, and a script
+  command can move it together with the X position, even on the opening frame.
+struct: Chatbox
+offset: '0x88'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oChatbox_MugshotY is a 4-byte field at offset 0x88 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MugshotY[[:space:]].*loc=0x88$' bn6f/include/structs/Chatbox.inc
+  result: "108:\tu32 MugshotY // loc=0x88"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_runScript has `chatbox->MugshotY
+    = 0x80;`. The default is 128, set together with Unk_84 = 25.'
+  refs:
+  - chatbox_runScript
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MugshotY\b|\boChatbox_MugshotY\b' cport/src/game --include='*.c' | head
+    -5
+  result: '4 lines; first: cport/src/game/chatbox.c:1301:    chatbox->MugshotY = 0x80;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Visible == 1 and MugshotX != 0` then `MugshotY
+    >= 48 and MugshotY <= 136`. Held on 129,972 of 129,972 frames in 42 routes; the field took 80, 88,
+    128. Put in its place, 16 of 16 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oChatbox_MugshotY --when 'Visible == 1 and MugshotX
+    != 0' --then 'MugshotY >= 48 and MugshotY <= 136' --routes scn_hp_r4_bass scn_hp_r11_ai18 wander scn_w5b_r9_yoyo
+    scn_bo_r9_1 scn_w4m_comm
+  result: weak on 37360 of 37360 frames; 0 of 11 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
+  uses of oChatbox_MugshotY)
+previous_names:
+- oChatbox_Unk_88
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_Unk_88 -> oChatbox_MugshotY
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -36,7 +36,7 @@ evidence:
   detail: '- push {lr} / pop {pc} at start/end confirms leaf function returning into caller. - movflag
     EVENT_1716 / TestEventFlagFromImmediate at 0x0809D620 confirms EVENT_1716 is tested as a flag input.
     - beq loc_809D630 / bne loc_809D646 form the gate: (EVENT_1716 set) OR (EVENT_IN_SLIPRUN_STATE set)
-    ⇒ slip-run path. - ldrb r0,[r5,#oOWPlayerObject_FacingDirection] / ldrb r1,[r5,#oOWPlayerObject_Unk_11]
+    ⇒ slip-run path. - ldrb r0,[r5,#oOWPlayerObject_FacingDirection] / ldrb r1,[r5,#oOWPlayerObject_PrevFacingDirection]
     at 0x0809D63A show the player object in r5. - ldr r7, off_809D6B8 / ldr r7,[r7,r0] / mov lr,pc / bx
     r7 at 0x0809D648 implements the Unk_0a jumptable dispatch; off_809D6B0 holds two +1-encoded Thumb
     targets. - strb r0,[r5,#oOWPlayerObject_Unk_0a] / strb r0,[r7,#1] show the slip-run cleared on completion.

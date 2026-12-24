@@ -5,7 +5,7 @@ status: probable
 summary: 'Per-frame battle main routine: dispatches the current battle state''s handler, then runs the
   common sprite/panel/OAM render pipeline.'
 interface: (r5 = * BattleState) -> r0 = clobbered; sets byte at eStruct203F7D8+1 to 2
-details: 'Reads BattleState field oBattleState_Index_01 as an index into a 3-entry jump table (off_8007EAC:
+details: 'Reads BattleState field oBattleState_PhaseIndex as an index into a 3-entry jump table (off_8007EAC:
   sub_8007EB8/F14/F2C) and tail-calls the selected state handler with LR=PC. On return it executes the
   fixed per-frame tail: sprite_setRenderFlushState, sprite_resetPaletteCount, project+queue all object
   sprites, render object sprites, update sprites, update panels, run flagged callbacks, refresh the custom
@@ -15,7 +15,7 @@ details: 'Reads BattleState field oBattleState_Index_01 as an index into a 3-ent
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r5,#oBattleState_Index_01]; ldr r1,[r1,r0]; bx r1 — indexes jump table off_8007EAC
+  detail: ldrb r0,[r5,#oBattleState_PhaseIndex]; ldr r1,[r1,r0]; bx r1 — indexes jump table off_8007EAC
     by the battle state byte; Callee chain battleObject_projectAndQueueSprites_8003E18 -> battle_renderObjectSprites_8004218
     -> battle_queueAllOamEntries_8009FCC is the standard per-frame battle render pass; mov lr, pc; bx
     r1 — long-bl branch keeps lr as return into the common tail, so the table entries are state handlers;

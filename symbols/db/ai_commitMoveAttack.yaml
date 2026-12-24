@@ -31,7 +31,7 @@ details: 'Part of the battle AI attack state machine. r5 is the battle object, r
   along with r1.
 
 
-  Failure path (either check fails): clears oAIAttackVars_HasMoved to 0 and calls
+  Failure path (either check fails): clears oAIAttackVars_AttackSucceeded to 0 and calls
 
   object_exitAttackState to leave the attack state.
 

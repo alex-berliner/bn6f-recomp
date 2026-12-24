@@ -1,0 +1,58 @@
+name: oS200BC50_LinkStep
+address: '0x0'
+kind: struct-field
+status: probable
+summary: 'Current step of the wireless link process: it picks the handler run on each dispatch, 0 means
+  idle, and it is reset to 0 when a link wait is set up or its countdown ends. The test play never showed
+  it above 0, so nonzero steps are untested.'
+struct: S200BC50
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS200BC50_LinkStep is a 1-byte field at offset 0x0 of struct S200BC50.
+  refs:
+  - bn6f/include/structs/S200BC50.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LinkStep[[:space:]].*loc=0x0$' bn6f/include/structs/S200BC50.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_initWaitTimer, dispatch_803C620.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200BC50_LinkStep' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dispatch_803C620 loads LinkStep from the S200BC50 object, tests it against zero, and uses it
+    to pick which link step handler to call.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_initWaitTimer stores 0 into LinkStep to stop the sequence, which is the idle value the
+    dispatcher checks for.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): rfu_countdownToLinkPhase9 has
+    `link->LinkStep = 0;`. It goes back to idle when the link countdown expires.'
+  refs:
+  - rfu_countdownToLinkPhase9
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)LinkStep\b|\boS200BC50_LinkStep\b' cport/src/game --include='*.c' | head
+    -5
+  result: '4 lines; first: cport/src/game/asm03_1_1.c:14728:    state = eS200BC50.LinkStep;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS200BC50_LinkStep in bn6f and cport/src/game; claude
+  haiku description)
+previous_names:
+- oS200BC50_Index00
+changes:
+- date: '2026-12-24'
+  what: rename oS200BC50_Index00 -> oS200BC50_LinkStep
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

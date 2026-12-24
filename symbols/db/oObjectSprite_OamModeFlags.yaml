@@ -1,0 +1,140 @@
+name: oObjectSprite_OamModeFlags
+address: '0x11'
+kind: struct-field
+status: probable
+summary: 'High byte of the sprite''s first OAM attribute: bits 0-1 affine scaling mode, bits 2-3 alpha
+  or window mode, bit 4 mosaic. Unused or overwritten slots hold junk.'
+details: ">\n  Every access treats Unk_11 as a packed flag byte. Bits 0x0C are read with `mov r7, #0xc;\
+  \ bic r1, r7; orr r1, r2`\n  to set alpha mode (sprite_setAlpha / sprite_setObjWindowMode). Bit 0x10\
+  \ is cleared with `bic r1, #0x10` in\n  sprite_clearMosaic and masked via `and r2, r0` / `orr r1, r2`\
+  \ to enable mosaic (Unk_10 comment confirms bit\n  0x10 is mosaic). Bits 0x03 are toggled in sprite_makeScalable/Unscalable\
+  \ (set with `orr r2, #3; strb`, cleared\n  with `bic r0, #3`) and tested with `tst r1, #3` to gate affine-slot\
+  \ allocation. The struct comment\n  explicitly notes \"set this to 0x10 to give this sprite a mosaic.\""
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Low 2 bits tested for affinity/scalable state (gates actor-index allocation).
+  refs:
+  - bn6f/asm/sprite.s:946
+  reproduce: grep -n 'oObjectSprite_OamModeFlags' bn6f/asm/sprite.s | head
+  result: '"ldrb r0, [r5,#oObjectSprite_OamModeFlags] ... mov r1, #3; tst r0, r1"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Bits 2-3 are an alpha/obj-window mode field (3 = enable window mode).
+  refs:
+  - bn6f/asm/sprite.s:946
+  reproduce: grep -n 'oObjectSprite_OamModeFlags' bn6f/asm/sprite.s | head
+  result: '"ldrb r1, [r3,#oObjectSprite_OamModeFlags] ... bic r1, #0xc; orr r1, #8; strb r1,[r3,#Unk_11]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: sprite_setAlpha writes a 2-bit blend mode into bits 2-3.
+  refs:
+  - bn6f/asm/sprite.s:946
+  reproduce: grep -n 'oObjectSprite_OamModeFlags' bn6f/asm/sprite.s | head
+  result: '"ldrb r1, [r3,#oObjectSprite_OamModeFlags] ... bic r1, #0xc; orr r1, r2; strb r1,[r3,#Unk_11]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: sprite_getMosaicScalingParameters extracts the alpha bits (0x0C) out for return.
+  refs:
+  - bn6f/asm/sprite.s:946
+  reproduce: grep -n 'oObjectSprite_OamModeFlags' bn6f/asm/sprite.s | head
+  result: '"ldrb r1, [r3,#oObjectSprite_OamModeFlags] ... mov r2, #0xc; and r2, r1"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: sprite_makeScalable sets low 2 bits after assigning an affine slot.
+  refs:
+  - bn6f/asm/sprite.s:946
+  reproduce: grep -n 'oObjectSprite_OamModeFlags' bn6f/asm/sprite.s | head
+  result: '"ldrb r2, [r5,#oObjectSprite_OamModeFlags] ... orr r2, #3; strb r2,[r5,#Unk_11]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: sprite_makeUnscalable clears the low-2-bit scalable flags.
+  refs:
+  - bn6f/asm/sprite.s:946
+  reproduce: grep -n 'oObjectSprite_OamModeFlags' bn6f/asm/sprite.s | head
+  result: '"ldrb r0, [r5,#oObjectSprite_OamModeFlags] ... bic r0, #3; strb r0,[r5,#Unk_11]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Mosaic-set path ORs in a bit into the flag byte (consistent with the embedded struct comment
+    that 0x10 enables mosaic).
+  refs:
+  - bn6f/asm/sprite.s:946
+  reproduce: grep -n 'oObjectSprite_OamModeFlags' bn6f/asm/sprite.s | head
+  result: '"ldrb r1, [r3,#oObjectSprite_OamModeFlags] ... orr r1, r2; strb r1,[r3,#Unk_11]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: sprite_clearMosaic clears bit 4 (0x10), the mosaic-enable flag.
+  refs:
+  - bn6f/asm/sprite.s:946
+  reproduce: grep -n 'oObjectSprite_OamModeFlags' bn6f/asm/sprite.s | head
+  result: '"ldrb r1, [r3,#oObjectSprite_OamModeFlags] ... bic r1, #0x10; strb r1,[r3,#Unk_11]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: obj_getSpriteFlag10AndRenderInfoHigh extracts the mosaic flag bit for external read.
+  refs:
+  - bn6f/asm/sprite.s:946
+  reproduce: grep -n 'oObjectSprite_OamModeFlags' bn6f/asm/sprite.s | head
+  result: '"ldrb r0, [r3,#oObjectSprite_OamModeFlags] ... mov r2, #0x10; and r2, r0"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oObjectSprite_OamModeFlags is a 1-byte field at offset 0x11 of struct ObjectSprite.
+  refs:
+  - bn6f/include/structs/ObjectSprite.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+OamModeFlags[[:space:]].*loc=0x11$' bn6f/include/structs/ObjectSprite.inc
+  result: "21:\tu8 OamModeFlags // loc=0x11"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 36 lines in bn6f and cport/src/game use it, from battle_assignActorSlotToSprite, disable_sprite_alpha,
+    get_mosaic_scaling_params, obj_getSpriteFlag10AndRenderInfoHigh_8002F3E, set_obj_window_mode, set_scale_parameters,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oObjectSprite_OamModeFlags' bn6f | grep -v
+    '// symdb:'
+  result: '20 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_setScaleParameters tests bits 0-1 (mask 3) to decide whether the object uses scaling,
+    and battle_assignActorSlotToSprite returns 0 when those bits are already set before marking the sprite
+    as owned.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_setAlpha and sprite_disableAlpha clear bits 2-3 (mask 0xC) and then set them from a value,
+    which turns the alpha effect on or off.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_setObjWindowMode clears bits 2-3 and then sets bit 3 (0x8), and sprite_disableObjWindowMode
+    clears bits 2-3 again.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_getMosaicScalingParameters reads bits 2-3 (mask 0xC) from this byte as part of the mosaic
+    and scaling lookup.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_clearMosaic has `u8 flags
+    = sprite->OamModeFlags & ~SPRITE_MOSAIC_BIT;`. Bit 4 is mosaic.'
+  refs:
+  - sprite_clearMosaic
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_makeUnscalable has `sprite->OamModeFlags
+    = sprite_flags & ~SPRITE_SCALE_MODE_MASK;`. Bits 0-1 are the scaling mode.'
+  refs:
+  - sprite_makeUnscalable
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 12 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)OamModeFlags\b|\boObjectSprite_OamModeFlags\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/sprite.c:159:    sprite->OamModeFlags = 0;'
+changes:
+- date: '2026-10-15'
+  what: rename oObjectSprite_Unk_11 -> oObjectSprite_OamModeFlags
+  where: bn6f c1151c67
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oObjectSprite_SpriteFlags -> oObjectSprite_OamModeFlags
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oObjectSprite_Unk_11
+- oObjectSprite_SpriteFlags

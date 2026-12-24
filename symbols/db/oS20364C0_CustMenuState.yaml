@@ -1,0 +1,81 @@
+name: oS20364C0_CustMenuState
+address: '0x1'
+kind: struct-field
+status: probable
+summary: Which state of the custom screen (chip select) controller is running, as a jump-table offset.
+  It changes when the screen moves to a new phase, and the step bytes are then reset.
+struct: S20364C0
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_CustMenuState is a 1-byte field at offset 0x1 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CustMenuState[[:space:]].*loc=0x1$' bn6f/include/structs/S20364C0.inc
+  result: "8:\tu8 CustMenuState // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 21 lines in bn6f and cport/src/game use it, from battleObject_chipSelectAnimTick_8029C08, battle_custMenuAnimateCursorToOK_8026B04,
+    chip_select_tick, confirm_chip_select, custMenuMainMaybe_8026A88, custMenuPressOK_8028D3A, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_CustMenuState' bn6f | grep -v '//
+    symdb:'
+  result: '13 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenuMainMaybe_8026A88 loads this byte and uses it to index a function pointer table, then
+    calls the handler found there each frame.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Several handlers, including battle_custMenuAnimateCursorToOK_8026B04, custMenuUpdateWaitSelectionState_8026CCC,
+    custMenuSomeHandler_8028B74, customScreen_confirmChipSelect and sub_8028DD6, write a new value here
+    to move the menu to the next state. The values are mostly multiples of 4, which fits table offsets.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_chipSelectAnimTick_8029C08 reads this byte and compares it with 0x48 before continuing,
+    so it also acts as a gate for the chip-select animation.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): custMenuPressOK_8028D3A has `menu->CustMenuState
+    = JUMP_OFFSET_SCROLL_STRIP_UPDATE;`. Confirming with OK switches the menu to another state by its
+    jump offset.'
+  refs:
+  - custMenuPressOK_8028D3A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): custMenu_handleInputQueuePop_802BED4
+    has `menu->CustMenuState = CUST_MENU_SCROLL_STRIP_UPDATE;`. An empty input queue sends the menu back
+    to another state.'
+  refs:
+  - custMenu_handleInputQueuePop_802BED4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 38 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)CustMenuState\b|\boS20364C0_CustMenuState\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:265:    u8 prev_state = obj->CustMenuState;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `True` then `CustMenuState % 4 == 0`. Held on
+    1,326,673 of 1,326,673 frames in 110 routes; the field took 0, 4, 8, 16, 20, 28. Put in its place,
+    23 of 25 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS20364C0_CustMenuState --when 'True' --then 'CustMenuState
+    % 4 == 0' --routes scn_vm_pc
+  result: held on 14398 of 14398 frames; 1 of 16 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS20364C0_CustMenuState in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oS20364C0_JumpOffset01
+changes:
+- date: '2026-12-24'
+  what: rename oS20364C0_JumpOffset01 -> oS20364C0_CustMenuState
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

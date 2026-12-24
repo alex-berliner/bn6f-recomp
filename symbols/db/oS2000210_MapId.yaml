@@ -1,0 +1,48 @@
+name: oS2000210_MapId
+address: '0x4'
+kind: struct-field
+status: probable
+summary: Map ID (map group in the low byte, map number in the high byte) of the map chosen for the gold
+  mystery data. It is set at each roll and may be a real world map as well as an internet one.
+struct: S2000210
+offset: '0x4'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2000210_MapId is a 2-byte field at offset 0x4 of struct S2000210.
+  refs:
+  - bn6f/include/structs/S2000210.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MapId[[:space:]].*loc=0x4$' bn6f/include/structs/S2000210.inc
+  result: "12:\tu16 MapId // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): record_writeU16IfIdMatches_809FDCE
+    has `if (byte_2000210.Unk_04 == id)`. It is compared with an id built from two bytes, and only a match
+    stores the object id.'
+  refs:
+  - record_writeU16IfIdMatches_809FDCE
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `MapId != 0` then `(MapId & 0xFF) == 1 or (MapId
+    & 0xFF) >= 0x90`. Held on 1,056,663 of 1,056,663 frames in 56 routes; the field took 1, 145, 147,
+    148, 149, 150. Put in its place, 3 of 3 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2000210_MapId --when 'MapId != 0' --then '(MapId
+    & 0xFF) == 1 or (MapId & 0xFF) >= 0x90' --routes wander beastsp_r10 scn_hp_r4_bass scn_hp_r11_ai18
+    scn_w4p_cs6 scn_w4p_cs5
+  result: weak on 55921 of 55921 frames; 1 of 3 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS2000210_MapId)
+previous_names:
+- oS2000210_Unk_04
+changes:
+- date: '2026-12-24'
+  what: rename oS2000210_Unk_04 -> oS2000210_MapId
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

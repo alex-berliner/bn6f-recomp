@@ -20,7 +20,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'bl object_getFrontDirection, then mov r1, #2, mul r0, r1 and add with PanelX give the column. PanelY
-    is loaded into r1. ldrb r2, [r7,#oAIAttackVars_InitFlag], mov r3, #0, r4 = 0x705FF04, r6 = oAIAttackVars_Damage
+    is loaded into r1. ldrb r2, [r7,#oAIAttackVars_HitElementFlags], mov r3, #0, r4 = 0x705FF04, r6 = oAIAttackVars_Damage
     and r7 = 3 are set before bl object_spawnCollisionRegion. r4, r6 and r7 are restored by the pop.'
   refs:
   - cport/src/game/asm31_80EBE00.c

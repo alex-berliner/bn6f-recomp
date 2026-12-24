@@ -1,8 +1,8 @@
 name: SavedInternetMapId
 address: '0x58'
 kind: struct-field
-status: probable
-summary: Holds the map ID of the place the player returns to after leaving the internet area.
+status: confirmed
+summary: Saved map id (group and number) of the internet map to return to
 struct: GameState
 offset: '0x58'
 size: 4
@@ -29,8 +29,41 @@ evidence:
   date: '2026-12-10'
   detail: map_triggerEnterMapOnWarp_8005C04 loads the field into r6 during the warp, and trigger_enter_map_on_warp
     reads it as target_map_id.
-open_questions:
-- The excerpts do not show how the map ID is matched to a warp entry when the warp is installed.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_saveInternetReturnPosition
+    has `game_state->SavedInternetMapId = map_id;`. It receives the map id of the return position'
+  refs:
+  - ow_saveInternetReturnPosition
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): map_triggerEnterMapOnWarp_8005C04
+    has `target_map_id = game_state->SavedInternetMapId;`. It is used as the destination map on a real
+    world to internet warp'
+  refs:
+  - map_triggerEnterMapOnWarp_8005C04
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SavedInternetMapId\b|\boGameState_SavedInternetMapId\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/asm00_1_8005C04.c:128:        target_map_id = game_state->SavedInternetMapId;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `SavedInternetMapId != 0 and SavedInternetMapId
+    != 0x100` then `(SavedInternetMapId & 0x80) != 0`. Held on 2,872,460 of 2,872,460 frames in 116 routes;
+    the field took 129, 140, 144, 145, 384, 385. Put in its place, 21 of 22 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oGameState_SavedInternetMapId --when 'SavedInternetMapId
+    != 0 and SavedInternetMapId != 0x100' --then '(SavedInternetMapId & 0x80) != 0' --routes scn_st_r11_ke
+  result: held on 6298 of 6298 frames; 1 of 9 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oGameState_SavedInternetMapId in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

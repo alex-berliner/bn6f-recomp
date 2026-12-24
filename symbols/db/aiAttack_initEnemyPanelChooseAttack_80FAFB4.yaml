@@ -23,7 +23,7 @@ evidence:
     pointer as the target, and then calls object_setAttack0 with attack id 0xA.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly calls battle_getAiDifficultyTier_800FE36 and stores its result into oAIAttackVars_AiDifficultyTier,
+  detail: The assembly calls battle_getAiDifficultyTier_800FE36 and stores its result into oAIAttackVars_AttackVariant,
     then writes InitFlag 0x10.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAFB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'

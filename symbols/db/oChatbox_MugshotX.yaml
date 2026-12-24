@@ -1,0 +1,61 @@
+name: oChatbox_MugshotX
+address: '0x84'
+kind: struct-field
+status: probable
+summary: Screen X position of the mugshot portrait in the chatbox. It is 25 when a chatbox opens, and
+  a script command can move it.
+struct: Chatbox
+offset: '0x84'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oChatbox_MugshotX is a 4-byte field at offset 0x84 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MugshotX[[:space:]].*loc=0x84$' bn6f/include/structs/Chatbox.inc
+  result: "107:\tu32 MugshotX // loc=0x84"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_loadMugshotPortrait_8040B3A
+    has `ST16(sprite + 0xC, chatbox->MugshotX);`. The value goes into the mugshot sprite''s first position
+    slot.'
+  refs:
+  - chatbox_loadMugshotPortrait_8040B3A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_runScript has `chatbox->MugshotX
+    = 0x19;`. The default is 25, a left-side pixel position paired with 128 in F2.'
+  refs:
+  - chatbox_runScript
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MugshotX\b|\boChatbox_MugshotX\b' cport/src/game --include='*.c' | head
+    -5
+  result: '4 lines; first: cport/src/game/chatbox.c:1300:    chatbox->MugshotX = 0x19;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(TextScriptPtr) and Visible == 1 and
+    MugshotY == 128` then `MugshotX == 25`. Held on 1,724 of 1,726 frames in 83 routes; the field took
+    25, 30. Put in its place, 16 of 16 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oChatbox_MugshotX --when 'changed(TextScriptPtr) and
+    Visible == 1 and MugshotY == 128' --then 'MugshotX == 25' --routes scn_r4_boss4 scn_r4_boss3 scn_r4_boss2
+    scn_battles2_virus1 scn_battles1_virus3 scn_w4b_r9_bomb
+  result: weak on 41 of 41 frames; 0 of 12 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
+  uses of oChatbox_MugshotX)
+previous_names:
+- oChatbox_Unk_84
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_Unk_84 -> oChatbox_MugshotX
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

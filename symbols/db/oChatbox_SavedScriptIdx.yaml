@@ -1,0 +1,50 @@
+name: oChatbox_SavedScriptIdx
+address: '0x9c'
+kind: struct-field
+status: probable
+summary: Remembered script index in the current archive. It starts as the script being opened, a script
+  command can replace it (even on the opening frame), and another command jumps to it.
+struct: Chatbox
+offset: '0x9c'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oChatbox_SavedScriptIdx is a 1-byte field at offset 0x9c of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedScriptIdx[[:space:]].*loc=0x9c$' bn6f/include/structs/Chatbox.inc
+  result: "114:\tu8 SavedScriptIdx // loc=0x9c"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_runScript has `chatbox->SavedScriptIdx
+    = script_idx;`. It starts as the index of the opened script.'
+  refs:
+  - chatbox_runScript
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_F0_jump has `chat->SavedScriptIdx
+    = script_id;`. A script command stores another script index here, never 0xFF.'
+  refs:
+  - chatbox_F0_jump
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SavedScriptIdx\b|\boChatbox_SavedScriptIdx\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/chatbox.c:1271:    chatbox->SavedScriptIdx = script_idx;'
+sources:
+- tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
+  uses of oChatbox_SavedScriptIdx)
+previous_names:
+- oChatbox_Unk_9c
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_Unk_9c -> oChatbox_SavedScriptIdx
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

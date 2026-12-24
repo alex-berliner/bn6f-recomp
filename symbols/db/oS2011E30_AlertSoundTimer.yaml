@@ -1,0 +1,65 @@
+name: oS2011E30_AlertSoundTimer
+address: '0x7'
+kind: struct-field
+status: probable
+summary: Countdown in ticks until the PET alert sound (SFX 0x9A) plays again, reloading to 96 and cleared
+  when an effect is queued. The same memory holds unrelated data elsewhere (such as battle).
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Unk_07 is hard-cleared to 0 right before writing the effect index to Idx_04, matching a request/pending
+    flag that signals a new effect has been queued for the dispatcher."'
+  refs:
+  - bn6f/asm/asm03_1_0.s:1049
+  reproduce: grep -n 'oS2011E30_AlertSoundTimer' bn6f/asm/asm03_1_0.s | head
+  result: '"mov r1, #0\n\tstrb r1, [r5,#oS2011E30_AlertSoundTimer]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2011E30_AlertSoundTimer is a 1-byte field at offset 0x7 of struct S2011E30.
+  refs:
+  - bn6f/include/structs/S2011E30.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AlertSoundTimer[[:space:]].*loc=0x7$' bn6f/include/structs/S2011E30.inc
+  result: '11:  u8 AlertSoundTimer // loc=0x7'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 lines in bn6f and cport/src/game use it, from doPETEffect_8033fc0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2011E30_AlertSoundTimer' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_1_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: doPETEffect_8033fc0 writes 0 to this byte right when it queues an effect index into Idx_04.
+    This is the only use in the given context.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): internet_tickAlertSoundTimer has
+    `ui_state->AlertSoundTimer = ticks_left - 1;`. It counts down by one per tick.'
+  refs:
+  - internet_tickAlertSoundTimer
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): internet_tickAlertSoundTimer has
+    `ui_state->AlertSoundTimer = ALERT_SOUND_RELOAD_TICKS;`. It reloads to 96 after playing the sound.'
+  refs:
+  - internet_tickAlertSoundTimer
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): doPETEffect_8033fc0 has `eS2011E30.EffectPending
+    = 0;`. Queuing an effect clears it.'
+  refs:
+  - doPETEffect_8033fc0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)AlertSoundTimer\b|\boS2011E30_AlertSoundTimer\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/asm03_1_0.c:1032:    u32 ticks_left = ui_state->AlertSoundTimer;'
+previous_names:
+- oS2011E30_Unk_07
+- oS2011E30_EffectPending
+changes:
+- date: '2026-12-24'
+  what: rename oS2011E30_EffectPending -> oS2011E30_AlertSoundTimer
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

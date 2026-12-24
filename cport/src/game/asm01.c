@@ -363,7 +363,7 @@ void battle_link_exchange(u32 mode) {
     info = recvBase->unk_02;
     if (info & 0xFC00) {
         call_input_recordStateChangeForEntry_800A0D6(0, info);
-        battleState->BackgroundType = recvBase->unk_06;
+        battleState->Player0StateFlags = recvBase->unk_06;
         unk_2036120.unk_2C = recvBase->unk_0C;
         idx = recvBase->unk_04;
         if ((s32)idx >= 0)
@@ -395,11 +395,11 @@ void battle_link_exchange(u32 mode) {
         out->unk_0C = slot.r0;
     }
 
-    if (linkState->Unk_02 & 1) {
+    if (linkState->LinkSendFlags & 1) {
         if (call_net_isLinkConnected_803EA2C() != 0)
             return;
-        counter = (u32)(s8)linkState->Unk_03 - 1;
-        linkState->Unk_03 = counter;
+        counter = (u32)(s8)linkState->SendCountdown - 1;
+        linkState->SendCountdown = counter;
         if ((s32)counter >= 0) {
             /* Send the next queued word */
             out->unk_04 = counter;
@@ -409,7 +409,7 @@ void battle_link_exchange(u32 mode) {
     }
 
     /* Nothing queued: clear the pending flag and send "no entry" */
-    linkState->Unk_02 = linkState->Unk_02 & ~1u;
+    linkState->LinkSendFlags = linkState->LinkSendFlags & ~1u;
     out->unk_04 = 0xFF;
 }
 
@@ -485,7 +485,7 @@ BattleLinkUpdateResult update_battle_link(u32 mode, Struct203F7D8 *link,
 
         if (input & 0xFC00) {
             result.value = apply_battle_link_entry(
-                0, G(Rec_unk_20399F0, entry), input, G(u8, battle + oBattleState_BackgroundType),
+                0, G(Rec_unk_20399F0, entry), input, G(u8, battle + oBattleState_Player0StateFlags),
                 A_unk_2036120, A_battleLinkTransferBuffer, &result);
         }
 
@@ -570,8 +570,8 @@ Next sub_801FFD6(void) {
 /* Set the "value" byte of eStruct203F7D8 and OR the "flags" byte with 1.
  * Returns 1 in r1, leaves r3 pointing at eStruct203F7D8. */
 void set_struct_byte_and_flag(u8 value) {
-    eStruct203F7D8.Unk_03 = value;
-    eStruct203F7D8.Unk_02 = eStruct203F7D8.Unk_02 | 1;
+    eStruct203F7D8.SendCountdown = value;
+    eStruct203F7D8.LinkSendFlags = eStruct203F7D8.LinkSendFlags | 1;
 }
 
 Next battle_requestSetBattleMode_80200A4(void) {

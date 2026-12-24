@@ -30,7 +30,7 @@ evidence:
     then `lsr r0,#2; bcc locret` is the wait-for-flag pattern. - On completion: `mov r0,#1; bl dispatch_801DA48`
     and `bl eStruct2035280_SetRequestBits_801BECC` set the next state/dispatch, with r4 chosen from EVENT_1735
     check (`TestEventFlagFromImmediate`). - Writes to r5: `strb r0,[r5,#oBattleState_Unk_03]`, `oBattleState_Unk_02`,
-    `oBattleState_Index_01`, `strh r0,[r5,#oBattleState_Unk_02_03]`.'
+    `oBattleState_PhaseIndex`, `strh r0,[r5,#oBattleState_Unk_02_03]`.'
   refs:
   - bn6f/asm/asm00_1.s
   reproduce: 'python3 tools/asmcat.py 0x080099E0

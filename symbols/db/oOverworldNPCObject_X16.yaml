@@ -1,9 +1,9 @@
 name: oOverworldNPCObject_X16
 address: '0x26'
 kind: struct-field
-status: hypothesis
-summary: A 16-bit per-axis value in the high half of the 32-bit X word at 0x24, most likely the whole-pixel
-  X coordinate. The movement code steps it one unit at a time.
+status: probable
+summary: Whole-pixel part of the object's X position (upper half of the 16.16 word at 0x24); changes as
+  it walks or is teleported.
 struct: OverworldNPCObject
 offset: '0x26'
 size: 2
@@ -29,10 +29,36 @@ evidence:
   date: '2026-12-11'
   detail: No C function reads or writes X16 directly. The 32-bit accesses to X at 0x24 cover this halfword,
     and the position setters use a left shift by 16, which puts the integer part in the high half.
-open_questions:
-- 'Kept hypothesis: model says partly.'
-- Only movement tables reference this halfword in the context. It is not confirmed whether it holds the
-  integer position or a separate step counter.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_set_coords has `u32
+    x = call_ReadNPCScriptHalfword_NPCCommand_set_coords(&command->XOperand) << 16;`. The script''s X
+    coordinate is shifted by 16 and stored at 0x24, so it lands in the halfword at 0x26.'
+  refs:
+  - NPCCommand_set_coords
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): getOWObjectGridCellIndex_80316F8
+    has `s32 tileX = LDS16(object + oOWObjectCoords_X) >> GRID_TILE_SHIFT;`. The signed halfword is a
+    pixel X that is divided into 8-pixel tiles.'
+  refs:
+  - getOWObjectGridCellIndex_80316F8
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `ActionStep == 4 and prev(ActionStep) == 4 and
+    changed(X16)` then `abs(signed(X16) - signed(prev(X16))) <= 8`. Held on 57,031 of 57,042 frames in
+    42 routes; the field took 0, 1, 2, 3, 4, 5. Put in its place, 9 of 11 other fields of the struct fail
+    it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_X16 --when 'ActionStep == 4 and
+    prev(ActionStep) == 4 and changed(X16)' --then 'abs(signed(X16) - signed(prev(X16))) <= 8' --routes
+    scn_pa_r9_3
+  result: held on 1588 of 1588 frames; 0 of 6 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_X16)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

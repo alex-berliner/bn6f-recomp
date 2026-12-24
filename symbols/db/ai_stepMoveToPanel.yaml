@@ -7,14 +7,14 @@ summary: 'AI attack step: calls object_canMove (exit on fail), loads two per-all
   return stores x/y to FuturePanel, reserves panel, sets CANNOT_SLIDE, CurAnim=4, StepTimer=3, HasMoved=1,
   HitElement=4.'
 interface: (r0 = battle object ptr (in r5 via caller convention), r7 = AI attack vars) -> r0 = 1 if a
-  move was queued else 0; sets oAIAttackVars_HasMoved
+  move was queued else 0; sets oAIAttackVars_AttackSucceeded
 details: First calls object_canMove; if the object is blocked it clears HasMoved and calls object_exitAttackState
   to end the step. Otherwise it indexes byte_80FC1CC by Alliance*8 to load two per-alliance parameters
   into r2/r3, then tail-invokes the callback stored at oAIAttackVars_PanelChooseCallback with r0 = oAIAttackVars_TargetObjectPtr;
   the callback returns the chosen panel in r0 (x) and r1 (y), and returning 0 in r0 aborts like the canMove
   failure. On success it stores the panel into oBattleObject_FuturePanelX/Y, claims it with object_reservePanel,
   sets OBJECT_FLAGS_CANNOT_SLIDE via object_setFlag1 so the object can't be pushed off, sets CurAnim =
-  4 (a move/slide animation), loads oAIAttackVars_StepTimer = 3 and oAIAttackVars_HasMoved = 1, and writes
+  4 (a move/slide animation), loads oAIAttackVars_StepTimer = 3 and oAIAttackVars_AttackSucceeded = 1, and writes
   4 to oAIAttackVars_HitElement. This is clearly one step in the AI attack step machine driven by the
   oAIAttackVars fields.
 evidence:

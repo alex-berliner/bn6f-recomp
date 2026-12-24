@@ -16,7 +16,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function passes index 4 and the alliance byte to battle_beastPwrAtk_addScaledBaseFromIndex_8010D04,
-    stores the result as oAIAttackVars_Damage, writes 0x8A to oAIAttackVars_ExtraDamage, and sets oAIAttackVars_InitFlag
+    stores the result as oAIAttackVars_Damage, writes 0x8A to oAIAttackVars_ExtraDamage, and sets oAIAttackVars_HitElementFlags
     to 0.
 - method: caller-analysis
   date: '2026-12-11'

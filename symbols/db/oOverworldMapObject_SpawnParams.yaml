@@ -1,0 +1,60 @@
+name: oOverworldMapObject_SpawnParams
+address: '0x4'
+kind: struct-field
+status: probable
+summary: The object's 32-bit spawn parameter word, written when the map object is created and kept while
+  it lives. Its low byte is the instance number.
+struct: OverworldMapObject
+offset: '0x4'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldMapObject_SpawnParams is a 4-byte field at offset 0x4 of struct OverworldMapObject.
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SpawnParams[[:space:]].*loc=0x4$' bn6f/include/structs/OverworldMapObject.inc
+  result: "254:\tu32 SpawnParams // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from SpawnOverworldMapObject, ho_80A4984, spawn_overworld_map_object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldMapObject_SpawnParams' bn6f | grep
+    -v '// symdb:'
+  result: '8 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s, bn6f/asm/map_script_cutscene.s, bn6f/include/bytecode/cutscene_script.inc'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SpawnOverworldMapObject stores the requested object ID into the new slot when it claims the
+    slot and fills in its fields.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ho_80A4984 loads SpawnParams with a byte load and multiplies it by the map object data size
+    to index the OverworldMapObjects table, so the ID selects which object data to use.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): SpawnOverworldMapObject has `object->SpawnParams
+    = objectId;`. It is set from a spawn argument when the slot is claimed.'
+  refs:
+  - SpawnOverworldMapObject
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): cutscene_setWarpTriggerFromEntry_8089F5E
+    has `u32 index = entry->SpawnParams;`. The whole word is read back as a parameter.'
+  refs:
+  - cutscene_setWarpTriggerFromEntry_8089F5E
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SpawnParams\b|\boOverworldMapObject_SpawnParams\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/dat23.c:279:    u32 index = entry->SpawnParams;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldMapObject_SpawnParams in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oOverworldMapObject_ObjectID
+changes:
+- date: '2026-12-24'
+  what: rename oOverworldMapObject_ObjectID -> oOverworldMapObject_SpawnParams
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

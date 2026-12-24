@@ -1,8 +1,9 @@
 name: UpHeldTimer
 address: '0xe'
 kind: struct-field
-status: hypothesis
-summary: Field UpHeldTimer of struct Joypad (1 byte(s) at 0xe); meaning not yet established.
+status: confirmed
+summary: Frames the Up button has been held, counting up to 16. It is 0 unless Up was down on both the
+  current and previous input read.
 struct: Joypad
 offset: '0xe'
 size: 1
@@ -19,8 +20,43 @@ evidence:
   detail: No line of bn6f or the readable C uses it by name.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oJoypad_UpHeldTimer' bn6f | grep -v '// symdb:'
   result: no lines
-open_questions:
-- Nothing uses it by name; a user would settle what it holds.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): main_updateJoypad_80003E4 has
+    `for (u32 button = 0; button < 10; button++) {`. Offset 0xe is the counter for button 6, which is
+    Up.'
+  refs:
+  - main_updateJoypad_80003E4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): main_updateJoypad_80003E4 has
+    `*counter_addr = 0;`. The counter is cleared when the button is not held across two reads.'
+  refs:
+  - main_updateJoypad_80003E4
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `1` then `(UpHeldTimer != 0) == ((Held & Held2
+    & 64) != 0)`. Held on 2,943,465 of 2,943,465 frames in 119 routes; the field took 0, 1, 2, 3, 4, 5.
+    Put in its place, 10 of 10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oJoypad_UpHeldTimer --when '1' --then '(UpHeldTimer
+    != 0) == ((Held & Held2 & 64) != 0)' --routes scn_vm_pc wander scn_w4m_bc
+  result: held on 28942 of 28942 frames; 1 of 10 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(UpHeldTimer) and UpHeldTimer != 0`
+    then `UpHeldTimer == prev(UpHeldTimer) + 1 and (Held & 64) != 0`. Held on 76,560 of 76,560 frames
+    in 117 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 10 of 10 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oJoypad_UpHeldTimer --when 'changed(UpHeldTimer) and
+    UpHeldTimer != 0' --then 'UpHeldTimer == prev(UpHeldTimer) + 1 and (Held & 64) != 0' --routes wander
+  result: held on 112 of 112 frames; 0 of 6 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oJoypad_UpHeldTimer in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

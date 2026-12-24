@@ -35,14 +35,14 @@ void refresh_status_block(void) {
 
     if (map_group < INTERNET_MAP_GROUP_START) {
         /* Real-world map: just flag the update. */
-        eS2011E30.Idx_04 = 1;
+        eS2011E30.PETStateIndex = 1;
     } else {
         /* Internet map: cache the navi's HP, then flag the update.
          * The value kept is the one the HP lookup names cur_hp. */
         CurPETNaviInfo current = read_cur_pet_navi();
         NaviHp hp = get_max_and_cur_hp(current.navi);
         eS2011E30.CurPETNaviMaxHP = hp.cur_hp;
-        eS2011E30.Idx_04 = 1;
+        eS2011E30.PETStateIndex = 1;
     }
 
     call_gfxTransfer_8033978();
@@ -112,7 +112,7 @@ Next gfxTransfer_8033978(void) {
  * PET menu scene dispatcher (singleton scene state eS2011E30).
  *
  * Each tick this runs the handler selected by the scene's state byte
- * (oS2011E30_Idx_04). The real-world and internet variants of the scene
+ * (oS2011E30_PETStateIndex). The real-world and internet variants of the scene
  * have separate handler tables; in the real world the CopyBot / PetNavi
  * event flags choose between the two table entries allocated per state
  * (PetNavi active picks the even entry, otherwise the odd one). If the
@@ -335,7 +335,7 @@ void dispatch_pet_menu_scene(void) {
 
     if (mapGroup >= INTERNET_MAP_GROUP_START) {
         /* Internet: the state byte indexes the internet table directly. */
-        u32 slot = eS2011E30.Idx_04 * STATE_SLOT_BYTES;
+        u32 slot = eS2011E30.PETStateIndex * STATE_SLOT_BYTES;
         run_internet_handler(slot, &eS2011E30);
         return;
     }
@@ -343,7 +343,7 @@ void dispatch_pet_menu_scene(void) {
     /* Real world: each state owns two table entries; the CopyBot/PetNavi
      * event flags pick between them. State 0 always lands on entry 0 and
      * never consults the flags. */
-    u32 state = eS2011E30.Idx_04;
+    u32 state = eS2011E30.PETStateIndex;
     u32 slot;
     if (state == 0)
         slot = REAL_SLOT_NOOP;
@@ -1029,13 +1029,13 @@ enum {
 
 /* The sound parameter and the UI state are handed back to the caller unchanged. */
 TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 sound_param, S2011E30 *ui_state) {
-    u32 ticks_left = ui_state->EffectPending;
+    u32 ticks_left = ui_state->AlertSoundTimer;
 
     if (ticks_left > 1) {
-        ui_state->EffectPending = ticks_left - 1;
+        ui_state->AlertSoundTimer = ticks_left - 1;
     } else {
         play_sound_effect(ALERT_SOUND_ID, sound_param);
-        ui_state->EffectPending = ALERT_SOUND_RELOAD_TICKS;
+        ui_state->AlertSoundTimer = ALERT_SOUND_RELOAD_TICKS;
     }
 
     return (TimerTickResult_internet_tickAlertSoundTimer){ sound_param, ui_state };
@@ -1437,8 +1437,8 @@ typedef struct { bool carry; bool overflow; } PetEffectFlags;
  * also plays SOUND_PET_EFFECT. The returned conditions come from the sound request if it was made,
  * else from comparing the effect index with PET_EFFECT_PLAY_SOUND. */
 PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg) {
-    eS2011E30.EffectPending = 0;
-    eS2011E30.Idx_04 = effect_index;
+    eS2011E30.AlertSoundTimer = 0;
+    eS2011E30.PETStateIndex = effect_index;
 
     PetEffectFlags result;
     if (effect_index != PET_EFFECT_PLAY_SOUND) {
@@ -1572,7 +1572,7 @@ static void reset_pet_navi_setup(void) {
     /* Zero two halfword fields in the S2001c04 sub-structure */
     S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
     s2001c04->EncounterStepAccumulator = 0;
-    s2001c04->EncounterRollValue = 0;
+    s2001c04->LastEncounterCheckSteps = 0;
 
     /* Reset navi data via gameState_setUnk09_8001172 */
     call_sub_8001172(0);
@@ -1730,7 +1730,7 @@ static void navi_80340F6_impl(void) {
     set_cur_navi_hp_to_full();
 
     S2001c04 *navi = eToolkit.S2001c04_Ptr;
-    navi->EncounterGate = 0;
+    navi->SneakRunStepsLeft = 0;
     navi->EncounterGateFlag = 0;
 
     clear_event_flag_navi_80340F6(EVENT_170A_GROUP, EVENT_170A_BIT);
@@ -1747,7 +1747,7 @@ static void navi_80340F6_impl(void) {
 
     navi = eToolkit.S2001c04_Ptr;
     navi->EncounterStepAccumulator = 0;
-    navi->EncounterRollValue = 0;
+    navi->LastEncounterCheckSteps = 0;
 
     set_beast_out_counter_to_3();
 }
@@ -2045,7 +2045,7 @@ void setup_enter_map_after_warp(u32 r4, u32 r6) {
 
     /* Clear the fade parameter used when entering the map. */
     GameState *game_state = eToolkit.GameStatePtr;
-    game_state->EnterMapFadeParam1 = 0;
+    game_state->EnterMapFadeType = 0;
 
     /* Run the warp-entry setup, then the pet-navi setup with its results. */
     call_map_triggerEnterMapOnWarp_8005C04_result_map_setupEnterMapAfterWarp_803423C warp =
@@ -2311,7 +2311,7 @@ MapEnterRegs beginEnterMapOnWarpStep4(Toolkit *toolkit, u32 r4, u32 r6) {
 
     /* Set the enter-map fade parameters */
     GameState *gameState = toolkit->GameStatePtr;
-    gameState->EnterMapFadeParam1 = 0;
+    gameState->EnterMapFadeType = 0;
     gameState->EnterMapFadeParam2 = 0x10;
 
     /* Trigger the warp, then run the section setup with its results */
@@ -3832,7 +3832,7 @@ void try_start_notification_cutscene(void) {
 
     /* Bail out if the map-change counter is MAP_CHANGE_COUNTER_NONE (no map change pending). */
     GameState *state = eToolkit.GameStatePtr;
-    if (state->LastMapChangeCounter == MAP_CHANGE_COUNTER_NONE)
+    if (state->CopyBotSpotIndex == MAP_CHANGE_COUNTER_NONE)
         return;
 
     /* Bail out unless the notification event flag is set. The flag test also returns the
@@ -4002,7 +4002,7 @@ void npc_trigger_cutscenes(void) {
     call_TestEventFlagFromImmediate_result_npc_80350BC sneakrun =
         call_TestEventFlagFromImmediate_npc_80350BC(ITEM_EVENT_BANK, SNEAKRUN_ACTIVE_EVENT);
     if (!sneakrun.z) {
-        if (s2001c04->EncounterGate == 0) {
+        if (s2001c04->SneakRunStepsLeft == 0) {
             call_ClearEventFlagFromImmediate(ITEM_EVENT_BANK, SNEAKRUN_ACTIVE_EVENT);
             call_StartCutscene_npc_80350BC(A_byte_8099DC0, EXPIRED_SNEAKRUN);
             return;

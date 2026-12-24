@@ -89,7 +89,7 @@ static WindowCell redraw_window(u32 camera, u32 tiles) {
             u32 map_x = cell_x - 15 + (LD8(tiles + TILES_MAP_WIDTH) >> 1);
             u32 map_y = cell_y - 10 + (LD8(tiles + TILES_MAP_HEIGHT) >> 1);
             WindowCell cell = get_map_cell_tile_ids(tiles, cell_x, cell_y, map_x, map_y);
-            cell = put_tile_ids(LD32(cell.tiles + oMapTilesState200be70_UnkCallback_18),
+            cell = put_tile_ids(LD32(cell.tiles + oMapTilesState200be70_PutTileCallback),
                                 cell.tiles, cell.cell_x, cell.cell_y);
             tiles = cell.tiles;
             cell_x = cell.cell_x;
@@ -176,7 +176,7 @@ Next copyTilemapLayerRowsToWindow_8030892(void) {
 /* Redraw both tilemap layers into the window whose origin is camera tile
  * (window_x, window_y). */
 static void redraw_from_tilemap(u32 tiles, u32 window_x, u32 window_y) {
-    u32 tilemap = LD32(tiles + oMapTilesState200be70_UnkCallback0C);
+    u32 tilemap = LD32(tiles + oMapTilesState200be70_TilemapPtr);
     u32 map_width = LD8(tiles + TILES_MAP_WIDTH);
     u32 map_height = LD8(tiles + TILES_MAP_HEIGHT);
     copy_layer_rows(tilemap + LD32(tilemap + TILEMAP_LAYER_1), 1, map_width, map_height,

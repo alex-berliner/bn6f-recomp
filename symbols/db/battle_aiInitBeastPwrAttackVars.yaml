@@ -9,8 +9,8 @@ interface: (r7 = battle/AI object with oAIAttackVars fields) -> r0 = 0x45 (attac
 details: Computes damage as base 0x28 passed to battle_beastPwrAtk_addScaledBase_8012642, which returns
   baseDamage * beastOutMulti with the multiplier clamped to 5, and stores it into oAIAttackVars_Damage
   (r7). Stores a fixed 0x94 into oAIAttackVars_ExtraDamage. Calls GetBattleNaviStatsByte_AllianceFromBattleObject
-  with byte offset 0x2C, sets oAIAttackVars_AiDifficultyTier to 0 if the byte equals 4, otherwise 1. Clears
-  oAIAttackVars_InitFlag and returns 0x45, presumably the attack identifier the caller dispatched. The
+  with byte offset 0x2C, sets oAIAttackVars_AttackVariant to 0 if the byte equals 4, otherwise 1. Clears
+  oAIAttackVars_HitElementFlags and returns 0x45, presumably the attack identifier the caller dispatched. The
   use of the beast-power scaling helper indicates this configures one specific Beast Out-era AI attack.
 evidence:
 - method: assembly-reading
@@ -18,7 +18,7 @@ evidence:
   detail: bl battle_beastPwrAtk_addScaledBase_8012642 with r0=0x28, result strh into oAIAttackVars_Damage
     (lines 3-5); mov r0,#0x94; strh [r7,oAIAttackVars_ExtraDamage] sets a constant secondary damage; bl
     GetBattleNaviStatsByte_AllianceFromBattleObject with r1=0x2C, then cmp r0,#4 chooses tier 0 vs 1 for
-    oAIAttackVars_AiDifficultyTier; strb 0 into oAIAttackVars_InitFlag then pop with r0=0x45 as the return
+    oAIAttackVars_AttackVariant; strb 0 into oAIAttackVars_HitElementFlags then pop with r0=0x45 as the return
     value
   refs:
   - bn6f/asm/asm00_2.s:6775

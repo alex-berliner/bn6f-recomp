@@ -3,8 +3,8 @@ address: '0x080F1460'
 kind: function
 status: probable
 summary: Wrapper that loads an object's AI attack-vars fields and passes them into the AI attack routine at sub_80D5EB0
-interface: (r0 = object/attacker, r1 = unchanged pass-through from caller) -> r2 = oAIAttackVars_InitFlag, r4 =
-  oAIAttackVars_AiDifficultyTier (local), r6 = oAIAttackVars_Damage (loaded, not passed); r0 = sub_80D5EB0 return
+interface: (r0 = object/attacker, r1 = unchanged pass-through from caller) -> r2 = oAIAttackVars_HitElementFlags, r4 =
+  oAIAttackVars_AttackVariant (local), r6 = oAIAttackVars_Damage (loaded, not passed); r0 = sub_80D5EB0 return
 details: 'Reads three fields of the AI attack variables struct addressed by r7: InitFlag, AiDifficultyTier, and
   Damage. r2 (InitFlag) is the only loaded value actually passed as an argument to sub_80D5EB0; r4 and r6 are loaded
   but unused, likely leftovers of an inlined or trimmed call setup. r0 and r1 flow straight through from the caller.
@@ -12,7 +12,7 @@ details: 'Reads three fields of the AI attack variables struct addressed by r7: 
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r2,[r7,#oAIAttackVars_InitFlag] / ldrb r4,[r7,#oAIAttackVars_AiDifficultyTier] / ldr r6,[r7,#oAIAttackVars_Damage]
+  detail: ldrb r2,[r7,#oAIAttackVars_HitElementFlags] / ldrb r4,[r7,#oAIAttackVars_AttackVariant] / ldr r6,[r7,#oAIAttackVars_Damage]
     load attack-vars fields; only r2 of the loaded values is live across 'bl sub_80D5EB0', so it is the sole new
     argument; r4/r6 are callee-saved yet loaded and never used, indicating trimmed/dead setup code; sole caller
     sub_80F13B4 is itself undocumented, giving no behavioral confirmation

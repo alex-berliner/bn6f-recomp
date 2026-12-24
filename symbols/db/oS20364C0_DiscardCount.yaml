@@ -1,29 +1,81 @@
 name: oS20364C0_DiscardCount
 address: '0x5f'
 kind: struct-field
-status: hypothesis
-summary: 'Number of chips on the discard pile that go back into the folder.'
+status: confirmed
+summary: Count of selected chips already used up from the folder into the discard list at 0x60. It goes
+  up by 1 per chip consumed on custom screen confirm and is cleared when chip select is reset.
 struct: S20364C0
 offset: '0x5f'
 size: 1
 evidence:
 - method: data-inspection
   date: '2026-12-21'
-  detail: 'oS20364C0_DiscardCount is a 1-byte field at offset 0x5f of struct S20364C0.'
+  detail: oS20364C0_DiscardCount is a 1-byte field at offset 0x5f of struct S20364C0.
   refs:
   - bn6f/include/structs/S20364C0.inc
-  reproduce: 'grep -n -E ''u8[[:space:]]+DiscardCount[[:space:]].*loc=0x5f$'' bn6f/include/structs/S20364C0.inc'
-  result: '71:	u8 DiscardCount // loc=0x5f'
+  reproduce: grep -n -E 'u8[[:space:]]+DiscardCount[[:space:]].*loc=0x5f$' bn6f/include/structs/S20364C0.inc
+  result: "71:\tu8 DiscardCount // loc=0x5f"
 - method: caller-analysis
   date: '2026-12-21'
-  detail: 'Before the member existed, the readable C read this offset (8 bits) of a S20364C0 pointer under these names: DISCARD_COUNT_OFFSET, consumedCount, remaining.'
-  reproduce: 'git grep -nE ''DISCARD_COUNT_OFFSET|consumedCount|remaining'' 25df3e73d -- cport/src/game | head -5'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a S20364C0 pointer under
+    these names: DISCARD_COUNT_OFFSET, consumedCount, remaining.'
+  reproduce: git grep -nE 'DISCARD_COUNT_OFFSET|consumedCount|remaining' 25df3e73d -- cport/src/game |
+    head -5
 - method: caller-analysis
   date: '2026-12-21'
-  detail: '2 lines of readable C name a member DiscardCount; that C passed the full route suite.'
-  reproduce: 'grep -rnE ''(->|\.)DiscardCount\b'' cport/src/game --include=''*.c'' | head -5'
+  detail: 2 lines of readable C name a member DiscardCount; that C passed the full route suite.
+  reproduce: grep -rnE '(->|\.)DiscardCount\b' cport/src/game --include='*.c' | head -5
   result: 'first: cport/src/game/asm03_0.c:3376:    work->DiscardCount = 0;'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): customScreen_consumeSelectedChipsStep
+    has `screen->DiscardCount = consumedCount + 1;`. It grows by one for each consumed chip.'
+  refs:
+  - customScreen_consumeSelectedChipsStep
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_refillFolderFromDiscardPile
+    has `s32 remaining = owner->DiscardCount;`. It is the number of discard pile entries put back into
+    empty folder slots.'
+  refs:
+  - battle_refillFolderFromDiscardPile
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): customScreen_resetChipSelectState_8027434
+    has `work->DiscardCount = 0;`. It is cleared together with emptying the list at 0x60.'
+  refs:
+  - customScreen_resetChipSelectState_8027434
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)DiscardCount\b|\boS20364C0_DiscardCount\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0.c:4145:    work->DiscardCount = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(DiscardCount)` then `DiscardCount ==
+    prev(DiscardCount) + 1 or DiscardCount == 0`. Held on 143 of 143 frames in 7 routes; the field took
+    0, 1, 2, 3, 4, 5. Put in its place, 24 of 25 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS20364C0_DiscardCount --when 'changed(DiscardCount)'
+    --then 'DiscardCount == prev(DiscardCount) + 1 or DiscardCount == 0' --routes beastsp_r9
+  result: held on 53 of 53 frames; 1 of 24 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `DiscardCount == prev(DiscardCount) + 1 and
+    DiscardCount != 0` then `NumChipsSelected == prev(NumChipsSelected) - 1`. Held on 107 of 107 frames
+    in 7 routes; the field took 1, 2, 3, 4, 5. Put in its place, 25 of 25 other fields of the struct fail
+    it.'
+  reproduce: python3 tools/field_claims.py predict oS20364C0_DiscardCount --when 'DiscardCount == prev(DiscardCount)
+    + 1 and DiscardCount != 0' --then 'NumChipsSelected == prev(NumChipsSelected) - 1' --routes beastsp_r9
+  result: held on 41 of 41 frames; 0 of 24 other fields pass
 changes:
 - date: '2026-12-21'
-  what: 'field added to struct S20364C0'
+  what: field added to struct S20364C0
   where: bn6f/include/structs/S20364C0.inc
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

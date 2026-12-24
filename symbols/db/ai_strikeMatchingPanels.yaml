@@ -8,7 +8,7 @@ interface: (r0 = ?, r5 = battle object) -> r0 = panel count from filter; calls s
 details: Reads the object's alliance, indexes off_80F0B78 to pick an attribute mask (0x4000000 for one side, 0x8000000
   for the other), and calls object_getPanelsExceptCurrentFiltered with that mask (r3=0) to fill a stack list of
   matching panels. Each panel entry byte is unpacked as x = high nibble, y = low 3 bits. For each panel it calls
-  sub_80D0F0C(x, y, oAIAttackVars_InitFlag, ...) using the AI attack vars stored at r7 (InitFlag byte and Damage
+  sub_80D0F0C(x, y, oAIAttackVars_HitElementFlags, ...) using the AI attack vars stored at r7 (InitFlag byte and Damage
   word in r6). Note r5 (object) and r7 (attack vars) are inherited from the caller, not set here; the list is iterated
   downward from count-1.
 evidence:
@@ -16,7 +16,7 @@ evidence:
   date: '2026-10-19'
   detail: ldrb r0,[r5,#oBattleObject_Alliance]; ldr r1,off_80F0B74; ldr r2,[r1,r0] picks mask 0x4000000/0x8000000
     by alliance; bl object_getPanelsExceptCurrentFiltered with sp buffer returns match count in r4; lsr r1,r0,#4
-    / lsl r0,#0x1d; lsr r0,#0x1d unpacks panel byte into x and y; ldrb r2,[r7,#oAIAttackVars_InitFlag]; ldr r6,[r7,#oAIAttackVars_Damage]
+    / lsl r0,#0x1d; lsr r0,#0x1d unpacks panel byte into x and y; ldrb r2,[r7,#oAIAttackVars_HitElementFlags]; ldr r6,[r7,#oAIAttackVars_Damage]
     feeds per-panel strike call sub_80D0F0C
   refs:
   - bn6f/asm/asm31.s:124033

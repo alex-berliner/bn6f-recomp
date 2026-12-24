@@ -24,7 +24,7 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Passes the element (a byte read from oAIAttackVars_InitFlag, an odd field name) and the damage
+  detail: Passes the element (a byte read from oAIAttackVars_HitElementFlags, an odd field name) and the damage
     (oAIAttackVars_Damage) to object_spawnCollisionRegion, which is described as setting the panel position,
     element and damage on the spawned region.
 open_questions:

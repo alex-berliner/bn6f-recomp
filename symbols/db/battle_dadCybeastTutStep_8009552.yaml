@@ -14,7 +14,7 @@ details: "Called each frame while this battle sub-phase is active, with r5 = bat
   \ take the wait path). Note the init-flag store uses whatever r5\n   the script runner leaves, which the verified\
   \ C keeps faithful.\n2. Init flag != 0: sets flag 0x80 via chatbox_mask_eFlags2009F38 (tests/clears the\n   textbox-active\
   \ bit); while it is still set, the function just returns and waits.\n   Once the flag is clear, it calls GetBattleEffects\
-  \ and stores 0x10 into\n   battleState+oBattleState_Index_01 if battle effect bit 1 (0x2) is set, else 0x14;\n\
+  \ and stores 0x10 into\n   battleState+oBattleState_PhaseIndex if battle effect bit 1 (0x2) is set, else 0x14;\n\
   \   finally it zeroes the halfword at oBattleState_StatePhaseAndInitFlag to leave this\n   sub-phase and move\
   \ the battle state machine on.\nTouches: oBattleState_SubPhaseInitFlag, oBattleState_BattlePhase,\noBattleState_Index_01,\
   \ oBattleState_StatePhaseAndInitFlag, oToolkit_BattleStatePtr,\nthe TextScriptDadCybeastTut text archive, the\

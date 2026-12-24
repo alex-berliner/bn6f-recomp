@@ -6,7 +6,7 @@ summary: 'AI attack step: asks a per-alliance callback to pick the target''s pan
   the wind-up animation, or aborts the attack.'
 interface: (r0..r4 likely object/AI state in r5/r7) -> r0 = destroyed; on success sets FuturePanelX/Y,
   panel reservation and anim; on failure HasMoved=0
-details: First checks object_canMove; if the object can't act it clears oAIAttackVars_HasMoved and calls
+details: First checks object_canMove; if the object can't act it clears oAIAttackVars_AttackSucceeded and calls
   object_exitAttackState. Otherwise it loads two words from byte_8108288 indexed by oBattleObject_Alliance*8
   and calls the stored oAIAttackVars_PanelChooseCallback with the target object pointer and those words
   as arguments (lr=pc so the callback can bl). If the callback returns nonzero, r0/r1 (panel X/Y from
@@ -22,7 +22,7 @@ evidence:
     ldr r1,[r7,#oAIAttackVars_PanelChooseCallback]; bx r1 with target ptr in r0 and table words in r2/r3
     = panel-picking callback; strb r0/r1 to oBattleObject_FuturePanelX/Y then bl object_reservePanel claims
     the chosen panel; mov r0,#OBJECT_FLAGS_CANNOT_SLIDE; bl object_setFlag1 and strb #4 to oBattleObject_CurAnim
-    = enter non-sliding wind-up state; failure path: strb #0 to oAIAttackVars_HasMoved; bl object_exitAttackState'
+    = enter non-sliding wind-up state; failure path: strb #0 to oAIAttackVars_AttackSucceeded; bl object_exitAttackState'
   refs:
   - bn6f/asm/asm31.s:169254
   - 0x0800E5E2 object_canMove

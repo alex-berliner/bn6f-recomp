@@ -1,9 +1,9 @@
 name: oStartScreen_NumIcons
 address: '0xc'
 kind: struct-field
-status: hypothesis
-summary: '"Number of icons (u8)."'
-details: ''
+status: probable
+summary: Number of icons earned in the save data, to show on the title screen. It is filled in at setup
+  when the save is valid. The recorded play never exercised it, so it is untested.
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -13,5 +13,25 @@ evidence:
   - bn6f/asm/asm03_0.s:19911
   reproduce: grep -n 'oStartScreen_NumIcons' bn6f/asm/asm03_0.s | head
   result: '"strb r0, [r5, #oStartScreen_NumIcons]"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): startScreen_initGfx_802F574 has
+    `ST8(screen + oStartScreen_NumIcons, icons.count);`. It receives the count returned by the title screen
+    icon counter.'
+  refs:
+  - startScreen_initGfx_802F574
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)NumIcons\b|\boStartScreen_NumIcons\b' cport/src/game --include='*.c' |
+    head -5
+  result: '1 lines; first: cport/src/game/asm03_0_802F2C8.c:180:        ST8(screen + oStartScreen_NumIcons,
+    icons.count);'
 previous_names:
 - oStartScreen_Unk_0C
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

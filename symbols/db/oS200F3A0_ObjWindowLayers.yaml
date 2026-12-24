@@ -1,0 +1,69 @@
+name: oS200F3A0_ObjWindowLayers
+address: '0xb'
+kind: struct-field
+status: probable
+summary: Layer and effect enable mask, likely the object window byte of the window control shadow. Set
+  to all enabled (0x3F) on Beast Out setup and teardown and on the in-battle Navi Customizer screen.
+struct: S200F3A0
+offset: '0xb'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200F3A0_ObjWindowLayers is a 1-byte field at offset 0xb of struct S200F3A0.
+  refs:
+  - bn6f/include/structs/S200F3A0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ObjWindowLayers[[:space:]].*loc=0xb$' bn6f/include/structs/S200F3A0.inc
+  result: "17:\tu8 ObjWindowLayers // loc=0xb"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_beastOutSetup has `sprite->ObjWindowLayers
+    = 0x3F;`. Set to a full 6-bit mask next to two sibling masks, 0x27 and 0x37, which each leave one
+    bit out.'
+  refs:
+  - object_beastOutSetup
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_beastOutTimerTick has `fade->ObjWindowLayers
+    = 0x3F;`. It stays fully enabled when the other two masks are restored at the end of Beast Out.'
+  refs:
+  - battle_beastOutTimerTick
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_initNaviCustomizerScene_81356F4
+    has `unk->ObjWindowLayers = 0x3F;`. Another screen setup writes the same full mask together with the
+    fields at 0x9 and 0xa.'
+  refs:
+  - battle_initNaviCustomizerScene_81356F4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ObjWindowLayers\b|\boS200F3A0_ObjWindowLayers\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm36.c:17766:    unk->ObjWindowLayers = 0x3F;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(ObjWindowLayers)` then `(ObjWindowLayers
+    == 63 and prev(ObjWindowLayers) == 0) or (ObjWindowLayers == 0 and prev(ObjWindowLayers) == 63)`.
+    Held on 834 of 834 frames in 51 routes; the field took 0, 63. Put in its place, 6 of 7 other fields
+    of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200F3A0_ObjWindowLayers --when 'changed(ObjWindowLayers)'
+    --then '(ObjWindowLayers == 63 and prev(ObjWindowLayers) == 0) or (ObjWindowLayers == 0 and prev(ObjWindowLayers)
+    == 63)' --routes scn_w5b_r9_yoyo scn_w5b_r11_life scn_w4p_cs6 scn_w4p_cs5 scn_w4p_cs4 scn_w4m_ncs
+  result: unseen on 12 of 12 frames; 0 of 5 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200F3A0_ObjWindowLayers)
+previous_names:
+- oS200F3A0_Unk_0b
+changes:
+- date: '2026-12-24'
+  what: rename oS200F3A0_Unk_0b -> oS200F3A0_ObjWindowLayers
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

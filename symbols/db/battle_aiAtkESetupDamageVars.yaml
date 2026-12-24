@@ -9,7 +9,7 @@ interface: (r0 = table index 0xE hardcoded; r5 = battle object read for Alliance
 details: The function loads the Alliance byte from the battle object at r5, calls battle_beastPwrAtk_addScaledBaseFromIndex_8010D04
   with r0=0xE to get an attack power scaled from the beast power-Atk table (byte_80212D4 entry 14), and
   stores the result into oAIAttackVars_Damage at r7. It then writes a fixed 0x8A into oAIAttackVars_ExtraDamage
-  and clears oAIAttackVars_InitFlag. It always returns 9, which callers of this attack-handler family
+  and clears oAIAttackVars_HitElementFlags. It always returns 9, which callers of this attack-handler family
   presumably use as the next AI step. The hardcoded 0xE index means it serves one specific attack; the
   pattern matches sibling attack-setup handlers that differ only in index and constants.
 evidence:
@@ -18,7 +18,7 @@ evidence:
   detail: 'mov r0,#0xe + ldrb r1,[r5,#oBattleObject_Alliance] + bl addScaledBaseFromIndex: power = table
     entry 14 scaled by alliance; strh r0,[r7,#oAIAttackVars_Damage]: result is stored as the attack''s
     damage; mov r0,#0x8a; strh [r7,#oAIAttackVars_ExtraDamage]: fixed secondary damage constant for this
-    attack; strb r0(=0),[r7,#oAIAttackVars_InitFlag] and mov r0,#9; pop {pc}: resets init flag and returns
+    attack; strb r0(=0),[r7,#oAIAttackVars_HitElementFlags] and mov r0,#9; pop {pc}: resets init flag and returns
     9 as next state; calleee battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 confirms the beast power-Atk
     table lookup pattern'
   refs:

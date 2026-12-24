@@ -1,9 +1,8 @@
 name: oOWPlayerObject_AnimationSelect
 address: '0x14'
 kind: struct-field
-status: probable
-summary: The index of the current player sprite animation. It is chosen from the facing direction or from
-  a pending animation request.
+status: confirmed
+summary: Sprite animation selected for the player; set when walking, facing or a scripted pose changes.
 struct: OWPlayerObject
 offset: '0x14'
 size: 1
@@ -45,8 +44,56 @@ evidence:
   date: '2026-12-11'
   detail: ow_player_process_action stores a pending animation value into the field, and owPlayer_spawnInit
     resets it to 0.
-open_questions:
-- The mapping from each index value to a specific animation is not given in these uses.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_player_setupOverworldSprite_809E4F8
+    has `call_sprite_setAnimation_sub_809E4F8(player->AnimationSelect, (ObjectHeader *)player);`. It is
+    passed as the animation index of the sprite.'
+  refs:
+  - ow_player_setupOverworldSprite_809E4F8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_triggerNpcChat has `player->AnimationSelect
+    = player->FacingDirection;`. Standing animations are chosen by facing direction.'
+  refs:
+  - owPlayer_triggerNpcChat
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_cmd_playerFixedAnim_8041EE8
+    has `result.saved_state = player->AnimationSelect;`. The current animation is saved before a fixed
+    animation is requested.'
+  refs:
+  - chatbox_cmd_playerFixedAnim_8041EE8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 16 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)AnimationSelect\b|\boOWPlayerObject_AnimationSelect\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/chatbox.c:6938:    result.saved_state = player->AnimationSelect;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `not changed(AnimationSelect)` then `LoadedAnimation
+    == AnimationSelect`. Held on 1,267,425 of 1,267,425 frames in 119 routes; the field took 0, 1, 2,
+    3, 4, 5. Put in its place, 19 of 20 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_AnimationSelect --when 'not changed(AnimationSelect)'
+    --then 'LoadedAnimation == AnimationSelect' --routes scn_w4m_bc
+  result: held on 5422 of 5422 frames; 1 of 9 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(FacingDirection) and changed(AnimationSelect)`
+    then `AnimationSelect % 8 == FacingDirection`. Held on 11,322 of 11,332 frames in 71 routes; the field
+    took 0, 1, 2, 3, 4, 5. Put in its place, 17 of 20 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_AnimationSelect --when 'changed(FacingDirection)
+    and changed(AnimationSelect)' --then 'AnimationSelect % 8 == FacingDirection' --routes menus3 scn_w4m_ncs
+  result: held on 88 of 88 frames; 2 of 10 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOWPlayerObject_AnimationSelect)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

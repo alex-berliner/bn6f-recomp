@@ -8,7 +8,7 @@ interface: void sub_80428EC(struct ScriptEntry* r4, struct Chatbox* r5); returns
   R4,R5,R0
 details: 'Reads two bytes from the script/source pointer at offsets +2 and +3 (the cursor index and an
 
-  adjacent flag/option byte). Writes them into the chatbox struct at oChatbox_CursorIdx and
+  adjacent flag/option byte). Writes them into the chatbox struct at oChatbox_IconX and
 
   oChatbox_Unk_1B. Advances R4 (the script pointer) by 4 bytes so the next op can be read, and
 

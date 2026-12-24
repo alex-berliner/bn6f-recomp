@@ -4,7 +4,7 @@ kind: function
 status: probable
 summary: Loads PanelX/PanelY/Element and DamageCounter into sub_80DB800 (return discarded), then returns r0=0x51,
   r1=X, r2=Y, r3=Z, r4=(flip<<8)|0x51 describing the object for the caller to use with kind-0x51.
-interface: (r5 = battle object, not r0) -> r0 = 0x51, r1 = oBattleObject_X, r2 = oBattleObject_Y, r3 = oBattleObject_Z,
+interface: (r5 = battle object, not r0) -> r0 = 0x51, r1 = oBattleObject_X, r2 = oBattleObject_YFraction, r3 = oBattleObject_Z,
   r4 = (object_getFlip() << 8) | 0x51; flags from the add
 details: Reads the object's PanelX, PanelY and Element and passes them with r4=1 and r6 = oBattleObject_DamageAndStaminaDamageCounterDisabler
   to sub_80DB800, which presumably applies or prepares element-dependent damage for that panel; its return value

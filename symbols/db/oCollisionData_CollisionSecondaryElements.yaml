@@ -1,0 +1,81 @@
+name: oCollisionData_CollisionSecondaryElements
+address: '0x77'
+kind: struct-field
+status: probable
+summary: Secondary element bits gathered by the second hit routine, alongside CollisionFlags. Bit 0x20
+  breaks a barrier.
+struct: CollisionData
+offset: '0x77'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oCollisionData_CollisionSecondaryElements is a 1-byte field at offset 0x77 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CollisionSecondaryElements[[:space:]].*loc=0x77$'
+    bn6f/include/structs/CollisionData.inc
+  result: "162:\tu8 CollisionSecondaryElements // loc=0x77"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oCollisionData_CollisionSecondaryElements.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_CollisionSecondaryElements'
+    bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_3007692 loads this byte, ORs it with the secondary element value, and the result is not
+    shown being stored back in the context.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_3007692 has `self->CollisionSecondaryElements
+    = self->CollisionSecondaryElements | secondaryElement;`. It accumulates the other record''s SecondaryElement.'
+  refs:
+  - sub_3007692
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_updateBarrierStatus_801A802
+    has `if ((coll->CollisionSecondaryElements & 0x20) ||`. One of these element bits removes the barrier,
+    together with certain CollisionFlags.'
+  refs:
+  - battleObject_updateBarrierStatus_801A802
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CollisionSecondaryElements\b|\boCollisionData_CollisionSecondaryElements\b'
+    cport/src/game --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/asm38.c:3632:    self->CollisionSecondaryElements = self->CollisionSecondaryElements
+    | secondaryElement;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(CollisionSecondaryElements & ~prev(CollisionSecondaryElements))
+    != 0` then `HitByTypeFlags != 0`. Held on 349 of 349 frames in 36 routes; the field took 16, 32, 64,
+    128. Put in its place, 25 of 27 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_CollisionSecondaryElements --when '(CollisionSecondaryElements
+    & ~prev(CollisionSecondaryElements)) != 0' --then 'HitByTypeFlags != 0' --routes scn_w4b_r11_erase
+  result: held on 43 of 43 frames; 2 of 16 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(CollisionSecondaryElements & ~prev(CollisionSecondaryElements))
+    != 0` then `LinkedCollisionIndices != 0`. Held on 349 of 349 frames in 36 routes; the field took 16,
+    32, 64, 128. Put in its place, 25 of 27 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_CollisionSecondaryElements --when '(CollisionSecondaryElements
+    & ~prev(CollisionSecondaryElements)) != 0' --then 'LinkedCollisionIndices != 0' --routes scn_w4b_r11_erase
+  result: held on 43 of 43 frames; 2 of 16 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oCollisionData_CollisionSecondaryElements)
+previous_names:
+- oCollisionData_Unk_77
+changes:
+- date: '2026-12-24'
+  what: rename oCollisionData_Unk_77 -> oCollisionData_CollisionSecondaryElements
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

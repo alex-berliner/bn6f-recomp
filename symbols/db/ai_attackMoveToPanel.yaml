@@ -7,7 +7,7 @@ summary: 'AI attack step: have the enemy''s panel-choose callback pick a target 
 interface: (r0 = battle object (in r5 afterwards via caller convention), r7 = oAIAttackVars) -> r0 = 1
   if moved/attack armed, 0 otherwise; sets oBattleObject_FuturePanelX/Y, ObjectFlags1 CANNOT_SLIDE, CurAnim,
   and AI step vars
-details: First calls object_canMove; if blocked it sets oAIAttackVars_HasMoved=0 and calls object_exitAttackState.
+details: First calls object_canMove; if blocked it sets oAIAttackVars_AttackSucceeded=0 and calls object_exitAttackState.
   Otherwise it indexes byte_80F8BC8 by Alliance*8, loading two words passed as r2/r3 to the callback pointer
   in oAIAttackVars_PanelChooseCallback, called with lr=pc and the target object in r0. If the callback
   returns nonzero, r0/r1 are stored as FuturePanelX/Y, object_reservePanel claims the panel, object_setFlag1

@@ -1,8 +1,9 @@
 name: DownHeldTimer
 address: '0xf'
 kind: struct-field
-status: hypothesis
-summary: Field DownHeldTimer of struct Joypad (1 byte(s) at 0xf); meaning not yet established.
+status: confirmed
+summary: Frames the Down button has been held, counting up to 16. It is 0 unless Down was down on both
+  the current and previous input read.
 struct: Joypad
 offset: '0xf'
 size: 1
@@ -19,8 +20,43 @@ evidence:
   detail: No line of bn6f or the readable C uses it by name.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oJoypad_DownHeldTimer' bn6f | grep -v '// symdb:'
   result: no lines
-open_questions:
-- Nothing uses it by name; a user would settle what it holds.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): main_updateJoypad_80003E4 has
+    `u32 bit = 1u << button;`. Offset 0xf pairs with button 7, key bit 0x80, which is Down.'
+  refs:
+  - main_updateJoypad_80003E4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): main_updateJoypad_80003E4 has
+    `count += 1;`. The counter rises by one for each read while the button stays held.'
+  refs:
+  - main_updateJoypad_80003E4
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `1` then `(DownHeldTimer != 0) == ((Held & Held2
+    & 128) != 0)`. Held on 2,943,465 of 2,943,465 frames in 119 routes; the field took 0, 1, 2, 3, 4,
+    5. Put in its place, 10 of 10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oJoypad_DownHeldTimer --when '1' --then '(DownHeldTimer
+    != 0) == ((Held & Held2 & 128) != 0)' --routes scn_vm_pc scn_hp_r11_ai18
+  result: held on 27016 of 27016 frames; 2 of 10 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(DownHeldTimer) and DownHeldTimer !=
+    0` then `DownHeldTimer == prev(DownHeldTimer) + 1 and (Held & 128) != 0`. Held on 76,627 of 76,627
+    frames in 111 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 10 of 10 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oJoypad_DownHeldTimer --when 'changed(DownHeldTimer)
+    and DownHeldTimer != 0' --then 'DownHeldTimer == prev(DownHeldTimer) + 1 and (Held & 128) != 0' --routes
+    scn_st_r11_ke
+  result: held on 201 of 201 frames; 0 of 8 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oJoypad_DownHeldTimer in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

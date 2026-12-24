@@ -1,8 +1,9 @@
 name: xyPacked_00
 address: '0x0'
 kind: struct-field
-status: hypothesis
-summary: Packed overworld position (rounded X and Y) of an interaction area, stored when the area is created.
+status: probable
+summary: X and Y position of the interaction area in whole map pixels, packed in one word (X in the low
+  half, Y in the high half), written when the area is registered
 struct: OWObjectInteractionArea
 offset: '0x0'
 size: 4
@@ -24,9 +25,39 @@ evidence:
   date: '2026-12-10'
   detail: createOWObjectInteractionArea_80037ac stores register r1 into this field at offset 0x0 of the
     new array entry. The surrounding comment says the value is the rounded position of the area.
-open_questions:
-- The packing layout of X and Y within the 4-byte word is not shown in the context. Only one using function
-  was provided, so no reader confirms how the value is decoded.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): createOWObjectInteractionArea_80037ac
+    has `area->xyPacked_00 = xyPacked;`. The packed position is stored in this field'
+  refs:
+  - createOWObjectInteractionArea_80037ac
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)xyPacked_00\b|\boOWObjectInteractionArea_xyPacked_00\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines; first: cport/src/game/asm00_1.c:1477:    area->xyPacked_00 = xyPacked;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Flags != 0 and not changed(Flags) and not changed(InteractionFlagsPtr)
+    and not changed(InteractionFlagMask) and not changed(GameState.MapId) and changed(xyPacked_00)` then
+    `(((xyPacked_00 & 0xFFFF) - (prev(xyPacked_00) & 0xFFFF) + 32) & 0xFFFF) <= 64 and (((xyPacked_00
+    >> 16) - (prev(xyPacked_00) >> 16) + 32) & 0xFFFF) <= 64`. Held on 385,897 of 386,451 frames in 53
+    routes; the field took 20, 162, 166, 313, 317, 65555. Put in its place, 7 of 8 other fields of the
+    struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWObjectInteractionArea_xyPacked_00 --when 'Flags
+    != 0 and not changed(Flags) and not changed(InteractionFlagsPtr) and not changed(InteractionFlagMask)
+    and not changed(GameState.MapId) and changed(xyPacked_00)' --then '(((xyPacked_00 & 0xFFFF) - (prev(xyPacked_00)
+    & 0xFFFF) + 32) & 0xFFFF) <= 64 and (((xyPacked_00 >> 16) - (prev(xyPacked_00) >> 16) + 32) & 0xFFFF)
+    <= 64' --routes scn_w5b_r9_yoyo
+  result: held on 4660 of 4660 frames; 0 of 7 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOWObjectInteractionArea_xyPacked_00 in bn6f and
   cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

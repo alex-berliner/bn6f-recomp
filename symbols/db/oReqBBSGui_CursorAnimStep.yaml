@@ -1,0 +1,81 @@
+name: oReqBBSGui_CursorAnimStep
+address: '0x9'
+kind: struct-field
+status: confirmed
+summary: Step in the blinking cursor's animation frame table, advanced each time the cursor is drawn and
+  looping back to 1.
+struct: ReqBBSGui
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_CursorAnimStep is a 1-byte field at offset 0x9 of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CursorAnimStep[[:space:]].*loc=0x9$' bn6f/include/structs/ReqBBSGui.inc
+  result: "14:\tu8 CursorAnimStep // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from reqBBS_animateCursor, reqBBS_animateCursor_impl,
+    reqBBS_static_draw_813E0F8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_CursorAnimStep' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_animateCursor loads this byte and uses it as an index into the table at off_81406E0,
+    reading the value for the current cursor frame from that table.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_animateCursor_impl reads the same byte and treats it as the cursor animation timer, which
+    matches the way reqBBS_animateCursor uses it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_static_draw_813E0F8 clears this byte to 0 during setup, so the cursor animation starts
+    from the first frame.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_animateCursor has `gui_ptr->CursorAnimStep
+    = next_step;`. It advances by one, or returns to 1 at the 0xFF end marker.'
+  refs:
+  - reqBBS_animateCursor
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CursorAnimStep\b|\boReqBBSGui_CursorAnimStep\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/reqBBS.c:225:    G(ReqBBSGui, gui)->CursorAnimStep = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(CursorAnimStep)` then `CursorAnimStep
+    == prev(CursorAnimStep) + 1 or CursorAnimStep in [0, 1]`. Held on 3,191 of 3,202 frames in 12 routes;
+    the field took 0, 1, 2, 3, 4, 5. Put in its place, 7 of 7 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oReqBBSGui_CursorAnimStep --when 'changed(CursorAnimStep)'
+    --then 'CursorAnimStep == prev(CursorAnimStep) + 1 or CursorAnimStep in [0, 1]' --routes beastsp_r1
+  result: held on 560 of 560 frames; 0 of 6 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(CursorAnimStep) > 1 and CursorAnimStep
+    < prev(CursorAnimStep)` then `CursorAnimStep in [0, 1]`. Held on 196 of 196 frames in 6 routes; the
+    field took 0, 1. Put in its place, 7 of 7 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oReqBBSGui_CursorAnimStep --when 'prev(CursorAnimStep)
+    > 1 and CursorAnimStep < prev(CursorAnimStep)' --then 'CursorAnimStep in [0, 1]' --routes beastsp_r2b
+  result: held on 95 of 95 frames; 0 of 7 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_CursorAnimStep in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oReqBBSGui_AnimationTimer1
+changes:
+- date: '2026-12-24'
+  what: rename oReqBBSGui_AnimationTimer1 -> oReqBBSGui_CursorAnimStep
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

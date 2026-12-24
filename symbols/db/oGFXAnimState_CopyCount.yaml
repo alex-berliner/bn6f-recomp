@@ -1,0 +1,109 @@
+name: oGFXAnimState_CopyCount
+address: '0x16'
+kind: struct-field
+status: probable
+summary: 'Number of items each animation update copies: graphics tiles for tile animations, colors for
+  palette animations. It comes from the loaded animation''s settings and stays fixed while that animation
+  plays and loops.'
+struct: GFXAnimState
+offset: '0x16'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oGFXAnimState_CopyCount is a 1-byte field at offset 0x16 of struct GFXAnimState.
+  refs:
+  - bn6f/include/structs/GFXAnimState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CopyCount[[:space:]].*loc=0x16$' bn6f/include/structs/GFXAnimState.inc
+  result: "16:\tu8 CopyCount // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 assembly lines use oGFXAnimState_CopyCount.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGFXAnimState_CopyCount' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (CopyCount of struct GFXAnimState); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CopyCount\b|\boGFXAnimState_CopyCount\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:3050:    object->Timer2 = object->CopyCount;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: render_anim_tile_sheet computes list_bytes as entry_count << 1, so CopyCount is the number of
+    u16 entries in the list.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: build_gfx_anim_frame loops while list_offset is below CopyCount << 1, so it treats CopyCount
+    as an entry count there too.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: render_anim_tile_sheet and build_gfx_anim_frame shift CopyCount left by 5 and by 6 to form the
+    copy size, so the count is scaled into bytes in each.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 6 assembly lines use oGFXAnimState_CopyCount.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGFXAnimState_CopyCount' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 5 lines of readable C name the field (CopyCount of struct GFXAnimState); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CopyCount\b|\boGFXAnimState_CopyCount\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:670:        object->Timer2 = object->CopyCount;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: render_anim_tile_sheet reads it as entry_count, doubles it to get the list length in bytes,
+    and queues a copy of CopyCount << 5 bytes.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: build_gfx_anim_frame loops over the list until the offset reaches CopyCount << 1, then queues
+    a copy of CopyCount << 6 bytes.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: gfxAnimState_gotoNext and sub_8001C52 also load it, but the lines shown do not show how they
+    use it.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): gfx_renderAnimTileSheet_8001C94
+    has `u32 copy_size = state->CopyCount << 5;`. The copy size is F1 times 32 bytes, so F1 counts tiles.'
+  refs:
+  - gfx_renderAnimTileSheet_8001C94
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): gfx_renderAnimTileSheet_8001C94
+    has `u32 entry_count = state->CopyCount;`. F1 is the number of tile entries decoded for each frame.'
+  refs:
+  - gfx_renderAnimTileSheet_8001C94
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_gfxAnimState_GotoNext_8002310
+    has `u32 colorCount = animState->CopyCount;`. For palette animations, F1 is passed to set_palette_slot
+    as the color count.'
+  refs:
+  - sprite_gfxAnimState_GotoNext_8002310
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CopyCount\b|\boGFXAnimState_CopyCount\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_0.c:5390:    u32 entry_count = state->CopyCount;'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oGFXAnimState_CopyCount)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oGFXAnimState_Param2 -> oGFXAnimState_CopyCount
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oGFXAnimState_Param2

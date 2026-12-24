@@ -94,7 +94,7 @@ open_questions:
 - Which of the two saved-coord blocks (Internet vs Real World) the MapId is packed into — code packs (currentMapNum<<8|currentMapGroup)
   into the saved block of the world being left, but the facing offset comment is ambiguous.
 - What MAP_GROUP_TRANSITION_TYPE_* values exist beyond the two named constants.
-- Whether oGameState_FacingDirectionAfterWarp is a single byte (read with ldrb elsewhere) or a word — code stores
+- Whether oGameState_PlayerFacingDirection is a single byte (read with ldrb elsewhere) or a word — code stores
   a word-sized value into it.
 sources:
 - tools/wf run convert-20261011-101420

@@ -15,7 +15,7 @@ evidence:
   date: '2026-10-18'
   detail: 'init branch stores #0xa into oBattleState_CountdownTimer and #4 into oBattleState_SubPhaseInitFlag
     (asm lines 4-9); non-init branch does ldrh/sub/strh on oBattleState_CountdownTimer with bge early-out
-    (lines 11-13); timer expiry stores #8 into oBattleState_Index_01 and #0 into oBattleState_StatePhaseAndInitFlag
+    (lines 11-13); timer expiry stores #8 into oBattleState_PhaseIndex and #0 into oBattleState_StatePhaseAndInitFlag
     (lines 14-17); bare push/pop {pc} with no callees matches a simple state-machine step function; recorded
     on battlesweep/beastsp routes, consistent with a battle-flow delay phase'
   refs:

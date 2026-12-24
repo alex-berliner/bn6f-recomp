@@ -1,0 +1,51 @@
+name: oS200F3A0_Window0InsideLayers
+address: '0x8'
+kind: struct-field
+status: probable
+summary: Screens and effects set it when they configure their windows; the BBS panel, which uses window
+  1, leaves it alone.
+struct: S200F3A0
+offset: '0x8'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200F3A0_Window0InsideLayers is a 1-byte field at offset 0x8 of struct S200F3A0.
+  refs:
+  - bn6f/include/structs/S200F3A0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Window0InsideLayers[[:space:]].*loc=0x8$' bn6f/include/structs/S200F3A0.inc
+  result: "14:\tu8 Window0InsideLayers // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_812E9AC has `window_regs->Window0InsideLayers
+    = 0x2F;`. It is set to a 6-bit layer mask during window setup, next to the window 0 edges at offsets
+    0, 1, 4 and 5.'
+  refs:
+  - sub_812E9AC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_waitFlagThenSetupWipe_803A2CC
+    has `wipe->Window0InsideLayers = 0x1F;`. It is written with the window edges and the other layer masks.'
+  refs:
+  - chatbox_waitFlagThenSetupWipe_803A2CC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)Window0InsideLayers\b|\boS200F3A0_Window0InsideLayers\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/asm03_1_1.c:7369:        wipe->Window0InsideLayers = 0x1F;'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200F3A0_Window0InsideLayers)
+previous_names:
+- oS200F3A0_Unk_08
+changes:
+- date: '2026-12-24'
+  what: rename oS200F3A0_Unk_08 -> oS200F3A0_Window0InsideLayers
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

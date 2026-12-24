@@ -1,9 +1,8 @@
 name: oNaviStats_Size
 address: '0x64'
 kind: struct-field
-status: probable
-summary: The byte size of one NaviStats record. Code uses it as the stride between navi entries and as
-  the length to copy for one entry.
+status: confirmed
+summary: 'Length of struct NaviStats: 0x64 bytes.'
 struct: NaviStats
 offset: '0x64'
 size: 0
@@ -36,10 +35,19 @@ evidence:
   date: '2026-12-11'
   detail: navi_stats_addr, battle_navi_stats_addr, set_navi_stats_byte, and the GetBattleNaviStats*Addr
     helpers all multiply a navi index by oNaviStats_Size to find that navi's record. This is the stride.
-open_questions:
-- The field sits at offset 0x64 with size 0 in the layout, so it is a size constant and not stored data.
-  The numeric value of the record size is not given in the context. It is also unclear why the constant
-  is placed inside the struct at that offset.
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Clears and copies of the original game (tools/field_flow.c): the game writes stretches that
+    start at an instance and stop exactly 0x64 bytes later: 1817 times at 6 of 10 instances (first 0x020047CC),
+    in 90 routes. A struct of another length would show another number.'
+  reproduce: python3 tools/field_sizes.py check NaviStats --routes scn_battles2_virus1 scn_battles1_virus2
+  result: 'confirmed the game writes stretches that start at an instance and stop exactly 0x64 bytes later:
+    11 times at 5 of 10 instances (first 0x020047CC), in 2 routes'
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oNaviStats_Size)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: the length the game clears or copies'
+  where: recomp
+  tool: tools/field_sizes.py

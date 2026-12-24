@@ -10,7 +10,7 @@ details: 'Pushes lr, calls IsScreenFadeActive to read the screen-fade active fla
 
   with IsScreenFadeActive''s r0 unchanged.
 
-  Otherwise writes immediate 0x10 into [r5 + oLogoScreenState_Index_00], which routes the
+  Otherwise writes immediate 0x10 into [r5 + oLogoScreenState_StateIndex], which routes the
 
   LogoScreenState machine into the logoScreen_finish_803D2A6 entry via
 
@@ -100,7 +100,7 @@ coverage:
 - wander
 open_questions:
 - Why is sub_803D298 called per-frame even when a fade is running (is it simply polled as part of the logo sequence)?
-- Does oLogoScreenState_Index_00 = 0x10 always land on logoScreen_finish_803D2A6, or is there another terminal handler
+- Does oLogoScreenState_StateIndex = 0x10 always land on logoScreen_finish_803D2A6, or is there another terminal handler
   at that index?
 - Is the readable C's r0 return path actually meaningful (e.g. flowed into a caller-side flag) given pop {pc} drops
   it?

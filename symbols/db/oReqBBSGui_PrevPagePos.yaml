@@ -1,0 +1,93 @@
+name: oReqBBSGui_PrevPagePos
+address: '0x26'
+kind: struct-field
+status: confirmed
+summary: Copy of the list scroll position taken each frame before the menu logic runs, so a scroll can
+  be detected. It is set equal to the scroll position on reset or jump.
+struct: ReqBBSGui
+offset: '0x26'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_PrevPagePos is a 2-byte field at offset 0x26 of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PrevPagePos[[:space:]].*loc=0x26$' bn6f/include/structs/ReqBBSGui.inc
+  result: "32:\tu16 PrevPagePos // loc=0x26"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from reqBBS_813ED60, reqBBS_draw_813E188, reqBBS_static_draw_813E0F8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_PrevPagePos' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_static_draw_813E0F8 clears PrevPagePos to zero on entry, together with CursorPos and
+    PagePos, so it starts at the first page.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_draw_813E188 loads PagePos each frame and stores it into PrevPagePos, so it always mirrors
+    the current page.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reqBBS_813ED60 stores the same value r2 into both PagePos and PrevPagePos when it scrolls the
+    list to a flagged request entry.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): UpdateReqBBSMenu813F550 has `menu->PrevPagePos
+    = menu->PagePos;`. It saves the scroll position before input handling, next to the cursor shadow copy.'
+  refs:
+  - UpdateReqBBSMenu813F550
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_draw_813E188 has `gui->PrevPagePos
+    = page;`. The other board screen does the same each frame.'
+  refs:
+  - reqBBS_draw_813E188
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_8140604 has `request->PrevPagePos
+    = slot - 7;`. On a jump it is set to the same value as the scroll position.'
+  refs:
+  - reqBBS_8140604
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 6 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PrevPagePos\b|\boReqBBSGui_PrevPagePos\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/reqBBS.c:224:    G(ReqBBSGui, gui)->PrevPagePos = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(PrevPagePos) and PrevPagePos != 0`
+    then `PrevPagePos == prev(PagePos) or PrevPagePos == PagePos`. Held on 67 of 67 frames in 11 routes;
+    the field took 1, 2, 3, 4, 5, 6. Put in its place, 12 of 13 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oReqBBSGui_PrevPagePos --when 'changed(PrevPagePos)
+    and PrevPagePos != 0' --then 'PrevPagePos == prev(PagePos) or PrevPagePos == PagePos' --routes beastsp_r2b
+  result: held on 35 of 35 frames; 1 of 13 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `PagePos == prev(PagePos) and prev(PagePos)
+    == prev(prev(PagePos))` then `PrevPagePos == PagePos`. Held on 2,943,285 of 2,943,285 frames in 119
+    routes; the field took 0, 1, 2, 3, 4, 5. Put in its place, 9 of 10 other fields of the struct fail
+    it.'
+  reproduce: python3 tools/field_claims.py predict oReqBBSGui_PrevPagePos --when 'PagePos == prev(PagePos)
+    and prev(PagePos) == prev(prev(PagePos))' --then 'PrevPagePos == PagePos' --routes beastsp_r10
+  result: held on 5235 of 5235 frames; 1 of 10 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_PrevPagePos in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oReqBBSGui_PagePosUpdate
+changes:
+- date: '2026-12-24'
+  what: rename oReqBBSGui_PagePosUpdate -> oReqBBSGui_PrevPagePos
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

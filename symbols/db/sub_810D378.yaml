@@ -13,7 +13,7 @@ evidence:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D378::?' bn6f/data/dat31.s
   result: 'definition and lines around it: thumb_func_end object_updateAttackStepTimer /  / thumb_local_start /
-    sub_810D378:: / push {lr} / ldrb r0, [r7,#oAIAttackVars_AiDifficultyTier]'
+    sub_810D378:: / push {lr} / ldrb r0, [r7,#oAIAttackVars_AttackVariant]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810D26C, aiDifficultySfxIdTable_810D3DE.

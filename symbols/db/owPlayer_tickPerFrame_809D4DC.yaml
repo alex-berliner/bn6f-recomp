@@ -8,9 +8,9 @@ summary: 'Overworld player per-frame dispatcher: handles the player-object inter
   picks the next player jumptable index based on per-frame checks (gate/tile interaction, door advance,
   advance-forward event, bit-0x10 state).'
 interface: '(r5 = OWPlayerObjectPtr, r10 = ToolkitPtr, lr) -> r0 = result of the chosen sub-check (zero/non-zero
-  as flags); side effects: writes oOWPlayerObject_Unk_0a, sometimes oOWPlayerObject_Unk_13, and oOWPlayerObject_JumptableIndex_09
+  as flags); side effects: writes oOWPlayerObject_Unk_0a, sometimes oOWPlayerObject_StepIncrement, and oOWPlayerObject_ActionState
   (or its pending slot) via owPlayer_setJumptableIndex09AndOthers_809e004; reads oOWPlayerObject_FacingDirection
-  and oOWPlayerObject_Unk_11.'
+  and oOWPlayerObject_PrevFacingDirection.'
 details: "1. Pushes lr only (tail-call chain via `pop {pc}`).\n  2. Calls sub_809D9E0 (owMapObject_handlePlayerInteract_809D9E0).\
   \ If non-zero, compares FacingDirection (+0x10) against Unk_11 (+0x11); when they differ, it clears\
   \ Unk_0a (+0x0a), then reads Unk_0a as an index into the two-handler jumptable at off_809D554 and tail-calls\
@@ -22,7 +22,7 @@ details: "1. Pushes lr only (tail-call chain via `pop {pc}`).\n  2. Calls sub_80
   \  6. Otherwise tests the EVENT_1717_PLAYER_ADVANCE_FORWARD queue via event_TestPlayerAdvanceForward_809DB50;\
   \ if set, sets jumptable index 0x14.\n  7. Otherwise tests the overworld-object state bit 0x10 via overworldObj_testStateBit10_809DAF8;\
   \ if clear, sets jumptable index 0; if set, falls through.\n  8. The fall-through path is a no-op self-store\
-  \ of oOWPlayerObject_Unk_13.\n  9. The function never returns a meaningful value to its own caller (per\
+  \ of oOWPlayerObject_StepIncrement.\n  9. The function never returns a meaningful value to its own caller (per\
   \ contract, only callee-saved and scratch regs are live; `out` lists no caller return).\n"
 evidence:
 - method: assembly-reading

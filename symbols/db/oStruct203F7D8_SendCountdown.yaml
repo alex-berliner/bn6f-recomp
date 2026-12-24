@@ -1,0 +1,63 @@
+name: oStruct203F7D8_SendCountdown
+address: '0x3'
+kind: struct-field
+status: probable
+summary: Count of words left to send over the link. A request sets it, and each link exchange lowers it
+  by one and sends the word at that index until it goes below zero.
+struct: Struct203F7D8
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oStruct203F7D8_SendCountdown is a 1-byte field at offset 0x3 of struct Struct203F7D8.
+  refs:
+  - bn6f/include/structs/Struct203F7D8.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SendCountdown[[:space:]].*loc=0x3$' bn6f/include/structs/Struct203F7D8.inc
+  result: "11:\tu8 SendCountdown // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_requestSetBattleMode_80200A4
+    has `eStruct203F7D8.Unk_03 = value;`. A request loads the starting count.'
+  refs:
+  - battle_requestSetBattleMode_80200A4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_exchangeLinkPackets_801FF18
+    has `counter = (u32)(s8)linkState->SendCountdown - 1;`. It counts down by one per exchange.'
+  refs:
+  - battle_exchangeLinkPackets_801FF18
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SendCountdown\b|\boStruct203F7D8_SendCountdown\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm01.c:401:        counter = (u32)(s8)linkState->SendCountdown
+    - 1;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(SendCountdown) and prev(LinkSendFlags)
+    == 1 and LinkSendFlags == 1` then `SendCountdown == prev(SendCountdown) - 1 or SendCountdown > prev(SendCountdown)`.
+    Held on 114,664 of 114,664 frames in 110 routes; the field took 0, 1, 2, 3, 4, 5. Put in its place,
+    3 of 3 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oStruct203F7D8_SendCountdown --when 'changed(SendCountdown)
+    and prev(LinkSendFlags) == 1 and LinkSendFlags == 1' --then 'SendCountdown == prev(SendCountdown)
+    - 1 or SendCountdown > prev(SendCountdown)' --routes scn_n_r11_ai8 scn_n_r11_ai3 scn_n_r11_ai2 scn_n_r11_ai18
+    scn_n_r11_ai1 scn_n_r11_aib
+  result: weak on 2122 of 2122 frames; 0 of 2 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oStruct203F7D8_SendCountdown)
+previous_names:
+- oStruct203F7D8_Unk_03
+changes:
+- date: '2026-12-24'
+  what: rename oStruct203F7D8_Unk_03 -> oStruct203F7D8_SendCountdown
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

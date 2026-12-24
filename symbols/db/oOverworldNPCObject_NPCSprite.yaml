@@ -1,8 +1,9 @@
 name: oOverworldNPCObject_NPCSprite
 address: '0x3c'
 kind: struct-field
-status: probable
-summary: The sprite id the NPC should display. Script commands set it, and the frame update reads it back.
+status: confirmed
+summary: Sprite number the NPC should show within its sprite category. It is 0xFF at spawn and changes
+  when a script command sets the sprite.
 struct: OverworldNPCObject
 offset: '0x3c'
 size: 2
@@ -36,8 +37,42 @@ evidence:
   date: '2026-12-11'
   detail: npc_init_809E590 sets it to 0xFF as 'no sprite yet'. npc_standard_809E5E2 compares it with NPCSpriteUpdate
     each frame and copies it there when it differs.
-open_questions:
-- The context does not show the full range of valid sprite ids or what 0xFF maps to beyond the comment.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_set_sprite has `npc->NPCSprite
+    = sprite_id;`. The set sprite script command stores the sprite id here.'
+  refs:
+  - NPCCommand_set_sprite
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)NPCSprite\b|\boOverworldNPCObject_NPCSprite\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/npc.c:100:    ST16(npc + oOverworldNPCObject_NPCSprite, 0xFF);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(NPCSprite) and CurState == 4` then
+    `NPCSprite == LoadedNPCSprite and NPCSprite < 256`. Held on 5,594 of 5,594 frames in 35 routes; the
+    field took 0, 1, 2, 3, 4, 5. Put in its place, 10 of 11 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_NPCSprite --when 'changed(NPCSprite)
+    and CurState == 4' --then 'NPCSprite == LoadedNPCSprite and NPCSprite < 256' --routes beastsp_r4
+  result: held on 191 of 191 frames; 1 of 10 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `CurState == 4 and prev(CurState) == 4` then
+    `NPCSprite == LoadedNPCSprite`. Held on 16,321,415 of 16,321,415 frames in 119 routes; the field took
+    0, 1, 2, 3, 4, 5. Put in its place, 10 of 11 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_NPCSprite --when 'CurState == 4
+    and prev(CurState) == 4' --then 'NPCSprite == LoadedNPCSprite' --routes scn_vm_pc
+  result: held on 117744 of 117744 frames; 1 of 7 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_NPCSprite)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

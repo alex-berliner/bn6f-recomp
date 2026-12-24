@@ -8,7 +8,7 @@ summary: 'Per-frame chip-slot pulse animation step: pushes an OAM affine-transfo
   FIFO and walks the pulse phase byte of the chip-select object.'
 interface: '(r5 = *S20364C0, r10 = *Toolkit) -> void ; side effect: writes one 16-byte FIFO record (command
   0xB782) and updates oS20364C0_Unk_0f pulse phase'
-details: "Entry reads [r5+1] (oS20364C0_JumpOffset01); the values 0x44 and 0x48 short-circuit\n  and force\
+details: "Entry reads [r5+1] (oS20364C0_CustMenuState); the values 0x44 and 0x48 short-circuit\n  and force\
   \ a render-info relative offset of 0, otherwise the base offset is taken\n  from `[r10->RenderInfoPtr\
   \ + 0x18]`, clamped to <=0x67 via bgt early-out.\n  The base `(0x57 - that_u16) & 0x1FF` is assembled\
   \ into the high half of a 32-bit\n  record and OR'd with `oS20364C0_Unk_0e << 25`, plus a fixed constant\
@@ -25,7 +25,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- r5 is the live object pointer on every captured entry, with byte at +1 == JumpOffset01 (matches
-    S20364C0.inc definition oS20364C0_JumpOffset01). - r10 read for `[r10 + oToolkit_RenderInfoPtr]` =>
+    S20364C0.inc definition oS20364C0_CustMenuState). - r10 read for `[r10 + oToolkit_RenderInfoPtr]` =>
     `ldrh r1,[r1,#0x18]` is consistent with RenderInfo offset 0x18 in the Toolkit (BattleState R; sub_802FE7A).
     - Push through `fifo_pushRecord16_8009FF8` with arg r1 = 0xB782 marks this as the affine-transform
     FIFO command (confirmed callee summary). - The `byte_8029CAC` table is a 20-pair X/Y sequence (40
@@ -49,7 +49,7 @@ evidence:
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
 open_questions:
-- Exact role of `oS20364C0_JumpOffset01` values 0x44 vs 0x48 (both go to the identity path; only a single-byte
+- Exact role of `oS20364C0_CustMenuState` values 0x44 vs 0x48 (both go to the identity path; only a single-byte
   diff and no other distinguishing logic in this routine).
 - What the rendered FIFO value's bottom bits encode (object index? tile id?) - the routine only computes
   and pushes it, not consumes it.

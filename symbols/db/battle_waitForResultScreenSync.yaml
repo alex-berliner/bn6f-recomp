@@ -6,7 +6,7 @@ summary: 'Link-battle state handler: initializes the result transition, waits un
   id equals 0x1f2f3f4f (or a 180-frame timeout), then restores result records and advances the battle
   state.'
 interface: (r0-r4 = state work area in r5, no args) -> r0 = clobbered; sets oBattleState_StatePhaseAndInitFlag
-  = 4 on sync or oBattleState_Index_00 = 0xc on timeout
+  = 4 on sync or oBattleState_StateIndex = 0xc on timeout
 details: Runs once per frame as a battle state-machine step using the oBattleState struct in r5. On first
   entry (SubPhaseInitFlag clear) it calls sub_800B428, which reinitializes global work and issues a mode-4
   request to the state manager at 0x80200A4 — almost certainly opening the result/result-screen mode —
@@ -24,7 +24,7 @@ evidence:
     dword_8009998 = 0x1f2f3f4f gates the transition on both link peers; bl battle_resetLinkSyncFlags_800B460
     and bl sub_800B444 (restore result records) run only on successful sync; strh #4 into oBattleState_StatePhaseAndInitFlag
     advances the battle state only after the payload restore; CountdownTimer compared with 0xb4 then str
-    #0xc into oBattleState_Index_00 provides a timeout exit'
+    #0xc into oBattleState_StateIndex provides a timeout exit'
   refs:
   - bn6f/asm/asm00_1.s:14500
   - 0x0800B46C battle_doBothTrackedIdsMatch_800B46C

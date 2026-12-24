@@ -11,7 +11,7 @@ interface: '(r5 = battle object, r8 = ?, r10 = toolkit, lr = return) -> r0 = col
 details: '1) Recomputes pixel X/Y from current panels via object_setCoordinatesFromPanels.
 
   2) Stores 0x28 (40) into oBattleObject_Z16 (halfword Z fixed-point hi), and adds 1 to oBattleObject_Z
-  and oBattleObject_Y (so Y/Z are bumped one panel up).
+  and oBattleObject_YFraction (so Y/Z are bumped one panel up).
 
   3) sprite_load(0x80, 0x10, 0x2A) — spriteId 0x80, args 0x10/0x2A.
 

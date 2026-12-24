@@ -13,7 +13,7 @@ details: This is a two-phase state machine keyed on oAIAttackVars_AttackElement.
   up collision data with type args (0x53, 2, 3), writes oAIAttackVars_Damage into the collision record
   (low half as SelfDamage, high byte into StaminaDamageCounterDisabler), sets OBJECT_FLAGS_CANNOT_SLIDE,
   then reads the +1/-1 facing via object_getFrontDirection and multiplies it by a per-difficulty speed
-  from byte_80F5158 indexed by oAIAttackVars_AiDifficultyTier (speeds 7/8/9/9), storing it as XVelocity
+  from byte_80F5158 indexed by oAIAttackVars_AttackVariant (speeds 7/8/9/9), storing it as XVelocity
   with YVelocity = 0. Finally it zeroes a scratch timer, requests 12 frames of counter time via object_setCounterTime,
   and sets oAIAttackVars_HitElement = 0xC.
 evidence:

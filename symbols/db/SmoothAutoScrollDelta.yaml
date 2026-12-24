@@ -1,9 +1,10 @@
 name: SmoothAutoScrollDelta
 address: '0x20'
 kind: struct-field
-status: hypothesis
-summary: Amount subtracted from the slide timer on each frame of a smooth camera glide, which controls
-  how long the glide lasts.
+status: probable
+summary: Per-frame angle step of the smooth camera glide, set to 0x4000 divided by the scripted duration
+  when a glide starts and kept afterwards. The same memory holds unrelated data when no camera script
+  is in use.
 struct: CutsceneCameraInfo
 offset: '0x20'
 size: 4
@@ -31,9 +32,25 @@ evidence:
   detail: On later frames the same function loads the halfword Timer, subtracts SmoothAutoScrollDelta
     from it, and jumps to CutsceneCamera_DoneSmoothAutoScroll when the result is less than or equal to
     zero.
-open_questions:
-- The context shows only one using function, so the field's role is not cross checked elsewhere. The exact
-  inputs to the svc 6 division and the units of Timer are not shown.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_smooth_auto_scroll_to_pos
+    has `camera->SmoothAutoScrollDelta = bios_divide(0x4000, duration, &remainder);`. It is a quarter
+    turn divided by the glide duration.'
+  refs:
+  - CutsceneCameraCmd_smooth_auto_scroll_to_pos
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SmoothAutoScrollDelta\b|\boCutsceneCameraInfo_SmoothAutoScrollDelta\b'
+    cport/src/game --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/map_script_cutscene.c:3983:    u32 delta = camera->SmoothAutoScrollDelta;'
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCutsceneCameraInfo_SmoothAutoScrollDelta in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

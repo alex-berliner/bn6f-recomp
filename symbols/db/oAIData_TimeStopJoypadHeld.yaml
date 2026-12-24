@@ -1,0 +1,100 @@
+name: oAIData_TimeStopJoypadHeld
+address: '0x2a'
+kind: struct-field
+status: confirmed
+summary: Buttons held during a time stop, a copy of the held joypad used only while time is stopped. Zeroed
+  when time is not stopped.
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'battle_updateNaviAIJoypad_8012DFC at 0x08012E4E..0x08012E60 advances a second held/pressed/released
+    chain only while battle_isTimeStop: r2 = old +0x2A, +0x30 = r2, +0x2A = raw, +0x2C = ~r2 & raw, +0x2E
+    = ~raw & r2; the branch at 0x08012E3E zeroes +0x2A..+0x30 otherwise.'
+  refs:
+  - bn6f/asm/asm00_2.s:9846
+  reproduce: sed -n '9846,9875p' bn6f/asm/asm00_2.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_TimeStopJoypadHeld is a 2-byte field at offset 0x2a of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TimeStopJoypadHeld[[:space:]].*loc=0x2a$' bn6f/include/structs/AIData.inc
+  result: "45:\tu16 TimeStopJoypadHeld // loc=0x2a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from battle_updateNaviAIJoypad_8012DFC, update_navi_ai_joypad.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_TimeStopJoypadHeld' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updateNaviAIJoypad_8012DFC clears this field in one path, and in another path it copies
+    the old value into JoypadFrozen and stores the current frame's value (r6) back into it, so it carries
+    one frame of state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: update_navi_ai_joypad reads the old value into old_unk, then uses it as ~old_unk AND navi_buttons
+    to write TimeStopMirrorHeld, so it acts as the previous-frame reference.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updateNaviAIJoypad_8012DFC
+    has `ai_data->TimeStopJoypadHeld = navi_buttons;`. During time stop it receives the current held buttons.'
+  refs:
+  - battle_updateNaviAIJoypad_8012DFC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updateNaviAIJoypad_8012DFC
+    has `ai_data->TimeStopJoypadHeld = 0;`. Outside time stop it is zero.'
+  refs:
+  - battle_updateNaviAIJoypad_8012DFC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updateNaviAIJoypad_8012DFC
+    has `u32 prev_frozen = ai_data->TimeStopJoypadHeld;`. Its old value is the previous state for the
+    time stop edge detection.'
+  refs:
+  - battle_updateNaviAIJoypad_8012DFC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TimeStopJoypadHeld\b|\boAIData_TimeStopJoypadHeld\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm00_2_8012BA2.c:731:        ai_data->TimeStopJoypadHeld =
+    0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `TimeStopJoypadHeld != 0 and JoypadHeld != 0`
+    then `TimeStopJoypadHeld == JoypadHeld`. Held on 79,489 of 79,489 frames in 61 routes; the field took
+    64512, 64513, 64514, 64515, 64520, 64528. Put in its place, 10 of 11 other fields of the struct fail
+    it.'
+  reproduce: python3 tools/field_claims.py predict oAIData_TimeStopJoypadHeld --when 'TimeStopJoypadHeld
+    != 0 and JoypadHeld != 0' --then 'TimeStopJoypadHeld == JoypadHeld' --routes scn_n_r11_aie
+  result: held on 2153 of 2153 frames; 1 of 8 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(TimeStopJoypadHeld) and TimeStopJoypadHeld
+    != 0` then `TimeStopPrevHeld == prev(TimeStopJoypadHeld)`. Held on 15,040 of 15,040 frames in 61 routes;
+    the field took 64512, 64513, 64514, 64515, 64520, 64528. Put in its place, 11 of 11 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oAIData_TimeStopJoypadHeld --when 'changed(TimeStopJoypadHeld)
+    and TimeStopJoypadHeld != 0' --then 'TimeStopPrevHeld == prev(TimeStopJoypadHeld)' --routes scn_n_r11_aie
+  result: held on 494 of 494 frames; 0 of 8 other fields pass
+changes:
+- date: '2026-10-15'
+  what: rename oAIData_Unk_2a -> oAIData_TimeStopJoypadHeld
+  where: bn6f 8174c8d0
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oAIData_FrozenJoypadReleased -> oAIData_TimeStopJoypadHeld
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oAIData_Unk_2a
+- oAIData_FrozenJoypadReleased

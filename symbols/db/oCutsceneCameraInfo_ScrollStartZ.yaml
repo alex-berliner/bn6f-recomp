@@ -1,0 +1,116 @@
+name: oCutsceneCameraInfo_ScrollStartZ
+address: '0x24'
+kind: struct-field
+status: confirmed
+summary: Camera Z saved when a smooth cutscene glide starts; the glide moves the camera from it toward
+  the target Z. The memory holds unrelated data when no cutscene camera script is using it.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'The loaded value is immediately written to NewZ (str r2, [r5,#oCutsceneCameraInfo_NewZ]) in
+    the "command not yet initialized" branch, right after OldX→NewX and OldY→NewY copies. This strongly
+    implies '
+  refs:
+  - bn6f/asm/map_script_cutscene.s:3330
+  reproduce: grep -n 'oCutsceneCameraInfo_ScrollStartZ' bn6f/asm/map_script_cutscene.s | head
+  result: ldr r2, [r7,#oCutsceneCameraInfo_ScrollStartZ]
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oCutsceneCameraInfo_ScrollStartZ.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_ScrollStartZ' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (ScrollStartZ of struct CutsceneCameraInfo); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ScrollStartZ\b|\boCutsceneCameraInfo_ScrollStartZ\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/map_script_cutscene.c:3006:        u32 oldZ = camera->ScrollStartZ;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_pos stores the starting Z into ScrollStartZ, then subtracts
+    ScrollStartZ from NewZ to get the total Z change for the glide.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor and CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec
+    compare NewZ with ScrollStartZ to decide whether the Z part of the glide is still active.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: smooth_scroll_to_soul_weapon_cursor reads ScrollStartZ alongside NewZ in the C code, which fits
+    the same start-and-target pair.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneCameraInfo_ScrollStartZ is a 4-byte field at offset 0x10 of struct CutsceneCameraInfo.
+  refs:
+  - bn6f/include/structs/CutsceneCameraInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScrollStartZ[[:space:]].*loc=0x10$' bn6f/include/structs/CutsceneCameraInfo.inc
+  result: "17:\tu32 ScrollStartZ // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec,
+    CutsceneCameraCmd_smooth_auto_scroll_to_pos, CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor,
+    smooth_scroll_to_soul_weapon_cursor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_ScrollStartZ' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_pos stores the camera Z from GetCameraXYZ into this
+    field, then computes NewZ minus ScrollStartZ shifted right by 8.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor and CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec
+    compare NewZ with ScrollStartZ, and the C function smooth_scroll_to_soul_weapon_cursor reads it as
+    oldZ. The command description calls this the camera's backed up Z value.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_smooth_auto_scroll_to_pos
+    has `camera->ScrollStartZ = position.r2;`. It is filled with the current camera Z when the glide is
+    set up.'
+  refs:
+  - CutsceneCameraCmd_smooth_auto_scroll_to_pos
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_smooth_auto_scroll_to_pos
+    has `offsetZ + camera->ScrollStartZ);`. The camera Z during the glide is this start value plus a growing
+    offset.'
+  refs:
+  - CutsceneCameraCmd_smooth_auto_scroll_to_pos
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ScrollStartZ\b|\boCutsceneCameraInfo_ScrollStartZ\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/map_script_cutscene.c:4324:        u32 oldZ = camera->ScrollStartZ;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `is_rom(CutsceneCameraScriptPtr) and prev(CommandInitialized)
+    == 1 and CommandInitialized == 1 and SmoothAutoScrollDelta > 1 and prev(Timer) - Timer == SmoothAutoScrollDelta`
+    then `min(signed(ScrollStartZ), signed(NewZ)) - 256 <= signed(Camera.Z) and signed(Camera.Z) <= max(signed(ScrollStartZ),
+    signed(NewZ)) + 256`. Held on 420 of 420 frames in 3 routes; the field took 0, 2097152, 4194304, 5242880,
+    6291456, 9437184. Put in its place, 9 of 9 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCutsceneCameraInfo_ScrollStartZ --when 'is_rom(CutsceneCameraScriptPtr)
+    and prev(CommandInitialized) == 1 and CommandInitialized == 1 and SmoothAutoScrollDelta > 1 and prev(Timer)
+    - Timer == SmoothAutoScrollDelta' --then 'min(signed(ScrollStartZ), signed(NewZ)) - 256 <= signed(Camera.Z)
+    and signed(Camera.Z) <= max(signed(ScrollStartZ), signed(NewZ)) + 256' --routes beastsp_r6
+  result: held on 300 of 300 frames; 0 of 9 other fields pass
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oCutsceneCameraInfo_OldZ -> oCutsceneCameraInfo_ScrollStartZ
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oCutsceneCameraInfo_Unk_24
+- oCutsceneCameraInfo_OldZ

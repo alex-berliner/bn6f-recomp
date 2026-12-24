@@ -1,8 +1,9 @@
 name: LeftHeldTimer
 address: '0xd'
 kind: struct-field
-status: hypothesis
-summary: Field LeftHeldTimer of struct Joypad (1 byte(s) at 0xd); meaning not yet established.
+status: confirmed
+summary: Frames the Left button has been held, counting up to 16. It is 0 unless Left was down on both
+  the current and previous input read.
 struct: Joypad
 offset: '0xd'
 size: 1
@@ -19,8 +20,44 @@ evidence:
   detail: No line of bn6f or the readable C uses it by name.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oJoypad_LeftHeldTimer' bn6f | grep -v '// symdb:'
   result: no lines
-open_questions:
-- Nothing uses it by name; a user would settle what it holds.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): main_updateJoypad_80003E4 has
+    `u8 *counter_addr = G(u8, (uintptr_t)joypad + 8 + button);`. Offset 0xd is the counter for button
+    5, which is Left in the GBA key order.'
+  refs:
+  - main_updateJoypad_80003E4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): main_updateJoypad_80003E4 has
+    `if (count >= 0x10) {`. The counter stops rising at 16.'
+  refs:
+  - main_updateJoypad_80003E4
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `1` then `(LeftHeldTimer != 0) == ((Held & Held2
+    & 32) != 0)`. Held on 2,943,465 of 2,943,465 frames in 119 routes; the field took 0, 1, 2, 3, 4, 5.
+    Put in its place, 10 of 10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oJoypad_LeftHeldTimer --when '1' --then '(LeftHeldTimer
+    != 0) == ((Held & Held2 & 32) != 0)' --routes scn_vm_pc scn_hp_r11_ai18 wander
+  result: held on 35014 of 35014 frames; 1 of 10 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(LeftHeldTimer) and LeftHeldTimer !=
+    0` then `LeftHeldTimer == prev(LeftHeldTimer) + 1 and (Held & 32) != 0`. Held on 77,306 of 77,306
+    frames in 114 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 10 of 10 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oJoypad_LeftHeldTimer --when 'changed(LeftHeldTimer)
+    and LeftHeldTimer != 0' --then 'LeftHeldTimer == prev(LeftHeldTimer) + 1 and (Held & 32) != 0' --routes
+    beastsp_r10
+  result: held on 125 of 125 frames; 0 of 9 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oJoypad_LeftHeldTimer in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

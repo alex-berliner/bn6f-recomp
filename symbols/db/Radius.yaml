@@ -1,8 +1,8 @@
 name: Radius
 address: '0x6'
 kind: struct-field
-status: hypothesis
-summary: Circle radius of an interaction area on the X/Y plane, used in the overlap test between two areas.
+status: probable
+summary: Radius of the area's circle on the X/Y plane, set when the area is registered
 struct: OWObjectInteractionArea
 offset: '0x6'
 size: 1
@@ -25,9 +25,34 @@ evidence:
   detail: checkOWObjectInteractionAreasOverlap_8003894 loads this byte from both areas and adds them to
     get the combined reach. The comment says r3 = (a6 + b6) ** 2, so the sum of the two radii is squared
     for the circle overlap check.
-open_questions:
-- Only one using function was provided, so the field is not confirmed by a second reader. The units of
-  the radius relative to the X/Y coordinates are not stated in the context.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): checkOWObjectInteractionAreasOverlap_8003894
+    has `u32 radiusSum = LD8(areaA + oOWObjectInteractionArea_Radius)`. The two values are added and squared
+    to compare against the squared distance.'
+  refs:
+  - checkOWObjectInteractionAreasOverlap_8003894
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)Radius\b|\boOWObjectInteractionArea_Radius\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm32_811CAEC.c:89:    radius_diff = obj->Radius - obj->RadiusStep;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Flags != 0` then `Radius > 0 and Radius < 128`.
+    Held on 32,389,480 of 32,389,480 frames in 119 routes; the field took 1, 4, 8, 10, 12, 14. Put in
+    its place, 8 of 9 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWObjectInteractionArea_Radius --when 'Flags != 0'
+    --then 'Radius > 0 and Radius < 128' --routes scn_r4_boss2
+  result: held on 73294 of 73294 frames; 1 of 8 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOWObjectInteractionArea_Radius in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

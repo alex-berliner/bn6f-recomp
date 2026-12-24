@@ -2691,7 +2691,7 @@ void reset_battle_state_if_map_changed(void) {
         game_state->CurBattleDataPtr = NULL;
 
         S2001c04 *battle_data = eToolkit.S2001c04_Ptr;
-        battle_data->Unk_1c = 0;
+        battle_data->LastLockableBattlePtr = 0;
         battle_data->OptCurBattleDataPtr = 0;
         battle_data->EncounterGateFlag = 0;
     }
@@ -2902,7 +2902,7 @@ void copy_overworld_player_to_game_state(void) {
     game_state->PlayerX = player_object->X;
     game_state->PlayerY = player_object->Y;
     game_state->PlayerZ = player_object->Z;
-    game_state->FacingDirectionAfterWarp = player_object->FacingDirection;
+    game_state->PlayerFacingDirection = player_object->FacingDirection;
 }
 
 /* Adapter: copies the overworld player's position and facing into the game
@@ -4244,8 +4244,8 @@ void reset_frame_render_info(void) {
 
     render_info->RenderEntryCountA = 0;
     render_info->RenderEntryCountB = 0;
-    render_info->BGScrollXOffset = 0;
-    render_info->BGScrollY = 0;
+    render_info->BG1ScrollX = 0;
+    render_info->BG1ScrollY = 0;
     render_info->BG1ScrollXAlt = 0;
     render_info->BGScrollY2 = 0;
     render_info->BG3ScrollY = 0;
@@ -4879,13 +4879,13 @@ static void bg1_diagonal_3to2_scroll_step(void) {
     u32 x_counter = eBGScrollCBCounters.Counter0 - BG1_DIAGONAL_X_STEP;
     eBGScrollCBCounters.Counter0 = x_counter;
 
-    u32 y_counter = eBGScrollCBCounters.Counter1 - BG1_DIAGONAL_Y_STEP;
-    eBGScrollCBCounters.Counter1 = y_counter;
+    u32 y_counter = eBGScrollCBCounters.ScrollAccumulatorY - BG1_DIAGONAL_Y_STEP;
+    eBGScrollCBCounters.ScrollAccumulatorY = y_counter;
 
     /* Push the new scroll offsets into the render info block. */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->BGScrollXOffset = x_counter >> 4;
-    render_info->BGScrollY = y_counter >> 4;
+    render_info->BG1ScrollX = x_counter >> 4;
+    render_info->BG1ScrollY = y_counter >> 4;
 }
 
 /* BGScrollCB_BG1Diagonal3to2Scroll: no inputs or outputs. */
@@ -4910,8 +4910,8 @@ static void scroll_bg3_diagonal_3to2(void) {
     u32 scroll_x = eBGScrollCBCounters.Counter0 - BG3_DIAG_COUNTER0_STEP;
     eBGScrollCBCounters.Counter0 = scroll_x;
 
-    u32 scroll_y = eBGScrollCBCounters.Counter1 - BG3_DIAG_COUNTER1_STEP;
-    eBGScrollCBCounters.Counter1 = scroll_y;
+    u32 scroll_y = eBGScrollCBCounters.ScrollAccumulatorY - BG3_DIAG_COUNTER1_STEP;
+    eBGScrollCBCounters.ScrollAccumulatorY = scroll_y;
 
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->BG2ScrollX = scroll_x >> 4;
@@ -4930,7 +4930,7 @@ enum { BG1_UP_SCROLL_STEP = 4 };
 /* Scroll BG1 upward by a quarter pixel per update. */
 static void scroll_bg1_up(void) {
     u32 counter = (eBGScrollCBCounters.Counter0 -= BG1_UP_SCROLL_STEP);
-    eToolkit.RenderInfoPtr->BGScrollY = counter >> 4;
+    eToolkit.RenderInfoPtr->BG1ScrollY = counter >> 4;
 }
 
 Next BGScrollCB_BG1UpScroll(void) {
@@ -4963,7 +4963,7 @@ enum {
 /* Scroll BG1 down one pixel every four calls. */
 static void scroll_bg1_down(void) {
     u32 counter = (eBGScrollCBCounters.Counter0 += BG1_SCROLL_STEP);
-    eToolkit.RenderInfoPtr->BGScrollY = counter >> BG1_SCROLL_FRACTION_BITS;
+    eToolkit.RenderInfoPtr->BG1ScrollY = counter >> BG1_SCROLL_FRACTION_BITS;
 }
 
 Next BGScrollCB_BG1DownScroll(void) {
@@ -4989,7 +4989,7 @@ Next BGScrollCB_BG3DownScroll(void) {
 /* Scroll BG1 to the right by one pixel every 16 frames. */
 static void scroll_bg1_slow_right(void) {
     u32 frame_count = ++eBGScrollCBCounters.Counter0;
-    eToolkit.RenderInfoPtr->BGScrollXOffset = frame_count >> 4;
+    eToolkit.RenderInfoPtr->BG1ScrollX = frame_count >> 4;
 }
 
 Next BGScrollCB_BG1SlowRightScroll(void) {
@@ -5017,7 +5017,7 @@ enum {
 /* Scroll BG1 left by half a pixel per frame. */
 static void scroll_bg1_fast_left(void) {
     u32 counter = eBGScrollCBCounters.Counter0 -= BG1_FAST_LEFT_SCROLL_STEP;
-    eToolkit.RenderInfoPtr->BGScrollXOffset = counter >> 4;
+    eToolkit.RenderInfoPtr->BG1ScrollX = counter >> 4;
 }
 
 Next BGScrollCB_BG1FastLeftScroll(void) {
@@ -5072,8 +5072,8 @@ static void bg1_accel_to_very_fast_down_scroll(void) {
     /* Apply the integer part of the step to BG1's vertical scroll (16-bit wrap). */
     s32 pixels = step >> 16;
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    u16 scrollY = renderInfo->BGScrollY;
-    renderInfo->BGScrollY = (u16)(scrollY - pixels);
+    u16 scrollY = renderInfo->BG1ScrollY;
+    renderInfo->BG1ScrollY = (u16)(scrollY - pixels);
 }
 
 Next BGScrollCB_BG1AccelToVeryFastDownScroll(void) {
@@ -5153,7 +5153,7 @@ static GfxAnimSavedRegs load_gfx_anim(Rec_load_gfx_anim_script *script, GfxAnimS
     state->Index = index;
 
     u32 param0 = script->Param0;
-    state->Param0 = param0;
+    state->ScriptParam0 = param0;
 
     u32 param1 = script->Param1;
     state->Param1 = param1;
@@ -5317,7 +5317,7 @@ GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 sr
  * come from the anim state's first two params. */
 static void queue_anim_frame_gfx_upload(const u32 *anim_data, const GFXAnimState *anim_state) {
     u32 src_addr = anim_data[0];
-    u32 dest_addr = anim_state->Param0;
+    u32 dest_addr = anim_state->ScriptParam0;
     u32 transfer_size = anim_state->Param1;
 
     queue_eight_word_transfer(src_addr, dest_addr, transfer_size);
@@ -5385,9 +5385,9 @@ static struct gfx_anim_result render_anim_tile_sheet(u32 *anim_data, GFXAnimStat
     u32 scratch = off_8001AB8[slot];
 
     /* base address of this animation's tile graphics */
-    u32 tile_base = state->Param0;
+    u32 tile_base = state->ScriptParam0;
 
-    u32 entry_count = state->Param2;
+    u32 entry_count = state->CopyCount;
     u32 list_bytes = entry_count << 1;
 
     /* The original only tests the offset after the first pass, so the body
@@ -5410,7 +5410,7 @@ static struct gfx_anim_result render_anim_tile_sheet(u32 *anim_data, GFXAnimStat
      * slot index here, so a handler may have updated the state in the meantime. */
     u32 copy_src = off_8001AB8[state->Param3];
     u32 copy_dest = state->Param1;
-    u32 copy_size = state->Param2 << 5;
+    u32 copy_size = state->CopyCount << 5;
 
     call_QueueEightWordAlignedGFXTransfer_result dma =
         call_QueueEightWordAlignedGFXTransfer(copy_src, copy_dest, copy_size);
@@ -5476,7 +5476,7 @@ static void call_frame_handler(u32 handler, u32 list_offset, u32 table_offset,
 /* The typed body. anim_data is the pointer to the list pointer; state is GFXAnimState. */
 static void build_gfx_anim_frame(u32 *anim_data, GFXAnimState *state) {
     u32 list = *anim_data;
-    u32 src_base = state->Param0;
+    u32 src_base = state->ScriptParam0;
     u32 dest = frame_buffer_slot(state);
     u32 list_offset = 0;
 
@@ -5492,7 +5492,7 @@ static void build_gfx_anim_frame(u32 *anim_data, GFXAnimState *state) {
                            src_offset, src_base + src_offset, dest, list);
         dest += 0x40;
         list_offset += 2;
-    } while ((s32)list_offset < (s32)((u32)state->Param2 << 1));
+    } while ((s32)list_offset < (s32)((u32)state->CopyCount << 1));
 
     /* Queue the built frame: source is the buffer slot (read again, as the original does),
      * dest is Param1, size is Param2 * 64. The wrapper leaves the N/Z/C/V flags of the
@@ -5500,7 +5500,7 @@ static void build_gfx_anim_frame(u32 *anim_data, GFXAnimState *state) {
     call_QueueEightWordAlignedGFXTransfer_buildGFXAnimFrame_8001CFC(
         frame_buffer_slot(state),
         state->Param1,
-        (u32)state->Param2 << 6);
+        (u32)state->CopyCount << 6);
 }
 
 /* Thin adapter. The original restores r4, r7 and lr on return (pop {r4,r7,pc}),
@@ -5760,8 +5760,8 @@ static const u32 NEXT_PARAM_VALUE_MASK = 0x7FFFFFFF;
  * the state's index, using the state's parameters. */
 static void gfxAnimState_gotoNext(const u32 *animDataNext, const GFXAnimState *animState) {
     u32 source = *animDataNext & NEXT_PARAM_VALUE_MASK;
-    u32 priority = (u8)animState->Param0;  /* only the low byte is used */
-    u32 colorCount = animState->Param2;
+    u32 priority = (u8)animState->ScriptParam0;  /* only the low byte is used */
+    u32 colorCount = animState->CopyCount;
     Palette20097a0 *slot = (Palette20097a0 *)ePalette20097a0 + animState->Index;
     u32 palettePtr = animState->Param1;
 
@@ -5953,9 +5953,9 @@ u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_c
     u32 active = 0;
 
     if (source != 0 && color_count != 0) {
-        slot->Priority = priority;
+        slot->EffectRoutineOffset = priority;
         slot->SourceAddress = source;
-        slot->ColorCountOrDepth = color_count;
+        slot->PaletteCount = color_count;
         active = 1;
         slot->PalettePointerOrIndex = palette_ptr;
     }
@@ -6111,7 +6111,7 @@ static void get_palette_and_transition(void) {
     do {
         if (G(Palette20097a0, slot)->ActiveFlag != 0) {
             u32 source = G(Palette20097a0, slot)->SourceAddress;
-            u32 priority = G(Palette20097a0, slot)->Priority;
+            u32 priority = G(Palette20097a0, slot)->EffectRoutineOffset;
             u32 palette_index = G(Palette20097a0, slot)->PalettePointerOrIndex;
             u32 dest;
             u32 byte_count;
@@ -6126,7 +6126,7 @@ static void get_palette_and_transition(void) {
                 byte_count = last - first;
             } else {
                 dest = palette_index;
-                byte_count = G(Palette20097a0, slot)->ColorCountOrDepth;
+                byte_count = G(Palette20097a0, slot)->PaletteCount;
             }
             byte_count <<= 5;
 
@@ -6349,10 +6349,10 @@ static u32 scroll_to_projected_pos(u32 object, u32 tile_ids, u32 width,
     S200F3A0 *window = eToolkit.Unk200f3a0_Ptr;
     window->Unk_03 = clip_background_edge(x, half_width, 240);
     window->Unk_02 = clip_background_edge(x, 0u - half_width, 240);
-    window->Unk_07 = clip_background_edge(y, half_height, 160);
+    window->Win1Top = clip_background_edge(y, half_height, 160);
 
     u32 bottom = clip_background_edge(y, 0u - half_height, 160);
-    window->Unk_06 = bottom;
+    window->Win1Bottom = bottom;
     return bottom;
 }
 

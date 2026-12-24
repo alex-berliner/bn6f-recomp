@@ -1,0 +1,56 @@
+name: oCamera_MinZ
+address: '0x2c'
+kind: struct-field
+status: probable
+summary: Lower limit for the camera's next Z, recomputed by the bounds clamp as MinY plus the clamped
+  next Y.
+struct: Camera
+offset: '0x2c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oCamera_MinZ is a 4-byte field at offset 0x2c of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MinZ[[:space:]].*loc=0x2c$' bn6f/include/structs/Camera.inc
+  result: "24:\tu32 MinZ // loc=0x2c"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oCamera_MinZ.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_MinZ' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_clampCameraToBounds_80300AC loads oCamera_MinY, adds r6, stores the result to this field,
+    then compares the camera position in r4 against it and branches on the result.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_clampCameraToBounds_80300AC
+    has `camera->MinZ = lowZ;`. That sum is stored in F2.'
+  refs:
+  - battle_clampCameraToBounds_80300AC
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(MinZ) and MinZ != 0` then `MinZ ==
+    (MinY + nextY_40) & 0xFFFFFFFF`. Held on 61,142 of 61,142 frames in 110 routes; the field took 4290707456,
+    4290772992, 4290838528, 4290904064, 4290936832, 4291035136. Put in its place, 12 of 12 other fields
+    of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCamera_MinZ --when 'changed(MinZ) and MinZ != 0' --then
+    'MinZ == (MinY + nextY_40) & 0xFFFFFFFF' --routes scn_hp_r11_bass
+  result: held on 311 of 311 frames; 0 of 12 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oCamera_MinZ)
+previous_names:
+- oCamera_Unk_2c
+changes:
+- date: '2026-12-24'
+  what: rename oCamera_Unk_2c -> oCamera_MinZ
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

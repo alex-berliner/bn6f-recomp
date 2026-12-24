@@ -10,13 +10,13 @@ interface: (r0 = target oCollisionData, r1 = attacker oCollisionData) -> r0 = he
 details: 'First gates the hit: returns without effect if time-stop is active (battle_isTimeStop) or if
   attacker/target collision type flags are incompatible (long chain of tst tests on oCollisionData_SelfCollisionTypeFlags,
   fields 0x3c and 0x30, bit 0x20-vs-0x80, etc.). If the attacker''s flags have bit 0x1, it sets bit 0
-  in target+0x70 and marks the hit flag per element in oCollisionData_HitFlagMask. Otherwise (bit 8 case)
-  it merges attacker+0x30 and +0x44 flags into oCollisionData_FlagsFromCollision/oCollisionData_CollisionFlagsAccumulated,
+  in target+0x70 and marks the hit flag per element in oCollisionData_HitFlipMask. Otherwise (bit 8 case)
+  it merges attacker+0x30 and +0x44 flags into oCollisionData_FlagsFromCollision/oCollisionData_HitByMask,
   copies status effect ([r7,#0x10] into oCollisionData_StatusEffectFinal), ORs [r7,#0x19] into byte 0x76,
   and calls sub_3007460. Counter interaction: if target''s oCollisionData_CounterTimer is set, the counter
   flag 0x40 is set and damage counters at offsets 0x90/0x92 (damage, hit count) accumulate instead of
   flowing normally; offset 0x8e always accumulates the (7f-masked) damage. Element handling: getPrimaryElementWeaknessMultipler_3007432
-  and getSecondaryElementWeaknessMultipler_30074e2 build a multiplier stored to oCollisionData_DamageMultiplier
+  and getSecondaryElementWeaknessMultipler_30074e2 build a multiplier stored to oCollisionData_WeaknessBonus
   (and the exclamation indicator field via sub_30074BA/applyElecOnBubbleMultipler_30074a2), elec-attacker
   damage is accumulated to oCollisionData_ElecElementDamageAccumulator, multiplied damage is added to
   oCollisionData_PanelDamage1, and applyHeatOnGrassDamage_300766c adds bonus damage. Extra element damage

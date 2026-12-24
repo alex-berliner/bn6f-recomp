@@ -1,29 +1,54 @@
 name: oOverworldMapObject_MoveTimerInit
 address: '0x26'
 kind: struct-field
-status: hypothesis
-summary: 'Tornado object: value MoveTimer restarts from.'
+status: probable
+summary: 'Weather tornado: number of frames one move lasts, loaded from the weather parameters and used
+  to reload the move timer. Other object types use this byte differently or only clear it.'
 struct: OverworldMapObject
 offset: '0x26'
 size: 1
 evidence:
 - method: data-inspection
   date: '2026-12-21'
-  detail: 'oOverworldMapObject_MoveTimerInit is a 1-byte field at offset 0x26 of struct OverworldMapObject.'
+  detail: oOverworldMapObject_MoveTimerInit is a 1-byte field at offset 0x26 of struct OverworldMapObject.
   refs:
   - bn6f/include/structs/OverworldMapObject.inc
-  reproduce: 'grep -n -E ''u8[[:space:]]+MoveTimerInit[[:space:]].*loc=0x26$'' bn6f/include/structs/OverworldMapObject.inc'
-  result: '285:	u8 MoveTimerInit // loc=0x26'
+  reproduce: grep -n -E 'u8[[:space:]]+MoveTimerInit[[:space:]].*loc=0x26$' bn6f/include/structs/OverworldMapObject.inc
+  result: "285:\tu8 MoveTimerInit // loc=0x26"
 - method: caller-analysis
   date: '2026-12-21'
-  detail: 'Before the member existed, the readable C read this offset (8 bits) of a OverworldMapObject pointer under these names: TORNADO_MOVE_INIT.'
-  reproduce: 'git grep -nE ''TORNADO_MOVE_INIT'' 25df3e73d -- cport/src/game | head -5'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a OverworldMapObject
+    pointer under these names: TORNADO_MOVE_INIT.'
+  reproduce: git grep -nE 'TORNADO_MOVE_INIT' 25df3e73d -- cport/src/game | head -5
 - method: caller-analysis
   date: '2026-12-21'
-  detail: '1 lines of readable C name a member MoveTimerInit; that C passed the full route suite.'
-  reproduce: 'grep -rnE ''(->|\.)MoveTimerInit\b'' cport/src/game --include=''*.c'' | head -5'
+  detail: 1 lines of readable C name a member MoveTimerInit; that C passed the full route suite.
+  reproduce: grep -rnE '(->|\.)MoveTimerInit\b' cport/src/game --include='*.c' | head -5
   result: 'first: cport/src/game/asm29.c:12461:    obj->MoveTimerInit = LD16(params + 4);'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owMapObject_weatherTornado_loadParams_80A908C
+    has `obj->MoveTimerInit = params->unk_04;`. It is loaded from the tornado parameters.'
+  refs:
+  - owMapObject_weatherTornado_loadParams_80A908C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owMapObject_weatherTornado_moveOrPause_80A8F48
+    has `tornado->MoveTimer = tornado->MoveTimerInit;`. It reloads the move countdown.'
+  refs:
+  - owMapObject_weatherTornado_moveOrPause_80A8F48
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MoveTimerInit\b|\boOverworldMapObject_MoveTimerInit\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm29.c:14488:        tornado->MoveTimer = tornado->MoveTimerInit;'
 changes:
 - date: '2026-12-21'
-  what: 'field added to struct OverworldMapObject'
+  what: field added to struct OverworldMapObject
   where: bn6f/include/structs/OverworldMapObject.inc
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

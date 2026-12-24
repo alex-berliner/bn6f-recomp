@@ -6,7 +6,7 @@ summary: Logo screen state-machine tick — dispatches the current LogoScreenSta
   START" text.
 interface: void logoScreen_tickState_803D1CA(void) /* uses eLogoScreenState singleton; r4-r7 preserved; r0-r3,r12,clobbers
   */
-details: 'Per-frame update for the logo screen. Loads the state index byte from eLogoScreenState+0 (oLogoScreenState_Index_00)
+details: 'Per-frame update for the logo screen. Loads the state index byte from eLogoScreenState+0 (oLogoScreenState_StateIndex)
   and uses it directly as a byte offset into the handler table at off_803D1E4 (no shift — the field stores raw offsets
   0x00/0x04/0x08/0x0C/0x10, not 0..4). Dispatches via `mov lr, pc; bx r0`, so each handler receives its own Thumb
   table entry in r0, the raw state offset in r1, and the eLogoScreenState pointer in r5; r0/r1 from the handler

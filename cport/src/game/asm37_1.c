@@ -1849,7 +1849,7 @@ static void soul_weapons_apply(void) {
     /* Store the per-map byte into the struct at toolkit+0x3C. */
     u32 map_index = call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510();
     u8 map_value = byte_8142610[map_index];
-    eToolkit.GameStatePtr->SavedByte = map_value;
+    eToolkit.GameStatePtr->LMessageScriptIndex = map_value;
 
     if (!call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x44).z)     /* EVENT_744 */
         call_StartCutscene_soulWeapons_apply_8142510(A_byte_8089448, 0);

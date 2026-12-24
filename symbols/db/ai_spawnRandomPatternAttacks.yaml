@@ -9,7 +9,7 @@ interface: (r0 = unused, r5 = battle object, r7 = AI attack-vars struct) -> r0 =
 details: GetPositiveSignedRNG is masked with 3 and multiplied by 6 to index a 4-entry, 6-byte table at
   byte_80FABD4, so one of four coordinate sets is chosen at random. Each set holds three (x,y) panel pairs
   at offsets +2, +4 and +0, which are fed one at a time to spawners sub_80D52C4 (first two) and sub_80D50FC
-  (third). For the first two calls r4 = oAIAttackVars_AiDifficultyTier | (oAIAttackVars_AttackBoost2 <<
+  (third). For the first two calls r4 = oAIAttackVars_AttackVariant | (oAIAttackVars_AttackBoost2 <<
   8) and r6 = oAIAttackVars_Damage; the spawn slot used is oAIAttackVars_ScratchVar + 0/+4/+8, so three
   entities are queued into an array in the AI attack-vars struct. r2 = 0x10 is passed as a constant to
   both spawners, and r3 = r7+0x34 is a pointer into the same struct. When oBattleObject_Alliance is nonzero
@@ -23,7 +23,7 @@ evidence:
     from a 24-byte, 6-byte-per-entry table; three load/branch blocks reading table bytes [2,3], [4,5],
     [0,1] with tst r2,#oBattleObject_Alliance and sub r0,#7 mirroring X for enemy attacks; two bl sub_80D52C4
     and one bl sub_80D50FC calls with r7 = ScratchVar + 0/+4/+8, i.e. three consecutive spawn slots; r4
-    built from oAIAttackVars_AiDifficultyTier | AttackBoost2<<8 and r6 = oAIAttackVars_Damage, parameters
+    built from oAIAttackVars_AttackVariant | AttackBoost2<<8 and r6 = oAIAttackVars_Damage, parameters
     typical of AI attack spawning; sole caller sub_80FA4FE and AI attack-vars field names place this inside
     boss/EN AI attack dispatch
   refs:
@@ -37,7 +37,7 @@ evidence:
     — The first two spawn calls read offsets +2/+3 and +4/+5 from the table entry, and sub_80D52C4 is
     called with r7 = oAIAttackVars_ScratchVar +0 and +4, matching the proposal. However the third spawn
     is different: it uses r0/r1 from oBattleObject_PanelX/PanelY (the caster''s own panel) and r2 from
-    oAIAttackVars_InitFlag, and calls sub_80D50FC rather than reading another table pair — the final mirrored
+    oAIAttackVars_HitElementFlags, and calls sub_80D50FC rather than reading another table pair — the final mirrored
     load at the end is the third point''s table entry shown but never used as a return; r0 holds whatever
     sub_80D50FC left in r0. The return description (third X) is wrong; r0 is not explicitly set after
     the last spawn in a meaningful way, and the third spawn doesn''t come from the table.; run wf investigate
@@ -51,7 +51,7 @@ open_questions:
 - Meaning of the r2=0x10 constant and the r7+0x34 field passed to the spawners
 - 'The first two spawn calls read offsets +2/+3 and +4/+5 from the table entry, and sub_80D52C4 is called
   with r7 = oAIAttackVars_ScratchVar +0 and +4, matching the proposal. However the third spawn is different:
-  it uses r0/r1 from oBattleObject_PanelX/PanelY (the caster''s own panel) and r2 from oAIAttackVars_InitFlag,
+  it uses r0/r1 from oBattleObject_PanelX/PanelY (the caster''s own panel) and r2 from oAIAttackVars_HitElementFlags,
   and calls sub_80D50FC rather than reading another table pair — the final mirrored load at the end is
   the third point''s table entry shown but never used as a return; r0 holds whatever sub_80D50FC left
   in r0. The return description (third X) is wrong; r0 is not explicitly set after the last spawn in a

@@ -18,7 +18,7 @@ enum { NPC_CUR_ACTION = 0x09, NPC_ACTION_STOP = 0 };   /* bn6f include/structs/O
  * so the overworld script handler stops running it.
  * Returns r0 = 1 (nz flags reflect that value, as set by the original's MOV). */
 void npc_terminate_script_19(OverworldNPCObject *npc) {
-    npc->TerminateScript_19 = 1;
+    npc->ScriptSuspended = 1;
 }
 
 Next npc_disableScript0x19_809f51e(void) {

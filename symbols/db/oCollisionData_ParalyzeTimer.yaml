@@ -1,0 +1,187 @@
+name: oCollisionData_ParalyzeTimer
+address: '0x1c'
+kind: struct-field
+status: confirmed
+summary: Frames of paralysis left. It counts down each frame, button presses shorten it, and it is cleared
+  when another status replaces it.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'Per-frame tick: load, decrement by 1, store, branch-if-greater-than-zero to continue counting;
+    on hitting 0 the routine clears object flag 0x800 and Flag2 8 — a status-duration countdown that expires '
+  refs:
+  - bn6f/asm/asm00_2.s:15418
+  reproduce: grep -n 'oCollisionData_ParalyzeTimer' bn6f/asm/asm00_2.s | head
+  result: '"ldrh r0, [r6,#oCollisionData_ParalyzeTimer]  /  sub r0, #1  /  strh r0, [r6,#oCollisionData_ParalyzeTimer]  /  bg'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Explicit write of 0 once the timer has expired, alongside clearing Flag2 8 — consistent with
+    a status-duration field reset on expiry.
+  refs:
+  - bn6f/asm/asm00_2.s:15418
+  reproduce: grep -n 'oCollisionData_ParalyzeTimer' bn6f/asm/asm00_2.s | head
+  result: '"mov r0, #0  /  strh r0, [r6,#oCollisionData_ParalyzeTimer]  /  b loc_800E7AE"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Cleared in the "paralysis/freeze action-6" branch along with Unk_1e and Unk_2c, grouped with
+    other status-effect timers rather than damage fields.
+  refs:
+  - bn6f/asm/asm00_2.s:15418
+  reproduce: grep -n 'oCollisionData_ParalyzeTimer' bn6f/asm/asm00_2.s | head
+  result: '"mov r0, #0  /  strh r0, [r6,#oCollisionData_ParalyzeTimer]  /  strh r0, [r6,#oCollisionData_Unk_2c]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Cleared in a second action-7 status-expiry branch alongside Unk_2a, again grouped with status-timer
+    halfwords.
+  refs:
+  - bn6f/asm/asm00_2.s:15418
+  reproduce: grep -n 'oCollisionData_ParalyzeTimer' bn6f/asm/asm00_2.s | head
+  result: '"mov r0, #0  /  strh r0, [r6,#oCollisionData_ParalyzeTimer]  /  strh r0, [r6,#oCollisionData_Unk_2a]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Third status-timer grouping write, all three reset together when a Flag2 0x80 condition clears
+    — typical status-batch clear behavior.
+  refs:
+  - bn6f/asm/asm00_2.s:15418
+  reproduce: grep -n 'oCollisionData_ParalyzeTimer' bn6f/asm/asm00_2.s | head
+  result: '"mov r0, #0  /  strh r0, [r6,#oCollisionData_ParalyzeTimer]  /  strh r0, [r6,#oCollisionData_Unk_2a]  /  st'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Field is set to 150 (0x96) in sub_801A77A when an object's byte at +0xa4 equals 0xf6 and Flag2
+    8 is being set — a frame-count duration assigned at status application, consistent with a status timer
+    (r
+  refs:
+  - bn6f/asm/asm00_2.s:15418
+  reproduce: grep -n 'oCollisionData_ParalyzeTimer' bn6f/asm/asm00_2.s | head
+  result: '"mov r0, #0x96  /  strh r0, [r4,#oCollisionData_ParalyzeTimer]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: battle_clearObjectStatusFlagsAndTimers zeroes this field alongside BlindTimer, Unk_22, Unk_2a,
+    Unk_2c and Unk_1e — its batch of "status/affliction timers", not damage scratch.
+  refs:
+  - bn6f/asm/asm00_2.s:15418
+  reproduce: grep -n 'oCollisionData_ParalyzeTimer' bn6f/asm/asm00_2.s | head
+  result: '"mov r0, #0  /  strh r0, [r3,#oCollisionData_ParalyzeTimer]  /  strh r0, [r3,#oCollisionData_Unk_1e]  /  st'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: battle_object_clearFlagsAndCollisionCounter_801A284 zeroes this single field after clearing
+    flag 0x800 and Flag2 8 — naming and grouping suggests it is the counter/timer tied to those flag bits
+    (i.e.,
+  refs:
+  - bn6f/asm/asm00_2.s:15418
+  reproduce: grep -n 'oCollisionData_ParalyzeTimer' bn6f/asm/asm00_2.s | head
+  result: '"mov r0, #0  /  strh r0, [r3,#oCollisionData_ParalyzeTimer]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 12 assembly lines use oCollisionData_ParalyzeTimer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_ParalyzeTimer' bn6f | grep -v
+    '// symdb:'
+  result: '12 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 10 lines of readable C name the field (ParalyzeTimer of struct CollisionData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ParalyzeTimer\b|\boCollisionData_ParalyzeTimer\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/object.c:5501:    if (!count_down_timer(coll + oCollisionData_ParalyzeTimer))
+    {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_tickStatusEffectTimers_800E730 subtracts 1 from the halfword each frame, which fits a
+    countdown.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_applyPanelEventF6Status stores 0x96 (150 frames) into it when a battle object stands
+    on the 0xF6 panel, which fits a duration being set.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: tick_status_effect_timers runs count_down_timer on it and clears flag 0x800 when it expires.
+    Several clear routines zero it.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_ParalyzeTimer is a 2-byte field at offset 0x1c of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ParalyzeTimer[[:space:]].*loc=0x1c$' bn6f/include/structs/CollisionData.inc
+  result: '132:    u16 ParalyzeTimer // loc=0x1c'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 22 lines in bn6f and cport/src/game use it, from battleObject_clearStatusAndTimers_80158FA,
+    battle_applyPanelEventF6Status, battle_clearObjectStatusFlagsAndTimers_801A264, battle_object_clearFlagsAndCollisionCounter_801A284,
+    battle_recoverFromHit, clear_collision_damage, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_ParalyzeTimer' bn6f | grep -v
+    '// symdb:'
+  result: '12 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_applyPanelEventF6Status stores 0x96 (150 frames) to the timer when an object stands on
+    the 0xF6 panel, and its comment says this starts a 150-frame status using flag 0x8.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_tickStatusEffectTimers_800E730 reads, subtracts 1, and stores the timer each frame, and
+    branches to a path that loads 0x800 once the timer is no longer positive.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_object_clearFlagsAndCollisionCounter_801A284 clears the 0x800 flag and zeroes this timer,
+    which matches the tick function's end-of-timer path.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_clearObjectStatusFlagsAndTimers_801A264, battleObject_clearStatusAndTimers_80158FA, battle_recoverFromHit,
+    and hiveBlockHappensHere_802CEF4 all store 0 to this timer to end or reset the status.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_actionParalyze_80175B8
+    has `s32 remaining = (u32)(s16)collision->ParalyzeTimer - 1;`. The paralyze action shortens it on
+    a button press.'
+  refs:
+  - battleObject_actionParalyze_80175B8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_tickStatusEffectTimers_800E730
+    has `if (!count_down_timer(&coll->ParalyzeTimer)) {`. It is a per-frame countdown, and flag 0x800
+    is cleared when it ends.'
+  refs:
+  - object_tickStatusEffectTimers_800E730
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_applyPanelEventF6Status
+    has `collision->ParalyzeTimer = PANEL_EVENT_STATUS_FRAMES;`. A status hit sets a duration of 150 frames.'
+  refs:
+  - battle_applyPanelEventF6Status
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 8 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ParalyzeTimer\b|\boCollisionData_ParalyzeTimer\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:9728:    c->ParalyzeTimer = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `ParalyzeTimer != 0 and ParalyzeTimer < prev(ParalyzeTimer)`
+    then `(ObjectFlags1 & 0x800) != 0`. Held on 12,324 of 12,324 frames in 49 routes; the field took 1,
+    2, 3, 4, 5, 6. Put in its place, 23 of 23 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_ParalyzeTimer --when 'ParalyzeTimer
+    != 0 and ParalyzeTimer < prev(ParalyzeTimer)' --then '(ObjectFlags1 & 0x800) != 0' --routes scn_w4b_r11_erase
+  result: held on 401 of 401 frames; 0 of 9 other fields pass
+changes:
+- date: '2026-10-15'
+  what: rename oCollisionData_Unk_1c -> oCollisionData_ParalyzeTimer
+  where: bn6f c8e36299
+  tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oCollisionData_StatusEffectTimer1 -> oCollisionData_ParalyzeTimer
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oCollisionData_Unk_1c
+- oCollisionData_StatusEffectTimer1

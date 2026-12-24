@@ -6,7 +6,7 @@ previous_names:
 status: probable
 summary: 'Per-frame battle object driver: drives a "snake-arm" style phase by moving the object along its current
   X/Y velocities, syncing panel/collision state, and self-destructing if the object drifts off the battlefield.'
-interface: '(r5 = obj, r10 = toolkit) -> r0 = 0; side effects: clobbers r0..r7, lr; writes oBattleObject_X, oBattleObject_Y,
+interface: '(r5 = obj, r10 = toolkit) -> r0 = 0; side effects: clobbers r0..r7, lr; writes oBattleObject_X, oBattleObject_YFraction,
   oBattleObject_XVelocity, oBattleObject_YVelocity, oBattleObject_CurPhase, oBattleObject_CurAction, oBattleObject_CurStateActionPhaseAndPhaseInitialized,
   oBattleObject_Timer; clears the object''s collision region; recurses into sub_80CBAFA.'
 details: "• First calls object_isCurrentPanelValid; if the object's currently occupied panel is not valid (test\
@@ -17,7 +17,7 @@ details: "• First calls object_isCurrentPanelValid; if the object's currently 
   \ when non-zero it loads ExtraVars+0 (offset 0x60) into r1, multiplies r0 (= r0, i.e. a kind of fixed-point velocity\
   \ seed left in r0) by r1 (mul r0, r1) and stores the product into YVelocity, while XVelocity is zeroed — a one-shot\
   \ velocity kick for the first sub-tick.\n  • Each tick integrates X += XVelocity and Y += YVelocity (16.16 fixed-point\
-  \ fields at oBattleObject_X = 0x34 and oBattleObject_Y = 0x38), then calls object_setPanelsFromCoordinates and\
+  \ fields at oBattleObject_X = 0x34 and oBattleObject_YFraction = 0x38), then calls object_setPanelsFromCoordinates and\
   \ object_updateCollisionPanels so the panel/facing state stays in sync, then recurses into sub_80CBAFA (probably\
   \ the animation/animation handling hook for this same object).\n  • Finally Timer is decremented; as long as it\
   \ stays > 0 the loop continues implicitly on the next frame, otherwise CurPhase is reset to 0 so a fresh phase\

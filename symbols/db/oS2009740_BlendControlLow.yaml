@@ -1,0 +1,69 @@
+name: oS2009740_BlendControlLow
+address: '0x0'
+kind: struct-field
+status: probable
+summary: 'Low byte of the screen blend control (BLDCNT): the first target layers and the blend or fade
+  effect. Set when effects such as Beast Out, a palette flash or the BBS darkening are set up, and set
+  to 0 by some effects when they end.'
+struct: S2009740
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2009740_BlendControlLow is a 1-byte field at offset 0x0 of struct S2009740.
+  refs:
+  - bn6f/include/structs/S2009740.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BlendControlLow[[:space:]].*loc=0x0$' bn6f/include/structs/S2009740.inc
+  result: "8:\tu8 BlendControlLow // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_813FD14 has `state->BlendControlLow
+    = 0xF7;`. 0xF7 selects brightness decrease on a set of layers, used together with the fade level in
+    Unk_04.'
+  refs:
+  - reqBBS_813FD14
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_initBeastspBackground has
+    `bg_params->BlendControlLow = 0x48;`. 0x48 is alpha blending with BG3 as the first target, set along
+    with blend weights 0x10 and 0 in the next fields.'
+  refs:
+  - battle_initBeastspBackground
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_beastOutTimerTick has `overlay->BlendControlLow
+    = 0;`. The effect is switched off when Beast Out ends.'
+  refs:
+  - battle_beastOutTimerTick
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 25 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)BlendControlLow\b|\boS2009740_BlendControlLow\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/sprite.c:1189:    u32 firstTargets = blend->BlendControlLow
+    & BLEND_FIRST_TARGETS_MASK;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(BlendControlLow)` then `BlendControlLow
+    in [0, 4, 0x44, 0x48, 0xF7]`. Held on 70 of 70 frames in 4 routes; the field took 0, 72, 247. Put
+    in its place, 5 of 5 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2009740_BlendControlLow --when 'changed(BlendControlLow)'
+    --then 'BlendControlLow in [0, 4, 0x44, 0x48, 0xF7]' --routes beastsp_r6
+  result: held on 50 of 50 frames; 0 of 5 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS2009740_BlendControlLow)
+previous_names:
+- oS2009740_Unk_00
+changes:
+- date: '2026-12-24'
+  what: rename oS2009740_Unk_00 -> oS2009740_BlendControlLow
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

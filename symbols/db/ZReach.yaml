@@ -1,9 +1,9 @@
 name: ZReach
 address: '0xd'
 kind: struct-field
-status: hypothesis
-summary: 'Height tolerance (z) for an NPC: how far apart in height an NPC and the player can be and still
-  interact, set to 8 by default.'
+status: probable
+summary: Height difference within which the player and NPC can still interact. It is 8 after setup and
+  can be changed by a script command.
 struct: OverworldNPCObject
 offset: '0xd'
 size: 1
@@ -30,9 +30,30 @@ evidence:
   detail: NPCCommand_set_z_reach copies a script byte into this byte. Its documented purpose is to set
     how far apart in height an NPC and the player can be and still interact, so NPCs on slopes can be
     talked to.
-open_questions:
-- The code that compares heights and reads this byte is not in the context, so the units and the comparison
-  are unconfirmed. This byte is also the high byte of the 16-bit CollisionRadius_ZReach at offset 0xc.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_init_809E590 has `ST8(npc
+    + oOverworldNPCObject_ZReach, 8);`. Every NPC gets a default of 8 at setup.'
+  refs:
+  - npc_init_809E590
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_set_z_reach has `ST8((u32)(uintptr_t)npc
+    + oOverworldNPCObject_ZReach, z_reach);`. The set z reach script command writes it.'
+  refs:
+  - NPCCommand_set_z_reach
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ZReach\b|\boOverworldNPCObject_ZReach\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/npc.c:107:    ST8(npc + oOverworldNPCObject_ZReach, 8);'
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_ZReach in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -1,9 +1,9 @@
 name: nextZ_44
 address: '0x44'
 kind: struct-field
-status: probable
-summary: The camera's pending Z scroll position in 16.16 fixed point, used as the depth reference when
-  world positions are projected onto the screen.
+status: confirmed
+summary: 'Camera''s world height Z used for this frame (16.16): copied from the base Z, limited to a range
+  around Y in battle. Used for vertical scroll, screen Y and depth.'
 struct: Camera
 offset: '0x44'
 size: 4
@@ -34,8 +34,42 @@ evidence:
   date: '2026-12-10'
   detail: camera_doShakeEffect_80301e8 copies the camera's Z value into nextZ, so the shake code keeps
     the pending Z target in step with Z.
-open_questions:
-- The context does not give the game unit for the Z depth value beyond it being 16.16 fixed point.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): camera_doShakeEffect_80301e8 has
+    `cam->nextZ_44 = cam->Z;`. It is copied from the base Z each frame.'
+  refs:
+  - camera_doShakeEffect_80301e8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_clampCameraToBounds_80300AC
+    has `camera->nextZ_44 = z;`. The pending Z is clamped and stored back.'
+  refs:
+  - battle_clampCameraToBounds_80300AC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 7 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)nextZ_44\b|\boCamera_nextZ_44\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1671:    u32 next_z = camera->nextZ_44;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Z == prev(Z) and prev(Z) == prev(prev(Z)) and
+    Y == prev(Y) and prev(Y) == prev(prev(Y))` then `nextZ_44 == Z or nextZ_44 == ((MinY + nextY_40) &
+    0xffffffff) or nextZ_44 == ((CameraMinZ + nextY_40) & 0xffffffff)`. Held on 937,626 of 937,626 frames
+    in 56 routes; the field took 0, 655360, 1048576, 1114112, 1212416, 1572864. Put in its place, 11 of
+    12 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCamera_nextZ_44 --when 'Z == prev(Z) and prev(Z) ==
+    prev(prev(Z)) and Y == prev(Y) and prev(Y) == prev(prev(Y))' --then 'nextZ_44 == Z or nextZ_44 ==
+    ((MinY + nextY_40) & 0xffffffff) or nextZ_44 == ((CameraMinZ + nextY_40) & 0xffffffff)' --routes scn_w4b_r2_m7_idle
+  result: held on 6211 of 6211 frames; 1 of 12 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCamera_nextZ_44 in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

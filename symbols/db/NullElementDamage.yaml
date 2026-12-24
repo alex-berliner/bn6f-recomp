@@ -1,8 +1,9 @@
 name: NullElementDamage
 address: '0x94'
 kind: struct-field
-status: hypothesis
-summary: Field NullElementDamage of struct CollisionData (2 byte(s) at 0x94); meaning not yet established.
+status: probable
+summary: Non-elemental damage taken from this frame's hits (first slot of the per-element damage array,
+  heat-on-grass bonus also added). Zeroed when the collision data is presented again.
 struct: CollisionData
 offset: '0x94'
 size: 2
@@ -20,8 +21,35 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_NullElementDamage' bn6f | grep
     -v '// symdb:'
   result: no lines
-open_questions:
-- Nothing uses it by name; a user would settle what it holds.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_updateBarrierStatus_801A802
+    has `u32 damage = (u32)coll->NullElementDamage + (u32)coll->HeatElementDamage + (u32)coll->AquaElementDamage`.
+    It is summed with the Heat, Aqua, Elec and Wood damage, so it is the remaining, non-elemental slot.'
+  refs:
+  - battleObject_updateBarrierStatus_801A802
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)NullElementDamage\b|\boCollisionData_NullElementDamage\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines; first: cport/src/game/asm00_2_801728E.c:7825:    u32 damage = (u32)coll->NullElementDamage
+    + (u32)coll->HeatElementDamage + (u3'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Enabled != 0 and NullElementDamage != 0` then
+    `HitByTypeFlags != 0`. Held on 4,136 of 4,136 frames in 43 routes; the field took 10, 20, 30, 50,
+    60, 80. Put in its place, 12 of 15 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_NullElementDamage --when 'Enabled !=
+    0 and NullElementDamage != 0' --then 'HitByTypeFlags != 0' --routes scn_dc_5 scn_w4p_cs4 scn_n_r11_ai4
+  result: held on 66 of 66 frames; 3 of 16 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_NullElementDamage in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

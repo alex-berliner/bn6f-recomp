@@ -1,0 +1,68 @@
+name: oStartScreen_State
+address: '0x0'
+kind: struct-field
+status: probable
+summary: 'Main state of the start screen as a step-4 jump table offset: 4 after graphics setup, 8 for
+  the title menu, 12 when leaving with the show timer still nonzero. The recorded play never exercised
+  it, so it is untested.'
+struct: StartScreen
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oStartScreen_State is a 1-byte field at offset 0x0 of struct StartScreen.
+  refs:
+  - bn6f/include/structs/StartScreen.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+State[[:space:]].*loc=0x0$' bn6f/include/structs/StartScreen.inc
+  result: "7:\tu8 State // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from startScreen_initGfx_802F574, startScreen_update_802F710,
+    startscreen_render_802F544, startscreen_render_trigger_802F624.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oStartScreen_State' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: startscreen_render_802F544 loads this byte, uses it as an offset into a table of handler pointers
+    (ldrb, then ldr with a register offset), and calls the handler it selects. This is how each frame
+    of the start screen is dispatched.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: startScreen_initGfx_802F574 writes 4 to this field, startscreen_render_trigger_802F624 writes
+    8, and startScreen_update_802F710 writes 0xc. The comments say these writes move the screen into the
+    next state, and the 0xc write leads to the game load path.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): startScreen_initGfx_802F574 has
+    `ST8(screen + oStartScreen_JumpTableOff_00, 4);`. Setup moves the screen to state 4.'
+  refs:
+  - startScreen_initGfx_802F574
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): startscreen_render_trigger_802F624
+    has `ST8(startScreen + oStartScreen_JumpTableOff_00, 8);`. The state 4 handler advances to state 8.'
+  refs:
+  - startscreen_render_trigger_802F624
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): startScreen_update_802F710 has
+    `ST16(screen + oStartScreen_JumpTableOff_00, 0x0C);`. The exit path sets state 12 and clears the substate.'
+  refs:
+  - startScreen_update_802F710
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)State\b|\boStartScreen_State\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:167:    ST8(screen + oStartScreen_State, 4);'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oStartScreen_State in bn6f and cport/src/game; claude
+  haiku description)
+previous_names:
+- oStartScreen_JumpTableOff_00
+changes:
+- date: '2026-12-24'
+  what: rename oStartScreen_JumpTableOff_00 -> oStartScreen_State
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

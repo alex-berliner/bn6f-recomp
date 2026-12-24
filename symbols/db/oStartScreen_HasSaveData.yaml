@@ -1,0 +1,69 @@
+name: oStartScreen_HasSaveData
+address: '0x2'
+kind: struct-field
+status: probable
+summary: Set to 1 at title screen setup if the save check passes (Continue is available), else 0. It adds
+  a menu choice and puts the starting cursor on it. The recorded play never exercised it, so it is untested.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Reset to 0 before calling sub_803FA42 and toolkit_initAndVerifyWorkArea, indicating the field
+    tracks a pre/post-init phase."'
+  refs:
+  - bn6f/asm/asm03_0.s:19900
+  reproduce: grep -n 'oStartScreen_HasSaveData' bn6f/asm/asm03_0.s | head
+  result: '"strb r0, [r5, #oStartScreen_HasSaveData]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Cleared to 0 again as a re-entry guard right after the first init path."'
+  refs:
+  - bn6f/asm/asm03_0.s:19900
+  reproduce: grep -n 'oStartScreen_HasSaveData' bn6f/asm/asm03_0.s | head
+  result: '"strb r0, [r5, #oStartScreen_HasSaveData]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Set to 1 after init+icon count succeeds, then read back and used to branch between two render
+    paths — a sub-state flag gating render behavior."'
+  refs:
+  - bn6f/asm/asm03_0.s:19900
+  reproduce: grep -n 'oStartScreen_HasSaveData' bn6f/asm/asm03_0.s | head
+  result: '"strb r0, [r5, #oStartScreen_HasSaveData] ; ldrb r0, [r5, #oStartScreen_HasSaveData] ; tst
+    r0, r0 ; bne loc_80'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): startScreen_initGfx_802F574 has
+    `ST8(screen + oStartScreen_SubState, 1);`. It is set to 1 only when the save work area check succeeds,
+    after being cleared to 0.'
+  refs:
+  - startScreen_initGfx_802F574
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): startScreen_initGfx_802F574 has
+    `u8 cursor = LD8(screen + oStartScreen_SubState) != 0;`. It decides the starting cursor position and
+    the number of menu choices.'
+  refs:
+  - startScreen_initGfx_802F574
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)HasSaveData\b|\boStartScreen_HasSaveData\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm03_0_802F2C8.c:168:    ST8(screen + oStartScreen_HasSaveData,
+    0);'
+changes:
+- date: '2026-10-15'
+  what: rename oStartScreen_Unk_02 -> oStartScreen_HasSaveData
+  where: bn6f bf3190a4
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oStartScreen_SubState -> oStartScreen_HasSaveData
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oStartScreen_Unk_02
+- oStartScreen_SubState

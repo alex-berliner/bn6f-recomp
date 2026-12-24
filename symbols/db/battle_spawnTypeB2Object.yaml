@@ -19,7 +19,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: bl object_spawnType3 with r0=0xb2 fixes the spawned object type; beq skips all initialization
-    on failure; str r1/[r0,#oBattleObject_X], str r2/[r0,#oBattleObject_Y], Z=0 place the object from
+    on failure; str r1/[r0,#oBattleObject_X], str r2/[r0,#oBattleObject_YFraction], Z=0 place the object from
     caller arguments; strb r3 into oBattleObject_Element and str r6 into oBattleObject_DamageAndStaminaDamageCounterDisabler
     set combat fields from args; ldrb Alliance/DirectionFlip from r5 and strb them into the new object
     copy allegiance and facing from a source object; orr r2, r1 (0x10) into oObjectHeader_Flags marks

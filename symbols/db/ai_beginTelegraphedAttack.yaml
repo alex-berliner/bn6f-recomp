@@ -10,8 +10,8 @@ interface: (r0 = working battle object, r1/r2/r3/r7 = context with r7 = oAIAttac
 details: Early-outs if the object already has ObjectFlags bits 0x1040 set, so it only fires in the right state.
   It starts animation 0xF and resets the counter timer, then sets flag bit (1<<22) and OBJECT_FLAGS_CANNOT_SLIDE
   on the object so it cannot move during the attack. It reads the object's PanelX/PanelY, adds object_getFrontDirection
-  to the X to target the panel in front of it, and calls sub_80D8F98 with (targetX, targetY, oAIAttackVars_InitFlag,
-  -4*oAIAttackVars_AiDifficultyTier, damage=oAIAttackVars_Damage) — the difficulty tier scales one argument, so
+  to the X to target the panel in front of it, and calls sub_80D8F98 with (targetX, targetY, oAIAttackVars_HitElementFlags,
+  -4*oAIAttackVars_AttackVariant, damage=oAIAttackVars_Damage) — the difficulty tier scales one argument, so
   sub_80D8F98 likely spawns/registers the attack with difficulty-dependent speed or count. Finally it plays sound
   0x111, stores 0x46 (70 frames) into oAIAttackVars_StepTimer and element 4 into oAIAttackVars_HitElement.
 evidence:

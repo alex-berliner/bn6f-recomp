@@ -7,7 +7,7 @@ summary: 'Initializes one AI-driven enemy attack state: per-difficulty timing, a
 interface: (r7 = AI attack state struct, r5 = attacker BattleObject) -> r0 = clobbered; initializes oAIAttackVars
   fields and starts attack 0xA
 details: Sets oAIAttackVars_AttackBoost2 to 4 and stores the enemy's AI difficulty tier (battle_getAiDifficultyTier)
-  into oAIAttackVars_AiDifficultyTier, then clears the InitFlag. Calls sub_810176E with 1 (likely phase/mode
+  into oAIAttackVars_AttackVariant, then clears the InitFlag. Calls sub_810176E with 1 (likely phase/mode
   select), then sub_81014C0 and sub_81014D4 whose results are stored as AttackDuration and TimerOrCycles
   (difficulty-dependent timing). Installs sub_81038A4 as the PanelChooseCallback, resolves the target
   by calling battle_findPlayer with the attacker's Alliance XOR 1 (i.e., the opposing player object),
@@ -15,7 +15,7 @@ details: Sets oAIAttackVars_AttackBoost2 to 4 and stores the enemy's AI difficul
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AiDifficultyTier] after bl battle_getAiDifficultyTier_800FE36 stores
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 stores
     the tier in the AI attack state struct; bl battle_findPlayer with alliance eor 1 and str into oAIAttackVars_TargetObjectPtr
     targets the opposing player; ldr r0,=sub_81038A4+1; str into oAIAttackVars_PanelChooseCallback installs
     the per-attack panel chooser; mov r0,#0xa; bl object_setAttack0 launches the attack as the final step;

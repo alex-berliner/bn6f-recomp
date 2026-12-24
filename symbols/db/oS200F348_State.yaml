@@ -1,0 +1,96 @@
+name: oS200F348_State
+address: '0x0'
+kind: struct-field
+status: probable
+summary: 'Step of the game-over sequence: 0 sets up the screen, 4 counts down while the jingle plays,
+  8 is the final step that may reset to the start screen.'
+struct: S200F348
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200F348_State is a 1-byte field at offset 0x0 of struct S200F348.
+  refs:
+  - bn6f/include/structs/S200F348.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+State[[:space:]].*loc=0x0$' bn6f/include/structs/S200F348.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oS200F348_State.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200F348_State' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (State of struct S200F348); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)State\b|\boS200F348_State\b' cport/src/game --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/asm03_1_1.c:5254:    u8 index = LD8(self + oS200F348_State);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dispatch_s200f348 reads the byte at offset 0 to choose the next step of the scene.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: game_over_setup writes 4 to start the game-over state, and play_game_over writes 8 to advance
+    it. The asm scene_gameOverSetup_803FB64 writes the same value 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cb_dispatchS200F348State_803FB3C uses the byte as an index into a jump table with entries for
+    init (0), playGameOver (4), and update (8).
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 assembly lines use oS200F348_State.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200F348_State' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 lines of readable C name the field (State of struct S200F348); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)State\b|\boS200F348_State\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_1_1.c:3630:    state->State = 4;'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: game_over_setup and scene_gameOverSetup_803FB64 both write 4 to the field to mark the scene
+    as game over and start the countdown.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: play_game_over and playGameOver_803FB9C both write 8 to the field, which moves the sequence
+    to the update stage.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: dispatch_s200f348 and cb_dispatchS200F348State_803FB3C both read the field and use it to choose
+    the init, playGameOver, or update handler.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): scene_gameOverSetup_803FB64 has
+    `self->State = GAME_OVER_SCENE_INDEX;`. Setup moves the sequence to step 4.'
+  refs:
+  - scene_gameOverSetup_803FB64
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): playGameOver_803FB9C has `self->State
+    = GAME_OVER_NEXT_STATE;`. When the countdown ends, the sequence moves to step 8.'
+  refs:
+  - playGameOver_803FB9C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)State\b|\boS200F348_State\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:6133:    ((TimerWindowHeader *)checked)->State
+    = TIMER_WINDOW_NEXT_STATE;'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oS200F348_State)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oS200F348_Index_00 -> oS200F348_State
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oS200F348_Index_00

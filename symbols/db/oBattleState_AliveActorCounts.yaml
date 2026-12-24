@@ -1,0 +1,61 @@
+name: oBattleState_AliveActorCounts
+address: '0x0'
+kind: struct-field
+status: probable
+summary: Alive actor counts of both alliances read as one halfword (alliance 0 low byte, alliance 1 high
+  byte), copied aside after the battle actors spawn.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'oBattleState_AliveActorCounts: see /tmp/ctx_oBattleState_Unk_04_05.txt'
+  refs: []
+  reproduce: grep -rn 'oBattleState_AliveActorCounts' bn6f/asm/ | head
+  result: context dump
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_AliveActorCounts is a 2-byte field at offset 0x4 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AliveActorCounts[[:space:]].*loc=0x4$' bn6f/include/structs/BattleState.inc
+  result: "20:\tu16 AliveActorCounts // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from SpawnBattleObjectUsingBattleEntityConfig_8007368,
+    spawn_battle_objects_from_config.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_AliveActorCounts' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: SpawnBattleObjectUsingBattleEntityConfig_8007368 loads this halfword after the spawn list walk
+    finishes and stores it into HeldChipIndex.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: spawn_battle_objects_from_config reads it as a 16-bit value, but no description is given for
+    how it is used.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): SpawnBattleObjectUsingBattleEntityConfig_8007368
+    has `battle_state->HeldChipIndex = battle_state->AliveActorCounts;`. The halfword at offset 4 is snapshotted
+    right after all actors are spawned.'
+  refs:
+  - SpawnBattleObjectUsingBattleEntityConfig_8007368
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)AliveActorCounts\b|\boBattleState_AliveActorCounts\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines; first: cport/src/game/asm00_1_8005C04.c:4526:    battle_state->HeldChipIndex = battle_state->AliveActorCounts;'
+changes:
+- date: '2026-10-15'
+  what: rename oBattleState_Unk_04_05 -> oBattleState_AliveActorCounts
+  where: bn6f b2960686
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oBattleState_AliveActorAndOpponent -> oBattleState_AliveActorCounts
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oBattleState_Unk_04_05
+- oBattleState_AliveActorAndOpponent

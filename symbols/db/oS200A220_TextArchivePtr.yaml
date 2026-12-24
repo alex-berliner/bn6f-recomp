@@ -1,0 +1,55 @@
+name: oS200A220_TextArchivePtr
+address: '0x40'
+kind: struct-field
+status: probable
+summary: Pointer to the text archive being rendered, a table of 16-bit offsets to scripts. It is set when
+  a text entry is rendered and used to find other entries by index.
+struct: S200A220
+offset: '0x40'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200A220_TextArchivePtr is a 4-byte field at offset 0x40 of struct S200A220.
+  refs:
+  - bn6f/include/structs/S200A220.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextArchivePtr[[:space:]].*loc=0x40$' bn6f/include/structs/S200A220.inc
+  result: "27:\tu32 TextArchivePtr // loc=0x40"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): renderTextGfx_8045F8C has `text_buffer->TextArchivePtr
+    = (uintptr_t)text_base;`. It stores the base of the text table passed by the caller.'
+  refs:
+  - renderTextGfx_8045F8C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TextArchivePtr\b|\boS200A220_TextArchivePtr\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm23.c:2942:    u32 archive = ai->TextArchivePtr;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(TextArchivePtr)` then `is_rom(TextArchivePtr)
+    or is_ram(TextArchivePtr)`. Held on 6,547 of 6,547 frames in 116 routes; the field took 33667584,
+    33668864, 33669376, 33673856, 33678960, 33724932. Put in its place, 12 of 12 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A220_TextArchivePtr --when 'changed(TextArchivePtr)'
+    --then 'is_rom(TextArchivePtr) or is_ram(TextArchivePtr)' --routes scn_n_r11_ai17 scn_n_r11_ai3 scn_n_r11_ai18
+    beastsp_r10
+  result: held on 73 of 73 frames; 0 of 3 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200A220_TextArchivePtr)
+previous_names:
+- oS200A220_Unk_40
+changes:
+- date: '2026-12-24'
+  what: rename oS200A220_Unk_40 -> oS200A220_TextArchivePtr
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

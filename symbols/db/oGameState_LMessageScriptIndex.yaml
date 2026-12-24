@@ -1,0 +1,81 @@
+name: oGameState_LMessageScriptIndex
+address: '0x15'
+kind: struct-field
+status: probable
+summary: Index of the map text script played for the L button message when the PET Navi has no joke or
+  poem. It is cleared on map entry and set by special map states.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'oGameState_LMessageScriptIndex: see /tmp/ctx_oGameState_Unk_15.txt'
+  refs: []
+  reproduce: grep -rn 'oGameState_LMessageScriptIndex' bn6f/asm/ | head
+  result: context dump
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_LMessageScriptIndex is a 1-byte field at offset 0x15 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LMessageScriptIndex[[:space:]].*loc=0x15$' bn6f/include/structs/GameState.inc
+  result: "46:\tu8 LMessageScriptIndex // loc=0x15"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from EnterMap, RunLMessageTextScript, battle_handleChipLockoutTransition_8089A60,
+    enter_map, handle_chip_lockout_transition, reset_state_for_new_location, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_LMessageScriptIndex' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm23.s, bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: scenario_prepareEnterMap_8004D48 and EnterMap both store zero to LMessageScriptIndex while resetting
+    per-location state, so it does not carry over between maps.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_handleChipLockoutTransition_8089A60 stores zero to LMessageScriptIndex during the chip-lockout
+    transition, alongside the EVENT_28 flag check.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: RunLMessageTextScript loads LMessageScriptIndex and passes it to chatbox_runTrainScript as scriptOffIdx,
+    and the C version uses it as scrIdx, so it selects the text script entry.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): RunLMessageTextScript has `call_chatbox_runTrainScript(gameState->LMessageScriptIndex);`.
+    It is used as a script index into the current map''s text.'
+  refs:
+  - RunLMessageTextScript
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): soulWeapons_apply_8142510 has
+    `eToolkit.GameStatePtr->LMessageScriptIndex = map_value;`. A table picks the script for the special
+    state.'
+  refs:
+  - soulWeapons_apply_8142510
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): EnterMap has `game_state->LMessageScriptIndex
+    = 0;`. It resets on each map entry.'
+  refs:
+  - EnterMap
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)LMessageScriptIndex\b|\boGameState_LMessageScriptIndex\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm23.c:2193:    gameState->LMessageScriptIndex = 0;'
+changes:
+- date: '2026-10-15'
+  what: rename oGameState_Unk_15 -> oGameState_LMessageScriptIndex
+  where: bn6f b2960686
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oGameState_SavedByte -> oGameState_LMessageScriptIndex
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oGameState_Unk_15
+- oGameState_SavedByte

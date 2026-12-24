@@ -27,8 +27,8 @@ evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- Entry lr=0x08007818 captured across all snap_story2 samples points at the call site inside
-    battle_main_8007800. - The two strb/strh pairs at 0x80078A6..0x80078B0 set r5+oBattleState_Index_00=8,
-    oBattleState_Index_01=4, oBattleState_Unk_02_03=0 — the same triple the comment "trigger sub_8007B80
+    battle_main_8007800. - The two strb/strh pairs at 0x80078A6..0x80078B0 set r5+oBattleState_StateIndex=8,
+    oBattleState_PhaseIndex=4, oBattleState_Unk_02_03=0 — the same triple the comment "trigger sub_8007B80
     / battle_state_tick_8007CA0" flags as the post-battle state stamp. - GetBattleEffects is consulted
     at 0x80078C0 then `tst r0, #8`; the EVENT_1733/1735 SetEventFlagFromImmediate calls follow only when
     that bit is clear. - The case-2 branch reads eStruct200BC30 offset 0xE (BattleType? or eStruct200BC30+0xE

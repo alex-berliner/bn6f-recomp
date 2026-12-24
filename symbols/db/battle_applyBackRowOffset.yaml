@@ -8,7 +8,7 @@ interface: (r5 = battle object; r0 passed through to callee) -> updates oBattleO
   Z, Y16, Z16; no meaningful return
 details: Calls object_setPanelsFromCoordinates to recompute the object's PanelX/PanelY from its world
   X/Y/Z. It then computes (3 - oBattleObject_PanelY) * 0x180000 (0x180000 = 1.5 in fixed point) and adds
-  that value to both oBattleObject_Y and oBattleObject_Z, so the offset applied grows for smaller (back)
+  that value to both oBattleObject_YFraction and oBattleObject_Z, so the offset applied grows for smaller (back)
   PanelY values. Independently it increments the halfword fields oBattleObject_Y16 and oBattleObject_Z16
   by 1 each call, which look like per-frame counters. Note r5 is used without being set in this function,
   so the object pointer must arrive in a preserved/global register convention shared with the callee.
@@ -18,7 +18,7 @@ evidence:
   date: '2026-10-18'
   detail: bl object_setPanelsFromCoordinates immediately on entry ties the routine to battle-object panel
     re-derivation; ldrb r0,[r5,#oBattleObject_PanelY]; sub r0,r1,r0; mul by dword_80C40D0=0x180000 gives
-    (3-PanelY)*1.5; the product is added to both oBattleObject_Y and oBattleObject_Z (str to both fields);
+    (3-PanelY)*1.5; the product is added to both oBattleObject_YFraction and oBattleObject_Z (str to both fields);
     Y16 and Z16 are each loaded, incremented by 1, and stored back — per-frame counters; constant table
     0x10000/0x80110C00/0x180000/0x2110 shows fixed-point math around the 1.5 multiplier
   refs:

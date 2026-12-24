@@ -1,0 +1,101 @@
+name: oAIData_IsUncountedActor
+address: '0x2'
+kind: struct-field
+status: probable
+summary: Set at spawn for an extra side actor that is not counted among its alliance's alive fighters
+  and has its own spawn and cleanup path. It stayed 0 in the tested play.
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_IsUncountedActor is a 1-byte field at offset 0x2 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+IsUncountedActor[[:space:]].*loc=0x2$' bn6f/include/structs/AIData.inc
+  result: "10:\tu8 IsUncountedActor // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines use it, from RunSpawnAnimationMaybe_8016380, battleObject_destroy_8016C4E, battleObject_killIfBubbleFlag,
+    battleObject_killIfBubbleFlag_801B9BC, battle_DecrementAllianceCounterSlot4_800A104, battle_spawnEnemyObject,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_IsUncountedActor' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_DecrementAllianceCounterSlot4_800A104 skips the alliance counter decrement when this
+    byte is nonzero. battle_spawnEnemyObject stores a spawn parameter into this byte.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_destroy_8016C4E only runs its alliance counter cleanup when this byte is nonzero,
+    so a nonzero value leads into the decrement path. This is the opposite reading from the decrement
+    function above.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778 treats a value of 1 as a special
+    case when registering an alive actor. battleObject_killIfBubbleFlag_801B9BC requires a value of 1
+    before it kills the object on the bubbled flag.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 assembly lines use oAIData_IsUncountedActor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_IsUncountedActor' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 lines of readable C name the field (IsUncountedActor of struct AIData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)IsUncountedActor\b|\boAIData_IsUncountedActor\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_1_800801C.c:4523: * byte at offset oAIData_IsUncountedActor
+    is zero. The decrement'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_DecrementAllianceCounterSlot4_800A104 decrements the alliance counter only when the byte
+    is zero, so a nonzero value suppresses the decrement.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_destroy_8016C4E and destroy_battle_object branch on the same byte to skip the counter
+    cleanup when it is zero or nonzero, matching the flag reading.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_spawnEnemyObject stores the byte when it creates the object, and modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778
+    tests it when registering the object in the alive list.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_spawnEnemyObject has `G(AIData,
+    aiData)->IsUncountedActor = counterDisabled;`. It is a spawn argument that is also copied to the object''s
+    Param2.'
+  refs:
+  - battle_spawnEnemyObject
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778
+    has `if (ai_data->IsUncountedActor != 1)`. A value of 1 leaves the actor out of the alive count.'
+  refs:
+  - modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_DecrementAllianceCounterSlot4_800A104
+    has `if (ai_data->IsUncountedActor != 0)`. Such an actor does not lower the alive count when destroyed.'
+  refs:
+  - battle_DecrementAllianceCounterSlot4_800A104
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 6 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)IsUncountedActor\b|\boAIData_IsUncountedActor\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:10060:    if (ai_data->IsUncountedActor !=
+    0)'
+changes:
+- date: '2026-10-15'
+  what: rename oAIData_Unk_02 -> oAIData_IsUncountedActor
+  where: bn6f 8174c8d0
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oAIData_DisableCounterDecrement -> oAIData_IsUncountedActor
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oAIData_Unk_02
+- oAIData_DisableCounterDecrement

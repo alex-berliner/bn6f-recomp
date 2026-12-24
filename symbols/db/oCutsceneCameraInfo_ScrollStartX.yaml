@@ -1,0 +1,66 @@
+name: oCutsceneCameraInfo_ScrollStartX
+address: '0x8'
+kind: struct-field
+status: probable
+summary: Camera X where the current smooth glide started, captured when the glide begins; the glide interpolates
+  from it to the target X. The same memory holds unrelated data when no camera script is in use.
+struct: CutsceneCameraInfo
+offset: '0x8'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneCameraInfo_ScrollStartX is a 4-byte field at offset 0x8 of struct CutsceneCameraInfo.
+  refs:
+  - bn6f/include/structs/CutsceneCameraInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScrollStartX[[:space:]].*loc=0x8$' bn6f/include/structs/CutsceneCameraInfo.inc
+  result: '15:    u32 ScrollStartX // loc=0x8'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec,
+    CutsceneCameraCmd_smooth_auto_scroll_to_pos, CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor,
+    smooth_scroll_to_soul_weapon_cursor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_ScrollStartX' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_pos stores the current camera X from GetCameraXYZ into
+    this field, then computes the distance from it to NewX.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor and CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec
+    compare NewX with ScrollStartX to decide whether the slide has reached its target, and the C version
+    smooth_scroll_to_soul_weapon_cursor does the same check.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_smooth_auto_scroll_to_pos
+    has `camera->ScrollStartX = position.r0;`. It takes the first value returned by GetCameraXYZ, the
+    camera X.'
+  refs:
+  - CutsceneCameraCmd_smooth_auto_scroll_to_pos
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec
+    has `u32 current = LD32(camera + oCutsceneCameraInfo_OldX);`. It is compared with NewX, so it is an
+    X coordinate.'
+  refs:
+  - CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ScrollStartX\b|\boCutsceneCameraInfo_ScrollStartX\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/map_script_cutscene.c:4322:    if (camera->ScrollTargetX ==
+    camera->ScrollStartX && camera->NewY == camer'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneCameraInfo_ScrollStartX in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oCutsceneCameraInfo_OldX
+changes:
+- date: '2026-12-24'
+  what: rename oCutsceneCameraInfo_OldX -> oCutsceneCameraInfo_ScrollStartX
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

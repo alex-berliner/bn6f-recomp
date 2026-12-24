@@ -17,7 +17,7 @@ evidence:
   date: '2026-12-09'
   detail: The finish path calls chatbox_clearFlags_3e, zeroes the text script state byte, adds 4 to the script pointer,
     and returns 1. Other command values fall into a timed wait. The 16-bit operand is loaded into the box counter
-    at oChatbox_BoxYX, which counts down each call before the finish path runs.
+    at oChatbox_WaitTimer, which counts down each call before the finish path runs.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis

@@ -5,14 +5,14 @@ status: probable
 summary: 'Initializes oAIAttackVars charge-shot fields: sets 1 charge cycle (2 for Falzar tier 0xb), zeroes
   ScratchVar, and writes HitElement=8.'
 interface: (r0 = unused, overwritten; r7 = AI attack state struct) -> r0 = 0; no flags used
-details: Writes oAIAttackVars_ChargeCycles = 1, or 2 when oAIAttackVars_AiDifficultyTier == 0xb (a high/special
+details: Writes oAIAttackVars_ChargeCycles = 1, or 2 when oAIAttackVars_AttackVariant == 0xb (a high/special
   difficulty tier), then zeroes oAIAttackVars_ScratchVar and stores HitElement = 8 (probably the neutral/no-element
   id for the charged attack). r0 input is ignored (immediately overwritten with 1). Returns 0 in r0 as
   a standard success/void convention. All state lives in the oAIAttackVars struct addressed via r7.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r1,[r7,#oAIAttackVars_AiDifficultyTier]; cmp r1,#0xb; bne loc_80EE3FA — charge time depends
+  detail: ldrb r1,[r7,#oAIAttackVars_AttackVariant]; cmp r1,#0xb; bne loc_80EE3FA — charge time depends
     on difficulty tier 11; strh r0,[r7,#oAIAttackVars_ChargeCycles] — result stored as charge cycle count
     (1 or 2); str r0,[r7,#oAIAttackVars_ScratchVar] with r0=0 — clears a scratch field; mov r0,#8; strh
     r0,[r7,#oAIAttackVars_HitElement] — assigns element id 8 to the attack

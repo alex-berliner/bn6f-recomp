@@ -17,7 +17,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: beq after object_isCurrentPanelValid jumps to object_freeMemory — invalid placement despawns
-    the object; object_getCoordinatesForPanels results stored to oBattleObject_X/oBattleObject_Y from
+    the object; object_getCoordinatesForPanels results stored to oBattleObject_X/oBattleObject_YFraction from
     oBattleObject_PanelX/PanelY; object_createCollisionData failure path also falls into object_freeMemory;
     object_setupCollisionData called with r1=7, r2=5, r3=3, then collision byte 1 = 0xB and object_setCollisionHitEffect(0xFF);
     state field set to CUR_STATE_UPDATE before tail-calling sub_80DB934, the next-state entry

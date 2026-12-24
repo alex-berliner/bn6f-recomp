@@ -1,8 +1,9 @@
 name: SecondaryElementWeakness
 address: '0x18'
 kind: struct-field
-status: probable
-summary: The secondary element weakness of a battle object, stored as a single byte in its collision data.
+status: confirmed
+summary: Bit mask of the secondary elements this object is weak to. It is set per object and matched against
+  the attacker's secondary element for bonus damage.
 struct: CollisionData
 offset: '0x18'
 size: 1
@@ -52,9 +53,37 @@ evidence:
   date: '2026-12-11'
   detail: battle_processCollisionHit reads the field and passes it, with SecondaryElement, to getSecondaryElementWeaknessMultipler
     when applying a hit's damage multiplier.
-open_questions:
-- The element encoding and how the multiplier is combined with the primary weakness are not shown in the
-  context.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_SetSecondaryElementWeakness_8019F9E
+    has `collision_data->SecondaryElementWeakness = weakness;`. A dedicated setter stores the weakness
+    here.'
+  refs:
+  - battleObject_SetSecondaryElementWeakness_8019F9E
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_processCollisionHit has
+    `self->SecondaryElementWeakness,`. It is passed with the other object''s SecondaryElement to the secondary
+    weakness multiplier.'
+  refs:
+  - battle_processCollisionHit
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SecondaryElementWeakness\b|\boCollisionData_SecondaryElementWeakness\b'
+    cport/src/game --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/asm38.c:3055:                self->SecondaryElementWeakness,'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Enabled != 0 and SecondaryElementWeakness !=
+    0` then `SecondaryElementWeakness in [16, 32, 64, 128]`. Held on 104,620 of 104,620 frames in 12 routes;
+    the field took 32, 64, 128. Put in its place, 26 of 27 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_SecondaryElementWeakness --when 'Enabled
+    != 0 and SecondaryElementWeakness != 0' --then 'SecondaryElementWeakness in [16, 32, 64, 128]' --routes
+    beastsp_r6
+  result: held on 58537 of 58537 frames; 1 of 28 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_SecondaryElementWeakness in bn6f and
   cport/src/game; claude haiku description)
@@ -64,3 +93,7 @@ changes:
     field as its name says'
   where: recomp (tools/name_data.py field-judge 20261211-092612)
   tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -19,7 +19,7 @@ evidence:
   date: '2026-10-18'
   detail: str r1,[r7,#oAIAttackVars_Damage] / strh r2 / strh r0 after getTable2036720EntryFields_802CE78
     stores chip record fields; ldrb r0,[sp,#4] -> strb [r7,#oAIAttackVars_ChipUseDelay]; ldrb r0,[sp,#8]
-    -> strb [r7,#oAIAttackVars_AiDifficultyTier] maps args 1-2 to AI attack vars; tst r1,#0x200/0x400
+    -> strb [r7,#oAIAttackVars_AttackVariant] maps args 1-2 to AI attack vars; tst r1,#0x200/0x400
     chain picks object_setAttack0(0x47/0x48/0x4B) and calls one of sub_80EE90C/80EEA3C/80EED56; all callers
     are playerAI_* functions (0x080F0354, 0x080EA734, ...), consistent with AI-initiated chip use; bl
     battle_networkInvert guarded block calling sub_801EB18(chipID,damage,boost) indicates a network/dark-chip

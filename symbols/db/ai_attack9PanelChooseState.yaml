@@ -10,7 +10,7 @@ details: On entry it tests oAIState_AttackDecisionFlag at r6; when clear it stor
   ai_setupAttack9PanelChoose, passing off_810216C (=sub_8102FF4+1) as the follow-up callback, so this
   is the kick-off for attack 9's panel-choosing phase. When the flag is already set (the callback finished
   the decision), it clears oAIState_ScriptId and oAIState_SubState to return the object to the neutral
-  AI script state, and if oAIAttackVars_HasMoved (r7) is set it reinitializes the attack-vars block via
+  AI script state, and if oAIAttackVars_AttackSucceeded (r7) is set it reinitializes the attack-vars block via
   battle_aiInitAttackVars so the object can attack again. No return value is produced; r0 ends as 0.
 evidence:
 - method: assembly-reading
@@ -18,7 +18,7 @@ evidence:
   detail: ldrb r0,[r6,#oAIState_AttackDecisionFlag]; tst; bne — one-shot gate on the attack-decision flag;
     mov r0,#4; strb r0,[r6,#oAIState_AttackDecisionFlag]; bl ai_setupAttack9PanelChoose — starts attack
     9 panel-choose with callback off_810216C; strb/strh r0 to oAIState_ScriptId and oAIState_SubState
-    — resets AI script state after the attack resolves; ldrb r0,[r7,#oAIAttackVars_HasMoved]; beq; bl
+    — resets AI script state after the attack resolves; ldrb r0,[r7,#oAIAttackVars_AttackSucceeded]; beq; bl
     battle_aiInitAttackVars — only reinits attack vars if the object already moved
   refs:
   - bn6f/asm/asm31.s:159647

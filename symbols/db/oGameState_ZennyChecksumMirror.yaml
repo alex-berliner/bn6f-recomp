@@ -1,9 +1,9 @@
 name: oGameState_ZennyChecksumMirror
 address: '0x6c'
 kind: struct-field
-status: probable
-summary: '"Zenny checksum mirror (u32)."'
-details: ''
+status: confirmed
+summary: Bitwise complement of the protected Zenny amount, used to detect tampering. It is rewritten when
+  Zenny is re-encrypted, unless the Zenny tamper flag is set.
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -29,6 +29,48 @@ evidence:
   - bn6f/asm/asm00_1.s:4080
   reproduce: grep -n 'oGameState_ZennyChecksumMirror' bn6f/asm/asm00_1.s | head
   result: '"ldr r1, [r4,#oGameState_ZennyChecksumMirror] / mvn r1, r1 / cmp r0, r1 / beq loc_8006F90"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): encryption_zenny_8006f54 has `game_state->ZennyChecksumMirror
+    = ~protected_zenny;`. F3 stores the inverted Zenny value.'
+  refs:
+  - encryption_zenny_8006f54
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): initNewGameData_8004DF0 has `gs->ZennyChecksumMirror
+    = 0xFFFFFFFF;`. On a new game it is the complement of zero Zenny.'
+  refs:
+  - initNewGameData_8004DF0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ZennyChecksumMirror\b|\boGameState_ZennyChecksumMirror\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/asm00_1_8005C04.c:3567:        game_state->ZennyChecksumMirror
+    = ~protected_zenny;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `ZennyChecksumMirror != 0 and (AntiTamperFlags
+    & 1) == 0` then `ZennyChecksumMirror == ProtectedZenny ^ 0xFFFFFFFF`. Held on 2,940,793 of 2,940,793
+    frames in 119 routes; the field took 4294791785, 4294792285, 4294793285, 4294794285, 4294907115, 4294907365.
+    Put in its place, 22 of 22 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oGameState_ZennyChecksumMirror --when 'ZennyChecksumMirror
+    != 0 and (AntiTamperFlags & 1) == 0' --then 'ZennyChecksumMirror == ProtectedZenny ^ 0xFFFFFFFF' --routes
+    scn_co_r11_own
+  result: held on 6298 of 6298 frames; 0 of 4 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(ZennyChecksumMirror) and ZennyChecksumMirror
+    != 0` then `ZennyChecksumMirror == ProtectedZenny ^ 0xFFFFFFFF`. Held on 307 of 307 frames in 29 routes;
+    the field took 4294791785, 4294792285, 4294793285, 4294794285, 4294851885, 4294851985. Put in its
+    place, 22 of 22 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oGameState_ZennyChecksumMirror --when 'changed(ZennyChecksumMirror)
+    and ZennyChecksumMirror != 0' --then 'ZennyChecksumMirror == ProtectedZenny ^ 0xFFFFFFFF' --routes
+    beastsp_r9
+  result: held on 85 of 85 frames; 0 of 19 other fields pass
 previous_names:
 - oGameState_Unk_6c
 changes:
@@ -36,3 +78,7 @@ changes:
   what: rename oGameState_Unk_6c -> oGameState_ZennyChecksumMirror
   where: bn6f 97f8c9ce
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

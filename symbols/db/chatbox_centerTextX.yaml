@@ -12,7 +12,7 @@ details: 'r4 points to the current text-script entry; byte at r4+2 is the line/p
   0xB0 (e.g. when a portrait or side-panel narrows the text area). The centered offset is (width - cellOffset) >>
   1. A second maskFlags_3e(2, r5) call, when Z is clear (bne taken), subtracts the active character index at r5+oChatbox_TextScriptCharIdx
   so that multi-character lines shift the start position. The final x byte (offset + charIdx) is stored as a byte
-  at r5+0x94 (chatbox+0x94). A 4-byte-per-glyph advance (offset<<2) is added to the dword record pointer at r5+oChatbox_Unk_7C
+  at r5+0x94 (chatbox+0x94). A 4-byte-per-glyph advance (offset<<2) is added to the dword record pointer at r5+oChatbox_TextDrawBitPos
   (0x7C). r4 is advanced by 3 to point to the next script entry; r0 is set to 1 as a success/continue indicator.
   r6/r7 are pushed but restored, used only as scratch for width constants 0xF0 and 0xB0.
 
@@ -65,7 +65,7 @@ coverage:
 - beastsp
 open_questions:
 - What does the 0x94 byte field drive downstream—per-character x for glyph rendering, or a cursor position?
-- Is oChatbox_Unk_7C (0x7C) a per-line glyph-record pointer used by a secondary renderer pass?
+- Is oChatbox_TextDrawBitPos (0x7C) a per-line glyph-record pointer used by a secondary renderer pass?
 - Why is the second maskFlags_3e check inverted (bne = Z clear triggers the subtract) compared to the first?
 sources:
 - tools/wf run convert-20261020-173858

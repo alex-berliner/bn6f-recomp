@@ -16,7 +16,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: ldrb r0,[r5,#oBattleObject_CurPhase]; tst; beq-path sets phase 4 and plays PlaySoundEffect(0xb3)
-    once on entry; adds oBattleObject_XVelocity/oBattleObject_YVelocity into oBattleObject_X/oBattleObject_Y
+    once on entry; adds oBattleObject_XVelocity/oBattleObject_YVelocity into oBattleObject_X/oBattleObject_YFraction
     each frame; calls object_setPanelsFromCoordinates, object_updateCollisionPanels, object_isCurrentPanelValid
     to track battlefield position; on invalid panel calls object_clearCollisionRegion and stores CUR_STATE_DESTROY
     into oBattleObject_CurState

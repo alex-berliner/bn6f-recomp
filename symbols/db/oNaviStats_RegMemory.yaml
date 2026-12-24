@@ -1,0 +1,71 @@
+name: oNaviStats_RegMemory
+address: '0x9'
+kind: struct-field
+status: probable
+summary: 'Regular chip memory in MB: the largest chip cost allowed as the Regular chip. It grows with
+  RegUp items.'
+struct: NaviStats
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oNaviStats_RegMemory is a 1-byte field at offset 0x9 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+RegMemory[[:space:]].*loc=0x9$' bn6f/include/structs/NaviStats.inc
+  result: "15:\tu8 RegMemory // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from battle_checkSpawnCellCost, check_spawn_cell_cost.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_RegMemory' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_checkSpawnCellCost gets the navi stats address through GetNaviStatsAddrGivenCurPETNavi,
+    loads RegMemory from it (ldrb r1, [r0,#oNaviStats_RegMemory]), and compares the result with r4, which
+    holds the remaining value of 60 according to the function description.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: check_spawn_cell_cost in the C source uses oNaviStats_RegMemory inside an address expression,
+    but the context gives no description of how it is used there, so it only shows the field is accessed
+    in the same spawn-cost logic.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_checkSpawnCellCost has
+    `limit = call_GetNaviStatsAddrGivenCurPETNavi(battle_obj->PetSlot)->RegMemory;`. The value is read
+    from the current navi''s stats as a limit.'
+  refs:
+  - battle_checkSpawnCellCost
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)RegMemory\b|\boNaviStats_RegMemory\b' cport/src/game --include='*.c' |
+    head -5
+  result: '1 lines; first: cport/src/game/asm36.c:15608:            limit = call_GetNaviStatsAddrGivenCurPETNavi(battle_obj->PetSlot)->RegMemory;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `NaviIndex == 0 and MaxBaseHP >= 100 and MaxBaseHP
+    <= 1000 and MaxBaseHP % 20 == 0` then `RegMemory >= 4 and RegMemory <= 50`. Held on 4,580,079 of 4,591,460
+    frames in 56 routes; the field took 4, 6, 8, 26, 29, 38. Put in its place, 31 of 33 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oNaviStats_RegMemory --when 'NaviIndex == 0 and MaxBaseHP
+    >= 100 and MaxBaseHP <= 1000 and MaxBaseHP % 20 == 0' --then 'RegMemory >= 4 and RegMemory <= 50'
+    --routes scn_nv_r2_tom2
+  result: held on 14662 of 14662 frames; 2 of 33 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oNaviStats_RegMemory in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oNaviStats_RegUP
+changes:
+- date: '2026-12-24'
+  what: rename oNaviStats_RegUP -> oNaviStats_RegMemory
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

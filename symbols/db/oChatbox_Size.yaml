@@ -1,8 +1,8 @@
 name: oChatbox_Size
 address: '0x230'
 kind: struct-field
-status: hypothesis
-summary: Field Size of struct Chatbox (0 byte(s) at 0x230); meaning not yet established.
+status: confirmed
+summary: 'Length of struct Chatbox: 0x230 bytes.'
 struct: Chatbox
 offset: '0x230'
 size: 0
@@ -14,8 +14,19 @@ evidence:
   - bn6f/include/structs/Chatbox.inc
   reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x230$' bn6f/include/structs/Chatbox.inc
   result: "118:\tu0 Size // loc=0x230"
-open_questions:
-- 'Kept hypothesis: nothing uses it by name.'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Clears and copies of the original game (tools/field_flow.c): the game writes stretches that
+    start at an instance and stop exactly 0x230 bytes later: 1614 times at 1 of 1 instances (first 0x02009CD0),
+    in 58 routes. A struct of another length would show another number.'
+  reproduce: python3 tools/field_sizes.py check Chatbox --routes scn_battles2_virus1 scn_battles1_virus2
+  result: 'confirmed the game writes stretches that start at an instance and stop exactly 0x230 bytes
+    later: 24 times at 1 of 1 instances (first 0x02009CD0), in 2 routes'
 sources:
 - tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
   uses of oChatbox_Size)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: the length the game clears or copies'
+  where: recomp
+  tool: tools/field_sizes.py

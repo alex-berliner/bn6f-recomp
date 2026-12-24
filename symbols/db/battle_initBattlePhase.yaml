@@ -13,7 +13,7 @@ details: 'On first run (SubPhaseInitFlag==0) it reads the battle-effects bitmask
   BattleSettings byte 2, skipped entirely if that value is 0x63. It sets SubPhaseInitFlag=4 to mark init
   done. On later runs it calls sub_8009D58 once, then polls state word 5c bit 2 (via battle_getStateUnk5c
   >> 2); when set it dispatches (dispatch_801DA48 with 1), sets request bits in eStruct2035280, and stores
-  4 or 0x24 into oBattleState_Index_01 depending on event flag EVENT_1735, then clears StatePhase and
+  4 or 0x24 into oBattleState_PhaseIndex depending on event flag EVENT_1735, then clears StatePhase and
   the init flag to end the phase.'
 evidence:
 - method: assembly-reading
@@ -22,7 +22,7 @@ evidence:
     sets the battle-paused flag on the game state; GetBattleEffects result tested against 0x400 and 8
     selects counter behavior and BGM id 0x15; SubPhaseInitFlag set to 4 gates a one-time init block, classic
     state-machine sub-phase pattern; transition out: waits on state word 5c bit 2, then writes 4/0x24
-    (EVENT_1735-dependent) to oBattleState_Index_01 and clears phase fields'
+    (EVENT_1735-dependent) to oBattleState_PhaseIndex and clears phase fields'
   refs:
   - bn6f/asm/asm00_1.s:14985
   - 0x0802D246 GetBattleEffects

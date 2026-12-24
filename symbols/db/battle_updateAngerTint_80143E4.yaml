@@ -8,7 +8,7 @@ interface: 'void battle_updateAngerTint(battleObj in r5); out: r3, flags c/v pre
   anger test; lr consumed'
 details: 'Reads the battle object''s AI data pointer (oBattleObject_AIDataPtr at r5) and tests
 
-  oAIData_Anger (a 16-bit anger counter/flag). If it is nonzero, calls
+  oAIData_AngerTimer (a 16-bit anger counter/flag). If it is nonzero, calls
 
   sprite_setColorShader with color shader 0xF, the red tint used for the "enraged"
 
@@ -103,7 +103,7 @@ coverage:
 - story2
 open_questions:
 - whether sprite_setColorShader also takes the object from r5 (called immediately with r0=0xF, so likely yes)
-- exact meaning/values of oAIData_Anger (counter vs. bitfield)
+- exact meaning/values of oAIData_AngerTimer (counter vs. bitfield)
 sources:
 - tools/wf run convert-20261009-003052
 previous_names:

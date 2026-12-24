@@ -1,0 +1,76 @@
+name: oS200A6F0_RotationAngle
+address: '0x8'
+kind: struct-field
+status: confirmed
+summary: Rotation angle of this sprite affine matrix (256 steps per turn). It is set to the requested
+  angle when the matrix is built, and to 0 for the unrotated twin 16 entries later.
+struct: S200A6F0
+offset: '0x8'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200A6F0_RotationAngle is a 1-byte field at offset 0x8 of struct S200A6F0.
+  refs:
+  - bn6f/include/structs/S200A6F0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+RotationAngle[[:space:]].*loc=0x8$' bn6f/include/structs/S200A6F0.inc
+  result: "12:\tu8 RotationAngle // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_setAffineTransform_802FE7A
+    has `entry_a->RotationAngle = tag;`. The stored value is the same tag that indexes the cos and sin
+    tables to build this entry''s matrix.'
+  refs:
+  - sprite_setAffineTransform_802FE7A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_setAffineTransform_802FE7A
+    has `entry_b->RotationAngle = 0;`. The twin matrix is built from table index 0, so it has no rotation.'
+  refs:
+  - sprite_setAffineTransform_802FE7A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_transformPieceOffsets has
+    `angle = (((u32)entry->RotationAngle + 0x40) & 0xFF) << 1;`. The value is used as an angle that wraps
+    at 256, offset by a quarter turn, to look up sine and cosine.'
+  refs:
+  - sprite_transformPieceOffsets
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)RotationAngle\b|\boS200A6F0_RotationAngle\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm03_0_802F2C8.c:1342:    entry_b->RotationAngle = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `signed(MatrixPB) < 0` then `RotationAngle >
+    128`. Held on 21,127 of 21,127 frames in 47 routes; the field took 160, 176, 192, 208, 216, 224. Put
+    in its place, 5 of 6 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A6F0_RotationAngle --when 'signed(MatrixPB) <
+    0' --then 'RotationAngle > 128' --routes scn_w4p_cs6
+  result: held on 390 of 390 frames; 1 of 6 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `signed(MatrixPA) < 0` then `RotationAngle >
+    64 and RotationAngle < 192`. Held on 6,624 of 6,624 frames in 47 routes; the field took 96, 128, 160,
+    176. Put in its place, 6 of 6 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A6F0_RotationAngle --when 'signed(MatrixPA) <
+    0' --then 'RotationAngle > 64 and RotationAngle < 192' --routes scn_w4p_cs6
+  result: held on 120 of 120 frames; 0 of 6 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200A6F0_RotationAngle)
+previous_names:
+- oS200A6F0_Unk_08
+changes:
+- date: '2026-12-24'
+  what: rename oS200A6F0_Unk_08 -> oS200A6F0_RotationAngle
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

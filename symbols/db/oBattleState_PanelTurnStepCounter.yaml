@@ -1,9 +1,9 @@
 name: oBattleState_PanelTurnStepCounter
 address: '0x16'
 kind: struct-field
-status: probable
-summary: hypothesis TBD
-details: ''
+status: confirmed
+summary: Second per-frame battle counter for panel timing. It advances together with PanelEffectTimer
+  and wraps to 0 at its own limit.
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -30,6 +30,56 @@ evidence:
   - bn6f/asm/asm00_2.s:22709
   reproduce: grep -n 'oBattleState_PanelTurnStepCounter' bn6f/asm/asm00_2.s | head
   result: '"ldrb r0, [r2,#oBattleState_PanelTurnStepCounter]"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_update_8007A44 has `u32
+    step = (u32)battle_state->PanelTurnStepCounter + 1;`. It is incremented by one in the same routine
+    that advances PanelTurnCount.'
+  refs:
+  - battle_update_8007A44
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_update_8007A44 has `battle_state->PanelTurnStepCounter
+    = step < PANEL_TURN_STEP_LIMIT ? step : 0;`. It is a cyclic counter that wraps to 0 at a limit.'
+  refs:
+  - battle_update_8007A44
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PanelTurnStepCounter\b|\boBattleState_PanelTurnStepCounter\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/asm00_1_8005C04.c:6767:    u32 step = (u32)battle_state->PanelTurnStepCounter
+    + 1;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(PanelTurnStepCounter) and PanelTurnStepCounter
+    != 0` then `PanelTurnStepCounter == prev(PanelTurnStepCounter) + 1`. Held on 606,602 of 606,602 frames
+    in 103 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 24 of 25 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleState_PanelTurnStepCounter --when 'changed(PanelTurnStepCounter)
+    and PanelTurnStepCounter != 0' --then 'PanelTurnStepCounter == prev(PanelTurnStepCounter) + 1' --routes
+    scn_w4b_r2_dust_b
+  result: held on 4605 of 4605 frames; 1 of 20 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(PanelTurnStepCounter) and PanelTurnStepCounter
+    != 0` then `changed(PanelEffectTimer)`. Held on 606,602 of 606,602 frames in 103 routes; the field
+    took 1, 2, 3, 4, 5, 6. Put in its place, 23 of 25 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleState_PanelTurnStepCounter --when 'changed(PanelTurnStepCounter)
+    and PanelTurnStepCounter != 0' --then 'changed(PanelEffectTimer)' --routes scn_w4b_r2_dust_b
+  result: held on 4605 of 4605 frames; 1 of 20 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(PanelEffectTimer) and PanelEffectTimer
+    != 0` then `changed(PanelTurnStepCounter)`. Held on 579,477 of 579,477 frames in 103 routes; the field
+    took 1, 2, 3, 4, 5, 6. Put in its place, 24 of 25 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleState_PanelTurnStepCounter --when 'changed(PanelEffectTimer)
+    and PanelEffectTimer != 0' --then 'changed(PanelTurnStepCounter)' --routes scn_w4b_r2_dust_b
+  result: held on 4399 of 4399 frames; 1 of 20 other fields pass
 previous_names:
 - oBattleState_Unk_16
 changes:
@@ -37,3 +87,7 @@ changes:
   what: rename oBattleState_Unk_16 -> oBattleState_PanelTurnStepCounter
   where: bn6f e29a50de
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

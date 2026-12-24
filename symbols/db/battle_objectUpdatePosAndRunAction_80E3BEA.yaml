@@ -11,7 +11,7 @@ interface: 'void sub_80E3BEA(battle object in r5); clobbers r0-r3, lr (and flags
   (thumb address), r2 = whatever sub_80E3D1A last left there
 
   '
-details: 'r5 is a battle object pointer used throughout. The routine loads oBattleObject_X and oBattleObject_Y and
+details: 'r5 is a battle object pointer used throughout. The routine loads oBattleObject_X and oBattleObject_YFraction and
   calls sub_80E3D1A with them (purpose not fully resolved here — likely a coordinate/transform or sprite-position
   helper whose r2 result passes through untouched). It then loads oBattleObject_XVelocity, adds it to the returned
   r0, and calls sub_80E3D1A a second time, so the position is processed both before and after the horizontal movement

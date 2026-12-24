@@ -7,7 +7,7 @@ summary: Runs an overworld NPC's native callback, read from the callback pointer
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads a function pointer from oOverworldNPCObject_Undetected_7c, calls it with bx r7 and a return
+  detail: The code loads a function pointer from oOverworldNPCObject_NativeCallbackPtr, calls it with bx r7 and a return
     address set in lr, then calls npc_runSecondaryScriptMaybe_809ebf8. The name fits the indirect call, but the
     callback target is not known.
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads a code address from the NPC object at oOverworldNPCObject_Undetected_7c into r7, calls
+  detail: The assembly loads a code address from the NPC object at oOverworldNPCObject_NativeCallbackPtr into r7, calls
     it with mov lr, pc and bx r7, and then calls npc_runSecondaryScriptMaybe_809ebf8. This is the callback-then-script
     sequence in the summary.
   refs:
@@ -27,7 +27,7 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C version reads the same field with LD32(npc + oOverworldNPCObject_Undetected_7c), calls it through
+  detail: The C version reads the same field with LD32(npc + oOverworldNPCObject_NativeCallbackPtr), calls it through
     GUEST_CALL_ADDR, and then makes the secondary script call. It matches the assembly.
   refs:
   - cport/src/game/npc.c

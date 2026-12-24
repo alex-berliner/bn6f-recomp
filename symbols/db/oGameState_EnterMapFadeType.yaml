@@ -1,0 +1,75 @@
+name: oGameState_EnterMapFadeType
+address: '0x16'
+kind: struct-field
+status: probable
+summary: Screen fade type to use when entering the next map. It is reset to 8 per location or 0 on a warp,
+  and can be overridden by map scripts, table entries or leaving the PET.
+struct: GameState
+offset: '0x16'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_EnterMapFadeType is a 1-byte field at offset 0x16 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+EnterMapFadeType[[:space:]].*loc=0x16$' bn6f/include/structs/GameState.inc
+  result: "47:\tu8 EnterMapFadeType // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 19 lines in bn6f and cport/src/game use it, from EnterMap, MapScriptCutsceneCmd_set_enter_map_screen_fade,
+    e_giveChipStep, enter_map, give_chip_step, load_enter_map_entry, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_EnterMapFadeType' bn6f | grep -v
+    '// symdb:'
+  result: '10 lines in 7 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_2.s, bn6f/asm/asm28_0.s,
+    and 3 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: EnterMap loads EnterMapFadeType and EnterMapFadeParam2 and passes them to SetScreenFade as its
+    two arguments, so this byte is the first fade argument.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: scenario_prepareEnterMap_8004D48, EnterMap and pet_menuExitToMap_811F708 each store the value
+    8 to this byte, and e_giveChipStep and submenu_subchip_81242AC store 0xC, so several callers set it
+    to pick a fade.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: map_beginEnterMapOnWarpStep4_80342EC and map_setupEnterMapAfterWarp_803423C store zero, and
+    MapScriptCutsceneCmd_set_enter_map_screen_fade fills it from the map script stream.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): MapScriptCutsceneCmd_set_enter_map_screen_fade
+    has `game_state->EnterMapFadeType = first.result;`. A script command for the enter-map fade writes
+    its first parameter here.'
+  refs:
+  - MapScriptCutsceneCmd_set_enter_map_screen_fade
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): pet_menuExitToMap_811F708 has
+    `gameState->EnterMapFadeType = EXIT_MAP_FADE_PARAM;`. Leaving the PET to the map sets fade value 8.'
+  refs:
+  - pet_menuExitToMap_811F708
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): map_setupEnterMapAfterWarp_803423C
+    has `game_state->EnterMapFadeType = 0;`. Warp arrival sets a different fade value before entering
+    the map.'
+  refs:
+  - map_setupEnterMapAfterWarp_803423C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 14 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)EnterMapFadeType\b|\boGameState_EnterMapFadeType\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/dat23.c:673:    game_state->EnterMapFadeType = record->unk_12;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oGameState_EnterMapFadeType in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oGameState_EnterMapFadeParam1
+changes:
+- date: '2026-12-24'
+  what: rename oGameState_EnterMapFadeParam1 -> oGameState_EnterMapFadeType
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

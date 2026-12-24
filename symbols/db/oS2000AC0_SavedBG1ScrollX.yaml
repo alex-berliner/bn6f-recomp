@@ -1,0 +1,63 @@
+name: oS2000AC0_SavedBG1ScrollX
+address: '0x1a'
+kind: struct-field
+status: confirmed
+summary: Snapshot of the BG1 horizontal scroll, taken when the navi sprite state is saved for chatbox
+  rendering.
+struct: S2000AC0
+offset: '0x1a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2000AC0_SavedBG1ScrollX is a 2-byte field at offset 0x1a of struct S2000AC0.
+  refs:
+  - bn6f/include/structs/S2000AC0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SavedBG1ScrollX[[:space:]].*loc=0x1a$' bn6f/include/structs/S2000AC0.inc
+  result: "20:\tu16 SavedBG1ScrollX // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_copyNaviSpriteState_804C298
+    has `chatboxSprite->SavedBG1ScrollX = renderInfo->BG1ScrollXAlt;`. It receives the render info''s
+    BG1 X scroll value.'
+  refs:
+  - chatbox_copyNaviSpriteState_804C298
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SavedBG1ScrollX\b|\boS2000AC0_SavedBG1ScrollX\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines; first: cport/src/game/asm03_2.c:15616:    chatboxSprite->SavedBG1ScrollX = renderInfo->BG1ScrollXAlt;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(SavedBG1ScrollX)` then `SavedBG1ScrollX
+    == RenderInfo.BG1ScrollXAlt`. Held on 5,263 of 5,280 frames in 19 routes; the field took 0, 1, 2,
+    3, 4, 5. Put in its place, 15 of 15 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2000AC0_SavedBG1ScrollX --when 'changed(SavedBG1ScrollX)'
+    --then 'SavedBG1ScrollX == RenderInfo.BG1ScrollXAlt' --routes beastsp_r1
+  result: held on 2322 of 2322 frames; 0 of 15 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(SavedBGScrollY) and not changed(SavedBG1ScrollX)`
+    then `SavedBG1ScrollX == RenderInfo.BG1ScrollXAlt`. Held on 404 of 404 frames in 1 routes; the field
+    took 217, 234, 473, 490, 500, 634. Put in its place, 14 of 14 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2000AC0_SavedBG1ScrollX --when 'changed(SavedBGScrollY)
+    and not changed(SavedBG1ScrollX)' --then 'SavedBG1ScrollX == RenderInfo.BG1ScrollXAlt' --routes beastsp_r2b
+  result: held on 404 of 404 frames; 0 of 14 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS2000AC0_SavedBG1ScrollX)
+previous_names:
+- oS2000AC0_Unk_1a
+changes:
+- date: '2026-12-24'
+  what: rename oS2000AC0_Unk_1a -> oS2000AC0_SavedBG1ScrollX
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

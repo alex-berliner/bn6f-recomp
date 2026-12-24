@@ -12,7 +12,7 @@ details: If object_canMove says the object is free, it indexes byte_80F5BF0 by A
   a panel position (x in r0, y in r1); a nonzero r0 means a panel was found, so the routine stores them
   into oBattleObject_FuturePanelX/Y, claims the panel with object_reservePanel, sets OBJECT_FLAGS_CANNOT_SLIDE
   via object_setFlag1, switches the object's CurAnim to 4, and sets oAIAttackVars_StepTimer=3 and HitElement=4
-  to continue the attack. If the object can't move or the callback fails, it clears oAIAttackVars_HasMoved
+  to continue the attack. If the object can't move or the callback fails, it clears oAIAttackVars_AttackSucceeded
   and exits the attack state via object_exitAttackState.
 evidence:
 - method: assembly-reading
@@ -22,7 +22,7 @@ evidence:
     callback (off_80F5BEC -> byte_80F5BF0); strb r0,[r5,#oBattleObject_FuturePanelX] / strb r1,...FuturePanelY
     followed by bl object_reservePanel: claims the chosen panel for this object; mov r0,#OBJECT_FLAGS_CANNOT_SLIDE;
     bl object_setFlag1 and CurAnim=4: marks a committed, non-sliding move animation; failure path strb
-    r0,[r7,#oAIAttackVars_HasMoved] + bl object_exitAttackState: aborts the attack step when no move is
+    r0,[r7,#oAIAttackVars_AttackSucceeded] + bl object_exitAttackState: aborts the attack step when no move is
     possible'
   refs:
   - bn6f/asm/asm31.s:131440

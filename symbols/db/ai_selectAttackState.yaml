@@ -9,7 +9,7 @@ interface: (r5 = battle object, r7 = oAIAttackVars struct) -> r0 = ...; sets oAI
   = 4
 details: 'Compares MaxHP/2 against current HP: if HP is still above half it uses state 3, otherwise state
   4, and if the object''s collision flag word has bits 0xA000 set it downgrades to state 1. It packs the
-  chosen state into the high byte of a word with oAIAttackVars_AiDifficultyTier in the low byte and passes
+  chosen state into the high byte of a word with oAIAttackVars_AttackVariant in the low byte and passes
   it, together with the object (r0 still holds the flag word) and the AI struct fields Damage and ScratchVar,
   to sub_80C7A6C (r7 pushed on the stack as an extra argument). Finally it writes element 4 into oAIAttackVars_HitElement
   and returns. The struct fields (InitFlag, AiDifficultyTier, Damage, ScratchVar, HitElement) suggest
@@ -19,7 +19,7 @@ evidence:
   date: '2026-10-18'
   detail: ldrh r1,[r5,#oBattleObject_MaxHP]; lsr r1,#1 vs ldrh r2,[r5,#oBattleObject_HP] picks state 3
     or 4; bl object_getFlag then tst r0,#0xA000 forces state 1 when those object flags are set; orr r4,
-    r3 packs state<<8 | oAIAttackVars_AiDifficultyTier before the call; push {r7} around bl sub_80C7A6C
+    r3 packs state<<8 | oAIAttackVars_AttackVariant before the call; push {r7} around bl sub_80C7A6C
     passes the oAIAttackVars pointer as a stack argument; mov r0,#4; strh r0,[r7,#oAIAttackVars_HitElement]
     fixes the attack element to 4
   refs:

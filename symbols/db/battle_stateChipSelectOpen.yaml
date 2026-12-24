@@ -5,21 +5,21 @@ status: probable
 summary: 'Battle state handler: sets up the navi display once, then runs the chip-select/custom-screen
   init each frame until it completes, then advances to the next state.'
 interface: (r5 = battle state struct, r0 unused on entry) -> writes oBattleState_SubPhaseInitFlag and,
-  when chip select finishes, oBattleState_Index_01 = 0x14 and resets oBattleState_StatePhaseAndInitFlag;
+  when chip select finishes, oBattleState_PhaseIndex = 0x14 and resets oBattleState_StatePhaseAndInitFlag;
   r0 clobbered
 details: This is a per-frame sub-state handler keyed off the battle state struct pointed to by r5. On
   first entry (oBattleState_SubPhaseInitFlag == 0) it calls setupNaviDisplay_802C34E with unk_2035260
   — the record holding the battle/result state copied into eS20364C0 — then latches the init flag to 4
   so setup runs only once. Every frame afterwards it calls battle_initChipSelect_802BD60, which drives
   the chip-select/custom-screen state machine at eS20364C0. When that returns nonzero (screen fully opened),
-  it stores 0x14 into oBattleState_Index_01 as the next state and zeroes oBattleState_StatePhaseAndInitFlag
+  it stores 0x14 into oBattleState_PhaseIndex as the next state and zeroes oBattleState_StatePhaseAndInitFlag
   to restart the phase machinery for the following state.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: ldrb/tst on [r5,#oBattleState_SubPhaseInitFlag] with 'mov r0,#4; strb' after setupNaviDisplay_802C34E
     = one-time init then per-frame step pattern; bl battle_initChipSelect_802BD60; tst r0,r0; bne locret
-    = waits on the chip-select initializer before leaving; mov r0,#0x14; strb r0,[r5,#oBattleState_Index_01]
+    = waits on the chip-select initializer before leaving; mov r0,#0x14; strb r0,[r5,#oBattleState_PhaseIndex]
     plus clearing oBattleState_StatePhaseAndInitFlag = state-machine advance on completion; setupNaviDisplay_802C34E
     is fed off_8009FC4 -> unk_2035260, the same record that callee copies into the eS20364C0 custom-screen
     state

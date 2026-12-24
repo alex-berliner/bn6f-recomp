@@ -9,7 +9,7 @@ interface: (r5 = enemy BattleObject, r6 = its AI state, r7 = its AI attack-vars 
 details: On entry it checks a condition via sub_80F3C1C; if that fails, it instead counts turns in oAIState_TurnCounter
   and, once the counter reaches 3, forces one specific setup (attack id 0xA) with InitFlag=3, resetting
   the counter. Otherwise it draws GetPositiveSignedRNG & 0xF and picks one of four ranges (0-3, 4-5, 6-7,
-  >=8). Each branch stores battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AiDifficultyTier, sets
+  >=8). Each branch stores battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AttackVariant, sets
   a duration from a helper (sub_80F3B7A/B8C/BB0/BD4/BF8), a panel-choose callback (sub_80F45B8 in some
   branches), the opponent object via battle_findPlayer(alliance^1) into oAIAttackVars_TargetObjectPtr,
   and scratch/param pointers (0x60/0x64/0x68 + r5, i.e. fields inside the object), then dispatches with
@@ -20,7 +20,7 @@ evidence:
   date: '2026-10-18'
   detail: GetPositiveSignedRNG result & 0xF drives four-way branch to distinct attack setups (loc_80F3A94/ACE/AF6/fallthrough);
     Each branch ends in object_setAttack0 with a distinct attack id (0xA, 0xB, 0xC, 0xD) or object_setAttack4(9);
-    battle_getAiDifficultyTier_800FE36 result stored to oAIAttackVars_AiDifficultyTier in all four branches;
+    battle_getAiDifficultyTier_800FE36 result stored to oAIAttackVars_AttackVariant in all four branches;
     battle_findPlayer(alliance eor 1) result stored to oAIAttackVars_TargetObjectPtr — target is the opposing
     player; oAIState_TurnCounter increment/reset guards the forced first setup after 3 turns
   refs:

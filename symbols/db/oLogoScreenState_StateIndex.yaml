@@ -1,0 +1,102 @@
+name: oLogoScreenState_StateIndex
+address: '0x0'
+kind: struct-field
+status: probable
+summary: Current step of the logo screen state machine, used to pick the handler. It moves 4, 8, 0xC,
+  0x10 through setup, wait and fade. The same memory sometimes reads 255, which is not a logo step and
+  is probably another use or a fill of this RAM.
+struct: LogoScreenState
+offset: '0x0'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oLogoScreenState_StateIndex is a 1-byte field at offset 0x0 of struct LogoScreenState.
+  refs:
+  - bn6f/include/structs/LogoScreenState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StateIndex[[:space:]].*loc=0x0$' bn6f/include/structs/LogoScreenState.inc
+  result: '7:  u8 StateIndex // loc=0x0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oLogoScreenState_StateIndex.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oLogoScreenState_StateIndex' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (StateIndex of struct LogoScreenState); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)StateIndex\b|\boLogoScreenState_StateIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines shown; first: cport/src/game/asm03_1_1.c:3191:    u32 index = LD8(state);                     /*
+    oLogoScreenState_StateIndex *'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: logoScreen_dispatch_803D1CA loads this byte with LD8 and uses it to index the handler table
+    (A_off_803D1E4), so the byte selects which handler runs each tick.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: logoScreen_init and logoScreen_init_803D1FC store 4 into this byte to hand off to the next step,
+    and setup_logo_fade_wait and logoScreenState handlers store 8, 0xC, and 0x10 in the same way to move
+    the machine forward.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The stored values are all multiples of 4, which fits byte offsets into a table of 32-bit handler
+    pointers.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 5 assembly lines use oLogoScreenState_StateIndex.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oLogoScreenState_StateIndex' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 4 lines of readable C name the field (StateIndex of struct LogoScreenState); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)StateIndex\b|\boLogoScreenState_StateIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_1_1.c:3517:    u32 index = LD8(state + oLogoScreenState_StateIndex);'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: logoScreen_dispatch reads the byte and uses it as an index into a table of 32-bit handler addresses,
+    so the field selects which handler runs this frame.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: logoScreen_init, setup_logo_fade_wait, logo_screen_update and the handler asm (logoScreen_init_803D1FC,
+    logoScreen_setupFadeWait, tickLogoScreenFade_803D274, logoScreen_handleFade_803D298) each store a
+    new index (4, 8, 0xC, 0x10) to queue the next step.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): logoScreen_setupFadeWait has `state->StateIndex
+    = LOGO_WAIT_STATE;`. A handler sets the next step.'
+  refs:
+  - logoScreen_setupFadeWait
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): logoScreen_handleFade_803D298
+    has `self->StateIndex = LOGO_STATE_QUEUE_FINISH;`. After the fade ends the step advances to 0x10.'
+  refs:
+  - logoScreen_handleFade_803D298
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)StateIndex\b|\boLogoScreenState_StateIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:6104:        *(u32 *)&battle->StateIndex =
+    BATTLE_STATE_RUN_FRAME;'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oLogoScreenState_StateIndex)
+changes:
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oLogoScreenState_Index_00 -> oLogoScreenState_StateIndex
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oLogoScreenState_Index_00

@@ -1,0 +1,81 @@
+name: oMapTilesState200be70_RedrawWindowCallback
+address: '0x20'
+kind: struct-field
+status: probable
+summary: Per-map routine that redraws the whole BG window when the camera has moved 5 or more tiles. Taken
+  from the map's callback table at map setup.
+struct: MapTilesState200be70
+offset: '0x20'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_RedrawWindowCallback is a 4-byte field at offset 0x20 of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+RedrawWindowCallback[[:space:]].*loc=0x20$' bn6f/include/structs/MapTilesState200be70.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from draw_edge, initMapTilesState_803037c.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_RedrawWindowCallback'
+    bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initMapTilesState_803037c only copies the pointer from the map descriptor at offset 8 into this
+    field and does not call it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: draw_edge reads the field from the tiles state and calls it through GUEST_CALL_ADDR, so the
+    field is a callable function pointer used at draw time.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oMapTilesState200be70_RedrawWindowCallback.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_RedrawWindowCallback'
+    bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (RedrawWindowCallback of struct MapTilesState200be70);
+    that C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)RedrawWindowCallback\b|\boMapTilesState200be70_RedrawWindowCallback\b'
+    cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/bg_scroll.c:120:        GUEST_CALL_ADDR(LD32(tiles + oMapTilesState200be70_RedrawWindowCallback));'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: draw_edge sets R5 to tiles, loads the pointer at tiles + oMapTilesState200be70_RedrawWindowCallback,
+    and calls it through GUEST_CALL_ADDR, then returns true.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: initMapTilesState_803037c copies a value from offset 8 of a source struct in r4 into this slot,
+    so the pointer is set once when the map-tiles state is initialized.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): drawBGTileMapLeftColumns_803066E
+    has `GUEST_CALL_ADDR(LD32(tiles + oMapTilesState200be70_UnkCallback_20));`. It replaces strip by strip
+    drawing when the jump is large.'
+  refs:
+  - drawBGTileMapLeftColumns_803066E
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)RedrawWindowCallback\b|\boMapTilesState200be70_RedrawWindowCallback\b'
+    cport/src/game --include='*.c' | head -5
+  result: '1 lines; first: cport/src/game/bg_scroll.c:98:        GUEST_CALL_ADDR(LD32(tiles + oMapTilesState200be70_RedrawWindowCallback));'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_RedrawWindowCallback in bn6f
+  and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oMapTilesState200be70_UnkCallback_20 -> oMapTilesState200be70_RedrawWindowCallback
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oMapTilesState200be70_UnkCallback_20

@@ -16,7 +16,7 @@ details: 'Cutscene/map-script opcode handler for "set enter-map screen fade". Lo
 
   to the reader; the returned byte in r4 is stored to
 
-  GameState+oGameState_EnterMapFadeParam1 and +oGameState_EnterMapFadeParam2
+  GameState+oGameState_EnterMapFadeType and +oGameState_EnterMapFadeParam2
 
   respectively. These parameters presumably configure the fade-in effect (color
 

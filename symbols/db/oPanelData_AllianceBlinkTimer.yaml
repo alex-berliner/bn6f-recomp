@@ -1,0 +1,80 @@
+name: oPanelData_AllianceBlinkTimer
+address: '0x10'
+kind: struct-field
+status: probable
+summary: Countdown that makes the panel's owner colour blink while it runs.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Load, test-against-zero, decrement-by-one, store — timer countdown.
+  refs:
+  - bn6f/asm/object.s:2089
+  reproduce: grep -n 'oPanelData_AllianceBlinkTimer' bn6f/asm/object.s | head
+  result: '"ldrh r1, [r0,#oPanelData_AllianceBlinkTimer] / tst r1, r1 / beq ... / sub r1, #1 / strh r1,
+    [r0,#oPanelData_Unk'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Bit 2 of the timer is extracted and XOR'd into the alliance copy — phase/turn parity indicator
+    consistent with a per-turn claim timer.
+  refs:
+  - bn6f/asm/object.s:2089
+  reproduce: grep -n 'oPanelData_AllianceBlinkTimer' bn6f/asm/object.s | head
+  result: '"mov r3, #4 / and r3, r1 / lsr r3, r3, #2 / eor r4, r3"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Reset to 0 when object_setPanelAlliance re-claims the panel — timer cleared on new claim.
+  refs:
+  - bn6f/asm/object.s:2089
+  reproduce: grep -n 'oPanelData_AllianceBlinkTimer' bn6f/asm/object.s | head
+  result: '"strh r2, [r0,#oPanelData_AllianceBlinkTimer]  ; r2=0"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_AllianceBlinkTimer is a 2-byte field at offset 0x10 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AllianceBlinkTimer[[:space:]].*loc=0x10$' bn6f/include/structs/PanelData.inc
+  result: "19:\tu16 AllianceBlinkTimer // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from battle_updatePanels_800C746, object_setPanelAlliance,
+    object_setPanelType, process_battle_panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_AllianceBlinkTimer' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_setPanelAlliance stores zero into this halfword when it claims a panel for an alliance,
+    and the C version of object_setPanelAlliance does the same.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updatePanels_800C746 loads this halfword, skips the update when it is zero, and otherwise
+    subtracts one and stores it back each battle update.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: process_battle_panels reads this halfword into a cell timer and writes it back, which treats
+    it as the same per cell countdown.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_setPanelAlliance has `panel->AllianceBlinkTimer
+    = 0;`. Claiming the panel for an alliance cancels the countdown.'
+  refs:
+  - object_setPanelAlliance
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)AllianceBlinkTimer\b|\boPanelData_AllianceBlinkTimer\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/object.c:2349:            u16 cell_timer = pd->AllianceBlinkTimer;'
+changes:
+- date: '2026-10-15'
+  what: rename oPanelData_Unk_10 -> oPanelData_AllianceBlinkTimer
+  where: bn6f bf3190a4
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oPanelData_ClaimTimer -> oPanelData_AllianceBlinkTimer
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oPanelData_Unk_10
+- oPanelData_ClaimTimer

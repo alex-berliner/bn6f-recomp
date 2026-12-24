@@ -108,13 +108,13 @@ u32 battleTutorial_pick_message(BattleState *battle_state) {
 
     /* phase TUTORIAL_PHASE_CASE_A: tutorial case with its own text message */
     if (phase == TUTORIAL_PHASE_CASE_A) {
-        if (battle_state->BeastOutFlag != 0)
+        if (battle_state->RegularChipPending != 0)
             return 0;
         return TUTORIAL_MSG_CASE_A;
     }
 
     /* all other phases: default tutorial text message */
-    if (battle_state->BeastOutFlag != 0)
+    if (battle_state->RegularChipPending != 0)
         return 0;
     return TUTORIAL_MSG_DEFAULT;
 }
@@ -262,9 +262,9 @@ static void driver_step(S20364C0 *obj) {
     chatbox_runScript_register_form(archive_entry, next_step);
 
     /* Snapshot the chatbox state byte, set new state to 0x34, clear timer. */
-    u8 prev_state = obj->JumpOffset01;
+    u8 prev_state = obj->CustMenuState;
     obj->Unk_0d = prev_state;
-    obj->JumpOffset01 = 0x34;
+    obj->CustMenuState = 0x34;
     obj->StateHandledAndCustMenuStep = 0;
 }
 
@@ -453,8 +453,8 @@ static u32 tutorial_text_update(S20364C0 *work)
     chatbox_show_script(TextScriptFirstBattleTutorials[step], script);
 
     /* Save the old state byte and put the task into its post-text wait. */
-    work->Unk_0d = work->JumpOffset01;
-    work->JumpOffset01 = 0x34;
+    work->Unk_0d = work->CustMenuState;
+    work->CustMenuState = 0x34;
     work->StateHandledAndCustMenuStep = 0;
     return 1;
 }
@@ -569,9 +569,9 @@ enum {
 u32 first_check_text_trigger(S20364C0 *object) {
     if (object->NumChipsSelected != 0)
         return 0;
-    if (object->HasPendingAction == 0)
+    if (object->CrossChosen == 0)
         return 0;
-    if (object->JumpOffset01 == TUTORIAL_TEXT_SKIP_PHASE)
+    if (object->CustMenuState == TUTORIAL_TEXT_SKIP_PHASE)
         return 0;
     return TUTORIAL_TEXT_TRIGGER;
 }
@@ -620,7 +620,7 @@ ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_ba
     u32 idx;
     u8 table0, table1;
 
-    jumpOffset = obj->JumpOffset01;
+    jumpOffset = obj->CustMenuState;
 
     if (jumpOffset != 0x48 && jumpOffset != 0x44) {
         y = eToolkit.RenderInfoPtr->BG2ScrollX;
@@ -1951,7 +1951,7 @@ static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
 static u32 selected_slot_chip_has_attr20(S20364C0 *slot) {
     u32 out = 0;
 
-    u32 slot_kind = slot->JumpOffset01;
+    u32 slot_kind = slot->CustMenuState;
     if (slot_kind != SLOT_KIND_CHECK_A && slot_kind != SLOT_KIND_CHECK_B)
         return out;
 
@@ -2515,14 +2515,14 @@ Next battle_clearActiveChipState2(void) {
 void expire_battle_flag(Rec_expire_battle_flag_battleObject *battleObject) {
     BattleState *battleState = eToolkit.BattleStatePtr;
 
-    if (!battleState->Unk_44)
+    if (!battleState->HasTagChipPair)
         return;
 
     /* Clear the flag once the object's counter passes the expiration threshold. */
-    u8 threshold = battleState->Unk_45;
+    u8 threshold = battleState->TagChipFolderIndex;
     u8 counter = battleObject->unk_06;
     if (counter > threshold)
-        battleState->Unk_44 = 0;
+        battleState->HasTagChipPair = 0;
 }
 
 Next expireBattleFlag_802A646(void) {
@@ -2788,7 +2788,7 @@ static NextPhaseResult run_next_phase(S20364C0 *phase_state) {
     u32 list_copy = (uintptr_t)battle_state + BATTLE_ACTOR_LIST_COPY_OFFSET;
     u32 list_size = actor_count * 4;
 
-    battle_state->AliveAllianceCount = actor_count;
+    battle_state->Alliance0AliveCount = actor_count;
 
     if (list_size != 0) {
         call_CopyWords((uintptr_t)battle_state + BATTLE_ACTOR_LIST_OFFSET, list_copy, list_size);
@@ -2832,7 +2832,7 @@ static void call_step_handler_sub_802A974(u32 stateOffset, u32 handler) { /* reg
  * Byte 1 of the block is the step, stored as a byte offset into the handler
  * table (BG2 scroll/wipe, grid picking, chatbox wait, next-arrow OAM, ...). */
 static void run_current_step(S20364C0 *state) {
-    u32 stateOffset = state->JumpOffset01;
+    u32 stateOffset = state->CustMenuState;
     u32 handler = off_802A988[stateOffset / sizeof(*off_802A988)];
 
     call_step_handler_sub_802A974(stateOffset, handler);
@@ -2860,7 +2860,7 @@ static void scroll_bg2_left_step(u32 soundArg, S20364C0 *state) {
     Bg2ScrollResult scroll = scroll_bg2_left_write_tiles(state, soundArg);
 
     if (scroll.scrollX == 0) {
-        state->JumpOffset01 = SCROLL_STEP_AFTER_LEFT;
+        state->CustMenuState = SCROLL_STEP_AFTER_LEFT;
         state->StateHandled = state->ScrollPending != SCROLL_NOTHING_PENDING;
     }
 }
@@ -3033,7 +3033,7 @@ static void handle_prompt(S20364C0 *menu) {
             return;
         }
         sound_r2 = call_PlaySoundEffect_battlePickTwoGridItems(SOUND_SELECT_82, sound_r2).r2;
-        menu->JumpOffset01 = 8;
+        menu->CustMenuState = 8;
         menu->StateHandled = 0;
     } else if (held_keys(&eToolkit) & PAD_B) {
         /* remove the most recent pick */
@@ -3099,7 +3099,7 @@ static void pick_selected_item(S20364C0 *menu) {
 static void handle_grid(S20364C0 *menu, u32 entry_r2) {
     if (held_keys(&eToolkit) & PAD_L) {
         /* run from battle dialog */
-        menu->JumpOffset01 = 0x1C;
+        menu->CustMenuState = 0x1C;
         u32 sound_r2 = call_RunTextScriptBattleRunDialog(0).r2;
         call_PlaySoundEffect_battlePickTwoGridItems(SOUND_UNSELECT_7B, sound_r2);
         return;
@@ -3110,7 +3110,7 @@ static void handle_grid(S20364C0 *menu, u32 entry_r2) {
         u32 item = unk_2031000[selected_index(menu)];
         if (item != EMPTY_ENTRY) {
             u32 sound_r2 = call_sub_802B5DC(item).r2;
-            menu->JumpOffset01 = 0x18;
+            menu->CustMenuState = 0x18;
             call_PlaySoundEffect_battlePickTwoGridItems(0x9C, sound_r2);
         }
         return;
@@ -3199,7 +3199,7 @@ static WipeTransitionResult bg2_wipe_transition_step(S20364C0 *work) {
         return result;
     }
 
-    work->JumpOffset01 = 0xC;
+    work->CustMenuState = 0xC;
     work->StateHandled = 0;
     work->CustMenuStep = 0;
 
@@ -3302,7 +3302,7 @@ u32 spawn_enemy_step(S20364C0 *spawner, u32 r4, u32 r2) {
 
         if (slot >= 2) {
             /* No slots left: reset the phase */
-            spawner->JumpOffset01 = 0;
+            spawner->CustMenuState = 0;
             spawner->StateHandledAndCustMenuStep = 0;
 
             result = r2;
@@ -3333,7 +3333,7 @@ u32 spawn_enemy_step(S20364C0 *spawner, u32 r4, u32 r2) {
     sprite->PanelXY = 0;
     call_object_setFlag80000_result_sub_802AC10 flagged = call_object_setFlag80000_sub_802AC10((u32)(uintptr_t)sprite);
 
-    spawner->JumpOffset01 = 0x28;
+    spawner->CustMenuState = 0x28;
     spawner->StateHandledAndCustMenuStep = 4;
     spawner->WaitTimer = 8;
 
@@ -3426,7 +3426,7 @@ static inline void call_battle_placeEnemyOnSlotPanel_802AF0E(S20364C0 *slot_reco
 #define TARGET_PANEL_REQUIRED_FLAG   0x10
 
 static void set_targeting_state(S20364C0 *menu, u32 state) {
-    menu->JumpOffset01 = state;
+    menu->CustMenuState = state;
     menu->StateHandledAndCustMenuStep = 0;
 }
 
@@ -3562,7 +3562,7 @@ static void update_enemy_entry(S20364C0 *unit) {
 
     if (unit->Unk_05 == 0) {
         /* Nothing left to do: clear the state byte and the 16-bit field. */
-        unit->JumpOffset01 = 0;
+        unit->CustMenuState = 0;
         unit->StateHandledAndCustMenuStep = 0;
         return;
     }
@@ -3574,7 +3574,7 @@ static void update_enemy_entry(S20364C0 *unit) {
     unit->Unk_09 = LD8(sprite + 0x13);
     ST16(sprite + 0x12, 0);
     call_object_setFlag80000_sub_802AD84(sprite);
-    unit->JumpOffset01 = 0x28;
+    unit->CustMenuState = 0x28;
     unit->WaitTimer = 8;
 }
 
@@ -3674,7 +3674,7 @@ static void wait_for_chatbox(S20364C0 *waiter) {
     if (call_chatbox_GetState_8045F4C_ow_chatboxWaitStep() != 0) {
         BattleObject *sprite;
 
-        waiter->JumpOffset01 = WAITER_STEP_PREPARE_ENEMY;
+        waiter->CustMenuState = WAITER_STEP_PREPARE_ENEMY;
         waiter->StateHandledAndCustMenuStep = 0;
         waiter->Unk_05--; /* enemy slot */
 
@@ -3684,7 +3684,7 @@ static void wait_for_chatbox(S20364C0 *waiter) {
         sprite->PanelXY = 0;
         object_set_flag_80000((uintptr_t)sprite);
 
-        waiter->JumpOffset01 = WAITER_STEP_AFTER_SETUP;
+        waiter->CustMenuState = WAITER_STEP_AFTER_SETUP;
         waiter->StateHandledAndCustMenuStep = WAITER_SUBSTEP_AFTER_SETUP;
     } else {
         /* one word-wide store over the state, step and timer fields */
@@ -3804,11 +3804,11 @@ enum {
 static void draw_next_arrow_oam(S20364C0 *object, u16 *dialogArchive, u32 markerValue) {
     if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_BUSY)) {
         if (call_chatbox_GetState_8045F4C() != 0) {
-            object->JumpOffset01 = ARROW_STATE_CHATBOX_ACTIVE;
+            object->CustMenuState = ARROW_STATE_CHATBOX_ACTIVE;
         } else {
             /* chatbox idle: run battle dialog script */
             run_battle_run_dialog_script(dialogArchive, BATTLE_RUN_DIALOG_SCRIPT);
-            object->JumpOffset01 = ARROW_STATE_DIALOG_STARTED;
+            object->CustMenuState = ARROW_STATE_DIALOG_STARTED;
         }
     }
 
@@ -6474,7 +6474,7 @@ u32 custMenu_handleInputQueuePop(S20364C0 *menu, S20364C0 *queueAddress) {
 
     if (poppedInput == 0) {
         /* Return to the dispatcher and clear both state bytes together. */
-        menu->JumpOffset01 = CUST_MENU_SCROLL_STRIP_UPDATE;
+        menu->CustMenuState = CUST_MENU_SCROLL_STRIP_UPDATE;
         __builtin_memset(&menu->StateHandled, 0, sizeof(u16));
         return (uintptr_t)queueAddress;
     }
@@ -7168,12 +7168,12 @@ static u32 chip_select_wait_button_then_branch(S20364C0 *obj, u32 r7_in) {
         u32 row_found = call_table_GetByte16Row_203EAE0_800AB3A(0, 0xA).r0;
 
         if (row_found != 0) {
-            obj->JumpOffset01 = 0x0C;
+            obj->CustMenuState = 0x0C;
             obj->StateHandledAndCustMenuStep = 0;
             tail_branch_to_802C4B2();   /* b loc_802C4B2 */
             return r7_in;
         }
-        obj->JumpOffset01 = 0x10;
+        obj->CustMenuState = 0x10;
         obj->StateHandledAndCustMenuStep = 0;
     }
     return r7_in;
@@ -8560,9 +8560,9 @@ void check_timer_window(S20364C0 *battle_state) {
     u32 boss = find_boss_on_opposing_side(player_side);
 
     if (boss != NO_BOSS_FOUND) {
-        if ((s32)battle_state->Unk_1c < unk_20018C0[boss]) {
+        if ((s32)battle_state->BattleTime < unk_20018C0[boss]) {
             window = TIMER_WINDOW_UNDER_TARGET_TIME;
-        } else if ((s32)battle_state->Unk_1c < battleBestTimes[boss]) {
+        } else if ((s32)battle_state->BattleTime < battleBestTimes[boss]) {
             window = TIMER_WINDOW_UNDER_BEST_TIME;
         }
 
@@ -9718,14 +9718,14 @@ static void clear_collision_damage(u32 c_addr) {
     panel->unk_04 = 0;
     panel->unk_06 = 0;
     panel->unk_08 = 0;
-    c->PanelDamage7 = 0;
-    c->PanelDamageAccumulatorU16a = 0;
-    c->PanelDamageAccumulatorU16 = 0;
+    c->MoodDamage = 0;
+    c->MoodHitAccumulator = 0;
+    c->CounterHealHits = 0;
     ST32(c_addr + 0x74, 0);
     c->HitModifierFinal = 0;
     c->StatusEffectFinal = 0;
     ST16(c_addr + 0xA4, 0);
-    c->StatusEffectTimer1 = 0;
+    c->ParalyzeTimer = 0;
     c->HitInvulTimer = 0;
     c->HitStunTimer = 0;
     c->FlagsFromCollision = c->FlagsFromCollision & ~MASK_COLL_HIVE_CLR;
@@ -9832,7 +9832,7 @@ enum {
  * (shockwave) bit set among its damage elements. */
 static bool has_impact_flag(BattleObject *battle_object) {
     CollisionData *collision_data = battle_object->CollisionDataPtr;
-    u8 elements = collision_data->DamageElements;
+    u8 elements = collision_data->HitSecondaryElements;
     return (elements & IMPACT_DAMAGE_ELEMENT_FLAG) != 0;
 }
 
@@ -12754,7 +12754,7 @@ static NaviInitResult init_navi_object_from_stats(BattleObject *obj, u32 entry_r
     call_object_clearInvulnerableTime((u32)(uintptr_t)obj);
 
     /* Hit element is written through the r7 value that the side-turn call left behind. */
-    side.r7->HitElementAndAttackElement = NAVI_INIT_HIT_ELEMENT;
+    side.r7->StepAndInitFlag = NAVI_INIT_HIT_ELEMENT;
 
     NaviInitResult result;
     result.r0 = NAVI_INIT_HIT_ELEMENT;

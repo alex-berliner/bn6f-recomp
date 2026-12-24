@@ -33,7 +33,7 @@ evidence:
   refs:
   - bn6f/asm/asm00_0.s:3156
   reproduce: grep -n 'oRenderInfo_BGScrollY2' bn6f/asm/asm00_0.s | head
-  result: '"and r2, r4; strh r2, [r3,#oRenderInfo_BGScrollY]; strh r2, [r3,#oRenderInfo_BGScrollY2]; strh
+  result: '"and r2, r4; strh r2, [r3,#oRenderInfo_BG1ScrollY]; strh r2, [r3,#oRenderInfo_BGScrollY2]; strh
     r2, [r3,#'
 - method: assembly-reading
   date: '2026-10-15'
@@ -41,7 +41,7 @@ evidence:
   refs:
   - bn6f/asm/asm00_0.s:3156
   reproduce: grep -n 'oRenderInfo_BGScrollY2' bn6f/asm/asm00_0.s | head
-  result: '"and r2, r4; strh r2, [r3,#oRenderInfo_BGScrollY]; strh r2, [r3,#oRenderInfo_BGScrollY2]"'
+  result: '"and r2, r4; strh r2, [r3,#oRenderInfo_BG1ScrollY]; strh r2, [r3,#oRenderInfo_BGScrollY2]"'
 previous_names:
 - oRenderInfo_Unk_16
 changes:

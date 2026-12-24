@@ -10,7 +10,7 @@ details: Loads the state struct pointer from dword_203EAD0, stores 1 to byte +4 
   then dispatches via off_802CB94[state_byte0] to one of three handlers (sub_802CBA4, sub_802CBAC, sub_802CCAE)
   called in ARM mode with lr=pc, so the handler can update the struct. It then returns byte +4 in r0 and
   byte +7 in r1; the handlers are expected to clear/modify these flags. No arguments are taken. The caller
-  uses r0 to keep waiting and r1==1 as the signal to advance oBattleState_PhaseStepIndex and enter phase
+  uses r0 to keep waiting and r1==1 as the signal to advance oBattleState_RoundsWon and enter phase
   0xC.
 evidence:
 - method: assembly-reading
@@ -18,7 +18,7 @@ evidence:
   detail: 'asm: strb 1,[r5,#4] before dispatch and ldrb [r5,#4]/[r5,#7] after show r0/r1 are struct flags,
     not return values of the handler itself; asm: ldr r1,off_802CB94; ldrb r0,[r5]; ldr r1,[r1,r0]; bx
     r1 shows a 3-entry jump-table dispatch keyed by struct byte 0; caller 0x080083AE: tst r0,r0 / bne
-    exit shows r0 means ''still running''; caller: cmp r1,#1 then increments oBattleState_PhaseStepIndex
+    exit shows r0 means ''still running''; caller: cmp r1,#1 then increments oBattleState_RoundsWon
     and stores phase 0xC shows r1 is the phase-advance signal; caller before the call computes battle_getPlayerTotalDamageTaken
     for both players, placing this in battle end/phase sequencing'
   refs:

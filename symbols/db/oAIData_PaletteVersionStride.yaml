@@ -1,0 +1,67 @@
+name: oAIData_PaletteVersionStride
+address: '0x3'
+kind: struct-field
+status: probable
+summary: 'Number of sprite palettes per version step for this actor: multiplied by the version (or a version
+  table value) to pick its palette. Loaded from enemy data at spawn.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_PaletteVersionStride is a 1-byte field at offset 0x3 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PaletteVersionStride[[:space:]].*loc=0x3$' bn6f/include/structs/AIData.inc
+  result: "11:\tu8 PaletteVersionStride // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines use it, from apply_version_change, battle_spawnEnemyObject, enemy_applyVersionChange_81095D0,
+    getBattleObjectPalette_800F334.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_PaletteVersionStride' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: getBattleObjectPalette_800F334 reads PaletteVersionStride alongside ActorType and Version_16
+    to compute the OAM palette bank for the object.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: enemy_applyVersionChange_81095D0 multiplies PaletteVersionStride with the version value and
+    passes the result to sprite_setPalette when an enemy changes version. apply_version_change computes
+    the same product as its palette value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_spawnEnemyObject copies a byte from the enemy spawn data into this field when an enemy
+    object is created.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): enemy_applyVersionChange_81095D0
+    has `u32 palette = version_16 * ai_data->PaletteVersionStride;`. On a version change the new palette
+    is the version times F1.'
+  refs:
+  - enemy_applyVersionChange_81095D0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_spawnEnemyObject has `G(AIData,
+    aiData)->PaletteVersionStride = enemyData[2];`. It is a fixed per-enemy value from the enemy data
+    table.'
+  refs:
+  - battle_spawnEnemyObject
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PaletteVersionStride\b|\boAIData_PaletteVersionStride\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines; first: cport/src/game/asm00_2_8012BA2.c:13227:    info.version_variant = record->PaletteVersionStride;'
+changes:
+- date: '2026-10-15'
+  what: rename oAIData_Unk_03 -> oAIData_PaletteVersionStride
+  where: bn6f 8174c8d0
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oAIData_VersionVariant -> oAIData_PaletteVersionStride
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oAIData_Unk_03
+- oAIData_VersionVariant

@@ -1,30 +1,73 @@
 name: oBattleObject_YCoord
 address: '0x38'
 kind: struct-field
-status: probable
-summary: 'Y position as one 16.16 fixed-point word: Y is its fraction, Y16 the whole pixels.'
+status: confirmed
+summary: The object's world YFraction position (16.16 fixed point, ground plane depth), set from its panel
+  row or parent and advanced by YFraction velocity.
 struct: BattleObject
 offset: '0x38'
 size: 4
 evidence:
 - method: data-inspection
   date: '2026-12-21'
-  detail: 'oBattleObject_YCoord is a 4-byte field at offset 0x38 of struct BattleObject.'
+  detail: oBattleObject_YCoord is a 4-byte field at offset 0x38 of struct BattleObject.
   refs:
   - bn6f/include/structs/BattleObject.inc
-  reproduce: 'grep -n -E ''u32[[:space:]]+YCoord[[:space:]].*loc=0x38$'' bn6f/include/structs/BattleObject.inc'
-  result: '216:	u32 YCoord // loc=0x38'
+  reproduce: grep -n -E 'u32[[:space:]]+YCoord[[:space:]].*loc=0x38$' bn6f/include/structs/BattleObject.inc
+  result: "216:\tu32 YCoord // loc=0x38"
 - method: assembly-reading
   date: '2026-12-21'
-  detail: 'The assembly reads and writes 4 bytes at once at oBattleObject_Y (ldr|str): 353 instructions.'
-  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oBattleObject_Y\]'' bn6f/asm | wc -l'
+  detail: 'The assembly reads and writes 4 bytes at once at oBattleObject_YFraction (ldr|str): 353 instructions.'
+  reproduce: grep -rhE '(ldr|str) r[0-7], ?\[r[0-7],#oBattleObject_YFraction\]' bn6f/asm | wc -l
   result: '353'
 - method: caller-analysis
   date: '2026-12-21'
-  detail: '296 lines of readable C name a member YCoord; that C passed the full route suite.'
-  reproduce: 'grep -rnE ''(->|\.)YCoord\b'' cport/src/game --include=''*.c'' | head -5'
+  detail: 296 lines of readable C name a member YCoord; that C passed the full route suite.
+  reproduce: grep -rnE '(->|\.)YCoord\b' cport/src/game --include='*.c' | head -5
   result: 'first: cport/src/game/asm31_80E0F02.c:1534:    u32 y = G(BattleObject, target)->YCoord;'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_setCoordinatesFromPanels
+    has `battleObject->YCoord = coords.r1;`. It receives the Y coordinate of the object''s panel.'
+  refs:
+  - object_setCoordinatesFromPanels
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ai_checkNextPanelFlags has `u32
+    y = obj->YCoord + obj->YVelocity;`. It is the position that YVelocity advances.'
+  refs:
+  - ai_checkNextPanelFlags
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_placeRelativeToParent_80DB684
+    has `obj->YCoord = related->YCoord;`. Placing an object on the same row copies this value.'
+  refs:
+  - battleObject_placeRelativeToParent_80DB684
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 304 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)YCoord\b|\boBattleObject_YCoord\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:3607:            u32 y = obj->YCoord;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(YCoord) and changed(PanelY) and prev(PanelY)
+    >= 1 and prev(PanelY) <= 3 and PanelY >= 1 and PanelY <= 3 and prev(YCoord) != 0 and not changed(Flags)`
+    then `(signed(YCoord) > signed(prev(YCoord))) == (PanelY > prev(PanelY))`. Held on 11,216 of 11,228
+    frames in 101 routes; the field took 262144, 655360, 786432, 917504, 999424, 1017856. Put in its place,
+    24 of 24 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_YCoord --when 'changed(YCoord) and changed(PanelY)
+    and prev(PanelY) >= 1 and prev(PanelY) <= 3 and PanelY >= 1 and PanelY <= 3 and prev(YCoord) != 0
+    and not changed(Flags)' --then '(signed(YCoord) > signed(prev(YCoord))) == (PanelY > prev(PanelY))'
+    --routes scn_n_r11_ai8
+  result: held on 84 of 84 frames; 0 of 19 other fields pass
 changes:
 - date: '2026-12-21'
-  what: 'field added to struct BattleObject'
+  what: field added to struct BattleObject
   where: bn6f/include/structs/BattleObject.inc
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

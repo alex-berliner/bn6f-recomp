@@ -6,7 +6,7 @@ summary: 'AI attack step: moves the attacker down by its Y velocity, syncs its p
   the occupied panel, and when it lands on the enemy back row decides hit element 0xC vs 0x10 based on
   lateral alignment.'
 interface: (r5 = battle object, r7 = AI attack vars) -> void; no return value
-details: 'Adds oBattleObject_YVelocity to oBattleObject_Y each call, then recomputes PanelX/PanelY via
+details: 'Adds oBattleObject_YVelocity to oBattleObject_YFraction each call, then recomputes PanelX/PanelY via
   object_setPanelsFromCoordinates and object_updateCollisionPanels, and highlights the panel at (PanelX
   * side sign from DirectionFlip^Alliance, PanelY) on the 6x3 grid. It reads flag at object+0x74 (attacker''s
   side: 0 -> row 3, 1 -> row 0) and only proceeds when PanelY equals that back row. If flag at object+0x67

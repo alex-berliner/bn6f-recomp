@@ -1,0 +1,50 @@
+name: oReqBBSGui_RequestRank
+address: '0xe'
+kind: struct-field
+status: probable
+summary: Player's Request BBS rank. It goes up by one when the request points reach what the next rank
+  needs, and can jump from 0 when data is loaded.
+struct: ReqBBSGui
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_RequestRank is a 1-byte field at offset 0xe of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+RequestRank[[:space:]].*loc=0xe$' bn6f/include/structs/ReqBBSGui.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_RequestRank' bn6f | grep -v '//
+    symdb:'
+  result: no lines
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_81407D8 has `eReqBBSGui.TotalPointsIdx
+    = index;`. The value stored is the old index plus one.'
+  refs:
+  - reqBBS_81407D8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 7 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)RequestRank\b|\boReqBBSGui_RequestRank\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm28_0.c:7281:    u32 selection = eReqBBSGui.RequestRank;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_RequestRank in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oReqBBSGui_TotalPointsIdx
+changes:
+- date: '2026-12-24'
+  what: rename oReqBBSGui_TotalPointsIdx -> oReqBBSGui_RequestRank
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

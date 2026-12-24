@@ -10,7 +10,7 @@ interface: (r0 = enable flag, nonzero to spawn; r5 = current battle object) -> r
 details: If r0 is zero the function returns immediately without doing anything. Otherwise it reads the
   current battle object (global pointer in r5), takes oBattleObject_Alliance XOR oBattleObject_DirectionFlip,
   shifts it into the high byte, and ORs in a low byte of 0x2 (from dword_80DE72C) to form the spawned
-  object's type/params halfword. It copies the object's oBattleObject_X and oBattleObject_Y as the spawn
+  object's type/params halfword. It copies the object's oBattleObject_X and oBattleObject_YFraction as the spawn
   position and forces Z to 0, then calls the wrapper spawn_t1_0x0_EffectObject, which spawns a type-4
   battle object with effect kind 0 and returns its pointer.
 evidence:
@@ -19,7 +19,7 @@ evidence:
   detail: 'tst r0,r0 / beq locret_80DE72A: r0 is a gate flag, nonzero required to spawn; ldrb r0,[r5,#oBattleObject_Alliance];
     eor with oBattleObject_DirectionFlip; lsl 8: builds high byte of spawn params from the object''s facing
     data; orr r4,r0 with dword_80DE72C = 0x2: fixed low-byte kind 2 for the spawned effect; ldr r1/[r5,#oBattleObject_X],
-    r2/[r5,#oBattleObject_Y], mov r3,#0: spawns at object''s X/Y with Z cleared; bl spawn_t1_0x0_EffectObject:
+    r2/[r5,#oBattleObject_YFraction], mov r3,#0: spawns at object''s X/Y with Z cleared; bl spawn_t1_0x0_EffectObject:
     delegates to the known effect-object spawner (type 4, effect 0)'
   refs:
   - bn6f/asm/asm31.s:84064

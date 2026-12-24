@@ -15,7 +15,7 @@ details: 'Writes the object''s oAIAttackVars block: AiDifficultyTier=2, AttackBo
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'strb #2/[r7,#oAIAttackVars_AiDifficultyTier] and TimerOrCycles=0x13 set up the attack parameters;
+  detail: 'strb #2/[r7,#oAIAttackVars_AttackVariant] and TimerOrCycles=0x13 set up the attack parameters;
     mov r0,#0xb; bl object_setAttack0 selects and starts the attack; surrounding off_8112698 -> ai_pickFilteredPanelOrRandom
     and byte_81122xx tables indicate a family of AI attack-setup stubs'
   refs:

@@ -1,9 +1,8 @@
 name: oAIAttackVars_TargetPanelY
 address: '0x17'
 kind: struct-field
-status: probable
-summary: AI attack target panel Y coordinate (paired with offset 0x16 = TargetPanelX), used to plan and
-  commit multi-panel moves.
+status: confirmed
+summary: Row (panel Y) of the panel the AI attack is aimed at. It is set together with the target column.
 details: This field is consistently loaded/stored as the second half of a (X,Y) target panel pair, written
   to oBattleObject_FuturePanelY/PanelY, fed to panel reservation/highlight/check functions, and used to
   compute the Y-axis delta for slide velocity (e.g., asm31.s:172137). It is also the value incremented/decremented
@@ -24,8 +23,8 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:109381
   reproduce: grep -n 'oAIAttackVars_TargetPanelY' bn6f/asm/asm31.s | head
-  result: '"ldrb r1, [r7,#oAIAttackVars_TargetPanelY] / ldr r0, [r7,#oAIAttackVars_Unk_30] / add r1, r1, r0
-    / strb r1'
+  result: '"ldrb r1, [r7,#oAIAttackVars_TargetPanelY] / ldr r0, [r7,#oAIAttackVars_Unk_30] / add r1, r1,
+    r0 / strb r1'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Used as the target Y to compute Y-axis slide velocity — only meaningful if the field is a panel
@@ -33,8 +32,8 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:109381
   reproduce: grep -n 'oAIAttackVars_TargetPanelY' bn6f/asm/asm31.s | head
-  result: '"ldrb r0, [r7,#oAIAttackVars_TargetPanelY] / ldrb r1, [r5,#oBattleObject_PanelY] / sub r0, r0, r1
-    / ldr r1'
+  result: '"ldrb r0, [r7,#oAIAttackVars_TargetPanelY] / ldrb r1, [r5,#oBattleObject_PanelY] / sub r0,
+    r0, r1 / ldr r1'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Initialized to 3 (a typical mid-board panel row) when the attack sets up its target panel pair.
@@ -49,7 +48,31 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:109381
   reproduce: grep -n 'oAIAttackVars_TargetPanelY' bn6f/asm/asm31.s | head
-  result: '"ldrb r0, [r5,#oBattleObject_PanelY] / ldrb r1, [r7,#oAIAttackVars_TargetPanelY] / cmp r0, r1"'
+  result: '"ldrb r0, [r5,#oBattleObject_PanelY] / ldrb r1, [r7,#oAIAttackVars_TargetPanelY] / cmp r0,
+    r1"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ai_setAttackTargetPanel has `vars->TargetPanelY
+    = panel_y;`. It receives the high nibble of the packed target panel.'
+  refs:
+  - ai_setAttackTargetPanel
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 140 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)TargetPanelY\b|\boAIAttackVars_TargetPanelY\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:11481:    attack_vars->TargetPanelY = target.r1;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(TargetPanelY) and TargetPanelY != 0`
+    then `TargetPanelY <= 3 and TargetPanelX >= 1 and TargetPanelX <= 6`. Held on 4,835 of 4,849 frames
+    in 99 routes; the field took 1, 2, 3. Put in its place, 12 of 12 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oAIAttackVars_TargetPanelY --when 'changed(TargetPanelY)
+    and TargetPanelY != 0' --then 'TargetPanelY <= 3 and TargetPanelX >= 1 and TargetPanelX <= 6' --routes
+    scn_st_r11_ke
+  result: held on 79 of 79 frames; 2 of 12 other fields pass
 previous_names:
 - oAIAttackVars_Unk_17
 changes:
@@ -57,3 +80,7 @@ changes:
   what: rename oAIAttackVars_Unk_17 -> oAIAttackVars_TargetPanelY
   where: bn6f d2cd686c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

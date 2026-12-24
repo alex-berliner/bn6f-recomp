@@ -6,10 +6,10 @@ summary: 'Swaps an enemy to a different version (form/tier): recolours the sprit
   the model name-ID, and reloads HP, damage, and element from the new version''s data table.'
 interface: void enemy_applyVersionChange(u32 r5 /* battle object ptr */); // reads+writes AI data, sprite palette,
   effect objects, battle-object name/HP/damage/element, collision data; preserves r4-r7
-details: "Reads oAIData_Version_16 (desired version) and oAIData_Version_17 (currently-active version) from the\
+details: "Reads oAIData_Version_16 (desired version) and oAIData_AppliedVersion (currently-active version) from the\
   \ AI data block at oBattleObject_AIDataPtr. If they already match the function returns immediately. Otherwise\
   \ it: (1) stores the desired version into Version_17 so the change is recorded; (2) computes a palette index as\
-  \ Version_16 * oAIData_VersionVariant and calls\n    sprite_setPalette to recolour the enemy;\n(3) loads three\
+  \ Version_16 * oAIData_PaletteVersionStride and calls\n    sprite_setPalette to recolour the enemy;\n(3) loads three\
   \ consecutive words from battle_obj+0x34/0x38/0x3C (transition-effect\n    position/params), calls spawn_t1_0x0_EffectObject\
   \ with type 0x26, then ORs flag bit 4\n    (invisible / not-drawn) into the spawned effect's oObjectHeader_Flags;\n\
   (4) shifts oBattleObject_NameID by (Version_16 - Version_17) to select the new model\n    entry;\n(5) calls enemy_getStruct2\

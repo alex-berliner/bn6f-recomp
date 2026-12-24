@@ -1,9 +1,9 @@
 name: oCamera_MinX16_16
 address: '0x18'
 kind: struct-field
-status: hypothesis
-summary: '"Min X 16.16 fixed (u32)."'
-details: ''
+status: confirmed
+summary: Lowest horizontal camera position allowed (16.16 fixed point), set from the map width when a
+  map is entered. It is the negative of the highest one.
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -21,6 +21,46 @@ evidence:
   - bn6f/asm/asm03_0.s:21288
   reproduce: grep -n 'oCamera_MinX16_16' bn6f/asm/asm03_0.s | head
   result: '"ldr r2, [r5,#oCamera_MinX16_16] / cmp r1, r2 / bge loc_80300B6 / mov r1, r2"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): camera_init_802FF4C has `camera->MinX16_16
+    = 0 - x_limit;`. It is the negated half-range computed from the map width.'
+  refs:
+  - camera_init_802FF4C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_clampCameraToBounds_80300AC
+    has `s32 minX = camera->MinX16_16;`. It is the lower bound for the next X position.'
+  refs:
+  - battle_clampCameraToBounds_80300AC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MinX16_16\b|\boCamera_MinX16_16\b' cport/src/game --include='*.c' | head
+    -5
+  result: '2 lines; first: cport/src/game/asm03_0_802F2C8.c:1500:    camera->MinX16_16 = 0 - x_limit;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `MinX16_16 != 0` then `(MinX16_16 + MaxScrollX)
+    & 0xFFFFFFFF == 0`. Held on 2,924,984 of 2,924,984 frames in 119 routes; the field took 4254597120,
+    4255645696, 4258791424, 4259840000, 4260888576, 4261937152. Put in its place, 12 of 12 other fields
+    of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCamera_MinX16_16 --when 'MinX16_16 != 0' --then '(MinX16_16
+    + MaxScrollX) & 0xFFFFFFFF == 0' --routes scn_battles1_virus
+  result: held on 2298 of 2298 frames; 0 of 10 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(ScrollX) and ScrollX != 0 and signed(MaxScrollX)
+    >= 0 and ShakeDuration == 0` then `signed(ScrollX) >= (signed(MinX16_16) >> 16)`. Held on 505,516
+    of 507,629 frames in 119 routes; the field took 4254597120, 4255645696, 4258791424, 4259840000, 4260888576,
+    4261937152. Put in its place, 12 of 12 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCamera_MinX16_16 --when 'changed(ScrollX) and ScrollX
+    != 0 and signed(MaxScrollX) >= 0 and ShakeDuration == 0' --then 'signed(ScrollX) >= (signed(MinX16_16)
+    >> 16)' --routes scn_w4b_r2_dust_b scn_w4m_mail
+  result: held on 629 of 629 frames; 1 of 12 other fields pass
 previous_names:
 - oCamera_Unk_18
 changes:
@@ -28,3 +68,7 @@ changes:
   what: rename oCamera_Unk_18 -> oCamera_MinX16_16
   where: bn6f 97f8c9ce
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

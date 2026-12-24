@@ -1,0 +1,77 @@
+name: oPanelData_CachedType
+address: '0x6'
+kind: struct-field
+status: probable
+summary: Copy of the panel type, written together with Type on crack or break and refreshed by the panel
+  parameter update.
+struct: PanelData
+offset: '0x6'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_CachedType is a 1-byte field at offset 0x6 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CachedType[[:space:]].*loc=0x6$' bn6f/include/structs/PanelData.inc
+  result: "12:\tu8 CachedType // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 15 lines in bn6f and cport/src/game use it, from _object_updatePanelParameters, object_breakPanel,
+    object_breakPanelLoud, object_breakPanel_dup1, object_breakPanel_dup2, object_breakPanel_dup3, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_CachedType' bn6f | grep -v '// symdb:'
+  result: '14 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: _object_updatePanelParameters loads the panel Type and stores that same byte into CachedType
+    before it builds the flags word, so CachedType is a copy of Type used for the panel state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_crackPanel and object_crackPanelDup1 store the same value (3 or 1) into both Type and
+    CachedType when a solid panel cracks or a cracked panel breaks, then play sound 0x97.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_breakPanel, object_breakPanel_dup1 and object_breakPanel_dup2 write Type and CachedType
+    together, so a panel moves between its damage stages with both bytes always equal.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): _object_updatePanelParameters
+    has `G(PanelData, panel)->CachedType = type;`. The update copies Type into this byte.'
+  refs:
+  - _object_updatePanelParameters
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_crackPanel has `panel->CachedType
+    = type;`. Damage writes the same new type to Type and to this byte.'
+  refs:
+  - object_crackPanel
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 8 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CachedType\b|\boPanelData_CachedType\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/object.c:2772:    panel->CachedType = type;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `not changed(Type)` then `CachedType == Type`.
+    Held on 53,026,901 of 53,051,086 frames in 110 routes; the field took 0, 1, 2, 3, 4, 6. Put in its
+    place, 4 of 5 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oPanelData_CachedType --when 'not changed(Type)' --then
+    'CachedType == Type' --routes scn_n_r11_ai1
+  result: held on 238112 of 238112 frames; 1 of 6 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oPanelData_CachedType in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oPanelData_Animation
+changes:
+- date: '2026-12-24'
+  what: rename oPanelData_Animation -> oPanelData_CachedType
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

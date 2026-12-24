@@ -9,7 +9,7 @@ interface: void ai_panelTargetAttackStep(battleobject *r5, int r6 /*attack phase
 details: "Per-frame step routine for an AI attack whose motion is \"move to the target's\npanel\". r5 = battle object,\
   \ r6 = phase argument (unused here), r7 = AI attack\nvariables block.\n\nFirst invocation (oAIAttackVars_AttackElement\
   \ == 0):\n  * Latches element id 4 into oAIAttackVars_AttackElement so later steps take\n    the timer path.\n\
-  \  * Calls object_canMove; if the object cannot move, clears\n    oAIAttackVars_HasMoved and calls object_exitAttackState\
+  \  * Calls object_canMove; if the object cannot move, clears\n    oAIAttackVars_AttackSucceeded and calls object_exitAttackState\
   \ to abandon the attack.\n  * Otherwise reads an 8-byte descriptor entry from the table at byte_80FFD10,\n   \
   \ indexed by oBattleObject_Alliance << 3 (four alliances, entries are pairs of\n    words passed in r2/r3).\n\
   \  * Calls the routine stored in oAIAttackVars_PanelChooseCallback with\n    r0 = oAIAttackVars_TargetObjectPtr\
@@ -18,7 +18,7 @@ details: "Per-frame step routine for an AI attack whose motion is \"move to the 
   \ Otherwise stores the chosen panel into oBattleObject_FuturePanelX/Y, calls\n    object_reservePanel with (x,\
   \ y, object), sets flag OBJECT_FLAGS_CANNOT_SLIDE\n    via object_setFlag1 so the object can't be pushed off the\
   \ reserved panel,\n    sets oBattleObject_CurAnim to 4 (wind-up/attack animation), clears\n    oAIAttackVars_ScratchVar,\
-  \ sets oAIAttackVars_HasMoved to 1 and starts\n    oAIAttackVars_StepTimer at 2.\n\nSubsequent invocations (AttackElement\
+  \ sets oAIAttackVars_AttackSucceeded to 1 and starts\n    oAIAttackVars_StepTimer at 2.\n\nSubsequent invocations (AttackElement\
   \ != 0): decrements the 16-bit\noAIAttackVars_StepTimer; while it is still > 0 (signed compare via bgt on the\n\
   full 32-bit decremented value, so only a timer of 0 or 1 counts as expired) it\njust returns. When the timer runs\
   \ out it stores 4 into the 16-bit\noAIAttackVars_HitElement, telling the next attack step to fire the actual hit.\n\

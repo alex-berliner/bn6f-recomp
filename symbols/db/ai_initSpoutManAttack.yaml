@@ -6,7 +6,7 @@ summary: 'Initializes SpoutMan''s AI attack: sets up attack variables, targets t
   starts attack 0xB.'
 interface: (r0 = unused/scratch, r5 = attacker BattleObject, r7 = AIAttackVars struct) -> r0 = result
   of object_setAttack0; struct fields written
-details: Reads the enemy AI difficulty tier and stores it in oAIAttackVars_AiDifficultyTier, sets InitFlag
+details: Reads the enemy AI difficulty tier and stores it in oAIAttackVars_AttackVariant, sets InitFlag
   = 2, then fills the attack duration (from sub_80F7768), a boost value and timer/cycle count (from sub_80F778C).
   Calls sub_80F78FA with r0=1 (likely an RNG/panel helper that must run before target selection). It computes
   the target as battle_findPlayer(alliance XOR 1), i.e. the object on the opposite side, storing it as
@@ -15,7 +15,7 @@ details: Reads the enemy AI difficulty tier and stores it in oAIAttackVars_AiDif
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AiDifficultyTier] after bl battle_getAiDifficultyTier_800FE36 initializes
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 initializes
     attack state; eor r0,r1 (alliance^1) then bl battle_findPlayer -> str [r7,#oAIAttackVars_TargetObjectPtr]
     targets the opposing side; ldr r0,off_80F79EC =sub_80F8256+1 stored into oAIAttackVars_PanelChooseCallback,
     a per-attack panel selection routine; mov r0,#0xb; bl object_setAttack0 launches attack 0xB at the

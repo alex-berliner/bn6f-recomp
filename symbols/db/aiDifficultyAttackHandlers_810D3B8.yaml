@@ -7,7 +7,7 @@ summary: 'Proposed name: aiDifficultyAttackHandlers_810D3B8. Table of six routin
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The tier value from oAIAttackVars_AiDifficultyTier is shifted left by 2 and used to index this
+  detail: The tier value from oAIAttackVars_AttackVariant is shifted left by 2 and used to index this
     table, then the loaded pointer is called with mov lr, pc. Each entry is a Thumb routine address, so
     the table selects an attack handler by difficulty.
   refs:

@@ -20,7 +20,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: r0 = object_getFrontDirection() * 2 + PanelX and r1 = PanelY, so the target is two columns forward, not
-    the adjacent panel. r2 = oAIAttackVars_InitFlag and r6 = oAIAttackVars_Damage. r0 to r2 and r6 are saved and
+    the adjacent panel. r2 = oAIAttackVars_HitElementFlags and r6 = oAIAttackVars_Damage. r0 to r2 and r6 are saved and
     restored around the first bl sub_80DA5D2. sub_80DA5D2 is described as spawning a type 3 object of index 0xA7
     at the panel given in r0 and r1, with element from r2.
   refs:

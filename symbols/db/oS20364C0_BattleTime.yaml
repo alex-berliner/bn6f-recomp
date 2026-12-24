@@ -1,0 +1,55 @@
+name: oS20364C0_BattleTime
+address: '0x1c'
+kind: struct-field
+status: probable
+summary: Battle clear time in frames, copied from the result record when the result screen is set up.
+  It is drawn as the timer and compared with target and best times.
+struct: S20364C0
+offset: '0x1c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS20364C0_BattleTime is a 4-byte field at offset 0x1c of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BattleTime[[:space:]].*loc=0x1c$' bn6f/include/structs/S20364C0.inc
+  result: "38:\tu32 BattleTime // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_checkTimerWindowSubstate_802C97E
+    has `} else if ((s32)battle_state->BattleTime < battleBestTimes[boss]) {`. It is compared with the
+    best time recorded for the boss.'
+  refs:
+  - battle_checkTimerWindowSubstate_802C97E
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)BattleTime\b|\boS20364C0_BattleTime\b' cport/src/game --include='*.c' |
+    head -5
+  result: '2 lines; first: cport/src/game/asm03_0_80299B6.c:8563:        if ((s32)battle_state->BattleTime
+    < unk_20018C0[boss]) {'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(BattleTime)` then `BattleTime == 0
+    or prev(BattleTime) == 0`. Held on 431 of 431 frames in 31 routes; the field took 89, 99, 110, 133,
+    163, 171. Put in its place, 4 of 4 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS20364C0_BattleTime --when 'changed(BattleTime)' --then
+    'BattleTime == 0 or prev(BattleTime) == 0' --routes beastsp_r6
+  result: held on 178 of 178 frames; 0 of 4 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oS20364C0_BattleTime)
+previous_names:
+- oS20364C0_Unk_1c
+changes:
+- date: '2026-12-24'
+  what: rename oS20364C0_Unk_1c -> oS20364C0_BattleTime
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

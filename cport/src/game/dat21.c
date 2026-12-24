@@ -1639,7 +1639,7 @@ static EntrySetupResult setup_from_table_entry(CutsceneState *cutscene) {
     GameState *state = eToolkit.GameStatePtr;
     u32 fadeParam = entry->unk_12;
     if (fadeParam != NO_ENTER_MAP_FADE) {
-        state->EnterMapFadeParam1 = fadeParam;
+        state->EnterMapFadeType = fadeParam;
         fadeParam = ENTER_MAP_FADE_PARAM2;
         state->EnterMapFadeParam2 = fadeParam;
     }

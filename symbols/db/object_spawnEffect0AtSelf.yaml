@@ -5,7 +5,7 @@ status: probable
 summary: Reads the active battle object (r5) X/Y and spawns effect-type-0 via spawn_t1_0x0_EffectObject
   with r0=0x10000 and r3=0x100000; returns the spawned pointer.
 interface: (r5 = battle object) -> r0 = spawned effect object pointer or 0
-details: 'Takes the battle object implicitly in r5 (not set up here), reads oBattleObject_X and oBattleObject_Y,
+details: 'Takes the battle object implicitly in r5 (not set up here), reads oBattleObject_X and oBattleObject_YFraction,
   and passes them as r1/r2 to spawn_t1_0x0_EffectObject along with packed constants r3=0x100002 (type-4
   object, flags/effect subtype 2) and r0=0x10000 (effect type 0). Returns whatever the spawn wrapper returns,
   i.e. the pointer to the new effect object. Quirk: uses r5 rather than a passed-in r0, so it can only
@@ -13,7 +13,7 @@ details: 'Takes the battle object implicitly in r5 (not set up here), reads oBat
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r1,[r5,#oBattleObject_X] / ldr r2,[r5,#oBattleObject_Y]: position source is the r5 battle
+  detail: 'ldr r1,[r5,#oBattleObject_X] / ldr r2,[r5,#oBattleObject_YFraction]: position source is the r5 battle
     object; r3=0x100002, r0=0x10000 packed constants fed to the spawn call; bl spawn_t1_0x0_EffectObject:
     callee known to spawn type-4 effect object with effect type 0; caller 0x080D102E battle_objectThink
     keeps r5 as the per-frame battle object'

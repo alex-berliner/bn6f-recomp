@@ -1,0 +1,77 @@
+name: oSubMenu_FirstMarkedIndex
+address: '0x46'
+kind: struct-field
+status: confirmed
+summary: List position (cursor row plus scroll) of the first entry picked with A, kept until the swap
+  or move clears the selection.
+struct: SubMenu
+offset: '0x46'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: oSubMenu_FirstMarkedIndex is a 2-byte field at offset 0x46 of struct SubMenu.
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: grep -n -E 'u16[[:space:]]+FirstMarkedIndex[[:space:]].*loc=0x46$' bn6f/include/structs/SubMenu.inc
+  result: '101:  u16 FirstMarkedIndex // loc=0x46'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under
+    these names: slot_a.'
+  reproduce: git grep -nE 'slot_a' 25df3e73d -- cport/src/game | head -5
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): folder_moveChipEntry has `    u16
+    slot_a = r5->FirstMarkedIndex;`. It is read as the first of two entry slots to swap.'
+  refs:
+  - folder_moveChipEntry
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): submenu_stageEntry has `    u32
+    index = menu->FirstMarkedIndex;`. It indexes entries of 0x20 bytes in the list chosen by FolderSlotA.'
+  refs:
+  - submenu_stageEntry
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)FirstMarkedIndex\b|\boSubMenu_FirstMarkedIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/asm36.c:16136:    u16 slot_a = r5->FirstMarkedIndex;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(MarkedChipList) == 0 and MarkedChipList
+    == 1 and FolderSlotB == 0` then `FirstMarkedIndex == CursorA + CursorB`. Held on 205 of 205 frames
+    in 11 routes; the field took 0, 1, 2, 3, 4, 5. Put in its place, 24 of 24 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oSubMenu_FirstMarkedIndex --when 'prev(MarkedChipList)
+    == 0 and MarkedChipList == 1 and FolderSlotB == 0' --then 'FirstMarkedIndex == CursorA + CursorB'
+    --routes beastsp_r9
+  result: held on 65 of 65 frames; 0 of 24 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(MarkedChipList) == 0 and MarkedChipList
+    == 2 and FolderSlotB == 0` then `FirstMarkedIndex == ListRow + ListTop`. Held on 214 of 214 frames
+    in 33 routes; the field took 0, 1, 2, 3, 4, 5. Put in its place, 24 of 24 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oSubMenu_FirstMarkedIndex --when 'prev(MarkedChipList)
+    == 0 and MarkedChipList == 2 and FolderSlotB == 0' --then 'FirstMarkedIndex == ListRow + ListTop'
+    --routes beastsp_r9
+  result: held on 55 of 55 frames; 0 of 24 other fields pass
+changes:
+- date: '2026-12-21'
+  what: field added to struct SubMenu
+  where: bn6f/include/structs/SubMenu.inc
+- date: '2026-12-24'
+  what: rename oSubMenu_PairFirst -> oSubMenu_FirstMarkedIndex
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oSubMenu_PairFirst

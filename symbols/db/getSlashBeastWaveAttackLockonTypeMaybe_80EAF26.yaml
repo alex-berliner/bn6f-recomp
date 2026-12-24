@@ -18,7 +18,7 @@ details: 'Small helper, presumably called from an AI/attack setup routine with r
 
   (pointer stored at off_80EB024) and indexes it with
 
-  aiAttackVars->oAIAttackVars_AiDifficultyTier, returning the per-difficulty lock-on
+  aiAttackVars->oAIAttackVars_AttackVariant, returning the per-difficulty lock-on
 
   type byte. The table has one entry per AI difficulty tier, so the wave''s targeting
 

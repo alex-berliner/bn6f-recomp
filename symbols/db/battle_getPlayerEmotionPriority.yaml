@@ -18,7 +18,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'bl GetBattleNaviStats2034A60Addr / battle_findPlayer: inputs are the navi stats block and player
-    BattleObject; reads oAIData_PoisonDamagePerTick, oAIData_Anger, oAIData_CounterHitChainFlag from player''s
+    BattleObject; reads oAIData_PoisonDamagePerTick, oAIData_AngerTimer, oAIData_FullSynchroFlag from player''s
     AIDataPtr; chain of tst/cmp producing r0 = 5 -> 3 -> 1 -> 2 -> 0 is a priority selection, not a computed
     value; returns stats+0x21 in r3 alongside the code, suggesting a paired status/timer output; only
     caller sub_8015B5C is a thin wrapper; route captured in beastsp (Beast Out) sequences'

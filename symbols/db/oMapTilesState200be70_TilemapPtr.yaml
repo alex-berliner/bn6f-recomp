@@ -1,0 +1,69 @@
+name: oMapTilesState200be70_TilemapPtr
+address: '0xc'
+kind: struct-field
+status: probable
+summary: Pointer to the current map's decompressed tilemap (a header with layer offsets, then tile ids).
+  Map setup sets it to the decompression buffer at 0x02013A00.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: r1 (a descriptor-supplied pointer, set right after copying palette/tileset pointers from oMapBGDescriptor)
+    is stored here; the function-level summary describes three callbacks being installed, and the
+  refs:
+  - bn6f/asm/asm03_0.s:22021
+  reproduce: grep -n 'oMapTilesState200be70_TilemapPtr' bn6f/asm/asm03_0.s | head
+  result: '"str r1, [r5,#oMapTilesState200be70_TilemapPtr] // (dword_200BE7C - 0x200be70)"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_TilemapPtr is a 4-byte field at offset 0xc of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TilemapPtr[[:space:]].*loc=0xc$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "12:\tu32 TilemapPtr // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from getMapCellTileIds_80305E4, initMapTilesState_803037c,
+    init_map_tiles_state, redraw_from_tilemap, tile_ids_at.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_TilemapPtr' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: init_map_tiles_state stores decomp_buffer into this field, and initMapTilesState_803037c writes
+    the register r1 value to it, so it holds the decompressed map data pointer.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: redraw_from_tilemap, tile_ids_at, and getMapCellTileIds_80305E4 each load this field and name
+    the result tilemap, then read tile ids from it for map cells.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): initMapTilesState_803037c has
+    `eMapTilesState200be70.UnkCallback0C = decomp_buffer;`. It is set to the decompression buffer.'
+  refs:
+  - initMapTilesState_803037c
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): getMapCellTileIds_80305E4 has
+    `cell.tilemap = LD32(map_state + oMapTilesState200be70_UnkCallback0C);`. Map cell tile ids are read
+    through it.'
+  refs:
+  - getMapCellTileIds_80305E4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TilemapPtr\b|\boMapTilesState200be70_TilemapPtr\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/bg_scroll.c:48:    u32 tilemap = LD32(tiles + oMapTilesState200be70_TilemapPtr);'
+previous_names:
+- oMapTilesState200be70_Unk_0c
+- oMapTilesState200be70_UnkCallback0C
+changes:
+- date: '2026-12-24'
+  what: rename oMapTilesState200be70_UnkCallback0C -> oMapTilesState200be70_TilemapPtr
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

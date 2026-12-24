@@ -1,8 +1,9 @@
 name: Visible
 address: '0x0'
 kind: struct-field
-status: hypothesis
-summary: Whether the panel is shown. Writing zero hides the panel.
+status: probable
+summary: 'Whether the panel is visible: set from a per-position table when the battle grid is built, and
+  cleared when the panel is hidden.'
 struct: PanelData
 offset: '0x0'
 size: 1
@@ -23,9 +24,33 @@ evidence:
   date: '2026-12-10'
   detail: object_hidePanel looks up the panel data for the object's panel and stores 0 into this byte
     when the panel exists. It is the only using function in the context that touches this byte.
-open_questions:
-- Only one using function is shown, so the value that means visible (probably nonzero) is not confirmed.
-  No code in the context sets the byte back to a visible value.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_hidePanel has `result.panel_data->Visible
+    = 0;`. Hiding a panel zeroes this byte.'
+  refs:
+  - object_hidePanel
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 6 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)Visible\b|\boPanelData_Visible\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/object.c:4076:        result.panel_data->Visible = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `True` then `Visible in [0, 1]`. Held on 53,066,920
+    of 53,066,920 frames in 110 routes; the field took 0, 1. Put in its place, 5 of 5 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oPanelData_Visible --when 'True' --then 'Visible in
+    [0, 1]' --routes scn_vm_pc
+  result: held on 575920 of 575920 frames; 0 of 5 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oPanelData_Visible in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

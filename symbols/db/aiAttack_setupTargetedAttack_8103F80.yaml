@@ -24,7 +24,7 @@ evidence:
     and the attack state setter. Together they form a standard attack setup routine.'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_getAiDifficultyTier_800FE36 is called and its result is stored at oAIAttackVars_AiDifficultyTier.
+  detail: battle_getAiDifficultyTier_800FE36 is called and its result is stored at oAIAttackVars_AttackVariant.
     The init flag is then set to 1, matching the summary's difficulty tier and setup steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103F80' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'

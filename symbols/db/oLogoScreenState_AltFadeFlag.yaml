@@ -1,0 +1,71 @@
+name: oLogoScreenState_AltFadeFlag
+address: '0x5'
+kind: struct-field
+status: probable
+summary: Option stored when the logo screen is started. If nonzero, the screen uses a different display
+  setup and skips the fade-in. It stays fixed while the screen runs. The same memory sometimes reads 255
+  along with the step byte.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: 'oLogoScreenState_AltFadeFlag: see /tmp/ctx_oLogoScreenState_Unk_05.txt'
+  refs: []
+  reproduce: grep -rn 'oLogoScreenState_AltFadeFlag' bn6f/asm/ | head
+  result: context dump
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oLogoScreenState_AltFadeFlag is a 1-byte field at offset 0x5 of struct LogoScreenState.
+  refs:
+  - bn6f/include/structs/LogoScreenState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AltFadeFlag[[:space:]].*loc=0x5$' bn6f/include/structs/LogoScreenState.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from logoScreen_init, logoScreen_init_803D1A8, logoScreen_init_803D1FC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oLogoScreenState_AltFadeFlag' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: logoScreen_init_803D1A8 stores a value taken from the entry point into this byte with strb,
+    then moves the main loop to the logo screen dispatch.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: logoScreen_init_803D1FC loads this byte and branches on whether it is zero, which advances the
+    logo screen state machine.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C version logoScreen_init reads the same byte and names it transition_flag, so it is also
+    used as a branch flag.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): logoScreen_init_803D1A8 has `eLogoScreenState.State
+    = state;`. It is set from the caller''s argument right after the block is cleared.'
+  refs:
+  - logoScreen_init_803D1A8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): logoScreen_setupFadeWait has `u32
+    fadeId = state->AltFadeFlag != 0 ? 0 : LOGO_FADE_ID;`. A nonzero value replaces the normal fade with
+    fade 0.'
+  refs:
+  - logoScreen_setupFadeWait
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 25 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)AltFadeFlag\b|\boLogoScreenState_AltFadeFlag\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm03_1_1.c:18281:    eLogoScreenState.AltFadeFlag = state;'
+changes:
+- date: '2026-10-15'
+  what: rename oLogoScreenState_Unk_05 -> oLogoScreenState_AltFadeFlag
+  where: bn6f aed41812
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oLogoScreenState_State -> oLogoScreenState_AltFadeFlag
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oLogoScreenState_Unk_05
+- oLogoScreenState_State

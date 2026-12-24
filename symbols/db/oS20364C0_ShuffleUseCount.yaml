@@ -1,0 +1,63 @@
+name: oS20364C0_ShuffleUseCount
+address: '0x16'
+kind: struct-field
+status: probable
+summary: How many times the chip shuffle has been used this battle. It goes up by 1 when a shuffle animation
+  finishes
+struct: S20364C0
+offset: '0x16'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS20364C0_ShuffleUseCount is a 1-byte field at offset 0x16 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ShuffleUseCount[[:space:]].*loc=0x16$' bn6f/include/structs/S20364C0.inc
+  result: "30:\tu8 ShuffleUseCount // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): customScreen_shuffleAnimationTick
+    has `screen->ShuffleUseCount = (u32)screen->ShuffleUseCount + 1;`. It is incremented once when the
+    shuffle completes'
+  refs:
+  - customScreen_shuffleAnimationTick
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_spawnMirrorFacingHelper_80280E0
+    has `u32 facing = 1u - (u32)owner->ShuffleUseCount;`. One minus this value becomes the shuffle button''s
+    remaining uses, and zero disables the button'
+  refs:
+  - battle_spawnMirrorFacingHelper_80280E0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ShuffleUseCount\b|\boS20364C0_ShuffleUseCount\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/asm03_0.c:3570:        screen->ShuffleUseCount = (u32)screen->ShuffleUseCount
+    + 1;     /* count this shuf'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Unk_15 == 0` then `ShuffleUseCount <= 1`. Held
+    on 1,216,299 of 1,216,791 frames in 110 routes; the field took 0, 1, 56, 134. Put in its place, 23
+    of 25 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS20364C0_ShuffleUseCount --when 'Unk_15 == 0' --then
+    'ShuffleUseCount <= 1' --routes scn_vm_pc scn_hp_r11_ai18 scn_tier_r11_1 scn_n_r11_ai8 scn_n_r11_ai3
+    scn_n_r11_ai2
+  result: weak on 53348 of 53348 frames; 1 of 20 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oS20364C0_ShuffleUseCount)
+previous_names:
+- oS20364C0_Unk_16
+changes:
+- date: '2026-12-24'
+  what: rename oS20364C0_Unk_16 -> oS20364C0_ShuffleUseCount
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

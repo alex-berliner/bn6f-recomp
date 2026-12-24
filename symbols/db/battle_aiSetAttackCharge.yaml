@@ -6,7 +6,7 @@ summary: Sets an enemy AI attack's charge cycles from a difficulty-tier byte loo
   1,1,1,3) and writes 4 to the attack's hit type.
 interface: (r7 = enemy AI attack vars struct) -> r0 clobbered; writes oAIAttackVars_ChargeCycles and oAIAttackVars_HitElement;
   no return value
-details: Reads the enemy's difficulty tier (oAIAttackVars_AiDifficultyTier), indexes the 4-byte table
+details: Reads the enemy's difficulty tier (oAIAttackVars_AttackVariant), indexes the 4-byte table
   off_80EC118 {1,1,0x10,0x30} with it, and stores the result halfword into oAIAttackVars_ChargeCycles,
   so higher tiers give much longer charge times. It then unconditionally writes 4 to oAIAttackVars_HitElement,
   tagging the attack with a fixed element/type. r7 is a struct base used with offset field access; the
@@ -14,7 +14,7 @@ details: Reads the enemy's difficulty tier (oAIAttackVars_AiDifficultyTier), ind
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r7,#oAIAttackVars_AiDifficultyTier] then ldrb r0,[r1,r0] indexes off_80EC118 by difficulty
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackVariant] then ldrb r0,[r1,r0] indexes off_80EC118 by difficulty
     tier (sub_80EC104 lines 1-3); strh r0,[r7,#oAIAttackVars_ChargeCycles] stores the table value as the
     attack's charge time; table bytes 01 01 10 30 at off_80EC118 give per-tier charge values 1,1,16,48;
     mov r0,#4; strh r0,[r7,#oAIAttackVars_HitElement] sets a fixed element on the attack

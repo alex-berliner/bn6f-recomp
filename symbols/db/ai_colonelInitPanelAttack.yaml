@@ -7,7 +7,7 @@ summary: 'Initializes Colonel''s AI state for a panel-targeting attack: resets t
 interface: (r0 = attack boost flag/param, stored into oAIAttackVars_AttackBoost2) -> void; no return value
   (r4,lr saved)
 details: Writes the caller-supplied byte to oAIAttackVars_AttackBoost2, then calls battle_getAiDifficultyTier
-  and stores the tier, clearing oAIAttackVars_InitFlag as 'not yet initialized'. It fills the remaining
+  and stores the tier, clearing oAIAttackVars_HitElementFlags as 'not yet initialized'. It fills the remaining
   oAIAttackVars fields via sub_810176E (cleared with 0), sub_8101498 (AttackDuration), and sub_81014AC
   (TimerOrCycles), and stores sub_81038A4+1 as PanelChooseCallback, implying the attack needs panel selection
   logic. It resolves the target via battle_findPlayer with the object's Alliance EOR 1 (the opposing player)
@@ -17,7 +17,7 @@ details: Writes the caller-supplied byte to oAIAttackVars_AttackBoost2, then cal
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'strb r0,[r7,#oAIAttackVars_AttackBoost2] then battle_getAiDifficultyTier result stored to oAIAttackVars_AiDifficultyTier:
+  detail: 'strb r0,[r7,#oAIAttackVars_AttackBoost2] then battle_getAiDifficultyTier result stored to oAIAttackVars_AttackVariant:
     initializes an AI attack-vars struct; ldr r0,off_8101840 (=sub_81038A4+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback]:
     registers a panel-choice callback; battle_findPlayer with Alliance^1 result stored to oAIAttackVars_TargetObjectPtr:
     targets the opposing player; mov r0,#0xa; bl object_setAttack0: enters attack state 0xA after setup;

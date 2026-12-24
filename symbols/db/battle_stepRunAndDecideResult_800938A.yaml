@@ -24,7 +24,7 @@ details: "- Entry guard: `ldrb r0, [r5,#oBattleState_Unk_03]` (r5 holds the Batt
   \ at loc_8009452).\n    - r0 == 2 path: similar, using `setTwoStructs_800A840(2)`, the same `sub_800AF84`/`eStruct200A008_setUnk00`\
   \ calls, but it checks GetBattleEffects bits 0x8 and 0x2 -> collapses to r2 = 0x14, otherwise 0x10 /\
   \ 0x14 via the same `sub_800AF50` check.\n  - r0 == anything else (not 1/2/6/0) falls straight to `loc_8009452`\
-  \ with r2 = 0x14.\n  - `loc_8009454`: `strb r2, [r5,#oBattleState_Index_01]` then zero `BattleState.Unk_02_03`,\
+  \ with r2 = 0x14.\n  - `loc_8009454`: `strb r2, [r5,#oBattleState_PhaseIndex]` then zero `BattleState.Unk_02_03`,\
   \ r0 = 0, return via `pop {r4,pc}`.\n  - The chosen constants stored to `BattleState.Index_01` (0x10,\
   \ 0x14, 0x18, 0x1c, 0x20) and the chip-hand validation, BattleMode/BattleEffects branching, plus the\
   \ `BattleState.Unk_1e` write and pending-event flush strongly suggest this routine handles the \"flee\
@@ -48,7 +48,7 @@ evidence:
     0x2 / 0x400 at 0x080093F4..0x08009404 show how `r2` (the chosen BattleState.Index_01) is selected
     from mode/effect context. - `sub_800AF50` at 0x08009408 with the explicit `cmp r0, #0` / `cmp r0,
     #2` collapse-to-0x14 logic at 0x0800940C..0x08009410 mirrors the same idiom in the r0==2 path at 0x0800943A..0x08009442,
-    indicating both paths share the same codebook resolution helper. - Final write `strb r2, [r5,#oBattleState_Index_01]`
+    indicating both paths share the same codebook resolution helper. - Final write `strb r2, [r5,#oBattleState_PhaseIndex]`
     at 0x08009454 and `strh r0, [r5,#oBattleState_Unk_02_03]` (with r0 = 0) at 0x08009456 are the canonical
     "advance BattleState to the chosen result sub-state" trailing sequence. - The repeated `bl sub_800AF84
     ; strb r0, [r5,#oBattleState_Unk_1e]` pattern at 0x080093D6 and 0x08009420, followed by `bl eStruct200A008_setUnk00`

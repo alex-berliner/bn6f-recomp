@@ -20209,11 +20209,11 @@ EncounterResult try_encounter(u32 entry_r2) {
 
     /* A roll is made every 0x40 steps. */
     u32 step_acc = encounter->EncounterStepAccumulator;
-    u32 roll_value = encounter->EncounterRollValue;
+    u32 roll_value = encounter->LastEncounterCheckSteps;
     out_r2 = roll_value;
     if ((s32)(step_acc - roll_value) < 0x40)
         return make_result(0, out_r2);
-    encounter->EncounterRollValue = step_acc;
+    encounter->LastEncounterCheckSteps = step_acc;
 
     /* Look up the encounter class for this map. */
     u32 area = map_group - 0x80;
@@ -20306,7 +20306,7 @@ EncounterResult try_encounter(u32 entry_r2) {
     ST32((u32)(uintptr_t)game_state + oGameState_CurBattleDataPtr, (u32)(uintptr_t)settings);
 
     /* Without the gate flag, stat 0x1E can still cancel the battle. */
-    if (encounter->EncounterGate == 0) {
+    if (encounter->SneakRunStepsLeft == 0) {
         u32 navi1e = call_GetCurPETNavi();
         u32 stat1e = call_GetCurPETNaviStatsByte(navi1e, 0x1E);
         if (stat1e == 0)
@@ -20323,7 +20323,7 @@ EncounterResult try_encounter(u32 entry_r2) {
 
     /* Reset the step counters after a battle is cancelled. */
     encounter->EncounterStepAccumulator = 0;
-    encounter->EncounterRollValue = 0;
+    encounter->LastEncounterCheckSteps = 0;
     return make_result(0, out_r2);
 }
 

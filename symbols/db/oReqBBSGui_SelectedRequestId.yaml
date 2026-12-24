@@ -1,0 +1,66 @@
+name: oReqBBSGui_SelectedRequestId
+address: '0xf'
+kind: struct-field
+status: probable
+summary: ID of the request the player picked on the board. It selects that request's texts, flags and
+  point reward, and is kept when the screen data is reset.
+struct: ReqBBSGui
+offset: '0xf'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oReqBBSGui_SelectedRequestId is a 1-byte field at offset 0xf of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SelectedRequestId[[:space:]].*loc=0xf$' bn6f/include/structs/ReqBBSGui.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (SelectedRequestId of struct ReqBBSGui); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)SelectedRequestId\b|\boReqBBSGui_SelectedRequestId\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/reqBBS.c:480:        u32 slot = eReqBBSGui.SelectedRequestId;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: open_req_bbs_menu reads the field into a u32 slot when the new-request flag test at 0x17, 0x3A
+    succeeds. The C comment says the slot indexes a word table, where entry 6 holds the new flags and
+    entry 5 holds the seen flags.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After clearing that same event flag, open_req_bbs_menu writes 0 back to the field, so the slot
+    is reset once the new-request flag is consumed.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_81408DC has `eReqBBSGui.Unk_0F
+    = entry_id;`. It stores the ID of the selected list entry.'
+  refs:
+  - reqBBS_81408DC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_setChatboxHeaderBasedOn_0F
+    has `u32 header_id = eReqBBSGui.Unk_0F;`. It picks which title text is drawn.'
+  refs:
+  - reqBBS_setChatboxHeaderBasedOn_0F
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SelectedRequestId\b|\boReqBBSGui_SelectedRequestId\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/chatbox.c:9206:    u32 step_index = eReqBBSGui.SelectedRequestId;'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oReqBBSGui_SelectedRequestId)
+previous_names:
+- oReqBBSGui_Unk_0F
+changes:
+- date: '2026-12-24'
+  what: rename oReqBBSGui_Unk_0F -> oReqBBSGui_SelectedRequestId
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

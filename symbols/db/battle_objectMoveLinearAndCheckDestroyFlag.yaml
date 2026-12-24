@@ -8,7 +8,7 @@ interface: (r5 = battle object pointer) -> r0 = frame attribute byte; sets oBatt
 details: Uses r5 as the object pointer without ever setting it, so the caller passes the object in r5
   (a common BN6 convention). On the first call it sets oBattleObject_CurPhase and oBattleObject_CurAnim
   to 1, then every call adds oBattleObject_XVelocity to oBattleObject_X and oBattleObject_YVelocity to
-  oBattleObject_Y. It calls sprite_getFrameParameters for the current frame and tests bit 0x80 of the
+  oBattleObject_YFraction. It calls sprite_getFrameParameters for the current frame and tests bit 0x80 of the
   returned attribute byte; if set it writes CUR_STATE_DESTROY into the state field, ending the object.
   Suitable for one-shot flying projectiles/effects that fly straight and despawn on their last frame.
 evidence:

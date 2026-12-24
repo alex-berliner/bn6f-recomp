@@ -316,10 +316,10 @@ static u32 update_main_flow(Rec_update_main_flow_flow *flow) {
 
     if (phase.r0 == 1) {
         BattleState *battle = eToolkit.BattleStatePtr;
-        if (battle->PendingBattleEndAction != 0) {
+        if (battle->EscapeRequested != 0) {
             call_battle_endBattleEscaped();
         } else {
-            battle->PhaseStepIndex = battle->PhaseStepIndex + 1;
+            battle->RoundsWon = battle->RoundsWon + 1;
             flow->unk_00 = MAIN_FLOW_PHASE_DONE;
         }
         return r2;
@@ -1047,7 +1047,7 @@ void show_damage_totals_prompt(Rec_show_damage_totals_prompt_obj *obj, u32 r2, u
     } else if (phase.r1 == 1) {
         /* Step 1 done: advance the phase step index in the battle state. */
         BattleState *state = eToolkit.BattleStatePtr;
-        state->PhaseStepIndex = (u32)state->PhaseStepIndex + 1;
+        state->RoundsWon = (u32)state->RoundsWon + 1;
         *base = PROMPT_NEXT_AFTER_STEP;
     } else if (phase.r1 == 2) {
         /* Step 2 done: advance the custom gauge charge level. */
@@ -1662,8 +1662,8 @@ static PhaseDispatchResult dispatch_next_phase(Rec_dispatch_next_phase_flowState
 
     if (phase.r0 == 1) {
         BattleState *battleState = eToolkit.BattleStatePtr;
-        u32 stepIndex = battleState->PhaseStepIndex;
-        battleState->PhaseStepIndex = stepIndex + 1;
+        u32 stepIndex = battleState->RoundsWon;
+        battleState->RoundsWon = stepIndex + 1;
         flowState->unk_00 = FLOW_STATE_PHASE_STEP;
         return phase_result(FLOW_STATE_PHASE_STEP, (u32)(uintptr_t)battleState, FLOW_STATE_PHASE_STEP, false, false);
     }
@@ -3029,7 +3029,7 @@ static void advance_post_move_phase(Rec_advance_post_move_phase_phaseState *phas
 
     if (phaseMode == 1) {
         BattleState *battleState = eToolkit.BattleStatePtr;
-        battleState->PhaseStepIndex = battleState->PhaseStepIndex + 1;
+        battleState->RoundsWon = battleState->RoundsWon + 1;
         call_SetCustGauge_battle_advancePostMovePhase_80089CC(CUST_GAUGE_VALUE_MODE_1);
         phaseState->unk_00 = PHASE_STEP_AFTER_MODE_1;
     } else if (phaseMode == 2) {
@@ -4202,7 +4202,7 @@ static void step_main_state_running(Rec_step_main_state_running_state *state) {
     u32 phaseMode = call_battle_getPhaseMode_800A152_battle_stepMainStateRunning_8008DDC().r0;
     if (phaseMode == 1) {
         BattleState *battle = eToolkit.BattleStatePtr;
-        battle->PhaseStepIndex = battle->PhaseStepIndex + 1;
+        battle->RoundsWon = battle->RoundsWon + 1;
         state->unk_00 = MAIN_STATE_PHASE_STEP;
         return;
     }
@@ -5273,7 +5273,7 @@ static BattleState *battle_state_in_r5(void)
 
 static void battle_state_update(BattleState *battle_state)
 {
-    run_state_phase_handler(battle_state->Index_01);
+    run_state_phase_handler(battle_state->PhaseIndex);
 
     if ((get_battle_effects() & BATTLE_EFFECTS_LOW_HP_WARNING) == 0)
         return;
@@ -5439,7 +5439,7 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, Ba
         if (!call_TestEventFlagFromImmediate_battle_runBattleIntroSpawnStep_80091F0(0x17, 0x35).z)
             next_index = BATTLE_INTRO_INDEX_EVENT;
 
-        battle->Index_01 = next_index;
+        battle->PhaseIndex = next_index;
         battle->StatePhaseAndInitFlag = 0;
         return;
     }
@@ -5619,7 +5619,7 @@ void battle_countdownOrAdvance(BattleState *battle) {
         battle->CountdownTimer = STATE4_COUNTDOWN_FRAMES;
         battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     } else {
-        battle->Index_01 = BATTLE_STATE_INDEX_ADVANCE;
+        battle->PhaseIndex = BATTLE_STATE_INDEX_ADVANCE;
         battle->StatePhaseAndInitFlag = 0;
     }
 }
@@ -5717,7 +5717,7 @@ void phase_delay_to_state8(BattleState *state) {
         return;
 
     /* Countdown expired: advance to state index 8 and clear the phase word. */
-    state->Index_01 = NEXT_STATE_INDEX;
+    state->PhaseIndex = NEXT_STATE_INDEX;
     state->StatePhaseAndInitFlag = 0;
 }
 
@@ -5810,7 +5810,7 @@ void battle_sub_phase_step(BattleState *state, u32 r2, u32 r4, u32 r6, u32 r7) {
 
     lock_beast_out(0);
     lock_beast_out(1);
-    state->Index_01 = 0xC;
+    state->PhaseIndex = 0xC;
     state->StatePhaseAndInitFlag = 0;
 }
 
@@ -5900,7 +5900,7 @@ static inline u32 call_battle_comparePhaseToCustCharge_battle_stepRunAndDecideRe
     return compare_phase_to_cust_charge().result;
 }
 
-/* Values written to oBattleState_Index_01 when the battle step ends */
+/* Values written to oBattleState_PhaseIndex when the battle step ends */
 #define BATTLE_INDEX_CHIP_HAND_RESULT   0x08  /* chip-hand validation returned 6 */
 #define BATTLE_INDEX_FULL_SYNCHRO       0x10
 #define BATTLE_INDEX_DEFAULT_RESULT     0x14
@@ -5910,7 +5910,7 @@ static inline u32 call_battle_comparePhaseToCustCharge_battle_stepRunAndDecideRe
 
 /* Leave the battle step: set the next state index and reset phase + init flag. */
 static void leave_battle_step(BattleState *state, u32 next_index) {
-    state->Index_01 = next_index;
+    state->PhaseIndex = next_index;
     state->StatePhaseAndInitFlag = 0;
 }
 
@@ -6101,7 +6101,7 @@ static void battle_waitLinkSyncStep(BattleState *battle) {
         /* Timed out: hand control to battle_runFrame (battle_main_8007800).
          * This is a full word store: it sets the state index and also clears
          * the three bytes that follow it. */
-        *(u32 *)&battle->Index_00 = BATTLE_STATE_RUN_FRAME;
+        *(u32 *)&battle->StateIndex = BATTLE_STATE_RUN_FRAME;
     }
 }
 
@@ -6152,7 +6152,7 @@ static void update_chip_select_init(BattleState *battle_state, u32 r4, u32 r6, u
     }
 
     if (call_battle_initChipSelect_802BD60(r4, r6, r7).r0 == 0) {
-        ST8((u32)(uintptr_t)battle_state + oBattleState_Index_01, 0x14);
+        ST8((u32)(uintptr_t)battle_state + oBattleState_PhaseIndex, 0x14);
         /* reset the phase and its init flag together */
         ST16((u32)(uintptr_t)battle_state + oBattleState_StatePhaseAndInitFlag, 0);
     }
@@ -6255,7 +6255,7 @@ void battle_initFadeToBattleResult_logic(BattleState *battle_state, u32 r2_in) {
 
         music = call_musicGameState_8000784_battle_initFadeToBattleResult_80094DA(screen.r0, r2_in);
         freed = call_FreeAllObjectsOfSpecifiedTypes_battle_initFadeToBattleResult_80094DA(0x1A, music.r4, music.r5, music.r6, music.r7);
-        ST32(freed.r5 + oBattleState_Index_00, 8);
+        ST32(freed.r5 + oBattleState_StateIndex, 8);
     }
 }
 
@@ -6341,7 +6341,7 @@ TutFullSynchroRegs tutFullSynchroTextStep_impl(BattleState *battleState, u32 ent
     u8 nextIndex = (effects & BATTLE_EFFECT_FULL_SYNCHRO)
         ? BATTLE_INDEX_FULL_SYNCHRO_ACHIEVED
         : BATTLE_INDEX_FULL_SYNCHRO_MISSED;
-    battleState->Index_01 = nextIndex;
+    battleState->PhaseIndex = nextIndex;
     battleState->StatePhaseAndInitFlag = 0;
     out.phaseIndex = nextIndex;
     return out;
@@ -6433,7 +6433,7 @@ DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r4,
     /* Textbox closed: pick the next index from the battle effects and move on. */
     u32 effects = call_GetBattleEffects();
     u32 index = (effects & 2) ? 0x10 : 0x14;
-    battleState->Index_01 = index;
+    battleState->PhaseIndex = index;
     battleState->StatePhaseAndInitFlag = 0;
 
     out.r2 = index;
@@ -6509,7 +6509,7 @@ u32 battle_sub_phase_init(BattleState *battle, u32 kept_value) {
 
     u32 effects = call_GetBattleEffects_sub_8009594();
     u32 next_index = (effects & BATTLE_EFFECT_BIT_1) ? STATE_IF_EFFECT_BIT1_SET : STATE_IF_EFFECT_BIT1_CLEAR;
-    battle->Index_01 = next_index;
+    battle->PhaseIndex = next_index;
     battle->StatePhaseAndInitFlag = 0;
     return next_index;
 }
@@ -6585,7 +6585,7 @@ static void call_battle_state_handler(u32 handler, u32 stateIndex) { /* register
  * processing, and so on). The state index is a byte offset into the handler table, so it
  * advances in steps of 4. */
 static void run_battle_state(BattleState *battleState) {
-    u32 stateIndex = battleState->Index_01;
+    u32 stateIndex = battleState->PhaseIndex;
     u32 handler = off_8009630[stateIndex / sizeof(*off_8009630)];
 
     call_battle_state_handler(handler, stateIndex);
@@ -6777,7 +6777,7 @@ static BattleIntroResult update_battle_intro(BattleState *battle_state, u32 r1, 
         call_TestEventFlagFromImmediate_battle_startBattleIntro(EVENT_1735_ARG0, EVENT_1735_ARG1);
     if (!event.z)
         next_state = 0x24;
-    battle_state->Index_01 = next_state;
+    battle_state->PhaseIndex = next_state;
     battle_state->StatePhaseAndInitFlag = 0;
     return intro_result(0, event.r1, 0, event.c, event.v);
 }
@@ -6986,7 +6986,7 @@ static EventWaitRegs state4_event_wait(BattleState *battleState, u32 r1) {
         ST8((u32)(uintptr_t)battleState + oBattleState_SubPhaseInitFlag, out.r0);
     } else {
         /* Nothing to wait for: switch to battle state index 8 and restart its phases */
-        ST8((u32)(uintptr_t)battleState + oBattleState_Index_01, 8);
+        ST8((u32)(uintptr_t)battleState + oBattleState_PhaseIndex, 8);
         out.r0 = 0;
         ST16((u32)(uintptr_t)battleState + oBattleState_StatePhaseAndInitFlag, out.r0);
     }
@@ -7114,7 +7114,7 @@ static PhaseWaitResult wait_then_set_phase8(BattleState *battleState, bool carry
         return phase_wait_result(timer - 1, true, false);
 
     /* Time is up: advance the phase and reset its sub-state. */
-    battleState->Index_01 = NEXT_BATTLE_PHASE;
+    battleState->PhaseIndex = NEXT_BATTLE_PHASE;
     battleState->StatePhaseAndInitFlag = 0;
     return phase_wait_result(0, false, false);
 }
@@ -7244,7 +7244,7 @@ static WaitFinishResult battle_state_wait_finish_phase(u32 r2, u32 r3, u32 r4, B
     /* Otherwise the finish phase is over: advance to state 0xC and reset its phase. */
     call_clearBattleStateUnk11Flag_800A9D6(4);
     call_sub_8009704_result cleanup = call_sub_8009704((uintptr_t)battleState);
-    battleState->Index_01 = 0xC;
+    battleState->PhaseIndex = 0xC;
     battleState->StatePhaseAndInitFlag = 0;
     return wait_finish_result(0, 0, cleanup.c, cleanup.v);
 }
@@ -7455,7 +7455,7 @@ static ResultPhaseRegs process_battle_result_phase(BattleState *state, u32 r2, u
         overflow = (s32)verdict < 0 && (s32)(verdict - RESULT_OUTCOME_7) >= 0;
     }
 
-    state->Index_01 = next_index;
+    state->PhaseIndex = next_index;
     state->StatePhaseAndInitFlag = 0;
     out.r2 = next_index;
 
@@ -7718,7 +7718,7 @@ static void update_battle_fade_out(BattleState *battleState, u32 r2) {
     call_FreeAllObjectsOfSpecifiedTypes_sub_800993A(0x1A, music.r4, music.r5, music.r6, music.r7);
 
     /* Hands over to battle_dispatchStateHandler_8007B80 via battle_main_8007800 */
-    ST32(battleState + oBattleState_Index_00, 8);
+    ST32(battleState + oBattleState_StateIndex, 8);
 }
 
 /* battle_fadeOutAndFreeObjectsStep_800993A(r5 = battle state */
@@ -7762,7 +7762,7 @@ static void show_navi_message_step(BattleState *battle, u16 *message_scripts) {
         return;
 
     /* Wait finished: advance the battle state and restart its phase. */
-    battle->Index_01 = NAVI_MESSAGE_STEP_DONE;
+    battle->PhaseIndex = NAVI_MESSAGE_STEP_DONE;
     battle->StatePhaseAndInitFlag = 0;
 }
 
@@ -7793,7 +7793,7 @@ Next battle_showNaviMessageStep_8009966(void) {
  * which cannot be carried through typed C parameters and return values.
  */
 static u32 run_battle_phase_handler(BattleState *battleState) {
-    u32 index   = LD8((u32)(uintptr_t)battleState + oBattleState_Index_01);
+    u32 index   = LD8((u32)(uintptr_t)battleState + oBattleState_PhaseIndex);
     u32 handler = LD32(A_off_80099B8 + index);
 
     R0 = index;   /* handlers receive the phase index in r0 ... */
@@ -7964,7 +7964,7 @@ static void pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(BattleS
     if (!call_TestEventFlagFromImmediate(0x17, 0x35).z)
         next_index = 0x24;
 
-    state->Index_01 = next_index;
+    state->PhaseIndex = next_index;
     state->StatePhaseAndInitFlag = 0;
 }
 
@@ -8106,7 +8106,7 @@ void battle_state4_event_wait_or_skip(BattleState *state) {
     }
 
     /* no state-4 events: skip to the next state */
-    state->Index_01 = BATTLE_STATE_INDEX_NO_EVENTS;
+    state->PhaseIndex = BATTLE_STATE_INDEX_NO_EVENTS;
     state->StatePhaseAndInitFlag = 0;
 }
 
@@ -8191,7 +8191,7 @@ void wait10_then_goto_phase_c(BattleState *state) {
         return;
 
     /* Countdown finished: go to the next phase and clear the phase/init word. */
-    state->Index_01 = BATTLE_PHASE_AFTER_WAIT;
+    state->PhaseIndex = BATTLE_PHASE_AFTER_WAIT;
     state->StatePhaseAndInitFlag = 0;
 }
 
@@ -8340,7 +8340,7 @@ static u32 run_battle_step(BattleState *state, u32 r3, u32 r6, u32 r7) {
         call_setTwoStructs_800A840_battle_runBattleStep_8009B20(HAND_RESULT_7);
     }
 
-    state->Index_01 = next_index;
+    state->PhaseIndex = next_index;
     state->StatePhaseAndInitFlag = 0;
     return next_index;
 }
@@ -8609,7 +8609,7 @@ static void run_fade_out(BattleState *state, u32 inherited_value) {
 
     /* Hand control back to battle main in its next state. This is a word
      * store: it also clears the bytes that follow the state index. */
-    *(u32 *)&state->Index_00 = BATTLE_MAIN_STATE_AFTER_FADE;
+    *(u32 *)&state->StateIndex = BATTLE_MAIN_STATE_AFTER_FADE;
 }
 
 Next battle_subphaseFadeOut(void) {
@@ -8685,7 +8685,7 @@ static void call_battle_phase_handler(u32 stateIndex, u32 handler) { /* register
 /* Run the handler for the battle's current phase.
  * The state's index byte is a byte offset into the handler table (0, 4, 8, ...). */
 static void dispatch_battle_phase_battle_dispatchPhaseByStateIndex_8009C94(BattleState *battleState) {
-    u32 stateIndex = battleState->Index_01;
+    u32 stateIndex = battleState->PhaseIndex;
     u32 handler = off_8009CA8[stateIndex / sizeof(u32)];
 
     call_battle_phase_handler(stateIndex, handler);
@@ -8850,7 +8850,7 @@ static void run_battle_transition(BattleState *state) {
     u32 nextIndex = 4;
     if (!call_TestEventFlagFromImmediate_battle_initBattlePhase(0x17, 0x35).z)   /* EVENT_1735 is set */
         nextIndex = 0x24;
-    state->Index_01 = nextIndex;
+    state->PhaseIndex = nextIndex;
     state->StatePhaseAndInitFlag = 0;
 }
 
@@ -8966,7 +8966,7 @@ static void update_state4_wait(BattleState *battle_state) {
         battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     } else {
         /* nothing to wait for */
-        battle_state->Index_01 = NEXT_STATE_INDEX_sub_8009D98;
+        battle_state->PhaseIndex = NEXT_STATE_INDEX_sub_8009D98;
         battle_state->StatePhaseAndInitFlag = 0;
     }
 }
@@ -9059,7 +9059,7 @@ static u32 battle_wait_then_advance(BattleState *battle_state) {
         return timer - 1;               /* still counting */
 
     /* timer ran out: move on and restart the phase bookkeeping */
-    ST8((u32)(uintptr_t)battle_state + oBattleState_Index_01, NEXT_STATE_INDEX_sub_8009DEC);
+    ST8((u32)(uintptr_t)battle_state + oBattleState_PhaseIndex, NEXT_STATE_INDEX_sub_8009DEC);
     ST16((u32)(uintptr_t)battle_state + oBattleState_StatePhaseAndInitFlag, 0);
     SET_FLAGS_NZ(0);                    /* C and V stay from the decrement */
     return 0;
@@ -9150,7 +9150,7 @@ void force_state_c_if_flag80_clear(BattleState *battle_state) {
     if (chatbox_mask_eFlags(CHATBOX_FLAG_BLOCK_BATTLE_TRANSITION) != 0)
         return;
 
-    battle_state->Index_01 = BATTLE_STATE_AFTER_CHATBOX;
+    battle_state->PhaseIndex = BATTLE_STATE_AFTER_CHATBOX;
     battle_state->StatePhaseAndInitFlag = 0;
 }
 
@@ -9294,7 +9294,7 @@ static u32 resolve_battle_outcome(BattleState *battleState, u32 r3, u32 r6, u32 
         call_setTwoStructs_800A840_battle_resolveBattleOutcome(7);
     }
 
-    battleState->Index_01 = nextState;
+    battleState->PhaseIndex = nextState;
     battleState->StatePhaseAndInitFlag = 0;
     return nextState;
 }
@@ -9563,7 +9563,7 @@ static void fade_out_phase(BattleState *state, u32 entry_r2) {
         call_FreeAllObjectsOfSpecifiedTypes_battle_fadeOutPhase(0x1A, music.r4, music.r5, music.r6, music.r7);
 
     /* next state: battle_dispatchStateHandler_8007B80, via battle_main_8007800 */
-    ST32(freed.r5 + oBattleState_Index_00, 8);
+    ST32(freed.r5 + oBattleState_StateIndex, 8);
 }
 
 /* battle_fadeOutPhase(r5 = battle state, r2) */
@@ -10057,7 +10057,7 @@ Next getT3Entry(void) {
  * byte-wide store, so a count of 0 wraps to 0xFF. */
 void decrement_alliance_counter_slot4(BattleObject *battle_object) {
     AIData *ai_data = battle_object->AIDataPtr;
-    if (ai_data->DisableCounterDecrement != 0)
+    if (ai_data->IsUncountedActor != 0)
         return;
 
     BattleState *battle_state = eToolkit.BattleStatePtr;
@@ -10089,7 +10089,7 @@ u32 remove_actor_from_battle(BattleObject *battle_object) {
     u32 alliance = battle_object->Alliance;
 
     /* One fewer living actor in this alliance (byte counter per alliance, wraps like the original) */
-    (&battle_state->AliveAllianceCount)[alliance]--;
+    (&battle_state->Alliance0AliveCount)[alliance]--;
 
     /* Clear this object from the alive-actor list */
     BattleAliveActorList *actor_list = (BattleAliveActorList *)battle_state;
@@ -10245,12 +10245,12 @@ BattleOverResult check_battle_over(void) {
     out.battleState = eToolkit.BattleStatePtr;
 
     /* No alive alliances: still "running" from the caller's point of view. */
-    out.lastByte = out.battleState->AliveAllianceCount;
+    out.lastByte = out.battleState->Alliance0AliveCount;
     out.result = 1;
     if (out.lastByte == 0)
         return out;
 
-    out.lastByte = out.battleState->BattleOverSecondaryFlag;
+    out.lastByte = out.battleState->Alliance1AliveCount;
     if (out.lastByte == 0)
         return out;
 
@@ -11075,7 +11075,7 @@ static void populate_battle_folder(void) {
         u32 chain = call_pet_getCurNaviChainedLookup_800A4E0();
         if (chain != NO_SLOT) {
             chainSlot = chain * 2;
-            eToolkit.BattleStatePtr->BeastOutFlag = 1;
+            eToolkit.BattleStatePtr->RegularChipPending = 1;
         }
 
         {
@@ -11084,7 +11084,7 @@ static void populate_battle_folder(void) {
             if (pair.low != NO_SLOT) {
                 statusSlotA = pair.low * 2;
                 statusSlotB = pair.high * 2;
-                eToolkit.BattleStatePtr->Unk_44 = 1;
+                eToolkit.BattleStatePtr->HasTagChipPair = 1;
             }
         }
     }
@@ -11116,8 +11116,8 @@ static void populate_battle_folder(void) {
     if (effects & 0x80) {
         BattleState *state = eToolkit.BattleStatePtr;
         call_shuffleFolder_800A570(eBattleFolder,
-                                   state->BeastOutFlag,
-                                   state->Unk_44);
+                                   state->RegularChipPending,
+                                   state->HasTagChipPair);
     }
 }
 
@@ -11458,7 +11458,7 @@ void shuffle_folder(u16 *folder_ptr, u32 reg_flag, u32 tag_flag) {
 
         /* Record the chosen index in the battle state */
         BattleState *battle_state = eToolkit.BattleStatePtr;
-        battle_state->Unk_45 = pair_index;
+        battle_state->TagChipFolderIndex = pair_index;
 
         u32 byte_off = pair_index * 2;
 
@@ -12912,7 +12912,7 @@ u32 battle_state_goto_phase14(void) {
     call_setTwoStructs_800A840_battle_stateGotoPhase14_800AABC(PHASE14_BATTLE_RESULT);
 
     BattleState *state = eToolkit.BattleStatePtr;
-    state->Index_01 = BATTLE_STATE_PHASE14;
+    state->PhaseIndex = BATTLE_STATE_PHASE14;
     state->StatePhaseAndInitFlag = 0;
     return (uintptr_t)state;
 }
@@ -12957,7 +12957,7 @@ Next battle_endBattleEscaped(void) {
  * current battle state (reached through the toolkit). */
 void request_battle_end(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
-    battle_state->PendingBattleEndAction = 1;
+    battle_state->EscapeRequested = 1;
 }
 
 /* sub_800AAE8: no inputs, no outputs, no flags. */
@@ -13590,7 +13590,7 @@ static inline call_eStruct2035280_DrawMessageMode_801E228_result call_eStruct203
  * DrawMessageMode call. */
 u32 update_phase_state_battle_updatePhaseState_800AE0C(u32 saved_r4) {
     BattleState *state = eToolkit.BattleStatePtr;
-    u8 delay_counter = state->PhaseMessageDelayCounter;
+    u8 delay_counter = state->MultiDeleteCount;
     u8 panel_selected = state->PanelSelectedCount;
 
     /* A longer phase message delay raises the selected-panel count. */
@@ -13604,11 +13604,11 @@ u32 update_phase_state_battle_updatePhaseState_800AE0C(u32 saved_r4) {
     }
 
     /* Count down the message timer, or clear the delay counter when it has expired. */
-    u8 message_timer = state->MessageTimer;
+    u8 message_timer = state->MultiDeleteTimer;
     if (message_timer != 0) {
-        state->MessageTimer = message_timer - 1;
+        state->MultiDeleteTimer = message_timer - 1;
     } else {
-        state->PhaseMessageDelayCounter = 0;
+        state->MultiDeleteCount = 0;
     }
 
     return saved_r4;
@@ -13629,10 +13629,10 @@ enum {
  * message timer. Returns the battle state pointer. */
 u32 bump_message_delay_and_reload_timer(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
-    u8 delay_counter = battle_state->PhaseMessageDelayCounter;
+    u8 delay_counter = battle_state->MultiDeleteCount;
 
-    battle_state->PhaseMessageDelayCounter = delay_counter + 1;
-    battle_state->MessageTimer = MESSAGE_TIMER_FRAMES;
+    battle_state->MultiDeleteCount = delay_counter + 1;
+    battle_state->MultiDeleteTimer = MESSAGE_TIMER_FRAMES;
 
     return (uintptr_t)battle_state;
 }
@@ -13864,7 +13864,7 @@ enum {
  * Each state-4 event reduces the allowance between them. */
 CustChargeCompare compare_phase_to_cust_charge(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
-    u32 phase_step = battle_state->PhaseStepIndex;
+    u32 phase_step = battle_state->RoundsWon;
     u32 cust_charge = battle_state->CustGaugeChargeLevel;
     u32 event_count = battle_state->State4EventCount;
     u32 allowance = STATE4_EVENT_THRESHOLD - event_count;
@@ -14110,7 +14110,7 @@ s32 check_battle_chip(u32 packedChip) {
         if (chipClass == 1 || chipClass == 2) {
             BattleState *battleState = eToolkit.BattleStatePtr;
             u8 playerSide = battleState->PlayerSide;
-            u32 stat = oNaviStats_MegaLevel - 1 + chipClass;
+            u32 stat = oNaviStats_MegaChipLimit - 1 + chipClass;
             u32 limit = call_GetBattleNaviStatsByte_tooManyGigasMegasAntiCheatHappensHere_800B022(playerSide, stat);
             u8 count = dword_20367E0.unk_00[chipClass];
 
@@ -14481,7 +14481,7 @@ void init_battle_state_battle_initBattleStateBuffer_800B144(u32 r6_input) {
 
     buf->Unk_c4 = call_battle_state_query(flag_result, 0xC0);
 
-    buf->Unk_00 = SENTINEL;
+    buf->BufferMarker = SENTINEL;
     call_battle_sfx_call(0x3E);
 }
 
@@ -14602,7 +14602,7 @@ void backup_battle_state_for_restart(void) {
     call_CopyWords_battle_backupStateForRestart_800B3A2(A_byte_20366C0, A_dword_203CBE4, WORK_AREA_BACKUP_SIZE);
 
     /* Write the restart marker word. */
-    dword_203CBE0.Unk_00 = RESTART_BACKUP_MARKER;
+    dword_203CBE0.BufferMarker = RESTART_BACKUP_MARKER;
 
     /* Look up the NaVi stats block for the player's side of the battle. */
     BattleState *battle_state = eToolkit.BattleStatePtr;
@@ -14696,7 +14696,7 @@ void set_struct_byte_and_flag(u8 value);
  * battle mode 4. Returns what filling the record produced. */
 busting_result prepare_and_request_battle_mode(Rec_busting_update_base *result_record) {
     busting_result filled = busting_update(result_record);
-    dword_203CBE0.Unk_00 = BATTLE_MODE_SENTINEL;
+    dword_203CBE0.BufferMarker = BATTLE_MODE_SENTINEL;
     set_struct_byte_and_flag(BATTLE_MODE_REQUEST);
     return filled;
 }

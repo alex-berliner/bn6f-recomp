@@ -1,0 +1,117 @@
+name: oBattleState_RegularChipPending
+address: '0x17'
+kind: struct-field
+status: probable
+summary: Flag that the folder's Regular chip is still unused. Set to 1 when the battle folder is built
+  and cleared when that chip is used.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Sets the field to 1 right after pet_getCurNaviChainedLookup_800A4E0 succeeds — strongly suggesting
+    it tracks "pet Navi chained/Beast-Out state."
+  refs:
+  - bn6f/asm/asm03_0.s:3548
+  reproduce: grep -n 'oBattleState_RegularChipPending' bn6f/asm/asm03_0.s | head
+  result: '"strb r1, [r2,#oBattleState_RegularChipPending]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: When non-zero, the chip-name text-table selector writes 1 to its table-index byte ([r4,#4]),
+    switching to the alternate chip-name table — consistent with "use beast-out localized chip names."
+  refs:
+  - bn6f/asm/asm03_0.s:3548
+  reproduce: grep -n 'oBattleState_RegularChipPending' bn6f/asm/asm03_0.s | head
+  result: '"ldrb r0, [r0,#oBattleState_RegularChipPending]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oBattleState_RegularChipPending.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_RegularChipPending' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (RegularChipPending of struct BattleState); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)RegularChipPending\b|\boBattleState_RegularChipPending\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/asm00_1_800801C.c:4965:            ST8(LD32(toolkit +
+    oToolkit_BattleStatePtr) + oBattleState_B'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: populate_battle_folder and battle_populateBattleFolder_800A3E4 both store 1 into the field,
+    which is how the folder build applies the Beast-Out override.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleTutorial_pick_message returns early when the field is nonzero, so the tutorial skips its
+    message during Beast-Out.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_initChipSelectTurn_8027E2C loads the field and branches on zero to update the beast-out
+    counter during chip select.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_RegularChipPending is a 1-byte field at offset 0x17 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+RegularChipPending[[:space:]].*loc=0x17$' bn6f/include/structs/BattleState.inc
+  result: "54:\tu8 RegularChipPending // loc=0x17"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from battle_initChipSelectTurn_8027E2C, battle_populateBattleFolder_800A3E4,
+    populate_battle_folder.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_RegularChipPending' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_populateBattleFolder_800A3E4 stores the immediate 1 into this field through the battle
+    state pointer, and the folder build applies Beast-Out and dark-chip overrides after that. populate_battle_folder
+    sets the same field to 1 in C.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_initChipSelectTurn_8027E2C loads the byte, compares it with 0, and branches past the
+    beast-out counter update when it is zero. It treats the field as an on or off flag.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_populateBattleFolder_800A3E4
+    has `eToolkit.BattleStatePtr->RegularChipPending = 1;`. It is set when the navi has a special folder
+    slot chosen while the folder is built.'
+  refs:
+  - battle_populateBattleFolder_800A3E4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_populateBattleFolder_800A3E4
+    has `state->RegularChipPending,`. The folder shuffle takes it as a parameter, so it affects the chip
+    order.'
+  refs:
+  - battle_populateBattleFolder_800A3E4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): customScreen_consumeSelectedChipsStep
+    has `battleState->RegularChipPending = 0;`. Using a chip that carries the marker bit clears it.'
+  refs:
+  - customScreen_consumeSelectedChipsStep
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 6 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)RegularChipPending\b|\boBattleState_RegularChipPending\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:11078:            eToolkit.BattleStatePtr->RegularChipPending
+    = 1;'
+changes:
+- date: '2026-10-15'
+  what: rename oBattleState_Unk_17 -> oBattleState_RegularChipPending
+  where: bn6f e29a50de
+  tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oBattleState_BeastOutFlag -> oBattleState_RegularChipPending
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oBattleState_Unk_17
+- oBattleState_BeastOutFlag

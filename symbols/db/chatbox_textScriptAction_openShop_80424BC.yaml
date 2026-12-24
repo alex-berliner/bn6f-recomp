@@ -8,7 +8,7 @@ interface: void chatbox_80424BC(void) // r4 = script step context ([r4+2] = shop
   = script step state byte); returns r0 = 0; NZ set (Z=1), C/V as left by prior ops
 details: 'Text-script action handler invoked during chatbox script execution. First calls chatbox_setflags_3e with
   mask FLAGS_3E_UNK_0001 (the "close chatbox" flag, so the text window shuts before the shop UI opens). Then reads
-  the text-script state byte at [r5+oChatbox_TextScriptState_04]: if 0 (step not yet taken), reads the shop id byte
+  the text-script state byte at [r5+oChatbox_CommandState]: if 0 (step not yet taken), reads the shop id byte
   at [r4+2] and calls subsystem_launchShop to open that shop, then stores 1 into the state byte so the shop isn''t
   launched again if the script step repeats. Always returns 0 in r0. r4 appears to be the current script step/command
   record (shop id at offset 2) and r5 the chatbox/script state structure whose +4 field records one-shot step completion.

@@ -1,0 +1,89 @@
+name: oGameState_SeenListEntryCount
+address: '0x13'
+kind: struct-field
+status: probable
+summary: Flag-counted entry total last recorded for the even-numbered kind of list screen (likely a BBS
+  or request board). It is set when that screen closes and is 0 on a new game. An NPC compares it with
+  the current count.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Written to 0 during new-game initialization alongside other oGameState zeros and a str of 0
+    to offset 0x78, indicating a cleared scratch/queue field rather than a meaningful game-progress counter.
+  refs:
+  - bn6f/asm/asm33.s:9624
+  reproduce: grep -n 'oGameState_SeenListEntryCount' bn6f/asm/asm33.s | head
+  result: '"mov r0, #0\n\tstrb r0, [r5,#oGameState_SeenListEntryCount]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: In a save-handling path keyed off oToolkit_GameStatePtr and a bit flag in [r5,#0xd], r0 is written
+    here or to 0x78 depending on branch — a split-storage pattern that hints at distinguishing real-world
+  refs:
+  - bn6f/asm/asm33.s:9624
+  reproduce: grep -n 'oGameState_SeenListEntryCount' bn6f/asm/asm33.s | head
+  result: '"strb r0, [r1,#oGameState_SeenListEntryCount]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oGameState_SeenListEntryCount is a 1-byte field at offset 0x13 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SeenListEntryCount[[:space:]].*loc=0x13$' bn6f/include/structs/GameState.inc
+  result: "44:\tu8 SeenListEntryCount // loc=0x13"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from initNewGameData_8004DF0, init_new_game_data,
+    run_closing_scene, scene_updateClosing_8127C64.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_SeenListEntryCount' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: scene_updateClosing_8127C64 stores the scene's exit value into the field once the fade starts,
+    then returns to the map.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: run_closing_scene in the C port also stores its exit_value into oGameState_SeenListEntryCount,
+    matching the assembly behavior.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): scene_updateClosing_8127C64 has
+    `game_state->SeenListEntryCount = exit_value;`. The closing screen stores its count here when the
+    mode is even.'
+  refs:
+  - scene_updateClosing_8127C64
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_runFlagConditionalText has
+    `expectedCount = gameState->SeenListEntryCount;`. It is compared with the current matched flag count.'
+  refs:
+  - npc_runFlagConditionalText
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): initNewGameData_8004DF0 has `gs->SeenListEntryCount
+    = 0;`. It is save data that starts at zero.'
+  refs:
+  - initNewGameData_8004DF0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SeenListEntryCount\b|\boGameState_SeenListEntryCount\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines; first: cport/src/game/asm33_81263D0.c:5136:     * or a byte store into oGameState_SeenListEntryCount
+    */'
+changes:
+- date: '2026-10-15'
+  what: rename oGameState_Unk_13 -> oGameState_SeenListEntryCount
+  where: bn6f 5995013d
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oGameState_PendingByte -> oGameState_SeenListEntryCount
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oGameState_Unk_13
+- oGameState_PendingByte

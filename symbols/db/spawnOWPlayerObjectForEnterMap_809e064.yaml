@@ -10,7 +10,7 @@ details: 'Thin wrapper around SpawnOWPlayerObject called on map entry. It calls 
   0 (with r1-r3, r6, r7 passed through as spawner arguments), then, if the spawner returned a non-null object pointer
   in r5, hooks it into the game state: stores the object pointer at oGameState_OverworldPlayerObjectPtr (via the
   toolkit''s GameStatePtr at r10 + oToolkit_GameStatePtr), copies oGameState_PlayerX/Y/Z into the object''s oOWPlayerObject_X/Y/Z
-  fields, and writes the byte at oGameState_FacingDirectionAfterWarp into oOWPlayerObject_FacingDirection as a byte
+  fields, and writes the byte at oGameState_PlayerFacingDirection into oOWPlayerObject_FacingDirection as a byte
   store. If the spawner returns null, the function returns without touching game state. Register quirk: the returned
   object pointer lives in r5 (not r0); r6 is used transiently as the game-state scratch pointer but the caller''s
   r6 value is restored by the push/pop.

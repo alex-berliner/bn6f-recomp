@@ -1,8 +1,9 @@
 name: CutsceneScript1PauseTimer
 address: '0xc'
 kind: struct-field
-status: hypothesis
-summary: Pause countdown, in interpreter ticks, for the cutscene script that is currently active.
+status: probable
+summary: Short pause countdown for cutscene script 1. The pause command loads it and lowers it by 1 per
+  run, and it reads 255 once the pause expires. It can be reloaded while a leftover value is still there.
 struct: CutsceneState
 offset: '0xc'
 size: 1
@@ -28,11 +29,51 @@ evidence:
   date: '2026-12-10'
   detail: CutsceneCmd_pause loads the same byte at the same computed index, subtracts 1, and writes it
     back, so the timer counts down one step per tick.
-open_questions:
-- 'The name may be wrong: The name says script 1, but the code adds WhichCutsceneScript to the offset,
-  so this is the base of a per-script timer array, not a timer for script 1 only.'
-- The bytes for the other script slots are not in the context, so their exact offsets relative to 0xc
-  are unknown.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCmd_pause has `u32 timer_offset
+    = which + oCutsceneState_CutsceneScript1PauseTimer;`. Offset 0xc is the first of the per-script pause
+    timers, used by script index 0.'
+  refs:
+  - CutsceneCmd_pause
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CutsceneScript1PauseTimer\b|\boCutsceneState_CutsceneScript1PauseTimer\b'
+    cport/src/game --include='*.c' | head -5
+  result: '1 lines; first: cport/src/game/map_script_cutscene.c:5058:    u32 timer_offset = which + oCutsceneState_CutsceneScript1PauseTimer;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(CutsceneScript1PauseTimer) == CutsceneScript1PauseTimer
+    + 1 and CutsceneScript1PauseTimer >= 1 and CutsceneScript1PauseTimer <= 253 and next(CutsceneScript1PauseTimer)
+    == CutsceneScript1PauseTimer - 1 and CutsceneScriptPos != 0` then `not changed(CutsceneScriptPos)`.
+    Held on 19,336 of 19,336 frames in 35 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 9
+    of 11 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCutsceneState_CutsceneScript1PauseTimer --when 'prev(CutsceneScript1PauseTimer)
+    == CutsceneScript1PauseTimer + 1 and CutsceneScript1PauseTimer >= 1 and CutsceneScript1PauseTimer
+    <= 253 and next(CutsceneScript1PauseTimer) == CutsceneScript1PauseTimer - 1 and CutsceneScriptPos
+    != 0' --then 'not changed(CutsceneScriptPos)' --routes story3
+  result: held on 2044 of 2044 frames; 0 of 6 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(CutsceneScript1PauseTimer) == CutsceneScript1PauseTimer
+    + 1 and CutsceneScript1PauseTimer >= 1 and CutsceneScript1PauseTimer <= 253 and CutsceneScriptPos
+    != 0 and next(CutsceneScriptPos) == CutsceneScriptPos` then `next(CutsceneScript1PauseTimer) in [CutsceneScript1PauseTimer,
+    CutsceneScript1PauseTimer - 1]`. Held on 19,316 of 19,316 frames in 35 routes; the field took 1, 2,
+    3, 4, 5, 6. Put in its place, 9 of 11 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCutsceneState_CutsceneScript1PauseTimer --when 'prev(CutsceneScript1PauseTimer)
+    == CutsceneScript1PauseTimer + 1 and CutsceneScript1PauseTimer >= 1 and CutsceneScript1PauseTimer
+    <= 253 and CutsceneScriptPos != 0 and next(CutsceneScriptPos) == CutsceneScriptPos' --then 'next(CutsceneScript1PauseTimer)
+    in [CutsceneScript1PauseTimer, CutsceneScript1PauseTimer - 1]' --routes story3
+  result: held on 2044 of 2044 frames; 0 of 6 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_CutsceneScript1PauseTimer in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

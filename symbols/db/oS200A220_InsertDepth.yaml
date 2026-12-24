@@ -1,0 +1,90 @@
+name: oS200A220_InsertDepth
+address: '0x30'
+kind: struct-field
+status: probable
+summary: How many inserted substrings the text reader is currently inside. It rises when an insert command
+  copies a string, and falls when that string ends and reading returns to the script.
+struct: S200A220
+offset: '0x30'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200A220_InsertDepth is a 4-byte field at offset 0x30 of struct S200A220.
+  refs:
+  - bn6f/include/structs/S200A220.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+InsertDepth[[:space:]].*loc=0x30$' bn6f/include/structs/S200A220.inc
+  result: "23:\tu32 InsertDepth // loc=0x30"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (InsertDepth of struct S200A220); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)InsertDepth\b|\boS200A220_InsertDepth\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_2_8012BA2.c:486: * joypad fields (Unk_2a..InsertDepth)
+    is zeroed when time-stop is inactive an'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: time_stop_active stores the value in the per-navi table at dword_2036820. The attached comment
+    says the joypad mirror fields are zeroed when time-stop is inactive and updated identically when it
+    is active. The shown line is only the comment, so the actual read and write code is not in the context.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_queueAnimData has `state->InsertDepth
+    = state->InsertDepth + 1;`. Entering an inserted string adds one level.'
+  refs:
+  - sprite_queueAnimData
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_3006C3C has `state->InsertDepth
+    = pending_skips - 1;`. At the end of a string, a nonzero value removes one level.'
+  refs:
+  - sub_3006C3C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)InsertDepth\b|\boS200A220_InsertDepth\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/asm38.c:1768:    render->InsertDepth = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `True` then `InsertDepth == TextSlotIndex`.
+    Held on 2,943,465 of 2,943,465 frames in 119 routes; the field took 0, 1. Put in its place, 11 of
+    12 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A220_InsertDepth --when 'True' --then 'InsertDepth
+    == TextSlotIndex' --routes scn_w4m_comm
+  result: held on 5298 of 5298 frames; 1 of 11 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `True` then `InsertDepth <= 4`. Held on 2,943,465
+    of 2,943,465 frames in 119 routes; the field took 0, 1. Put in its place, 11 of 12 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A220_InsertDepth --when 'True' --then 'InsertDepth
+    <= 4' --routes scn_w4m_comm
+  result: held on 5298 of 5298 frames; 1 of 11 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `True` then `InsertDepth == 0`. Held on 2,940,246
+    of 2,943,465 frames in 119 routes; the field took 0, 1. Put in its place, 12 of 12 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A220_InsertDepth --when 'True' --then 'InsertDepth
+    == 0' --routes scn_vm_pc scn_hp_r11_ai18 scn_tier_r11_1 wander title_mash_a scn_w5b_r9_yoyo
+  result: weak on 58608 of 58608 frames; 0 of 4 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200A220_InsertDepth)
+previous_names:
+- oS200A220_Unk_30
+changes:
+- date: '2026-12-24'
+  what: rename oS200A220_Unk_30 -> oS200A220_InsertDepth
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

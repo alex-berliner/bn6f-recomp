@@ -6,7 +6,7 @@ summary: Dispatches to the current battle phase's handler, selected by the battl
   table.
 interface: void battle_dispatchPhaseHandler_80099A4(BattleState* r5); // tail-calls handler(r0=index, r1=table entry)
   with caller's r2-r7,r10 live; results returned as pass-through registers r2-r6,r8-r12
-details: 'Reads the byte at battle state + oBattleState_Index_01 (r5 is the battle
+details: 'Reads the byte at battle state + oBattleState_PhaseIndex (r5 is the battle
 
   state pointer) and uses it directly as the byte offset — already 4*phase
 

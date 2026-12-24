@@ -10,7 +10,7 @@ details: 'Reads the battle object at r5. First returns without action if battle_
   it goes straight to freeing, since the battle-over branch falls into the free path). Otherwise decrements
   oBattleObject_Timer; if it hits 0 or below, the object is released via object_freeMemory. While the
   timer is still positive, adds oBattleObject_XVelocity to oBattleObject_X and oBattleObject_YVelocity
-  to oBattleObject_Y, i.e. straight-line movement with no other behavior. Object fields used: Timer, X,
+  to oBattleObject_YFraction, i.e. straight-line movement with no other behavior. Object fields used: Timer, X,
   Y, XVelocity, YVelocity.'
 evidence:
 - method: assembly-reading

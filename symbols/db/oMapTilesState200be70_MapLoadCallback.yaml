@@ -1,0 +1,57 @@
+name: oMapTilesState200be70_MapLoadCallback
+address: '0x1c'
+kind: struct-field
+status: probable
+summary: Per-map routine run after the map's tilesets and tilemap are loaded, to draw the map. Taken from
+  the map's callback table at map setup.
+struct: MapTilesState200be70
+offset: '0x1c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_MapLoadCallback is a 4-byte field at offset 0x1c of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MapLoadCallback[[:space:]].*loc=0x1c$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "17:\tu32 MapLoadCallback // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from decompAndCopyMapTiles_8030472, decomp_and_copy_map_tiles,
+    initMapTilesState_803037c.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_MapLoadCallback' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initMapTilesState_803037c copies the pointer from the map descriptor at offset 4 into this field.
+    decompAndCopyMapTiles_8030472 then loads it after the LZ77 decompress into the destination and calls
+    it with bx r0.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: decomp_and_copy_map_tiles reads the same field from the state and passes it to run_map_load_callback,
+    so the field is treated as the post-load callback in both places.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): decompAndCopyMapTiles_8030472
+    has `run_map_load_callback(eMapTilesState200be70.UnkCallback_1c,`. It is called once the map graphics
+    are decompressed.'
+  refs:
+  - decompAndCopyMapTiles_8030472
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MapLoadCallback\b|\boMapTilesState200be70_MapLoadCallback\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines; first: cport/src/game/asm03_0_802F2C8.c:2669:    run_map_load_callback(eMapTilesState200be70.MapLoadCallback,'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_MapLoadCallback in bn6f and
+  cport/src/game; claude haiku description)
+previous_names:
+- oMapTilesState200be70_UnkCallback_1c
+changes:
+- date: '2026-12-24'
+  what: rename oMapTilesState200be70_UnkCallback_1c -> oMapTilesState200be70_MapLoadCallback
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

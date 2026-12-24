@@ -27,7 +27,7 @@ evidence:
   detail: '- `bl owPlayer_TickCountdownOrWait_809DDCC` at 0x0809d732 followed by `tst r0, r0` / `beq loc_809D750`
     (asm:746). - On the `beq` not taken: `ldr r0, [r5,#oOWPlayerObject_Unk_38]` then `ldr r1, [r5,#oOWPlayerObject_X]`,
     `add r1, r1, r0`, `str r1, [r5,#oOWPlayerObject_X]` — direct addition of Unk_38 into X (same pattern
-    repeated with Unk_3c into Y). - After the two add/stores, `mov r0, #2` / `strb r0, [r5,#oOWPlayerObject_Unk_13]`
+    repeated with Unk_3c into Y). - After the two add/stores, `mov r0, #2` / `strb r0, [r5,#oOWPlayerObject_StepIncrement]`
     writes the per-tick state byte 2. - On the `beq` taken path (`loc_809D750`): three `ldr … NextX/Y/Z`
     then three `str … X/Y/Z` to overwrite the current coords with the target NextX/Y/Z. - Function saved/restores
     only `lr` via `push {lr}` / `pop {pc}`, so r5 is the implicit "this" pointer (OWPlayerObject*), consistent

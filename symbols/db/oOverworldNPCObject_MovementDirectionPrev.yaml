@@ -1,9 +1,9 @@
 name: oOverworldNPCObject_MovementDirectionPrev
 address: '0xf'
 kind: struct-field
-status: probable
-summary: '"Movement direction prev (u8)."'
-details: ''
+status: confirmed
+summary: Copy of the facing direction, latched at the end of each standard NPC update, so it holds the
+  last processed direction.
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -22,6 +22,49 @@ evidence:
   - bn6f/asm/npc.s:43
   reproduce: grep -n 'oOverworldNPCObject_MovementDirectionPrev' bn6f/asm/npc.s | head
   result: '"strb r0, [r5,#oOverworldNPCObject_MovementDirectionPrev]"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_standard_809E5E2 has `ST8(npc
+    + oOverworldNPCObject_MovementDirectionPrev,`. Each frame it receives the value loaded from F1, next
+    to the other ''Update'' shadow copies.'
+  refs:
+  - npc_standard_809E5E2
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_init_809E590 has `ST8(npc
+    + oOverworldNPCObject_MovementDirectionPrev, 0);`. It is cleared together with F1 at spawn.'
+  refs:
+  - npc_init_809E590
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MovementDirectionPrev\b|\boOverworldNPCObject_MovementDirectionPrev\b'
+    cport/src/game --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/npc.c:86:    ST8(npc + oOverworldNPCObject_MovementDirectionPrev,
+    0);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(MovementDirectionPrev)` then `MovementDirectionPrev
+    == MovementDirection or MovementDirectionPrev == prev(MovementDirection)`. Held on 2,150 of 2,150
+    frames in 81 routes; the field took 0, 1, 3, 5, 7. Put in its place, 28 of 29 other fields of the
+    struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_MovementDirectionPrev --when 'changed(MovementDirectionPrev)'
+    --then 'MovementDirectionPrev == MovementDirection or MovementDirectionPrev == prev(MovementDirection)'
+    --routes battle wander title_mash_a scn_w5b_r9_yoyo
+  result: held on 34 of 34 frames; 1 of 19 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `ActionStep == 4 and not changed(MovementDirection)
+    and not prev(changed(MovementDirection))` then `MovementDirectionPrev == MovementDirection`. Held
+    on 1,545,872 of 1,545,872 frames in 83 routes; the field took 0, 1, 3, 5, 7. Put in its place, 28
+    of 29 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_MovementDirectionPrev --when 'ActionStep
+    == 4 and not changed(MovementDirection) and not prev(changed(MovementDirection))' --then 'MovementDirectionPrev
+    == MovementDirection' --routes scn_pg_r9_1
+  result: held on 15342 of 15342 frames; 1 of 17 other fields pass
 previous_names:
 - oOverworldNPCObject_Unk_0f
 changes:
@@ -29,3 +72,7 @@ changes:
   what: rename oOverworldNPCObject_Unk_0f -> oOverworldNPCObject_MovementDirectionPrev
   where: bn6f 97f8c9ce
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

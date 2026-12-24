@@ -2,8 +2,9 @@ name: CurAction
 address: '0x9'
 kind: struct-field
 status: probable
-summary: 'The current action of a battle object: 0 means it has no active action, and other values mark
-  the attack or state it is in, such as the intro-acted, idle-reset, flinch, and attack-start values.'
+summary: Current action of the object's state machine, set when the object starts a new action, usually
+  together with a phase reset. Most objects use jump table offsets, though some types hold other small
+  values.
 struct: BattleObject
 offset: '0x9'
 size: 1
@@ -32,10 +33,32 @@ evidence:
   date: '2026-12-10'
   detail: The color shader, blind visual, and dimmer shader functions each load CurAction and skip the
     object when it equals 0, so they all treat 0 as no active action.
-open_questions:
-- The meaning of the individual non-zero values (1, 3, 5, 8) is not fully clear. battle_resetObjectToIdle
-  writes 1 while battle_ResetObjectActionState_80165B8 writes 8, even though both are described as returning
-  an object to a neutral state.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_ResetObjectActionState_80165B8
+    has `object->CurAction = CUR_ACTION_DELAY_WAIT;`. An action id is stored here and the phase is cleared
+    next.'
+  refs:
+  - battle_ResetObjectActionState_80165B8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_objectCheckGuardAction_80EAF1A
+    has `if (object->CurAction == CUR_ACTION_GUARD)`. The byte is compared with an action id to tell whether
+    the object is guarding.'
+  refs:
+  - battle_objectCheckGuardAction_80EAF1A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 865 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)CurAction\b|\boBattleObject_CurAction\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:3325:    u32 spriteState = sprite->CurAction;'
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurAction in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

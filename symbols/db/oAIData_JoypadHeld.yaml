@@ -1,8 +1,9 @@
 name: oAIData_JoypadHeld
 address: '0x22'
 kind: struct-field
-status: probable
-summary: The bitmask of virtual joypad buttons currently held down by the battle navi this frame.
+status: confirmed
+summary: Buttons the navi's virtual joypad is holding this frame; refreshed from input each battle frame
+  and cleared when the battle is over.
 struct: AIData
 offset: '0x22'
 size: 2
@@ -35,6 +36,34 @@ evidence:
   detail: check_direction_buttons, playerObject_checkDirectionButtons_800FA54, update_burst_shot, update_b_attack
     and pwrAtkRelated_readsFromJoypad_8012FC8 read it to test D-pad directions and the B button. This
     is consistent with a held-button mask.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updateNaviAIJoypad_8012DFC
+    has `ai_data->JoypadHeld = navi_buttons;`. It receives the current button mask.'
+  refs:
+  - battle_updateNaviAIJoypad_8012DFC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 8 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)JoypadHeld\b|\boAIData_JoypadHeld\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:706:        ai_data->JoypadHeld = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(JoypadHeld) and JoypadHeld != 0` then
+    `JoypadReleased == prev(JoypadHeld)`. Held on 68,820 of 68,820 frames in 100 routes; the field took
+    64512, 64513, 64514, 64515, 64528, 64530. Put in its place, 9 of 9 other fields of the struct fail
+    it.'
+  reproduce: python3 tools/field_claims.py predict oAIData_JoypadHeld --when 'changed(JoypadHeld) and
+    JoypadHeld != 0' --then 'JoypadReleased == prev(JoypadHeld)' --routes scn_n_r11_aie
+  result: held on 1073 of 1073 frames; 0 of 8 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oAIData_JoypadHeld)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

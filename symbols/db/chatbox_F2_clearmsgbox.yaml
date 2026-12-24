@@ -9,7 +9,7 @@ details: "Handler for text-script opcode 0xF2 (\"clear message box\").\n- Sets e
   - If oChatbox_TextScriptPrintSpeed is nonzero, mirrors it into the 3E flag word by\n  setting FLAGS_3E_UNK_0001\
   \ and clearing FLAGS_3E_UNK_0040.\n- Clears FLAGS_3E_UNK_0400 and FLAGS_3E_UNK_0800 (text-finished / wait-for-input\
   \ bits).\n- Advances the text-script pointer (oChatbox_CurrTextScriptPtr) past this opcode.\n- Zeros the print\
-  \ state: oChatbox_TextScriptState_04=0, oChatbox_Unk_64=0,\n  oChatbox_Unk_12=0, oChatbox_CurrLine=0, oChatbox_Unk_17=0,\n\
+  \ state: oChatbox_CommandState=0, oChatbox_Unk_64=0,\n  oChatbox_Unk_12=0, oChatbox_CurrLine=0, oChatbox_Unk_17=0,\n\
   \  oChatbox_Unk_3D=0, oChatbox_Unk_80=0, oChatbox_Unk_78=4,\n  oChatbox_JumpTableOffset_11=1, oChatbox_Unk_74=1.\n\
   - Copies the current TextScriptCharIdx into oChatbox_Unk_94, then calls\n  chatbox_resetAndClearBuffers_8045F60\
   \ (passes that char index and a pointer to\n  the newly-stored byte at oChatbox_Unk_94).\n- Zeroes two halfword\

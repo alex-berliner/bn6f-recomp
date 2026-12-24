@@ -23,7 +23,7 @@ evidence:
     args to panel chooser; tst r0 + strb to oBattleObject_FuturePanelX/Y and PanelX/Y: callback returns
     target panel coords; mov r0,#0xff; strh [r5,#oBattleObject_Z16] then object_clearCollisionRegion:
     object placed airborne off-collision before landing; beq loc_8104218: on callback returning 0, clears
-    oAIAttackVars_HasMoved and calls object_exitAttackState_801171C'
+    oAIAttackVars_AttackSucceeded and calls object_exitAttackState_801171C'
   refs:
   - bn6f/asm/asm31.s:162984
   - 0x0801A074 object_clearCollisionRegion

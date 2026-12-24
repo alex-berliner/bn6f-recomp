@@ -94,7 +94,7 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read r0; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
-  - 'r0: captures: 33 calls, ram eLogoScreenState_Index_00, unk_2037800'
+  - 'r0: captures: 33 calls, ram eLogoScreenState_StateIndex, unk_2037800'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

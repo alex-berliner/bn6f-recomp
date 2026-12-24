@@ -1613,8 +1613,8 @@ static void pet_navi_scene_init(SubMenu *scene) {
     /* Render-info header: tile ID 0x1F40, then zero remaining half-words */
     RenderInfo *rinfo = eToolkit.RenderInfoPtr;
     rinfo->LCDControl = 0x1F40;
-    rinfo->BGScrollXOffset = 0;
-    rinfo->BGScrollY = 0;
+    rinfo->BG1ScrollX = 0;
+    rinfo->BG1ScrollY = 0;
     rinfo->BG1ScrollXAlt = 0;
     rinfo->BGScrollY2 = 0;
     rinfo->BG2ScrollX = 0;
@@ -4558,8 +4558,8 @@ static void init_battle_scene(SubMenu *state) {
     /* 3. Initialise render-info struct: set fade timer, clear per-plane flags */
     RenderInfo *render = eToolkit.RenderInfoPtr;
     render->LCDControl = RENDER_FADE_TIMER;
-    render->BGScrollXOffset = 0;
-    render->BGScrollY = 0;
+    render->BG1ScrollX = 0;
+    render->BG1ScrollY = 0;
     render->BG1ScrollXAlt = 0;
     render->BGScrollY2 = 0;
     render->BG2ScrollX = 0;
@@ -5133,11 +5133,11 @@ static void run_closing_scene(SubMenu *work) {
     u8 mode = work->YesNoCursor;
 
     /* bit 0 of the mode byte picks a word store into the game state (+0x78)
-     * or a byte store into oGameState_PendingByte */
+     * or a byte store into oGameState_SeenListEntryCount */
     if (mode & 1)
         game_state->Unk_78 = exit_value;
     else
-        game_state->PendingByte = exit_value;
+        game_state->SeenListEntryCount = exit_value;
 
     /* the original re-reads the mode byte here rather than reusing the value */
     u8 mode_reread = work->YesNoCursor;
@@ -5270,7 +5270,7 @@ SubMenu *npc_run_flag_text(SubMenu *npc) {
         if (npc->YesNoCursor & 1)
             expectedCount = gameState->Unk_78;
         else
-            expectedCount = gameState->PendingByte;
+            expectedCount = gameState->SeenListEntryCount;
 
         variant = (matchedCount == expectedCount) ? TEXT_VARIANT_COUNT_MATCHES : TEXT_VARIANT_COUNT_DIFFERS;
     }
@@ -8340,7 +8340,7 @@ enum {
  * The callee needs both the chatbox fields and its guest address. */
 void draw_chatbox_window_if_pending(const Chatbox *chatbox, u32 chatbox_addr) {
     /* the game tests the whole halfword that starts at this field */
-    const u16 *redraw_pending = (const u16 *)&chatbox->CurTileWidth16;
+    const u16 *redraw_pending = (const u16 *)&chatbox->WindowTileWidth;
 
     if (*redraw_pending == 0)
         return;
@@ -8660,8 +8660,8 @@ void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *s
 
     render_info_ptr = eToolkit.RenderInfoPtr;
     render_info_ptr->LCDControl = 0x1F40;
-    render_info_ptr->BGScrollXOffset = 0;
-    render_info_ptr->BGScrollY = 0;
+    render_info_ptr->BG1ScrollX = 0;
+    render_info_ptr->BG1ScrollY = 0;
     render_info_ptr->BG1ScrollXAlt = 0;
     render_info_ptr->BGScrollY2 = 0;
     render_info_ptr->BG2ScrollX = 0;
@@ -13032,7 +13032,7 @@ static void check_tutorial_chip_records(u32 *tutorial, u32 *updateContext,
         if (record->unk_04 != linkState->Unk_1c)
             return;
 
-        if (record->unk_02 == linkState->Unk_0a)
+        if (record->unk_02 == linkState->LinkModeId)
             ++matches;
     }
 
@@ -13050,7 +13050,7 @@ static void check_tutorial_chip_records(u32 *tutorial, u32 *updateContext,
         state->JumpOffset02 = 0;
         state->CursorBPrev = 0x10;
         linkState = call_link_getELinkStateAddress_803E8F8_battle_tutorialStepCheckChipSelection();
-        linkState->Unk_0a = 0x2000;
+        linkState->LinkModeId = 0x2000;
         *tutorial = (u32)(uintptr_t)state;
         return;
     }
@@ -13754,7 +13754,7 @@ static u32 check_link_records(LinkSceneRegs *regs) {
         if (LD32(record + 4) != link_state->Unk_1c)
             return (u32)(uintptr_t)link_state;
         score >>= 1;
-        if (LD16(record + 2) == link_state->Unk_0a)
+        if (LD16(record + 2) == link_state->LinkModeId)
             score >>= 1;
         record += 0x10;
     } while ((s32)record <= (s32)last_record);
@@ -17230,7 +17230,7 @@ static LinkEndStepResult update_link_end_step(
 
         pending >>= 1;
         received = LD16(record + 2);
-        expected = linkState->Unk_0a;
+        expected = linkState->LinkModeId;
         *out1 = received;
         *out2 = expected;
         *out3 = pending;
@@ -17633,7 +17633,7 @@ static LinkMatchResult link_matchPartner(SubMenu *state, u32 handlerArg,
 
         score >>= 1;
         u32 partnerField = LD16(record + 2);
-        u32 localField = local->Unk_0a;
+        u32 localField = local->LinkModeId;
         *field = partnerField;
         *expected = localField;
         if (partnerField == localField)

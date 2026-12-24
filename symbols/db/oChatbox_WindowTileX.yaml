@@ -1,0 +1,55 @@
+name: oChatbox_WindowTileX
+address: '0x1c'
+kind: struct-field
+status: probable
+summary: Left edge of the chatbox window background, in tiles. It is 0 for the normal full-width box,
+  and the choice cursor command can set it from the script.
+struct: Chatbox
+offset: '0x1c'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_WindowTileX is a 1-byte field at offset 0x1c of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+WindowTileX[[:space:]].*loc=0x1c$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from chatbox_CopyBackgroundTiles_8040344, chatbox_setChoiceCursorGeometry,
+    chatbox_set_choice_cursor_geometry.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_WindowTileX' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_CopyBackgroundTiles_8040344 loads this byte as the horizontal start position (j) when
+    blitting the background tile array.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_setChoiceCursorGeometry copies script byte 2 into this field, and the C port chatbox_set_choice_cursor_geometry
+    writes a computed blockX here. Both treat it as the X block origin.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_CopyBackgroundTiles_8040344
+    has `u32 x_block = chatbox->WindowTileX;`. It is passed as the x tile position to the background tile
+    copy.'
+  refs:
+  - chatbox_CopyBackgroundTiles_8040344
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)WindowTileX\b|\boChatbox_WindowTileX\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/chatbox.c:1146:    u32 x_block = chatbox->WindowTileX;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_WindowTileX in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oChatbox_CurTileXBlockPos
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_CurTileXBlockPos -> oChatbox_WindowTileX
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

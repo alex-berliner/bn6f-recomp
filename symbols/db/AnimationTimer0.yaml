@@ -1,9 +1,9 @@
 name: AnimationTimer0
 address: '0x8'
 kind: struct-field
-status: probable
-summary: Countdown timer for the BBS window animations. It runs down during the closing slide and during
-  the step that opens the selected request text in the chatbox.
+status: confirmed
+summary: Frame countdown for the screen's open, close and switch animations; set to 5 or 6 and counted
+  down to 0.
 struct: ReqBBSGui
 offset: '0x8'
 size: 1
@@ -33,9 +33,45 @@ evidence:
   date: '2026-12-10'
   detail: reqBBS_draw_813E33C decrements the same byte each frame during the closing animation. When the
     timer reaches zero, it resets the window state and moves to the next step.
-open_questions:
-- The frame count for each phase is not in the context, so the length of the opening and closing animations
-  is unknown.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_813F8B0 has `obj->AnimationTimer0
+    = timer - 1;`. It is decremented once per transition step.'
+  refs:
+  - reqBBS_813F8B0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_813F6F8 has `s32 framesLeft
+    = menu->AnimationTimer0 - 1;`. It is the number of frames left before the state advances.'
+  refs:
+  - reqBBS_813F6F8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_81403C0 has `r5->AnimationTimer0
+    = 6;`. It is reloaded when a new transition starts.'
+  refs:
+  - reqBBS_81403C0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 18 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)AnimationTimer0\b|\boReqBBSGui_AnimationTimer0\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/reqBBS.c:221:    G(ReqBBSGui, gui)->AnimationTimer0 = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(AnimationTimer0)` then `AnimationTimer0
+    == prev(AnimationTimer0) - 1 or AnimationTimer0 in [0, 5, 6]`. Held on 690 of 690 frames in 6 routes;
+    the field took 0, 1, 2, 3, 4, 5. Put in its place, 7 of 7 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oReqBBSGui_AnimationTimer0 --when 'changed(AnimationTimer0)'
+    --then 'AnimationTimer0 == prev(AnimationTimer0) - 1 or AnimationTimer0 in [0, 5, 6]' --routes beastsp_r2b
+  result: held on 392 of 392 frames; 0 of 7 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_AnimationTimer0 in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

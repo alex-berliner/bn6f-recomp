@@ -9,14 +9,14 @@ interface: (r5 = battle object, r0 unused) -> writes oBattleObject_YVelocity (+/
 details: Loads magnitude 0xA0000 (10.0 in 16.16 fixed point) and negates it if oBattleObject_Param2 is
   zero, storing the result in oBattleObject_YVelocity. Computes the duration 0x18*4 <<16 / 0xA0000 = 6
   frames using SWI 6 (Div) and stores it in oBattleObject_Timer (16-bit). The caller sets oBattleObject_CurPhase
-  to 4 before calling, then applies YVelocity to oBattleObject_Y each frame while the timer runs, and
+  to 4 before calling, then applies YVelocity to oBattleObject_YFraction each frame while the timer runs, and
   plays sound 0xC6 at launch if oBattleObject_Param3 is zero.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'sub_80DAE70+0xE: str r0,[r5,#oBattleObject_YVelocity] with +/-0xA0000 chosen by tst on oBattleObject_Param2;
     sub_80DAE70+0x12-0x1A: SWI 6 Div of (0x18<<16)*4 by 0xA0000 = 6 stored to oBattleObject_Timer; caller
-    0x080DADEC: sets oBattleObject_CurPhase=4 then calls this, later adds oBattleObject_YVelocity to oBattleObject_Y
+    0x080DADEC: sets oBattleObject_CurPhase=4 then calls this, later adds oBattleObject_YVelocity to oBattleObject_YFraction
     each frame; caller 0x080DADF2: after the call, checks oBattleObject_Param3 and plays sound 0xC6 on
     the launch frame'
   refs:

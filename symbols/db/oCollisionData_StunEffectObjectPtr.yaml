@@ -1,0 +1,110 @@
+name: oCollisionData_StunEffectObjectPtr
+address: '0x60'
+kind: struct-field
+status: probable
+summary: Pointer to the type 0x3C effect object spawned on this fighter while it is in hitstun or paralysis;
+  0 when there is none.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Field is zeroed during CollisionData init, grouped with HitStunTimer, HitInvulTimer, Unk_1c,
+    Unk_58 — treated as part of the per-object reset block.
+  refs:
+  - bn6f/asm/asm00_2.s:15420
+  reproduce: grep -n 'oCollisionData_StunEffectObjectPtr' bn6f/asm/asm00_2.s | head
+  result: '"str r1, [r0,#oCollisionData_StunEffectObjectPtr]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Cleared to 0 in the same branch that resets HitStunTimer to 0 after it expires (when bgt fails),
+    indicating the field is part of the stun-end cleanup rather than independently meaningful in this
+    path.
+  refs:
+  - bn6f/asm/asm00_2.s:15420
+  reproduce: grep -n 'oCollisionData_StunEffectObjectPtr' bn6f/asm/asm00_2.s | head
+  result: '"str r0, [r6,#oCollisionData_StunEffectObjectPtr]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oCollisionData_StunEffectObjectPtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_StunEffectObjectPtr' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (StunEffectObjectPtr of struct CollisionData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)StunEffectObjectPtr\b|\boCollisionData_StunEffectObjectPtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/object.c:5554:        ST32(coll + oCollisionData_StunEffectObjectPtr,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Four functions set this field to 0 right next to the hit-stun timer, which matches a stun-related
+    timer being reset with the stun state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: tick_status_effect_timers and object_tickStatusEffectTimers_800E730 clear it in the same branch
+    that clears HitStunTimer, so the two are tied together.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_StunEffectObjectPtr is a 4-byte field at offset 0x60 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StunEffectObjectPtr[[:space:]].*loc=0x60$' bn6f/include/structs/CollisionData.inc
+  result: "154:\tu32 StunEffectObjectPtr // loc=0x60"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battleObject_clearStatusAndTimers_80158FA, object_tickStatusEffectTimers_800E730,
+    reset_object_ai_and_timers, tick_status_effect_timers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_StunEffectObjectPtr' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_clearStatusAndTimers_80158FA stores zero into this field together with the status
+    effect timer and the other timers, which clears the object's stun state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_tickStatusEffectTimers_800E730 stores zero into this field right after zeroing the hit
+    stun timer, so the two are reset together in the per frame status update.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: reset_object_ai_and_timers and tick_status_effect_timers each store zero into this field as
+    part of resetting object timers.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_tickStatusEffectTimers_800E730
+    has `set.collisionData, set.flags, spawn_r3, spawn_r4, (u32)(uintptr_t)obj, &coll->StunEffectObjectPtr);`.
+    The address of the field is given to the spawner, which stores the new object pointer there.'
+  refs:
+  - object_tickStatusEffectTimers_800E730
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_tickStatusEffectTimers_800E730
+    has `if (coll->StunEffectObjectPtr != 0) {`. A second effect is not spawned while one is recorded.'
+  refs:
+  - object_tickStatusEffectTimers_800E730
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)StunEffectObjectPtr\b|\boCollisionData_StunEffectObjectPtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines; first: cport/src/game/asm00_2_8012BA2.c:13166:    collision->StunEffectObjectPtr =
+    0;'
+changes:
+- date: '2026-10-15'
+  what: rename oCollisionData_Unk_60 -> oCollisionData_StunEffectObjectPtr
+  where: bn6f c8e36299
+  tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oCollisionData_StunSubTimer -> oCollisionData_StunEffectObjectPtr
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oCollisionData_Unk_60
+- oCollisionData_StunSubTimer

@@ -7,8 +7,8 @@ summary: 'Proposed name: battle_bPwrAtkSetVarsDamage40Ret25_8012498. Writes fixe
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores 0x28 to oAIAttackVars_Damage, 0xa to oAIAttackVars_ExtraDamage, 1 to oAIAttackVars_AiDifficultyTier,
-    8 to oAIAttackVars_AttackBoost2, and 1 to oAIAttackVars_InitFlag through r7. This is a one-time setup of attack
+  detail: It stores 0x28 to oAIAttackVars_Damage, 0xa to oAIAttackVars_ExtraDamage, 1 to oAIAttackVars_AttackVariant,
+    8 to oAIAttackVars_AttackBoost2, and 1 to oAIAttackVars_HitElementFlags through r7. This is a one-time setup of attack
     parameters.
 - method: caller-analysis
   date: '2026-12-11'

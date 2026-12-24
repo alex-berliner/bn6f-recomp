@@ -1,24 +1,50 @@
 name: oS20364C0_ScrollTop
 address: '0x24'
 kind: struct-field
-status: hypothesis
-summary: 'First visible entry of the list.'
+status: probable
+summary: Index of the top visible entry in the five-row scrolling list of the two-item pick submenu. It
+  was never seen to become nonzero in the tested play.
 struct: S20364C0
 offset: '0x24'
 size: 2
 evidence:
 - method: data-inspection
   date: '2026-12-21'
-  detail: 'oS20364C0_ScrollTop is a 2-byte field at offset 0x24 of struct S20364C0.'
+  detail: oS20364C0_ScrollTop is a 2-byte field at offset 0x24 of struct S20364C0.
   refs:
   - bn6f/include/structs/S20364C0.inc
-  reproduce: 'grep -n -E ''u16[[:space:]]+ScrollTop[[:space:]].*loc=0x24$'' bn6f/include/structs/S20364C0.inc'
-  result: '54:	u16 ScrollTop // loc=0x24'
+  reproduce: grep -n -E 'u16[[:space:]]+ScrollTop[[:space:]].*loc=0x24$' bn6f/include/structs/S20364C0.inc
+  result: "54:\tu16 ScrollTop // loc=0x24"
 - method: caller-analysis
   date: '2026-12-21'
-  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S20364C0 pointer under these names: oList_ScrollTop, scrollTop.'
-  reproduce: 'git grep -nE ''oList_ScrollTop|scrollTop'' 25df3e73d -- cport/src/game | head -5'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S20364C0 pointer
+    under these names: oList_ScrollTop, scrollTop.'
+  reproduce: git grep -nE 'oList_ScrollTop|scrollTop' 25df3e73d -- cport/src/game | head -5
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_drawListRowMarker_802B15C
+    has `u32 scrollTop = list->ScrollTop;`. Rows are drawn relative to it, and only entries within five
+    of it are visible.'
+  refs:
+  - battle_drawListRowMarker_802B15C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): queueBcdDigitTiles has `u32 index
+    = menu->ScrollTop + menu->Unk_20;`. It is added to a second position value to get the list index.'
+  refs:
+  - queueBcdDigitTiles
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ScrollTop\b|\boS20364C0_ScrollTop\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:3014:    u32 cursor = menu->ScrollTop;'
 changes:
 - date: '2026-12-21'
-  what: 'field added to struct S20364C0'
+  what: field added to struct S20364C0
   where: bn6f/include/structs/S20364C0.inc
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

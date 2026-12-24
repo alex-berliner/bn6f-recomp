@@ -1,0 +1,96 @@
+name: oOWPlayerObject_StepIncrement
+address: '0x13'
+kind: struct-field
+status: probable
+summary: 'How the player moved this frame: cleared at the start of each update, 1 for a normal step, 2
+  for a doubled-speed step or knockback.'
+struct: OWPlayerObject
+offset: '0x13'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_StepIncrement is a 1-byte field at offset 0x13 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StepIncrement[[:space:]].*loc=0x13$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "21:\tu8 StepIncrement // loc=0x13 / 85:\t\tu8 StepIncrement // loc=0x13"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 assembly lines use oOWPlayerObject_StepIncrement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_StepIncrement' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (StepIncrement of struct OWPlayerObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)StepIncrement\b|\boOWPlayerObject_StepIncrement\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines shown; first: cport/src/game/ow_player.c:684:    ST8(player + oOWPlayerObject_StepIncrement,
+    LD8(player + oOWPlayerObject_StepIncrement));'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_update_809D348 clears the byte to 0 each frame, and its comment describes this as resetting
+    the movement-step state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_countdown_update stores a caller-supplied state value into the byte, and owPlayer_applyCountdownUpdate_809D5C4
+    stores 1 into it, so the countdown path sets it.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_knockback_or_snap stores 2 into the byte right after it writes the new Y position, which
+    suggests a knockback or snap state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: tick_ow_player and owPlayer_tickPerFrame_809D4DC only load the byte and store the same value
+    back, so they do not change it.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_update_809D348 has `ST8(player
+    + oOWPlayerObject_Unk_13, 0);`. It is reset at the start of every update.'
+  refs:
+  - owPlayer_update_809D348
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_applyCountdownUpdate_809D5C4
+    has `obj->StepIncrement = state;`. It records 1 or 2 matching the speed shift applied to the step.'
+  refs:
+  - owPlayer_applyCountdownUpdate_809D5C4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_ApplyKnockbackOrSnapToTarget_809D730
+    has `player->StepIncrement = OW_PLAYER_STATE_KNOCKBACK;`. It is 2 while velocity is added during knockback.'
+  refs:
+  - owPlayer_ApplyKnockbackOrSnapToTarget_809D730
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)StepIncrement\b|\boOWPlayerObject_StepIncrement\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/ow_player.c:627:    ST8(player + oOWPlayerObject_StepIncrement,
+    0);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(Flags & 1) != 0 and StepIncrement != 0` then
+    `StepIncrement in [1, 2] and Unk_08 == 4`. Held on 130,777 of 130,777 frames in 52 routes; the field
+    took 1, 2. Put in its place, 11 of 13 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_StepIncrement --when '(Flags & 1) !=
+    0 and StepIncrement != 0' --then 'StepIncrement in [1, 2] and Unk_08 == 4' --routes scn_w4m_ncs
+  result: held on 1389 of 1389 frames; 2 of 10 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_StepIncrement)
+previous_names:
+- oOWPlayerObject_Unk_13
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_Unk_13 -> oOWPlayerObject_StepIncrement
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

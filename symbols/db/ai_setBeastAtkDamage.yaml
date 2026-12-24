@@ -8,7 +8,7 @@ interface: (r5 = battle object, r7 = AI attack vars) -> r0 = 9 (next AI state/ac
 details: Loads the object's Alliance field (byte at oBattleObject_Alliance) and passes it as an index
   to battle_beastPwrAtk_addScaledBaseFromIndex_8010D04, which scales the 2-byte beast power-Atk table
   entry at byte_80212D4 into a damage value. The result is written to oAIAttackVars_Damage, a fixed extra-damage
-  of 0x8A (138) is written to oAIAttackVars_ExtraDamage, and oAIAttackVars_InitFlag is set to 1 to (re)initialize
+  of 0x8A (138) is written to oAIAttackVars_ExtraDamage, and oAIAttackVars_HitElementFlags is set to 1 to (re)initialize
   the attack. Returns 9, most likely the next AI attack-state code for the caller's dispatcher.
 evidence:
 - method: assembly-reading
@@ -16,7 +16,7 @@ evidence:
   detail: 'ldrb r1,[r5,#oBattleObject_Alliance]; bl battle_beastPwrAtk_addScaledBaseFromIndex_8010D04
     — alliance selects the beast power-Atk entry; strh r0,[r7,#oAIAttackVars_Damage] — computed beast
     damage stored as the attack damage; strh #0x8a into oAIAttackVars_ExtraDamage — fixed extra damage
-    constant for this attack; strb #1 into oAIAttackVars_InitFlag — marks the attack vars as initialized;
+    constant for this attack; strb #1 into oAIAttackVars_HitElementFlags — marks the attack vars as initialized;
     mov r0,#9; pop {pc} — returns 9 like other AI attack-state handlers'
   refs:
   - bn6f/asm/asm00_2.s:7694

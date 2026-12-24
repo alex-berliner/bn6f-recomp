@@ -1,0 +1,89 @@
+name: oBattleState_Player0StateFlags
+address: '0x14'
+kind: struct-field
+status: confirmed
+summary: Battle StateFlags byte of link player 0, taken from that player's received input packet.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Writes a byte copied from r5+0x6 (likely a background/field type field) into BattleState, after
+    a state-change is logged via input_recordStateChangeForEntry_800A0D6, indicating this is part of enterin
+  refs:
+  - bn6f/asm/asm01.s:216
+  reproduce: grep -n 'oBattleState_Player0StateFlags' bn6f/asm/asm01.s | head
+  result: '"strb r1, [r6,#oBattleState_Player0StateFlags]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Identical pattern to the first access in a sibling dispatcher, again copying byte r5+0x6 into
+    BattleState+0x14 during a state transition, reinforcing that this field mirrors the source struct's
+    0x6 fi
+  refs:
+  - bn6f/asm/asm01.s:216
+  reproduce: grep -n 'oBattleState_Player0StateFlags' bn6f/asm/asm01.s | head
+  result: '"strb r1, [r6,#oBattleState_Player0StateFlags]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_Player0StateFlags is a 1-byte field at offset 0x14 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Player0StateFlags[[:space:]].*loc=0x14$' bn6f/include/structs/BattleState.inc
+  result: "51:\tu8 Player0StateFlags // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from battle_link_exchange, sub_801FF18, sub_801FFD6.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_Player0StateFlags' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm01.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_801FF18 loads byte 6 of the received input record and stores it to oBattleState_Player0StateFlags
+    after the input record step.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_801FFD6 uses the same packing and the same byte 6 store for this field, gated on different
+    argument bits.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_link_exchange copies recvBase byte 6 into the battle state at oBattleState_Player0StateFlags,
+    the same source as the two assembly builders.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_exchangeLinkPackets_801FF18
+    has `battleState->Player0StateFlags = recvBase->unk_06;`. It comes from offset 6 of player 0''s packet,
+    where the sender puts StateFlags.'
+  refs:
+  - battle_exchangeLinkPackets_801FF18
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)Player0StateFlags\b|\boBattleState_Player0StateFlags\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/asm01.c:366:        battleState->Player0StateFlags = recvBase->unk_06;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(Player0StateFlags) and PlayerSide ==
+    0 and StateFlags == prev(StateFlags)` then `Player0StateFlags == StateFlags or Player0StateFlags ==
+    0`. Held on 2,558 of 2,558 frames in 109 routes; the field took 0, 4. Put in its place, 24 of 25 other
+    fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleState_Player0StateFlags --when 'changed(Player0StateFlags)
+    and PlayerSide == 0 and StateFlags == prev(StateFlags)' --then 'Player0StateFlags == StateFlags or
+    Player0StateFlags == 0' --routes scn_n_r11_ai8 scn_n_r11_ai3 scn_n_r11_ai2
+  result: held on 36 of 36 frames; 1 of 14 other fields pass
+changes:
+- date: '2026-10-15'
+  what: rename oBattleState_Unk_14 -> oBattleState_Player0StateFlags
+  where: bn6f e29a50de
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oBattleState_BackgroundType -> oBattleState_Player0StateFlags
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oBattleState_Unk_14
+- oBattleState_BackgroundType

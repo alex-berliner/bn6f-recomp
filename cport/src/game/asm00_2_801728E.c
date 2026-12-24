@@ -1325,11 +1325,11 @@ static bool update_paralysis(u32 actorContext, BattleObject *object, u32 aiConte
     if (pressed) {
         CollisionData *collision = object->CollisionDataPtr;
         *timerOffset = PARALYZE_TIMER_OFFSET;
-        s32 remaining = (u32)(s16)collision->StatusEffectTimer1 - 1;
-        collision->StatusEffectTimer1 = remaining;
+        s32 remaining = (u32)(s16)collision->ParalyzeTimer - 1;
+        collision->ParalyzeTimer = remaining;
 
         if (remaining <= 0) {
-            collision->StatusEffectTimer1 = 0;
+            collision->ParalyzeTimer = 0;
             call_object_clearFlag_battleObject_actionParalyze_80175B8(PARALYZE_FLAG, (uintptr_t)object);
         }
     }
@@ -2909,7 +2909,7 @@ static DispatchRegs battle_ai_dispatchQueuedAttacks(BattleObject *battleObj, u32
 
     req = call_GetAIDataUnk0x48Flag(battleObj);
     if (req.flags & AI_REQ48_ATTACK_RESET) {
-        attackVars->AiDifficultyTier = 0;
+        attackVars->AttackVariant = 0;
         call_sub_802D926_result res =
             call_sub_802D926(r2, req.ai_data, r4, (u32)(uintptr_t)battleObj, (uintptr_t)aiData, (uintptr_t)attackVars, r8, r9, r11, r12);
         return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
@@ -5249,7 +5249,7 @@ static u32 present_collision_data(u32 collision_flags, BattleObject *battle_obje
     /* Without time stop, clear this hit's final results and accumulator. */
     if (call_battle_isTimeStop_object_presentCollisionData().r0 == 0) {
         collision_data->HitModifierFinal = 0;
-        collision_data->HitFlagMask = 0;
+        collision_data->HitFlipMask = 0;
         collision_data->CollisionFlagsAccumulator = 0;
     }
 
@@ -5621,7 +5621,7 @@ static void spawn_hit_effect_at_panel(BattleObject *object) {
 
     /* Center the effect on the object's panel, then vary its position. */
     u32 x = LD32((u32)(uintptr_t)object + oBattleObject_X);
-    u32 y = LD32((u32)(uintptr_t)object + oBattleObject_Y);
+    u32 y = LD32((u32)(uintptr_t)object + oBattleObject_YFraction);
     call_convertXYToPanelXY_800E258_result panel =
         call_convertXYToPanelXY_800E258(x, y);
     call_object_getCoordinatesForPanels_result_battleObject_spawnHitEffectAtPanel_801A100 center =
@@ -5890,7 +5890,7 @@ PoisonPanelResult update_poison_panel(BattleObject *object) {
 
     battle_state = eToolkit.BattleStatePtr;
     /* Gate on the turn counter, or on the step counter when HP is 9 or less. */
-    gate = battle_state->PanelTurnCount;
+    gate = battle_state->PanelEffectTimer;
     if ((u32)object->HP <= 9)
         gate = battle_state->PanelTurnStepCounter;
     if (gate != 0)
@@ -5973,7 +5973,7 @@ u32 apply_collision_mood(BattleObject *object, u32 r2) {
         return r2;
 
     CollisionData *collision = object->CollisionDataPtr;
-    u32 hit_flags = collision->PanelDamageAccumulatorU16a;
+    u32 hit_flags = collision->MoodHitAccumulator;
 
     if (hit_flags == 0) {
         r2 = COLLISION_HIT_FLAGS_OFFSET;
@@ -5993,7 +5993,7 @@ u32 apply_collision_mood(BattleObject *object, u32 r2) {
         }
     }
 
-    u32 mood_damage = collision->PanelDamage7;
+    u32 mood_damage = collision->MoodDamage;
     call_navi_DecreaseMood_8015C12(object->Alliance, mood_damage);
     return r2;
 }
@@ -6059,7 +6059,7 @@ u32 clear_object_status_and_timers(BattleObject *object) {
 
     /* Zero every status and hit timer in the object's collision data. */
     CollisionData *collision = object->CollisionDataPtr;
-    collision->StatusEffectTimer1 = 0;
+    collision->ParalyzeTimer = 0;
     collision->StatusEffectTimer = 0;
     collision->BlindTimer = 0;
     collision->StatusEffectTimer8 = 0;
@@ -6101,7 +6101,7 @@ u32 clear_flags_and_reset_status_timer(BattleObject *battleObject) {
         STATUS_FLAGS2_CLEAR_MASK, (uintptr_t)battleObject);
 
     CollisionData *collisionData = battleObject->CollisionDataPtr;
-    collisionData->StatusEffectTimer1 = 0;
+    collisionData->ParalyzeTimer = 0;
     return (uintptr_t)collisionData;
 }
 
@@ -6234,7 +6234,7 @@ void toggle_alliance_and_accumulate_collision(BattleObject *battle_object) {
     AIData *opposing_ai_data =
         get_player_ai_data_battle_getPlayerAIData_8010022(battle_object->Alliance ^ 1);
 
-    opposing_ai_data->CounterHealDamage += battle_object->CollisionDataPtr->PanelDamageAccumulatorU16;
+    opposing_ai_data->PendingHealUnits += battle_object->CollisionDataPtr->CounterHealHits;
 }
 
 /* Thin adapter: r5 = battle object. */
@@ -6294,13 +6294,13 @@ void apply_counter_heal(BattleObject *self) {
     AIData *opponent_ai = call_battle_getPlayerAIData_8010022_battle_applyCounterHealAndSpawnEffect_801A324(opponent_side);
 
     CollisionData *collision = self->CollisionDataPtr;
-    u32 amount = collision->PanelDamageAccumulatorU16;
-    u32 opponent_tally = opponent_ai->CounterHealDamage;
-    opponent_ai->CounterHealDamage = opponent_tally + amount;
+    u32 amount = collision->CounterHealHits;
+    u32 opponent_tally = opponent_ai->PendingHealUnits;
+    opponent_ai->PendingHealUnits = opponent_tally + amount;
 
     AIData *own_ai = self->AIDataPtr;
-    u32 own_tally = own_ai->CounterHealDamage;
-    own_ai->CounterHealDamage = 0;
+    u32 own_tally = own_ai->PendingHealUnits;
+    own_ai->PendingHealUnits = 0;
 
     /* Max HP is an unsigned halfword, so this matches the BIOS signed divide. */
     u32 max_hp = self->MaxHP;
@@ -6812,7 +6812,7 @@ PackedParamResult set_collision_packed_param(BattleObject *object, u32 low, u32 
     result.collisionData = object->CollisionDataPtr;
     result.highBits = high << 8;
     result.packed = result.highBits + low;
-    result.collisionData->Bugs = result.packed;
+    result.collisionData->BugToInflict = result.packed;
     return result;
 }
 
@@ -6834,7 +6834,7 @@ Next battle_collisionSetPackedParam(void) {
  * 4-byte pointer fits in destSize, and returns how many were written. */
 u32 get_colliding_objects(u32 dest, s32 destSize, BattleObject *object) {
     CollisionData *collisionData = object->CollisionDataPtr;
-    u32 flags = collisionData->CollisionFlagsAccumulated;
+    u32 flags = collisionData->HitByMask;
     u32 entry = A_eCollisionData;
     u32 count = 0;
 
@@ -6871,7 +6871,7 @@ AIFlagsResult set_ai_data_flags(u32 flag_bits, BattleObject *battle_object);
 void mark_wind_box_ready(BattleObject *battle_object) {
     CollisionData *collision_data = battle_object->CollisionDataPtr;
 
-    if (collision_data->DamageMultiplier == 0)
+    if (collision_data->WeaknessBonus == 0)
         return;
     if (collision_data->FinalDamage == 0)
         return;
@@ -7078,7 +7078,7 @@ typedef struct {
  * battle object's collision data. */
 void clear_object_collision_result_battle_ClearObjectCollisionResult_801A5E2(BattleObject *battle_object) {
     CollisionData *collision_data = battle_object->CollisionDataPtr;
-    collision_data->LastHitObjectPtr = 0;
+    collision_data->StatusEffectObjectPtr = 0;
     ((CollisionResultRecord *)collision_data)->unk_4C = 0;
 }
 
@@ -7636,7 +7636,7 @@ void aim_two_columns_ahead_on_special_panel(BattleObject *battle_object, u32 fro
     s32 chain = front_column + 2;
     if (chain > COUNTER_HIT_CHAIN_MAX)
         chain = COUNTER_HIT_CHAIN_MAX;
-    ai->CounterHitChain = chain;
+    ai->HPDrainLevel = chain;
 
     call_battle_applyPanelEventF6Status(battle_object);
 }
@@ -7680,7 +7680,7 @@ void apply_panel_event_f6_status(BattleObject *object) {
         return;
 
     call_object_setFlag2_battle_applyPanelEventF6Status(PANEL_EVENT_STATUS_FLAG, object);
-    collision->StatusEffectTimer1 = PANEL_EVENT_STATUS_FRAMES;
+    collision->ParalyzeTimer = PANEL_EVENT_STATUS_FRAMES;
 
     /* Objects with name IDs in the exempt range are not blinded. */
     u16 name_id = object->NameID;
@@ -7718,10 +7718,10 @@ InstalledBarrier install_barrier(u32 barrier_type, BattleObject *battle_object) 
 
     params = &battleBarrierParamTable[barrier_type];
     collision->BarrierHP = params->unk_00;
-    collision->BarrierRelatedValue = params->unk_02;
+    collision->BarrierDamageThreshold = params->unk_02;
 
     result.counter = params->unk_04;
-    collision->BarrierCounterU16 = result.counter;
+    collision->BarrierTimer = result.counter;
 
     result.collision_data = (uintptr_t)collision;
     return result;
@@ -7781,7 +7781,7 @@ static inline call_object_getPanelDataOffset_result_battleObject_updateBarrierSt
 /* Clear the barrier and its counters (the barrier was broken or cancelled). */
 static void clear_barrier(CollisionData *coll) {
     coll->Barrier = 0;
-    coll->BarrierCounterU16 = 0;
+    coll->BarrierTimer = 0;
     coll->BarrierHP = 0;
 }
 
@@ -7792,14 +7792,14 @@ static void clear_hit_data(CollisionData *coll) {
     ST16((u32)(uintptr_t)coll + 0x86, 0);
     coll->PanelDamage4 = 0;
     coll->PanelDamage5 = 0;
-    coll->PanelDamage7 = 0;
-    coll->PanelDamageAccumulatorU16a = 0;
-    coll->PanelDamageAccumulatorU16 = 0;
+    coll->MoodDamage = 0;
+    coll->MoodHitAccumulator = 0;
+    coll->CounterHealHits = 0;
     coll->HitModifierFinal = 0;
     coll->StatusEffectFinal = 0;
     ST16((u32)(uintptr_t)coll + 0xA4, 0);
     ST16((u32)(uintptr_t)coll + 0x74, 0);
-    coll->DamageElements = 0;
+    coll->HitSecondaryElements = 0;
     coll->FlagsFromCollision = coll->FlagsFromCollision & ~0x50u;
 }
 
@@ -7831,14 +7831,14 @@ static u32 apply_barrier_damage(CollisionData *coll, u32 barrier, u32 r2) {
     if (panel.r0->Type == 5)   /* special panel: halve damage (round up) */
         damage = (damage + 1) >> 1;
 
-    if ((s32)damage >= (s32)coll->BarrierRelatedValue) {
+    if ((s32)damage >= (s32)coll->BarrierDamageThreshold) {
         s32 hp = (u32)coll->BarrierHP - damage;
         coll->BarrierHP = hp;
         if (hp <= 0) {
             if (barrier != 8 && barrier != 0xA &&
                 coll->Barrier != 0x10)
                 coll->Barrier = 0;
-            coll->BarrierCounterU16 = 0;
+            coll->BarrierTimer = 0;
             coll->BarrierHP = 0;
         }
     }
@@ -7861,8 +7861,8 @@ u32 update_barrier_status(BattleObject *obj, u32 r2) {
         check_hit = false;
 
     if (check_hit) {
-        if ((coll->Unk_77 & 0x20) ||
-            (coll->CollisionFlags & 0xA20)) {
+        if ((coll->CollisionSecondaryElements & 0x20) ||
+            (coll->HitByTypeFlags & 0xA20)) {
             /* Barrier was hit: turn into the 0x10 state and save the hit modifier */
             barrier = 0x10;
             coll->Barrier = barrier;
@@ -7877,8 +7877,8 @@ u32 update_barrier_status(BattleObject *obj, u32 r2) {
             if (call_battle_isTimeStop_battleObject_updateBarrierStatus_801A802()) {
                 u32 action = obj->CurAction;
                 if (action != 7 && action != CUR_ACTION_DYING) {
-                    u32 counter = (u32)coll->BarrierCounterU16 + 1;
-                    coll->BarrierCounterU16 = counter;
+                    u32 counter = (u32)coll->BarrierTimer + 1;
+                    coll->BarrierTimer = counter;
                     if (counter >= 0xF0)
                         ST16((u32)(uintptr_t)coll + oCollisionData_BarrierHP, 1);
                 }
@@ -7899,7 +7899,7 @@ u32 update_barrier_status(BattleObject *obj, u32 r2) {
         }
         /* The original stores a stale r0 (low byte of the collision flags)
          * when HP >= 0xC8. */
-        u32 count = coll->CollisionFlags;
+        u32 count = coll->HitByTypeFlags;
         if (hp < 0xC8) {
             count = (u32)coll->BarrierBreakCounter + 1;
             if (count >= 6) {
@@ -7911,10 +7911,10 @@ u32 update_barrier_status(BattleObject *obj, u32 r2) {
     } else {
         /* Timed barrier: count down the duration (not during time stop unless state 0x10) */
         if (coll->Barrier == 0x10 || call_battle_isTimeStop_battleObject_updateBarrierStatus_801A802()) {
-            u32 counter = coll->BarrierCounterU16;
+            u32 counter = coll->BarrierTimer;
             if (counter != 0xFFFF) {
                 s32 left = (s32)counter - 1;
-                coll->BarrierCounterU16 = left;
+                coll->BarrierTimer = left;
                 if (left <= 0)
                     coll->Barrier = 0;
             }
@@ -12753,7 +12753,7 @@ u32 battleObject_killIfBubbleFlag(BattleObject *object) {
     AIData *aiData = object->AIDataPtr;
     if (aiData == 0)
         return (uintptr_t)object;
-    if (aiData->DisableCounterDecrement != 1)
+    if (aiData->IsUncountedActor != 1)
         return (uintptr_t)object;
     BattleObject *bubbleSource = G(BattleObject, aiData->BubbleSourceObjectPtr);
     if (bubbleSource == 0)

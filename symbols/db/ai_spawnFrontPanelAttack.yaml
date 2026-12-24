@@ -6,11 +6,11 @@ summary: 'Enemy AI attack step: at difficulty tier 1, spawns battle object 0xBA 
   in front of the enemy.'
 interface: (r0 = battle object ptr in r4? actually r5 = object, r7 = AI attack vars; r0 unused on entry)
   -> r0 = spawn result; nothing meaningful returned
-details: 'Reads oAIAttackVars_AiDifficultyTier from the AI attack-vars struct (r7) and only acts when
+details: 'Reads oAIAttackVars_AttackVariant from the AI attack-vars struct (r7) and only acts when
   it equals 1, so this attack is gated to one difficulty setting. It calls object_getFrontDirection to
   get the +1/-1 facing multiplier, adds it to oBattleObject_PanelX of the acting object (r5) to compute
   the target panel''s X, passes oBattleObject_PanelY as Y. The remaining spawn parameters come from the
-  AI vars struct: oAIAttackVars_InitFlag, oAIAttackVars_AttackBoost2, and oAIAttackVars_Damage, all handed
+  AI vars struct: oAIAttackVars_HitElementFlags, oAIAttackVars_AttackBoost2, and oAIAttackVars_Damage, all handed
   to battle_spawnObjectBA which spawns object type 0xBA and runs BasicBattleObjectInitialize on it. If
   the tier is not 1, the function returns without spawning anything. The constants after the routine (0x2831,
   0x191, 0x193, 0x60000) look like table data shared with sibling attack handlers rather than values used
@@ -18,7 +18,7 @@ details: 'Reads oAIAttackVars_AiDifficultyTier from the AI attack-vars struct (r
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r7,#oAIAttackVars_AiDifficultyTier]; cmp r0,#1; bne locret — spawn only happens at
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackVariant]; cmp r0,#1; bne locret — spawn only happens at
     tier 1 (asm); bl object_getFrontDirection then add r0,r0,PanelX — target panel is one panel toward
     the enemy's facing (asm); ldr InitFlag/AttackBoost2/Damage from oAIAttackVars then bl battle_spawnObjectBA
     — spawns object 0xBA with AI-var parameters (asm); caller sub_8102A6E is the enclosing AI attack dispatcher

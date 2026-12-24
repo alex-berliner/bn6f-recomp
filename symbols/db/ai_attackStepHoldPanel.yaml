@@ -9,7 +9,7 @@ details: 'Two-phase state machine keyed on oAIAttackVars_AttackElement: on entry
   and if object_canMove passes it copies PanelX/Y into FuturePanelX/Y (stay in place), ORs OBJECT_FLAGS_CANNOT_SLIDE
   and the bit-22 flag into ObjectFlags1, sets CurAnim to 0x43 and StepTimer to 3. On later calls it just
   decrements StepTimer and, once it hits 0, writes 4 into oAIAttackVars_HitElement. If the object cannot
-  move, it sets oAIAttackVars_HasMoved = 0 and aborts via object_exitAttackState_801171C. AttackElement
+  move, it sets oAIAttackVars_AttackSucceeded = 0 and aborts via object_exitAttackState_801171C. AttackElement
   doubles as a ''started'' marker (4), not an element here; the 4 in HitElement is presumably the element/state
   the surrounding attack routine consumes.'
 evidence:

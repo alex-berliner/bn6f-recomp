@@ -6,8 +6,8 @@ summary: 'Gregar AI attack setup: reads difficulty tier, initializes the AI atta
   the enemy player as target, and starts attack 0xC.'
 interface: (r7 = * AIAttackVars of caller's object, r5 = * BattleObject) -> r0 = clobbered; fields of
   oAIAttackVars written
-details: Maps the enemy AI data difficulty byte to tier 0-2 and stores it in oAIAttackVars_AiDifficultyTier,
-  then clears oAIAttackVars_InitFlag (per-attack init flag consumed later by the step logic). Calls sub_810407E
+details: Maps the enemy AI data difficulty byte to tier 0-2 and stores it in oAIAttackVars_AttackVariant,
+  then clears oAIAttackVars_HitElementFlags (per-attack init flag consumed later by the step logic). Calls sub_810407E
   with 3 and sub_81040AC with 4, storing the latter's return in oAIAttackVars_ScratchVar, and stores sub_8103EE4's
   result in oAIAttackVars_AttackBoost2; these look like attack-parameter/timing lookups whose meaning
   is only implied. It then eors the object's Alliance flag and calls battle_findPlayer to fetch the opposing
@@ -16,10 +16,10 @@ details: Maps the enemy AI data difficulty byte to tier 0-2 and stores it in oAI
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AiDifficultyTier] after bl battle_getAiDifficultyTier_800FE36 stores
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 stores
     the tier; eor r0,r1 + bl battle_findPlayer with Alliance^1 stores the opposing object as oAIAttackVars_TargetObjectPtr;
     mov r0,#0xc; bl object_setAttack0 launches attack 0xC; caller sub_8103CD0 gates entry with GetPositiveSignedRNG&0xF<8,
-    so this is the attack-start branch; strb r0,[r7,#oAIAttackVars_InitFlag] with 0 clears the per-attack
+    so this is the attack-start branch; strb r0,[r7,#oAIAttackVars_HitElementFlags] with 0 clears the per-attack
     init flag
   refs:
   - bn6f/asm/asm31.s:162774

@@ -1,9 +1,8 @@
 name: oOWPlayerObject_Size
 address: '0xd8'
 kind: struct-field
-status: probable
-summary: The size in bytes of one overworld player object record. The pool code uses it as the stride
-  between object slots.
+status: confirmed
+summary: 'Length of struct OWPlayerObject: 0xC8 bytes.'
 struct: OWPlayerObject
 offset: '0xd8'
 size: 0
@@ -39,9 +38,19 @@ evidence:
   date: '2026-12-11'
   detail: InitializeStructsOfObjectType and ObjectMemorySizes use oOWPlayerObject_Size to set the pool
     element size, and ow_explosionSpawnerTick_80A4ACC uses it when it walks the object table.
-open_questions:
-- The uses take the size from the oOWPlayerObject_Size constant, not from a load at offset 0xd8. It is
-  not shown whether the field at 0xd8 is read at runtime or only documents the size.
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Clears and copies of the original game (tools/field_flow.c): the game writes stretches that
+    start at an instance and stop exactly 0xC8 bytes later: 21 times at 1 of 1 instances (first 0x02009F40),
+    in 16 routes. A struct of another length would show another number.'
+  reproduce: python3 tools/field_sizes.py check OWPlayerObject --routes title_mash_a wander
+  result: 'confirmed the game writes stretches that start at an instance and stop exactly 0xC8 bytes later:
+    4 times at 1 of 1 instances (first 0x02009F40), in 2 routes'
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOWPlayerObject_Size)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: the length the game clears or copies'
+  where: recomp
+  tool: tools/field_sizes.py

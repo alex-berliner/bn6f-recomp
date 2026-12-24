@@ -1,0 +1,150 @@
+name: oChatbox_TextParam3
+address: '0x54'
+kind: struct-field
+status: probable
+summary: Third script parameter set by whoever opens the chatbox, often a reward ID or amount that give
+  commands read. It is kept when the chatbox is reset, and some commands rewrite it.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: chatbox_setTextParams_8045EFC writes caller r2 straight through to this offset, treating it
+    as opaque slot C of a 4-slot param block (0x4C/0x50/0x54/0x58).
+  refs:
+  - bn6f/asm/chatbox.s:991
+  reproduce: grep -n 'oChatbox_TextParam3' bn6f/asm/chatbox.s | head
+  result: '"str r2, [r4,#oChatbox_TextParam3]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: In chatbox_runScript the field is part of a save/restore-around-ZeroFillByWord pattern alongside
+    0x4C/0x50/0x58, confirming it is a preserved parameter word, not a typed field.
+  refs:
+  - bn6f/asm/chatbox.s:991
+  reproduce: grep -n 'oChatbox_TextParam3' bn6f/asm/chatbox.s | head
+  result: '"str r4, [r5,#oChatbox_TextParam3]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Used as the fallback operand for GiveZenny when the script byte at [r4,#..] is 0xFF — reinterpreting
+    the param word as a zenny amount in this context only.
+  refs:
+  - bn6f/asm/chatbox.s:991
+  reproduce: grep -n 'oChatbox_TextParam3' bn6f/asm/chatbox.s | head
+  result: '"ldr r0, [r5,#oChatbox_TextParam3]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Same field is re-read as a fallback for GiveBugfrags when its operand is 0xFF, showing the field
+    has no fixed type — its meaning depends on the executing opcode.
+  refs:
+  - bn6f/asm/chatbox.s:991
+  reproduce: grep -n 'oChatbox_TextParam3' bn6f/asm/chatbox.s | head
+  result: '"ldr r0, [r5,#oChatbox_TextParam3]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Written with immediate constant 1 in chatbox_8042418 alongside writes to 0x50/0x4C as an opcode
+    helper builds args, again consistent with a generic param word.
+  refs:
+  - bn6f/asm/chatbox.s:991
+  reproduce: grep -n 'oChatbox_TextParam3' bn6f/asm/chatbox.s | head
+  result: '"str r2, [r5,#oChatbox_TextParam3]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 13 assembly lines use oChatbox_TextParam3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_TextParam3' bn6f | grep -v '// symdb:'
+  result: '13 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 10 lines of readable C name the field (TextParam3 of struct Chatbox); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TextParam3\b|\boChatbox_TextParam3\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines shown; first: cport/src/game/chatbox.c:587:    u32 saved_54 = LD32(chatbox + oChatbox_TextParam3);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_runScript_impl saves and restores the field around a script run, and chatbox_runScript
+    copies it with the other TextParam slots, so it is treated as per-command state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: run_chip_command reads it as the chip id when the id is the CHIP_ID_FROM_PARAM sentinel, and
+    chatbox_8041DF4 also reads it as a chip id.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_run_command reads it as an item id when the script passes 0xFF, and chatbox_F4_unk reads
+    it the same way for the item command.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: give_zenny_command reads it as the zenny value and writes it back, using 0xFFFFFFFF as a sentinel
+    that means use the stored value.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8042418 stores 1 to it before giving a chip, so the field is also written as a command
+    value by the script handler.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_TextParam3 is a 4-byte field at offset 0x54 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextParam3[[:space:]].*loc=0x54$' bn6f/include/structs/Chatbox.inc
+  result: "90:\tu32 TextParam3 // loc=0x54"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 23 lines in bn6f and cport/src/game use it, from chatbox_8041DF4, chatbox_8042418, chatbox_8042A9C,
+    chatbox_8042B38, chatbox_8042C18, chatbox_8042EC8, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_TextParam3' bn6f | grep -v '// symdb:'
+  result: '13 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In chatbox_F4_unk, chatbox_8041DF4, and chatbox_8042A9C, a first operand of 0xFF makes the code
+    load TextParam3 in place of the operand, so the command uses TextParam3 as its item or chip value.
+    chatbox_F4_unk then subtracts 0x72 from it.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In chatbox_8042B38 (Zenny) and chatbox_8042C18 (BugFrags), TextParam3 is loaded for the compare
+    and stored back on both paths, which matches the description of a protected counter that is synced
+    and compared with the script operand.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript saves TextParam3 before the reset and restores it afterward, and chatbox_setTextParams_8045EFC
+    writes the caller's third argument into it. chatbox_8042418 sets it to 1 on the chip give path, so
+    its exact meaning there is unclear.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_F4_unk has `item = sound.r5->TextParam3;`.
+    An item operand of 0xFF takes the item ID from this word.'
+  refs:
+  - chatbox_F4_unk
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_reqBBS_80404C0 has `u32
+    kept_54 = chatbox->TextParam3;`. It is saved across the chatbox clear, like TextParam1 and TextParam2.'
+  refs:
+  - chatbox_reqBBS_80404C0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_inChatbox_curAction_init_809EB20
+    has `chatbox_ptr->TextParam3 = mys_r0;`. The caller fills it with a reward value before the script
+    uses it.'
+  refs:
+  - npc_inChatbox_curAction_init_809EB20
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 16 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)TextParam3\b|\boChatbox_TextParam3\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines; first: cport/src/game/chatbox.c:1258:    u32 saved_54 = chatbox->TextParam3;'
+changes:
+- date: '2026-10-15'
+  what: rename oChatbox_Unk_54 -> oChatbox_TextParam3
+  where: bn6f 5995013d
+  tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092502)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oChatbox_ParamC -> oChatbox_TextParam3
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oChatbox_Unk_54
+- oChatbox_ParamC

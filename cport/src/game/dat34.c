@@ -258,7 +258,7 @@ static LinkWaitResult update_link_wait(SubMenu *menu, u32 r3, u32 r4, u32 r6, u3
         remaining >>= 1;
 
         theirs = LD16(entry + 2);
-        ours = linkState->Unk_0a;
+        ours = linkState->LinkModeId;
         if (theirs != ours)
             return link_wait_compared(entries, theirs, ours, remaining, theirs, ours);
 
@@ -2041,7 +2041,7 @@ static LinkMenuExit update_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32
 
         remaining >>= 1;
         theirs = LD16(record + 2);
-        ours = linkState->Unk_0a;
+        ours = linkState->LinkModeId;
         if (theirs != ours)
             return menu_exit_cmp(record, theirs, ours, remaining, theirs, ours);
 
@@ -2415,7 +2415,7 @@ static LinkWaitResult_sub_812E280 submenu_wait_for_link_records(SubMenu *menu, u
         pending >>= 1;
 
         u32 recordHalf = LD16(record + 2);
-        u32 stateHalf = linkState->Unk_0a;
+        u32 stateHalf = linkState->LinkModeId;
         if (recordHalf != stateHalf)
             return link_wait_compared_sub_812E280(record, recordHalf, stateHalf, pending,
                                       recordHalf, stateHalf);
@@ -2681,7 +2681,7 @@ static LinkWaitExit update_link_wait_state(u32 r3, u32 r4, SubMenu *obj, u32 r6,
         unmatched >>= 1;
 
         theirs = LD16(record + 2);
-        ours = linkState->Unk_0a;
+        ours = linkState->LinkModeId;
         if (theirs != ours) {
             e = exit_regs(record, theirs, ours, unmatched);
             exit_compare(&e, theirs, ours);
@@ -2692,7 +2692,7 @@ static LinkWaitExit update_link_wait_state(u32 r3, u32 r4, SubMenu *obj, u32 r6,
     } while ((s32)record <= (s32)lastRecord);
 
     if (unmatched != 0) {
-        e = exit_regs(record, linkState->Unk_0a, linkState->Unk_0a, unmatched);
+        e = exit_regs(record, linkState->LinkModeId, linkState->LinkModeId, unmatched);
         exit_compare(&e, record, lastRecord);
         e.flagValue = unmatched;
         return e;
@@ -2950,7 +2950,7 @@ static LinkWaitResult_sub_812E440 check_partner_ready(SubMenu *obj) {
         remaining >>= 1;
 
         theirs = LD16(entry + 2);
-        ours = state->Unk_0a;
+        ours = state->LinkModeId;
         if (theirs != ours)
             return result_of_cmp((u32)(uintptr_t)first, theirs, ours, remaining, theirs, ours);
 
@@ -3960,7 +3960,7 @@ static LinkWaitResult_sub_812E7F4 update_link_wait_sub_812E7F4(u32 r3, u32 r4, S
         checks_left >>= 1;
 
         out.r1 = LD16(record + 2);
-        out.r2 = link_state->Unk_0a;
+        out.r2 = link_state->LinkModeId;
         out.r3 = checks_left;
         if (out.r1 != out.r2) {
             set_compare_flags(&out, out.r1, out.r2);
@@ -4466,8 +4466,8 @@ void init_submenu_screen(void) {
 
     /* window settings */
     S200F3A0 *window_regs = eToolkit.Unk200f3a0_Ptr;
-    window_regs->Unk_08 = 0x2F;
-    window_regs->Unk_0a = 0x3F;
+    window_regs->Window0InsideLayers = 0x2F;
+    window_regs->OutsideWindowLayers = 0x3F;
     ST8((uintptr_t)window_regs + 1, 0x10);
     ST8((uintptr_t)window_regs + 5, 0);
     ST8(window_regs, 0xF0);

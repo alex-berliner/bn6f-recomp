@@ -1,9 +1,9 @@
 name: CurAnimCopy
 address: '0x11'
 kind: struct-field
-status: probable
-summary: Animation ID currently loaded into the sprite. It is set to 0xFF to force a reload when a new
-  animation is requested.
+status: confirmed
+summary: Copy of the animation number last applied to the sprite. It is set to 255 to force the animation
+  to restart, then takes the current animation number.
 struct: BattleObject
 offset: '0x11'
 size: 1
@@ -35,9 +35,56 @@ evidence:
   date: '2026-12-10'
   detail: battleObject_actionFlinch_80174FE and battleObject_initNaviObject_8016F56 also write 0xFF to
     CurAnimCopy after setting an animation, so the same reload trigger is used during flinch and init.
-open_questions:
-- It is not stated whether 0xFF only means no animation is loaded or whether it also resets other sprite
-  state.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_setAnimation has `object->CurAnimCopy
+    = ANIM_COPY_UNSET;`. A new animation is marked pending by invalidating this byte.'
+  refs:
+  - object_setAnimation
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_objectInvalidateAnimCopy
+    has `obj->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;`. Writing 255 makes the animation be copied again.'
+  refs:
+  - battle_objectInvalidateAnimCopy
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_EndObjectCurrentAnim_80C44D2
+    has `ST8(object + oBattleObject_CurAnimCopy, 0xFF);`. It is invalidated right before updateSpriteAnimIfChanged,
+    which compares it with the animation.'
+  refs:
+  - battle_EndObjectCurrentAnim_80C44D2
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 285 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)CurAnimCopy\b|\boBattleObject_CurAnimCopy\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:12961:    attacker->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(CurAnimCopy) and CurAnimCopy != 255
+    and CurAnimCopy != 0` then `CurAnimCopy == CurAnim`. Held on 60,662 of 60,662 frames in 103 routes;
+    the field took 1, 2, 3, 4, 5, 6. Put in its place, 60 of 61 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_CurAnimCopy --when 'changed(CurAnimCopy)
+    and CurAnimCopy != 255 and CurAnimCopy != 0' --then 'CurAnimCopy == CurAnim' --routes scn_n_r11_ai18
+  result: held on 348 of 348 frames; 1 of 42 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(CurAnimCopy) == 255 and CurAnimCopy !=
+    255` then `CurAnimCopy == CurAnim`. Held on 1,907 of 1,907 frames in 102 routes; the field took 0,
+    1, 4, 17, 20. Put in its place, 58 of 61 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_CurAnimCopy --when 'prev(CurAnimCopy)
+    == 255 and CurAnimCopy != 255' --then 'CurAnimCopy == CurAnim' --routes scn_w5b_r9_yoyo scn_w4b_r2_dust_b
+    scn_vm_pc scn_st_r11_ke scn_st2_r11_sw scn_nv_r2_dust2
+  result: unseen on 25 of 25 frames; 1 of 55 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurAnimCopy in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -1,9 +1,9 @@
 name: GameTimeFrames
 address: '0x18'
 kind: struct-field
-status: probable
-summary: The saved game play-time counter, kept in frames. It is reset to zero for a new game and increases
-  by one each frame.
+status: confirmed
+summary: Total play time in frames. It goes up by one each frame up to a cap of 0x14988F0 and is cleared
+  on a new game.
 struct: S2001c04
 offset: '0x18'
 size: 4
@@ -50,9 +50,36 @@ evidence:
   detail: CapIncrementGameTimeFrames loads the field, adds 1, and stores it back, which matches a per-frame
     play-time count. The description says it stops at a fixed maximum, but the comparison that enforces
     that cap is not in the shown lines.
-open_questions:
-- The fixed maximum value and the cap check are not visible in the shown assembly, so the exact limit
-  is unconfirmed.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CapIncrementGameTimeFrames has
+    `next = LD32(result.state + oS2001c04_GameTimeFrames) + 1;`. It is incremented by one and then capped.'
+  refs:
+  - CapIncrementGameTimeFrames
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_8132F78 has `u32 bcd = call_memory_bcd_8000D84(state->GameTimeFrames).r0;`.
+    It is converted to clock digits for the save menu.'
+  refs:
+  - sub_8132F78
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)GameTimeFrames\b|\boS2001c04_GameTimeFrames\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm36.c:9765:    u32 bcd = call_memory_bcd_8000D84(state->GameTimeFrames).r0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `GameTimeFrames > prev(GameTimeFrames) and GameTimeFrames
+    - prev(GameTimeFrames) < 4` then `GameTimeFrames == prev(GameTimeFrames) + 1`. Held on 2,943,397 of
+    2,943,397 frames in 119 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 5 of 5 other fields
+    of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2001c04_GameTimeFrames --when 'GameTimeFrames > prev(GameTimeFrames)
+    and GameTimeFrames - prev(GameTimeFrames) < 4' --then 'GameTimeFrames == prev(GameTimeFrames) + 1'
+    --routes scn_vm_pc
+  result: held on 14718 of 14718 frames; 0 of 3 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oS2001c04_GameTimeFrames in bn6f and cport/src/game;
   claude haiku description)
@@ -62,3 +89,7 @@ changes:
     field as its name says'
   where: recomp (tools/name_data.py field-judge 20261215-155759)
   tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

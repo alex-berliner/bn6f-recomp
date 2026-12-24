@@ -1,9 +1,9 @@
 name: oGameState_ProtectedBugfragsObfuscated
 address: '0x70'
 kind: struct-field
-status: probable
-summary: '"Protected bugfrags obfuscated (u32)."'
-details: ''
+status: confirmed
+summary: Bitwise complement of the protected BugFrag count, used to detect tampering. It is rewritten
+  when BugFrags are re-encrypted, unless the BugFrag tamper flag is set.
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -29,6 +29,47 @@ evidence:
   - bn6f/asm/asm00_1.s:4081
   reproduce: grep -n 'oGameState_ProtectedBugfragsObfuscated' bn6f/asm/asm00_1.s | head
   result: '"ldr r1, [r4,#oGameState_ProtectedBugfragsObfuscated] / mvn r1, r1 / cmp r0, r1"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): encryption_bugfrags_8006fac has
+    `game_state->ProtectedBugfragsObfuscated = ~protected_bugfrags;`. F4 stores the inverted BugFrag count.'
+  refs:
+  - encryption_bugfrags_8006fac
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): initNewGameData_8004DF0 has `gs->ProtectedBugfragsObfuscated
+    = 0xFFFFFFFF;`. On a new game it is the complement of zero BugFrags.'
+  refs:
+  - initNewGameData_8004DF0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ProtectedBugfragsObfuscated\b|\boGameState_ProtectedBugfragsObfuscated\b'
+    cport/src/game --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/asm00_1_8005C04.c:3628:        game_state->ProtectedBugfragsObfuscated
+    = ~protected_bugfrags;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `ProtectedBugfragsObfuscated != 0` then `ProtectedBugfragsObfuscated
+    >= 0xFFFFFFFF - 9999`. Held on 2,940,793 of 2,940,793 frames in 119 routes; the field took 4294967230,
+    4294967235, 4294967236, 4294967237, 4294967238, 4294967240. Put in its place, 22 of 22 other fields
+    of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oGameState_ProtectedBugfragsObfuscated --when 'ProtectedBugfragsObfuscated
+    != 0' --then 'ProtectedBugfragsObfuscated >= 0xFFFFFFFF - 9999' --routes beastsp_r10
+  result: held on 5237 of 5237 frames; 0 of 19 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(ProtectedBugfragsObfuscated) and ProtectedBugfragsObfuscated
+    != 0` then `ProtectedBugfragsObfuscated == ProtectedBugfrags ^ 0xFFFFFFFF`. Held on 78 of 78 frames
+    in 24 routes; the field took 4294967230, 4294967235, 4294967236, 4294967237, 4294967238, 4294967263.
+    Put in its place, 22 of 22 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oGameState_ProtectedBugfragsObfuscated --when 'changed(ProtectedBugfragsObfuscated)
+    and ProtectedBugfragsObfuscated != 0' --then 'ProtectedBugfragsObfuscated == ProtectedBugfrags ^ 0xFFFFFFFF'
+    --routes beastsp_r9 beastsp_r8 beastsp_r2b
+  result: held on 34 of 34 frames; 0 of 19 other fields pass
 previous_names:
 - oGameState_Unk_70
 changes:
@@ -36,3 +77,7 @@ changes:
   what: rename oGameState_Unk_70 -> oGameState_ProtectedBugfragsObfuscated
   where: bn6f 97f8c9ce
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

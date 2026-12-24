@@ -9,7 +9,7 @@ interface: (r0 = 0, r5 = battle object, r7 = AI attack vars) -> r0 = 9 (next AI 
 details: Passes index 0 and the battle object's Alliance byte (oBattleObject_Alliance) into battle_beastPwrAtk_addScaledBaseFromIndex_8010D04,
   which reads a 2-byte base entry from the beast power-Atk table at byte_80212D4 and forwards it to the
   damage scaler sub_8012642; the returned value is stored as oAIAttackVars_Damage. It then hardcodes oAIAttackVars_ExtraDamage
-  = 0x8A (138), sets oAIAttackVars_InitFlag = 1 (initialization-done marker), and oAIAttackVars_AttackBoost2
+  = 0x8A (138), sets oAIAttackVars_HitElementFlags = 1 (initialization-done marker), and oAIAttackVars_AttackBoost2
   = 0x1E (30, likely a frame counter or multiplier). The fixed return of 9 suggests it is one entry in
   a jump-table-driven AI attack setup routine where each initializer returns the next state/step. The
   use of the Alliance field as the table index implies the damage scales per ally/beast alignment.
@@ -19,7 +19,7 @@ evidence:
   detail: ldrb r1,[r5,#oBattleObject_Alliance] then bl battle_beastPwrAtk_addScaledBaseFromIndex_8010D04
     — damage is derived from the beast power table indexed by alliance; strh r0,[r7,#oAIAttackVars_Damage]
     — computed value lands in the AI attack damage field; strh 0x8a -> oAIAttackVars_ExtraDamage; strb
-    1 -> oAIAttackVars_InitFlag; strb 0x1e -> oAIAttackVars_AttackBoost2 — standard AI attack-var initialization
+    1 -> oAIAttackVars_HitElementFlags; strb 0x1e -> oAIAttackVars_AttackBoost2 — standard AI attack-var initialization
     pattern; mov r0,#9; pop {pc} — returns a state code, typical of table-driven AI attack initializers
   refs:
   - bn6f/asm/asm00_2.s:7559

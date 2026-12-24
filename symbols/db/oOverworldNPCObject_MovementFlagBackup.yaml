@@ -1,9 +1,9 @@
 name: oOverworldNPCObject_MovementFlagBackup
 address: '0x1e'
 kind: struct-field
-status: probable
-summary: '"Movement flag backup (u8)."'
-details: ''
+status: confirmed
+summary: Copy of ActionStep saved when the NPC enters the chatbox state, restored when it returns to the
+  standard state.
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -21,6 +21,35 @@ evidence:
   - bn6f/asm/npc.s:3325
   reproduce: grep -n 'oOverworldNPCObject_MovementFlagBackup' bn6f/asm/npc.s | head
   result: '"ldrb r0, [r5,#oOverworldNPCObject_MovementFlagBackup]"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_beginChatboxState_809F5FC
+    has `npc->MovementFlagBackup = npc->ActionStep;`. The movement flag is backed up before the conversation.'
+  refs:
+  - npc_beginChatboxState_809F5FC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_resetToStandardState_809F612
+    has `npc->ActionStep = npc->MovementFlagBackup;`. The backup is restored afterwards.'
+  refs:
+  - npc_resetToStandardState_809F612
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MovementFlagBackup\b|\boOverworldNPCObject_MovementFlagBackup\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/npc.c:4724:    npc->MovementFlagBackup = npc->ActionStep;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(ChatTriggered) != 0 and ChatTriggered
+    == 0 and changed(CurState)` then `ActionStep == MovementFlagBackup`. Held on 719 of 719 frames in
+    35 routes; the field took 0, 4. Put in its place, 28 of 29 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_MovementFlagBackup --when 'prev(ChatTriggered)
+    != 0 and ChatTriggered == 0 and changed(CurState)' --then 'ActionStep == MovementFlagBackup' --routes
+    story4 story5
+  result: held on 44 of 44 frames; 1 of 29 other fields pass
 previous_names:
 - oOverworldNPCObject_Unk_1e
 changes:
@@ -28,3 +57,7 @@ changes:
   what: rename oOverworldNPCObject_Unk_1e -> oOverworldNPCObject_MovementFlagBackup
   where: bn6f aed41812
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

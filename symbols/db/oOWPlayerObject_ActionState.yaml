@@ -1,0 +1,83 @@
+name: oOWPlayerObject_ActionState
+address: '0x9'
+kind: struct-field
+status: probable
+summary: 'Which movement or action state the overworld player is in: a jumptable offset in steps of 4
+  that picks the per-frame handler. 0 is the default state, and while it is 0x10 new state requests are
+  parked in LockedSubAction instead.'
+struct: OWPlayerObject
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWPlayerObject_ActionState is a 1-byte field at offset 0x9 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ActionState[[:space:]].*loc=0x9$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "11:\tu8 ActionState // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines in bn6f and cport/src/game use it, from owPlayerObject_clearStateUnk10_809D7D8, owPlayer_checkJumpLandingAccumulateFacing,
+    owPlayer_checkJumpLandingAccumulateFacing_809DFC0, owPlayer_isJumptableIndex09At0x10_0809DF28, owPlayer_setJumptableIndex09AndOthers_809e004,
+    owPlayer_update_809D348, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_ActionState' bn6f | grep -v
+    '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_update_809D348 loads the byte and uses it as the index into the jumptable at off_809D450
+    to call the current movement state handler.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayerObject_clearStateUnk10_809D7D8 and ow_playerAdvanceForwardStep both store 0 into this
+    byte, so both return the player to the base state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_setJumptableIndex09AndOthers_809e004 writes a new value into this byte only when its
+    current value is not 0x10.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_isJumptableIndex09At0x10_0809DF28 compares the byte to 0x10 and returns 0 when it matches,
+    otherwise it passes control to another handler.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: owPlayer_checkJumpLandingAccumulateFacing_809DFC0 compares the byte to 4 and skips its landing
+    accumulation step when it matches.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_update_809D348 has `stateOffset
+    = LD8(player + oOWPlayerObject_JumptableIndex_09);`. The byte is read each frame and used to index
+    the handler table at off_809D450.'
+  refs:
+  - owPlayer_update_809D348
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_setJumptableIndex09AndOthers_809e004
+    has `if (player->ActionState == OW_PLAYER_JUMPTABLE_INDEX_DEFERRING)`. Writing a new state restarts
+    ActionSubState, and state 0x10 defers the request to Unk_0b.'
+  refs:
+  - owPlayer_setJumptableIndex09AndOthers_809e004
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_809D8CC has `obj->ActionState
+    = 0;`. Leaving a waiting state returns to state 0 and clears the sub-state and the pending request.'
+  refs:
+  - sub_809D8CC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 7 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ActionState\b|\boOWPlayerObject_ActionState\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/ow_player.c:642:    stateOffset = LD8(player + oOWPlayerObject_ActionState);'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_ActionState in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oOWPlayerObject_JumptableIndex_09
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_JumptableIndex_09 -> oOWPlayerObject_ActionState
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

@@ -1,0 +1,80 @@
+name: oAIData_AiActionState
+address: '0xb'
+kind: struct-field
+status: confirmed
+summary: The action the navi AI last picked at random. It is rerolled every 60 frames to a different value.
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_AiActionState is a 1-byte field at offset 0xb of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AiActionState[[:space:]].*loc=0xb$' bn6f/include/structs/AIData.inc
+  result: "19:\tu8 AiActionState // loc=0xb"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines use it, from ai_navi_update, battle_naviAI_tick_8013DA0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_AiActionState' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_naviAI_tick_8013DA0 loads the byte as the current state, then stores a new value picked
+    from a 16-slot weighted table and checks it against 2.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ai_navi_update reads the byte as current_state and writes new_state back to it, so the state
+    carries over from one update to the next.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_naviAI_tick_8013DA0 has
+    `u32 current_state = ai_data->AiActionState;`. The current choice is read so the reroll can avoid
+    repeating it.'
+  refs:
+  - battle_naviAI_tick_8013DA0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_naviAI_tick_8013DA0 has
+    `ai_data->AiActionState = new_state;`. The newly picked action is stored and then dispatched.'
+  refs:
+  - battle_naviAI_tick_8013DA0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)AiActionState\b|\boAIData_AiActionState\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/asm00_2_8012BA2.c:4409:    u32 current_state = ai_data->AiActionState;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(AiActionState) and AiActionState !=
+    0` then `ActionRerollFrameCounter == 0`. Held on 103 of 103 frames in 8 routes; the field took 1,
+    2, 3. Put in its place, 17 of 17 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oAIData_AiActionState --when 'changed(AiActionState)
+    and AiActionState != 0' --then 'ActionRerollFrameCounter == 0' --routes scn_bl_tom scn_w4b_bxa_tom
+  result: held on 32 of 32 frames; 0 of 17 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(ActionRerollFrameCounter) == 59 and ActionRerollFrameCounter
+    == 0` then `AiActionState != prev(AiActionState)`. Held on 157 of 157 frames in 8 routes; the field
+    took 0, 1, 2, 3. Put in its place, 17 of 17 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oAIData_AiActionState --when 'prev(ActionRerollFrameCounter)
+    == 59 and ActionRerollFrameCounter == 0' --then 'AiActionState != prev(AiActionState)' --routes scn_bl_tom
+  result: held on 35 of 35 frames; 1 of 16 other fields pass
+changes:
+- date: '2026-10-15'
+  what: rename oAIData_Unk_0b -> oAIData_AiActionState
+  where: bn6f 8174c8d0
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oAIData_AIScratchByte -> oAIData_AiActionState
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oAIData_Unk_0b
+- oAIData_AIScratchByte

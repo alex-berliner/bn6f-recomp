@@ -6,7 +6,7 @@ summary: Dispatches to one of four per-AI-difficulty-tier attack handlers select
   difficulty setting.
 interface: (r7 = AI attack vars struct) -> tail-jumps to handler table [difficultyTier]; caller of this
   function receives handler's return
-details: 'Reads oAIAttackVars_AiDifficultyTier (0-3) from the r7 struct, doubles-shifts it to index off_8102578,
+details: 'Reads oAIAttackVars_AttackVariant (0-3) from the r7 struct, doubles-shifts it to index off_8102578,
   a table of four Thumb pointers (sub_8102588, sub_8102660, sub_81027A4, sub_8102896). Uses ''mov lr,pc;
   bx r1'' as a long-call: LR holds the return address so the chosen handler returns directly past this
   stub (''pop {pc}'') to the original caller. r0/r1 are trashed during dispatch; the handler presumably
@@ -14,10 +14,10 @@ details: 'Reads oAIAttackVars_AiDifficultyTier (0-3) from the r7 struct, doubles
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AiDifficultyTier]; lsl r0,#2 indexes off_8102578 = 4-entry handler
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackVariant]; lsl r0,#2 indexes off_8102578 = 4-entry handler
     table; mov lr,pc; bx r1 tail-dispatch: handler return goes to pop {pc}, i.e. back to this function''s
     caller; table targets sub_8102588/sub_8102660/sub_81027A4/sub_8102896 = one handler per difficulty
-    tier; field name oAIAttackVars_AiDifficultyTier ties the dispatcher to the battle AI attack subsystem'
+    tier; field name oAIAttackVars_AttackVariant ties the dispatcher to the battle AI attack subsystem'
   refs:
   - bn6f/asm/asm31.s:161668
   reproduce: python3 tools/asmcat.py 0x08102562

@@ -10,7 +10,7 @@ details: Uses r5 as the battle state struct (no r0 args; caller presumably sets 
   On subsequent frames checks battle_doBothTrackedIdsMatch_800B46C against magic 0x1f2f3f4f; if both tracked
   id slots match, resets link sync flags via battle_resetLinkSyncFlags_800B460, calls sub_800B444 to restore
   the 12-byte battle result records from the received link payloads, and writes 4 into oBattleState_StatePhaseAndInitFlag
-  to advance the phase. Otherwise increments CountdownTimer, and after 180 frames writes 0xC into oBattleState_Index_00,
+  to advance the phase. Otherwise increments CountdownTimer, and after 180 frames writes 0xC into oBattleState_StateIndex,
   which the comment ties to battle_runFrame via battle_main_8007800.
 evidence:
 - method: assembly-reading
@@ -18,7 +18,7 @@ evidence:
   detail: bl battle_doBothTrackedIdsMatch_800B46C with dword 0x1f2f3f4f gates the phase advance (loc_8009F12);
     bl sub_800B444 restores result records from link payloads before advancing (loc_8009F12 branch); strh
     r4→ 'mov r0,#4; strh r0,[r5,#oBattleState_StatePhaseAndInitFlag]' advances the battle phase; CountdownTimer
-    compared to 0xb4 then writes 0xC to oBattleState_Index_00 — timeout fallback; bl sub_800B428 + SubPhaseInitFlag=4
+    compared to 0xb4 then writes 0xC to oBattleState_StateIndex — timeout fallback; bl sub_800B428 + SubPhaseInitFlag=4
     on first entry matches other one-shot phase init patterns
   refs:
   - bn6f/asm/asm00_1.s:15393

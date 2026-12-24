@@ -7,7 +7,7 @@ summary: 'Initializes the per-attack oAIAttackVars struct for an enemy AI: loads
   picks the opposing player via alliance XOR, and launches attack 0xD via object_setAttack0.'
 interface: (r0 = battle object/enemy context, r5-r7 = object + oAIAttackVars struct pointers) -> r0 =
   destroyed; sets oAIAttackVars fields and attack id 0xD
-details: Reads the enemy AI data difficulty byte and stores the mapped tier (0-2) in oAIAttackVars_AiDifficultyTier,
+details: Reads the enemy AI data difficulty byte and stores the mapped tier (0-2) in oAIAttackVars_AttackVariant,
   then clears the InitFlag. Calls sub_8106CEA(3) and sub_8106D18(4), storing the latter's result in ScratchVar,
   and installs sub_8107970 as the PanelChooseCallback. Fetches attack duration, boost and timer values
   into AttackDuration/AttackBoost2/TimerOrCycles, then resolves the target by XORing the caller's Alliance
@@ -17,7 +17,7 @@ details: Reads the enemy AI data difficulty byte and stores the mapped tier (0-2
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl battle_getAiDifficultyTier_800FE36 + strb r0,[r7,#oAIAttackVars_AiDifficultyTier] stores
+  detail: bl battle_getAiDifficultyTier_800FE36 + strb r0,[r7,#oAIAttackVars_AttackVariant] stores
     the AI tier; ldr r0,off_8106DE4 (=sub_8107970+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback] installs
     a panel-choose callback; eor r0,r1 with battle_findPlayer gives the opposing-alliance object stored
     as TargetObjectPtr; mov r0,#0xd; bl object_setAttack0 starts attack id 0xD at the end; both callers

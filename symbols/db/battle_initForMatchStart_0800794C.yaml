@@ -6,7 +6,7 @@ previous_names:
 status: probable
 summary: 'Initializes a battle: clears battle-object linked lists, initializes T1/T3/T4 battle-object
   structs, sets the beast-link flag, resets camera, zeroes battle counters, resets battle buffers, then
-  writes 4 to oBattleState_Index_01 and returns via battle-state dispatch.'
+  writes 4 to oBattleState_PhaseIndex and returns via battle-state dispatch.'
 interface: (no meaningful inputs) -> returns to caller via `pop {pc}`; side-effects a wide swath of EWRAM
   battle state
 details: "The function is a single linear sequence of `bl` calls followed by a single store and a tail-return:\n\
@@ -18,7 +18,7 @@ details: "The function is a single linear sequence of `bl` calls followed by a s
   \ - resets the camera to map group 0xF0, map 0 and clears unk03/14.\n  7. `bl clearBattleCounters_800A0C6`\
   \ - zeros the four u32 counters at 0x2036820.\n  8. `bl resetBattleBuffers_801BE70` - zeroes battle-side\
   \ RAM buffers.\n  9. `bl copy_8002668` - small helper (unnamed; probably a mem copy / buffer fix-up).\n\
-  Then `mov r0, #4; strb r0, [r5, #oBattleState_Index_01]` sets battle state's secondary index (offset\
+  Then `mov r0, #4; strb r0, [r5, #oBattleState_PhaseIndex]` sets battle state's secondary index (offset\
   \ 0x1) to 4 - a state that\ntypically requests \"initialize/queue-a-match\" before control returns to\
   \ a dispatcher via `pop {pc}`. The route comment\n\"trigger battle_dispatchPhase_8007978 via battle_finishBattle_8007850\"\
   \ makes 4 a phase-id the dispatch understands.\nThe inline comment `sub_800794C:` plus `thumb_func_end`\
@@ -30,8 +30,8 @@ evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `push {lr}` then nine straight `bl` instructions and `pop {pc}` shows a void initializer
-    that ends with a tail/return-to-dispatcher (`push lr` + `pop pc`). - `mov r0, #4; strb r0, [r5, #oBattleState_Index_01]`
-    writes a phase constant through r5 with the project''s `oBattleState_Index_01` (offset 0x1), consistent
+    that ends with a tail/return-to-dispatcher (`push lr` + `pop pc`). - `mov r0, #4; strb r0, [r5, #oBattleState_PhaseIndex]`
+    writes a phase constant through r5 with the project''s `oBattleState_PhaseIndex` (offset 0x1), consistent
     with r5 being the battle-state pointer at this point. - The eight callees are all init/reset helpers
     (`clearBattleObjectLinkedLists_800318C`, the three `InitializeT*BattleObjectStructs`, `battle_setBeastLinkFlag_0802E112`,
     `camera_resetToOrigin_8007338`, `clearBattleCounters_800A0C6`, `resetBattleBuffers_801BE70`, `copy_8002668`).

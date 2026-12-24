@@ -27,7 +27,7 @@ evidence:
     asr r1,r1,#0x10; strh r1,[r5,#oCamera_Unk_04]` writes nextX back and its integer part into the 16-bit
     field at +0x04. - `ldr r2,[r5,#oCamera_Unk_24]; add r2,r2,r6` / `ldr r2,[r5,#oCamera_Unk_20]; add
     r2,r2,r6` show that nextY bounds are Unk_24+nextZ, Unk_20+nextZ (i.e. two planes offset by Z). - `ldr
-    r2,[r5,#oCamera_Unk_24]; add r2,r2,r6; str r2,[r5,#oCamera_Unk_2c]` and the matching pair into +0x28
+    r2,[r5,#oCamera_Unk_24]; add r2,r2,r6; str r2,[r5,#oCamera_MinZ]` and the matching pair into +0x28
     produce intermediate camera-y/z derived offsets, consistent with a camera frustum clamp. - Final `sub
     r6,r6,r4; asr r6,r6,#0x10; strh r6,[r5,#oCamera_Unk_06]` produces a height-of-camera integer half
     written to +0x06. - 40 captured calls from `snap_story2_*.bin` all enter with `r5` not shown but consistent'

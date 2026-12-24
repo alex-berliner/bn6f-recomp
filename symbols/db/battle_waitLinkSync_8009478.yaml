@@ -8,7 +8,7 @@ interface: void battle_waitLinkSync(battleState *state /* r5 */) // called with 
   and r0 = 4 (init/match paths), incremented frame counter, or 0xC (timeout) as side effects of the tail dispatch
 details: 'Per-frame handler for one state of the battle state machine; the state struct pointer
 
-  arrives in r5 and fields are accessed at fixed offsets: oBattleState_Index_00 (+0,
+  arrives in r5 and fields are accessed at fixed offsets: oBattleState_StateIndex (+0,
 
   next handler index), Unk_02_03 (+2, halfword result/status), Unk_03 (+3, byte
 
@@ -98,7 +98,7 @@ open_questions:
 - exact meaning of the value 4 stored at oBattleState_Unk_02_03 on success (read by some other handler?)
 - what sub_800B428/sub_800B460/sub_800B444 each do to the link tracker internals
 - semantics of sub-state value 4 at oBattleState_Unk_03 (only init path observed here)
-- whether timeout value 0xC at oBattleState_Index_00 is a shared "skip/sync failed" state used by other wait handlers
+- whether timeout value 0xC at oBattleState_StateIndex is a shared "skip/sync failed" state used by other wait handlers
 sources:
 - tools/wf run convert-20261009-042015
 previous_names:

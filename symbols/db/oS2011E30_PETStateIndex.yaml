@@ -1,0 +1,73 @@
+name: oS2011E30_PETStateIndex
+address: '0x4'
+kind: struct-field
+status: probable
+summary: Index of the current PET screen effect or state, which picks the handler run each tick. Set to
+  1 on area reset or to a requested effect. The same memory holds unrelated data elsewhere (such as battle).
+struct: S2011E30
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2011E30_PETStateIndex is a 1-byte field at offset 0x4 of struct S2011E30.
+  refs:
+  - bn6f/include/structs/S2011E30.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PETStateIndex[[:space:]].*loc=0x4$' bn6f/include/structs/S2011E30.inc
+  result: '8:  u8 PETStateIndex // loc=0x4'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 12 lines in bn6f and cport/src/game use it, from dispatch_80339CC, dispatch_pet_menu_scene,
+    doPETEffect_8033fc0, gfxTransfer_8033978, triggerSomeUpdateForInternetOrRealWorld_8033948.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2011E30_PETStateIndex' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_1_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: triggerSomeUpdateForInternetOrRealWorld_8033948 writes a 1 into this byte before queuing either
+    the real-world or the Internet update handler. dispatch_80339CC then reads the byte, shifts it left
+    by 3, and uses it to pick the handler from the jump table.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: gfxTransfer_8033978 and dispatch_pet_menu_scene read the same byte to choose the matching graphics
+    or state path, so they treat it as the same mode selector. dispatch_pet_menu_scene multiplies it by
+    8 to get a table slot.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: doPETEffect_8033fc0 also writes this byte, storing a PET effect index and comparing it with
+    3 to choose sound 0x9B. This is a different use from the handler selector above.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): doPETEffect_8033fc0 has `eS2011E30.Idx_04
+    = effect_index;`. It stores the requested effect number.'
+  refs:
+  - doPETEffect_8033fc0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): dispatch_80339CC has `u32 slot
+    = eS2011E30.Idx_04 * STATE_SLOT_BYTES;`. It indexes the handler table.'
+  refs:
+  - dispatch_80339CC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): triggerSomeUpdateForInternetOrRealWorld_8033948
+    has `eS2011E30.Idx_04 = 1;`. The reset puts it in state 1.'
+  refs:
+  - triggerSomeUpdateForInternetOrRealWorld_8033948
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PETStateIndex\b|\boS2011E30_PETStateIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_1_0.c:38:        eS2011E30.PETStateIndex = 1;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oS2011E30_PETStateIndex in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oS2011E30_Idx_04
+changes:
+- date: '2026-12-24'
+  what: rename oS2011E30_Idx_04 -> oS2011E30_PETStateIndex
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

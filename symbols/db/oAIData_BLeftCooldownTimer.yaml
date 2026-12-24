@@ -1,0 +1,71 @@
+name: oAIData_BLeftCooldownTimer
+address: '0x15'
+kind: struct-field
+status: probable
+summary: 'Cooldown frames before the B plus Left ability can be used again: set from the chip use delay
+  when that attack ends, then ticks down outside time stop'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_BLeftCooldownTimer is a 1-byte field at offset 0x15 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BLeftCooldownTimer[[:space:]].*loc=0x15$' bn6f/include/structs/AIData.inc
+  result: "29:\tu8 BLeftCooldownTimer // loc=0x15"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines use it, from battle_tickBattleObject_80107D4, object_exitAttackState_801171C, per_frame_ai_update,
+    pwrAtkRelated_readsFromJoypad_8012FC8, update_burst_shot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_BLeftCooldownTimer' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The per-frame tick routine decrements this byte while it is nonzero. per_frame_ai_update calls
+    tick_down_u8 on it, which matches the same countdown.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: When an attack state ends, object_exitAttackState copies the chip use delay from the attack
+    variables into this field, which starts the countdown after a chip use.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The player input routine stops reading chip input when this byte is nonzero. update_burst_shot
+    also checks whether it is nonzero before acting.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_exitAttackState_801171C
+    has `aiData->BLeftCooldownTimer = attackVars->ChipUseDelay;`. It is loaded with a delay when an attack
+    of kind 3 ends.'
+  refs:
+  - object_exitAttackState_801171C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_tickBattleObject_80107D4
+    has `tick_down_u8(&ai_data_ptr->BLeftCooldownTimer);`. It counts down by one per frame to zero.'
+  refs:
+  - battle_tickBattleObject_80107D4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): pwrAtkRelated_readsFromJoypad_8012FC8
+    has `if (ai->BLeftCooldownTimer != 0)`. The B plus Left ability input is ignored while it is nonzero.'
+  refs:
+  - pwrAtkRelated_readsFromJoypad_8012FC8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)BLeftCooldownTimer\b|\boAIData_BLeftCooldownTimer\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm00_2_8012BA2.c:1325:    if (ai->BLeftCooldownTimer != 0)'
+changes:
+- date: '2026-10-15'
+  what: rename oAIData_Unk_15 -> oAIData_BLeftCooldownTimer
+  where: bn6f 8174c8d0
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oAIData_ChipUseDelayAlt -> oAIData_BLeftCooldownTimer
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oAIData_Unk_15
+- oAIData_ChipUseDelayAlt

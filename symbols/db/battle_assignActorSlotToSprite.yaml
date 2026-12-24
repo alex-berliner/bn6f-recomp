@@ -7,7 +7,7 @@ summary: 'Grants a battle actor slot to a sprite object: returns 0 if SpriteFlag
   slot id shifted left by 1 into SpriteFlags3, returning 1. The object pointer is passed in r5.'
 interface: (r5 = sprite object pointer) -> r0 = 1 if a slot was assigned, 0 if already assigned or allocation
   failed; flags clobbered
-details: 'Takes the object in r5 (not r0), reads oObjectSprite_SpriteFlags and tests bits 0-1: if either
+details: 'Takes the object in r5 (not r0), reads oObjectSprite_OamModeFlags and tests bits 0-1: if either
   is set it returns 0 immediately, so those bits act as ''actor already assigned''. Otherwise it calls
   battle_allocateActorIndex_802FE48; on 0xFF (no free slot) it also returns 0. On success it sets SpriteFlags
   bits 0-1 and writes the slot id into SpriteFlags3: it clears mask 0x3E (bits 1-5) with BIC and ORs in

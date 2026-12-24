@@ -8,7 +8,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The body matches BGScrollCB_BG1SlowRightScroll exactly, except that the halfword store goes to oRenderInfo_BG2ScrollX
-    instead of oRenderInfo_BGScrollXOffset. It increments the same counter and shifts it right by 4.
+    instead of oRenderInfo_BG1ScrollX. It increments the same counter and shifts it right by 4.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis

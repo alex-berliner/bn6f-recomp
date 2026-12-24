@@ -1,0 +1,94 @@
+name: oAIData_TimeStopPrevHeld
+address: '0x30'
+kind: struct-field
+status: probable
+summary: Buttons held on the previous frame as tracked during time stop. It takes the last time-stop held
+  value each frame and is 0 outside time stop.
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'battle_updateNaviAIJoypad_8012DFC at 0x08012E4E..0x08012E60 advances a second held/pressed/released
+    chain only while battle_isTimeStop: r2 = old +0x2A, +0x30 = r2, +0x2A = raw, +0x2C = ~r2 & raw, +0x2E
+    = ~raw & r2; the branch at 0x08012E3E zeroes +0x2A..+0x30 otherwise.'
+  refs:
+  - bn6f/asm/asm00_2.s:9846
+  reproduce: sed -n '9846,9875p' bn6f/asm/asm00_2.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_TimeStopPrevHeld is a 2-byte field at offset 0x30 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TimeStopPrevHeld[[:space:]].*loc=0x30$' bn6f/include/structs/AIData.inc
+  result: "48:\tu16 TimeStopPrevHeld // loc=0x30"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battle_updateNaviAIJoypad_8012DFC, update_navi_ai_joypad.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_TimeStopPrevHeld' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updateNaviAIJoypad_8012DFC clears TimeStopPrevHeld on the normal path and copies FrozenJoypadReleased
+    into it on the frozen path, so it holds the frozen input value.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: update_navi_ai_joypad sets TimeStopPrevHeld to zero or to old_unk, so it is treated as a saved
+    input value that is reset outside the freeze.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oAIData_TimeStopPrevHeld.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_TimeStopPrevHeld' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (TimeStopPrevHeld of struct AIData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TimeStopPrevHeld\b|\boAIData_TimeStopPrevHeld\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines shown; first: cport/src/game/asm29.c:5747:    ST8(table + AI_TPL_SLOT_BYTE_23 + slot,
+    (u8)LD32(src + oAIData_TimeStopPrevHeld));'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_navi_ai_joypad clears this field when time stop is inactive. When time stop is active
+    it copies in the old FrozenJoypadReleased value, which is the prior frame's button word.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: store_ai_template_stats reads this field as a frozen-input value and copies it into a template
+    table slot, which fits the name.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updateNaviAIJoypad_8012DFC clears it and copies FrozenJoypadReleased into it on the time-stop
+    path, matching the C.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updateNaviAIJoypad_8012DFC
+    has `ai_data->TimeStopPrevHeld = prev_frozen;`. It receives last frame''s copy of the buttons taken
+    during time stop.'
+  refs:
+  - battle_updateNaviAIJoypad_8012DFC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updateNaviAIJoypad_8012DFC
+    has `ai_data->TimeStopPrevHeld = 0;`. It is cleared whenever time stop is not active.'
+  refs:
+  - battle_updateNaviAIJoypad_8012DFC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TimeStopPrevHeld\b|\boAIData_TimeStopPrevHeld\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/asm00_2_8012BA2.c:730:        ai_data->TimeStopPrevHeld = 0;'
+changes:
+- date: '2026-10-15'
+  what: rename oAIData_Unk_30 -> oAIData_TimeStopPrevHeld
+  where: bn6f 8174c8d0
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oAIData_JoypadFrozen -> oAIData_TimeStopPrevHeld
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oAIData_Unk_30
+- oAIData_JoypadFrozen

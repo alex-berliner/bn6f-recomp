@@ -1,9 +1,9 @@
 name: oOverworldNPCObject_DeltaZ
 address: '0x48'
 kind: struct-field
-status: hypothesis
-summary: Per-frame Z (height) step of an overworld NPC. Zero for flat walking, and set from the movement
-  speed for a diagonal leap.
+status: probable
+summary: 'Vertical speed per frame (signed 16.16): zero when a walk step starts, and during a hop it starts
+  from the movement speed and changes by HopDelta each frame.'
 struct: OverworldNPCObject
 offset: '0x48'
 size: 4
@@ -37,10 +37,35 @@ evidence:
   date: '2026-12-11'
   detail: npc_initDiagonalLeapMovement_809e9c0 loads MovementSpeed, shifts it left by 12, and stores it
     in DeltaZ, so a leap gives the NPC a vertical speed.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- No function in the context reads DeltaZ. The per-frame update that applies the Z delta to a height value
-  is not shown.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_nonCutsceneMovementInit_809E704
+    has `ST32(npc + oOverworldNPCObject_DeltaZ, 0);`. Walking has no vertical speed.'
+  refs:
+  - npc_nonCutsceneMovementInit_809E704
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)DeltaZ\b|\boOverworldNPCObject_DeltaZ\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/npc.c:480:    ST32(npc + oOverworldNPCObject_DeltaZ, 0);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(InteractionLocked) == 1 and InteractionLocked
+    == 1 and changed(DeltaZ) and DeltaZ != 0` then `DeltaZ == (prev(DeltaZ) + DeltaY) & 0xFFFFFFFF`. Held
+    on 21,616 of 21,619 frames in 12 routes; the field took 24576, 57344, 98304, 172032, 204800, 245760.
+    Put in its place, 25 of 25 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_DeltaZ --when 'prev(InteractionLocked)
+    == 1 and InteractionLocked == 1 and changed(DeltaZ) and DeltaZ != 0' --then 'DeltaZ == (prev(DeltaZ)
+    + DeltaY) & 0xFFFFFFFF' --routes story6
+  result: held on 6498 of 6498 frames; 0 of 21 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_DeltaZ)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

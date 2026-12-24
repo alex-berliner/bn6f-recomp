@@ -9,7 +9,7 @@ details: Loads a panel-offset list from PanelOffsetListsPointerTable entry 0x68 
   bytes terminated by 0x7F. For each entry it takes the object's panel coords (oBattleObject_PanelX/Y), multiplies
   the dx byte by object_getFrontDirection's +1/-1 alliance/DirectionFlip multiplier, and adds the dy byte. Offsets
   landing outside the 6x3 grid are skipped via object_isValidPanel. For each valid panel it calls sub_80D07A0 with
-  x, y, oAIAttackVars_InitFlag in r2, r3 = 0, r4 = 2 | (oAIAttackVars_TimerOrCycles << 8) | (4 << 16), and r6 =
+  x, y, oAIAttackVars_HitElementFlags in r2, r3 = 0, r4 = 2 | (oAIAttackVars_TimerOrCycles << 8) | (4 << 16), and r6 =
   oAIAttackVars_Damage. The packed r4 bitfields (type 2, timer byte, flag 4<<16) look like spawn parameters for
   an attack entity/hit at that panel. Caller sub_8107856 presumably sets up r5/r7 and the attack vars before this
   runs.

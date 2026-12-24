@@ -1,0 +1,84 @@
+name: oBGScrollCBCounters_ScrollAccumulatorY
+address: '0x4'
+kind: struct-field
+status: probable
+summary: Second background scroll counter in 1/16 pixel units, the Y position of diagonal scrolls. It
+  falls by 4 per call from zero and can be cleared and stepped again within one frame.
+struct: BGScrollCBCounters
+offset: '0x4'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBGScrollCBCounters_ScrollAccumulatorY is a 4-byte field at offset 0x4 of struct BGScrollCBCounters.
+  refs:
+  - bn6f/include/structs/BGScrollCallbackCounters.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScrollAccumulatorY[[:space:]].*loc=0x4$' bn6f/include/structs/BGScrollCallbackCounters.inc
+  result: "7:\tu32 ScrollAccumulatorY // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from BGScrollCB_BG1Diagonal3to2Scroll, BGScrollCB_BG3Diagonal3to2Scroll,
+    bg1_diagonal_3to2_scroll_step, scroll_bg3_diagonal_3to2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBGScrollCBCounters_ScrollAccumulatorY' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Both assembly diagonal callbacks subtract 4 from this field each call, then shift it right by
+    4 before sending it on, which is the Y side of the 3:2 diagonal.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C functions bg1_diagonal_3to2_scroll_step and scroll_bg3_diagonal_3to2 each read this field,
+    subtract 4, and store it back, matching the assembly.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 4 assembly lines use oBGScrollCBCounters_ScrollAccumulatorY.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBGScrollCBCounters_ScrollAccumulatorY' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 4 lines of readable C name the field (ScrollAccumulatorY of struct BGScrollCBCounters); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ScrollAccumulatorY\b|\boBGScrollCBCounters_ScrollAccumulatorY\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/asm00_0.c:3833:    u32 y_counter = eBGScrollCBCounters.ScrollAccumulatorY
+    - BG1_DIAGONAL_Y_STEP;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: BGScrollCB_BG1Diagonal3to2Scroll loads it, subtracts 4, stores it back and shifts it right by
+    4.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: BGScrollCB_BG3Diagonal3to2Scroll does the same for BG3. Its function note says Y moves 4 subpixels
+    per frame.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): BGScrollCB_BG3Diagonal3to2Scroll
+    has `u32 scroll_y = eBGScrollCBCounters.Counter1 - BG3_DIAG_COUNTER1_STEP;`. It falls by 4 per call
+    of the diagonal scroll'
+  refs:
+  - BGScrollCB_BG3Diagonal3to2Scroll
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ScrollAccumulatorY\b|\boBGScrollCBCounters_ScrollAccumulatorY\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines; first: cport/src/game/asm00_0.c:4882:    u32 y_counter = eBGScrollCBCounters.ScrollAccumulatorY
+    - BG1_DIAGONAL_Y_STEP;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBGScrollCBCounters_ScrollAccumulatorY in bn6f and
+  cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oBGScrollCBCounters_Counter1 -> oBGScrollCBCounters_ScrollAccumulatorY
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oBGScrollCBCounters_Counter1

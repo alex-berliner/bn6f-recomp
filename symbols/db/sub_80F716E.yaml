@@ -19,7 +19,7 @@ evidence:
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r0 and r1 are loaded from oBattleObject_X and oBattleObject_Y and passed to convertXYToPanelXY_800E258;
+  detail: 'r0 and r1 are loaded from oBattleObject_X and oBattleObject_YFraction and passed to convertXYToPanelXY_800E258;
     r2 and r3 come from dword_80F71A0 (0x10010) and dword_80F71A4 (0x800000). After object_checkPanelParameters:
     tst r0, r0; pop {r0,r1}; bne locret_80F7198. A match therefore returns the restored r0, which is the panel column.
     Otherwise object_isValidPanel is called: a nonzero result gives mov r0, #0, and a zero result gives mov r0,
@@ -28,7 +28,7 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: It loads oBattleObject_X and oBattleObject_Y into r0 and r1 and calls convertXYToPanelXY_800E258. It then
+  detail: It loads oBattleObject_X and oBattleObject_YFraction into r0 and r1 and calls convertXYToPanelXY_800E258. It then
     loads r2=0x10010 and r3=0x800000 from dword_80F71A0 and calls object_checkPanelParameters. push {r0,r1} and
     pop {r0,r1} surround the check, and bne returns at once, so r0 is the panel column on a match. On no match it
     calls object_isValidPanel. A nonzero result gives r0=0 and a zero result gives r0=1.

@@ -16,7 +16,7 @@ details: 'Reads the toolkit pointer from r10 (mirroring it into r7, which stays 
 
   (sub_8006910) so the new map''s tiles/sprites load fresh. Clears GameState.EnterMapFadeParam1
 
-  (oGameState_EnterMapFadeParam1) to 0 so the arrival fade starts clean. Calls
+  (oGameState_EnterMapFadeType) to 0 so the arrival fade starts clean. Calls
 
   map_triggerEnterMapOnWarp_8005C04 to run warp-arrival handlers, then sub_8033FDC with the
 

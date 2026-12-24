@@ -31,7 +31,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'tst r0, #0x10 after bl battle_getStateUnk5c_800139A, and beq skips to the return. Counter0 has 1<<10
-    subtracted, is clamped with bge to -(4<<16), and is stored back. asr r2, #0x10 then sub from oRenderInfo_BGScrollY
+    subtracted, is clamped with bge to -(4<<16), and is stored back. asr r2, #0x10 then sub from oRenderInfo_BG1ScrollY
     with ldrh and strh. Since the step is negative, the value of BGScrollY rises.'
   refs:
   - cport/src/game/asm00_0.c

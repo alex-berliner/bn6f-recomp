@@ -6,7 +6,7 @@ summary: Initializes the AI attack variable block (difficulty tier, duration, ca
   attack 0x0B for the Gregar enemy AI.
 interface: (r0 = battle object r7 implied) -> r0 = destroyed; writes oAIAttackVars fields and starts attack
   0xB
-details: Reads the enemy's AI data difficulty via battle_getAiDifficultyTier and stores it in oAIAttackVars_AiDifficultyTier,
+details: Reads the enemy's AI data difficulty via battle_getAiDifficultyTier and stores it in oAIAttackVars_AttackVariant,
   sets InitFlag=3 to mark the attack step initialized, and calls sub_810407E with 2 (likely panel/row
   selection mode). sub_8103EAC returns the attack duration, stored in AttackDuration with TimerOrCycles
   and AttackBoost2 cleared from its r1. It queues sub_8104EF8+1 as PanelChooseCallback, resolves the opposite-alliance
@@ -15,7 +15,7 @@ details: Reads the enemy's AI data difficulty via battle_getAiDifficultyTier and
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl battle_getAiDifficultyTier_800FE36 then strb to oAIAttackVars_AiDifficultyTier sets up attack
+  detail: bl battle_getAiDifficultyTier_800FE36 then strb to oAIAttackVars_AttackVariant sets up attack
     params; ldr off_8104184 (=sub_8104EF8+1) stored into oAIAttackVars_PanelChooseCallback; bl battle_findPlayer
     with inverted oBattleObject_Alliance stores enemy-side target in oAIAttackVars_TargetObjectPtr; mov
     r0,#0xb; bl object_setAttack0 ends the routine, starting attack 0xB; caller sub_8103CD0 (Gregar AI

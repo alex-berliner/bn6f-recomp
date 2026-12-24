@@ -1,8 +1,11 @@
 name: oCutsceneCameraInfo_Timer
 address: '0x4'
 kind: struct-field
-status: hypothesis
-summary: Field Timer of struct CutsceneCameraInfo (2 byte(s) at 0x4); meaning not yet established.
+status: confirmed
+summary: 'Time left in the current cutscene camera command: wait and simple scroll count frames down,
+  while the smooth glide counts an angle down from about 0x4000 by SmoothAutoScrollDelta. Zeroed when
+  a glide or scroll finishes; a finished wait leaves 0xFFFF. The same memory holds unrelated data when
+  no camera script is in use.'
 struct: CutsceneCameraInfo
 offset: '0x4'
 size: 2
@@ -27,8 +30,68 @@ evidence:
   reproduce: grep -rnE '(->|\.)Timer\b|\boCutsceneCameraInfo_Timer\b' cport/src/game --include='*.c' |
     head -5
   result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:2045:        obj->Timer = 0x1E;'
-open_questions:
-- 'Kept hypothesis: no model answer.'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_wait has `if
+    (camera->Timer-- != 0)`. It is a countdown that ends the wait command when it runs out.'
+  refs:
+  - CutsceneCameraCmd_wait
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_simple_scroll
+    has `s32 ticks_left = info->Timer - 1;`. It counts the remaining scroll ticks.'
+  refs:
+  - CutsceneCameraCmd_simple_scroll
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_smooth_auto_scroll_to_pos
+    has `camera->Timer = timeLeft;`. The glide stores the remaining angle, reduced by the step.'
+  refs:
+  - CutsceneCameraCmd_smooth_auto_scroll_to_pos
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)Timer\b|\boCutsceneCameraInfo_Timer\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:3248:        step->Timer = WAIT_DURATION_FRAMES;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `is_rom(CutsceneCameraScriptPtr) and CommandInitialized
+    == 0` then `Timer == 0 or Timer == 0xFFFF`. Held on 122,760 of 122,760 frames in 40 routes; the field
+    took 0, 65535. Put in its place, 9 of 10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCutsceneCameraInfo_Timer --when 'is_rom(CutsceneCameraScriptPtr)
+    and CommandInitialized == 0' --then 'Timer == 0 or Timer == 0xFFFF' --routes wander scn_nc_4 scn_bx_tom
+    scn_bx_tengu scn_w4p_cs6 scn_w4p_cs5
+  result: weak on 10554 of 10554 frames; 3 of 10 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `is_rom(CutsceneCameraScriptPtr) and prev(CutsceneCameraScriptPtr)
+    == CutsceneCameraScriptPtr and prev(CommandInitialized) == 1 and CommandInitialized == 1 and changed(Timer)
+    and Timer < prev(Timer)` then `prev(Timer) - Timer == 1 or prev(Timer) - Timer == SmoothAutoScrollDelta`.
+    Held on 3,705 of 3,705 frames in 20 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 10
+    of 10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCutsceneCameraInfo_Timer --when 'is_rom(CutsceneCameraScriptPtr)
+    and prev(CutsceneCameraScriptPtr) == CutsceneCameraScriptPtr and prev(CommandInitialized) == 1 and
+    CommandInitialized == 1 and changed(Timer) and Timer < prev(Timer)' --then 'prev(Timer) - Timer ==
+    1 or prev(Timer) - Timer == SmoothAutoScrollDelta' --routes story3 story9
+  result: held on 1877 of 1877 frames; 0 of 10 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `is_rom(CutsceneCameraScriptPtr) and Timer !=
+    0 and Timer != 0xFFFF` then `CommandInitialized == 1`. Held on 3,981 of 3,981 frames in 20 routes;
+    the field took 1, 2, 3, 4, 5, 6. Put in its place, 9 of 10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCutsceneCameraInfo_Timer --when 'is_rom(CutsceneCameraScriptPtr)
+    and Timer != 0 and Timer != 0xFFFF' --then 'CommandInitialized == 1' --routes story3 story9
+  result: held on 1892 of 1892 frames; 1 of 10 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oCutsceneCameraInfo_Timer)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

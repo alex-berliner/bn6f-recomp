@@ -1,9 +1,9 @@
 name: TargetCollisionTypeFlags
 address: '0x34'
 kind: struct-field
-status: probable
-summary: Bitmask of the collision types this object targets, set from the collision table entry when the
-  collision record is set up or refreshed.
+status: confirmed
+summary: Mask of the collision types this collision can hit, looked up by alliance when it is set up or
+  refreshed. It may share bits with its own type flags.
 struct: CollisionData
 offset: '0x34'
 size: 4
@@ -30,8 +30,38 @@ evidence:
   date: '2026-12-10'
   detail: object_checkCollisionFlagsAndLinkPair loads this field from one object and tests it against
     the other object's SelfCollisionTypeFlags, so a hit is only recorded when the two masks overlap.
-open_questions:
-- The meaning of each individual bit in the collision type mask is not shown in this context.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_updateCollisionData has
+    `collision->TargetCollisionTypeFlags = target_flags;`. It is refreshed from a type flag table chosen
+    by alliance.'
+  refs:
+  - object_updateCollisionData
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TargetCollisionTypeFlags\b|\boCollisionData_TargetCollisionTypeFlags\b'
+    cport/src/game --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/asm38.c:3530:    u32 targetFlags = collision->TargetCollisionTypeFlags;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Enabled == 1 and prev(FlagsFromCollision) ==
+    0 and FlagsFromCollision != 0 and prev(TargetCollisionTypeFlags) != 0 and not changed(TargetCollisionTypeFlags)`
+    then `(FlagsFromCollision & prev(TargetCollisionTypeFlags)) != 0`. Held on 2,305 of 2,305 frames in
+    46 routes; the field took 360710144, 713031680, 1434451968, 1434452480, 1434714112, 2860515328. Put
+    in its place, 11 of 12 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_TargetCollisionTypeFlags --when 'Enabled
+    == 1 and prev(FlagsFromCollision) == 0 and FlagsFromCollision != 0 and prev(TargetCollisionTypeFlags)
+    != 0 and not changed(TargetCollisionTypeFlags)' --then '(FlagsFromCollision & prev(TargetCollisionTypeFlags))
+    != 0' --routes scn_c11_3 scn_n_r11_aie
+  result: held on 103 of 103 frames; 2 of 14 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_TargetCollisionTypeFlags in bn6f and
   cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

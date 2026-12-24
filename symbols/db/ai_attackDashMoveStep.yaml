@@ -19,7 +19,7 @@ evidence:
   date: '2026-10-18'
   detail: 'adds XVelocity/YVelocity to X/Y each frame — straight-line flight toward the target; StepTimer==ChargeCycles
     triggers object_setPanelsFromCoordinates + object_updateCollisionPanels mid-flight; on StepTimer<0:
-    FuturePanelX/Y -> PanelX/Y, object_removePanelReserve, coordinates snapped from panels; sets oAIAttackVars_HasMoved
+    FuturePanelX/Y -> PanelX/Y, object_removePanelReserve, coordinates snapped from panels; sets oAIAttackVars_AttackSucceeded
     = 1 and calls object_setAttack0(9) to hand off to the strike state; called from sub_81107BC in recorded
     beastsp/battlesweep routes — AI attack dispatch of a dash-type boss move'
   refs:

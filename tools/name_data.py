@@ -366,7 +366,7 @@ def quota_out() -> bool:
         if not _meter["out"] and time.monotonic() - _meter["at"] > 90 or _meter["at"] == 0:
             out = sh(str(ROOT / "tools" / "claude_usage.sh"))
             m = re.search(r"session (\d+)%.*week (\d+)%", out)
-            limit = 80
+            limit = int(os.environ.get("NAME_DATA_STOP", "80"))
             _meter["at"] = time.monotonic()
             if not m or int(m[1]) >= limit or int(m[2]) >= 98:
                 _meter["out"] = True
@@ -1917,7 +1917,7 @@ def parse_structs(placeholders: bool = False) -> list[dict]:
     the Unk_xx ones (marked "placeholder")."""
     out = []
     for p in sorted((BN6F / "include" / "structs").glob("*.inc")):
-        text = p.read_text(errors="replace")
+        text = re.sub(r"/\*.*?\*/", "", p.read_text(errors="replace"), flags=re.S)       # a macro in a comment declares nothing
         prefixes: dict[str, str] = {}
         for mac, pre in re.findall(r"def_struct_offsets\s+(\w+),\s*(\w+)", text):
             prefixes.setdefault(mac, pre)

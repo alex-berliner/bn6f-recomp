@@ -1,0 +1,136 @@
+name: oChatbox_IconX
+address: '0x1a'
+kind: struct-field
+status: confirmed
+summary: Screen X of the small animated icon near the right side of the chatbox. Set by box layouts, and
+  can be moved again by a script command in the same frame.
+struct: Chatbox
+offset: '0x1a'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_IconX is a 1-byte field at offset 0x1a of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+IconX[[:space:]].*loc=0x1a$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 13 lines in bn6f and cport/src/game use it, from chatbox_804082C, chatbox_804082C_body, chatbox_E8_msgbox,
+    chatbox_copyCursorEntryAndAdvance_80428EC, chatbox_initFromScriptEntry_80428C0, chatbox_init_from_script_entry,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_IconX' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript_impl stores 0xE2 into this byte as the default cursor value during setup.
+    The C port comments this as the csrCoord field.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_804082C_body and the assembly around chatbox_804082C load this byte and combine it with
+    CursorX into one 16-bit value by shifting it left 16 bits. msgbox_run stores the first half of a 16-bit
+    script value here.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_copyCursorEntryAndAdvance_80428EC and chatbox_setChoiceCursorGeometry copy a script
+    byte into this field, and the geometry function derives the value from a size shifted left by 3. This
+    suggests a position or size value, not a list index.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 assembly lines use oChatbox_IconX.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_IconX' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 lines of readable C name the field (IconX of struct Chatbox); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)IconX\b|\boChatbox_IconX\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/chatbox.c:623:    ST8(chatbox + oChatbox_IconX, 0xE2);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_runScript writes 0xE2 to this byte and the source comment names it ChatBoxPropreties.csrCoord,
+    so it is the cursor coordinate.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_set_choice_cursor_geometry stores (blockX + width - 2) << 3 here, which is a cursor
+    box position derived from the choice box geometry.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: copy_cursor_entry and msgbox_run copy the byte from a cursor table entry, which fits a cursor
+    position lookup.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_initFromScriptEntry_80428C0 and chatbox_init_from_script_entry set it from the character
+    index plus 0xAF, so the initial cursor is tied to the script entry.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_804082C has `u32 cursor
+    = (chatbox->IconX << 16) | chatbox->CursorX;`. It is the X half of the sprite position, and CursorX
+    is the Y half.'
+  refs:
+  - chatbox_804082C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_8042910 has `chatbox->IconX
+    = left + width;`. It is set to the right edge of a centred box.'
+  refs:
+  - sub_8042910
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_setChoiceCursorGeometry
+    has `chatbox->IconX = cursorIdx;`. It is computed from the block X and width, in pixels.'
+  refs:
+  - chatbox_setChoiceCursorGeometry
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 9 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)IconX\b|\boChatbox_IconX\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/chatbox.c:1294:    chatbox->IconX = 0xE2;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Visible == 1` then `IconX > TextScriptCharIdx
+    and IconX <= 240`. Held on 129,972 of 129,972 frames in 42 routes; the field took 186, 202, 210, 224,
+    226. Put in its place, 27 of 29 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oChatbox_IconX --when 'Visible == 1' --then 'IconX
+    > TextScriptCharIdx and IconX <= 240' --routes scn_r4_boss4
+  result: held on 666 of 666 frames; 0 of 16 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Visible == 1` then `IconX > CursorX`. Held
+    on 129,972 of 129,972 frames in 42 routes; the field took 186, 202, 210, 224, 226. Put in its place,
+    29 of 29 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oChatbox_IconX --when 'Visible == 1' --then 'IconX
+    > CursorX' --routes scn_r4_boss4
+  result: held on 666 of 666 frames; 0 of 16 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(flags_3E & 32) != 0 and changed(BoxIconAnimIdx)`
+    then `IconX > 120 and IconX <= 240`. Held on 42,938 of 42,938 frames in 42 routes; the field took
+    186, 202, 210, 224, 226. Put in its place, 29 of 29 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oChatbox_IconX --when '(flags_3E & 32) != 0 and changed(BoxIconAnimIdx)'
+    --then 'IconX > 120 and IconX <= 240' --routes scn_r4_boss4
+  result: held on 369 of 369 frames; 0 of 16 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_IconX in bn6f and cport/src/game; claude
+  haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oChatbox_CursorIdx -> oChatbox_IconX
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oChatbox_CursorIdx

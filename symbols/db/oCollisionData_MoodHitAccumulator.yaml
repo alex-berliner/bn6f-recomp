@@ -1,0 +1,75 @@
+name: oCollisionData_MoodHitAccumulator
+address: '0x90'
+kind: struct-field
+status: probable
+summary: 'Record of mood-affecting hits taken this frame: a running amount, or 0x8000 when the hit was
+  a counter hit. It is read on collision and then cleared.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Field is zeroed as part of clearing a damage scratch buffer alongside PanelDamage1..PanelDamage6,
+    Unk_8e, Unk_92, and the 0x74 word in the hive/AntiSword collision outcome handler.
+  refs:
+  - bn6f/asm/asm03_0.s:14674
+  reproduce: grep -n 'oCollisionData_MoodHitAccumulator' bn6f/asm/asm03_0.s | head
+  result: '"strh r0, [r4,r1]   ; r1=oCollisionData_MoodHitAccumulator, r0=0"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_MoodHitAccumulator is a 2-byte field at offset 0x90 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MoodHitAccumulator[[:space:]].*loc=0x90$' bn6f/include/structs/CollisionData.inc
+  result: "188:\tu16 MoodHitAccumulator // loc=0x90"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 lines in bn6f and cport/src/game use it, from clear_collision_damage, hiveBlockHappensHere_802CEF4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_MoodHitAccumulator' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: clear_collision_damage stores the constant 0 into this halfword. hiveBlockHappensHere_802CEF4
+    stores r0 into it through strh, in the same run of per-panel clears as PanelDamage7.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_processCollisionHit has
+    `self->MoodHitAccumulator = 0x8000;`. It is set to the counter mark when the target is hit while CounterTimer
+    is running.'
+  refs:
+  - battle_processCollisionHit
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_processCollisionHit has
+    `self->MoodHitAccumulator = self->MoodHitAccumulator + low7;`. Otherwise it accumulates the hit''s
+    low seven bit amount.'
+  refs:
+  - battle_processCollisionHit
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MoodHitAccumulator\b|\boCollisionData_MoodHitAccumulator\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:9722:    c->MoodHitAccumulator = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `MoodHitAccumulator != 0 and MoodHitAccumulator
+    < 32768` then `MoodDamage >= MoodHitAccumulator`. Held on 34,910 of 34,910 frames in 96 routes; the
+    field took 4, 5, 10, 20, 30, 50. Put in its place, 15 of 18 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_MoodHitAccumulator --when 'MoodHitAccumulator
+    != 0 and MoodHitAccumulator < 32768' --then 'MoodDamage >= MoodHitAccumulator' --routes menus3 scn_st2_r11_sw
+    scn_n_r11_ai4
+  result: held on 410 of 410 frames; 1 of 15 other fields pass
+previous_names:
+- oCollisionData_Unk_90
+- oCollisionData_PanelDamageAccumulatorU16a
+changes:
+- date: '2026-12-24'
+  what: rename oCollisionData_PanelDamageAccumulatorU16a -> oCollisionData_MoodHitAccumulator
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

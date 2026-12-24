@@ -4,13 +4,13 @@ kind: function
 status: probable
 summary: 'Battle-tutorial step: shows the Full Synchro tutorial text once, waits for the chatbox to close,
   then records whether Full Synchro was achieved and advances the tutorial state.'
-interface: (r5 = *BattleState) -> void; writes oBattleState_Index_01 (0x10/0x14), sets oBattleState_SubPhaseInitFlag
+interface: (r5 = *BattleState) -> void; writes oBattleState_PhaseIndex (0x10/0x14), sets oBattleState_SubPhaseInitFlag
   = 4, zeroes oBattleState_StatePhaseAndInitFlag; flags set by callee branches
-details: 'Uses r5 as a battle-state struct (fields oBattleState_SubPhaseInitFlag, oBattleState_Index_01,
+details: 'Uses r5 as a battle-state struct (fields oBattleState_SubPhaseInitFlag, oBattleState_PhaseIndex,
   oBattleState_StatePhaseAndInitFlag). First pass runs chatbox_runScript with TextScriptBattleTutFullSynchro
   index 0xA and stores 4 into the init flag; subsequent passes first poll chatbox flag 0x80 (script still
   active/box open) and bail while set. Once the box is free, GetBattleEffects is consulted: bit 1 of the
-  mask selects 0x10 (synchro done) vs 0x14 (not done), which is stored in oBattleState_Index_01 as the
+  mask selects 0x10 (synchro done) vs 0x14 (not done), which is stored in oBattleState_PhaseIndex as the
   value the tutorial logic later reads. Finally StatePhaseAndInitFlag is cleared to 0, moving the tutorial
   to its next phase. Only meaningful during the Full Synchro battle tutorial.'
 evidence:
@@ -19,7 +19,7 @@ evidence:
   detail: ldrb r0,[r5,#oBattleState_SubPhaseInitFlag]; tst/bne = one-time init vs poll pattern; bl chatbox_runScript
     with =TextScriptBattleTutFullSynchro and r1=#0xa names the tutorial message; chatbox_mask_eFlags2009F38(0x80)
     bne exit = waits for the chatbox to be dismissed; GetBattleEffects + tst r0,#2 picking 0x10 vs 0x14
-    ties the branch to a battle-effect outcome (Full Synchro); strb r2,[r5,#oBattleState_Index_01] then
+    ties the branch to a battle-effect outcome (Full Synchro); strb r2,[r5,#oBattleState_PhaseIndex] then
     StatePhaseAndInitFlag=0 = advance tutorial state
   refs:
   - bn6f/asm/asm00_1.s:13941
@@ -33,7 +33,7 @@ coverage:
 - beastsp
 - menus2
 open_questions:
-- Exact meaning of battle-effects bit 1 (Full Synchro achieved vs some other effect) and how oBattleState_Index_01
+- Exact meaning of battle-effects bit 1 (Full Synchro achieved vs some other effect) and how oBattleState_PhaseIndex
   0x10/0x14 is consumed by the rest of the tutorial
 sources:
 - wf investigate investigate-20261018-182231

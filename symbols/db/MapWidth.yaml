@@ -1,8 +1,9 @@
 name: MapWidth
 address: '0x0'
 kind: struct-field
-status: probable
-summary: The width of the current map in tiles, used to set camera movement limits and map bounds checks.
+status: confirmed
+summary: Width of the current map background in 8x8 tiles. Set from the tilemap header when a map loads,
+  or forced to 32 or 64 by helper routines.
 struct: MapTilesState200be70
 offset: '0x0'
 size: 1
@@ -33,9 +34,48 @@ evidence:
   date: '2026-12-10'
   detail: sub_80303FC reads this byte, halves it, and compares the result against a tile coordinate for
     bounds checks. The reset functions write the default 0x20 and the 64 tile size 0x40.
-open_questions:
-- The 0x1E subtraction suggests a visible screen about 30 tiles wide, but the context does not state this
-  directly.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): camera_init_802FF4C has `u32 x_limit
+    = (eMapTilesState200be70.MapWidth - 0x1E) << 18;`. The horizontal scroll limit is the map width minus
+    the 30 tile screen width.'
+  refs:
+  - camera_init_802FF4C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 9 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MapWidth\b|\boMapTilesState200be70_MapWidth\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1498:    u32 x_limit = (eMapTilesState200be70.MapWidth
+    - 0x1E) << 18;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(Camera.MaxScrollX) and Camera.MaxScrollX
+    != 0` then `Camera.MaxScrollX == (((MapWidth - 30) << 18) & 0xFFFFFFFF)`. Held on 2,732 of 2,732 frames
+    in 118 routes; the field took 32, 38, 64, 68, 80, 84. Put in its place, 10 of 10 other fields of the
+    struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oMapTilesState200be70_MapWidth --when 'changed(Camera.MaxScrollX)
+    and Camera.MaxScrollX != 0' --then 'Camera.MaxScrollX == (((MapWidth - 30) << 18) & 0xFFFFFFFF)' --routes
+    scn_battles1_virus scn_w4m_bc wander title_mash_a scn_w5b_r9_yoyo scn_w4m_cs_ug
+  result: unseen on 15 of 15 frames; 0 of 10 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(MapWidth) and MapWidth != 0 and not
+    changed(MapBGDescriptorPtr)` then `MapWidth >= 30 and MapHeight != 0`. Held on 1,533 of 1,533 frames
+    in 110 routes; the field took 32, 38, 52, 64, 84, 96. Put in its place, 9 of 10 other fields of the
+    struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oMapTilesState200be70_MapWidth --when 'changed(MapWidth)
+    and MapWidth != 0 and not changed(MapBGDescriptorPtr)' --then 'MapWidth >= 30 and MapHeight != 0'
+    --routes scn_w5b_r9_yoyo scn_w4m_cs_ug scn_w4b_r2_m7_idle scn_st2_r11_sw scn_st2_r11_gn scn_n_r11_aib
+  result: unseen on 12 of 12 frames; 2 of 3 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_MapWidth in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -1,9 +1,9 @@
 name: nextY_40
 address: '0x40'
 kind: struct-field
-status: probable
-summary: The camera's pending target Y scroll position in 16.16 fixed point, which the scroll registers
-  and object projection are computed from.
+status: confirmed
+summary: 'Camera''s world Y used for this frame (16.16): the base Y plus any shake offset, limited to
+  a range around Z in battle. Used for scrolling and for projecting objects.'
 struct: Camera
 offset: '0x40'
 size: 4
@@ -35,9 +35,52 @@ evidence:
   date: '2026-12-10'
   detail: camera_doShakeEffect_80301e8 writes the camera's Y plus a random offset into this field, so
     the shake moves the pending target Y.
-open_questions:
-- The description of camera_applyNextPosToScroll gives a Y offset of 0xB0, but the visible lines add 0x80
-  and 8, so the exact Y offset constant is not confirmed here.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): camera_doShakeEffect_80301e8 has
+    `cam->nextY_40 = cam->Y + offset_y;`. It is the base Y plus the shake offset.'
+  refs:
+  - camera_doShakeEffect_80301e8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_clampCameraToBounds_80300AC
+    has `camera->nextY_40 = nextY;`. The pending Y is clamped to the battle bounds and stored back.'
+  refs:
+  - battle_clampCameraToBounds_80300AC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): projectObjectToScreen_800362C
+    has `s32 y = (u32)object->unk_06 - ((s32)camera->nextY_40 >> 16);`. Object screen Y is measured relative
+    to it.'
+  refs:
+  - projectObjectToScreen_800362C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 8 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)nextY_40\b|\boCamera_nextY_40\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1662:    u32 neg_next_y = 0 - camera->nextY_40;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `ShakeDuration == 0 and prev(ShakeDuration)
+    == 0 and ShakeFrames == 0 and prev(ShakeFrames) == 0 and Y == prev(Y) and prev(Y) == prev(prev(Y))
+    and Z == prev(Z) and prev(Z) == prev(prev(Z))` then `nextY_40 == Y or nextY_40 == ((MinY + nextZ_44)
+    & 0xffffffff) or nextY_40 == ((CameraMinZ + nextZ_44) & 0xffffffff)`. Held on 918,595 of 918,595 frames
+    in 56 routes; the field took 0, 1163264, 1228800, 2015232, 2473984, 2670592. Put in its place, 11
+    of 12 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCamera_nextY_40 --when 'ShakeDuration == 0 and prev(ShakeDuration)
+    == 0 and ShakeFrames == 0 and prev(ShakeFrames) == 0 and Y == prev(Y) and prev(Y) == prev(prev(Y))
+    and Z == prev(Z) and prev(Z) == prev(prev(Z))' --then 'nextY_40 == Y or nextY_40 == ((MinY + nextZ_44)
+    & 0xffffffff) or nextY_40 == ((CameraMinZ + nextZ_44) & 0xffffffff)' --routes scn_pg_r9_1 scn_bo_r9_1
+    scn_w4b_r9_bomb scn_n_r4_ai18 scn_nv_r2_dust2 scn_nv_r2_tom2
+  result: weak on 46332 of 46332 frames; 3 of 12 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCamera_nextY_40 in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

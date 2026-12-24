@@ -1,9 +1,9 @@
 name: oBattleObject_MaxHP
 address: '0x26'
 kind: struct-field
-status: hypothesis
-summary: Maximum hit points of a battle object. HP is capped here, and HP-based thresholds are computed
-  from it.
+status: probable
+summary: Maximum HP of the battle object, set with HP when it is initialized or spawned, and used to cap
+  healing and test for half HP.
 struct: BattleObject
 offset: '0x26'
 size: 2
@@ -44,8 +44,40 @@ evidence:
   date: '2026-12-11'
   detail: compute_battle_score and battle_computeBustingLevelScore_800AC20 read it next to current HP
     for scoring.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_addHP has `s32 max_hp =
+    object->MaxHP;`. New HP is clamped to this value.'
+  refs:
+  - object_addHP
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_initPlayerMaxHPFromStats_80141C8
+    has `object->MaxHP = max_hp;`. It is loaded from the Navi max HP stat.'
+  refs:
+  - battleObject_initPlayerMaxHPFromStats_80141C8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 93 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)MaxHP\b|\boBattleObject_MaxHP\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:5283:    u16 quarter_max = player->MaxHP /
+    4;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `HP != 0` then `MaxHP != 0`. Held on 3,372,712
+    of 3,372,988 frames in 110 routes; the field took 1, 3, 5, 10, 16, 20. Put in its place, 30 of 35
+    other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_MaxHP --when 'HP != 0' --then 'MaxHP
+    != 0' --routes scn_battles1_virus4 scn_n_r11_ai3
+  result: held on 21223 of 21223 frames; 5 of 33 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oBattleObject_MaxHP)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

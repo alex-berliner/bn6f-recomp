@@ -23,7 +23,7 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: init_8013B64 loads byte 5 of a per-navi table entry (ldrb r0, [r6,#5]) and stores it into the
-    stats block at oNaviStats_FstBarr. The neighboring byte at offset 6 goes to oNaviStats_MegaLevel in
+    stats block at oNaviStats_FstBarr. The neighboring byte at offset 6 goes to oNaviStats_MegaChipLimit in
     the same routine. Only this one function uses the field in the given context.
 open_questions:
 - The context does not say what FstBarr stands for or what game value it controls. Only one using function

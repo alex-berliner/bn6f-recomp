@@ -10,7 +10,7 @@ details: Loops r4 = 1..3 (three columns/rows relative to the foe's side). For ea
   finds the closest valid panel using a per-alliance table (byte_80FE780 + alliance*8, giving a row-range
   pair), then object_checkPanelParameters re-verifies that panel against a second per-alliance table (byte_80FE794).
   On success it calls spawnDivemanWaveObject_80CB1E2 with the found coordinates in r0/r1, the panel coordinates,
-  and the attack's init flag, AI difficulty tier, and damage read from the oAIAttackVars struct (oAIAttackVars_InitFlag,
+  and the attack's init flag, AI difficulty tier, and damage read from the oAIAttackVars struct (oAIAttackVars_HitElementFlags,
   _AiDifficultyTier, _Damage). The mov r2,#1/#6 branch on alliance is dead code since r2 is reloaded immediately
   afterward. Returns the spawn count accumulated on the stack.
 evidence:
@@ -19,7 +19,7 @@ evidence:
   detail: loop add r4,#1; cmp r4,#3; ble loc_80FE6D2 scans three rows with object_getClosestPanelMatchingRowFiltered;
     per-alliance tables off_80FE77C/off_80FE790 indexed by alliance<<8 supply row range and panel parameter
     masks; spawn only after object_checkPanelParameters returns nonzero for the found panel; bl spawnDivemanWaveObject_80CB1E2
-    with oAIAttackVars_InitFlag/_AiDifficultyTier/_Damage in r4/r7/r6 context; caller sub_80FE3EC plus
+    with oAIAttackVars_HitElementFlags/_AiDifficultyTier/_Damage in r4/r7/r6 context; caller sub_80FE3EC plus
     oAIAttackVars fields indicate this runs as a boss AI attack step (battlesweep/beastsp routes)
   refs:
   - bn6f/asm/asm31.s:149677

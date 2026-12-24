@@ -1,0 +1,62 @@
+name: oS20364C0_CrossChosen
+address: '0x19'
+kind: struct-field
+status: probable
+summary: Custom screen flag set to 1 when a cross is picked and cleared when that pick is cancelled. The
+  same byte holds unrelated data (seen as 104) in some other use of this memory.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: "|\n      In custMenuPressOK_8028D3A, the byte is read after custMenu_confirmAndProcessSelectedChips_8029110\
+    \ and sub_80293F8, then tested with tst r0, r0 / beq. The non-zero branch calls sub_802937A whi"
+  refs:
+  - bn6f/asm/asm03_0.s:5705
+  reproduce: grep -n 'oS20364C0_CrossChosen' bn6f/asm/asm03_0.s | head
+  result: ldrb r0, [r5,#oS20364C0_CrossChosen]
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS20364C0_CrossChosen is a 1-byte field at offset 0x19 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CrossChosen[[:space:]].*loc=0x19$' bn6f/include/structs/S20364C0.inc
+  result: "34:\tu8 CrossChosen // loc=0x19"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 lines in bn6f and cport/src/game use it, from custMenuPressOK_8028D3A.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_CrossChosen' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: custMenuPressOK_8028D3A calls custom_resetSelectedChipState_80293F8, then loads this byte and
+    skips the action branch when it is zero, so the chosen action runs only when the byte is nonzero.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chipSelect_handleInputTick_8028A78
+    has `menu->CrossChosen = 1;`. It is set when an entry is chosen, together with EmotionSpriteVariant.'
+  refs:
+  - chipSelect_handleInputTick_8028A78
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): custMenuPressOK_8028D3A has `if
+    (menu->CrossChosen != 0) {`. On OK, a set flag queues the emotion sprite request.'
+  refs:
+  - custMenuPressOK_8028D3A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CrossChosen\b|\boS20364C0_CrossChosen\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/asm03_0_80299B6.c:572:    if (object->CrossChosen == 0)'
+previous_names:
+- oS20364C0_Unk_19
+- oS20364C0_HasPendingAction
+changes:
+- date: '2026-12-24'
+  what: rename oS20364C0_HasPendingAction -> oS20364C0_CrossChosen
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -11,7 +11,7 @@ details: 'Each call reads the object''s facing multiplier via object_getFrontDir
   to oBattleObject_X (X -= dir*vel), then lowers the velocity by 0x8000 each tick — so the backward drift
   accelerates and a zero velocity is skipped. While oAIAttackVars_StepTimer is still positive nothing
   else happens. When the timer goes negative it calls object_setCoordinatesFromPanels to re-snap pixel
-  X/Y to the panel grid, then checks oAIAttackVars_AiDifficultyTier: on tier >0 with AttackBoost2 < 4
+  X/Y to the panel grid, then checks oAIAttackVars_AttackVariant: on tier >0 with AttackBoost2 < 4
   it increments AttackBoost2, on reaching 4 sets SubStepIndex=1 and writes HitElement=4. On tier 0 (or
   boost maxed out... only tier 0 takes the exit path) it stores NULL into oAIData_TempAttackObjectPtr
   and calls object_exitAttackState. The trailing dword 0xFFF40000 appears unrelated to this body.'

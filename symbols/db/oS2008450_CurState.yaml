@@ -1,29 +1,71 @@
 name: oS2008450_CurState
 address: '0x8'
 kind: struct-field
-status: probable
-summary: 'Current state of the object: the index or jump-table offset of its update code.'
+status: confirmed
+summary: Main state of the object, a byte offset into its state handler table (0, 4 or 8, such as init,
+  update and other).
 struct: S2008450
 offset: '0x8'
 size: 1
 evidence:
 - method: data-inspection
   date: '2026-12-21'
-  detail: 'oS2008450_CurState is a 1-byte field at offset 0x8 of struct S2008450.'
+  detail: oS2008450_CurState is a 1-byte field at offset 0x8 of struct S2008450.
   refs:
   - bn6f/include/structs/S2008450.inc
-  reproduce: 'grep -n -E ''u8[[:space:]]+CurState[[:space:]].*loc=0x8$'' bn6f/include/structs/S2008450.inc'
-  result: '16:	u8 CurState // loc=0x8'
+  reproduce: grep -n -E 'u8[[:space:]]+CurState[[:space:]].*loc=0x8$' bn6f/include/structs/S2008450.inc
+  result: "16:\tu8 CurState // loc=0x8"
 - method: caller-analysis
   date: '2026-12-21'
-  detail: 'Before the member existed, the readable C read this offset (8 bits) of a S2008450 pointer under these names: OBJECT_STATE_OFFSET, oBattleObject_BehaviorStep, oEntity_StateIndex.'
-  reproduce: 'git grep -nE ''OBJECT_STATE_OFFSET|oBattleObject_BehaviorStep|oEntity_StateIndex'' 25df3e73d -- cport/src/game | head -5'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a S2008450 pointer under
+    these names: OBJECT_STATE_OFFSET, oBattleObject_BehaviorStep, oEntity_StateIndex.'
+  reproduce: git grep -nE 'OBJECT_STATE_OFFSET|oBattleObject_BehaviorStep|oEntity_StateIndex' 25df3e73d
+    -- cport/src/game | head -5
 - method: caller-analysis
   date: '2026-12-21'
-  detail: '524 lines of readable C name a member CurState (the name is shared with other object structs); that C passed the full route suite.'
-  reproduce: 'grep -rnE ''(->|\.)CurState\b'' cport/src/game --include=''*.c'' | head -5'
+  detail: 524 lines of readable C name a member CurState (the name is shared with other object structs);
+    that C passed the full route suite.
+  reproduce: grep -rnE '(->|\.)CurState\b' cport/src/game --include='*.c' | head -5
   result: 'first: cport/src/game/asm31_80E0F02.c:246:    u8 state = obj->CurState;'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_beastSpInit_8117EE8
+    has `sprite->CurState = 4;`. Init moves the object on to the next state.'
+  refs:
+  - battleObject_beastSpInit_8117EE8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 58 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)CurState\b|\boS2008450_CurState\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:44:    u8 prep_mode = battle_obj->CurState;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Flags & 1` then `CurState in [0, 4, 8]`. Held
+    on 10,090,267 of 10,090,267 frames in 98 routes; the field took 0, 4, 8. Put in its place, 12 of 13
+    other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2008450_CurState --when 'Flags & 1' --then 'CurState
+    in [0, 4, 8]' --routes menus3
+  result: held on 29812 of 29812 frames; 2 of 14 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(prev(Flags) & 1) and (Flags & 1) and changed(CurState)
+    and Type == prev(Type) and Index == prev(Index) and prev(CurState) == 4` then `CurState in [0, 8]`.
+    Held on 612 of 612 frames in 62 routes; the field took 0, 8. Put in its place, 11 of 13 other fields
+    of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2008450_CurState --when '(prev(Flags) & 1) and (Flags
+    & 1) and changed(CurState) and Type == prev(Type) and Index == prev(Index) and prev(CurState) == 4'
+    --then 'CurState in [0, 8]' --routes scn_w4m_bc menus3 scn_w4m_comm scn_w5b_r9_yoyo scn_w5b_r11_life
+    scn_w4m_unl
+  result: unseen on 17 of 17 frames; 1 of 14 other fields pass
 changes:
 - date: '2026-12-21'
-  what: 'field added to struct S2008450'
+  what: field added to struct S2008450
   where: bn6f/include/structs/S2008450.inc
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

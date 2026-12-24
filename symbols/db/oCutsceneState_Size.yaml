@@ -1,9 +1,8 @@
 name: oCutsceneState_Size
 address: '0x90'
 kind: struct-field
-status: hypothesis
-summary: Not a real data field. It marks the total byte size of the cutscene state struct, which is used
-  as the length when the whole struct is cleared.
+status: confirmed
+summary: 'Length of struct CutsceneState: 0x90 bytes.'
 struct: CutsceneState
 offset: '0x90'
 size: 0
@@ -31,10 +30,19 @@ evidence:
   date: '2026-12-11'
   detail: start_cutscene and the asm StartCutscene both pass oCutsceneState_Size as the byte count to
     ZeroFillByWord to wipe the state before loading the new script.
-open_questions:
-- 'Kept hypothesis: model says partly.'
-- The struct file gives size 0 for this entry, so the real struct size is not shown in the context. Only
-  one function family uses it.
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Clears and copies of the original game (tools/field_flow.c): the game writes stretches that
+    start at an instance and stop exactly 0x90 bytes later: 483 times at 1 of 1 instances (first 0x02011C50),
+    in 61 routes. A struct of another length would show another number.'
+  reproduce: python3 tools/field_sizes.py check CutsceneState --routes title_mash_a wander
+  result: 'confirmed the game writes stretches that start at an instance and stop exactly 0x90 bytes later:
+    4 times at 1 of 1 instances (first 0x02011C50), in 2 routes'
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oCutsceneState_Size)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: the length the game clears or copies'
+  where: recomp
+  tool: tools/field_sizes.py

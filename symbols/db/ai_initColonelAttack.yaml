@@ -6,8 +6,8 @@ summary: 'Initializes Colonel''s AI attack state: resets per-attack vars, picks 
   (id 12) targeting the player.'
 interface: (r7 = AI attack vars struct, r5 = own BattleObject) -> r0 = 0 via object_setAttack0; sets difficulty
   tier, init flag, duration, boost, target, panel callback in struct
-details: Stores the AI difficulty tier (from battle_getAiDifficultyTier_800FE36) into oAIAttackVars_AiDifficultyTier
-  and clears oAIAttackVars_InitFlag. Calls sub_810176E with 3 (likely selects attack type 3 in the AI
+details: Stores the AI difficulty tier (from battle_getAiDifficultyTier_800FE36) into oAIAttackVars_AttackVariant
+  and clears oAIAttackVars_HitElementFlags. Calls sub_810176E with 3 (likely selects attack type 3 in the AI
   state machine), then sub_8101524/sub_8101538 to fill oAIAttackVars_AttackDuration and oAIAttackVars_AttackBoost2,
   and installs sub_81038FE as oAIAttackVars_PanelChooseCallback, implying the attack needs panel selection.
   It XORs oBattleObject_Alliance with 1 and calls battle_findPlayer to store the player-side object as
@@ -17,7 +17,7 @@ details: Stores the AI difficulty tier (from battle_getAiDifficultyTier_800FE36)
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_InitFlag] / strb tier — writes the oAIAttackVars init block (sub_81016C8
+  detail: strb r0,[r7,#oAIAttackVars_HitElementFlags] / strb tier — writes the oAIAttackVars init block (sub_81016C8
     start); ldr r0,off_810184C(=sub_81038FE+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback] — registers
     a panel-choose callback; eor alliance,1; bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr]
     — targets the opposing side's player object; mov r0,#0xc; bl object_setAttack0 — kicks off attack

@@ -13,7 +13,7 @@ interface: 'void sub_80C0DC2(void);
   // sets r4 = 0x26 before spawning effect object
 
   '
-details: 'Reads oBattleObject_X, oBattleObject_Y and oBattleObject_Z from the battle object
+details: 'Reads oBattleObject_X, oBattleObject_YFraction and oBattleObject_Z from the battle object
 
   pointer in r5, then calls AddRandomVarianceToTwoCoords with variance = 0x10 and
 

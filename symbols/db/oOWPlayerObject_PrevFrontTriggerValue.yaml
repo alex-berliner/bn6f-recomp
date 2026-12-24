@@ -1,0 +1,76 @@
+name: oOWPlayerObject_PrevFrontTriggerValue
+address: '0xe'
+kind: struct-field
+status: confirmed
+summary: The front trigger value from the previous player update, the middle step of a short history.
+struct: OWPlayerObject
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_PrevFrontTriggerValue is a 1-byte field at offset 0xe of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PrevFrontTriggerValue[[:space:]].*loc=0xe$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "16:\tu8 PrevFrontTriggerValue // loc=0xe / 80:\t\tu8 PrevFrontTriggerValue // loc=0xe"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oOWPlayerObject_PrevFrontTriggerValue.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_PrevFrontTriggerValue' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (PrevFrontTriggerValue of struct OWPlayerObject); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PrevFrontTriggerValue\b|\boOWPlayerObject_PrevFrontTriggerValue\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/ow_player.c:397:    ST8(obj + oOWPlayerObject_PrevFrontTriggerValue,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_spawnInit_body and owPlayer_spawnInit set it to 0 during setup, so it begins with no
+    stored trigger.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_update_809D348 copies Unk_0d into PrevFrontTriggerValue each frame, then moves the
+    old PrevFrontTriggerValue into Unk_0f. This is a one-frame delay, with PrevFrontTriggerValue holding
+    the flag from the frame before.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_update_809D348 has `ST8(player
+    + oOWPlayerObject_Unk_0e, previousUnk0d);`. That old value is stored here.'
+  refs:
+  - owPlayer_update_809D348
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PrevFrontTriggerValue\b|\boOWPlayerObject_PrevFrontTriggerValue\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines; first: cport/src/game/ow_player.c:431:    ST8(obj + oOWPlayerObject_PrevFrontTriggerValue,
+    0);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(PrevFrontTriggerValue)` then `PrevFrontTriggerValue
+    == prev(FrontTriggerValue) or PrevFrontTriggerValue == 0`. Held on 772 of 772 frames in 21 routes;
+    the field took 0, 3, 5, 7, 16, 17. Put in its place, 20 of 20 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_PrevFrontTriggerValue --when 'changed(PrevFrontTriggerValue)'
+    --then 'PrevFrontTriggerValue == prev(FrontTriggerValue) or PrevFrontTriggerValue == 0' --routes beastsp_r1
+  result: held on 246 of 246 frames; 0 of 13 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_PrevFrontTriggerValue)
+previous_names:
+- oOWPlayerObject_Unk_0e
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_Unk_0e -> oOWPlayerObject_PrevFrontTriggerValue
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

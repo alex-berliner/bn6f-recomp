@@ -1,0 +1,62 @@
+name: oChatbox_WindowTileHeight
+address: '0x1f'
+kind: struct-field
+status: probable
+summary: Height of the chatbox window background, in tiles. It is 8 when the normal box opens, and the
+  choice cursor command takes it from a size table.
+struct: Chatbox
+offset: '0x1f'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_WindowTileHeight is a 1-byte field at offset 0x1f of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+WindowTileHeight[[:space:]].*loc=0x1f$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from chatbox_CopyBackgroundTiles_8040344, chatbox_reqBBS_80404C0,
+    chatbox_request_bbs, chatbox_runScript, chatbox_runScript_impl, chatbox_setChoiceCursorGeometry, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_WindowTileHeight' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_CopyBackgroundTiles_8040344 loads this byte into r5 and passes it to CopyBackgroundTiles
+    as the i size, which the source comment describes as the i size in tiles.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript and chatbox_reqBBS_80404C0 both store 8 into this byte during setup, while
+    chatbox_setChoiceCursorGeometry stores a height read from its script arguments at [r0,#4].
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_CopyBackgroundTiles_8040344
+    has `u32 height16 = chatbox->WindowTileHeight;`. It is passed as the height of the background tile
+    copy.'
+  refs:
+  - chatbox_CopyBackgroundTiles_8040344
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_setChoiceCursorGeometry
+    has `chatbox->WindowTileHeight = height;`. It is loaded from the height entry of a size table.'
+  refs:
+  - chatbox_setChoiceCursorGeometry
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)WindowTileHeight\b|\boChatbox_WindowTileHeight\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/chatbox.c:1149:    u32 height16 = chatbox->WindowTileHeight;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_WindowTileHeight in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oChatbox_CurTileHeight16
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_CurTileHeight16 -> oChatbox_WindowTileHeight
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

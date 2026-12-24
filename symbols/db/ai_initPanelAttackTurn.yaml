@@ -6,7 +6,7 @@ summary: 'Initializes one enemy-AI attack turn: reads the difficulty tier, selec
   its duration and boost, sets a panel-choose callback, and arms attack id 0xB.'
 interface: (r5 = enemy object, r7 = AI attack vars struct) -> r0 = undefined; writes oAIAttackVars fields
 details: Runs inside the AI attack state machine (called from ai_attackCycleTick). It maps the enemy's
-  AI-data difficulty byte to a tier and stores it in oAIAttackVars_AiDifficultyTier, then clears oAIAttackVars_InitFlag.
+  AI-data difficulty byte to a tier and stores it in oAIAttackVars_AttackVariant, then clears oAIAttackVars_HitElementFlags.
   It calls sub_80F9FEC with r0=1 to pick an attack pattern, then queries sub_80F9EA4 and sub_80F9E90 to
   fill oAIAttackVars_AttackDuration (halfword) and oAIAttackVars_AttackBoost2. It installs sub_80FAAAC
   as oAIAttackVars_PanelChooseCallback and stores r5+0x60 (likely a pointer into the enemy object's AI
@@ -15,7 +15,7 @@ details: Runs inside the AI attack state machine (called from ai_attackCycleTick
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl battle_getAiDifficultyTier_800FE36 then strb into oAIAttackVars_AiDifficultyTier — reads
+  detail: bl battle_getAiDifficultyTier_800FE36 then strb into oAIAttackVars_AttackVariant — reads
     AI difficulty for this attack; mov r0,#1; bl sub_80F9FEC — selects attack pattern/choice 1 before
     the attack starts; ldr r0,off_80FA0A8 (=sub_80FAAAC); str into oAIAttackVars_PanelChooseCallback —
     registers a panel-selection routine; mov r0,#0xb; bl object_setAttack0 — arms the enemy's attack slot

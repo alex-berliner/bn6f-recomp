@@ -1,0 +1,102 @@
+name: oChatbox_WaitTimer
+address: '0xc'
+kind: struct-field
+status: confirmed
+summary: 'Frame counter for the current textbox wait: counts down pauses, button-wait and menu delays,
+  and counts up while B is held at a button wait.'
+struct: Chatbox
+offset: '0xc'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_WaitTimer is a 2-byte field at offset 0xc of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+WaitTimer[[:space:]].*loc=0xc$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 41 lines in bn6f and cport/src/game use it, from Description, chatbox_8043164, chatbox_804330C,
+    chatbox_80434E0, chatbox_80436E8, chatbox_80438EC, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_WaitTimer' bn6f | grep -v '// symdb:'
+  result: '26 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_E7_buttonhalt stores 5 into the field with a halfword store, then loads it back and
+    branches to continue only when it compares equal to 0, so the button wait holds until the value is
+    cleared.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_EE_pause stores a value built from script bytes with a halfword store, then loads the
+    field and waits for it to reach 0 before releasing the chatbox and advancing the script by 4 bytes.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_ED_select and chatbox_804330C also load the field and compare it against 0 with beq
+    and ble, and the choice setup in Description stores 0xa into it, so menu code reads the same value
+    as a count or position.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript sets it to 1 with a byte store (strb), while the other writers use halfword
+    stores (strh), so the width used for it is not consistent across the code.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_EE_pause has `chatbox->WaitTimer
+    = timer - 1;`. A scripted pause counts it down to zero.'
+  refs:
+  - chatbox_EE_pause
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_8042D68 has `box->WaitTimer
+    = wait - 1;`. The step does nothing else until it runs out.'
+  refs:
+  - chatbox_8042D68
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_E7_buttonhalt has `self->WaitTimer
+    = counter + 1;`. It counts frames with B held, up to 10.'
+  refs:
+  - chatbox_E7_buttonhalt
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 9 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)WaitTimer\b|\boChatbox_WaitTimer\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm03_0_80299B6.c:3338:    spawner->WaitTimer = 8;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(WaitTimer) > 10 and changed(WaitTimer)`
+    then `WaitTimer == prev(WaitTimer) - 1 or WaitTimer in [0, 3, 10]`. Held on 13,994 of 13,994 frames
+    in 30 routes; the field took 10, 11, 12, 13, 14, 15. Put in its place, 9 of 9 other fields of the
+    struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oChatbox_WaitTimer --when 'prev(WaitTimer) > 10 and
+    changed(WaitTimer)' --then 'WaitTimer == prev(WaitTimer) - 1 or WaitTimer in [0, 3, 10]' --routes
+    beastsp_r2b
+  result: held on 2879 of 2879 frames; 0 of 9 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(WaitTimer) and prev(WaitTimer) != 0
+    and WaitTimer > prev(WaitTimer)` then `WaitTimer == prev(WaitTimer) + 1 or WaitTimer in [3, 5, 10]`.
+    Held on 24,797 of 24,797 frames in 61 routes; the field took 2, 3, 4, 5, 6, 7. Put in its place, 8
+    of 9 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oChatbox_WaitTimer --when 'changed(WaitTimer) and prev(WaitTimer)
+    != 0 and WaitTimer > prev(WaitTimer)' --then 'WaitTimer == prev(WaitTimer) + 1 or WaitTimer in [3,
+    5, 10]' --routes menus3
+  result: held on 396 of 396 frames; 0 of 9 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_WaitTimer in bn6f and cport/src/game; claude
+  haiku description)
+previous_names:
+- oChatbox_BoxYX
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_BoxYX -> oChatbox_WaitTimer
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

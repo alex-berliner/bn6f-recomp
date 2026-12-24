@@ -7,8 +7,8 @@ summary: 'Initializes the per-object AI attack state: stores the enemy difficult
 interface: (r0 = BattleObject r5/r7 attack state base, no args used) -> r0 = clobbered; writes oAIAttackVars
   fields on r7
 details: This is an attack-setup routine for the battle AI. It reads the enemy AI data's difficulty byte
-  via battle_getAiDifficultyTier_800FE36 and stores the tier (0-2) into oAIAttackVars_AiDifficultyTier,
-  then sets oAIAttackVars_InitFlag to 1. It calls sub_80F663C with r0=1 (purpose unknown, likely clearing/arming
+  via battle_getAiDifficultyTier_800FE36 and stores the tier (0-2) into oAIAttackVars_AttackVariant,
+  then sets oAIAttackVars_HitElementFlags to 1. It calls sub_80F663C with r0=1 (purpose unknown, likely clearing/arming
   attack vars), installs sub_80F6FD0+1 as oAIAttackVars_PanelChooseCallback, and resolves the target by
   XOR-ing the object's oBattleObject_Alliance with 1 and calling battle_findPlayer, storing the opposing
   player pointer in oAIAttackVars_TargetObjectPtr. Finally it invokes object_setAttack0 with 0xB, selecting
@@ -17,8 +17,8 @@ details: This is an attack-setup routine for the battle AI. It reads the enemy A
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl battle_getAiDifficultyTier_800FE36 then strb r0,[r7,#oAIAttackVars_AiDifficultyTier] — stores
-    AI tier into attack vars; strb r0(=1),[r7,#oAIAttackVars_InitFlag] and ldr off_80F66E0(=sub_80F6FD0+1)
+  detail: bl battle_getAiDifficultyTier_800FE36 then strb r0,[r7,#oAIAttackVars_AttackVariant] — stores
+    AI tier into attack vars; strb r0(=1),[r7,#oAIAttackVars_HitElementFlags] and ldr off_80F66E0(=sub_80F6FD0+1)
     stored to oAIAttackVars_PanelChooseCallback — arms a per-attack callback; eor alliance with 1 then
     bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr] — targets the opposite-alliance (player-side)
     object; mov r0,#0xb; bl object_setAttack0 — selects attack behaviour id 0xB; single caller sub_80F64B0

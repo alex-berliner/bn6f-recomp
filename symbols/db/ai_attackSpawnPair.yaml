@@ -9,7 +9,7 @@ interface: (r5 = attacker battle object, r7 = oAIAttackVars {InitFlag, Damage, S
 details: Reads oBattleObject_Alliance from the attacking object and computes a spawn coordinate as alliance*5+1
   (own side vs enemy side). It calls battle_spawnObjectBBAndInit twice with the same coordinate, first
   with variant 1 then variant 3, so the attack manifests as a pair of related 0xBB objects. Arguments
-  forwarded to the spawner are r2 = oAIAttackVars_InitFlag, r6 = oAIAttackVars_Damage and r4 = oAIAttackVars_SubStepIndex;
+  forwarded to the spawner are r2 = oAIAttackVars_HitElementFlags, r6 = oAIAttackVars_Damage and r4 = oAIAttackVars_SubStepIndex;
   r0/r2 are pushed and popped around the first call because the callee clobbers them. The oAIAttackVars
   field names and the caller chain within an AI attack route indicate this is one step of an AI-driven
   attack routine.
@@ -17,7 +17,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'ldrb r0,[r5,#oBattleObject_Alliance]; mul r0,#5; add r0,#1 builds a side-dependent spawn coordinate;
-    r2/r6/r4 loaded from oAIAttackVars_InitFlag/Damage/SubStepIndex and kept live across both spawn calls;
+    r2/r6/r4 loaded from oAIAttackVars_HitElementFlags/Damage/SubStepIndex and kept live across both spawn calls;
     two consecutive ''bl battle_spawnObjectBBAndInit'' with r1=1 then r1=3 spawns a variant pair; callee
     summary: spawns battle object #0xBB through the type-3 spawner with forwarded arguments; only caller
     sub_8102510 and route ''battlesweep'' place it inside AI attack processing'

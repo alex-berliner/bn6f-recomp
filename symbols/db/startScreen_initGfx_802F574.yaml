@@ -10,7 +10,7 @@ details: "Called once when entering the start/title screen. The struct is pointe
   \ it yields a black-but-responsive start\n     screen with minor graphics noise, per in-source comment).\n  2)\
   \ SetScreenFade(0xC, 0xFF) and musicGameState_8000784 to kick off the fade-in and\n     swap to the title-screen\
   \ music state.\n  3) LoadGFXAnims(pointer to pt_802F5F0) — a 7-entry GFXAnimScript table terminated\n     by 0xFFFFFFFF\
-  \ (six off_802F350/3A0/3F0/440/490/4E0 entries).\n  4) Sets self->oStartScreen_JumpTableOff_00 = 4, which makes\
+  \ (six off_802F350/3A0/3F0/440/490/4E0 entries).\n  4) Sets self->oStartScreen_State = 4, which makes\
   \ the engine dispatch\n     through startscreen_render_802F544 and from there to startscreen_802F60C.\n  5) Calls\
   \ sub_803FA42 and sub_803F838. If sub_803F838 returns Z set (no existing\n     save/player data), self->oStartScreen_Unk_02\
   \ stays 0; otherwise it is set to 1\n     and the title-screen icon count (u8, oStartScreen_Unk_0C) and achievement\n\
@@ -147,7 +147,7 @@ open_questions:
   menu choices does it expose?
 - Meaning of oStartScreen_AchievmentFlags (achievement / event flag bits) and how they are subsequently consumed
   by the title screen UI.
-- Exact role of oStartScreen_JumpTableOff_00 = 4 — does that index the start-screen state handler at startscreen_802F60C?
+- Exact role of oStartScreen_State = 4 — does that index the start-screen state handler at startscreen_802F60C?
 sources:
 - tools/wf run convert-20261011-013438
 - recomp d8c9349

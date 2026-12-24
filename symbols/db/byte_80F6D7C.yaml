@@ -9,7 +9,7 @@ evidence:
 - method: data-inspection
   date: '2026-12-18'
   detail: 'Typed as a u32 array (const, 1 32-bit accesses in 1 places of the typed C: asm31_80EBE00.c:37911 LD32(A_byte_80F6D7C
-    + LD8(vars + oAIAttackVars_AiDifficultyTier) * 4)). reads do not feed a call: plain u32 table. Declared in cport/include/bn6f_data.h;
+    + LD8(vars + oAIAttackVars_AttackVariant) * 4)). reads do not feed a call: plain u32 table. Declared in cport/include/bn6f_data.h;
     tools/struct_pass.py rewrites the reads.'
   reproduce: python3 tools/data_types.py show byte_80F6D7C
   result: 'array, 4 entries; reads do not feed a call: plain u32 table'

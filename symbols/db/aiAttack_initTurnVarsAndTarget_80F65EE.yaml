@@ -20,8 +20,8 @@ evidence:
     as target, and then sets attack state 0xA.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It stores the result of battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AiDifficultyTier
-    and clears oAIAttackVars_InitFlag, which matches the difficulty and init setup in the name.
+  detail: It stores the result of battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AttackVariant
+    and clears oAIAttackVars_HitElementFlags, which matches the difficulty and init setup in the name.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F65EE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis

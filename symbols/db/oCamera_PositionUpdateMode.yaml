@@ -1,0 +1,129 @@
+name: oCamera_PositionUpdateMode
+address: '0x3'
+kind: struct-field
+status: probable
+summary: Selects which per-frame camera position routine runs before the shake. It is set to 1 together
+  with the pointer to the player position when the camera follows the player.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: The byte is used as a 4-byte-indexed function pointer table lookup, classic effect-handler dispatch.
+  refs:
+  - bn6f/asm/asm03_0.s:21266
+  reproduce: grep -n 'oCamera_PositionUpdateMode' bn6f/asm/asm03_0.s | head
+  result: '"ldrb r1, [r5,#oCamera_PositionUpdateMode]\nlsl r1, r1, #2\nldr r0, [r0,r1]\nmov lr, pc\nbx
+    r0"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: camera_writeUnk03_14_80301b2 writes the byte together with Unk_14, both as init parameters —
+    consistent with selecting/configuring a shake effect.
+  refs:
+  - bn6f/asm/asm03_0.s:21266
+  reproduce: grep -n 'oCamera_PositionUpdateMode' bn6f/asm/asm03_0.s | head
+  result: '"strb r0, [r2,#oCamera_PositionUpdateMode]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: During camera init the byte and Unk_14 are pushed together as a pair, suggesting they are coupled
+    configuration values for an effect.
+  refs:
+  - bn6f/asm/asm03_0.s:21266
+  reproduce: grep -n 'oCamera_PositionUpdateMode' bn6f/asm/asm03_0.s | head
+  result: '"ldrb r0, [r5,#oCamera_PositionUpdateMode]\nldr r1, [r5,#oCamera_Unk_14]\npush {r0,r1,r5}"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oCamera_PositionUpdateMode.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_PositionUpdateMode' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (PositionUpdateMode of struct Camera); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PositionUpdateMode\b|\boCamera_PositionUpdateMode\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm03_0_802F2C8.c:433:    u32 shake_offset = (u32)LD8(camera
+    + oCamera_PositionUpdateMode) << 2;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_update reads the byte, shifts it left by 2, and calls the handler loaded from the shake
+    handler table at that offset.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_802FFF4 uses the same byte, scaled by 4, to load the shake handler from the table before
+    running one frame of the camera.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_init_802FF4C saves this byte, clears the camera, and restores it, so it persists as camera
+    state across setup.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_writeUnk03_14_80301b2 stores a new byte here, which sets the active shake effect.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_PositionUpdateMode is a 1-byte field at offset 0x3 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PositionUpdateMode[[:space:]].*loc=0x3$' bn6f/include/structs/Camera.inc
+  result: "9:\tu8 PositionUpdateMode // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from camera_802FFF4, camera_init_802FF4C, camera_update,
+    camera_writeUnk03_14_80301b2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_PositionUpdateMode' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_802FFF4 loads this byte, shifts it left by 2, and uses the result to index the table
+    at off_8030034. Each table entry is one word, so the byte is a shake effect number.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C version camera_update reads the same byte, shifts it left by 2, and stores the result
+    as shake_offset. This confirms the byte is an index scaled to word entries.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_writeUnk03_14_80301b2 stores a byte here together with a word at PositionSrcPtr. camera_init_802FF4C
+    saves and restores the byte around its setup, so the value persists across that call.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): camera_802FFF4 has `u32 shake_offset
+    = (u32)camera->PositionUpdateMode << 2;`. It indexes a small handler table (three entries, going by
+    the table addresses) that runs every frame.'
+  refs:
+  - camera_802FFF4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): camera_targetPlayer has `camera->PositionUpdateMode
+    = 1;`. Value 1 is set together with PositionSrcPtr pointing at the player X.'
+  refs:
+  - camera_targetPlayer
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): camera_init_802FF4C has `camera->PositionUpdateMode
+    = mode;`. It is preserved across the camera clear, like the position source pointer.'
+  refs:
+  - camera_init_802FF4C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PositionUpdateMode\b|\boCamera_PositionUpdateMode\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1490:    u32 mode = camera->PositionUpdateMode;'
+changes:
+- date: '2026-10-15'
+  what: rename oCamera_Unk_03 -> oCamera_PositionUpdateMode
+  where: bn6f c8e36299
+  tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oCamera_ShakeEffectIndex -> oCamera_PositionUpdateMode
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oCamera_Unk_03
+- oCamera_ShakeEffectIndex

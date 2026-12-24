@@ -6,7 +6,7 @@ summary: 'AI attack state-machine step: pick a target panel via callback, reserv
   as moving there, or abort the attack if it cannot move.'
 interface: (uses oAIAttackVars frame at r7, object at r5) -> void; sets HasMoved=0 and exits attack state
   on failure
-details: First checks object_canMove; if blocked, it clears oAIAttackVars_HasMoved and calls object_exitAttackState
+details: First checks object_canMove; if blocked, it clears oAIAttackVars_AttackSucceeded and calls object_exitAttackState
   to bail out. Otherwise it invokes the PanelChooseCallback (called via bx with LR=PC, returning panel
   X in r0 and Y in r1); if the callback returns X==0 it also aborts the same way. On success it stores
   the chosen X/Y into oBattleObject_FuturePanelX/Y, calls object_reservePanel to claim the destination

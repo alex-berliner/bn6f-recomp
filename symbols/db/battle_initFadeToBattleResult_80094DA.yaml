@@ -6,7 +6,7 @@ previous_names:
 status: probable
 summary: Drives a battle-end fade-out and hands off to the post-battle state when the fade finishes.
 interface: (no input registers from caller) -> r0 = fade colour slot (1 or 4) on the first entry, nothing
-  afterwards ; sets oBattleState_Unk_03 and oBattleState_Index_00
+  afterwards ; sets oBattleState_Unk_03 and oBattleState_StateIndex
 details: "Called every frame while the battle main loop sits in battle state Index_00 = 8 (the comment\
   \ in the\n  source labels this as \"trigger sub_8007B80 via battle_main_8007800\").\n\n  First entry\
   \ path (oBattleState_Unk_03 == 0): asks battle_countOpponentActorsWithNameIdInRange_800A7A6\n  whether\
@@ -16,7 +16,7 @@ details: "Called every frame while the battle main loop sits in battle state Ind
   \ stores 4 into oBattleState_Unk_03 to mark \"fade armed\" and returns.\n\n  Second entry path (oBattleState_Unk_03\
   \ != 0): polls IsScreenFadeActive; once the fade is no\n  longer active, musicGameState_8000784 swaps\
   \ the music state, FreeAllObjectsOfSpecifiedTypes\n  is called with r0=0x1a to tear down remaining battle\
-  \ objects, and 8 is stored into\n  oBattleState_Index_00 to switch the battle main state machine into\
+  \ objects, and 8 is stored into\n  oBattleState_StateIndex to switch the battle main state machine into\
   \ the post-fade handler.\ndetails: |\n  The two constant ranges (0x173-0x17e NameIDs and the high-nibble\
   \ check of Unk_1f) suggest the\n  early branch only triggers for a particular family of opponent actors\
   \ (the NameIDs correspond\n  to specific Navi/virus entries).\n"
@@ -29,7 +29,7 @@ evidence:
     and the literal `cmp r0, #1` - Fade colour slot selection: `mov r0, #4` vs `mov r0, #0xc`, then `bl
     SetScreenFade` with `r1 = #0x10` - Fade polling and handoff: `bl IsScreenFadeActive ; beq locret_800951C`,
     `bl musicGameState_8000784`, `mov r0, #0x1a ; bl FreeAllObjectsOfSpecifiedTypes`, `mov r0, #8 ; str
-    r0, [r5,#oBattleState_Index_00]` - All 31 captured-call entries share the same `r1=080094db ; r2=0000ffff
+    r0, [r5,#oBattleState_StateIndex]` - All 31 captured-call entries share the same `r1=080094db ; r2=0000ffff
     ; r3=02036828` setup from the battle main loop, and exit with r0=1 or 4 matching the two chosen fade
     slots'
   refs:

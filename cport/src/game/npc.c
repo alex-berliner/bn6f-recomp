@@ -81,7 +81,7 @@ static void init_overworld_npc(u32 npc) {
     call_setNPCScript_809F506(LD32(npc + oOverworldNPCObject_UnkFlags_60), npc);
 
     ST32(npc + oOverworldNPCObject_HiddenOAMPieces, 0);
-    ST32(npc + oOverworldNPCObject_HiddenOAMPiecesUpdate, 0);
+    ST32(npc + oOverworldNPCObject_HiddenOAMPiecesPrev, 0);
     ST8(npc + oOverworldNPCObject_MovementDirection, 0);
     ST8(npc + oOverworldNPCObject_MovementDirectionPrev, 0);
     ST8(npc + oOverworldNPCObject_InteractionLocked, 0);
@@ -89,7 +89,7 @@ static void init_overworld_npc(u32 npc) {
     ST8(npc + oOverworldNPCObject_PaletteIndex, 0);
     ST32(npc + oOverworldNPCObject_UnkFlags_60, 0);
     ST32(npc + oOverworldNPCObject_LayerPriorityOverride, 0);
-    ST32(npc + oOverworldNPCObject_BusyFlag, 0);
+    ST32(npc + oOverworldNPCObject_InteractionFlags, 0);
     ST32(npc + oOverworldNPCObject_InteractionAreaPtr, 0);
     ST32(npc + oOverworldNPCObject_InteractionAreaHandle, 0);
     ST8(npc + oOverworldNPCObject_CenterOffsetX, 0);
@@ -98,9 +98,9 @@ static void init_overworld_npc(u32 npc) {
 
     /* 0xFF: no sprite or animation selected yet */
     ST16(npc + oOverworldNPCObject_NPCSprite, 0xFF);
-    ST16(npc + oOverworldNPCObject_NPCSpriteUpdate, 0xFF);
+    ST16(npc + oOverworldNPCObject_LoadedNPCSprite, 0xFF);
     ST8(npc + oOverworldNPCObject_AnimationSelect, 0xFF);
-    ST8(npc + oOverworldNPCObject_AnimationSelectUpdate, 0xFF);
+    ST8(npc + oOverworldNPCObject_LastAppliedAnimation, 0xFF);
 
     ST8(npc + oOverworldNPCObject_CurState, NPC_CUR_STATE_STANDARD);
     ST8(npc + oOverworldNPCObject_CollisionRadius, 4);
@@ -284,18 +284,18 @@ static u32 step_script_and_action(u32 npc, u32 script_r2) {
     call_sprite_setFlip(mirrored, npc);
 
     u32 sprite = LD16(npc + oOverworldNPCObject_NPCSprite);
-    if (sprite != LD16(npc + oOverworldNPCObject_NPCSpriteUpdate)) {
+    if (sprite != LD16(npc + oOverworldNPCObject_LoadedNPCSprite)) {
         /* the script changed the sprite: load it */
         u32 category = LD32(npc + oOverworldNPCObject_NPCSpriteCategory);
         npc = call_sprite_load_npc_standard_809E5E2(0x80, category, sprite, npc).r5;
         npc = call_sprite_loadAnimationData_npc_standard_809E5E2(npc).r5;
         apply_shadow_mode(npc);
         /* force the animation to be set again */
-        ST8(npc + oOverworldNPCObject_AnimationSelectUpdate, 0xFF);
+        ST8(npc + oOverworldNPCObject_LastAppliedAnimation, 0xFF);
     }
 
     u32 animation = LD8(npc + oOverworldNPCObject_AnimationSelect);
-    if (animation != LD8(npc + oOverworldNPCObject_AnimationSelectUpdate)) {
+    if (animation != LD8(npc + oOverworldNPCObject_LastAppliedAnimation)) {
         call_sprite_setAnimation_npc_standard_809E5E2(animation, npc);
         npc = call_sprite_loadAnimationData_npc_standard_809E5E2(npc).r5;
     }
@@ -317,17 +317,17 @@ static void update_standard_npc(u32 npc, u32 script_r2) {
     u32 r3 = call_sprite_setPalette(palette, npc).r3;
 
     u32 hidden_pieces = LD32(npc + oOverworldNPCObject_HiddenOAMPieces);
-    if (hidden_pieces != LD32(npc + oOverworldNPCObject_HiddenOAMPiecesUpdate))
+    if (hidden_pieces != LD32(npc + oOverworldNPCObject_HiddenOAMPiecesPrev))
         r3 = call_sprite_setUnk0x2c(hidden_pieces, npc).r3;
 
     /* remember what the sprite now shows */
     ST8(npc + oOverworldNPCObject_MovementDirectionPrev,
         LD8(npc + oOverworldNPCObject_MovementDirection));
-    ST8(npc + oOverworldNPCObject_AnimationSelectUpdate,
+    ST8(npc + oOverworldNPCObject_LastAppliedAnimation,
         LD8(npc + oOverworldNPCObject_AnimationSelect));
-    ST16(npc + oOverworldNPCObject_NPCSpriteUpdate,
+    ST16(npc + oOverworldNPCObject_LoadedNPCSprite,
          LD16(npc + oOverworldNPCObject_NPCSprite));
-    ST32(npc + oOverworldNPCObject_HiddenOAMPiecesUpdate,
+    ST32(npc + oOverworldNPCObject_HiddenOAMPiecesPrev,
          LD32(npc + oOverworldNPCObject_HiddenOAMPieces));
 
     npc = call_npc_createInteractionAreas_809F526_npc_standard_809E5E2(r3, npc).r5;
@@ -422,7 +422,7 @@ static NpcStepResult run_npc_movement_step(u32 movement_flag, u32 r2, u32 object
  * or diagonal, chosen by MovementFlag_0a as a jump table offset), then the NPC's
  * secondary script. */
 static void npc_do_non_cutscene_movement(u32 r2, u32 object) {
-    u32 movement_flag = LD8(object + oOverworldNPCObject_MovementFlag_0a);
+    u32 movement_flag = LD8(object + oOverworldNPCObject_ActionStep);
     u32 step = LD32(A_jt_809E6F0 + movement_flag);
     NpcStepResult after_step = run_npc_movement_step(movement_flag, r2, object, step);
 
@@ -479,7 +479,7 @@ void start_npc_walk_step(u32 npc) {
     ST32(npc + oOverworldNPCObject_DeltaY, ((u32)LDS8(unit + 1) * speed) << 12);
     ST32(npc + oOverworldNPCObject_DeltaZ, 0);
 
-    ST8(npc + oOverworldNPCObject_MovementFlag_0a, 4);
+    ST8(npc + oOverworldNPCObject_ActionStep, 4);
 
     /* Position after the first frame */
     u32 delta_x = LD32(npc + oOverworldNPCObject_DeltaX);
@@ -608,7 +608,7 @@ Next npc_nonCutsceneMovementUpdate_809E7D8(void) {
 /*
  * npc_doHopMovement_809e8cc — run one step of an overworld NPC's hop/leap movement.
  *
- * The NPC's oOverworldNPCObject_MovementFlag_0a byte selects one of six handlers
+ * The NPC's oOverworldNPCObject_ActionStep byte selects one of six handlers
  * (init/update × hop/leap/diagonal leap) through a jump table; the raw byte is used
  * directly as a byte offset, so the stored values are 0, 4, 8, 12, 16, 20.
  * Afterwards the NPC's secondary script callback always runs.
@@ -679,7 +679,7 @@ static void run_secondary_script_maybe_npc_doHopMovement_809e8cc(void) {
  * script. Returns nothing: no caller of npc_doHopMovement_809e8cc reads its r0 or
  * flags (its contract), which stay as npc_runSecondaryScriptMaybe_809ebf8 left them. */
 static void npc_doHopMovement(OverworldNPCObject *npc) {
-    u32 movement_flag = npc->MovementFlag_0a;
+    u32 movement_flag = npc->ActionStep;
 
     /* Only the six byte offsets below select a handler. The original reads the table
      * entry before the switch for every value; for any other value that read is unused,
@@ -731,7 +731,7 @@ void npc_init_hop_movement(OverworldNPCObject *npc) {
     npc->HopDelta = hop_delta << 12;
 
     npc->InteractionLocked = 1;
-    npc->MovementFlag_0a = NPC_MOVEMENT_FLAG_HOP;
+    npc->ActionStep = NPC_MOVEMENT_FLAG_HOP;
 }
 
 /* npc_initHopMovement_809e8fc(r5 = NPC object) */
@@ -871,7 +871,7 @@ NpcLeapResult update_npc_leap(OverworldNPCObject *npc) {
     result.floorZ = call_checkZCoordModifiers_8031612_npc_updateLeapMovement_809e95e((u32)(uintptr_t)npc + oOverworldNPCObject_Coords).r0 << 16;
 
     /* Table entry: which coordinate to move, and whether to subtract or add. */
-    Rec_NPCLeapDirectionTable *entry = G(Rec_NPCLeapDirectionTable, A_NPCLeapDirectionTable + (u32)npc->Undetected_06 * 2);
+    Rec_NPCLeapDirectionTable *entry = G(Rec_NPCLeapDirectionTable, A_NPCLeapDirectionTable + (u32)npc->LeapDirection * 2);
     u32 axisOffset = entry->unk_00;
     u32 isNegative = entry->unk_01;
     u32 step = npc->MovementCoordOffset;
@@ -932,7 +932,7 @@ void init_diagonal_leap_movement(OverworldNPCObject *npc) {
     npc->DeltaY = distance << 12;
 
     npc->InteractionLocked = TRUE;
-    npc->MovementFlag_0a = DIAGONAL_LEAP_MOVEMENT_FLAG;
+    npc->ActionStep = DIAGONAL_LEAP_MOVEMENT_FLAG;
 }
 
 /* npc_initDiagonalLeapMovement_809e9c0(r5 = overworld NPC object) */
@@ -980,7 +980,7 @@ LeapUpdateResult update_diagonal_leap(OverworldNPCObject *npc) {
     u32 z_check_shifted = z_check << 16;
 
     /* Move the coordinate chosen by the leap table by one step, down or up. */
-    Rec_byte_809EA34 *table_entry = G(Rec_byte_809EA34, LEAP_TABLE + (u32)npc->Undetected_06 * 2);
+    Rec_byte_809EA34 *table_entry = G(Rec_byte_809EA34, LEAP_TABLE + (u32)npc->LeapDirection * 2);
     u32 field_offset = table_entry->unk_00;
     u32 decrease = table_entry->unk_01;
     u32 step = npc->MovementCoordOffset;
@@ -1086,8 +1086,8 @@ enum {
 static void npc_wait_anim_frame(OverworldNPCObject *npc, u32 secondaryArg) {
     OverworldNPCObject *npcAddr = npc;
 
-    if (npc->MovementFlag_0a == 0) {
-        npc->MovementFlag_0a = MOVEMENT_FLAG_AWAITING_FRAME;
+    if (npc->ActionStep == 0) {
+        npc->ActionStep = MOVEMENT_FLAG_AWAITING_FRAME;
     } else {
         u32 target = npc->Unk_80;
         call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters((u32)(uintptr_t)npcAddr);
@@ -1127,7 +1127,7 @@ static inline call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallb
 /* register form: the callback is reached through a code address, and whatever it
  * leaves in r2 and r5 is handed straight on to the secondary script runner. */
 static void run_npc_native_callback(OverworldNPCObject *npc) {
-    u32 callback = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Undetected_7c);
+    u32 callback = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_NativeCallbackPtr);
 
     GUEST_CALL_ADDR(callback);                       /* r2 and r5 pass through from entry */
     call_npc_runSecondaryScriptMaybe_809ebf8_npc_runNativeCallback_809ea74(R2, G(OverworldNPCObject, R5));
@@ -1360,7 +1360,7 @@ void call_action_handler(u32 handler) {
  * The NPC's movement flag (0 or 4) indexes a two-entry table:
  * 0 = init handler, 4 = wait-for-close handler. */
 static void npc_inChatbox_run_current_action(OverworldNPCObject *npc) {
-    u32 flag = npc->MovementFlag_0a;
+    u32 flag = npc->ActionStep;
     /* Table of chatbox action handlers, indexed by the movement flag */
     u32 handler = off_809EB14[flag / sizeof(*off_809EB14)];
     call_action_handler(handler);
@@ -1468,7 +1468,7 @@ static void chatbox_cur_action_init(OverworldNPCObject *npc_ptr, u32 r3) {
 
             u32 mys_r0, mys_r1, mys_r2, mys_r3;
             call_mystery_setup(cb_data, (u32)(uintptr_t)chatbox_ptr, &mys_r0, &mys_r1, &mys_r2, &mys_r3);
-            chatbox_ptr->ParamC = mys_r0;
+            chatbox_ptr->TextParam3 = mys_r0;
             chatbox_ptr->TextParam4 = mys_r1;
             npc_ptr->TextScriptIndex = mys_r2;
             cur_r0 = mys_r0;
@@ -1496,7 +1496,7 @@ static void chatbox_cur_action_init(OverworldNPCObject *npc_ptr, u32 r3) {
     }
 
 done:
-    npc_ptr->MovementFlag_0a = 4;
+    npc_ptr->ActionStep = 4;
     call_wait_close();
 }
 
@@ -1556,7 +1556,7 @@ static u32 run_npc_command(u32 npc, u8 *script) {
  * npc_addr is the guest address of the object, which the command handlers need;
  * npc is the same object viewed as a struct. */
 static void run_npc_primary_script(u32 npc_addr, OverworldNPCObject *npc) {
-    while (npc->TerminateScript_19 == 0) {
+    while (npc->ScriptSuspended == 0) {
         u32 script = npc->AnimationScriptPtr;
         u32 next_script = run_npc_command(npc_addr, G(u8, script));
         npc->AnimationScriptPtr = next_script;
@@ -1603,7 +1603,7 @@ static NpcCommandResult run_npc_command_npc_runSecondaryScriptMaybe_809ebf8(u32 
  * (TerminateScript_1f set), count down the secondary timer instead.
  * An NPC without a secondary script does nothing. */
 static void run_npc_secondary_script(u32 npc) {
-    while (LD8(npc + oOverworldNPCObject_TerminateScript_1f) == 0) {
+    while (LD8(npc + oOverworldNPCObject_SecondaryScriptPaused) == 0) {
         u32 script = LD32(npc + oOverworldNPCObject_UnkNPCScriptPtr_5c);
         if (script == 0)
             return;
@@ -1636,13 +1636,13 @@ typedef struct {
 } NpcDecTimerResult;
 
 static NpcDecTimerResult npc_decrement_secondary_timer(OverworldNPCObject *npc) {
-    u32 timer_before = npc->Timer_22;
+    u32 timer_before = npc->SecondaryScriptTimer;
     u32 timer_after = timer_before - 1;
-    npc->Timer_22 = timer_after;
+    npc->SecondaryScriptTimer = timer_after;
 
     /* Timer expired: flag the script for teardown; the timer reads back as 0. */
     if (timer_after == 0) {
-        npc->TerminateScript_1f = 0;
+        npc->SecondaryScriptPaused = 0;
     }
 
     NpcDecTimerResult result = { .timer_after = timer_after, .timer_before = timer_before };
@@ -3023,7 +3023,7 @@ u8 read_script_byte(u8 *script_ptr, u32 byte_offset) {
 static u32 set_animation_force_update(OverworldNPCObject *npc, u8 *script_ptr) {
     u8 animation = read_script_byte(script_ptr, 1);  /* operand byte after the opcode */
     npc->AnimationSelect = animation;
-    npc->AnimationSelectUpdate = ~animation;
+    npc->LastAppliedAnimation = ~animation;
     return (uintptr_t)script_ptr + SET_ANIMATION_FORCE_UPDATE_CMD_BYTES;
 }
 
@@ -3197,8 +3197,8 @@ static u32 npc_pause_secondary_script(OverworldNPCObject *npc, const u8 *script,
     u8 wait_frames = script[1];
 
     npc->ScriptPauseFlag = 0;
-    npc->Timer_22 = wait_frames;
-    npc->TerminateScript_1f = 1;
+    npc->SecondaryScriptTimer = wait_frames;
+    npc->SecondaryScriptPaused = 1;
 
     return script_ptr + NPC_PAUSE_COMMAND_SIZE;
 }
@@ -3213,7 +3213,7 @@ Next NPCCommand_pause_secondary_script(void) {
  * its timer, then return 0 as the command's result. */
 static u32 end_secondary_script(OverworldNPCObject *npc) {
     npc->UnkNPCScriptPtr_5c = 0;  /* no secondary script */
-    npc->Timer_22 = 0;
+    npc->SecondaryScriptTimer = 0;
     return 0;
 }
 
@@ -3253,7 +3253,7 @@ static u32 init_native_callback(OverworldNPCObject *npc, u32 script) {
     u32 i;
 
     npc->LinkRegister = next_command;
-    npc->Undetected_7c = call_ReadNPCScriptWord_NPCCommand_init_native_callback(script + 1);
+    npc->NativeCallbackPtr = call_ReadNPCScriptWord_NPCCommand_init_native_callback(script + 1);
     npc->CurAction = MOVEMENT_FLAG_CALL_NATIVE_FUNCTION;
     npc->MovementFlag_0a_Unk_0b = 0;
 
@@ -3335,7 +3335,7 @@ static NativeCallbackInit init_native_callback_command(OverworldNPCObject *npc, 
 
     /* The 32-bit word that follows is read from the script stream. */
     callback = read_npc_script_word_ReadNPCScriptWord((uintptr_t)script + CALLBACK_POINTER_OFFSET);
-    npc->Undetected_7c = callback.value;
+    npc->NativeCallbackPtr = callback.value;
 
     /* Mark the NPC as running a native callback and reset its movement flag. */
     npc->CurAction = MOVEMENT_FLAG_CALL_NATIVE_FUNCTION;
@@ -4172,7 +4172,7 @@ enum {
 static void npc_init_leap_from_script(OverworldNPCObject *npc, Rec_npc_init_leap_from_script_script *script) {
     npc->MovementSpeed = script->unk_01;
     npc->MovementDistance = script->unk_02;
-    npc->Undetected_06 = script->unk_03;
+    npc->LeapDirection = script->unk_03;
     npc->MovementCoordOffset = script->unk_04;
     npc->CurAction = MOVEMENT_FLAG_HOP_OR_LEAP;
     npc->MovementFlag_0a_Unk_0b = LEAP_MOVEMENT_FLAG_NPCCommand_init_leap;
@@ -4218,7 +4218,7 @@ static VerticalMovementInit init_vertical_movement(OverworldNPCObject *npc, Rec_
 
     npc->MovementSpeed = movement_speed;
     npc->MovementDistance = movement_distance;
-    npc->Undetected_06 = undetected_06;
+    npc->LeapDirection = undetected_06;
 
     npc->CurAction = MOVEMENT_FLAG_DEFAULT_MOVING;
     npc->MovementFlag_0a_Unk_0b = VERTICAL_MOVEMENT_INITIAL_FLAGS;
@@ -4260,7 +4260,7 @@ static u32 init_diagonal_leap(OverworldNPCObject *npc, Rec_init_diagonal_leap_cm
 
     npc->MovementSpeed = cmd->unk_01;
     npc->MovementDistance = cmd->unk_02;
-    npc->Undetected_06 = cmd->unk_03;
+    npc->LeapDirection = cmd->unk_03;
     npc->MovementCoordOffset = cmd->unk_04;
 
     npc->CurAction = MOVEMENT_FLAG_HOP_OR_LEAP;
@@ -4444,7 +4444,7 @@ static u32 npc_command_jack_out(OverworldNPCObject *npc) {
 
     npc->AnimationSelect = animation;
     /* A value that differs from the selection forces an animation update. */
-    npc->AnimationSelectUpdate = ~animation;
+    npc->LastAppliedAnimation = ~animation;
 
     u32 flags = npc->UnkFlags_60;
     npc->UnkFlags_60 = flags | (OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION
@@ -4542,9 +4542,9 @@ Next NPCCommand_jump_if_screen_fade_active(void) {
  * the terminate and chat-trigger flags and the secondary script pointer. */
 void set_npc_script(OverworldNPCObject *npc, u32 script) {
     npc->AnimationScriptPtr = script;
-    npc->TerminateScript_19 = 0;
+    npc->ScriptSuspended = 0;
     npc->ChatTriggered = 0;
-    npc->TerminateScript_1f = 0;
+    npc->SecondaryScriptPaused = 0;
     npc->UnkNPCScriptPtr_5c = 0;
 }
 
@@ -4558,7 +4558,7 @@ Next setNPCScript_809F506(void) {
 /* Clear the overworld NPC's script-0x19 "terminate script" flag, which re-enables
  * the script. Returns 0, the value stored (left in r0 by the original). */
 u32 enable_npc_script_0x19(u32 npc) {
-    ST8(npc + oOverworldNPCObject_TerminateScript_19, 0);
+    ST8(npc + oOverworldNPCObject_ScriptSuspended, 0);
     return 0;
 }
 
@@ -4630,7 +4630,7 @@ static InteractionAreaLeftovers npc_create_interaction_areas(u32 npc, u32 r2, u3
             OW_OBJECT_INTERACTION_AREA_FLAG_0x1
                 | OW_OBJECT_INTERACTION_AREA_FLAG_0x10000
                 | OW_OBJECT_INTERACTION_AREA_FLAG_0x40000,
-            npc + oOverworldNPCObject_BusyFlag);
+            npc + oOverworldNPCObject_InteractionFlags);
 
         if (npcFlags & (OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION
                         | OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10)) {
@@ -4650,7 +4650,7 @@ static InteractionAreaLeftovers npc_create_interaction_areas(u32 npc, u32 r2, u3
         }
     }
 
-    ST32(npc + oOverworldNPCObject_BusyFlag, 0);
+    ST32(npc + oOverworldNPCObject_InteractionFlags, 0);
     ST32(npc + oOverworldNPCObject_InteractionAreaHandle, 0);
     return out;
 }
@@ -4721,7 +4721,7 @@ Next npc_rebuildInteractionArea_809F5B0(void) {
  * the halfword that follows the movement flag. */
 static void npc_begin_chatbox_state(OverworldNPCObject *npc) {
     npc->CurActionBackup = npc->CurAction;
-    npc->MovementFlagBackup = npc->MovementFlag_0a;
+    npc->MovementFlagBackup = npc->ActionStep;
     npc->CurState = NPC_CUR_STATE_IN_CHATBOX;
     npc->CurAction = 0;
     npc->MovementFlag_0a_Unk_0b = 0;
@@ -4743,7 +4743,7 @@ AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader 
 void reset_npc_standard_state(OverworldNPCObject *npc) {
     npc->CurState = NPC_CUR_STATE_STANDARD;
     npc->CurAction = npc->CurActionBackup;
-    npc->MovementFlag_0a = npc->MovementFlagBackup;
+    npc->ActionStep = npc->MovementFlagBackup;
 
     /* Skip the animation reset for NPCs that turn to face the player. */
     if ((npc->UnkFlags_60 &
@@ -4873,7 +4873,7 @@ Sub809F68C_Result clear_npc_busy_flags(void) {
     u32 end = cursor + NPC_ARRAY_BYTES;
 
     do {
-        npc->BusyFlag &= ~1u;
+        npc->InteractionFlags &= ~1u;
         ++npc;
         cursor += sizeof(OverworldNPCObject);
     } while (cursor < end);
@@ -4896,7 +4896,7 @@ Next npc_clearAllBusyFlags_809F68C(void) {
 
 /* Clear the NPC's byte at +0x19. Returns 0, which is also what callers see in the N/Z flags. */
 u32 clear_npc_byte_19(OverworldNPCObject *npc) {
-    npc->TerminateScript_19 = 0;
+    npc->ScriptSuspended = 0;
     return 0;
 }
 

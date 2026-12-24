@@ -1407,6 +1407,28 @@ record stages in worktrees on branches `discover/RUN_ID` (bn6f's from `recomp-fi
 `master`. A run that stops earlier leaves both refs where they were; details, answer formats and timings:
 [discover-notes](workflows/discover-notes.md).
 
+### Struct fields: blind claims, tested on recorded play
+
+Raises the struct fields of `tools/north_star.py`. The tools keep their data in `build/field-flow` and `build/field-claims`.
+
+1. **Record** the original game: `python3 tools/field_flow.py run -j 6` (all routes: every struct byte that changes, per game frame;
+   one field: `python3 tools/field_flow.py show oStruct_Field`).
+2. **Claim, blind**: `python3 tools/field_claims.py ask`. The model reads the C code with the field's name replaced by F1, F2. It gives the
+   meaning, the lines that show it, and predictions `when` / `then` about recorded values. It sees no value.
+3. **Test**: `python3 tools/field_claims.py test`. A prediction is *held* when it was true on 99.5% of at least 30 frames, the field took at
+   least 2 values, and at most a fifth of the other fields pass in its place. Otherwise it is failed, weak or unseen.
+4. **Revise and review**: `revise` shows the results on half the routes; the corrected prediction counts on the other half only.
+   `review` gives a second reader all uses of the field: do they fit, is the old name right, do the predictions test the meaning.
+5. **Decide**: `python3 tools/field_claims.py decide`. *Probable*: a quoted line really stands in the code, no use contradicts the claim, and
+   its predictions did not all fail. *Confirmed*: also a prediction that held in 2 routes and on 100 frames, that the reviewer calls a test of
+   the meaning, and none that failed. What a reading by hand took out is in `symbols/field-claims-by-hand.tsv`.
+6. **Rename**: `python3 tools/rename_fields.py apply build/field-claims/renames.tsv` (STRUCT, old, new). It keeps bn6f's ROM and the
+   compiled code of every C file of the port the same, or undoes everything.
+7. **Write**: `python3 tools/field_claims.py promote --map build/field-claims/renames.tsv`. Each entry gets a `predict` command that runs alone.
+
+`Size` and `End` markers: `python3 tools/field_sizes.py --write` confirms a size when the game's own clear or copy starts at an instance
+and stops exactly there. Tests: `python3 -m pytest -q tools/test_fields.py`.
+
 ## 7. Lessons and pitfalls
 
 - A background `&` on a chain that sets a shell variable backgrounds the

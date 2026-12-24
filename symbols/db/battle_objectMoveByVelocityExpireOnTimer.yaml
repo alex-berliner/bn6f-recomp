@@ -8,7 +8,7 @@ summary: 'Per-frame battle-object update: integrates X/Y velocity into position,
 interface: (r5 = battle object pointer; r0/r1 unused on entry) -> r0 = destroyed (returns with state CUR_STATE_DESTROY
   on timer expiry); no meaningful return otherwise
 details: 'Uses r5 as the battle object: adds oBattleObject_XVelocity to oBattleObject_X and oBattleObject_YVelocity
-  to oBattleObject_Y, then recomputes PanelX/PanelY via object_setPanelsFromCoordinates and syncs collision/facing
+  to oBattleObject_YFraction, then recomputes PanelX/PanelY via object_setPanelsFromCoordinates and syncs collision/facing
   via object_updateCollisionPanels. It calls object_highlightPanel with the object''s PanelX/PanelY to
   mark the tile it occupies. It decrements oBattleObject_Timer; while it stays positive the object lives
   for another frame, but once it hits 0 the collision region is cleared with object_clearCollisionRegion

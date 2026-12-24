@@ -1,9 +1,9 @@
 name: TotalDamageTaken
 address: '0x20'
 kind: struct-field
-status: probable
-summary: Running total of damage taken by the battle object, capped at 0xFFFF, read by the battle code
-  as the player's total damage for the battle.
+status: confirmed
+summary: Total damage this actor has taken in the current battle. It rises with each hit, is capped at
+  0xFFFF and returns to 0 only on a reset.
 struct: AIData
 offset: '0x20'
 size: 2
@@ -34,9 +34,53 @@ evidence:
   date: '2026-12-10'
   detail: The C version add_total_damage_taken reads the field, adds the damage value, and writes the
     sum back, matching the assembly's accumulate-and-store pattern.
-open_questions:
-- The context does not show when the total resets, or whether the damage is counted per hit or per tick.
-  The clamp in the assembly is the only sign of the 0xFFFF limit, and the C version does not show it.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_aiAddTotalDamageTaken_8010548
+    has `u32 total = aiData->TotalDamageTaken + damage;`. Each damage amount is added to a running total.'
+  refs:
+  - battle_aiAddTotalDamageTaken_8010548
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_getPlayerTotalDamageTaken
+    has `return player->AIDataPtr->TotalDamageTaken;`. The value is read back as the player''s total damage
+    taken.'
+  refs:
+  - battle_getPlayerTotalDamageTaken
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TotalDamageTaken\b|\boAIData_TotalDamageTaken\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm00_2.c:6750:    u32 total = aiData->TotalDamageTaken + damage;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(TotalDamageTaken) > 0 and changed(TotalDamageTaken)
+    and TotalDamageTaken != 0` then `TotalDamageTaken > prev(TotalDamageTaken)`. Held on 1,126 of 1,126
+    frames in 41 routes; the field took 20, 160, 240, 320, 340, 380. Put in its place, 10 of 10 other
+    fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oAIData_TotalDamageTaken --when 'prev(TotalDamageTaken)
+    > 0 and changed(TotalDamageTaken) and TotalDamageTaken != 0' --then 'TotalDamageTaken > prev(TotalDamageTaken)'
+    --routes scn_n_r11_aie
+  result: held on 73 of 73 frames; 0 of 8 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(TotalDamageTaken) > 0 and changed(JoypadHeld)`
+    then `TotalDamageTaken >= prev(TotalDamageTaken) or TotalDamageTaken == 0`. Held on 22,519 of 22,519
+    frames in 43 routes; the field took 10, 20, 80, 160, 240, 320. Put in its place, 8 of 10 other fields
+    of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oAIData_TotalDamageTaken --when 'prev(TotalDamageTaken)
+    > 0 and changed(JoypadHeld)' --then 'TotalDamageTaken >= prev(TotalDamageTaken) or TotalDamageTaken
+    == 0' --routes scn_c11_1 scn_c11_2 scn_w4b_r9_c122 scn_n_r11_aie scn_n_r4_ai18 scn_n_r11_ai5
+  result: weak on 6419 of 6419 frames; 2 of 8 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oAIData_TotalDamageTaken in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

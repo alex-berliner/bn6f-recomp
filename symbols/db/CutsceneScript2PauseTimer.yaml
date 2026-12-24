@@ -1,8 +1,9 @@
 name: CutsceneScript2PauseTimer
 address: '0xd'
 kind: struct-field
-status: hypothesis
-summary: Field CutsceneScript2PauseTimer of struct CutsceneState (1 byte(s) at 0xd); meaning not yet established.
+status: probable
+summary: Short pause countdown for cutscene script 2. The pause command loads it and lowers it by 1 per
+  run, and it reads 255 once the pause expires. It can be reloaded while a leftover value is still there.
 struct: CutsceneState
 offset: '0xd'
 size: 1
@@ -20,8 +21,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_CutsceneScript2PauseTimer' bn6f
     | grep -v '// symdb:'
   result: no lines
-open_questions:
-- Nothing uses it by name; a user would settle what it holds.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCmd_pause has `bool expired
+    = (timer == 0);`. The pause ends when the value was 0 before the decrement.'
+  refs:
+  - CutsceneCmd_pause
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(CutsceneScript2PauseTimer) == CutsceneScript2PauseTimer
+    + 1 and CutsceneScript2PauseTimer >= 1 and CutsceneScript2PauseTimer <= 253 and next(CutsceneScript2PauseTimer)
+    == CutsceneScript2PauseTimer - 1 and CutsceneScriptPos2 != 0` then `not changed(CutsceneScriptPos2)`.
+    Held on 950 of 950 frames in 8 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 9 of 11
+    other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCutsceneState_CutsceneScript2PauseTimer --when 'prev(CutsceneScript2PauseTimer)
+    == CutsceneScript2PauseTimer + 1 and CutsceneScript2PauseTimer >= 1 and CutsceneScript2PauseTimer
+    <= 253 and next(CutsceneScript2PauseTimer) == CutsceneScript2PauseTimer - 1 and CutsceneScriptPos2
+    != 0' --then 'not changed(CutsceneScriptPos2)' --routes beastsp_r4
+  result: held on 452 of 452 frames; 2 of 11 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_CutsceneScript2PauseTimer in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

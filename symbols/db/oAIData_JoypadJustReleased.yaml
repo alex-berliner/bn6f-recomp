@@ -1,0 +1,69 @@
+name: oAIData_JoypadJustReleased
+address: '0x26'
+kind: struct-field
+status: probable
+summary: Buttons let go this frame on the battle virtual joypad (held the frame before but not now). Cleared
+  when the battle is over.
+struct: AIData
+offset: '0x26'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIData_JoypadJustReleased is a 2-byte field at offset 0x26 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JoypadJustReleased[[:space:]].*loc=0x26$' bn6f/include/structs/AIData.inc
+  result: "43:\tu16 JoypadJustReleased // loc=0x26"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oAIData_JoypadJustReleased.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_JoypadJustReleased' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (JoypadJustReleased of struct AIData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)JoypadJustReleased\b|\boAIData_JoypadJustReleased\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_2_8012BA2.c:497:        ST16(ai_data + oAIData_JoypadJustReleased,       0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_navi_ai_joypad and battle_updateNaviAIJoypad_8012DFC compute it as the previous held
+    mask AND NOT the new mask, which is a button-release edge.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_b_attack and update_chip_use read it to fire charged shots and chips on release. The
+    code comment says charge fires on release, which fits a release edge.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updateNaviAIJoypad_8012DFC
+    has `ai_data->JoypadJustReleased = ~navi_buttons & prev_held;`. It is the falling edge of the held
+    buttons.'
+  refs:
+  - battle_updateNaviAIJoypad_8012DFC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_playerAIUpdate_8012E74
+    has `aiData->JoypadJustReleased = 0;`. It is cleared together with the other joypad latches.'
+  refs:
+  - battleObject_playerAIUpdate_8012E74
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)JoypadJustReleased\b|\boAIData_JoypadJustReleased\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:709:        ai_data->JoypadJustReleased =
+    0;'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIData_JoypadJustReleased)
+previous_names:
+- oAIData_JoypadUp
+changes:
+- date: '2026-12-24'
+  what: rename oAIData_JoypadUp -> oAIData_JoypadJustReleased
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

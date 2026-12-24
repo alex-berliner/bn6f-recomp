@@ -1,0 +1,102 @@
+name: oPanelData_DisplayAlliance
+address: '0x7'
+kind: struct-field
+status: probable
+summary: The recorded play never showed it differing from Alliance.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Field is initialized by copying the panel's Alliance byte, indicating it caches Alliance rather
+    than holding independent data.
+  refs:
+  - bn6f/asm/asm38.s:4277
+  reproduce: grep -n 'oPanelData_DisplayAlliance' bn6f/asm/asm38.s | head
+  result: '"ldrb r2, [r0,#oPanelData_Alliance]\n  strb r2, [r0,#oPanelData_DisplayAlliance]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Same Alliance→Unk_07 copy pattern in a per-panel loop (cols 1..6), confirming the field is refreshed
+    each frame as a render scratch value derived from Alliance.
+  refs:
+  - bn6f/asm/asm38.s:4277
+  reproduce: grep -n 'oPanelData_DisplayAlliance' bn6f/asm/asm38.s | head
+  result: '"ldrb r3, [r0,#oPanelData_Alliance]\n  strb r3, [r0,#oPanelData_DisplayAlliance]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Second iteration of the same loop performing the identical Alliance cache update.
+  refs:
+  - bn6f/asm/asm38.s:4277
+  reproduce: grep -n 'oPanelData_DisplayAlliance' bn6f/asm/asm38.s | head
+  result: '"ldrb r3, [r0,#oPanelData_Alliance]\n  strb r3, [r0,#oPanelData_DisplayAlliance]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: The cached Alliance is XORed with `(Unk_10 & 4) >> 2` — a free-running bit toggling every 4
+    frames. Combined with Unk_10 being decremented and tested, this is a timed visual flicker that swaps
+    the ren
+  refs:
+  - bn6f/asm/asm38.s:4277
+  reproduce: grep -n 'oPanelData_DisplayAlliance' bn6f/asm/asm38.s | head
+  result: '"ldrb r4, [r0,#oPanelData_DisplayAlliance]\n  eor r4, r3\n  strb r4, [r0,#oPanelData_DisplayAlliance]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oPanelData_DisplayAlliance is a 1-byte field at offset 0x7 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+DisplayAlliance[[:space:]].*loc=0x7$' bn6f/include/structs/PanelData.inc
+  result: "13:\tu8 DisplayAlliance // loc=0x7"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from _object_updatePanelParameters, battle_updatePanels_800C746,
+    process_battle_panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_DisplayAlliance' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: _object_updatePanelParameters copies Alliance into DisplayAlliance and then shifts that alliance
+    value left by 5 to merge it into the flags word.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updatePanels_800C746 copies Alliance into DisplayAlliance each frame and later XORs bits
+    into it, so it is kept in step with the real alliance while also carrying extra state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: process_battle_panels stores the alliance into DisplayAlliance and later reads it back into
+    a variable named vis, which suggests it controls panel visibility.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updatePanels_800C746 has
+    `pd->DisplayAlliance = vis ^ toggle;`. It blinks between the two sides while ClaimTimer runs.'
+  refs:
+  - battle_updatePanels_800C746
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updatePanels_800C746 has
+    `pd->DisplayAlliance = alliance;`. Each update starts it from the current owner.'
+  refs:
+  - battle_updatePanels_800C746
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): _object_updatePanelParameters
+    has `G(PanelData, panel)->DisplayAlliance = alliance;`. Refreshing the panel also copies the owner
+    into it, as it copies Type into Animation.'
+  refs:
+  - _object_updatePanelParameters
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)DisplayAlliance\b|\boPanelData_DisplayAlliance\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/object.c:2347:            pd->DisplayAlliance = alliance;'
+changes:
+- date: '2026-10-15'
+  what: rename oPanelData_Unk_07 -> oPanelData_DisplayAlliance
+  where: bn6f bf3190a4
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oPanelData_CachedAlliance -> oPanelData_DisplayAlliance
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oPanelData_Unk_07
+- oPanelData_CachedAlliance

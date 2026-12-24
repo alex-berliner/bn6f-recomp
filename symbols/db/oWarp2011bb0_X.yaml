@@ -1,8 +1,9 @@
 name: oWarp2011bb0_X
 address: '0x4'
 kind: struct-field
-status: hypothesis
-summary: The horizontal position where the player appears after this warp.
+status: confirmed
+summary: X coordinate where the player is placed after the warp. Sprite routines were also seen touching
+  this offset, but the warp use is clear.
 struct: Warp2011bb0
 offset: '0x4'
 size: 4
@@ -33,9 +34,32 @@ evidence:
   date: '2026-12-11'
   detail: The assembly loads it into r1 in map_triggerEnterMapOnWarp_8005C04, next to Y in r2 and Z in
     r3. This matches the routine's stated job of stashing overworld player coordinates.
-open_questions:
-- 'Kept hypothesis: model says partly.'
-- The context does not show the units (pixels, tiles, or sub-units). The uses come from one routine only.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): map_triggerEnterMapOnWarp_8005C04
+    has `x = warp->X;`. The value becomes x, which is written to GameState PlayerX.'
+  refs:
+  - map_triggerEnterMapOnWarp_8005C04
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)X\b|\boWarp2011bb0_X\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1506:    camera->X = x;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(WarpState) and WarpState == 2` then
+    `GameState.PlayerX == X`. Held on 1,168 of 1,168 frames in 39 routes; the field took 0, 262144, 917504,
+    1048576, 1703936, 1835008. Put in its place, 11 of 11 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oWarp2011bb0_X --when 'changed(WarpState) and WarpState
+    == 2' --then 'GameState.PlayerX == X' --routes beastsp_r11 story8 story4
+  result: held on 38 of 38 frames; 0 of 11 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oWarp2011bb0_X)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

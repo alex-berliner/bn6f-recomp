@@ -6,7 +6,7 @@ summary: Thin AI wrapper that packages the oAIAttackVars fields and calls object
   spawn the AI's attack object.
 interface: (args largely passed through from caller; r7 = oAIAttackVars*) -> r0 = spawned object from
   object_spawnAttackObject; flags clobbered
-details: The function reads oAIAttackVars_InitFlag and oAIAttackVars_AttackBoost2 from the oAIAttackVars
+details: The function reads oAIAttackVars_HitElementFlags and oAIAttackVars_AttackBoost2 from the oAIAttackVars
   struct at r7, widens AttackBoost2 to a full word (zero-extends the upper 3 bytes), and passes them together
   with oAIAttackVars_ScratchVar as arguments to object_spawnAttackObject, which fills the new kind-0x80
   battle object in as an attack (panel position, element, damage word, alliance/direction). It is essentially
@@ -16,7 +16,7 @@ details: The function reads oAIAttackVars_InitFlag and oAIAttackVars_AttackBoost
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r2,[r7,#oAIAttackVars_InitFlag] / ldrb r4,[r7,#oAIAttackVars_AttackBoost2] feed spawn arguments;
+  detail: ldrb r2,[r7,#oAIAttackVars_HitElementFlags] / ldrb r4,[r7,#oAIAttackVars_AttackBoost2] feed spawn arguments;
     mov/orr sequence zero-extends r4 into a 32-bit value before the call; ldr r6,[r7,#oAIAttackVars_ScratchVar]
     then bl object_spawnAttackObject (0x080D54F0); only caller is sub_80FAC34, an AI attack routine sharing
     the same oAIAttackVars struct

@@ -27,8 +27,8 @@ enum { OBJ_TYPE_AND_SPRITE_OFFSET = 0x02 };   /* bn6f include/structs/ObjectHead
 
 SpriteFlip set_sprite_flip(u32 flipMode, ObjectHeader *header) {
     ObjectSprite *sprite = object_sprite(header);
-    u32 flags = (sprite->SpriteFlags3 & ~FLIP_BITS) | (flipMode << 4);
-    sprite->SpriteFlags3 = flags;
+    u32 flags = (sprite->OamFlipAffine & ~FLIP_BITS) | (flipMode << 4);
+    sprite->OamFlipAffine = flags;
     u8 *mirror = (u8 *)&sprite->CurFrame;        /* its low byte only */
     u32 frame = (*mirror & ~FLIP_BITS) | (flags & FLIP_BITS);
     *mirror = frame;

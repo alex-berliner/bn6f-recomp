@@ -19,7 +19,7 @@ evidence:
     InitFlag and Damage values with a fixed type 3 spawn value to object_spawnCollisionRegion.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: object_getFrontDirection is added to PanelX; r1 = PanelY; r2 = oAIAttackVars_InitFlag; r6 = oAIAttackVars_Damage;
+  detail: object_getFrontDirection is added to PanelX; r1 = PanelY; r2 = oAIAttackVars_HitElementFlags; r6 = oAIAttackVars_Damage;
     then bl object_spawnCollisionRegion. The only listed caller is battle_aiAttackQuakeState.
   refs:
   - cport/src/game/asm31_80EBE00.c

@@ -8,7 +8,7 @@ summary: 'AI attack step: validates movement, calls the panel-choose callback (p
 interface: (r7 = AI attack vars, r5 = battle object; callback in oAIAttackVars_PanelChooseCallback receives
   dword_810362C params and returns panel x in r0, y in r1) -> r0 = HasMoved (1 moved, 0 not); flags from
   callees
-details: If object_canMove fails, or the callback returns 0 in r0, it sets oAIAttackVars_HasMoved = 0
+details: If object_canMove fails, or the callback returns 0 in r0, it sets oAIAttackVars_AttackSucceeded = 0
   and falls back via object_exitAttackState. Otherwise it stores the callback-returned panel x/y into
   TargetPanelX/Y and calls object_reservePanel to claim that panel. It then copies the object's current
   oBattleObject_PanelX/Y into its FuturePanelX/Y and calls object_reservePanel again (claiming the object's

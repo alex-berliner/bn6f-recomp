@@ -16,7 +16,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: mul r2, r1 / add r0, r0, r2 with stride 0x1C indexes byte_809BF24 by [r5+4]; str r0, [r5,#0x34]
-    caches the record pointer in the struct; ldrb r1,[r0,#0x12]; cmp r1,#0xff gates writes to oGameState_EnterMapFadeParam1/2;
+    caches the record pointer in the struct; ldrb r1,[r0,#0x12]; cmp r1,#0xff gates writes to oGameState_EnterMapFadeType/2;
     mov r1,#0x10; strb r1,[r2,#oGameState_EnterMapFadeParam2] sets a fixed fade mode; returns mov r0,#0
     — a status/void initializer, matching a transition-setup routine
   refs:

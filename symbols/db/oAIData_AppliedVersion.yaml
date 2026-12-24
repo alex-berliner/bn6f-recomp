@@ -1,0 +1,58 @@
+name: oAIData_AppliedVersion
+address: '0x17'
+kind: struct-field
+status: probable
+summary: The version (tier) currently applied to the enemy or navi. It is set at spawn along with Version_16,
+  and a version change updates it to match Version_16. A stream-driven routine can also write it.
+struct: AIData
+offset: '0x17'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_AppliedVersion is a 1-byte field at offset 0x17 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AppliedVersion[[:space:]].*loc=0x17$' bn6f/include/structs/AIData.inc
+  result: "31:\tu8 AppliedVersion // loc=0x17"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines use it, from apply_version_change, battle_spawnEnemyObject, enemy_applyVersionChange_81095D0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_AppliedVersion' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_spawnEnemyObject writes the same spawn byte into AppliedVersion as into Version_16, so
+    both start equal.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: enemy_applyVersionChange_81095D0 compares Version_16 with AppliedVersion, returns if they match,
+    and otherwise stores the new version into AppliedVersion before applying the change.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The C port apply_version_change reads AppliedVersion and then stores the Version_16 value into
+    it, which confirms it records the version that was last applied.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_spawnEnemyObject has `G(AIData,
+    aiData)->AppliedVersion = version;`. It starts equal to the version also stored in Version_16.'
+  refs:
+  - battle_spawnEnemyObject
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)AppliedVersion\b|\boAIData_AppliedVersion\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/asm31_80EBE00.c:127633:    u32 version_17 = ai_data->AppliedVersion;'
+sources:
+- tools/name_data.py fields 20261210-120916 (grep of oAIData_AppliedVersion in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oAIData_Version_17
+changes:
+- date: '2026-12-24'
+  what: rename oAIData_Version_17 -> oAIData_AppliedVersion
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

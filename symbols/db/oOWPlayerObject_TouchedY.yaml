@@ -1,0 +1,82 @@
+name: oOWPlayerObject_TouchedY
+address: '0x74'
+kind: struct-field
+status: confirmed
+summary: Y coordinate of the object in the last touched interaction area, saved when the other area has
+  flag 0x200000 (next to its X and Z).
+struct: OWPlayerObject
+offset: '0x74'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_TouchedY is a 4-byte field at offset 0x74 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TouchedY[[:space:]].*loc=0x74$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "48:\tu16 TouchedY // loc=0x74 / 121:\t\tu32 TouchedY // loc=0x74"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oOWPlayerObject_TouchedY.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_TouchedY' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (TouchedY of struct OWPlayerObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TouchedY\b|\boOWPlayerObject_TouchedY\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_1.c:1259:                ST16(player + oOWPlayerObject_TouchedY,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: scan_ow_pairs stores a 16-bit X value from the interaction area at player+0x74, then stores
+    a 16-bit Y value from the same area to the player structure.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: checkOWObjectInteractions_80037f4 computes offset 0x74 (oOWPlayerObject_TouchedY) and stores
+    halfwords loaded from the interaction area's Y and Z fields through that offset, which matches a position
+    write.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): checkOWObjectInteractions_80037f4
+    has `eOWPlayerObject.Unk_74 = inner->Y;`. It receives the Y of the other overlapping interaction area,
+    between the stores of X to Unk_72 and Z to Unk_76.'
+  refs:
+  - checkOWObjectInteractions_80037f4
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(TouchedY & 0xffff)` then `abs(((((TouchedY
+    & 0xffff) - (Y >> 16)) + 0x8000) & 0xffff) - 0x8000) < 64`. Held on 424 of 424 frames in 19 routes;
+    the field took 28, 38, 66, 76, 106, 107. Put in its place, 17 of 17 other fields of the struct fail
+    it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_TouchedY --when 'changed(TouchedY &
+    0xffff)' --then 'abs(((((TouchedY & 0xffff) - (Y >> 16)) + 0x8000) & 0xffff) - 0x8000) < 64' --routes
+    beastsp_r2b
+  result: held on 145 of 145 frames; 0 of 30 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(TouchedY & 0xffff) and not changed(Y)`
+    then `abs(((((TouchedY & 0xffff) - (prev(Y) >> 16)) + 0x8000) & 0xffff) - 0x8000) < 64`. Held on 213
+    of 213 frames in 16 routes; the field took 36, 66, 76, 102, 106, 116. Put in its place, 17 of 17 other
+    fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_TouchedY --when 'changed(TouchedY &
+    0xffff) and not changed(Y)' --then 'abs(((((TouchedY & 0xffff) - (prev(Y) >> 16)) + 0x8000) & 0xffff)
+    - 0x8000) < 64' --routes beastsp_r2b
+  result: held on 73 of 73 frames; 0 of 29 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_TouchedY)
+previous_names:
+- oOWPlayerObject_Unk_74
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_Unk_74 -> oOWPlayerObject_TouchedY
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

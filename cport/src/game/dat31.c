@@ -121,7 +121,7 @@ u32 attack_begin_or_end(u32 obj, u32 param_r6, AIAttackVars *attack) {
     if (attack->AttackElement != 0) {
         call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters(obj);
         if (frame.r0 & 0x80)
-            attack->HitElementAndAttackElement = AI_ATTACK_STEP_START;
+            attack->StepAndInitFlag = AI_ATTACK_STEP_START;
         return 0x80;
     }
 
@@ -219,7 +219,7 @@ void spawn_attack_effect_and_hit(BattleObject *actor) {
         panelX, panelY, 0, 0x10u << 16, 0x10000, (u32)(uintptr_t)hitActor, damage);
 
     /* Store the hit element through the attack vars the hit call returned (r7). */
-    hit.r7->HitElementAndAttackElement = AI_ATTACK_STEP_NEXT_STEP;
+    hit.r7->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
 }
 
 Next aiAttack_spawnEffectAndHitObject_810C4B4(void) {
@@ -456,7 +456,7 @@ static u32 bios_div(u32 numerator, u32 denominator) {
 
 /* Object cannot move, or no panel was chosen: clear HasMoved and leave the attack state. */
 static AttackStepResult end_attack_state(u32 obj, u32 r6_value, AIAttackVars *vars) {
-    vars->HasMoved = 0;
+    vars->AttackSucceeded = 0;
     call_object_exitAttackState_sub_810C544(obj, r6_value, (uintptr_t)vars);
     return (AttackStepResult){ false, 0 };
 }
@@ -501,11 +501,11 @@ static AttackStepResult attack_choose_and_reserve_panel(u32 sound_arg, BattleObj
     if (reserve_own_panel) {
         reserve_future_panel(obj, obj->PanelX,
                              obj->PanelY);
-        vars->HitElementAndAttackElement = AI_ATTACK_STEP_NEXT_STEP;
+        vars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
     } else {
         reserve_future_panel(obj, vars->TargetPanelX,
                              vars->TargetPanelY);
-        vars->HitElementAndAttackElement = AI_ATTACK_STEP_START;
+        vars->StepAndInitFlag = AI_ATTACK_STEP_START;
     }
 
     call_object_setFlag1_sub_810C544(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)obj);
@@ -684,7 +684,7 @@ static AttackStepResult_sub_810C604 advance_attack_step(BattleObject *obj, u32 r
     call_object_clearFlag_sub_810C604(0x40, (uintptr_t)obj);
     call_object_setFlag1_sub_810C604(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, (uintptr_t)obj);
     call_object_setCollisionRegion(1, (uintptr_t)obj);
-    attack->HasMoved = 1;
+    attack->AttackSucceeded = 1;
     obj->CurAnim = 0;
     call_object_updateCollisionData_sub_810C604(1, 2, 3, (uintptr_t)obj);
 
@@ -1405,7 +1405,7 @@ static AttackPathResult start_attack(BattleObject *object, AIAttackVars *attackV
     } else {
         attackVars->StepTimer = 1;
     }
-    attackVars->HitElementAndAttackElement = AI_ATTACK_STEP_START;
+    attackVars->StepAndInitFlag = AI_ATTACK_STEP_START;
 
     result.r1 = slot.value;
     result.r3 = slot.value2;
@@ -1734,7 +1734,7 @@ static u32 ai_attack_step_sub_810CB2A(BattleObject *battleObj, AIAttackVars *att
 
     /* On the spawn frame, pick the region by difficulty and spawn it with its sound. */
     if (timer == ATTACK_SPAWN_TIMER) {
-        difficulty = attackVars->AiDifficultyTier;
+        difficulty = attackVars->AttackVariant;
         region = (difficulty > 1) ? ATTACK_REGION_HARD : ATTACK_REGION_NORMAL;
 
         spawn = call_aiAttack_spawnFrontPanelRegion_810CD38(region, (u32)(uintptr_t)battleObj, attackVars);
@@ -1752,14 +1752,14 @@ static u32 ai_attack_step_sub_810CB2A(BattleObject *battleObj, AIAttackVars *att
         return FRAME_FLAG_TRIGGER;
 
     /* Flag seen: set the next timer (7 on the high tier, otherwise 3) and the hit element. */
-    difficulty = attackVars->AiDifficultyTier;
+    difficulty = attackVars->AttackVariant;
     {
         u32 nextTimer = 3;
         if (difficulty == DIFFICULTY_TIER_HIGH)
             nextTimer += 4;
         attackVars->StepTimer = nextTimer;
     }
-    attackVars->HitElementAndAttackElement = ATTACK_HIT_ELEMENT;
+    attackVars->StepAndInitFlag = ATTACK_HIT_ELEMENT;
     return difficulty;
 }
 
@@ -1963,7 +1963,7 @@ static inline call_sprite_getFrameParameters_result_sub_810CC0A call_sprite_getF
 static void aiAttack_finish(BattleObject *battleObj, AIAttackVars *attackVars) {
     battleObj->CurAnim = 0;
     attackVars->StepTimer = attackVars->AttackDuration;
-    attackVars->HitElementAndAttackElement = AI_HIT_ELEMENT_VALUE;
+    attackVars->StepAndInitFlag = AI_HIT_ELEMENT_VALUE;
 }
 
 /* Runs one step of the attack. Returns the r1 value the original leaves:
@@ -1972,7 +1972,7 @@ static void aiAttack_finish(BattleObject *battleObj, AIAttackVars *attackVars) {
 static u32 aiAttack_step(BattleObject *battleObj, AIAttackVars *attackVars, u32 r1In) {
     /* Not started yet: a low difficulty tier skips the attack entirely. */
     if (attackVars->AttackElement == 0) {
-        if (attackVars->AiDifficultyTier <= 1) {
+        if (attackVars->AttackVariant <= 1) {
             aiAttack_finish(battleObj, attackVars);
             return r1In;
         }
@@ -2385,7 +2385,7 @@ static ObjectBeginTurnResult object_begin_turn(BattleObject *obj, AIAttackVars *
     ObjectBeginTurnResult result = { row_value, seed_sign };
 
     if (obj->CurPhase == 0) {
-        attack_vars->HasMoved = 1;
+        attack_vars->AttackSucceeded = 1;
 
         u32 panel_y = obj->PanelY;
         u32 step;
@@ -3122,7 +3122,7 @@ static panel_choice invoke_panel_chooser(u32 chooser, u32 target, u32 paramWord0
 
 /* Ends this attack attempt without starting an attack. */
 static attack_result end_attack_attempt(u32 battleObject, u32 extraArg, AIAttackVars *aiVars) {
-    aiVars->HasMoved = 0;
+    aiVars->AttackSucceeded = 0;
     call_object_exitAttackState_result_sub_810D280 exit =
         call_object_exitAttackState_sub_810D280(battleObject, extraArg, (uintptr_t)aiVars);
     return (attack_result){ exit.r1, exit.r3 };
@@ -3164,7 +3164,7 @@ static attack_result try_start_attack(BattleObject *battleObject, u32 extraArg, 
 
     battleObject->CurAnim = 1;
     aiVars->StepTimer = AI_ATTACK_STEP_TIMER_SNAKE_ARM_PART_START;
-    aiVars->HitElementAndAttackElement = AI_ATTACK_STEP_START;
+    aiVars->StepAndInitFlag = AI_ATTACK_STEP_START;
 
     return (attack_result){ flags.r1, reserve.r3 };
 }
@@ -3326,7 +3326,7 @@ static AttackStepResult_object_updateAttackStepTimer update_attack_step_timer(Ba
     attack_vars->StepTimer = attack_vars->AttackDuration;
     attack_vars->ChargeCycles = 0;
     attack_vars->ScratchVarWord = 1;
-    attack_vars->HitElementAndAttackElement = AI_ATTACK_STEP_INTRO;
+    attack_vars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
     return result;
 }
 
@@ -3369,7 +3369,7 @@ static void update_difficulty_attack(AIAttackVars *attack_vars, BattleObject *ba
     SP -= 4;
     ST32(SP, LR);
 
-    u32 tier = LD8((u32)(uintptr_t)attack_vars + oAIAttackVars_AiDifficultyTier);
+    u32 tier = LD8((u32)(uintptr_t)attack_vars + oAIAttackVars_AttackVariant);
     u32 handler = LD32(A_aiDifficultyAttackHandlers_810D3B8 + tier * 4);
     u32 handler_r2 = run_difficulty_handler(handler, A_aiDifficultyAttackHandlers_810D3B8);
 
@@ -3379,7 +3379,7 @@ static void update_difficulty_attack(AIAttackVars *attack_vars, BattleObject *ba
     if (sfx_countdown == 0) {
         ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar, 0x40);
         /* the tier is read again, as the handler has run since the first read */
-        u32 sfx_tier = LD8((u32)(uintptr_t)attack_vars + oAIAttackVars_AiDifficultyTier);
+        u32 sfx_tier = LD8((u32)(uintptr_t)attack_vars + oAIAttackVars_AttackVariant);
         u32 sfx_id = LD16(A_aiDifficultySfxIdTable_810D3DE + sfx_tier * 2);
         R1 = A_aiDifficultySfxIdTable_810D3DE;
         call_PlaySoundEffect_sub_810D378(sfx_id, handler_r2);

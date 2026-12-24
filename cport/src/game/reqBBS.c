@@ -221,8 +221,8 @@ void reqBBS_static_draw(u32 gui) {
     G(ReqBBSGui, gui)->AnimationTimer0 = 0;
     G(ReqBBSGui, gui)->CursorPos = 0;
     G(ReqBBSGui, gui)->PagePos = 0;
-    G(ReqBBSGui, gui)->PagePosUpdate = 0;
-    G(ReqBBSGui, gui)->AnimationTimer1 = 0;
+    G(ReqBBSGui, gui)->PrevPagePos = 0;
+    G(ReqBBSGui, gui)->CursorAnimStep = 0;
     G(ReqBBSGui, gui)->UnkState_0B = 0;
 
     /* Redraw the static screen parts. */
@@ -316,7 +316,7 @@ static void step_toolkit_fade_counter(void) {
     if (counter != 0) {
         u32 next = counter - 8;
         state->Unk_06 = next;
-        state->Unk_04 = next >> 4;
+        state->BlendFadeLevel = next >> 4;
     }
 }
 
@@ -327,9 +327,9 @@ void reqBBS_draw_body(ReqBBSGui *gui, u32 r2) {
 
     /* Latch the cursor and page positions for the renderer. */
     u16 cursor = gui->CursorPos;
-    gui->CursorPosUpdate = cursor;
+    gui->PrevCursorPos = cursor;
     u16 page = gui->PagePos;
-    gui->PagePosUpdate = page;
+    gui->PrevPagePos = page;
 
     /* While a screen fade is in progress (Z clear), run the static setup first. */
     if (!call_IsScreenFadeActive_reqBBS_draw_813E188()) {
@@ -392,8 +392,8 @@ static void reset_request_bbs_slots(S200F3A0 *slots_addr) {
 
 /* Clear the three request-BBS counter bytes (offsets 0, 4 and 6) at the given base. */
 static void reset_request_bbs_counters(S2009740 *counters) {
-    counters->Unk_00 = 0;
-    counters->Unk_04 = 0;
+    counters->BlendControlLow = 0;
+    counters->BlendFadeLevel = 0;
     counters->Unk_06 = 0;
 }
 
@@ -480,13 +480,13 @@ void reqBBS_draw_step(ReqBBSGui *gui) {
     {
         u32 scroll = layer->Unk_06 + 8;
         layer->Unk_06 = scroll;
-        layer->Unk_04 = scroll >> 4;
+        layer->BlendFadeLevel = scroll >> 4;
     }
 
     /* Move the background's two offsets in opposite directions by 8. */
     bg = eToolkit.Unk200f3a0_Ptr;
-    bg->Unk_07 = bg->Unk_07 - 8;
-    bg->Unk_06 = bg->Unk_06 + 8;
+    bg->Win1Top = bg->Win1Top - 8;
+    bg->Win1Bottom = bg->Win1Bottom + 8;
 
     /* Count down the animation timer and store it back.
      * The original writes the result to offset 8. */
@@ -593,8 +593,8 @@ void reqbbs_draw_step(ReqBBSGui *gui) {
     if (fill_block->Unk_06 < 0x40) {
         u8 level = fill_block->Unk_06 + 8;
         fill_block->Unk_06 = level;
-        fill_block->Unk_04 = level >> 4;
-        eToolkit.Unk200f3a0_Ptr->Unk_09 = 0x1B;
+        fill_block->BlendFadeLevel = level >> 4;
+        eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = 0x1B;
     }
 
     /* Chatbox flag 8 not set: idle screen. */
@@ -617,12 +617,12 @@ void reqbbs_draw_step(ReqBBSGui *gui) {
     call_chatbox_8040818_reqBBS_draw_813E2AC();
     call_reqBBS_813E834((uintptr_t)gui);
     gui->SubsystemJumpTableOffset = 0x14;
-    eToolkit.Unk200f3a0_Ptr->Unk_09 = 0x1B;
+    eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = 0x1B;
     gui->AnimationTimer0 = 6;
 
     S2009740 *gauge = eToolkit.Unk2009740_Ptr;
-    gauge->Unk_00 = 0xF7;
-    gauge->Unk_04 = 4;
+    gauge->BlendControlLow = 0xF7;
+    gauge->BlendFadeLevel = 4;
     gauge->Unk_06 = 0x40;
 
     call_reqBBS_813E534_reqBBS_draw_813E2AC(gui);
@@ -669,13 +669,13 @@ void reqBBS_draw_frame(u32 gui) {
     panel = eToolkit.Unk2009740_Ptr;
     moved = (u32)panel->Unk_06 - 8;
     panel->Unk_06 = moved;
-    panel->Unk_04 = moved >> 4;
+    panel->BlendFadeLevel = moved >> 4;
 
     /* Sprite: byte +9 = 0x1B, then byte +7 += 8 and byte +6 -= 8. */
     sprite = eToolkit.Unk200f3a0_Ptr;
-    sprite->Unk_09 = 0x1B;
-    sprite->Unk_07 = (u32)sprite->Unk_07 + 8;
-    sprite->Unk_06 = (u32)sprite->Unk_06 - 8;
+    sprite->Win1InsideLayers = 0x1B;
+    sprite->Win1Top = (u32)sprite->Win1Top + 8;
+    sprite->Win1Bottom = (u32)sprite->Win1Bottom - 8;
 
     /* Count the animation timer down by one. */
     timer = r5->AnimationTimer0 - 1;
@@ -691,12 +691,12 @@ void reqBBS_draw_frame(u32 gui) {
          * sprite record is read through that pointer. The wrapper cannot set
          * guest r7, so use the toolkit directly rather than the callee's r7. */
         sprite = eToolkit.Unk200f3a0_Ptr;
-        sprite->Unk_09 = 0x3F;
-        sprite->Unk_0a = 0x3F;
+        sprite->Win1InsideLayers = 0x3F;
+        sprite->OutsideWindowLayers = 0x3F;
         sprite->Unk_03 = 0xFF;
         sprite->Unk_02 = 0;
-        sprite->Unk_07 = 0xFF;
-        sprite->Unk_06 = 0;
+        sprite->Win1Top = 0xFF;
+        sprite->Win1Bottom = 0;
     }
 
     /* Always finish by drawing the request layer. Its wrapper leaves r10 and r11. */
@@ -740,12 +740,12 @@ enum {
  * Reads the pointer fresh each time, as the original does. */
 static void set_bbs_draw_fields(void) {
     S200F3A0 *draw_ctrl = eToolkit.Unk200f3a0_Ptr;
-    draw_ctrl->Unk_09 = BBS_DRAW_CTRL_BYTE09_VALUE;
-    draw_ctrl->Unk_0a = BBS_DRAW_CTRL_BYTE0A_VALUE;
+    draw_ctrl->Win1InsideLayers = BBS_DRAW_CTRL_BYTE09_VALUE;
+    draw_ctrl->OutsideWindowLayers = BBS_DRAW_CTRL_BYTE0A_VALUE;
     draw_ctrl->Unk_03 = 0;
     draw_ctrl->Unk_02 = BBS_DRAW_CTRL_BYTE02_VALUE;
-    draw_ctrl->Unk_07 = BBS_DRAW_CTRL_BYTE07_VALUE;
-    draw_ctrl->Unk_06 = BBS_DRAW_CTRL_BYTE06_VALUE;
+    draw_ctrl->Win1Top = BBS_DRAW_CTRL_BYTE07_VALUE;
+    draw_ctrl->Win1Bottom = BBS_DRAW_CTRL_BYTE06_VALUE;
 }
 
 /* Set up the BBS draw request. If a screen fade is running, also reset the
@@ -754,8 +754,8 @@ void request_bbs_draw(ReqBBSGui *state_ptr) {
     set_bbs_draw_fields();
     if (!call_IsScreenFadeActive_reqBBS_draw_813E398()) {
         S2009740 *fade_ctrl = eToolkit.Unk2009740_Ptr;
-        fade_ctrl->Unk_00 = FADE_CTRL_BYTE00_RESET_VALUE;
-        fade_ctrl->Unk_04 = 0;
+        fade_ctrl->BlendControlLow = FADE_CTRL_BYTE00_RESET_VALUE;
+        fade_ctrl->BlendFadeLevel = 0;
         fade_ctrl->Unk_06 = 0;
         state_ptr->SubsystemJumpTableOffset = REQBBS_SUBSYS_STATE_AFTER_FADE;
         set_bbs_draw_fields();
@@ -796,12 +796,12 @@ enum {
 /* Writes the BBS draw parameters into the toolkit's BBS draw block. */
 static void set_bbs_draw_params(void) {
     S200F3A0 *bbsDraw = eToolkit.Unk200f3a0_Ptr;
-    bbsDraw->Unk_09 = BBS_DRAW_INIT_UNK_09;
-    bbsDraw->Unk_0a = BBS_DRAW_INIT_UNK_0A;
+    bbsDraw->Win1InsideLayers = BBS_DRAW_INIT_UNK_09;
+    bbsDraw->OutsideWindowLayers = BBS_DRAW_INIT_UNK_0A;
     bbsDraw->Unk_03 = 0;
     bbsDraw->Unk_02 = BBS_DRAW_INIT_UNK_02;
-    bbsDraw->Unk_07 = BBS_DRAW_INIT_UNK_07;
-    bbsDraw->Unk_06 = BBS_DRAW_INIT_UNK_06;
+    bbsDraw->Win1Top = BBS_DRAW_INIT_UNK_07;
+    bbsDraw->Win1Bottom = BBS_DRAW_INIT_UNK_06;
 }
 
 /* Sets the BBS draw parameters. Once no screen fade is running, also sets up
@@ -813,8 +813,8 @@ void request_bbs_draw_reqBBS_draw_813E3F4(ReqBBSGui *requestState) {
     /* IsScreenFadeActive: true while the fade is still active */
     if (!call_IsScreenFadeActive_reqBBS_draw_813E3F4()) {
         S2009740 *fadeState = eToolkit.Unk2009740_Ptr;
-        fadeState->Unk_00 = BBS_FADE_STATE_INIT_UNK_00;
-        fadeState->Unk_04 = 0;
+        fadeState->BlendControlLow = BBS_FADE_STATE_INIT_UNK_00;
+        fadeState->BlendFadeLevel = 0;
         fadeState->Unk_06 = 0;
         requestState->SubsystemJumpTableOffset = REQ_BBS_STEP_AFTER_FADE;
         set_bbs_draw_params();
@@ -873,12 +873,12 @@ void reqBBS_draw_frame_reqBBS_draw_813E450(u32 request) {
     S2009740 *counterPtr = eToolkit.Unk2009740_Ptr;
     u32 advanced = counterPtr->Unk_06 + 8;
     counterPtr->Unk_06 = advanced;
-    counterPtr->Unk_04 = advanced >> 4;
+    counterPtr->BlendFadeLevel = advanced >> 4;
 
     /* Second block: subtract 8 from byte +7 and add 8 to byte +6. */
     S200F3A0 *blockPtr = eToolkit.Unk200f3a0_Ptr;
-    blockPtr->Unk_07 = blockPtr->Unk_07 - 8;
-    blockPtr->Unk_06 = blockPtr->Unk_06 + 8;
+    blockPtr->Win1Top = blockPtr->Win1Top - 8;
+    blockPtr->Win1Bottom = blockPtr->Win1Bottom + 8;
 
     /* Request timer: count down; the script runs only when it reaches zero or below. */
     s32 timeLeft = (s32)LD8(request + 8) - 1;
@@ -947,15 +947,15 @@ void reqBBS_draw_step_reqBBS_draw_813E4AC(u32 req) {
     if (progress < 0x40) {
         progress += 8;
         state->Unk_06 = progress;
-        state->Unk_04 = progress >> 4;
-        eToolkit.Unk200f3a0_Ptr->Unk_09 = 0x1B;
+        state->BlendFadeLevel = progress >> 4;
+        eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = 0x1B;
     }
 
     /* Run the chatbox step only when the mask check does not set Z. */
     if (!call_chatbox_mask_eFlags2009F38_reqBBS_draw_813E4AC(8)) {
         req = call_chatbox_8040818_reqBBS_draw_813E4AC().r5;
         ST8(req, 0x24);
-        eToolkit.Unk200f3a0_Ptr->Unk_09 = 0x1F;
+        eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = 0x1F;
         ST8(req + 8, 5);
         req = (u32)(uintptr_t)call_SetScreenFade_reqBBS_draw_813E4AC(0x10, 8).r5;
     }
@@ -1007,8 +1007,8 @@ void reqBBS_draw_frame_reqBBS_draw_813E4F4(u32 obj) {
     S200F3A0 *window = eToolkit.Unk200f3a0_Ptr;
 
     /* Scroll the draw window by 8 units in opposite directions. */
-    window->Unk_07 = window->Unk_07 + 8;
-    window->Unk_06 = window->Unk_06 - 8;
+    window->Win1Top = window->Win1Top + 8;
+    window->Win1Bottom = window->Win1Bottom - 8;
 
     /* Count the timer down; act only once it is no longer positive. */
     s32 timer = (s32)LD8(obj + 8) - 1;
@@ -1093,7 +1093,7 @@ static inline call_object_computeAndQueueOamEntry_811FA98_result_reqBBS_813E534 
  * means the request-BBS slot is armed. */
 static bool bbs_toolkit_state_is_armed(void) {
     S200F3A0 *state_ptr = eToolkit.Unk200f3a0_Ptr;
-    u8 state = state_ptr->Unk_07;
+    u8 state = state_ptr->Win1Top;
     return state == 0x50 || state == 0xFF || state == 0;
 }
 
@@ -1102,7 +1102,7 @@ static bool bbs_toolkit_state_is_armed(void) {
 static void bbs_arm_slot(ReqBBSGui *bbs) {
     if (bbs->SubsystemJumpTableOffset == 0x10)
         return;
-    bbs->AnimationTimer1 = bbs->AnimationTimer1;
+    bbs->CursorAnimStep = bbs->CursorAnimStep;
 }
 
 /* Refresh the request-BBS object at bbs, draw it, and queue its OAM entry.
@@ -1398,7 +1398,7 @@ ReqBBSGui *reqBBS_rebuild_request_entries(ReqBBSGui *gui) {
 
     textPtrs = G(Rec_reqBBS_rebuild_request_entries_textPtrs, gui->TwoTextRelatedPointers);                /* reqBBS_textualPointers */
     idx = LD32(textPtrs->unk_10);     /* number of new requests */
-    gui->TotalNewRequests = idx;                      /* totalNewRequests */
+    gui->NumRequests = idx;                      /* totalNewRequests */
     idList = G(u8, textPtrs->unk_18);
     entry = A_reqBBS_eRequestEntriesIDs;
 
@@ -1418,7 +1418,7 @@ ReqBBSGui *reqBBS_rebuild_request_entries(ReqBBSGui *gui) {
     /* Count the request event flags that are set. */
     flagBase = LD32(gui->TwoTextRelatedPointers + 0xC);
     flagCount = 0;
-    if (gui->TotalNewRequests != 0) {
+    if (gui->NumRequests != 0) {
         for (i = 0; i < 0x30; i++) {
             if (!call_TestEventFlag_reqBBS_813E834(i + flagBase))
                 flagCount++;
@@ -1694,7 +1694,7 @@ void bbs_request_from_input(u32 fade_params, ReqBBSGui *gui) {
         return;
     }
 
-    if (gui->TotalNewRequests == 0)
+    if (gui->NumRequests == 0)
         return;
 
     if (pressed & BBS_KEY_CONFIRM) {
@@ -1801,12 +1801,12 @@ void reqBBS_static_setup(u32 r2, ReqBBSGui *r5) {
     r5->SubsystemJumpTableOffset = 0x18;
 
     S200F3A0 *state = eToolkit.Unk200f3a0_Ptr;
-    state->Unk_09 = 0x1B;
-    state->Unk_0a = 0x36;
+    state->Win1InsideLayers = 0x1B;
+    state->OutsideWindowLayers = 0x36;
     state->Unk_03 = 0;
     state->Unk_02 = 0xFF;
-    state->Unk_07 = 0x50;
-    state->Unk_06 = 0x50;
+    state->Win1Top = 0x50;
+    state->Win1Bottom = 0x50;
 
     /* PlaySoundEffect can change r5, so continue with the value it returns. */
     r5 = G(ReqBBSGui, call_PlaySoundEffect_reqBBS_static_813EC6C(SOUND_SELECT_67, r2).r5);
@@ -1819,8 +1819,8 @@ void reqBBS_static_setup(u32 r2, ReqBBSGui *r5) {
 
     /* Clear the header's cursor and scroll fields. */
     S2009740 *header = eToolkit.Unk2009740_Ptr;
-    header->Unk_00 = 0xF7;
-    header->Unk_04 = 0;
+    header->BlendControlLow = 0xF7;
+    header->BlendFadeLevel = 0;
     header->Unk_06 = 0;
 }
 
@@ -2030,7 +2030,7 @@ static inline bool call_TestEventFlag_reqBBS_813ED60(u32 flag) {
  * Only runs when the GUI has entries and the entry's event flag (flag_base + the
  * flag offset stored in the GUI's sub-object) is set. */
 void reqbbs_update_cursor(ReqBBSGui *gui, u32 flag_base, u32 entry_id) {
-    if (gui->TotalNewRequests == 0)
+    if (gui->NumRequests == 0)
         return;
 
     u32 flag = flag_base + LD32(gui->TwoTextRelatedPointers + 0xC);
@@ -2043,12 +2043,12 @@ void reqbbs_update_cursor(ReqBBSGui *gui, u32 flag_base, u32 entry_id) {
         u32 page = row - REQBBS_CURSOR_MAX;
         gui->CursorPos = REQBBS_CURSOR_MAX;
         gui->PagePos = page;
-        gui->PagePosUpdate = page;
+        gui->PrevPagePos = page;
     } else {
         /* Inside the window: cursor follows the row, page stays at the top. */
         gui->CursorPos = row;
         gui->PagePos = 0;
-        gui->PagePosUpdate = 0;
+        gui->PrevPagePos = 0;
     }
 }
 
@@ -2073,7 +2073,7 @@ enum {
 /* Up/Down on the request list: move the cursor within the visible rows, or scroll the page
  * when the cursor is already at the edge. Down stops once the last request is on screen. */
 static void reqbbs_handle_list_input(ReqBBSGui *gui) {
-    u32 last_index = gui->TotalNewRequests - 1;      /* reqBBS_GUI.totalNewRequests, minus one */
+    u32 last_index = gui->NumRequests - 1;      /* reqBBS_GUI.totalNewRequests, minus one */
     u32 cursor = gui->CursorPos;
     u32 page = gui->PagePos;
     Joypad *joypad = eToolkit.JoypadPtr;
@@ -2144,7 +2144,7 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_reqBBS_813EDE4 call_
  * Returns r0..r3 as they came in, since the original restores them on return. */
 struct bbs_entry_regs reqbbs_stream_and_queue(u32 entry_r0, u32 entry_r1,
                                                      u32 entry_r2, u32 entry_r3, ReqBBSGui *obj) {
-    u32 step = obj->AnimationTimer1;
+    u32 step = obj->CursorAnimStep;
     u32 bank = LD8(SEQ_BANK_TABLE + step);
     call_QueueEightWordAlignedGFXTransfer_reqBBS_813EDE4(A_unk_201AA04 + (bank << 7), SEQ_VRAM_DEST, SEQ_BANK_SIZE);
 
@@ -2152,10 +2152,10 @@ struct bbs_entry_regs reqbbs_stream_and_queue(u32 entry_r0, u32 entry_r1,
     u32 tile = obj->CursorPos * SEQ_OAM_TILE_SCALE + SEQ_OAM_TILE_OFFSET;
     u32 attr0 = SEQ_OAM_SHAPE | tile;
 
-    u32 next_step = obj->AnimationTimer1 + 1;
+    u32 next_step = obj->CursorAnimStep + 1;
     if (LD8(SEQ_BANK_TABLE + next_step) == SEQ_TABLE_END)
         next_step = 1;
-    obj->AnimationTimer1 = next_step;
+    obj->CursorAnimStep = next_step;
 
     call_sprite_queueOamEntryThunk_802FE28_reqBBS_813EDE4(attr0 | SEQ_OAM_BASE_ATTR, SEQ_OAM_ATTR1, 0, 3);
 
@@ -2351,14 +2351,14 @@ u32 reqBBS_reset_gui_for_entry(u32 index) {
 
     /* Keep the three point-count bytes across the clear. */
     u8 numPoints = eReqBBSGui.NumPoints;
-    u8 totalPointsIndex = eReqBBSGui.TotalPointsIdx;
-    u8 unk0F = eReqBBSGui.Unk_0F;
+    u8 totalPointsIndex = eReqBBSGui.RequestRank;
+    u8 unk0F = eReqBBSGui.SelectedRequestId;
 
     call_ZeroFillByWord_reqBBS_init_s_2005780(A_eReqBBSGui, REQ_BBS_GUI_SIZE);
 
     eReqBBSGui.NumPoints = numPoints;
-    eReqBBSGui.TotalPointsIdx = totalPointsIndex;
-    eReqBBSGui.Unk_0F = unk0F;
+    eReqBBSGui.RequestRank = totalPointsIndex;
+    eReqBBSGui.SelectedRequestId = unk0F;
     eReqBBSGui.Unk_04 = index;
 
     /* Point the entry pointer at this index's text. */
@@ -2569,7 +2569,7 @@ static inline call_reqBBS_renderSelectedEntry_HeaderText_result call_reqBBS_rend
 static void open_req_bbs_menu(ReqBBSGui *gui) {
     /* One-time intro-event cleanup */
     if (!call_TestEventFlagFromImmediate_OpenReqBBSMenu813F474(0x17, 0x3A)) {
-        u32 slot = eReqBBSGui.Unk_0F;
+        u32 slot = eReqBBSGui.SelectedRequestId;
         /* word table: entry 6 is the base of the "new" flags, entry 5 of the "seen" flags */
         u32 new_flag = slot + reqBBS_textualPointers[6];
 
@@ -2577,7 +2577,7 @@ static void open_req_bbs_menu(ReqBBSGui *gui) {
             u32 seen_flag = slot + reqBBS_textualPointers[5];
             call_SetEventFlag_OpenReqBBSMenu813F474(seen_flag);
             call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_BBS_MENU_REQUEST);
-            eReqBBSGui.Unk_0F = 0;
+            eReqBBSGui.SelectedRequestId = 0;
         }
     }
 
@@ -2585,8 +2585,8 @@ static void open_req_bbs_menu(ReqBBSGui *gui) {
     gui->AnimationTimer0 = 0;
     gui->CursorPos = 0;
     gui->PagePos = 0;
-    gui->PagePosUpdate = 0;
-    gui->AnimationTimer1 = 0;
+    gui->PrevPagePos = 0;
+    gui->CursorAnimStep = 0;
     gui->UnkState_0B = 0;
 
     /* Screen bring-up chain */
@@ -2608,7 +2608,7 @@ static void open_req_bbs_menu(ReqBBSGui *gui) {
 
     /* Choose initial view: header for an unread selected entry, else loading */
     ReqBBSGui *menu = G(ReqBBSGui, gui_addr);
-    if (menu->TotalNewRequests != 0 && menu->NumNewRequests == 0) {
+    if (menu->NumRequests != 0 && menu->NumNewRequests == 0) {
         menu->SubsystemJumpTableOffset = 4;
         menu->AnimationTimer0 = 5;
         call_reqBBS_renderSelectedEntry_HeaderText(gui_addr);
@@ -2683,12 +2683,12 @@ static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, ReqBBSGui *menu, Toolkit *
     if (timer != 0) {
         u32 next = timer - 8;
         anim->Unk_06 = next;
-        anim->Unk_04 = next >> 4;
+        anim->BlendFadeLevel = next >> 4;
     }
 
     /* Copy the two 16-bit HUD positions from the menu record. */
-    menu->CursorPosUpdate = menu->CursorPos;
-    menu->PagePosUpdate = menu->PagePos;
+    menu->PrevCursorPos = menu->CursorPos;
+    menu->PrevPagePos = menu->PagePos;
 
     /* Unless a screen fade is running, run the menu update with argument 0. */
     if (!call_IsScreenFadeActive_UpdateReqBBSMenu813F550()) {
@@ -2887,13 +2887,13 @@ static void reqBBS_stepEntry(ReqBBSGui *entry) {
     {
         u32 offset = (u32)scrollA->Unk_06 + 8;
         scrollA->Unk_06 = offset;
-        scrollA->Unk_04 = offset >> 4;
+        scrollA->BlendFadeLevel = offset >> 4;
     }
 
     /* Move scroll B by 8 units in the opposite direction on its two bytes. */
     scrollB = eToolkit.Unk200f3a0_Ptr;
-    scrollB->Unk_07 = (u32)scrollB->Unk_07 - 8;
-    scrollB->Unk_06 = (u32)scrollB->Unk_06 + 8;
+    scrollB->Win1Top = (u32)scrollB->Win1Top - 8;
+    scrollB->Win1Bottom = (u32)scrollB->Win1Bottom + 8;
 
     /* Count the entry's timer down by one. */
     timer = (s32)entry->AnimationTimer0 - 1;
@@ -2996,8 +2996,8 @@ static void reqbbs_step(ReqBBSGui *req) {
     if (counter < 0x40) {
         u8 advanced = counter + 8;
         unk->Unk_06 = advanced;
-        unk->Unk_04 = advanced >> 4;
-        eToolkit.Unk200f3a0_Ptr->Unk_09 = 0x1B;
+        unk->BlendFadeLevel = advanced >> 4;
+        eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = 0x1B;
     }
 
     /* Chat box is free: handle the pending request. */
@@ -3065,13 +3065,13 @@ static void reqBBS_813F6F8_impl(ReqBBSGui *menu, u32 callerValue) {
     S2009740 *scroll = eToolkit.Unk2009740_Ptr;
     u32 position = scroll->Unk_06 - SCROLL_STEP;
     scroll->Unk_06 = position;
-    scroll->Unk_04 = position >> 4;
+    scroll->BlendFadeLevel = position >> 4;
 
-    eToolkit.Unk200f3a0_Ptr->Unk_09 = WINDOW_ANIMATING_LAYERS;
+    eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = WINDOW_ANIMATING_LAYERS;
 
     S200F3A0 *window = eToolkit.Unk200f3a0_Ptr;
-    window->Unk_07 += WINDOW_STEP;
-    window->Unk_06 -= WINDOW_STEP;
+    window->Win1Top += WINDOW_STEP;
+    window->Win1Bottom -= WINDOW_STEP;
 
     s32 framesLeft = menu->AnimationTimer0 - 1;
     menu->AnimationTimer0 = framesLeft;
@@ -3084,12 +3084,12 @@ static void reqBBS_813F6F8_impl(ReqBBSGui *menu, u32 callerValue) {
     draw_request_bbs_background(menu, callerValue);
 
     window = eToolkit.Unk200f3a0_Ptr;
-    window->Unk_09 = WINDOW_ALL_LAYERS;
-    window->Unk_0a = WINDOW_ALL_LAYERS;
+    window->Win1InsideLayers = WINDOW_ALL_LAYERS;
+    window->OutsideWindowLayers = WINDOW_ALL_LAYERS;
     window->Unk_03 = WINDOW_EDGE_MAX;
     window->Unk_02 = 0;
-    window->Unk_07 = WINDOW_EDGE_MAX;
-    window->Unk_06 = 0;
+    window->Win1Top = WINDOW_EDGE_MAX;
+    window->Win1Bottom = 0;
 
     reqBBS_drawRequestPanel(menu);
 }
@@ -3120,12 +3120,12 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813F754 call_reqBBS_813F8F0_reqB
  * pointed to by offset oToolkit_Unk200f3a0_Ptr. */
 static void init_fade_block(Toolkit *toolkit) {
     S200F3A0 *fade_block = toolkit->Unk200f3a0_Ptr;
-    fade_block->Unk_09 = 0x1A;
-    fade_block->Unk_0a = 0x36;
+    fade_block->Win1InsideLayers = 0x1A;
+    fade_block->OutsideWindowLayers = 0x36;
     fade_block->Unk_03 = 0;
     fade_block->Unk_02 = 0xFF;
-    fade_block->Unk_07 = 0x50;
-    fade_block->Unk_06 = 0x50;
+    fade_block->Win1Top = 0x50;
+    fade_block->Win1Bottom = 0x50;
 }
 
 struct bbs_req_out { u32 r10, r11; };
@@ -3140,8 +3140,8 @@ static struct bbs_req_out reqBBS_813F754_impl(ReqBBSGui *r5, Toolkit *r10) {
         /* No fade active – send the fast-forward byte, clear timers,
          * stamp the caller's request buffer, and re-init the fade block. */
         S2009740 *ctrl = r10->Unk2009740_Ptr;
-        ctrl->Unk_00 = 0xF7;
-        ctrl->Unk_04 = 0;
+        ctrl->BlendControlLow = 0xF7;
+        ctrl->BlendFadeLevel = 0;
         ctrl->Unk_06 = 0;
         r5->SubsystemJumpTableOffset = 0x0C;
         init_fade_block(r10);
@@ -3189,12 +3189,12 @@ enum {
 
 /* Write the fixed byte sequence into the f3a0 toolkit buffer. */
 static void set_f3a0_bytes(S200F3A0 *buf) {
-    buf->Unk_09 = BBS_F3A0_UNK_09;
-    buf->Unk_0a = BBS_F3A0_UNK_0A;
+    buf->Win1InsideLayers = BBS_F3A0_UNK_09;
+    buf->OutsideWindowLayers = BBS_F3A0_UNK_0A;
     buf->Unk_03 = BBS_F3A0_UNK_03;
     buf->Unk_02 = BBS_F3A0_UNK_02;
-    buf->Unk_07 = BBS_F3A0_UNK_07;
-    buf->Unk_06 = BBS_F3A0_UNK_06;
+    buf->Win1Top = BBS_F3A0_UNK_07;
+    buf->Win1Bottom = BBS_F3A0_UNK_06;
 }
 
 /* Prepare the BBS request: configure the f3a0 buffer and, unless a screen fade
@@ -3206,8 +3206,8 @@ static void bbs_request_setup(ReqBBSGui *panel) {
     /* no pending mark while the screen is fading */
     if (!call_IsScreenFadeActive_reqBBS_813F7B0()) {
         S2009740 *bbs = eToolkit.Unk2009740_Ptr;
-        bbs->Unk_00 = BBS_PENDING_REQUEST_MARKER;
-        bbs->Unk_04 = 0;
+        bbs->BlendControlLow = BBS_PENDING_REQUEST_MARKER;
+        bbs->BlendFadeLevel = 0;
         bbs->Unk_06 = 0;
         panel->SubsystemJumpTableOffset = BBS_PENDING_REQUEST_JUMP_OFFSET;
 
@@ -3270,12 +3270,12 @@ static void tick_reqBBS(ReqBBSGui *entry) {
     anim = eToolkit.Unk2009740_Ptr;
     sum = (u32)anim->Unk_06 + 8;
     anim->Unk_06 = sum;
-    anim->Unk_04 = sum >> 4;
+    anim->BlendFadeLevel = sum >> 4;
 
     /* Scroll bytes of the other toolkit block. */
     scroll = eToolkit.Unk200f3a0_Ptr;
-    scroll->Unk_07 = (u32)scroll->Unk_07 - 8;
-    scroll->Unk_06 = (u32)scroll->Unk_06 + 8;
+    scroll->Win1Top = (u32)scroll->Win1Top - 8;
+    scroll->Win1Bottom = (u32)scroll->Win1Bottom + 8;
 
     /* Entry timer: the branch is taken only while the decremented value is positive. */
     timer = (s32)entry->AnimationTimer0 - 1;
@@ -3283,7 +3283,7 @@ static void tick_reqBBS(ReqBBSGui *entry) {
 
     list_entry = (u32)(uintptr_t)entry;
     if (timer <= 0) {
-        script_index = (entry->TotalNewRequests == 0) ? 1 : 0;
+        script_index = (entry->NumRequests == 0) ? 1 : 0;
         list_entry = (u32)(uintptr_t)call_chatbox_runScript(A_reqBBS_eTextScript, script_index).r5;
         list_entry = call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_813F80C(list_entry).r5;
         ST8(list_entry, 0x20);
@@ -3340,9 +3340,9 @@ static void reqBBS_813F868_typed(ReqBBSGui *r5_host, Toolkit *toolkit_ptr) {
     if (page_counter < 0x40) {
         page_counter += 8;
         unk2009740->Unk_06 = page_counter;
-        unk2009740->Unk_04 = page_counter >> 4;
+        unk2009740->BlendFadeLevel = page_counter >> 4;
         S200F3A0 *unk200f3a0 = toolkit_ptr->Unk200f3a0_Ptr;
-        unk200f3a0->Unk_09 = 0x1B;
+        unk200f3a0->Win1InsideLayers = 0x1B;
     }
 
     /* chatbox_mask_eFlags2009F38: returns nz that the original tests as r0 != 8. When the
@@ -3353,7 +3353,7 @@ static void reqBBS_813F868_typed(ReqBBSGui *r5_host, Toolkit *toolkit_ptr) {
         (void)call_chatbox_8040818();
         r5_host->SubsystemJumpTableOffset = 0x24;
         S200F3A0 *unk200f3a0 = toolkit_ptr->Unk200f3a0_Ptr;
-        unk200f3a0->Unk_09 = 0x1F;
+        unk200f3a0->Win1InsideLayers = 0x1F;
         r5_host->AnimationTimer0 = 5;
         (void)call_SetScreenFade_reqBBS_813F868(0x10, 8);
     }
@@ -3402,8 +3402,8 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813F8B0 call_reqBBS_813F8F0_reqB
 static void bbs_transition_step(ReqBBSGui *obj) {
     /* Shift the fade window: +8 on one byte, -8 on the other. */
     S200F3A0 *fade = eToolkit.Unk200f3a0_Ptr;
-    fade->Unk_07 = (u32)fade->Unk_07 + 8;
-    fade->Unk_06 = (u32)fade->Unk_06 - 8;
+    fade->Win1Top = (u32)fade->Win1Top + 8;
+    fade->Win1Bottom = (u32)fade->Win1Bottom - 8;
 
     /* Count the object's timer down; it is still running while the
      * decremented value is positive. */
@@ -3412,7 +3412,7 @@ static void bbs_transition_step(ReqBBSGui *obj) {
 
     if (timer > 1) {
         /* Still running: nothing more to do this frame. */
-    } else if (obj->TotalNewRequests == 0) {
+    } else if (obj->NumRequests == 0) {
         /* Timer expired with no pending wait: fade out, then move to state 8. */
         call_SetScreenFade_reqBBS_813F8B0(0xC, 0x10);
         obj->SubsystemJumpTableOffset = 8;
@@ -3779,12 +3779,12 @@ enum {
 static void write_bbs_display_regs(void) {
     S200F3A0 *regs = eToolkit.Unk200f3a0_Ptr;
 
-    regs->Unk_09 = BBS_DISPLAY_SETTING_09;
-    regs->Unk_0a = BBS_DISPLAY_SETTING_0A;
+    regs->Win1InsideLayers = BBS_DISPLAY_SETTING_09;
+    regs->OutsideWindowLayers = BBS_DISPLAY_SETTING_0A;
     regs->Unk_03 = 0;
     regs->Unk_02 = BBS_DISPLAY_MASK;
-    regs->Unk_07 = BBS_DISPLAY_SETTING_06_07;
-    regs->Unk_06 = BBS_DISPLAY_SETTING_06_07;
+    regs->Win1Top = BBS_DISPLAY_SETTING_06_07;
+    regs->Win1Bottom = BBS_DISPLAY_SETTING_06_07;
 }
 
 static void request_bbs(ReqBBSGui *panel) {
@@ -3794,8 +3794,8 @@ static void request_bbs(ReqBBSGui *panel) {
     if (!call_IsScreenFadeActive_reqBBS_813FA54()) {
         S2009740 *fade_regs = eToolkit.Unk2009740_Ptr;
 
-        fade_regs->Unk_00 = BBS_FADE_MASK;
-        fade_regs->Unk_04 = 0;
+        fade_regs->BlendControlLow = BBS_FADE_MASK;
+        fade_regs->BlendFadeLevel = 0;
         fade_regs->Unk_06 = 0;
         panel->SubsystemJumpTableOffset = BBS_POST_FADE_STATE_OFFSET;
         write_bbs_display_regs();
@@ -3849,7 +3849,7 @@ static inline void call_reqBBS_813F8F0_reqBBS_813FAB0(ReqBBSGui *panel) {
 /* Opens the reqBBS chatbox and sets up its header. */
 static void reqbbs_open_chatbox(void) {
     /* Chatbox field +0x50 takes the byte at eReqBBSGui+0xF, zero-extended. */
-    u32 gui_value = eReqBBSGui.Unk_0F;
+    u32 gui_value = eReqBBSGui.SelectedRequestId;
     eChatbox.TextParam2 = gui_value;
 
     call_chatbox_reqBBS_80404C0_reqBBS_813FAB0(A_reqBBS_eTextScript, 6, A_reqBBS_textualShades);
@@ -3866,12 +3866,12 @@ static void reqbbs_813FAB0_body(ReqBBSGui *req) {
     S2009740 *unk2009740 = eToolkit.Unk2009740_Ptr;
     u32 new_value6 = unk2009740->Unk_06 + 8;
     unk2009740->Unk_06 = new_value6;
-    unk2009740->Unk_04 = new_value6 >> 4;
+    unk2009740->BlendFadeLevel = new_value6 >> 4;
 
     /* Byte +7 goes down by 8 and byte +6 goes up by 8. */
     S200F3A0 *unk200f3a0 = eToolkit.Unk200f3a0_Ptr;
-    unk200f3a0->Unk_07 = unk200f3a0->Unk_07 - 8;
-    unk200f3a0->Unk_06 = unk200f3a0->Unk_06 + 8;
+    unk200f3a0->Win1Top = unk200f3a0->Win1Top - 8;
+    unk200f3a0->Win1Bottom = unk200f3a0->Win1Bottom + 8;
 
     /* Count down the request's timer at +8. When it reaches zero or
      * goes below, open the chatbox and set the state byte to 0x34. */
@@ -3974,18 +3974,18 @@ static void advance_reveal_timer(void) {
 
     counter += 8;
     timer->Unk_06 = counter;
-    timer->Unk_04 = counter >> 4;
+    timer->BlendFadeLevel = counter >> 4;
 
     {
         S200F3A0 *box = eToolkit.Unk200f3a0_Ptr;
-        box->Unk_09 = 0x1B;
+        box->Win1InsideLayers = 0x1B;
     }
 }
 
 /* Event flag set: show the request text in the chatbox and set the state byte. */
 static void open_chatbox(ReqBBSGui *state_ptr) {
     call_chatbox_reqBBS_80404C0_reqBBS_813FB24(A_reqBBS_requestInfo_textOffsets,
-                                eReqBBSGui.Unk_0F,
+                                eReqBBSGui.SelectedRequestId,
                                 A_reqBBS_textualShades);
     state_ptr->SubsystemJumpTableOffset = 0x38;
     call_reqBBS_drawChatbox_dup1_reqBBS_813FB24();
@@ -4001,15 +4001,15 @@ static void close_chatbox(ReqBBSGui *state_ptr) {
 
     {
         S200F3A0 *box = eToolkit.Unk200f3a0_Ptr;
-        box->Unk_09 = 0x1B;
+        box->Win1InsideLayers = 0x1B;
     }
 
     state_ptr->AnimationTimer0 = 6;
 
     {
         S2009740 *timer = eToolkit.Unk2009740_Ptr;
-        timer->Unk_00 = 0xF7;
-        timer->Unk_04 = 4;
+        timer->BlendControlLow = 0xF7;
+        timer->BlendFadeLevel = 4;
         timer->Unk_06 = 0x40;
     }
 }
@@ -4108,8 +4108,8 @@ static void advance_chatbox_progress(void) {
     if (progress < CHATBOX_PROGRESS_MAX) {
         progress += CHATBOX_PROGRESS_STEP;
         progress_block->Unk_06 = progress;
-        progress_block->Unk_04 = progress >> 4;
-        eToolkit.Unk200f3a0_Ptr->Unk_09 = CHATBOX_WINDOW_MODE;
+        progress_block->BlendFadeLevel = progress >> 4;
+        eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = CHATBOX_WINDOW_MODE;
     }
 }
 
@@ -4131,13 +4131,13 @@ static void chatbox_request_step(ReqBBSGui *menu, u32 background_saved_value) {
     load_request_entries(menu);
 
     menu->SubsystemJumpTableOffset = NEXT_MENU_STATE;
-    eToolkit.Unk200f3a0_Ptr->Unk_09 = CHATBOX_WINDOW_MODE;
+    eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = CHATBOX_WINDOW_MODE;
     menu->AnimationTimer0 = MENU_STATE_FRAMES;
 
     {
         S2009740 *panel_block = eToolkit.Unk2009740_Ptr;
-        panel_block->Unk_00 = OPEN_PANEL_UNK_00;
-        panel_block->Unk_04 = OPEN_PANEL_UNK_04;
+        panel_block->BlendControlLow = OPEN_PANEL_UNK_00;
+        panel_block->BlendFadeLevel = OPEN_PANEL_UNK_04;
         panel_block->Unk_06 = CHATBOX_PROGRESS_MAX;
     }
 
@@ -4179,13 +4179,13 @@ static void request_bbs_step(ReqBBSGui *request, u32 incoming_value) {
     S2009740 *slide = eToolkit.Unk2009740_Ptr;
     u32 counter = slide->Unk_06 - PANEL_SLIDE_STEP;
     slide->Unk_06 = counter;
-    slide->Unk_04 = counter >> 4;
+    slide->BlendFadeLevel = counter >> 4;
 
     /* Choose the visible layers and move the two panel edges. */
     S200F3A0 *screen = eToolkit.Unk200f3a0_Ptr;
-    screen->Unk_09 = SLIDING_LAYER_MASK;
-    screen->Unk_07 += PANEL_SLIDE_STEP;
-    screen->Unk_06 -= PANEL_SLIDE_STEP;
+    screen->Win1InsideLayers = SLIDING_LAYER_MASK;
+    screen->Win1Top += PANEL_SLIDE_STEP;
+    screen->Win1Bottom -= PANEL_SLIDE_STEP;
 
     /* Count the request timer down; keep waiting while it is still positive. */
     s32 timer = request->AnimationTimer0 - 1;
@@ -4195,12 +4195,12 @@ static void request_bbs_step(ReqBBSGui *request, u32 incoming_value) {
         request = draw_request_bbs_background(request, incoming_value).menu;
 
         S200F3A0 *reset_screen = eToolkit.Unk200f3a0_Ptr;
-        reset_screen->Unk_09 = ALL_LAYERS_MASK;
-        reset_screen->Unk_0a = ALL_LAYERS_MASK;
+        reset_screen->Win1InsideLayers = ALL_LAYERS_MASK;
+        reset_screen->OutsideWindowLayers = ALL_LAYERS_MASK;
         reset_screen->Unk_03 = WINDOW_FAR_EDGE;
         reset_screen->Unk_02 = 0;
-        reset_screen->Unk_07 = WINDOW_FAR_EDGE;
-        reset_screen->Unk_06 = 0;
+        reset_screen->Win1Top = WINDOW_FAR_EDGE;
+        reset_screen->Win1Bottom = 0;
     }
 
     call_reqBBS_813F8F0_reqBBS_813FC30(request);
@@ -4307,8 +4307,8 @@ static void reqBBS_step(u32 state) {
     if (progress < 0x40) {
         progress += 8;
         timer->Unk_06 = progress;
-        timer->Unk_04 = progress >> 4;
-        eToolkit.Unk200f3a0_Ptr->Unk_09 = 0x1B;
+        timer->BlendFadeLevel = progress >> 4;
+        eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = 0x1B;
     }
 
     /* A reply is waiting: play its script, then go idle. */
@@ -4334,13 +4334,13 @@ static void reqBBS_step(u32 state) {
     state = (u32)(uintptr_t)call_chatbox_8040818_reqBBS_813FC8C().r5;
     state = (u32)(uintptr_t)call_reqBBS_813FE54_reqBBS_813FC8C(state).r5;
     ST8(state, 0x14);
-    eToolkit.Unk200f3a0_Ptr->Unk_09 = 0x1B;
+    eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = 0x1B;
     ST8(state + 8, 6);
 
     /* Re-arm the timer block for the next request cycle. */
     timer = eToolkit.Unk2009740_Ptr;
-    timer->Unk_00 = 0xF7;
-    timer->Unk_04 = 4;
+    timer->BlendControlLow = 0xF7;
+    timer->BlendFadeLevel = 4;
     timer->Unk_06 = 0x40;
     reqBBS_refresh_menu(G(ReqBBSGui, state));
 }
@@ -4391,9 +4391,9 @@ static void req_bbs_step(ReqBBSGui *entry) {
     if (counter < REQUEST_COUNTER_FULL) {
         counter += REQUEST_COUNTER_STEP;
         state->Unk_06 = counter;
-        state->Unk_04 = counter >> 4;
+        state->BlendFadeLevel = counter >> 4;
         gui = eToolkit.Unk200f3a0_Ptr;
-        gui->Unk_09 = REQUEST_GUI_STEP_SETTING;
+        gui->Win1InsideLayers = REQUEST_GUI_STEP_SETTING;
     }
 
     if (call_chatbox_mask_eFlags2009F38_reqBBS_813FD14(REQUEST_SEND_CHATBOX_FLAG)) {
@@ -4408,12 +4408,12 @@ static void req_bbs_step(ReqBBSGui *entry) {
 
     entry->SubsystemJumpTableOffset = REQUEST_SENT_MENU_STATE;
     gui = eToolkit.Unk200f3a0_Ptr;
-    gui->Unk_09 = REQUEST_GUI_STEP_SETTING;
+    gui->Win1InsideLayers = REQUEST_GUI_STEP_SETTING;
     entry->AnimationTimer0 = REQUEST_SENT_TIMER_FRAMES;
 
     state = eToolkit.Unk2009740_Ptr;
-    state->Unk_00 = REQUEST_SENT_BOARD_VALUE;
-    state->Unk_04 = REQUEST_COUNTER_FULL_NIBBLE;
+    state->BlendControlLow = REQUEST_SENT_BOARD_VALUE;
+    state->BlendFadeLevel = REQUEST_COUNTER_FULL_NIBBLE;
     state->Unk_06 = REQUEST_COUNTER_FULL;
 
     panel = reqBBS_drawRequestPanel(entry);
@@ -4548,7 +4548,7 @@ void load_request_entries(ReqBBSGui *menu) {
 
     Rec_load_request_entries_board *board = G(Rec_load_request_entries_board, menu->TwoTextRelatedPointers);
     u32 remaining = LD32(board->unk_1C);
-    menu->TotalNewRequests = remaining;
+    menu->NumRequests = remaining;
 
     u8 *source_ids = G(u8, board->unk_24);
     u8 *slot = reqBBS_eRequestEntriesIDs;
@@ -4563,7 +4563,7 @@ void load_request_entries(ReqBBSGui *menu) {
 
     u32 first_flag = LD32(menu->TwoTextRelatedPointers + BOARD_FIRST_FLAG);
     u32 flagged = 0;
-    if (menu->TotalNewRequests != 0) {
+    if (menu->NumRequests != 0) {
         for (u32 i = 0; i < REQUEST_SLOTS; i++) {
             if (!call_TestEventFlag_reqBBS_813FE54(first_flag + i))  /* Z clear: flag is set */
                 flagged++;
@@ -4953,7 +4953,7 @@ enum {
  * count is the table entry selected by the BBS GUI state plus one, so at least
  * one strip is always drawn. */
 void draw_reqbbs_tile_rows(void) {
-    u32 gui_index = eReqBBSGui.Unk_0F;
+    u32 gui_index = eReqBBSGui.SelectedRequestId;
     u32 strip_count = byte_813F380[gui_index] + 1;
 
     for (u32 strip = 0; strip < strip_count; strip++) {
@@ -5030,7 +5030,7 @@ static void reqBBS_8140358_impl(u32 input_r2, ReqBBSGui *input_r5) {
     }
 
     /* If the per-slot action counter is zero there is nothing to dispatch. */
-    if (input_r5->TotalNewRequests == 0)
+    if (input_r5->NumRequests == 0)
         return;
 
     /* A button: request the action handler. */
@@ -5148,12 +5148,12 @@ ReqBBSSelResult reqBBS_open_selection(ReqBBSGui *r5, Toolkit *r10, u32 r2) {
 
     /* Window animation struct lives at the toolkit pointer + field offset */
     S200F3A0 *win = r10->Unk200f3a0_Ptr;
-    win->Unk_09 = 0x1B;
-    win->Unk_0a = 0x36;
+    win->Win1InsideLayers = 0x1B;
+    win->OutsideWindowLayers = 0x36;
     win->Unk_03 = 0x00;
     win->Unk_02 = 0xFF;
-    win->Unk_07 = 0x50;
-    win->Unk_06 = 0x50;
+    win->Win1Top = 0x50;
+    win->Win1Bottom = 0x50;
 
     /* SELECT sound – PlaySoundEffect touches r5/r10 but the wrapper restores them */
     (void)call_PlaySoundEffect_reqBBS_81403C0(SOUND_SELECT_67, r2);
@@ -5239,12 +5239,12 @@ void reqBBS_setup_chatbox(ReqBBSGui *state, u32 r2) {
 
     /* Fill in the fields of the toolkit's Unk200f3a0 struct */
     unk200f3a0 = eToolkit.Unk200f3a0_Ptr;
-    unk200f3a0->Unk_09 = 0x1B;
-    unk200f3a0->Unk_0a = 0x36;
+    unk200f3a0->Win1InsideLayers = 0x1B;
+    unk200f3a0->OutsideWindowLayers = 0x36;
     unk200f3a0->Unk_03 = 0;
     unk200f3a0->Unk_02 = 0xFF;
-    unk200f3a0->Unk_07 = 0x50;
-    unk200f3a0->Unk_06 = 0x50;
+    unk200f3a0->Win1Top = 0x50;
+    unk200f3a0->Win1Bottom = 0x50;
 
     call_PlaySoundEffect_reqBBS_8140414(SOUND_SELECT_67, r2);
 
@@ -5258,14 +5258,14 @@ void reqBBS_setup_chatbox(ReqBBSGui *state, u32 r2) {
     value = state->NumPoints;
     eChatbox.TextParam1 = value;
 
-    index = state->TotalPointsIdx;
+    index = state->RequestRank;
     value = byte_8140494[index];
-    eChatbox.ParamC = value;
+    eChatbox.TextParam3 = value;
 
     /* Reset the object pointed to by toolkit +0x20 */
     object = eToolkit.Unk2009740_Ptr;
-    object->Unk_00 = 0xF7;
-    object->Unk_04 = 0;
+    object->BlendControlLow = 0xF7;
+    object->BlendFadeLevel = 0;
     object->Unk_06 = 0;
 }
 
@@ -5449,7 +5449,7 @@ static inline call_renderTextGfx_8045F8C_result_reqBBS_setChatboxHeaderBasedOn_0
 void render_chatbox_header(ReqBBSGui *gui) {
     u32 *text_table = G(u32, gui->TwoTextRelatedPointers);
     u32 text_ptr = *text_table;
-    u32 header_id = eReqBBSGui.Unk_0F;
+    u32 header_id = eReqBBSGui.SelectedRequestId;
 
     call_renderTextGfx_8045F8C_reqBBS_setChatboxHeaderBasedOn_0F(text_ptr, header_id, A_byte_201B200, 0x6008400,
                                0x17, 1, A_textFontGlyphTiles_86A5D60, 0);
@@ -5712,7 +5712,7 @@ static inline bool call_TestEventFlag_reqBBS_8140604(u32 flag) {
  * The original saves r0 on entry and restores it on every exit, so the
  * caller's r0 is passed in and returned unchanged. */
 u32 update_request_slot(u32 savedR0, ReqBBSGui *request, u32 flagBase, u32 entryPtr) {
-    if (request->TotalNewRequests == 0)
+    if (request->NumRequests == 0)
         return savedR0;
 
     u32 slot = entryPtr - A_reqBBS_eRequestEntriesIDs;
@@ -5725,11 +5725,11 @@ u32 update_request_slot(u32 savedR0, ReqBBSGui *request, u32 flagBase, u32 entry
     if ((s32)slot >= 7) {
         request->CursorPos = 7;
         request->PagePos = slot - 7;
-        request->PagePosUpdate = slot - 7;
+        request->PrevPagePos = slot - 7;
     } else {
         request->CursorPos = slot;
         request->PagePos = 0;
-        request->PagePosUpdate = 0;
+        request->PrevPagePos = 0;
     }
     return savedR0;
 }
@@ -5828,7 +5828,7 @@ void reqBBS_animateCursor_impl(ReqBBSGui *gui_ptr) {
     const u8 *cursor_frames = &dword_81406E4[2];
 
     /* Look up the tile frame for the current animation step. */
-    u32 step = gui_ptr->AnimationTimer1;
+    u32 step = gui_ptr->CursorAnimStep;
     u32 frame = cursor_frames[step];
 
     /* Queue 0x80 bytes of tile data (frame * 128 into the tileset) to OBJ VRAM. */
@@ -5838,10 +5838,10 @@ void reqBBS_animateCursor_impl(ReqBBSGui *gui_ptr) {
     u32 cursor_y = gui_ptr->CursorPos * 0x10 + 0x18;
 
     /* Advance the animation step; the 0xFF sentinel restarts it at step 1. */
-    u32 next_step = gui_ptr->AnimationTimer1 + 1;
+    u32 next_step = gui_ptr->CursorAnimStep + 1;
     if (cursor_frames[next_step] == 0xFF)
         next_step = 1;
-    gui_ptr->AnimationTimer1 = next_step;
+    gui_ptr->CursorAnimStep = next_step;
 
     /* OAM attributes 0/1: size bit, X = 3, Y = cursor row. */
     u32 position_attr = (3u << 16) | cursor_y | 0x40000000;
@@ -5913,7 +5913,7 @@ static u32 build_sprite_mask(ReqBBSGui *gui) {
     u32 mask = ALL_PARTS_MASK;
 
     /* total request count: tens digit */
-    u32 total = gui->TotalNewRequests;
+    u32 total = gui->NumRequests;
     u32 total_floor, total_tens_bit;
     if (total >= TENS_4_FLOOR) {
         total_floor = TENS_4_FLOOR;
@@ -5934,7 +5934,7 @@ static u32 build_sprite_mask(ReqBBSGui *gui) {
     mask ^= one_lsl(total_tens_bit);
 
     /* total request count: ones digit (the count is read again) */
-    u32 total_ones = gui->TotalNewRequests - total_floor;
+    u32 total_ones = gui->NumRequests - total_floor;
     mask ^= one_lsl(ONES_ZERO_BIT - total_ones);
 
     /* new request count: tens digit */
@@ -5988,8 +5988,8 @@ struct ReqBBSRankResult reqBBS_read_rank(void)
 {
     struct ReqBBSRankResult res;
 
-    res.rank = eReqBBSGui.TotalPointsIdx;
-    res.rankFieldOffset = offsetof(__typeof__(eReqBBSGui), TotalPointsIdx);
+    res.rank = eReqBBSGui.RequestRank;
+    res.rankFieldOffset = offsetof(__typeof__(eReqBBSGui), RequestRank);
     return res;
 }
 
@@ -6007,7 +6007,7 @@ Next reqBBS_getRequestBBSRank(void)
 
 /* reqBBS_81407A8 (r0 = value): store the low byte of value as the BBS GUI request. */
 static void store_bbs_gui_request(u8 value) {
-    eReqBBSGui.TotalPointsIdx = value;
+    eReqBBSGui.RequestRank = value;
 }
 
 /* reqBBS_81407A8(r0 = value): no outputs; r1 and r2 are scratch. */
@@ -6065,14 +6065,14 @@ BbsAdvance try_advance_bbs_request(u32 pointIndexIn) {
         return out;
 
     EventFlagByte requestFlag;
-    u32 isSet = reqBBS_flagIsSet(eReqBBSGui.Unk_0F, &requestFlag);
+    u32 isSet = reqBBS_flagIsSet(eReqBBSGui.SelectedRequestId, &requestFlag);
     out.maskOrLimit = requestFlag.mask;
     out.flagAddress = requestFlag.address;
     if (isSet == 0)
         return out;
 
     u32 limit = eReqBBSGui.NumPoints;
-    u32 index = eReqBBSGui.TotalPointsIdx;
+    u32 index = eReqBBSGui.RequestRank;
     out.maskOrLimit = limit;
     out.pointIndex = index;
 
@@ -6081,7 +6081,7 @@ BbsAdvance try_advance_bbs_request(u32 pointIndexIn) {
         return out;
 
     index++;
-    eReqBBSGui.TotalPointsIdx = index;
+    eReqBBSGui.RequestRank = index;
     out.advanced = 1;
     out.pointIndex = index;
     return out;
@@ -6292,7 +6292,7 @@ static inline u32 call_reqBBS_81408C8(ReqBBSGui *board_state) {
 u32 store_req_bbs_gui_byte(ReqBBSGui *board_state) {
     u32 entry_id = call_reqBBS_81408C8(board_state);
 
-    eReqBBSGui.Unk_0F = entry_id;
+    eReqBBSGui.SelectedRequestId = entry_id;
     return (uintptr_t)board_state;
 }
 
@@ -6390,7 +6390,7 @@ Next reqBBS_81408F0(void) {
 u32 reqBBS_read_state(void) {
     u32 result;
 
-    result = eReqBBSGui.Unk_0F;   /* state byte at offset 0x0F */
+    result = eReqBBSGui.SelectedRequestId;   /* state byte at offset 0x0F */
     return result;
 }
 
@@ -6406,8 +6406,8 @@ Next reqBBS_8140974(void) {
 void clear_reqbbs_flags(void) {
     u8 zero = 0;
     eReqBBSGui.NumPoints = zero;
-    eReqBBSGui.TotalPointsIdx = zero;
-    eReqBBSGui.Unk_0F = zero;
+    eReqBBSGui.RequestRank = zero;
+    eReqBBSGui.SelectedRequestId = zero;
 }
 
 Next reqBBS_8140984(void) {
@@ -6571,7 +6571,7 @@ BbsClearResult bbs_clear_request_flag(void) {
 
     /* Copy the request state onto the resolved slot of the save work area. */
     S2001c04 *work = eToolkit.S2001c04_Ptr;
-    u32 state = work->EncounterRollValue;
+    u32 state = work->LastEncounterCheckSteps;
     work->EncounterStepAccumulator = state;
 
     return (BbsClearResult){ cleared_mask, RESOLVED_SLOT_POSITION };

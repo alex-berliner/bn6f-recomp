@@ -6,7 +6,7 @@ summary: 'Sets up the Swordy-family AI''s attack: stores the target panel, picks
   sets attack id 0xA, and enters the attack handler.'
 interface: (r0 = target panel X, r1 = target panel Y; r4 = battle object AIData, r7 = AI attack-vars block)
   -> tail-calls attack dispatcher, no return value
-details: Stores r0/r1 into oAIAttackVars_TargetPanelX/Y and writes 1 to oAIAttackVars_AiDifficultyTier.
+details: Stores r0/r1 into oAIAttackVars_TargetPanelX/Y and writes 1 to oAIAttackVars_AttackVariant.
   It then indexes the table at byte_810B5F4 by oAIData_Version_16<<2 and stores the resulting word in
   oAIAttackVars_ScratchVar (values 0x50/0x70/0x90 look like timing/count params). It calls GetAllianceDependentPanelParamArgs
   with the byte_810B6E0 table to get a param word (stored to oAIAttackVars_AiAttackParam) and an args

@@ -6,7 +6,7 @@ summary: Initializes AI attack-variable block (difficulty tier, init flag 0x20, 
   target) and launches attack id 0xE on the opposing player.
 interface: (r0 = battle object?, r5 = battle object, r7 = AI attack-vars block) -> r0 = 0xE attack id
   passed on; sets oAIAttackVars fields
-details: Reads the enemy's difficulty tier into oAIAttackVars_AiDifficultyTier and sets InitFlag to 0x20.
+details: Reads the enemy's difficulty tier into oAIAttackVars_AttackVariant and sets InitFlag to 0x20.
   Calls battle_aiLoadAttackParams with attack id 4 to fill version-dependent parameters, then gets a duration
   halfword and boost byte from sub_810574C. Saves oBattleObject_ExtraVars into ScratchVar and stores the
   player object pointer (battle_findPlayer with inverted alliance bit) into TargetObjectPtr. Finally calls
@@ -15,7 +15,7 @@ details: Reads the enemy's difficulty tier into oAIAttackVars_AiDifficultyTier a
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl battle_getAiDifficultyTier_800FE36 / strb r0,[r7,#oAIAttackVars_AiDifficultyTier] — fills
+  detail: bl battle_getAiDifficultyTier_800FE36 / strb r0,[r7,#oAIAttackVars_AttackVariant] — fills
     AI vars block; mov r0,#4; bl battle_aiLoadAttackParams — loads attack 4's parameters; bl battle_findPlayer
     with alliance eor 1, result stored to oAIAttackVars_TargetObjectPtr; mov r0,#0xe; bl object_setAttack0
     — triggers attack id 0xE at the end; Caller sub_81054D8 gates this with GetPositiveSignedRNG & 0xF

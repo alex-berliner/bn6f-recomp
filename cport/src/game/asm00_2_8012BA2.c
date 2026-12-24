@@ -706,7 +706,7 @@ JoypadResult update_navi_ai_joypad(u32 alliance) {
         ai_data->JoypadHeld = 0;
         ai_data->JoypadReleased = 0;
         ai_data->JoypadPressed = 0;
-        ai_data->JoypadUp = 0;
+        ai_data->JoypadJustReleased = 0;
         return (JoypadResult){ 0, AI_LOOKUP_LEFTOVER, battle_state_address, alliance };
     }
 
@@ -723,23 +723,23 @@ JoypadResult update_navi_ai_joypad(u32 alliance) {
     ai_data->JoypadReleased = prev_held;
     ai_data->JoypadHeld = navi_buttons;
     ai_data->JoypadPressed = ~prev_held & navi_buttons;
-    ai_data->JoypadUp = ~navi_buttons & prev_held;
+    ai_data->JoypadJustReleased = ~navi_buttons & prev_held;
 
     if (battle_time_stop_flag() == 0) {
         /* time stop inactive: clear the time-stop joypad */
-        ai_data->JoypadFrozen = 0;
-        ai_data->FrozenJoypadReleased = 0;
+        ai_data->TimeStopPrevHeld = 0;
+        ai_data->TimeStopJoypadHeld = 0;
         ai_data->TimeStopMirrorHeld = 0;
-        ai_data->JoypadHeldPrev = 0;
+        ai_data->TimeStopJoypadReleased = 0;
         return (JoypadResult){ TIME_STOP_BATTLE_FLAG, prev_held, navi_buttons, alliance };
     }
 
     /* time stop active: update the time-stop joypad with the same edge logic */
-    u32 prev_frozen = ai_data->FrozenJoypadReleased;
-    ai_data->JoypadFrozen = prev_frozen;
-    ai_data->FrozenJoypadReleased = navi_buttons;
+    u32 prev_frozen = ai_data->TimeStopJoypadHeld;
+    ai_data->TimeStopPrevHeld = prev_frozen;
+    ai_data->TimeStopJoypadHeld = navi_buttons;
     ai_data->TimeStopMirrorHeld = ~prev_frozen & navi_buttons;
-    ai_data->JoypadHeldPrev = ~navi_buttons & prev_frozen;
+    ai_data->TimeStopJoypadReleased = ~navi_buttons & prev_frozen;
     return (JoypadResult){ TIME_STOP_BATTLE_FLAG, prev_frozen, navi_buttons, alliance };
 }
 
@@ -781,7 +781,7 @@ static void clear_ai_joypad_state(AIData *aiData) {
     aiData->JoypadHeld = 0;
     aiData->JoypadReleased = 0;
     aiData->JoypadPressed = 0;
-    aiData->JoypadUp = 0;
+    aiData->JoypadJustReleased = 0;
 }
 
 /* Per-frame AI update for the player's battle object.
@@ -1322,7 +1322,7 @@ static void update_hold_states(u32 obj, AIData *ai, u32 flags, u32 held) {
 static void update_burst_shot(BattleObject *obj, AIData *ai) {
     if (ai->BLeftAbility == 0xFF)
         return;
-    if (ai->ChipUseDelayAlt != 0)
+    if (ai->BLeftCooldownTimer != 0)
         return;
 
     u32 pressed = ai->JoypadPressed;
@@ -1361,7 +1361,7 @@ static void update_b_attack(BattleObject *obj, AIData *ai, u32 flags) {
             return;
         buttons = ai->JoypadHeld;
     } else if (ai->BPwrAtk != 0xFF) {
-        buttons = ai->JoypadUp;       /* charge: fire on release */
+        buttons = ai->JoypadJustReleased;       /* charge: fire on release */
     } else {
         buttons = ai->JoypadPressed;
     }
@@ -1385,7 +1385,7 @@ static void update_chip_use(BattleObject *obj, AIData *ai, u32 flags, u32 held) 
 
     u32 buttons;
     if (!call_aiTrySelectChipFromHand_801336C((u32)(uintptr_t)ai, (u32)(uintptr_t)obj, flags, held))
-        buttons = ai->JoypadUp;
+        buttons = ai->JoypadJustReleased;
     else
         buttons = ai->JoypadPressed;
     if (!(buttons & 1))
@@ -3710,12 +3710,12 @@ void add_counter_from_collision(BattleObject *battle_obj) {
         return;
 
     u32 amount = collision->CounterHitAmount;
-    u32 chain = ai_data->CounterHitChain + amount;
+    u32 chain = ai_data->HPDrainLevel + amount;
 
     if (chain > COUNTER_HIT_CHAIN_MAX)
         chain = COUNTER_HIT_CHAIN_MAX;
 
-    ai_data->CounterHitChain = chain;
+    ai_data->HPDrainLevel = chain;
 }
 
 /* battle_aiAddCounterFromCollision_8013B20(r5 = battle object) -> r4 unchanged */
@@ -3796,7 +3796,7 @@ static void load_navi_stats_from_table(NaviStats *stats) {
     stats->AirShoes = entry->unk_03;
     stats->UnderShirt = entry->unk_04;
     stats->FstBarr = entry->unk_05;
-    stats->MegaLevel = entry->unk_06;
+    stats->MegaChipLimit = entry->unk_06;
     stats->GigaLevel = entry->unk_07;
     stats->BButton = entry->unk_08;
     stats->BPwrAtk = entry->unk_09;
@@ -4406,7 +4406,7 @@ static void ai_navi_update(BattleObject *battle_obj) {
     ai_action_a(0, 0x2C);
     ai_action_b();
 
-    u32 current_state = ai_data->AIScratchByte;
+    u32 current_state = ai_data->AiActionState;
 
     /* Build 16-entry mark table:
      *  - weight[i] == current_state && state==0 → mark 1 (stay)
@@ -4426,7 +4426,7 @@ static void ai_navi_update(BattleObject *battle_obj) {
     u32 rng_val = get_positive_rng();
     u32 index = swi6_mod(rng_val, 16);
     u32 new_state = mark[index];
-    ai_data->AIScratchByte = new_state;
+    ai_data->AiActionState = new_state;
 
     /* Dispatch based on chosen state */
     if (new_state == 2) {
@@ -6046,10 +6046,10 @@ void update_player_anger_state(BattleObject *battle_obj) {
     if (call_object_getFlag_battle_updatePlayerAngerState_8014326(battle_obj) & 0x200000) {
         /* Anger flag set: drain anger; mark the action used when it hits zero. */
         call_object_clearFlag2(0x200, (uintptr_t)battle_obj);
-        u32 anger = ai_data->Anger;
+        u32 anger = ai_data->AngerTimer;
         if (anger != 0) {
             anger -= 1;
-            ai_data->Anger = anger;
+            ai_data->AngerTimer = anger;
             if (anger != 0)
                 return;
         }
@@ -6062,7 +6062,7 @@ void update_player_anger_state(BattleObject *battle_obj) {
         return;
     call_object_clearFlag2(0x200, (uintptr_t)battle_obj);
     call_object_setFlag1_battle_updatePlayerAngerState_8014326(0x200000, (uintptr_t)battle_obj);
-    ai_data->Anger = 0x96 << 2;
+    ai_data->AngerTimer = 0x96 << 2;
     call_battle_setPlayerNaviStatsField0E_8015BEC_battle_updatePlayerAngerState_8014326(
         battle_obj->Alliance, 0x80);
 }
@@ -6109,7 +6109,7 @@ static void resetAIState(BattleObject *battleObject) {
     object_clearFlag_call(0x200000);
     object_clearFlag2_call(0x200);
     AIData *aiData = battleObject->AIDataPtr;
-    aiData->Anger = 0;
+    aiData->AngerTimer = 0;
     aiData->AIScriptCounter = 0;
 }
 
@@ -6153,7 +6153,7 @@ void reset_ai_state(BattleObject *battleObject) {
 
     /* Zero the anger and the AI script counter in the object's AI data */
     AIData *aiData = battleObject->AIDataPtr;
-    aiData->Anger = 0;
+    aiData->AngerTimer = 0;
     aiData->AIScriptCounter = 0;
 }
 
@@ -6225,7 +6225,7 @@ static inline void call_sprite_setColorShader_battle_updateAngerTint_80143E4(u32
 
 void update_anger_tint(BattleObject *battle_object) {
     AIData *ai_data = battle_object->AIDataPtr;
-    u16 anger = ai_data->Anger;
+    u16 anger = ai_data->AngerTimer;
 
     if (anger != 0)
         call_sprite_setColorShader_battle_updateAngerTint_80143E4(ANGER_TINT_SHADER, (uintptr_t)battle_object);
@@ -6349,7 +6349,7 @@ enum { COUNTER_HIT_CHAIN_CLEARED = 0xFFFF };
 /* Clear the battle object's counter-hit chain and return its AI data address. */
 u32 ai_clear_counter_hit_chain_flag(BattleObject *battle_object) {
     AIData *ai_data = battle_object->AIDataPtr;
-    ai_data->CounterHitChainFlag = COUNTER_HIT_CHAIN_CLEARED;
+    ai_data->FullSynchroFlag = COUNTER_HIT_CHAIN_CLEARED;
     return (uintptr_t)ai_data;
 }
 
@@ -6364,7 +6364,7 @@ Next ai_clearCounterHitChainFlag(void) {
 u32 clear_counter_hit_chain(BattleObject *battle_object) {
     AIData *ai_data = battle_object->AIDataPtr;
 
-    ai_data->CounterHitChainFlag = 0;
+    ai_data->FullSynchroFlag = 0;
     return (uintptr_t)ai_data;
 }
 
@@ -6433,7 +6433,7 @@ Next sub_801444E(void) {
  * Returns the halfword zero-extended to 32 bits. */
 u32 counter_hit_chain_flag(BattleObject *battle_object) {
     AIData *ai_data = battle_object->AIDataPtr;
-    return ai_data->CounterHitChainFlag;
+    return ai_data->FullSynchroFlag;
 }
 
 /* battle_aiAIDataUnk32IsZero_801445C(r5 = battle object) -> r0 = flag; flags from CMP r0, #0 */
@@ -9051,7 +9051,7 @@ static void commit_move_landing(BattleObject *obj, AIAttackVars *attack_vars) {
             && obj->CurAnim == LANDING_SPECIAL_ANIM)
         end_special_landing(obj);
 
-    attack_vars->HitElementAndAttackElement = 4;
+    attack_vars->StepAndInitFlag = 4;
 }
 
 /* battleObject_commitMoveLanding_8014B18(r5 = battle object, r7 = attack vars) -> r5 */
@@ -9132,7 +9132,7 @@ static u32 ai_attack_tick(u32 entry_r2, BattleObject *battle_obj, AIAttackVars *
         return (u32)(uintptr_t)obj;
 
     vars->StepTimer = AI_ATTACK_STEP_TIMER_WINDUP_STEP;
-    vars->HitElementAndAttackElement = AI_ATTACK_STEP_NEXT_STEP;
+    vars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
     vars->ScratchVarWord = 0;
     return (u32)(uintptr_t)obj;
 }
@@ -9470,7 +9470,7 @@ static void run_transformation_intro_step(u32 turn_r4, BattleObject *obj, u32 tu
     obj = player.r5;
     call_object_clearInvulnerableTime_battle_runTransformationIntroStep_8014BEE((u32)(uintptr_t)obj);
     /* asm: strh r0, [r7,#oAIAttackVars_HitElement] */
-    ai->HitElementAndAttackElement = AI_ATTACK_STEP_INTRO;
+    ai->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
 }
 
 /* Thin adapter: the typed function above does all the work. */
@@ -9666,7 +9666,7 @@ static void relocate_to_future_panel(BattleObject *object, AIAttackVars *attackV
 
     attackVars->StepTimer = 6;
     call_sprite_decompressTemp_ai_relocateToFuturePanel(0xC, 5);
-    attackVars->HitElementAndAttackElement = 4;
+    attackVars->StepAndInitFlag = 4;
 }
 
 /* ai_relocateToFuturePanel(r5 = battle object, r7 = AI attack vars) */
@@ -9749,7 +9749,7 @@ static void countdown_step_timer(AIAttackVars *ai_vars) {
     u32 dec = (u32)ai_vars->StepTimer - 1;
     ai_vars->StepTimer = dec;
     if ((s32)dec < 0)
-        ai_vars->HitElementAndAttackElement = AI_ATTACK_STEP_NEXT_STEP;
+        ai_vars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
 }
 
 /* The attack itself: flag, charge-up sound, effect object spawn, lift,
@@ -10152,7 +10152,7 @@ static u32 form_change_step3(BattleObject *obj, AIAttackVars *attack_vars) {
     if (related != 0)
         call_sprite_clearFinalPalette(related);
 
-    attack_vars->HitElementAndAttackElement = AI_ATTACK_STEP_INTRO;
+    attack_vars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
     return (u32)(uintptr_t)obj;
 }
 
@@ -10355,7 +10355,7 @@ static void land_at_target_panel(BattleObject *obj, AIAttackVars *attackVars) {
 
     attackVars->StepTimer = LANDING_STEP_TIMER;
     call_sprite_decompressTemp(0xC, 5);
-    attackVars->HitElementAndAttackElement = LANDING_HIT_ELEMENT;
+    attackVars->StepAndInitFlag = LANDING_HIT_ELEMENT;
 }
 
 /* ai_attackStepLandAtTargetPanel(r5 = battle object, r7 = attack variables) */
@@ -10461,7 +10461,7 @@ static void attack_step_rise_up(BattleObject *user, AIAttackVars *attack, u32 so
     timer = attack->StepTimer;
     attack->StepTimer = timer - 1;
     if (timer == 0)
-        attack->HitElementAndAttackElement = AI_ATTACK_STEP_NEXT_STEP;
+        attack->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
 }
 
 /* ai_attackStepRiseUp(r5 = user object, r7 = attack vars, r2 = passed to the first sound call) */
@@ -10998,7 +10998,7 @@ static void land_on_future_panel(BattleObject *object, AIAttackVars *attack_vars
     call_sprite_decompressTemp_battleObject_landOnFuturePanel_801516C(0xC, 5);
 
     u32 hit_element = 4;
-    attack_vars->HitElementAndAttackElement = hit_element;
+    attack_vars->StepAndInitFlag = hit_element;
 }
 
 /* The other output registers, c and v are left as the callees set them. */
@@ -11159,7 +11159,7 @@ static void update_attack(u32 r2, BattleObject *obj, AIAttackVars *attackVars) {
     timer = attackVars->StepTimer;
     attackVars->StepTimer = timer - 1;
     if (timer == 0) {
-        attackVars->HitElementAndAttackElement = AI_ATTACK_STEP_NEXT_STEP;
+        attackVars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
     }
 }
 
@@ -11539,7 +11539,7 @@ static AttackResult update_form_change(u32 r4, BattleObject *r5, u32 r6, AIAttac
         overflow = cleared.v;
     }
 
-    regs.r7->HitElementAndAttackElement = AI_ATTACK_STEP_INTRO;
+    regs.r7->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
     result.r0 = 0xC;
     result.r5 = (u32)(uintptr_t)regs.r5;
     compare_operands_for(carry, overflow, &result);
@@ -11734,7 +11734,7 @@ static void finish_panel_emerge(BattleObject *obj, AIAttackVars *attackVars) {
     }
 
     attackVars->StepTimer = 6;
-    attackVars->HitElementAndAttackElement = 4;
+    attackVars->StepAndInitFlag = 4;
 }
 
 /* ai_finishPanelEmerge(r5 = battle object, r7 = AI attack vars) */
@@ -11834,7 +11834,7 @@ static u32 white_flash_update(BattleObject *obj, AIAttackVars *attackVars, u32 s
     /* End of the cycle: restart the flash. */
     if (tick_step_timer(attackVars)) {
         attackVars->StepTimer = FLASH_CYCLE_FRAMES;
-        attackVars->HitElementAndAttackElement = AI_ATTACK_STEP_NEXT_STEP;
+        attackVars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
         attackVars->ScratchVarWord = 0;
     }
     return (uintptr_t)obj;
@@ -12170,7 +12170,7 @@ static u32 navi_attack_intro_step(BattleObject *self, AIAttackVars *vars, u32 re
     if (related != 0)
         call_sprite_clearFinalPalette_battle_naviAttackIntroStep(related);
 
-    vars->HitElementAndAttackElement = AI_ATTACK_STEP_INTRO;
+    vars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
     return (u32)(uintptr_t)self;
 }
 
@@ -12582,7 +12582,7 @@ static EmergeState attack_emerge_at_panel(EmergeState state, u32 sound_arg) {
     /* Effect at the object's X/Y, raised in Z. Each coordinate is copied as a
      * whole 16.16 fixed-point word. */
     u32 x = *(u32 *)&self->X;
-    u32 y = *(u32 *)&self->Y;
+    u32 y = *(u32 *)&self->YFraction;
     u32 z = *(u32 *)&self->Z + (0x14 << 16);
     call_spawn_t1_0x0_EffectObject_result_ai_attackEmergeAtTargetPanel spawned = call_spawn_t1_0x0_EffectObject_ai_attackEmergeAtTargetPanel(x, y, z, 3);
     self = spawned.object;
@@ -12966,7 +12966,7 @@ static u32 rush_forward_arrive(BattleObject *attacker, AIAttackVars *attackVars)
     /* Effect at the attacker's coordinates, raised in Z. Each coordinate is read
      * as the whole 32-bit fixed-point word, fraction and integer part. */
     u32 x = *(u32 *)&attacker->X;
-    u32 y = *(u32 *)&attacker->Y;
+    u32 y = *(u32 *)&attacker->YFraction;
     u32 z = *(u32 *)&attacker->Z;
     ObjectHeader *effect = call_spawn_t1_0x0_EffectObject_ai_attackRushForward(x, y, z + (0x14 << 16), 3).effectObject;
     effect->Flags |= OBJECT_FLAG_PAUSE_UPDATE;
@@ -13161,9 +13161,9 @@ void reset_object_ai_and_timers(BattleObject *obj) {
     CollisionData *collision = obj->CollisionDataPtr;
     collision->HitStunTimer = 0;
     collision->HitInvulTimer = 0;
-    collision->StatusEffectTimer1 = 0;
-    collision->Unk_58 = 0;
-    collision->StunSubTimer = 0;
+    collision->ParalyzeTimer = 0;
+    collision->StatusEffectPtr = 0;
+    collision->StunEffectObjectPtr = 0;
 }
 
 /* battleObject_clearStatusAndTimers_80158FA(r5 = battle object) -> no results */
@@ -13224,7 +13224,7 @@ Next storeRequestBytes_8015952(void) {
 ActorInfoBytes battle_ai_actor_info_bytes(const AIData *record) {
     ActorInfoBytes info;
     info.actor_type = record->ActorType;
-    info.version_variant = record->VersionVariant;
+    info.version_variant = record->PaletteVersionStride;
     return info;
 }
 
@@ -13908,9 +13908,9 @@ BattleEmotion read_battle_emotion(u32 alliance) {
         emotion = EMOTION_DISTRESSED;
     } else if (mood == 0) {
         emotion = EMOTION_DISTRESSED;
-    } else if (ai->Anger != 0) {
+    } else if (ai->AngerTimer != 0) {
         emotion = EMOTION_ANGRY;
-    } else if (ai->CounterHitChainFlag != 0) {
+    } else if (ai->FullSynchroFlag != 0) {
         emotion = EMOTION_FULL_SYNCHRO;
     } else if (mood == MOOD_MAX) {
         emotion = EMOTION_MAX_MOOD;
@@ -13979,9 +13979,9 @@ PlayerEmotionPriority player_emotion_priority(u32 alliance) {
     result.priority = EMOTION_PRIORITY_DEFAULT;
     if (ai_data->PoisonDamagePerTick != 0 && result.mood != 0) {
         result.priority = EMOTION_PRIORITY_POISONED;
-        if (ai_data->Anger == 0) {
+        if (ai_data->AngerTimer == 0) {
             result.priority = EMOTION_PRIORITY_ANGRY_NONE;
-            if (ai_data->CounterHitChainFlag != 0) {
+            if (ai_data->FullSynchroFlag != 0) {
                 result.priority = EMOTION_PRIORITY_COUNTER_CHAIN;
                 if (result.mood != MOOD_KEEPS_CHAIN_PRIORITY)
                     result.priority = EMOTION_PRIORITY_BEAST_CHAIN_NONE;
@@ -15274,7 +15274,7 @@ static SpawnAnimRegs run_spawn_animation(u32 r2, u32 r3, u32 r4, BattleObject *r
                                          u32 r6, u32 r7, u32 r8, u32 r9,
                                          u32 r11, u32 r12) {
     SpawnAnimRegs out;
-    u8 disable_counter = r5->AIDataPtr->DisableCounterDecrement;
+    u8 disable_counter = r5->AIDataPtr->IsUncountedActor;
 
     if (disable_counter == 0) {
         call_battle_object_runPhaseHandler_8016396_result res =
@@ -17924,7 +17924,7 @@ void destroy_battle_object_battleObject_destroy_8016C4E(BattleObject *obj) {
 
     obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
 
-    if (ai_data->DisableCounterDecrement == 0)
+    if (ai_data->IsUncountedActor == 0)
         return;
 
     if (ai_data != 0)

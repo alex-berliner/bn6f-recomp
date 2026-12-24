@@ -18,9 +18,9 @@ ClearMosaicResult clear_sprite_mosaic(ObjectHeader *header, u32 object_address) 
     ClearMosaicResult result;
     u32 sprite_address = object_address + object_sprite_offset(header);
     ObjectSprite *sprite = object_sprite(header);
-    u8 flags = sprite->SpriteFlags & ~SPRITE_MOSAIC_BIT;
+    u8 flags = sprite->OamModeFlags & ~SPRITE_MOSAIC_BIT;
 
-    sprite->SpriteFlags = flags;
+    sprite->OamModeFlags = flags;
 
     result.mosaic_bit = SPRITE_MOSAIC_BIT;
     result.flags = flags;
@@ -51,7 +51,7 @@ SpriteFlagMosaic read_sprite_flag10_and_mosaic_high(ObjectHeader *object) {
 
     /* The sprite block is found through the header's sprite offset. */
     ObjectSprite *sprite = object_sprite(object);
-    result.sprite_flag10 = sprite->SpriteFlags & SPRITE_FLAG10_MASK;
+    result.sprite_flag10 = sprite->OamModeFlags & SPRITE_FLAG10_MASK;
 
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     u16 mosaic_size = render_info->MosaicSize;
@@ -89,9 +89,9 @@ static SpriteFlipResult set_sprite_flip(u32 flipMode, u32 object) {
     u32 offset = LD8(object + oObjectHeader_SpriteOffset) & 0xF0;
     u32 sprite = offset + object;
 
-    u32 flags = LD8(sprite + oObjectSprite_SpriteFlags3);
+    u32 flags = LD8(sprite + oObjectSprite_OamFlipAffine);
     flags = (flags & ~SPRITE_FLIP_BITS) | (flipMode << 4);
-    ST8(sprite + oObjectSprite_SpriteFlags3, flags);
+    ST8(sprite + oObjectSprite_OamFlipAffine, flags);
 
     /* Mirror the new flip bits into the current frame byte. */
     u32 flip = flags & SPRITE_FLIP_BITS;
@@ -415,9 +415,9 @@ PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_80030
     bool carry = ((bank >> BANK_CARRY_SHIFT) & 1) != 0;
 
     /* Replace the high nibble of the palette byte with the bank nibble. */
-    u32 old_byte = sprite->OamAttributes;
+    u32 old_byte = sprite->OamPalettePriority;
     u32 new_byte = (old_byte & PALETTE_BANK_MASK) | ((bank & PALETTE_BANK_MASK) << PALETTE_BANK_SHIFT);
-    sprite->OamAttributes = new_byte;
+    sprite->OamPalettePriority = new_byte;
 
     res.offset_mask = OBJECT_SPRITE_OFFSET_MASK;
     res.sub_entry_addr = sub_entry_addr;

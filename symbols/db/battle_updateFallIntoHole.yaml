@@ -16,7 +16,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'countdown at +0x61 decremented, else falls through to destroy path; ldr oBattleObject_YVelocity;
-    add to oBattleObject_Y; bl object_setPanelsFromCoordinates; bl object_updateCollisionPanels — downward
+    add to oBattleObject_YFraction; bl object_setPanelsFromCoordinates; bl object_updateCollisionPanels — downward
     movement with panel resync; byte +0x60 == 3 sets RelatedObject1Ptr+0x7C = 1, a completion signal to
     a linked object; ends with mov r0, #CUR_STATE_DESTROY stored into oBattleObject_CurStateActionPhaseAndPhaseInitialized;
     executed on the battlesweep route, consistent with hole/sinking panel behavior in battle'

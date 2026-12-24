@@ -1,9 +1,9 @@
 name: oOverworldNPCObject_Z16
 address: '0x2e'
 kind: struct-field
-status: hypothesis
-summary: A 16-bit vertical value that the vertical and diagonal movement routines change one step per
-  frame.
+status: probable
+summary: Whole-pixel part of the object's Z height (upper half of the 16.16 word at 0x2c), used to pick
+  the map layer it is on.
 struct: OverworldNPCObject
 offset: '0x2e'
 size: 2
@@ -36,10 +36,36 @@ evidence:
   date: '2026-12-11'
   detail: npc_doDiagonalMovement_809E878 moves Z16 by 1 per frame alongside the X16 or Y16 change, so
     it is a vertical position that the diagonal move also updates.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- It is not clear how Z16 relates to the 32-bit Z at 0x2c. It may be the high halfword of Z or a separate
-  sub-pixel height. The uses in the context do not show which.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_set_coords has `u32
+    z = call_ReadNPCScriptHalfword_NPCCommand_set_coords(&command->ZOperand) << 16;`. The script''s Z
+    coordinate is shifted by 16 and stored at 0x2c, so it lands in the halfword at 0x2e.'
+  refs:
+  - NPCCommand_set_coords
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): checkZCoordModifiers_8031612 has
+    `s32 objectHeight = (s32)LDS16(object + 0xA);`. The signed halfword is compared with the heights of
+    map layer records.'
+  refs:
+  - checkZCoordModifiers_8031612
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `ActionStep == 4 and prev(ActionStep) == 4 and
+    changed(Z16)` then `abs(signed(Z16) - signed(prev(Z16))) <= 8`. Held on 25,565 of 25,569 frames in
+    42 routes; the field took 0, 1, 2, 3, 4, 5. Put in its place, 9 of 11 other fields of the struct fail
+    it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_Z16 --when 'ActionStep == 4 and
+    prev(ActionStep) == 4 and changed(Z16)' --then 'abs(signed(Z16) - signed(prev(Z16))) <= 8' --routes
+    scn_x_r11_2 scn_w4p_cs6 scn_w4p_cs5 scn_w4p_cs4 scn_w4p_cs2 scn_w4b_bxa_tengu
+  result: weak on 120 of 120 frames; 2 of 6 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_Z16)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

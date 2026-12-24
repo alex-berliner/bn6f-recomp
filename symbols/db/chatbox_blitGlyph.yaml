@@ -7,7 +7,7 @@ summary: Blits a 12xN 4bpp dialog-font glyph (sourced from byte_86ACD60 + idx*0x
   base from dword_3006B84, then advances the chatbox's tile-buffer-offset field and a 5x-scaled offset
   by the glyph width.
 interface: (r1 = glyph/char index, r5 = chatbox struct, r6 = pen position as bit offset (pixelX*4)) ->
-  r0 clobbered; updates [r5+oChatbox_TileBufferOffset] += width and [r5+oChatbox_Unk_7C] += width*5
+  r0 clobbered; updates [r5+oChatbox_TileBufferOffset] += width and [r5+oChatbox_TextDrawBitPos] += width*5
 details: Picks the glyph bitmap at byte_86ACD60 + r1*0x60 (0x60 bytes per glyph = 12 rows x 2 source words)
   and its width in pixels from byte_804CA4[r1]. The destination is the word at unk_200BEA0[r6>>5] (a pointer
   indexed by 8-pixel column), with r6&0x1F giving the intra-word bit offset, i.e. (x%8)*4 for 4bpp pixels.
@@ -35,7 +35,7 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
     — The proposal is largely correct: r1 indexes the glyph at byte_86ACD60+0x60, r4 (pushed/popped r6)
     is loaded from byte_8043CA4 as the width, and r5+oChatbox_TileBufferOffset += r4; r5+0x7C += r4*5
-    (lsl r4,#2 then add to r6). However, r5+oChatbox_TileBufferOffset and oChatbox_Unk_7C are not the
+    (lsl r4,#2 then add to r6). However, r5+oChatbox_TileBufferOffset and oChatbox_TextDrawBitPos are not the
     cursor pen-position fields in the usual sense — they look more like raw/dirty/clip tracking — and
     ''pen position'' for r6 as bit offset is a guess. Most damning, ''chatbox_blitGlyphToTileBuffer''
     misnames the function: it reads unk_200BEA0 (pointer table indexed by row/column-block) and writes
@@ -71,7 +71,7 @@ open_questions:
 - 'Contents of dword_3006B84: presumed per-color palette base added to each pixel byte'
 - 'The proposal is largely correct: r1 indexes the glyph at byte_86ACD60+0x60, r4 (pushed/popped r6) is
   loaded from byte_8043CA4 as the width, and r5+oChatbox_TileBufferOffset += r4; r5+0x7C += r4*5 (lsl
-  r4,#2 then add to r6). However, r5+oChatbox_TileBufferOffset and oChatbox_Unk_7C are not the cursor
+  r4,#2 then add to r6). However, r5+oChatbox_TileBufferOffset and oChatbox_TextDrawBitPos are not the cursor
   pen-position fields in the usual sense — they look more like raw/dirty/clip tracking — and ''pen position''
   for r6 as bit offset is a guess. Most damning, ''chatbox_blitGlyphToTileBuffer'' misnames the function:
   it reads unk_200BEA0 (pointer table indexed by row/column-block) and writes to [r2]/[r2,#4]/[r2,#8],

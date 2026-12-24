@@ -10,7 +10,7 @@ details: 'Loops r6 = 1..5: target panel is (PanelX + frontDir*r6, PanelY + dy), 
   object_getFrontDirection (so ''ahead'' flips with alliance/DirectionFlip) and dy is a signed byte indexed
   by (AttackStepIndex-1) into dword_80F6360 (bytes -1,-1,+1,0). object_isValidPanel guards the 6x3 grid;
   on the first out-of-grid panel the whole routine returns. Otherwise it calls sub_80D18AE with r0/r1
-  = target x/y, r2 = oAIAttackVars_InitFlag, r4 = (StepTimer<<8)|(AttackStepIndex-1) packed, and r6 =
+  = target x/y, r2 = oAIAttackVars_HitElementFlags, r4 = (StepTimer<<8)|(AttackStepIndex-1) packed, and r6 =
   oAIAttackVars_Damage, most plausibly spawning a hitbox/damage at that panel. The valid-panel guard inside
   the loop means the attack covers a contiguous line forward, truncated at the field edge. Runs in the
   AI attack-step state machine driven by the caller sub_80F5FF4.'

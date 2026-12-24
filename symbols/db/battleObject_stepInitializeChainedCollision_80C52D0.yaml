@@ -10,7 +10,7 @@ interface: (r5 = battleObj, r10 = toolkit, r4/r8 preserved) -> void ; reads/writ
   CollisionData; pres r4/r8 for caller
 details: "1. Calls object_isCurrentPanelValid(r5); if the object's current panel is invalid, branch to\
   \ free-and-exit.\n  2. Reads `PanelX`/`PanelY` ([r5,#oBattleObject_PanelX] / +1) and resolves them to\
-  \ 16.16 pixel X/Y via object_getCoordinatesForPanels, storing back at oBattleObject_X / oBattleObject_Y\
+  \ 16.16 pixel X/Y via object_getCoordinatesForPanels, storing back at oBattleObject_X / oBattleObject_YFraction\
   \ (u32:u32).\n  3. Allocates a CollisionData slot via object_createCollisionData (returns the slot ptr\
   \ in r7). If allocation fails (`tst r0,r0` after `bne`), branches to free-and-exit (object_freeMemory,\
   \ then pop {pc}).\n  4. Loads Param4 (r1) and Param3 (r2) and the ExtraVars[0] ptr ([r5,#oBattleObject_ExtraVars])\

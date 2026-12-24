@@ -1,9 +1,9 @@
 name: MovementSpeedReload
 address: '0x82'
 kind: struct-field
-status: probable
-summary: Walking speed for an NPC movement, taken from the init movement script command and copied into
-  the live movement speed when a direction change starts.
+status: confirmed
+summary: Walking speed from the script's init-movement command, reloaded into MovementSpeed each time
+  a turn-and-walk command starts.
 struct: OverworldNPCObject
 offset: '0x82'
 size: 1
@@ -49,9 +49,46 @@ evidence:
   date: '2026-12-11'
   detail: NPCCommand_change_movement_direction reads this offset and stores the value into the live MovementSpeed
     field, which the asm comment calls the speed and timer reload transfer.
-open_questions:
-- The asm comment also mentions timer reload values, but this offset is only shown as speed. The units
-  of the speed value are not stated.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_init_movement has `npc->MovementSpeedReload
+    = command[MOVEMENT_SPEED_BYTE];`. It is loaded from the speed byte of the movement command.'
+  refs:
+  - NPCCommand_init_movement
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_change_movement_direction
+    has `npc->MovementSpeed = npc->MovementSpeedReload;`. It is copied into MovementSpeed when walking
+    starts.'
+  refs:
+  - NPCCommand_change_movement_direction
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MovementSpeedReload\b|\boOverworldNPCObject_MovementSpeedReload\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/npc.c:3392:    npc->MovementSpeedReload = command[MOVEMENT_SPEED_BYTE];'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(MovementSpeed) and changed(MovementDistance)
+    and MovementDistance == MovementDistanceReload and MovementSpeedReload != 0` then `MovementSpeed ==
+    MovementSpeedReload`. Held on 200 of 200 frames in 16 routes; the field took 6, 8, 21, 32. Put in
+    its place, 28 of 29 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_MovementSpeedReload --when 'changed(MovementSpeed)
+    and changed(MovementDistance) and MovementDistance == MovementDistanceReload and MovementSpeedReload
+    != 0' --then 'MovementSpeed == MovementSpeedReload' --routes beastsp_r1
+  result: held on 74 of 74 frames; 1 of 29 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(MovementSpeedReload) and MovementSpeedReload
+    != 0` then `MovementDistanceReload != 0`. Held on 200 of 200 frames in 16 routes; the field took 6,
+    8, 21, 32. Put in its place, 28 of 29 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_MovementSpeedReload --when 'changed(MovementSpeedReload)
+    and MovementSpeedReload != 0' --then 'MovementDistanceReload != 0' --routes beastsp_r1
+  result: held on 74 of 74 frames; 1 of 29 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_MovementSpeedReload in bn6f and
   cport/src/game; claude haiku description)
@@ -61,3 +98,7 @@ changes:
     field as its name says'
   where: recomp (tools/name_data.py field-judge 20261211-092612)
   tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

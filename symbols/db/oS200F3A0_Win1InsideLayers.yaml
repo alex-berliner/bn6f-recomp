@@ -1,0 +1,60 @@
+name: oS200F3A0_Win1InsideLayers
+address: '0x9'
+kind: struct-field
+status: probable
+summary: Layer and effect enable mask for the inside of hardware window 1 (high byte of the WININ shadow).
+  It changes as menus and effects open, animate and close.
+struct: S200F3A0
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200F3A0_Win1InsideLayers is a 1-byte field at offset 0x9 of struct S200F3A0.
+  refs:
+  - bn6f/include/structs/S200F3A0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Win1InsideLayers[[:space:]].*loc=0x9$' bn6f/include/structs/S200F3A0.inc
+  result: "15:\tu8 Win1InsideLayers // loc=0x9"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_813F6F8 has `eToolkit.Unk200f3a0_Ptr->Win1InsideLayers
+    = WINDOW_ANIMATING_LAYERS;`. It holds the set of layers shown in the window while it animates.'
+  refs:
+  - reqBBS_813F6F8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_813F6F8 has `window->Win1InsideLayers
+    = WINDOW_ALL_LAYERS;`. 0x3F enables all layers and effects once the animation ends, so it is a layer
+    mask.'
+  refs:
+  - reqBBS_813F6F8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 19 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)Win1InsideLayers\b|\boS200F3A0_Win1InsideLayers\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_1_1.c:7370:        wipe->Win1InsideLayers = 0x1F;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `OutsideWindowLayers == 54` then `Win1InsideLayers
+    in [26, 27, 31]`. Held on 7,996 of 7,996 frames in 6 routes; the field took 26, 27, 31. Put in its
+    place, 7 of 7 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200F3A0_Win1InsideLayers --when 'OutsideWindowLayers
+    == 54' --then 'Win1InsideLayers in [26, 27, 31]' --routes beastsp_r2b
+  result: held on 4342 of 4342 frames; 0 of 7 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200F3A0_Win1InsideLayers)
+previous_names:
+- oS200F3A0_Unk_09
+changes:
+- date: '2026-12-24'
+  what: rename oS200F3A0_Unk_09 -> oS200F3A0_Win1InsideLayers
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -9,7 +9,7 @@ interface: (r0 = current X, r1 = current Y, r2 = target X, r3 = target Y, r6 = p
 details: 'Saves the base (r0,r1), computes deltas (r2-r0, r3-r1), scales each by r6 (the object''s oBattleObject_Timer
   loaded at the call site), and divides each by r7 via SWI 6 (signed Div, quotient in r0), restoring the
   base afterwards and adding the quotients back: result = base + delta*progress/duration. r6/r7 are register
-  arguments set by the caller, not stack args. The caller stores the result into oBattleObject_X/oBattleObject_Y
+  arguments set by the caller, not stack args. The caller stores the result into oBattleObject_X/oBattleObject_YFraction
   and then calls object_setPanelsFromCoordinates, so this is per-frame movement of a battle object toward
   a destination panel.'
 evidence:
@@ -18,7 +18,7 @@ evidence:
   detail: 'sub_80DCACC: sub r2,r0 / mul r2,r6 / svc 6 with r1=r7 implements delta*progress/duration per
     axis; sub_80DCACC: pop {r0,r1} before the final adds shows the result is base + scaled delta; call
     site 0x080DC906: passes ExtraVars+0/+4 as base, ExtraVars+8/+0xC via object_getCoordinatesForPanels
-    as target, Timer in r6; call site stores r0/r1 into oBattleObject_X/oBattleObject_Y then calls object_setPanelsFromCoordinates,
+    as target, Timer in r6; call site stores r0/r1 into oBattleObject_X/oBattleObject_YFraction then calls object_setPanelsFromCoordinates,
     confirming positional movement; follow-up object_isValidPanel/clearCollisionRegion shows the moved
     object''s panel is revalidated after each step'
   refs:

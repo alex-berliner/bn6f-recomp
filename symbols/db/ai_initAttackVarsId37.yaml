@@ -14,7 +14,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'strh #0x32 and #0xa into oAIAttackVars_Damage/ExtraDamage set the attack''s damage values;
-    strb #2 into oAIAttackVars_AiDifficultyTier and InitFlag set difficulty tier and the initialized flag;
+    strb #2 into oAIAttackVars_AttackVariant and InitFlag set difficulty tier and the initialized flag;
     ldr dword_8012518 (=4) stored to oAIAttackVars_AttackBoost2 sets a boost value; mov r0,#0x25; pop
     {pc} returns a constant consistent with an attack/chip ID'
   refs:

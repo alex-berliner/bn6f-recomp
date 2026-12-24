@@ -1,0 +1,82 @@
+name: oAIData_HPDrainLevel
+address: '0x12'
+kind: struct-field
+status: probable
+summary: 'HP drain speed level of the fighter (capped at 7): it picks how many frames pass between 1 HP
+  losses. Certain collision events raise it. Level 0 still runs the drain counter. It stayed 0 in all
+  the tested play, so the raising paths are read from code only.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_HPDrainLevel is a 1-byte field at offset 0x12 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HPDrainLevel[[:space:]].*loc=0x12$' bn6f/include/structs/AIData.inc
+  result: "26:\tu8 HPDrainLevel // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines use it, from add_counter_from_collision, battleObject_processPoisonTick_801026A, battle_aiAddCounterFromCollision_8013B20,
+    battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_HPDrainLevel' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oAIData_HPDrainLevel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_HPDrainLevel' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (HPDrainLevel of struct AIData); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)HPDrainLevel\b|\boAIData_HPDrainLevel\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines shown; first: cport/src/game/asm00_2_801728E.c:3792:        ST8(R3 + oAIData_HPDrainLevel,
+    target);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: add_counter_from_collision reads the current chain value, adds the amount from the collision
+    byte, and writes the sum back to the field. The assembly version of the same routine does this only
+    on collision event 0x18 and stores 7 when the sum reaches the cap.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A writes 7 to the field and compares the field
+    against 7 before moving the target marker. This treats the value as a capped counter.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_processPoisonTick_801026A
+    has `interval = byte_80102A4[ai->HPDrainLevel];`. The value selects the period of the 1 HP drain.'
+  refs:
+  - battleObject_processPoisonTick_801026A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_aiAddCounterFromCollision_8013B20
+    has `u32 chain = ai_data->HPDrainLevel + amount;`. A collision event adds to it, and the result is
+    then capped at 7.'
+  refs:
+  - battle_aiAddCounterFromCollision_8013B20
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A
+    has `ai->HPDrainLevel = chain;`. A special collision value sets it to a small level of at most 7.'
+  refs:
+  - battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)HPDrainLevel\b|\boAIData_HPDrainLevel\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/asm00_2_8012BA2.c:3713:    u32 chain = ai_data->HPDrainLevel
+    + amount;'
+changes:
+- date: '2026-10-15'
+  what: rename oAIData_Unk_12 -> oAIData_HPDrainLevel
+  where: bn6f 8174c8d0
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oAIData_CounterHitChain -> oAIData_HPDrainLevel
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oAIData_Unk_12
+- oAIData_CounterHitChain

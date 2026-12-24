@@ -1,8 +1,9 @@
 name: PwrAtkCurChargeTime
 address: '0x1b'
 kind: struct-field
-status: probable
-summary: Frame counter for how long the power attack button has been held toward a full charge.
+status: confirmed
+summary: Power attack charge time. It rises by one each frame while a charge button is held, is capped
+  at the full charge time, and resets when the charge is cleared.
 struct: AIData
 offset: '0x1b'
 size: 1
@@ -34,9 +35,57 @@ evidence:
   date: '2026-12-10'
   detail: battleObject_aiHandleChipsAndFlinchZ_80F0608 compares the byte against a threshold register,
     and in one path it stores 0xa into the byte.
-open_questions:
-- The context does not show what the threshold in the chip tick path is, or why the byte is set to 0xa
-  there.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_ai_updatePowerAttackCharge_8012EBC
+    has `u32 chargeTime = (u32)aiData->PwrAtkCurChargeTime + 1;`. It advances by one per charging update.'
+  refs:
+  - battle_ai_updatePowerAttackCharge_8012EBC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_ai_updatePowerAttackCharge_8012EBC
+    has `aiData->PwrAtkCurChargeTime = maxChargeTime;`. It is clamped to the full charge time.'
+  refs:
+  - battle_ai_updatePowerAttackCharge_8012EBC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_clearPwrAtkState_8012EA8
+    has `ai_data->PwrAtkCurChargeTime = 0;`. It is zeroed along with the power attack state.'
+  refs:
+  - battleObject_clearPwrAtkState_8012EA8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PwrAtkCurChargeTime\b|\boAIData_PwrAtkCurChargeTime\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:849:    ai_data->PwrAtkCurChargeTime = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `PwrAtkCurChargeTime > prev(PwrAtkCurChargeTime)`
+    then `PwrAtkCurChargeTime - prev(PwrAtkCurChargeTime) == 1`. Held on 81,132 of 81,132 frames in 72
+    routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 16 of 17 other fields of the struct fail
+    it.'
+  reproduce: python3 tools/field_claims.py predict oAIData_PwrAtkCurChargeTime --when 'PwrAtkCurChargeTime
+    > prev(PwrAtkCurChargeTime)' --then 'PwrAtkCurChargeTime - prev(PwrAtkCurChargeTime) == 1' --routes
+    scn_w4p_cs2
+  result: held on 1863 of 1863 frames; 0 of 12 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `PwrAtkState == 1 and PwrAtkButton == 2` then
+    `PwrAtkCurChargeTime >= 10`. Held on 68,391 of 68,391 frames in 71 routes; the field took 10, 11,
+    12, 13, 14, 15. Put in its place, 14 of 17 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oAIData_PwrAtkCurChargeTime --when 'PwrAtkState ==
+    1 and PwrAtkButton == 2' --then 'PwrAtkCurChargeTime >= 10' --routes scn_w4p_cs2 beastsp_r3 scn_w4p_cs6
+    scn_w4p_cs5 scn_w4p_cs4 menus3
+  result: weak on 6904 of 6904 frames; 4 of 14 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oAIData_PwrAtkCurChargeTime in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -32,7 +32,7 @@ details: 'Body (asm33.s:2287-2307): SetEventFlagFromImmediate(EVENT_170A); str 0
 
   endOfSection_NaviSetup_80340F6 zeroes both counters and clears EVENT_170A, EVENT_170B and EVENT_1709. The
 
-  random-encounter code reads +0x24 (asm29.s:10761, named oS2001c04_EncounterGate there).
+  random-encounter code reads +0x24 (asm29.s:10761, named oS2001c04_SneakRunStepsLeft there).
 
 
   Which flag is which sub-chip is vidsync''s: its subchip handler calls EVENT_170A (byte 0x02001F69, mask 0x20)

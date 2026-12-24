@@ -1,0 +1,114 @@
+name: oRenderInfo_BG1ScrollY
+address: '0x12'
+kind: struct-field
+status: probable
+summary: 'BG1 vertical scroll offset: follows camera Y movement, a background auto-scroll or a timed scroll
+  step, and is cleared by the render info reset. It usually moves with its copy at 0x16, but the two can
+  differ.'
+details: ">\n  Always paired with Unk_10 (the X counterpart) and fed exclusively by per-frame BG scroll\n\
+  \  callbacks that compute `counter >> 4` (a 1/16 subpixel-to-tile shift) or by\n  camera_applyDeltaToRenderInfoScroll\
+  \ adding the camera Y delta. Cleared to 0 in\n  renderInfo_clearEntryCounts, and copied directly from\
+  \ oCamera_Unk_06 (the camera's\n  Y position) by camera_CopyScrollToRenderLayers — the canonical \"\
+  vertical scroll\" usage.\n  The name is a u8 in struct but all asm accesses are strh/ldrh (16-bit GBA\
+  \ register\n  stores), matching the other Unk_XX fields in this block."
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: BGScrollCB_BG1Diagonal3to2Scroll writes Counter1>>4 (Y-component of diagonal scroll) here, matching
+    BG1ScrollY semantics.
+  refs:
+  - bn6f/asm/asm00_0.s:3154
+  reproduce: grep -n 'oRenderInfo_BG1ScrollY' bn6f/asm/asm00_0.s | head
+  result: '"strh r3, [r1,#oRenderInfo_BG1ScrollY]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: BGScrollCB_BG1UpScroll explicitly described as writing the vertical scroll value into the BG1
+    render-info slot — direct Y-scroll use.
+  refs:
+  - bn6f/asm/asm00_0.s:3154
+  reproduce: grep -n 'oRenderInfo_BG1ScrollY' bn6f/asm/asm00_0.s | head
+  result: '"strh r3, [r1,#oRenderInfo_BG1ScrollY]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: camera_applyDeltaToRenderInfoScroll_8030136 adds the camera Y delta (r4 = oCamera_Unk_06 - oCamera_Unk_0a)
+    into this field, then mirrors to Unk_14/Unk_16 — exactly BG1/BG3/BG-effect vertical scroll registers.
+  refs:
+  - bn6f/asm/asm00_0.s:3154
+  reproduce: grep -n 'oRenderInfo_BG1ScrollY' bn6f/asm/asm00_0.s | head
+  result: '"ldrh r7, [r0,#oRenderInfo_BG1ScrollY] / add r7, r7, r4 / strh r7, [r0,#oRenderInfo_BG1ScrollY]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: camera_CopyScrollToRenderLayers writes the masked camera Y (oCamera_Unk_06 & 0xFF) here, confirming
+    it is the vertical scroll register mirrored to BG layers.
+  refs:
+  - bn6f/asm/asm00_0.s:3154
+  reproduce: grep -n 'oRenderInfo_BG1ScrollY' bn6f/asm/asm00_0.s | head
+  result: '"and r2, r4 / strh r2, [r3,#oRenderInfo_BG1ScrollY]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Cleared each frame in renderInfo_clearEntryCounts, consistent with a per-frame BG scroll register
+    reloaded from a live counter.
+  refs:
+  - bn6f/asm/asm00_0.s:3154
+  reproduce: grep -n 'oRenderInfo_BG1ScrollY' bn6f/asm/asm00_0.s | head
+  result: '"strh r1, [r0,#oRenderInfo_BG1ScrollY]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oRenderInfo_BG1ScrollY is a 2-byte field at offset 0x12 of struct RenderInfo.
+  refs:
+  - bn6f/include/structs/RenderInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BG1ScrollY[[:space:]].*loc=0x12$' bn6f/include/structs/RenderInfo.inc
+  result: "15:\tu16 BG1ScrollY // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 25 lines in bn6f and cport/src/game use it, from BGScrollCB_BG1AccelToVeryFastDownScroll, BGScrollCB_BG1Diagonal3to2Scroll,
+    BGScrollCB_BG1DownScroll, BGScrollCB_BG1UpScroll, bg1_diagonal_3to2_scroll_step, camera_CopyScrollToRenderLayers_80302F8,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_BG1ScrollY' bn6f | grep -v '//
+    symdb:'
+  result: '15 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The BG1 Up and Down callbacks and the Diagonal3to2 callback store a computed value into this
+    field with strh, which moves the battle background vertically.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: BGScrollCB_BG1AccelToVeryFastDownScroll loads this field, subtracts a step that grows each frame
+    up to a fixed maximum, and stores it back, so the background accelerates in the down direction.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_applyDeltaToRenderInfoScroll_8030136 and camera_applyScrollDeltaToBgScroll load this
+    field, add the camera's vertical movement delta to it, and store the result back, so the background
+    follows the camera up and down.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): camera_applyDeltaToRenderInfoScroll_8030136
+    has `u16 scroll_y = render_info->BG1ScrollY + delta_y;`. The value accumulates the camera''s Y movement.'
+  refs:
+  - camera_applyDeltaToRenderInfoScroll_8030136
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): BGScrollCB_BG1UpScroll has `eToolkit.RenderInfoPtr->BG1ScrollY
+    = counter >> 4;`. A BG1 upward scroll callback drives it.'
+  refs:
+  - BGScrollCB_BG1UpScroll
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 24 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)BG1ScrollY\b|\boRenderInfo_BG1ScrollY\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1884:    u16 scroll_y = render_info->BG1ScrollY
+    + delta_y;'
+changes:
+- date: '2026-10-15'
+  what: rename oRenderInfo_Unk_12 -> oRenderInfo_BG1ScrollY
+  where: bn6f c1151c67
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oRenderInfo_BGScrollY -> oRenderInfo_BG1ScrollY
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oRenderInfo_Unk_12
+- oRenderInfo_BGScrollY

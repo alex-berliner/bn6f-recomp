@@ -1,9 +1,9 @@
 name: oBattleObject_X16
 address: '0x36'
 kind: struct-field
-status: hypothesis
-summary: The integer (high 16-bit) part of the battle object's horizontal position, which is the value
-  that gets saved, restored, and offset during attacks and wobbles.
+status: probable
+summary: Whole-pixel part of the object's X position. It changes when the object moves, shakes, is placed
+  near another object or is parked off screen.
 struct: BattleObject
 offset: '0x36'
 size: 2
@@ -35,10 +35,64 @@ evidence:
   date: '2026-12-11'
   detail: battle_launchObjectAtPanel loads X16, shifts it left by 16, and uses it as the starting X for
     the throw. init_snake_arm_battleObject_initSnakeArm_80C53FA moves X16 by 0x28 times the direction.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The exact relation to X (a 32-bit word starting at the same offset) is inferred from the shift by 16
-  in battle_launchObjectAtPanel, not stated directly.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_spawnInFrontOfRelated has
+    `obj->X16 = related->X16 + facing * SPAWN_DISTANCE_PIXELS;`. It is an X position in pixels, offset
+    16 px toward the facing direction.'
+  refs:
+  - battle_spawnInFrontOfRelated
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): stepBattleObjectWobble_8016BFC
+    has `obj->X16 = obj->ChipID;`. The rest X saved for the shake is restored here.'
+  refs:
+  - stepBattleObjectWobble_8016BFC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 22 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)X16\b|\boBattleObject_X16\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:17836:        obj->ChipID = obj->X16;   /*
+    ChipID holds the rest X here */'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `PreventAnim == 4 and prev(PreventAnim) == 4
+    and WobbleOrEffectTimer == 0 and prev(WobbleOrEffectTimer) == 0` then `X16 == ChipID`. Held on 73,946
+    of 74,074 frames in 27 routes; the field took 20, 35, 46, 56, 60, 71. Put in its place, 34 of 35 other
+    fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_X16 --when 'PreventAnim == 4 and prev(PreventAnim)
+    == 4 and WobbleOrEffectTimer == 0 and prev(WobbleOrEffectTimer) == 0' --then 'X16 == ChipID' --routes
+    scn_w4b_r9_c121
+  result: held on 8522 of 8522 frames; 1 of 33 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `PreventAnim == 4 and prev(PreventAnim) == 4
+    and WobbleOrEffectTimer > 0` then `min((X16 - ChipID) % 65536, (ChipID - X16) % 65536) <= 3`. Held
+    on 3,792 of 3,792 frames in 15 routes; the field took 19, 20, 21, 22, 59, 60. Put in its place, 35
+    of 36 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_X16 --when 'PreventAnim == 4 and prev(PreventAnim)
+    == 4 and WobbleOrEffectTimer > 0' --then 'min((X16 - ChipID) % 65536, (ChipID - X16) % 65536) <= 3'
+    --routes scn_w4b_r9_c121
+  result: held on 1039 of 1039 frames; 1 of 33 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `PanelX > prev(PanelX) and XVelocity != 0 and
+    XVelocity == prev(XVelocity) and X16 != prev(X16)` then `signed(X16) > signed(prev(X16))`. Held on
+    4,898 of 4,906 frames in 41 routes; the field took 0, 4, 20, 40, 44, 59. Put in its place, 32 of 34
+    other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_X16 --when 'PanelX > prev(PanelX) and
+    XVelocity != 0 and XVelocity == prev(XVelocity) and X16 != prev(X16)' --then 'signed(X16) > signed(prev(X16))'
+    --routes scn_bl_tom
+  result: held on 536 of 536 frames; 2 of 28 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oBattleObject_X16)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -17569,7 +17569,7 @@ u32 build_kind51_desc(BattleObject *obj, u32 spawnArg) {
     call_object_getFlip_battle_buildKind51Desc(obj);
 
     /* the whole 32-bit coordinate word that starts at the Y member */
-    return *(u32 *)&obj->Y;
+    return *(u32 *)&obj->YFraction;
 }
 
 Next battle_buildKind51Desc(void) {
@@ -17855,7 +17855,7 @@ static void mirror_related_sprite_and_dispatch(BattleObject *obj) {
     if (call_GetBattleMode() == 6
             && (obj->Flags & MIRRORED_FLAG_BIT2) != 0) {
         BattleState *battle_state = eToolkit.BattleStatePtr;
-        if (battle_state->Index_01 == 0xC) {
+        if (battle_state->PhaseIndex == 0xC) {
             u32 flags = obj->Flags;
             obj->Flags = flags & ~MIRRORED_FLAG_BIT2;
         }
@@ -35820,12 +35820,12 @@ L_080C0422:;
     ST32(r5 + oBattleObject_X, r0);
     /* 080C042A: ldr r1, [r5,#oBattleObject_YVelocity] */
     r1 = LD32(r5 + oBattleObject_YVelocity);
-    /* 080C042C: ldr r0, [r5,#oBattleObject_Y] */
-    r0 = LD32(r5 + oBattleObject_Y);
+    /* 080C042C: ldr r0, [r5,#oBattleObject_YFraction] */
+    r0 = LD32(r5 + oBattleObject_YFraction);
     /* 080C042E: add r0, r0, r1 */
     r0 = r0 + r1;
-    /* 080C0430: str r0, [r5,#oBattleObject_Y] */
-    ST32(r5 + oBattleObject_Y, r0);
+    /* 080C0430: str r0, [r5,#oBattleObject_YFraction] */
+    ST32(r5 + oBattleObject_YFraction, r0);
     /* 080C0432: ldr r0, [r5,#oBattleObject_Z] */
     r0 = LD32(r5 + oBattleObject_Z);
     /* 080C0434: ldr r1, [r5,#oBattleObject_ZVelocity] */
@@ -39883,7 +39883,7 @@ static void update_synced_object(BattleObject *obj) {
     if (call_GetBattleMode_object_syncAppearanceFromRelatedAndDispatchAction() == BATTLE_MODE_6 && (obj->Flags & OBJECT_FLAG_04)) {
         BattleState *battleState = eToolkit.BattleStatePtr;
 
-        if (battleState->Index_01 == BATTLE_STATE_INDEX_0C)
+        if (battleState->PhaseIndex == BATTLE_STATE_INDEX_0C)
             obj->Flags = obj->Flags & ~OBJECT_FLAG_04;
     }
 
@@ -41436,7 +41436,7 @@ void spawn_ground_effect_at_object(u32 enabled, BattleObject *object) {
     u32 flip = object->Alliance ^ object->DirectionFlip;
     /* the position is a full 32-bit word (whole part plus sub-pixel half) */
     u32 x = *(u32 *)&object->X;
-    u32 y = *(u32 *)&object->Y;
+    u32 y = *(u32 *)&object->YFraction;
 
     spawn_effect_object_0(x, y, 0, SPAWNED_EFFECT_KIND | (flip << SPAWNED_EFFECT_FLIP_SHIFT));
 }
@@ -50122,7 +50122,7 @@ static void hold_z_step_in_registers(u32 z, u32 z_velocity) {
  * and advance to the next phase. */
 void update_object_slide(u32 object) {
     u32 x = LD32(object + oBattleObject_X);
-    u32 y = LD32(object + oBattleObject_Y);
+    u32 y = LD32(object + oBattleObject_YFraction);
     u32 z = LD32(object + oBattleObject_Z);
     u32 x_velocity = LD32(object + oBattleObject_XVelocity);
     u32 y_velocity = LD32(object + oBattleObject_YVelocity);
@@ -50130,7 +50130,7 @@ void update_object_slide(u32 object) {
 
     z += z_velocity;
     ST32(object + oBattleObject_X, x + x_velocity);
-    ST32(object + oBattleObject_Y, y + y_velocity);
+    ST32(object + oBattleObject_YFraction, y + y_velocity);
     ST32(object + oBattleObject_Z, z);
     hold_z_step_in_registers(z, z_velocity);
 
@@ -50994,7 +50994,7 @@ static AttackFrameResult fire_on_trigger_frame(u32 self, u32 r6) {
         u32 panel_xy = (u32)LD16(player.r0 + oBattleObject_PanelXY) << 16;
         u32 x_offset = 0 - direction * EFFECT_X_OFFSET;
         u32 x = LD32(self + oBattleObject_X) + x_offset;
-        u32 y = LD32(self + oBattleObject_Y);
+        u32 y = LD32(self + oBattleObject_YFraction);
 
         call_sub_80DE112_result effect =
             call_sub_80DE112(x, y, EFFECT_HEIGHT_sub_80C3852, panel_xy, self, self + 0xC);
@@ -53495,12 +53495,12 @@ BattleObject *apply_back_row_offset(BattleObject *object, BattleObject *object_a
     u32 rows_from_back = BACK_ROW_PANEL_Y - object->PanelY;
     u32 offset = rows_from_back * BACK_ROW_STEP;
 
-    u32 y = object->Y | (object->Y16 << 16);
+    u32 y = object->YFraction | (object->Y16 << 16);
     u32 z = object->Z | (object->Z16 << 16);
     u32 new_y = y + offset;
     u32 new_z = z + offset;
 
-    object->Y = new_y;
+    object->YFraction = new_y;
     object->Y16 = new_y >> 16;
     object->Z = new_z;
     object->Z16 = new_z >> 16;
@@ -60847,7 +60847,7 @@ static u32 throw_and_land_tick(BattleObject *obj) {
     u32 yv = LD32((u32)(uintptr_t)obj + oBattleObject_YVelocity);
     u32 zv = LD32((u32)(uintptr_t)obj + oBattleObject_ZVelocity);
     ST32((u32)(uintptr_t)obj + oBattleObject_X, LD32((u32)(uintptr_t)obj + oBattleObject_X) + xv);
-    ST32((u32)(uintptr_t)obj + oBattleObject_Y, LD32((u32)(uintptr_t)obj + oBattleObject_Y) + yv);
+    ST32((u32)(uintptr_t)obj + oBattleObject_YFraction, LD32((u32)(uintptr_t)obj + oBattleObject_YFraction) + yv);
     ST32((u32)(uintptr_t)obj + oBattleObject_Z, LD32((u32)(uintptr_t)obj + oBattleObject_Z) + zv);
     ST32((u32)(uintptr_t)obj + oBattleObject_ZVelocity, zv + 0xFFFFB000);
 
@@ -61361,7 +61361,7 @@ u32 update_timed_animation(BattleObject *obj) {
         call_object_setCollisionRegion_sub_80C5B40(1, (uintptr_t)obj);
         /* The header declares Y and Z as halfwords, but the game updates the
          * whole word starting at each one, so they are accessed as words here. */
-        *(u32 *)&obj->Y += Y_STAGE_SHIFT;
+        *(u32 *)&obj->YFraction += Y_STAGE_SHIFT;
         *(u32 *)&obj->Z = 0;
         obj->CurAnim = 1;
         return 0;
@@ -63954,7 +63954,7 @@ static void call_object_getCoordinatesForPanels(BattleObject *obj, u32 px, u32 p
     R0 = px; R1 = py;
     GUEST_CALL(object_getCoordinatesForPanels);
     ST32((u32)(uintptr_t)obj + oBattleObject_X, R0);
-    ST32((u32)(uintptr_t)obj + oBattleObject_Y, R1);
+    ST32((u32)(uintptr_t)obj + oBattleObject_YFraction, R1);
 }
 
 /* register form: calls PlaySoundEffect outside this file, which has no typed C interface yet */

@@ -1,0 +1,55 @@
+name: oMapTilesState200be70_CameraTileX
+address: '0x4'
+kind: struct-field
+status: confirmed
+summary: Camera X in 8 pixel tiles, giving the left tile of the BG window last drawn. It is rewritten
+  when the map is redrawn or scrolls.
+struct: MapTilesState200be70
+offset: '0x4'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oMapTilesState200be70_CameraTileX is a 2-byte field at offset 0x4 of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CameraTileX[[:space:]].*loc=0x4$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "8:\tu16 CameraTileX // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): redrawBGTileIdsWindowCellByCell_8030808
+    has `ST16(map_state + 4, camera_cell_x);`. It stores the camera X shifted right by 3.'
+  refs:
+  - redrawBGTileIdsWindowCellByCell_8030808
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): copyTilemapLayerRowsToWindow_8030892
+    has `ST16(tiles + TILES_WINDOW_X, window_x);`. The same offset is named as the window X, taken from
+    camera X >> 3.'
+  refs:
+  - copyTilemapLayerRowsToWindow_8030892
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(CameraTileX) and CameraTileX != 0`
+    then `CameraTileX in [(signed(Camera.ScrollX) >> 3) & 0xFFFF, (signed(prev(Camera.ScrollX)) >> 3)
+    & 0xFFFF]`. Held on 136,835 of 136,835 frames in 118 routes; the field took 1, 2, 3, 4, 5, 6. Put
+    in its place, 10 of 10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oMapTilesState200be70_CameraTileX --when 'changed(CameraTileX)
+    and CameraTileX != 0' --then 'CameraTileX in [(signed(Camera.ScrollX) >> 3) & 0xFFFF, (signed(prev(Camera.ScrollX))
+    >> 3) & 0xFFFF]' --routes scn_w4m_unl scn_w4m_bc
+  result: held on 318 of 318 frames; 0 of 6 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oMapTilesState200be70_CameraTileX)
+previous_names:
+- oMapTilesState200be70_Unk_04
+changes:
+- date: '2026-12-24'
+  what: rename oMapTilesState200be70_Unk_04 -> oMapTilesState200be70_CameraTileX
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -16,7 +16,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: orr r4, r2 on 0x705FF00 builds the flags argument to object_spawnCollisionRegion (sub_80FCE40);
-    ldrb r2,[r7,#oAIAttackVars_InitFlag] and ldr r6,[r7,#oAIAttackVars_Damage] pull params from the AI
+    ldrb r2,[r7,#oAIAttackVars_HitElementFlags] and ldr r6,[r7,#oAIAttackVars_Damage] pull params from the AI
     attack struct; ldr r7,=3 with r3=0 supplies fixed constants to the collision-region spawn; bl object_spawnCollisionRegion
     is the only call, confirming the function is a spawn wrapper; four callers at 0x80FC26A-0x80FC8FE
     sit in the AI attack code range reached by battlesweep routes

@@ -2255,7 +2255,7 @@ static CutsceneWaitResult wait_link_records_for_cutscene(u32 entry_r3, u32 entry
         bits >>= 1;
 
         u32 half = LD16(slot + 2);
-        u32 link_half = link_state->Unk_0a;
+        u32 link_half = link_state->LinkModeId;
         if (half != link_half)
             return cutscene_result(record, half, link_half, bits,
                                    nzcv_after_sub(half, link_half));
@@ -2529,7 +2529,7 @@ static LinkMatchStep step_link_match(u32 r3, u32 r4, SubMenu *obj, u32 r6,
         if (entry->unk_04 != localState->Unk_1c)
             return step;
         u32 entryId = entry->unk_02;
-        lastId = localState->Unk_0a;
+        lastId = localState->LinkModeId;
         if (entryId != lastId)
             return step;
     }
@@ -3486,7 +3486,7 @@ static void update_link_handshake(u32 modeArg, u32 context, u32 event,
                     }
                     matchBits >>= 1;
 
-                    updateData = linkState->Unk_0a;
+                    updateData = linkState->LinkModeId;
                     compareLeft = LD16(record + 2);
                     compareRight = updateData;
                     if (compareLeft != compareRight) {
@@ -4066,7 +4066,7 @@ static void check_link_match_and_start_cutscene(
                 return;
             *matchMask >>= 1;
 
-            *expected = linkState->Unk_0a;
+            *expected = linkState->LinkModeId;
             if (record->unk_02 != *expected)
                 return;
 
@@ -7351,7 +7351,7 @@ static SubmenuLinkResult submenu_linkResultHandler_impl(u32 r3In, u32 r4In, u32 
         }
         weight >>= 1;
         res.aux1 = LD16(entry + 2);
-        res.aux2 = linkState->Unk_0a;
+        res.aux2 = linkState->LinkModeId;
         if (res.aux1 == res.aux2)
             weight >>= 1;
         entry += 0x10;
@@ -7373,7 +7373,7 @@ static SubmenuLinkResult submenu_linkResultHandler_impl(u32 r3In, u32 r4In, u32 
         submenu->JumpOffset02 = 0;
         submenu->CursorBPrev = 0x10;
         link = call_link_getELinkStateAddress_803E8F8_submenu_linkResultHandler();
-        link->Unk_0a = 0x2000;
+        link->LinkModeId = 0x2000;
         res.value = (u32)(uintptr_t)link;
         res.aux1 = 0x2000;
         res.aux2 = chat.r2;
@@ -7691,7 +7691,7 @@ Next sub_813236C(void) {
 void store_table_value_sub_8132380(SubMenu *obj, LinkState *dest) {
     u32 index = obj->RowIndex;
     u16 value = byte_8132390[index];
-    dest->Unk_0a = value;
+    dest->LinkModeId = value;
 }
 
 /* sub_8132380(r2 = dest, r5 = object) -> no outputs */
@@ -8141,7 +8141,7 @@ u32 copy_link_state_to_end(void) {
     u32 endRecord = call_sub_803EF7C();
 
     ST32(endRecord + END_RECORD_WORD_04, linkState->Unk_1c);
-    ST16(endRecord + END_RECORD_HALF_02, linkState->Unk_0a);
+    ST16(endRecord + END_RECORD_HALF_02, linkState->LinkModeId);
     return endRecord;
 }
 
@@ -8406,7 +8406,7 @@ static u32 find_screen_slot(u16 key) {
  * when event flag 0x163 is set; otherwise it is zeroed. */
 u32 pack_screen_navi_id(void) {
     LinkState *link_state = call_link_getELinkStateAddress_803E8F8_e_packScreenNaviId();
-    u16 screen_key = link_state->Unk_0a;
+    u16 screen_key = link_state->LinkModeId;
     u32 slot_bits = find_screen_slot(screen_key);
 
     u32 navi = call_GetCurPETNavi_e_packScreenNaviId();
@@ -9242,8 +9242,8 @@ u32 open_save_menu(u32 menuState) {
     /* Render setup: write 0x1F40, then clear six halfwords. */
     renderInfo = eToolkit.RenderInfoPtr;
     renderInfo->LCDControl = 0x1F40;
-    renderInfo->BGScrollXOffset = 0;
-    renderInfo->BGScrollY = 0;
+    renderInfo->BG1ScrollX = 0;
+    renderInfo->BG1ScrollY = 0;
     renderInfo->BG1ScrollXAlt = 0;
     renderInfo->BGScrollY2 = 0;
     renderInfo->BG2ScrollX = 0;
@@ -13186,7 +13186,7 @@ struct b_submenu_out navi_submenu_handle_b(u32 r2, u32 r4, SubMenu *r5, Toolkit 
         return out; /* B not pressed – flags already reflect Z set */
 
     /* AFA_SUBMENU_EXIT_FLAG at r5+0x44: non-zero means we are mid-exit */
-    if (r5->FolderSlotA) {
+    if (r5->MarkedChipList) {
         r5->PieceShapePtr = 0;
         call_PlaySoundEffect_result_sub_8133BB4 sfx =
             call_PlaySoundEffect_sub_8133BB4(SOUND_EXIT_SUBMENU, r2);
@@ -13266,7 +13266,7 @@ s32 handle_submenu_toggle(SubMenu *menu, u32 sound_extra) {
     }
 
     /* Ignore input while the menu is busy. */
-    if (menu->FolderSlotA != 0)
+    if (menu->MarkedChipList != 0)
         return 0;
 
     if (state == SUBMENU_OPEN_STATE) {
@@ -13330,7 +13330,7 @@ u32 chatbox_select_press(u32 sfx_arg, SubMenu *box) {
         return 0;
 
     /* Ignore the press while the blocking flag is set */
-    if (box->FolderSlotA != 0)
+    if (box->MarkedChipList != 0)
         return 0;
 
     play_sound_effect(SOUND_MENU_SELECT, sfx_arg);
@@ -14902,7 +14902,7 @@ static PanelGridResult queue_oam_panel_grid(SubMenu *obj, u32 in_r1, u32 in_r2, 
     PanelGridResult res;
 
     /* Sprite not enabled: nothing drawn, C/V and r1-r3 untouched. */
-    if (obj->FolderSlotA == 0) {
+    if (obj->MarkedChipList == 0) {
         res.r0 = 0;
         res.r1 = in_r1;
         res.r2 = in_r2;
@@ -15605,7 +15605,7 @@ SpawnCostCheck check_spawn_cell_cost(SubMenu *battle_obj, SpawnCellRecord *spawn
         /* If the submenu is not open, use the navi's RegUP stat;
          * otherwise use the fixed limit */
         if (call_submenu_isOpen_81355D8_battle_checkSpawnCellCost()) {
-            limit = call_GetNaviStatsAddrGivenCurPETNavi(battle_obj->PetSlot)->RegUP;
+            limit = call_GetNaviStatsAddrGivenCurPETNavi(battle_obj->PetSlot)->RegMemory;
         } else {
             limit = SUBMENU_OPEN_COST_LIMIT;
         }
@@ -15694,7 +15694,7 @@ u32 folder_AConfirmPress(SubMenu *state) {
     set_handled_register(1);
 
     /* Use the second slot when the first is already in use. */
-    bool firstSlotFilled = state->FolderSlotA != 0;
+    bool firstSlotFilled = state->MarkedChipList != 0;
     u32 slot = firstSlotFilled ? FOLDER_SLOT_B : FOLDER_SLOT_A;
     u32 newValue = (state->JumpOffset03 >> 2) + 1;
     ST8((u32)(uintptr_t)state + slot, newValue);
@@ -15704,15 +15704,15 @@ u32 folder_AConfirmPress(SubMenu *state) {
     if (!firstSlotFilled)
         return call_PlaySoundEffect(SOUND_MENU_SELECT, lookup.r2).r6;
 
-    if (newValue == state->FolderSlotA) {
+    if (newValue == state->MarkedChipList) {
         /* Copy each slot into its shadow byte, then move the chip entry. */
-        state->FolderSlotAPrev = state->FolderSlotA;
+        state->FolderSlotAPrev = state->MarkedChipList;
         state->FolderSlotBPrev = state->FolderSlotB;
         return call_folder_moveChipEntry(state).r6;
     }
 
     /* Swap the slots into their shadow bytes, then run folder_moveSelectedChip_8134ADC. */
-    state->FolderSlotBPrev = state->FolderSlotA;
+    state->FolderSlotBPrev = state->MarkedChipList;
     state->FolderSlotAPrev = state->FolderSlotB;
     return call_folder_moveSelectedChip_8134ADC(state).r6;
 }
@@ -16131,9 +16131,9 @@ static inline void call_folder_swapCursorIndex(u32 selector, u32 valueA, u32 val
 static u32 folder_moveChipEntry_impl(SubMenu *r5_in) {
     SubMenu *r5 = r5_in;
 
-    u8 folder_idx = r5->FolderSlotA;
+    u8 folder_idx = r5->MarkedChipList;
     u32 chip_data = dword_8134E94[folder_idx];
-    u16 slot_a = r5->PairFirst;
+    u16 slot_a = r5->FirstMarkedIndex;
     u16 slot_b = r5->PairSecond;
 
     u32 r2_result;
@@ -17749,8 +17749,8 @@ static void init_navi_customizer(SubMenu *r5, u32 r9, u32 r11, u32 r12) {
     /* Set up render info: assign BG0 and clear scrolling registers. */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl = 0xDF40;
-    render_info->BGScrollXOffset = 0;
-    render_info->BGScrollY = 0;
+    render_info->BG1ScrollX = 0;
+    render_info->BG1ScrollY = 0;
     render_info->BG1ScrollXAlt = 0;
     render_info->BGScrollY2 = 0;
     render_info->BG2ScrollX = 0;
@@ -17761,13 +17761,13 @@ static void init_navi_customizer(SubMenu *r5, u32 r9, u32 r11, u32 r12) {
 
     /* Configure display/palette settings block. */
     S200F3A0 *unk = eToolkit.Unk200f3a0_Ptr;
-    unk->Unk_09 = 0x2F;
-    unk->Unk_0a = 0x3F;
-    unk->Unk_0b = 0x3F;
+    unk->Win1InsideLayers = 0x2F;
+    unk->OutsideWindowLayers = 0x3F;
+    unk->ObjWindowLayers = 0x3F;
     unk->Unk_03 = 6;
-    unk->Unk_07 = 0;
+    unk->Win1Top = 0;
     unk->Unk_02 = 0xF0;
-    unk->Unk_06 = 0xE;
+    unk->Win1Bottom = 0xE;
 
     /* Set screen mode fields. */
     r5->JumpOffset01 = 4;
@@ -21462,9 +21462,9 @@ void setup_beast_out_object(SubMenu *obj) {
 
     /* Sprite palette/attribute bytes */
     S200F3A0 *sprite = eToolkit.Unk200f3a0_Ptr;
-    sprite->Unk_09 = 0x27;
-    sprite->Unk_0a = 0x37;
-    sprite->Unk_0b = 0x3F;
+    sprite->Win1InsideLayers = 0x27;
+    sprite->OutsideWindowLayers = 0x37;
+    sprite->ObjWindowLayers = 0x3F;
 
     /* Render info: value picked from the table by the object's index byte */
     RenderInfo *render = eToolkit.RenderInfoPtr;
@@ -21475,10 +21475,10 @@ void setup_beast_out_object(SubMenu *obj) {
 
     /* Background setup */
     S2009740 *background = eToolkit.Unk2009740_Ptr;
-    background->Unk_00 = 0x48;
-    background->Unk_02 = 0xC;
-    background->Unk_03 = 0x10;
-    background->Unk_01 = 0x37;
+    background->BlendControlLow = 0x48;
+    background->BlendAlphaFirst = 0xC;
+    background->BlendAlphaSecond = 0x10;
+    background->BlendSecondTargets = 0x37;
 
     /* Load background chunk 0 for this object. */
     call_copy_loadBackgroundChunk_object_beastOutSetup(0, (u32)(uintptr_t)obj);
@@ -21688,7 +21688,7 @@ enum { SUB_PHASE_INIT_FLAG_SET = 0x20 };
  * rebuilds the battle state, then reapplies beast-out cross levels in mode 1. */
 void begin_init(BattleState *state) {
     state->SubPhaseInitFlag = SUB_PHASE_INIT_FLAG_SET;
-    state->AliveAllianceCount = 0;
+    state->Alliance0AliveCount = 0;
 
     init_battle_state_battle_initState_813BBD4();
     /* The beast-out code reads the same state block through its submenu layout. */
@@ -21835,10 +21835,10 @@ static inline call_battle_beastOutReapplyCrossLevels_result_battle_beastOutTimer
 /* Zero the four bytes of the beast-out overlay block. */
 static void clear_beast_out_overlay(void) {
     S2009740 *overlay = eToolkit.Unk2009740_Ptr;
-    overlay->Unk_00 = 0;
-    overlay->Unk_02 = 0;
-    overlay->Unk_03 = 0;
-    overlay->Unk_01 = 0;
+    overlay->BlendControlLow = 0;
+    overlay->BlendAlphaFirst = 0;
+    overlay->BlendAlphaSecond = 0;
+    overlay->BlendSecondTargets = 0;
 }
 
 /* Clear the two 16-bit render offsets in the render info block. */
@@ -21851,9 +21851,9 @@ static void clear_render_offsets(void) {
 /* Set the three fade bytes used for the beast-out effect. */
 static void set_beast_out_fade_bytes(void) {
     S200F3A0 *fade = eToolkit.Unk200f3a0_Ptr;
-    fade->Unk_09 = 0x2F;
-    fade->Unk_0a = 0x3F;
-    fade->Unk_0b = 0x3F;
+    fade->Win1InsideLayers = 0x2F;
+    fade->OutsideWindowLayers = 0x3F;
+    fade->ObjWindowLayers = 0x3F;
 }
 
 /* Timer expired: play the closing sequence and reset the beast-out display.
@@ -21875,7 +21875,7 @@ static SubMenu *finish_beast_out(SubMenu *beast) {
 u32 beast_out_timer_tick(SubMenu *beast) {
     S2009740 *overlay = eToolkit.Unk2009740_Ptr;
     u8 timer = beast->RowIndex;
-    overlay->Unk_02 = timer >> 2;
+    overlay->BlendAlphaFirst = timer >> 2;
     if (timer != 0) {
         beast->RowIndex = timer - 1;
         beast = call_battle_beastOutReapplyCrossLevels_battle_beastOutTimerTick(3, (u32)(uintptr_t)beast).r5;
@@ -27206,7 +27206,7 @@ u32 show_selected_fastest_time(SubMenu *menu_entry) {
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = bcd_pair_to_decimal(bcd, 16);
     chatbox->TextParam2 = bcd_pair_to_decimal(bcd, 8);
-    chatbox->ParamC = bcd_pair_to_decimal(bcd, 0);
+    chatbox->TextParam3 = bcd_pair_to_decimal(bcd, 0);
 
     out = 0;
     call_chatbox_runScript_803FD78(A_eTextScript201BF00, script_index);
@@ -28180,7 +28180,7 @@ u32 bg_scroll_y_with_timer(Rec_bg_scroll_y_with_timer_obj *obj) {
     if ((timer & 3) == 0) {
         u32 frame = (u32)obj->unk_0C + 1;
         obj->unk_0C = frame;
-        eToolkit.RenderInfoPtr->BGScrollY = frame;
+        eToolkit.RenderInfoPtr->BG1ScrollY = frame;
     }
 
     u32 pending = obj->unk_08;

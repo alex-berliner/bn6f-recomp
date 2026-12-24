@@ -9,7 +9,7 @@ interface: (r7 = battle object with oAIAttackVars fields) -> void; updates StepT
 details: Each call decrements oAIAttackVars_StepTimer at [r7,StepTimer]; if the result is nonzero it returns
   immediately. On expiry it clears ObjectFlags1 bit 0x40 via object_clearFlag, then ORs in the bit at
   OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT via object_setFlag1, reloads oAIAttackVars_StepTimer from oAIAttackVars_AttackDuration,
-  sets byte oAIAttackVars_HasMoved to 1, and stores 0xC into halfword oAIAttackVars_HitElement. So the
+  sets byte oAIAttackVars_AttackSucceeded to 1, and stores 0xC into halfword oAIAttackVars_HitElement. So the
   object's movement/attack period is AttackDuration frames, and this callback schedules the object's next
   step/move while tagging its hit element. The following byte_ arrays look like adjacent data for sibling
   AI step tables, not part of this routine.

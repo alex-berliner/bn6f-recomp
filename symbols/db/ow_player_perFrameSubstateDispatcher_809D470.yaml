@@ -6,7 +6,7 @@ previous_names:
 status: probable
 summary: Overworld player's per-frame sub-state dispatcher that picks one of five JumptableIndex_09 sub-states
   based on event/state flags and writes the chosen state via owPlayer_setJumptableIndex09AndOthers_809e004.
-interface: '(r5 = overworld player object ptr, r10 = toolkit ptr) -> void ; side effects: overwrites r5+oOWPlayerObject_JumptableIndex_09
+interface: '(r5 = overworld player object ptr, r10 = toolkit ptr) -> void ; side effects: overwrites r5+oOWPlayerObject_ActionState
   (or its pending slot at +0x0b), may write +0x0a, +0x09, +0x14 fields on the player; no caller-visible
   return value'
 details: "Reads r5+oOWPlayerObject_Unk_0a and, when zero, snapshots the current FacingDirection into AnimationSelect\

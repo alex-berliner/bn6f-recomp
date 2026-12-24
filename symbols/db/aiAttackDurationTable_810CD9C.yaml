@@ -8,7 +8,7 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: The pointer aiAttackDurationTablePtr points here. The use reads the difficulty tier from oAIData_Version_16,
-    stores it in oAIAttackVars_AiDifficultyTier, then does ldrb r1, [r1,r0] and strh into oAIAttackVars_AttackDuration.
+    stores it in oAIAttackVars_AttackVariant, then does ldrb r1, [r1,r0] and strh into oAIAttackVars_AttackDuration.
     That is a direct tier-to-duration lookup.
   refs:
   - bn6f/data/dat31.s

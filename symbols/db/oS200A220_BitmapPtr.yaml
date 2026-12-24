@@ -1,0 +1,55 @@
+name: oS200A220_BitmapPtr
+address: '0x20'
+kind: struct-field
+status: probable
+summary: Pointer to the linear bitmap buffer that glyphs are drawn into. It is set when a string is drawn
+  and later read to build tiles.
+struct: S200A220
+offset: '0x20'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200A220_BitmapPtr is a 4-byte field at offset 0x20 of struct S200A220.
+  refs:
+  - bn6f/include/structs/S200A220.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BitmapPtr[[:space:]].*loc=0x20$' bn6f/include/structs/S200A220.inc
+  result: "20:\tu32 BitmapPtr // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_blitTileEntryToBitBuffer
+    has `u32 dst = ctx->BitmapPtr + (cursor >> 5) * 4;`. It is the base address that glyph pixels are
+    written to.'
+  refs:
+  - sprite_blitTileEntryToBitBuffer
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)BitmapPtr\b|\boS200A220_BitmapPtr\b' cport/src/game --include='*.c' | head
+    -5
+  result: '1 lines; first: cport/src/game/asm03_2.c:410:    u32 dst = ctx->BitmapPtr + (cursor >> 5) *
+    4;       /* word containing the cursor */'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `BitmapPtr != 0` then `is_ram(BitmapPtr)`. Held
+    on 739,266 of 739,266 frames in 9 routes; the field took 33634816, 33665536, 33741312, 33742336, 33777536.
+    Put in its place, 11 of 12 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A220_BitmapPtr --when 'BitmapPtr != 0' --then
+    'is_ram(BitmapPtr)' --routes scn_w4m_comm
+  result: held on 4000 of 4000 frames; 2 of 11 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200A220_BitmapPtr)
+previous_names:
+- oS200A220_Unk_20
+changes:
+- date: '2026-12-24'
+  what: rename oS200A220_Unk_20 -> oS200A220_BitmapPtr
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

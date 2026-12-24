@@ -143,7 +143,7 @@ def symbols() -> tuple[dict[str, Counter], float]:
     gone = out_of_scope()
     units = [n for n in funcindex.unit_ranges(funcindex.LIFTED_DIR) if n not in gone]
     fields = [m[1] for p in sorted((ROOT / "bn6f/include/structs").glob("*.inc"))
-              for m in FIELD.finditer(p.read_text(errors="replace"))]
+              for m in FIELD.finditer(re.sub(r"/\*.*?\*/", "", p.read_text(errors="replace"), flags=re.S))]      # a macro in a comment declares nothing
     labels = {m[1] for p in sorted(set((ROOT / "bn6f/data").rglob("*.s")))
               for m in LABEL.finditer(p.read_text(errors="replace"))}
     levels = {

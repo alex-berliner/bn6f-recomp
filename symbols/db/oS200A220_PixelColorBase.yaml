@@ -1,0 +1,83 @@
+name: oS200A220_PixelColorBase
+address: '0x38'
+kind: struct-field
+status: confirmed
+summary: Colour base word for drawing text into tiles. It is picked from a small ROM table when a render
+  starts, then used to fill the buffer and offset the glyph pixel words.
+struct: S200A220
+offset: '0x38'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200A220_PixelColorBase is a 4-byte field at offset 0x38 of struct S200A220.
+  refs:
+  - bn6f/include/structs/S200A220.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PixelColorBase[[:space:]].*loc=0x38$' bn6f/include/structs/S200A220.inc
+  result: "25:\tu32 PixelColorBase // loc=0x38"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 lines of readable C name the field (PixelColorBase of struct S200A220); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PixelColorBase\b|\boS200A220_PixelColorBase\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/ow_player.c:741:    playerObj->PixelColorBase = LD32(entry
+    + 4);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: set_player_anim_by_direction, load_facing_anim, ow_player_set_facing_and_state and init_slip_run_dirs
+    load it from the entry table (entry + 4 or the first vector word). This ties the value to the facing
+    direction.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_knockback_or_snap and forced_walk_step compute new_x as X plus PixelColorBase, so it moves
+    the player horizontally by that amount each call.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): textGfx_renderScriptToBuffer_3006B94
+    has `render->PixelColorBase = LD32(IWRAM_ROM(A_dword_3006B84) + fontOffset);`. It is loaded from a
+    small table chosen by the caller at the start of a text render.'
+  refs:
+  - textGfx_renderScriptToBuffer_3006B94
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PixelColorBase\b|\boS200A220_PixelColorBase\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/asm38.c:1766:    render->PixelColorBase = LD32(IWRAM_ROM(A_dword_3006B84)
+    + fontOffset);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `PixelColorBase != 0` then `PixelColorBase %
+    0x11111111 == 0`. Held on 446,707 of 446,707 frames in 109 routes; the field took 1145324612, 2290649224,
+    3435973836. Put in its place, 12 of 12 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A220_PixelColorBase --when 'PixelColorBase !=
+    0' --then 'PixelColorBase % 0x11111111 == 0' --routes scn_vm_pc scn_w5b_r9_yoyo
+  result: held on 19425 of 19425 frames; 0 of 3 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(PixelColorBase)` then `(PixelColorBase
+    & 0xffff) == (PixelColorBase >> 16)`. Held on 4,437 of 4,437 frames in 109 routes; the field took
+    0, 1145324612, 2290649224, 3435973836. Put in its place, 12 of 12 other fields of the struct fail
+    it.'
+  reproduce: python3 tools/field_claims.py predict oS200A220_PixelColorBase --when 'changed(PixelColorBase)'
+    --then '(PixelColorBase & 0xffff) == (PixelColorBase >> 16)' --routes scn_n_r11_ai8 scn_n_r11_ai3
+    scn_n_r11_ai2 scn_n_r11_ai18 scn_n_r11_ai1 scn_n_r11_aib
+  result: weak on 77 of 77 frames; 0 of 1 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200A220_PixelColorBase)
+previous_names:
+- oS200A220_Unk_38
+changes:
+- date: '2026-12-24'
+  what: rename oS200A220_Unk_38 -> oS200A220_PixelColorBase
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

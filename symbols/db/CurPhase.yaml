@@ -2,8 +2,8 @@ name: CurPhase
 address: '0xa'
 kind: struct-field
 status: probable
-summary: The sub-step within the current action of a battle object, used to select which handler runs
-  each frame, such as spawn, move, land, countdown, or defeat steps.
+summary: Current phase within the action, used as a jump table offset, cleared on a new action and moved
+  on by the phase handlers. A few object types hold other small values here.
 struct: BattleObject
 offset: '0xa'
 size: 1
@@ -34,10 +34,35 @@ evidence:
   detail: battleAdvanceObjectPhase_8016D08 and battleObject_landOnDestinationPanel_8016D8C write new phase
     values (0x18 and 0x14) into CurPhase when they move an object to its next step, while battle_objectCountdownPhaseOrReset_8016E3C
     decrements it each tick.
-open_questions:
-- The jump table entries appear to be 4 bytes apart, since phases 0, 4, 8, 0x14, and 0x18 are all used,
-  but the table itself is not in the context. The decrement in battle_objectCountdownPhaseOrReset_8016E3C
-  can go negative, and what that means is not shown.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_80C02CA has `object->CurPhase
+    = 0;`. It is reset when a new action is set.'
+  refs:
+  - sub_80C02CA
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 411 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)CurPhase\b|\boBattleObject_CurPhase\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:15329:    u32 phase = battle_object->CurPhase;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(CurPhase) and CurPhase % 4 == 0 and
+    prev(CurPhase) % 4 == 0 and CurPhase > prev(CurPhase) and not changed(CurAction) and CurState == 4`
+    then `CurPhase - prev(CurPhase) <= 8`. Held on 7,906 of 7,921 frames in 51 routes; the field took
+    4, 8, 12, 16, 20, 24. Put in its place, 56 of 58 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_CurPhase --when 'changed(CurPhase) and
+    CurPhase % 4 == 0 and prev(CurPhase) % 4 == 0 and CurPhase > prev(CurPhase) and not changed(CurAction)
+    and CurState == 4' --then 'CurPhase - prev(CurPhase) <= 8' --routes scn_n_r11_ai4
+  result: held on 210 of 210 frames; 2 of 45 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurPhase in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

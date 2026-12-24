@@ -1,9 +1,9 @@
 name: ZReachAmount
 address: '0x7'
 kind: struct-field
-status: hypothesis
-summary: How far an interaction area reaches along the Z axis, added to the Z check when two areas are
-  compared for overlap.
+status: probable
+summary: 'Vertical reach (height) of the interaction area: how far above its Z it still touches another
+  area. Set when the area is created.'
 struct: OWObjectInteractionArea
 offset: '0x7'
 size: 1
@@ -26,10 +26,25 @@ evidence:
   detail: checkOWObjectInteractionAreasOverlap_8003894 loads this byte from each area and adds it to the
     Z comparison. The comment says the lower area's Z reach must reach the other area, so the value extends
     the Z range of the area.
-open_questions:
-- Only one using function was provided, so the field is not confirmed by a second reader. The struct also
-  defines Z_Radius_ZReachAmount as a 4-byte field at offset 0x4, which covers this byte at 0x7, so the
-  relationship between the two fields is not explained in the context.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): checkOWObjectInteractionAreasOverlap_8003894
+    has `s32 reachA = zA + (s32)LD8(areaA + oOWObjectInteractionArea_ZReachAmount);`. It is added to the
+    lower area''s Z to get the top of its reach.'
+  refs:
+  - checkOWObjectInteractionAreasOverlap_8003894
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ZReachAmount\b|\boOWObjectInteractionArea_ZReachAmount\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/asm00_1.c:1622:        s32 reachA = zA + (s32)LD8(areaA + oOWObjectInteractionArea_ZReachAmount);'
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOWObjectInteractionArea_ZReachAmount in bn6f and
   cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

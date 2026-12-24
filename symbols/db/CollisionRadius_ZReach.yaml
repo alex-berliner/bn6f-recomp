@@ -1,9 +1,9 @@
 name: CollisionRadius_ZReach
 address: '0xc'
 kind: struct-field
-status: hypothesis
-summary: A 16-bit value that npc_createInteractionAreas uses as a radius when it rebuilds the NPC's interaction
-  areas (footprint and talk range).
+status: probable
+summary: 'Size of the NPC''s interaction areas: collision radius in the low byte and vertical reach in
+  the high byte, passed together when the areas are rebuilt. Cleared when the NPC is spawned.'
 struct: OverworldNPCObject
 offset: '0xc'
 size: 2
@@ -30,12 +30,36 @@ evidence:
   detail: The C version reads the same field with LD16 into a variable named radius, which is then used
     when building the interaction areas. Both versions are in the same function, so this counts as one
     user.
-open_questions:
-- 'The name may be wrong: The name says Z reach, but the only function that reads it treats the whole
-  16-bit value as a radius. Because the field is 16 bits at 0xc, the byte at 0xd (ZReach) is probably
-  its high byte, which is an inference from little-endian ARM and not shown directly.'
-- How the 16-bit value splits into a radius part and a z reach part, and whether the low and high bytes
-  are ever used on their own.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_createInteractionAreas_809F526
+    has `u32 radiusAndZReach = LD16(npc + oOverworldNPCObject_CollisionRadius_ZReach);`. The halfword
+    is read as one radius and reach value.'
+  refs:
+  - npc_createInteractionAreas_809F526
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CollisionRadius_ZReach\b|\boOverworldNPCObject_CollisionRadius_ZReach\b'
+    cport/src/game --include='*.c' | head -5
+  result: '1 lines; first: cport/src/game/npc.c:4625:        u32 radiusAndZReach = LD16(npc + oOverworldNPCObject_CollisionRadius_ZReach);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(Flags & 1) != 0 and (CollisionRadius_ZReach
+    & 0xFF) != 0` then `(CollisionRadius_ZReach >> 8) != 0`. Held on 6,881,091 of 6,881,091 frames in
+    56 routes; the field took 2052, 2056, 2058, 2060. Put in its place, 10 of 10 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_CollisionRadius_ZReach --when '(Flags
+    & 1) != 0 and (CollisionRadius_ZReach & 0xFF) != 0' --then '(CollisionRadius_ZReach >> 8) != 0' --routes
+    scn_n_r4_ai18
+  result: held on 56664 of 56664 frames; 1 of 5 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_CollisionRadius_ZReach in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

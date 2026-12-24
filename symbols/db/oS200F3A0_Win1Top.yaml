@@ -1,0 +1,88 @@
+name: oS200F3A0_Win1Top
+address: '0x7'
+kind: struct-field
+status: confirmed
+summary: Top edge (screen line) of hardware window 1. It is the high byte of the WIN1V shadow, set for
+  panel and wipe effects and stepped by 8 as the BBS window opens or closes.
+struct: S200F3A0
+offset: '0x7'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200F3A0_Win1Top is a 1-byte field at offset 0x7 of struct S200F3A0.
+  refs:
+  - bn6f/include/structs/S200F3A0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Win1Top[[:space:]].*loc=0x7$' bn6f/include/structs/S200F3A0.inc
+  result: "13:\tu8 Win1Top // loc=0x7"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (Win1Top of struct S200F3A0); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Win1Top\b|\boS200F3A0_Win1Top\b' cport/src/game --include='*.c' | head
+    -5
+  result: '3 lines shown; first: cport/src/game/start_screen.c:39:_Static_assert(offsetof(StartScreen,
+    Win1Top) == 0x7, "StartScreen.Win1Top");'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_update_frame reads Win1Top, adds 1, compares the result with 0x40, and writes it
+    back. This is a per-frame counter that is checked against a limit.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The static assert at start_screen.c:39 only checks that Win1Top sits at offset 0x7 in StartScreen.
+    It is a layout check, not a use.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): bg_scrollToProjectedPos has `window->Win1Top
+    = clip_background_edge(y, half_height, 160);`. It gets a projected Y minus half the height, clipped
+    to the 160-line screen, which is a top edge. Unk_06 gets the matching bottom edge.'
+  refs:
+  - bg_scrollToProjectedPos
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_813F6F8 has `window->Win1Top
+    += WINDOW_STEP;`. It moves by 8 while Unk_06 moves by 8 the other way, so the two are opposite vertical
+    edges.'
+  refs:
+  - reqBBS_813F6F8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 24 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)Win1Top\b|\boS200F3A0_Win1Top\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm03_1_1.c:7366:        wipe->Win1Top = 0x40;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `OutsideWindowLayers == 54` then `Win1Top +
+    Win1Bottom == 160`. Held on 7,996 of 7,996 frames in 6 routes; the field took 32, 40, 48, 56, 64,
+    72. Put in its place, 7 of 7 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200F3A0_Win1Top --when 'OutsideWindowLayers == 54'
+    --then 'Win1Top + Win1Bottom == 160' --routes beastsp_r2b
+  result: held on 4342 of 4342 frames; 0 of 7 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(Win1Top) and OutsideWindowLayers ==
+    54 and prev(OutsideWindowLayers) == 54` then `abs(Win1Top - prev(Win1Top)) % 8 == 0 and Win1Top <=
+    160`. Held on 578 of 578 frames in 6 routes; the field took 32, 40, 48, 56, 64, 72. Put in its place,
+    6 of 7 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200F3A0_Win1Top --when 'changed(Win1Top) and OutsideWindowLayers
+    == 54 and prev(OutsideWindowLayers) == 54' --then 'abs(Win1Top - prev(Win1Top)) % 8 == 0 and Win1Top
+    <= 160' --routes beastsp_r2b
+  result: held on 337 of 337 frames; 1 of 7 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200F3A0_Win1Top)
+previous_names:
+- oS200F3A0_Unk_07
+changes:
+- date: '2026-12-24'
+  what: rename oS200F3A0_Unk_07 -> oS200F3A0_Win1Top
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

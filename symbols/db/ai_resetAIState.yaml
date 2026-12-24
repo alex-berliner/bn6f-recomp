@@ -15,7 +15,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'asm: bl object_clearFlag with r0=0x200000 then object_clearFlag2 with r0=0x200 on the object;
-    asm: ldr r1,[r5,#oBattleObject_AIDataPtr]; strh 0,[r1,#oAIData_Anger]; str 0,[r1,#oAIData_AIScriptCounter];
+    asm: ldr r1,[r5,#oBattleObject_AIDataPtr]; strh 0,[r1,#oAIData_AngerTimer]; str 0,[r1,#oAIData_AIScriptCounter];
     caller 0x0801562C ai_attackEmergeAtTargetPanel invokes it after the 30-frame wait, before releasing
     AI flags; caller 0x08015766 ai_attackRushForward invokes it at the same end-of-attack point'
   refs:

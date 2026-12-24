@@ -16,7 +16,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: bl object_getFlip then orr r4, r0 with dword_80E504C =0x33010 packs facing into the spawn descriptor;
-    ldr r2,[r5,#oBattleObject_Y]; add r2,r2,#0x40000-equivalent (dword_80E50C0) offsets spawn to the tile's
+    ldr r2,[r5,#oBattleObject_YFraction]; add r2,r2,#0x40000-equivalent (dword_80E50C0) offsets spawn to the tile's
     lower/ground part; X and Z are copied unchanged from oBattleObject_X/oBattleObject_Z, so the effect
     stays on the object's tile; ldr r6=0x83E0, r7=0xE immediately before bl spawnIllusionObject_80E33FA
     supply the effect id and parameter; only callee besides the flip getter is spawnIllusionObject_80E33FA,

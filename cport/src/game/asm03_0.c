@@ -1386,7 +1386,7 @@ static bool is_allowed_second_byte(u8 value) {
 
 ChipSelectCheck check_chip_select_offsets(void) {
     u8 first_byte = eS20364C0.JumpOffset00;
-    u8 second_byte = eS20364C0.JumpOffset01;
+    u8 second_byte = eS20364C0.CustMenuState;
     ChipSelectCheck check;
 
     if (is_allowed_first_byte(first_byte)) {
@@ -1570,7 +1570,7 @@ Next object_runFrameUpdate_8026A6C(void) {
 
 /* ── custMenuMainMaybe_8026A88 ── */
 /* Register contract for the custom-menu state machine step:
- * dispatches the handler selected by oS20364C0_JumpOffset01 from the table at
+ * dispatches the handler selected by oS20364C0_CustMenuState from the table at
  * off_8026AA4, then runs the shared per-frame update custMenu_dispatchState_802A2B0. Both are
  * called with the menu work area (0x020364C0) in r5; the state handler also
  * receives the raw table offset in r0 and its own table entry in r1, exactly
@@ -1639,7 +1639,7 @@ typedef struct CustMenuStepResult {
  * original's `movs r0,#0`, which sets Z set / N clear and leaves C/V alone). */
 static CustMenuStepResult cust_menu_main_step(u32 caller_r5) {
                     /* fixed work area 0x020364C0 */
-    u32 state_offset = eS20364C0.JumpOffset01;
+    u32 state_offset = eS20364C0.CustMenuState;
 
     run_state_handler(state_offset, &eS20364C0);
     run_menu_update(A_eS20364C0);
@@ -1819,9 +1819,9 @@ static void s20364c0_update(S20364C0 *self, u32 r4, u32 r6) {
         }
 
         if (go_wait) {
-            ST8((u32)(uintptr_t)self + oS20364C0_JumpOffset01, JUMP_OFFSET_WAIT_SEL);
+            ST8((u32)(uintptr_t)self + oS20364C0_CustMenuState, JUMP_OFFSET_WAIT_SEL);
         } else {
-            ST8((u32)(uintptr_t)self + oS20364C0_JumpOffset01, JUMP_OFFSET_TRIGGER);
+            ST8((u32)(uintptr_t)self + oS20364C0_CustMenuState, JUMP_OFFSET_TRIGGER);
         }
         ST16((u32)(uintptr_t)self + oS20364C0_StateHandled, 0);
     }
@@ -2021,7 +2021,7 @@ CustMenuWaitRegs custMenuUpdateWaitSelection(u32 r2, u32 r5, u32 r6,
         /* A switch element was chosen: latch it, request the chip select
          * update, and reset the wait counter. */
         sw.r5->PuppeteerSwitchElement = sw.r0;
-        sw.r5->JumpOffset01 = 0x40;
+        sw.r5->CustMenuState = 0x40;
         sw.r5->StateHandled = 0;
         sw.r5->StepTimer = 0;
 
@@ -2449,7 +2449,7 @@ void battle_endChipSelectionBeginTurn(S20364C0 *state) {
         if (mode == 0xFF || mode == 3 || mode == 4 || mode == 5) {
             state->JumpOffset00 = 8;
         } else {
-            state->JumpOffset01 = 0x30;
+            state->CustMenuState = 0x30;
             state->StateHandledAndCustMenuStep = 0;
         }
     }
@@ -2572,7 +2572,7 @@ enum {
 void chip_select_tick(S20364C0 *self, u32 sound_r2) {
     if (call_chatbox_mask_eFlags2009F38_battleObject_chipSelectTick(CHIP_SELECT_CHATBOX_FLAG) == 0) {
         call_PlaySoundEffect_battleObject_chipSelectTick(CHIP_SELECT_SOUND, sound_r2);
-        self->JumpOffset01 = CHIP_SELECT_NEXT_STATE;
+        self->CustMenuState = CHIP_SELECT_NEXT_STATE;
         self->StateHandledAndCustMenuStep = 0;
     }
     call_battleObject_chipSelectAnimTick_8029C08_battleObject_chipSelectTick(self);
@@ -2799,13 +2799,13 @@ static void tick_player_chip_cursor(u32 switch_arg, S20364C0 *cursor, u32 *roll_
             cursor->Unk_04 = 2;
 
         cursor->CustMenuStepTimer = 0x20;
-        cursor->JumpOffset01 = 8;
+        cursor->CustMenuState = 8;
         cursor->StateHandledAndCustMenuStep = 0;
         return;
     }
 
     /* Resume cursor handling after the chatbox. */
-    cursor->JumpOffset01 = 4;
+    cursor->CustMenuState = 4;
     cursor->StateHandledAndCustMenuStep = 0;
 }
 
@@ -2827,7 +2827,7 @@ enum {
 /* Advance the chip and reset its counter when the chatbox releases it. */
 static void advance_chip_state_if_chat_flag_clear(S20364C0 *chip) {
     if (chatbox_mask_eFlags(CHATBOX_FLAG_WAIT) == 0) {
-        chip->JumpOffset01 = CHIP_STEP_NEXT;
+        chip->CustMenuState = CHIP_STEP_NEXT;
         chip->StateHandledAndCustMenuStep = 0;
     }
 }
@@ -2892,7 +2892,7 @@ u32 run_battle_run_tutorial(S20364C0 *self) {
     u32 mask = call_chatbox_mask_eFlags2009F38(0x80);
     if (mask != 0)
         return mask;
-    self->JumpOffset01 = 0x14;
+    self->CustMenuState = 0x14;
     self->StateHandledAndCustMenuStep = 0;
     return 0;
 }
@@ -3567,7 +3567,7 @@ void tick_shuffle_animation(u32 r2, S20364C0 *screen) {
     if ((frames / SHUFFLE_STEP_FRAMES) >= SHUFFLE_ANIM_STEPS) {
         /* animation finished: commit the shuffle */
         call_sub_802983C_result shuffled = call_sub_802983C(r2, (u32)(uintptr_t)screen);
-        screen->Unk_16 = (u32)screen->Unk_16 + 1;     /* count this shuffle */
+        screen->ShuffleUseCount = (u32)screen->ShuffleUseCount + 1;     /* count this shuffle */
 
         /* use up one count in active chip entry 8, and flag it when none are left */
         Rec_tick_shuffle_animation_entry *entry = call_getLocOfActiveChips_8027E1C_customScreen_shuffleAnimationTick(8).r0;
@@ -3584,7 +3584,7 @@ void tick_shuffle_animation(u32 r2, S20364C0 *screen) {
         r2 = effect.r2;
         screen = G(S20364C0, effect.r5);
 
-        screen->JumpOffset01 = 4;     /* move to the next Custom Screen state */
+        screen->CustMenuState = 4;     /* move to the next Custom Screen state */
         screen->StateHandledAndCustMenuStep = 0;    /* and reset its substates */
     } else {
         screen = G(S20364C0, call_sub_8029688(r2, (u32)(uintptr_t)screen).r5);       /* next animation step */
@@ -3938,7 +3938,7 @@ enum {
 /* Puts the battle state into its reset state index and clears its phase/init-flag halfword.
  * Called by sub_8027394 with the state pointer. */
 void reset_object_state_sub_8027394(BattleState *state) {
-    state->Index_01 = BATTLE_STATE_INDEX_RESET;
+    state->PhaseIndex = BATTLE_STATE_INDEX_RESET;
     state->StatePhaseAndInitFlag = 0;
 }
 
@@ -4044,7 +4044,7 @@ static inline void call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTex
 void reset_text_state_if_hidden(S20364C0 *chatbox) {
     if (call_chatbox_mask_eFlags2009F38_chatbox_resetTextStateIfHidden_80273EC(CHATBOX_HIDDEN_FLAG) == 0) {
         /* Copy the stored text-state byte into the active slot, then clear the counter. */
-        chatbox->JumpOffset01 = chatbox->Unk_0d;
+        chatbox->CustMenuState = chatbox->Unk_0d;
         chatbox->StateHandledAndCustMenuStep = 0;
     }
     call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC((uintptr_t)chatbox);
@@ -4255,7 +4255,7 @@ static void finish_chip_consumption(S20364C0 *screen) {
 static S20364C0 *consume_chip(S20364C0 *screen, Rec_consume_chip_chipInfo *chipInfo) {
     if (chipInfo->unk_04 & 1) {
         BattleState *battleState = eToolkit.BattleStatePtr;
-        battleState->BeastOutFlag = 0;
+        battleState->RegularChipPending = 0;
     }
 
     /* empty the chip's folder slot and append the chip to the consumed list */
@@ -4378,7 +4378,7 @@ static void confirm_chip_selection(S20364C0 *screen) {
         expiredFlag = 2;
     activeChips->unk_07 = expiredFlag;
 
-    screen->JumpOffset01 = CUSTOM_SCREEN_STATE_EXIT;
+    screen->CustMenuState = CUSTOM_SCREEN_STATE_EXIT;
     screen->StateHandledAndCustMenuStep = 0;
 
     /* PlaySoundEffect also receives r2, which still holds the flag value here */
@@ -4400,7 +4400,7 @@ enum {
 /* Moves the custom menu to its next state (byte at +1) and restarts that
  * state's step counter (halfword at +2). */
 void reset_object_display_fields(S20364C0 *object) {
-    object->JumpOffset01 = CUST_MENU_NEXT_STATE;
+    object->CustMenuState = CUST_MENU_NEXT_STATE;
     object->StateHandledAndCustMenuStep = 0;
 }
 
@@ -4602,7 +4602,7 @@ enum {
 void wait_fade_then_advance(S20364C0 *stateObj) {
     if (screen_fade_active_flag() != 0)
         return;
-    stateObj->JumpOffset01 = STATE_AFTER_FADE_state_waitFadeEndThenAdvance;
+    stateObj->CustMenuState = STATE_AFTER_FADE_state_waitFadeEndThenAdvance;
     stateObj->StateHandledAndCustMenuStep = 0;  /* sub-step counter */
 }
 
@@ -4921,7 +4921,7 @@ TutorialStepResult run_first_tutorial_chatbox_step(S20364C0 *state, u32 entryR2)
         return result;
     }
 
-    state->JumpOffset01 = 4;
+    state->CustMenuState = 4;
     state->StateHandledAndCustMenuStep = 0;
 
     u32 tutorialId = state->FirstBattleTutorialStep;
@@ -4936,7 +4936,7 @@ TutorialStepResult run_first_tutorial_chatbox_step(S20364C0 *state, u32 entryR2)
     call_chatbox_runScript_result_battle_runFirstTutorialChatboxStep script = call_chatbox_runScript_battle_runFirstTutorialChatboxStep(archive, TUTORIAL_SCRIPT_INDEX);
 
     state->Unk_0d = 4;
-    state->JumpOffset01 = 0x34;
+    state->CustMenuState = 0x34;
     state->StateHandledAndCustMenuStep = 0;
 
     result.r2 = script.r2;
@@ -5286,14 +5286,14 @@ u32 advance_script_state_on_fade_done(S20364C0 *script, u32 unchanged_step) {
     if (screen_fade_active_flag() != 0)
         return unchanged_step;                     /* still fading: nothing changes */
 
-    script->JumpOffset01 = STATE_AFTER_FADE;
+    script->CustMenuState = STATE_AFTER_FADE;
     script->StateHandledAndCustMenuStep = 0;
 
     u8 step = script->FirstBattleTutorialStep;
     if (step == TUTORIAL_STEP_WAITING_FOR_FADE) {
         script->FirstBattleTutorialStep = TUTORIAL_STEP_FADE_DONE;
         script->Unk_0d = TUTORIAL_SUBSTEP_FADE_DONE;
-        script->JumpOffset01 = STATE_TUTORIAL_TEXT;
+        script->CustMenuState = STATE_TUTORIAL_TEXT;
         script->StateHandledAndCustMenuStep = 0;
     }
     return step;
@@ -5446,7 +5446,7 @@ static void update_custom_screen_anim(S20364C0 *self, u32 r2) {
         if ((s32)step < ANIM_INTRO_STEPS)
             table_offset = step << 2;
         else
-            table_offset = ((self->BattleInitFlag - 1) << 2) + ANIM_INTRO_STEPS * 4;
+            table_offset = ((self->CrossChoiceCount - 1) << 2) + ANIM_INTRO_STEPS * 4;
         r2 = draw_anim_picture(off_80278E0[table_offset / sizeof(*off_80278E0)]);
 
         if ((s32)self->StepTimer2 < ANIM_INTRO_STEPS) {
@@ -5457,7 +5457,7 @@ static void update_custom_screen_anim(S20364C0 *self, u32 r2) {
     }
 
     /* Animation finished */
-    self->JumpOffset01 = ANIM_NEXT_STATE;
+    self->CustMenuState = ANIM_NEXT_STATE;
     self->StateHandledAndCustMenuStep = 0;
     call_sub_802794A(r2, self);
 }
@@ -5546,7 +5546,7 @@ void chip_use_anim_step(u32 entry_r2, S20364C0 *obj) {
         call_battleObject_runCustomScreenChipPickerEffect_8028476_result picker =
             call_battleObject_runCustomScreenChipPickerEffect_8028476(sel.r2, sel.r3, sel.r4, sel.r5, sel.r6);
         obj = picker.r5;
-        obj->JumpOffset01 = 4;
+        obj->CustMenuState = 4;
         obj->StateHandledAndCustMenuStep = 0;
     }
 
@@ -6567,7 +6567,7 @@ void init_chip_select_turn(S20364C0 *chipSelect) {
 
     /* Carry the Beast Out state into this turn's chip selection. */
     BattleState *battleState = eToolkit.BattleStatePtr;
-    if (battleState->BeastOutFlag != 0)
+    if (battleState->RegularChipPending != 0)
         ST8(activeChips + 4, 1);
 
     call_battle_BuildFolderEntryRecords_8027EE8(
@@ -7145,7 +7145,7 @@ u32 spawn_mirror_facing_helper(u32 slot, S20364C0 *owner) {
     record->unk_0C = 5;
 
     /* Facing is 1 for the normal orientation and 0 when the owner's flag at +0x16 is set. */
-    u32 facing = 1u - (u32)owner->Unk_16;
+    u32 facing = 1u - (u32)owner->ShuffleUseCount;
     record->unk_04 = facing;
     if (facing == 0)
         record->unk_07 = 1;
@@ -9023,7 +9023,7 @@ u32 fifo_push_record16(u32 word0, u32 word1, u32 word2, u32 word3);
 /* The last two record words come back as passed in when the effect is inactive,
  * else as the words of the pushed record. */
 FrameTileUploadResult upload_frame_tiles(S20364C0 *object_ptr, u32 word2, u32 word3) {
-    if (eToolkit.BattleStatePtr->BeastOutFlag == 0)
+    if (eToolkit.BattleStatePtr->RegularChipPending == 0)
         return (FrameTileUploadResult){ 0, word2, word3 };
 
     u32 frame = object_ptr->StepTimer;
@@ -9158,9 +9158,9 @@ static void chip_select_choose(S20364C0 *menu, u32 cursor, u32 sound_arg) {
     }
     ST8((u32)(uintptr_t)menu + 0x55 + cursor, 1);
     menu->EmotionSpriteVariant = LD8((u32)(uintptr_t)menu + 0x50 + cursor);
-    menu->HasPendingAction = 1;
+    menu->CrossChosen = 1;
     call_PlaySoundEffect_sub_8028A78(SOUND_MENU_SELECT, sound_arg);
-    menu->JumpOffset01 = 0x5C;
+    menu->CustMenuState = 0x5C;
     menu->StateHandledAndCustMenuStep = 0;
 }
 
@@ -9174,13 +9174,13 @@ static void chip_select_secondary(S20364C0 *menu, Joypad *pad, u32 sound_arg) {
             call_battleTutorial_first_checkTextStep_8029B1C_sub_8028A78((u32)(uintptr_t)menu);
         if (tutorial.r0 != 0)
             return;
-        menu->JumpOffset01 = 0x50;
+        menu->CustMenuState = 0x50;
         menu->StateHandledAndCustMenuStep = 0;
         return;
     }
     if (pressed & 8) {
         menu->ChipSelectCursorPos = 0xA;
-        menu->JumpOffset01 = 0x50;
+        menu->CustMenuState = 0x50;
         menu->StateHandledAndCustMenuStep = 0;
         call_PlaySoundEffect_sub_8028A78(SOUND_MENU_CUR_MOVE, sound_arg);
         return;
@@ -9198,7 +9198,7 @@ static void chip_select_secondary(S20364C0 *menu, Joypad *pad, u32 sound_arg) {
             call_chatbox_runScript_sub_8028A78(A_TextScriptChipDesc86EF4D4, script_idx);
         call_PlaySoundEffect_sub_8028A78(0x9C, script.r2);
     }
-    menu->JumpOffset01 = 0x58;
+    menu->CustMenuState = 0x58;
     menu->StateHandledAndCustMenuStep = 0;
 }
 
@@ -9210,9 +9210,9 @@ static void chip_select_update(S20364C0 *menu, Joypad *pad, u32 sound_arg) {
      * not supply that register, so the memory value is the one to use. */
     u32 cursor = menu->SelectedColumn;
     u32 entry_cursor = cursor;
-    s32 last_index = (s32)menu->BattleInitFlag - 1;
+    s32 last_index = (s32)menu->CrossChoiceCount - 1;
 
-    if (menu->HasPendingAction != 0) {
+    if (menu->CrossChosen != 0) {
         /* A choice is already in progress */
         chip_select_secondary(menu, pad, sound_arg);
         return;
@@ -9242,7 +9242,7 @@ static void chip_select_update(S20364C0 *menu, Joypad *pad, u32 sound_arg) {
 
     /* Cursor moved: store it and play the move sound if there is more than one item */
     menu->SelectedColumn = cursor;
-    if ((u32)menu->BattleInitFlag > 1)
+    if ((u32)menu->CrossChoiceCount > 1)
         call_PlaySoundEffect_sub_8028A78(SOUND_MENU_CUR_MOVE, sound_arg);
 }
 
@@ -9349,7 +9349,7 @@ static inline call_chatbox_runScript_result_custMenuSomeHandler_8028B74 call_cha
 }
 
 static void set_custom_menu_state(S20364C0 *menu, u8 state) {
-    menu->JumpOffset01 = state;
+    menu->CustMenuState = state;
     menu->StateHandledAndCustMenuStep = 0;
 }
 
@@ -9378,7 +9378,7 @@ static void handle_custom_menu_input(u32 effectArg, u32 effectData,
             if (effectArg == 0) {
                 effectArg = G(S20364C0, menu)->ChipSelectReady;
                 if (effectArg == 0) {
-                    effectArg = G(S20364C0, menu)->BattleInitFlag;
+                    effectArg = G(S20364C0, menu)->CrossChoiceCount;
                     if (effectArg != 0 && (directions & 0x40)) {
                         cursor = G(S20364C0, menu)->ChipSelectCursorPos;
                         if (cursor <= 4 || cursor == 10) {
@@ -9565,7 +9565,7 @@ static u32 confirm_place_chip(u32 entryR2, Rec_confirm_place_chip_screen *screen
 
     /* If the chip check reports a nonzero result, record the placement result. */
     if (call_sub_802A00C(*screen->unk_08) != 0) {
-        placement->JumpOffset01 = 0x44;
+        placement->CustMenuState = 0x44;
         placement->StateHandledAndCustMenuStep = 0;
     }
     return 0;
@@ -9640,7 +9640,7 @@ static void custMenu_pressOK(S20364C0 *menu) {
     u32 soundArg = reset.r2;
     u32 cursorPhaseArg = reset.r3;
 
-    if (menu->HasPendingAction != 0) {
+    if (menu->CrossChosen != 0) {
         /* Queue the pending action's emotion sprite request. */
         call_battle_queueEmotionSpriteRequestBit_802937A_result pending =
             call_battle_queueEmotionSpriteRequestBit_802937A(menu);
@@ -9651,7 +9651,7 @@ static void custMenu_pressOK(S20364C0 *menu) {
     }
 
     /* Trigger scrollStrip_update_8026BF4 via custMenuMainMaybe_8026A88. */
-    menu->JumpOffset01 = JUMP_OFFSET_SCROLL_STRIP_UPDATE;
+    menu->CustMenuState = JUMP_OFFSET_SCROLL_STRIP_UPDATE;
     /* The original clears StateHandled with a halfword store that also covers CustMenuStep. */
     menu->StateHandled = 0;
     menu->CustMenuStep = 0;
@@ -9749,7 +9749,7 @@ static u32 confirm_chip_select(u32 r2_in, Rec_confirm_chip_select_r4 *r4, S20364
     call_PlaySoundEffect_result_customScreen_confirmChipSelect snd = call_PlaySoundEffect_customScreen_confirmChipSelect(SOUND_MENU_SELECT, red.r2);
 
     /* Arm the chip-select animation tick (offset 0x48 triggers handler) */
-    snd.r5->JumpOffset01 = 0x48;
+    snd.r5->CustMenuState = 0x48;
     snd.r5->StateHandledAndCustMenuStep = 0;
 
     return 0;
@@ -9838,7 +9838,7 @@ static u32 try_jack_in_sub_8028DD6(u32 *entry, u32 *kind, S20364C0 *menu, u32 r2
         return 1;
     }
 
-    menu->JumpOffset01 = CUST_JUMP_JACK_IN;
+    menu->CustMenuState = CUST_JUMP_JACK_IN;
     menu->StateHandledAndCustMenuStep = 0;
     call_PlaySoundEffect_sub_8028DD6(SOUND_JACK_IN, r2);
     return 0;
@@ -11249,7 +11249,7 @@ ChipWalkResult walk_selected_chips(S20364C0 *chips_base,
             r1 = chip_ptr->unk_04;  /* bit-0 = in-flight firing flag */
             if (r1 & 1) {
                 r2 = eToolkit.BattleStatePtr;
-                r2->BeastOutFlag = 0;
+                r2->RegularChipPending = 0;
             }
 
             ST16(chip_ptr->unk_08, hit_sentinel);
@@ -11974,8 +11974,8 @@ static u32 copy_remaining_slots(u32 *folder, u32 list, s32 remaining, u32 tag_sl
 void shuffle_battle_folder(u32 count, S20364C0 *hand) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 tag_slot = 0;
-    if (battle_state->Unk_44 != 0)
-        tag_slot = battle_state->Unk_45;
+    if (battle_state->HasTagChipPair != 0)
+        tag_slot = battle_state->TagChipFolderIndex;
 
     /* Gather the shufflable chips into the scratch list. */
     u32 folder = A_eBattleFolder;
@@ -12038,8 +12038,8 @@ void rebuild_and_shuffle_chip_list(S20364C0 *deck) {
 
     /* Folder slot to leave out of the untouched chips (0 = none). */
     u32 excluded_slot = 0;
-    if (battle_state->Unk_44 != 0)
-        excluded_slot = battle_state->Unk_45;
+    if (battle_state->HasTagChipPair != 0)
+        excluded_slot = battle_state->TagChipFolderIndex;
 
     u16 *folder_cursor = eBattleFolder;
     u32 list_cursor = A_word_2036660;
@@ -12136,8 +12136,8 @@ enum {
 s32 refill_battle_folder(Rec_refill_battle_folder_hand *hand) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 reserved_index = 0;                 /* 0 means nothing is reserved */
-    if (battle_state->Unk_44 != 0)
-        reserved_index = battle_state->Unk_45;
+    if (battle_state->HasTagChipPair != 0)
+        reserved_index = battle_state->TagChipFolderIndex;
 
     u32 next_chip = A_word_2036660;
     u16 *folder_slot = eBattleFolder;
@@ -12294,8 +12294,8 @@ static u32 first_battle_tutorial_menu(S20364C0 *menu) {
     run_chatbox_script(archive, script);
 
     /* Park the menu while the text is on screen. */
-    menu->Unk_0d = menu->JumpOffset01; /* remember the previous timer value */
-    menu->JumpOffset01 = 0x34;            /* restart the timer at 0x34 ticks */
+    menu->Unk_0d = menu->CustMenuState; /* remember the previous timer value */
+    menu->CustMenuState = 0x34;            /* restart the timer at 0x34 ticks */
     menu->StateHandledAndCustMenuStep = 0;              /* clear the halfword counter */
     return 1;
 }

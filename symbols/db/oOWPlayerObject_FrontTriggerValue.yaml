@@ -1,0 +1,88 @@
+name: oOWPlayerObject_FrontTriggerValue
+address: '0xd'
+kind: struct-field
+status: confirmed
+summary: Coordinate trigger value of the spot in front of the player found on this update (0 if none).
+  It is zeroed at the start of each player update and filled by the interaction check.
+struct: OWPlayerObject
+offset: '0xd'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_FrontTriggerValue is a 1-byte field at offset 0xd of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FrontTriggerValue[[:space:]].*loc=0xd$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "15:\tu8 FrontTriggerValue // loc=0xd / 79:\t\tu8 FrontTriggerValue // loc=0xd"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oOWPlayerObject_FrontTriggerValue.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_FrontTriggerValue' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (FrontTriggerValue of struct OWPlayerObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)FrontTriggerValue\b|\boOWPlayerObject_FrontTriggerValue\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_1_800801C.c:5947: * XORs r0 with the byte at battleState->FrontTriggerValue
+    and returns the result i'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_spawnInit_body and owPlayer_spawnInit clear it to 0 when the player object is set up,
+    so it starts with no trigger.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owMapObject_handlePlayerInteract_809D9E0 stores the return value of checkCoordinateTrigger_8031a7a
+    here, so it holds the trigger result for the tile ahead.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_update_809D348 copies this byte into Unk_0e each frame and then clears it, so the flag
+    lasts for one frame.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owMapObject_handlePlayerInteract_809D9E0
+    has `player->FrontTriggerValue = trigger;`. It receives the result of the coordinate trigger check
+    at the position ahead of the facing direction.'
+  refs:
+  - owMapObject_handlePlayerInteract_809D9E0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_update_809D348 has `ST8(player
+    + oOWPlayerObject_Unk_0d, 0);`. It is reset every update after its old value is saved to the next
+    byte.'
+  refs:
+  - owPlayer_update_809D348
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)FrontTriggerValue\b|\boOWPlayerObject_FrontTriggerValue\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/ow_player.c:430:    ST8(obj + oOWPlayerObject_FrontTriggerValue,
+    0);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `FrontTriggerValue != 0` then `GameState.CoordInteractionTriggered
+    == 1`. Held on 386 of 386 frames in 21 routes; the field took 3, 5, 7, 16, 17, 64. Put in its place,
+    20 of 20 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_FrontTriggerValue --when 'FrontTriggerValue
+    != 0' --then 'GameState.CoordInteractionTriggered == 1' --routes beastsp_r1
+  result: held on 123 of 123 frames; 0 of 13 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_FrontTriggerValue)
+previous_names:
+- oOWPlayerObject_Unk_0d
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_Unk_0d -> oOWPlayerObject_FrontTriggerValue
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

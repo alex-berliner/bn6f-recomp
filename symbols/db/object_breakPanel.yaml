@@ -11,7 +11,7 @@ details: "Calls object_getPanelDataOffset(r0) to get the address of the panel da
   and bails out with 0 if:\n  - flag 0x10 is not set (panel not yet in the cracked state, so it cannot\n    be broken),\
   \ or\n  - any bit of mask 0x0F880080 is set (unbreakable panel kinds such as\n    holes and holy panels).\nOtherwise\
   \ it breaks the panel: the old panel-state bits (mask 0x00003F5F)\nare cleared and 1 is added to the flags word,\
-  \ then the byte fields at\noPanelData_Type (+2) and oPanelData_Animation (+6) are both set to 1\n(\"broken\" type/animation).\
+  \ then the byte fields at\noPanelData_Type (+2) and oPanelData_CachedType (+6) are both set to 1\n(\"broken\" type/animation).\
   \ Finally plays sound effect 0x97 (panel break)\nvia PlaySoundEffect and returns 1.\nOnly c/v are observable on\
   \ return, and they are just whatever\nobject_getPanelDataOffset / PlaySoundEffect left behind.\nNote: the verified\
   \ C labels flag 0x10 \"already broken\", but since the\nfunction requires it to proceed, it more likely marks\

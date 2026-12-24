@@ -1,0 +1,19 @@
+name: oS2008450_Size
+address: '0x58'
+kind: struct-field
+status: probable
+summary: 'Length of struct S2008450: 0x58 bytes.'
+evidence:
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Clears and copies of the original game (tools/field_flow.c): the game writes one stretch over
+    all 15 instances: 0x528 bytes from 0x02008450 = 15 times 0x58, 340 times in 54 routes. A struct of
+    another length would show another number.'
+  reproduce: python3 tools/field_sizes.py check S2008450 --routes title_mash_a wander
+  result: 'probable the game writes one stretch over all 15 instances: 0x528 bytes from 0x02008450 = 15
+    times 0x58, 2 times in 2 routes'
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: the length the game clears or copies'
+  where: recomp
+  tool: tools/field_sizes.py

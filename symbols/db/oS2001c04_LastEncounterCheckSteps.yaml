@@ -1,0 +1,159 @@
+name: oS2001c04_LastEncounterCheckSteps
+address: '0x14'
+kind: struct-field
+status: confirmed
+summary: Step distance at the last random encounter check. It is updated when 0x40 more has been walked
+  and zeroed together with the step distance.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Reset to 0 when entering a new map (warp finalisation) — counters start fresh per map.
+  refs:
+  - bn6f/asm/map_script_cutscene.s:2619
+  reproduce: grep -n 'oS2001c04_LastEncounterCheckSteps' bn6f/asm/map_script_cutscene.s | head
+  result: '"strh r0, [r7,#oS2001c04_LastEncounterCheckSteps]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Read alongside Unk_12 inside the encounter-try routine; Unk_14 is the previous-encounter step
+    snapshot used to compute the difference threshold.
+  refs:
+  - bn6f/asm/map_script_cutscene.s:2619
+  reproduce: grep -n 'oS2001c04_LastEncounterCheckSteps' bn6f/asm/map_script_cutscene.s | head
+  result: '"ldrh r2, [r6,#oS2001c04_LastEncounterCheckSteps]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: After passing the threshold, Unk_14 is overwritten with the new accumulated counter — it is
+    the "last encounter step count" baseline.
+  refs:
+  - bn6f/asm/map_script_cutscene.s:2619
+  reproduce: grep -n 'oS2001c04_LastEncounterCheckSteps' bn6f/asm/map_script_cutscene.s | head
+  result: '"add r1, r1, r2 / strh r1, [r6,#oS2001c04_LastEncounterCheckSteps]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Cleared to 0 right before returning the BattleSettings pointer — encounter counter is reset
+    when a battle actually starts.
+  refs:
+  - bn6f/asm/map_script_cutscene.s:2619
+  reproduce: grep -n 'oS2001c04_LastEncounterCheckSteps' bn6f/asm/map_script_cutscene.s | head
+  result: '"strh r0, [r6,#oS2001c04_LastEncounterCheckSteps]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Cleared to 0 at cutscene_end_8036ED4 alongside Unk_12, reinforcing the "reset on world-state
+    boundary" pattern.
+  refs:
+  - bn6f/asm/map_script_cutscene.s:2619
+  reproduce: grep -n 'oS2001c04_LastEncounterCheckSteps' bn6f/asm/map_script_cutscene.s | head
+  result: '"strh r0, [r1,#oS2001c04_LastEncounterCheckSteps]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oS2001c04_LastEncounterCheckSteps is a 2-byte field at offset 0x14 of struct S2001c04.
+  refs:
+  - bn6f/include/structs/S2001c04.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LastEncounterCheckSteps[[:space:]].*loc=0x14$' bn6f/include/structs/S2001c04.inc
+  result: "17:\tu16 LastEncounterCheckSteps // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 lines in bn6f and cport/src/game use it, from battle_tryEncounter_80AA4C0, cutscene_end_8036ED4,
+    map_triggerEnterMapOnWarp_8005C04, trigger_enter_map_on_warp, try_encounter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_LastEncounterCheckSteps' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s, bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: try_encounter loads the saved value and then stores the current step_acc into it, so it records
+    the accumulator at the check.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_tryEncounter_80AA4C0 computes the accumulator minus this value, then adds it back and
+    stores it again. Warp and cutscene end set it to 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oS2001c04_LastEncounterCheckSteps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_LastEncounterCheckSteps' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s, bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (LastEncounterCheckSteps of struct S2001c04); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)LastEncounterCheckSteps\b|\boS2001c04_LastEncounterCheckSteps\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/map_script_cutscene.c:2172:    ST16(unk2001c04 + oS2001c04_LastEncounterCheckSteps,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: trigger_enter_map_on_warp, cutscene_end_8036ED4 and map_triggerEnterMapOnWarp_8005C04 all clear
+    it to 0 alongside the step accumulator when the map or cutscene changes.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: try_encounter reads it into roll_value, returns it as out_r2, and then stores the step accumulator
+    into it. battle_tryEncounter_80AA4C0 computes the step accumulator minus this value, adds it back,
+    and stores the result here.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_tryEncounter_80AA4C0 has
+    `encounter->LastEncounterCheckSteps = step_acc;`. It takes the current step distance when a check
+    is made.'
+  refs:
+  - battle_tryEncounter_80AA4C0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_clearFlag_8140A0C has `u32
+    state = work->LastEncounterCheckSteps;`. The step distance can be restored from this saved value.'
+  refs:
+  - reqBBS_clearFlag_8140A0C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 8 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)LastEncounterCheckSteps\b|\boS2001c04_LastEncounterCheckSteps\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_1_0.c:1575:    s2001c04->LastEncounterCheckSteps = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `LastEncounterCheckSteps != 0` then `LastEncounterCheckSteps
+    <= EncounterStepAccumulator`. Held on 1,633,366 of 1,640,052 frames in 96 routes; the field took 64,
+    128, 192, 256, 320, 384. Put in its place, 5 of 6 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2001c04_LastEncounterCheckSteps --when 'LastEncounterCheckSteps
+    != 0' --then 'LastEncounterCheckSteps <= EncounterStepAccumulator' --routes scn_vm_pc scn_w4b_r2_dust_b
+    scn_battles2_virus1 scn_battles1_virus4 scn_battles1_virus3 scn_battles1_virus2
+  result: weak on 36658 of 36658 frames; 1 of 3 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(LastEncounterCheckSteps) and LastEncounterCheckSteps
+    != 0` then `LastEncounterCheckSteps == EncounterStepAccumulator`. Held on 7,061 of 7,082 frames in
+    76 routes; the field took 64, 128, 192, 256, 320, 384. Put in its place, 5 of 6 other fields of the
+    struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2001c04_LastEncounterCheckSteps --when 'changed(LastEncounterCheckSteps)
+    and LastEncounterCheckSteps != 0' --then 'LastEncounterCheckSteps == EncounterStepAccumulator' --routes
+    scn_w4m_unl scn_w4b_r2_dust_b scn_nv_r2_dust2 scn_battles2_virus1 scn_battles2_virus2 scn_battles1_virus
+  result: weak on 72 of 72 frames; 1 of 4 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(LastEncounterCheckSteps) and LastEncounterCheckSteps
+    > prev(LastEncounterCheckSteps)` then `LastEncounterCheckSteps - prev(LastEncounterCheckSteps) >=
+    0x40`. Held on 7,082 of 7,082 frames in 76 routes; the field took 64, 128, 192, 256, 320, 384. Put
+    in its place, 6 of 6 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2001c04_LastEncounterCheckSteps --when 'changed(LastEncounterCheckSteps)
+    and LastEncounterCheckSteps > prev(LastEncounterCheckSteps)' --then 'LastEncounterCheckSteps - prev(LastEncounterCheckSteps)
+    >= 0x40' --routes scn_w4m_unl scn_w4b_r2_dust_b
+  result: held on 37 of 37 frames; 0 of 4 other fields pass
+changes:
+- date: '2026-10-15'
+  what: rename oS2001c04_Unk_14 -> oS2001c04_LastEncounterCheckSteps
+  where: bn6f bf3190a4
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oS2001c04_EncounterRollValue -> oS2001c04_LastEncounterCheckSteps
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oS2001c04_Unk_14
+- oS2001c04_EncounterRollValue

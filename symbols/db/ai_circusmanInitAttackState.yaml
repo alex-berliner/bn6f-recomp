@@ -6,7 +6,7 @@ summary: 'Initializes CircusMan''s AI attack state: reads difficulty tier, fills
   helpers, picks the opposing player as target, and launches attack id 0xC.'
 interface: (r0 = battle object? passed via r5/r7 base, r7 = oAIAttackVars struct) -> r0 = destroyed; sets
   up oAIAttackVars and starts attack 0xC
-details: Reads the enemy AI difficulty byte (via battle_getAiDifficultyTier) and stores it in oAIAttackVars_AiDifficultyTier,
+details: Reads the enemy AI difficulty byte (via battle_getAiDifficultyTier) and stores it in oAIAttackVars_AttackVariant,
   then clears the InitFlag. Calls four helpers (sub_80FEBE4 with arg 2, sub_80FEA74, sub_80FEAA8, sub_80FEABC,
   sub_80FEAD8) whose results fill AttackDuration, AttackBoost2, ScratchVar, TimerOrCycles and SubStepIndex
   — i.e. it gathers randomized/per-difficulty attack parameters. Stores r5+0x7C as AiAttackParam, looks
@@ -16,7 +16,7 @@ details: Reads the enemy AI difficulty byte (via battle_getAiDifficultyTier) and
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AiDifficultyTier] after bl battle_getAiDifficultyTier_800FE36 (lines
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 (lines
     2-3); chain of helper calls each immediately stored into oAIAttackVars_* fields (AttackDuration, AttackBoost2,
     ScratchVar, TimerOrCycles, SubStepIndex); bl battle_findPlayer with r0 = oBattleObject_Alliance eor
     1, result stored to oAIAttackVars_TargetObjectPtr; bl object_setAttack0 with r0=0xC as final action

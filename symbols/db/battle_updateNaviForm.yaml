@@ -18,7 +18,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'phase 0 block: mov r0,#1; strb [r5,#oBattleObject_CurPhase]; mov r0,#0x3C; strh [r5,#oBattleObject_Timer];
-    ldr r1,[r0,#oBattleObject_X]; ldr r2,[r0,#oBattleObject_Y]; mov r4,#0x5B; bl spawn_t1_0x0_EffectObject
+    ldr r1,[r0,#oBattleObject_X]; ldr r2,[r0,#oBattleObject_YFraction]; mov r4,#0x5B; bl spawn_t1_0x0_EffectObject
     — flash effect at the related object; mov r0,#0x44; add r0,#0xFF (=0x43); bl PlaySoundEffect — transformation-style
     sound; ldrb r2,[r5,#oBattleObject_Param2]; mov r1,#5; bl SetBattleNaviStatsByte_AllianceFromBattleObject;
     bl GetBattleNaviStatsAddr; strb r1,[r0,#5] — double-write of Param2 to stats byte 5; timer expiry:

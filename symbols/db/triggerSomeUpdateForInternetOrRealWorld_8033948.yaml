@@ -75,7 +75,7 @@ coverage:
 - story3
 - wander
 open_questions:
-- Exact meaning of selector value 1 in oS2011E30_Idx_04 vs other values dispatch_80339CC handles
+- Exact meaning of selector value 1 in oS2011E30_PETStateIndex vs other values dispatch_80339CC handles
 - What the other fields of the zeroed 16-byte eS2011E30 block are used for by the update handlers
 - Why r2/r3 are listed as caller inputs/outputs when this body never touches them (likely passthrough for gfxTransfer_8033978's
   contract)

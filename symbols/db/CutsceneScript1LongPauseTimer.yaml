@@ -1,9 +1,9 @@
 name: CutsceneScript1LongPauseTimer
 address: '0x14'
 kind: struct-field
-status: hypothesis
-summary: Per-script halfword countdown for long pause commands, where each script slot has its own 2 byte
-  timer.
+status: probable
+summary: Frames left in the long pause of cutscene script 1. It is set by the long pause command, drops
+  by 1 per tick and reads 65535 after expiring.
 struct: CutsceneState
 offset: '0x14'
 size: 2
@@ -30,12 +30,42 @@ evidence:
   date: '2026-12-10'
   detail: The same function loads the halfword from the same indexed location, subtracts 1, and works
     with it as a countdown.
-open_questions:
-- 'The name may be wrong: The name ends in Script1, but the code indexes this field by WhichCutsceneScript
-  times 2, so it is the start of an array of timers for several scripts, not a timer only for script 1.'
-- Only one function uses this field, so it is not confirmed whether it is a full array of halfword timers,
-  how many slots it has, or whether the indexed entries for later slots overlap other CutsceneState fields
-  after offset 0x14.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCmd_long_pause has `return
+    ((u32)state->WhichCutsceneScript << 1)`. The long pause timers are a halfword array indexed by script
+    number, starting at this field.'
+  refs:
+  - CutsceneCmd_long_pause
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCmd_long_pause has `ST16((u32)(uintptr_t)state
+    + offset, (u16)(timer - 1));`. The selected timer counts down once per tick.'
+  refs:
+  - CutsceneCmd_long_pause
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CutsceneScript1LongPauseTimer\b|\boCutsceneState_CutsceneScript1LongPauseTimer\b'
+    cport/src/game --include='*.c' | head -5
+  result: '1 lines; first: cport/src/game/map_script_cutscene.c:5165:         + oCutsceneState_CutsceneScript1LongPauseTimer;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(CutsceneScript1LongPauseTimer) and
+    CutsceneScript1LongPauseTimer != 0` then `CutsceneScriptPos != 0`. Held on 27,425 of 27,467 frames
+    in 110 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 20 of 25 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oCutsceneState_CutsceneScript1LongPauseTimer --when
+    'changed(CutsceneScript1LongPauseTimer) and CutsceneScript1LongPauseTimer != 0' --then 'CutsceneScriptPos
+    != 0' --routes scn_n_r11_aib scn_n_r11_ai8 scn_n_r11_ai3 scn_n_r11_ai2 scn_n_r11_ai18 scn_n_r11_ai17
+  result: unseen on 18 of 18 frames; 18 of 25 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCutsceneState_CutsceneScript1LongPauseTimer in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

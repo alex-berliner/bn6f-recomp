@@ -1,0 +1,102 @@
+name: oChatbox_JoypadPressed
+address: '0x26'
+kind: struct-field
+status: confirmed
+summary: Buttons newly pressed, as seen by the chatbox. It is copied from the joypad on each visible frame
+  and zeroed while input is blocked.
+struct: Chatbox
+offset: '0x26'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oChatbox_JoypadPressed is a 2-byte field at offset 0x26 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JoypadPressed[[:space:]].*loc=0x26$' bn6f/include/structs/Chatbox.inc
+  result: "59:\tu16 JoypadPressed // loc=0x26"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 13 assembly lines use oChatbox_JoypadPressed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_JoypadPressed' bn6f | grep -v '//
+    symdb:'
+  result: '13 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (JoypadPressed of struct Chatbox); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)JoypadPressed\b|\boChatbox_JoypadPressed\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines shown; first: cport/src/game/chatbox.c:415:    if ((LD16(R5 + oChatbox_JoypadPressed)
+    & 1) != 0 || LD8(R5 + 8) == 0) {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_onUpdate copies oJoypad_Pressed into this field each frame while the chatbox is visible,
+    and writes zero when it is not. So the field holds the buttons pressed this frame.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_checkAdvanceTextPrint_8040154 and chatbox_ED_select test the mask 1 against this field,
+    and the C comment calls it a newly pressed button. Bit 0 is therefore A, which advances text and confirms
+    a choice.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_E7_buttonhalt tests this field against the mask 0x3ff, and chatbox_buttonhalt tests
+    it against confirm_buttons. Both treat it as a set of pressed buttons, not a direction.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: choice_frame and chatbox_choice_update read this field and test it against CHOICE_JOYPAD_UP_B,
+    so the choice menu uses the same pressed-button bits for cursor input.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_onUpdate has `chatbox->JoypadPressed
+    = joypad->Pressed;`. It is a direct copy of the newly pressed buttons.'
+  refs:
+  - chatbox_onUpdate
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_ED_select has `u32 buttons
+    = chatbox->JoypadPressed;`. Menu confirm and cancel react to it.'
+  refs:
+  - chatbox_ED_select
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 9 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)JoypadPressed\b|\boChatbox_JoypadPressed\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:708:        ai_data->JoypadPressed = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Visible != 0 and changed(JoypadPressed)` then
+    `JoypadPressed == 0 or JoypadPressed == prev(Joypad.Pressed) or JoypadPressed == Joypad.Pressed`.
+    Held on 20,743 of 20,743 frames in 42 routes; the field took 0, 1, 2, 4, 5, 6. Put in its place, 9
+    of 9 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oChatbox_JoypadPressed --when 'Visible != 0 and changed(JoypadPressed)'
+    --then 'JoypadPressed == 0 or JoypadPressed == prev(Joypad.Pressed) or JoypadPressed == Joypad.Pressed'
+    --routes scn_hp_r4_bass
+  result: held on 2304 of 2304 frames; 0 of 8 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Visible != 0 and changed(JoypadPressed) and
+    JoypadPressed != 0` then `(JoypadPressed & prev(JoypadPressed)) == 0`. Held on 10,412 of 10,412 frames
+    in 42 routes; the field took 1, 2, 4, 5, 6, 16. Put in its place, 8 of 9 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oChatbox_JoypadPressed --when 'Visible != 0 and changed(JoypadPressed)
+    and JoypadPressed != 0' --then '(JoypadPressed & prev(JoypadPressed)) == 0' --routes scn_hp_r4_bass
+  result: held on 1152 of 1152 frames; 0 of 8 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092555 (claude haiku judged the assembly and the readable C
+  uses of oChatbox_JoypadPressed)
+previous_names:
+- oChatbox_JoypadUp
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_JoypadUp -> oChatbox_JoypadPressed
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

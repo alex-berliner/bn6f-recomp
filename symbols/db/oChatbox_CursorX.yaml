@@ -22,7 +22,7 @@ evidence:
   refs:
   - bn6f/asm/chatbox.s:1047
   reproduce: grep -n 'oChatbox_CursorX' bn6f/asm/chatbox.s | head
-  result: '"ldrb r0, [r5,#oChatbox_CursorIdx]; ldrb r1, [r5,#oChatbox_CursorX]; lsl r0, r0, #0x10; orr
+  result: '"ldrb r0, [r5,#oChatbox_IconX]; ldrb r1, [r5,#oChatbox_CursorX]; lsl r0, r0, #0x10; orr
     r0, r1"'
 - method: assembly-reading
   date: '2026-10-15'
@@ -32,7 +32,7 @@ evidence:
   refs:
   - bn6f/asm/chatbox.s:1047
   reproduce: grep -n 'oChatbox_CursorX' bn6f/asm/chatbox.s | head
-  result: '"sub r1, #2; lsl r1, r1, #3; strb r1, [r5,#oChatbox_CursorIdx]; ... add r1, r1, r2; sub r1,
+  result: '"sub r1, #2; lsl r1, r1, #3; strb r1, [r5,#oChatbox_IconX]; ... add r1, r1, r2; sub r1,
     #2; lsl '
 - method: assembly-reading
   date: '2026-10-15'
@@ -50,7 +50,7 @@ evidence:
   refs:
   - bn6f/asm/chatbox.s:1047
   reproduce: grep -n 'oChatbox_CursorX' bn6f/asm/chatbox.s | head
-  result: '"ldrb r1, [r4,#2]; strb r1, [r5,#oChatbox_CursorIdx]; ldrb r1, [r4,#3]; strb r1, [r5,#oChatbox_Unk_1'
+  result: '"ldrb r1, [r4,#2]; strb r1, [r5,#oChatbox_IconX]; ldrb r1, [r4,#3]; strb r1, [r5,#oChatbox_Unk_1'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Unk_1B = Unk_19 + 0xe*script[3], again the cursor-Y base (Unk_19) plus a width-derived increment,

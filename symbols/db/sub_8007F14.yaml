@@ -8,7 +8,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: Tests event flag 0x80 through chatbox_mask_eFlags2009F38 and returns early while it is set. When the flag
-    is clear, it calls SetScreenFade with fade id 0xc and parameter 0x10, then writes 8 to oBattleState_Index_01.
+    is clear, it calls SetScreenFade with fade id 0xc and parameter 0x10, then writes 8 to oBattleState_PhaseIndex.
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called from battle_runFrame, the per-frame battle routine that dispatches the current state handler,
@@ -19,11 +19,11 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: mov r0,#0x80; bl chatbox_mask_eFlags2009F38; bne locret_8007F2A. mov r0,#0xc; mov r1,#0x10; bl SetScreenFade;
-    mov r0,#8; strb r0,[r5,#oBattleState_Index_01].
+    mov r0,#8; strb r0,[r5,#oBattleState_PhaseIndex].
 - method: caller-analysis
   date: '2026-12-22'
   detail: The bne right after the flag call returns early. The fall through path calls SetScreenFade with r0 = 0xC
-    and r1 = 0x10, then stores 8 to oBattleState_Index_01.
+    and r1 = 0x10, then stores 8 to oBattleState_PhaseIndex.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8007F14' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 open_questions:

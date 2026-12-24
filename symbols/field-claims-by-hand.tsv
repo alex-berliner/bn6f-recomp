@@ -1,0 +1,67 @@
+# tools/field_claims.py: what a reading by hand of the claims against the code changed (2026-12-23).
+# field	refuse | probable (the predictions that held say too little about the meaning) | the name to use	reason
+oS200A220_Unk_04	refuse	the proposed name (ScriptStartFlag) does not say what the one use shows
+oAIAttackVars_AttackElement	refuse	not a flag: the runs show 0, 1, 4 and 8
+oSubMenu_AnimArg	refuse	thin: a count passed on, one of several screens
+oSubMenu_SpriteSource	refuse	scratch of several screens
+oSubMenu_TileAttr12	refuse	scratch of several screens
+oSubMenu_FolderSlotAPrev	refuse	copy of FolderSlotA at one place, another list at another
+oSubMenu_Unk_40	refuse	scratch of several screens
+oS20364C0_ChipSelectScrollTimer	refuse	read as two bytes elsewhere
+oS200A220_Unk_00	refuse	two units (bytes per row, box width)
+oBattleObject_X16	X16	named like Y16 and Z16; the name is documented in BattleObject.inc
+oS200A6F0_Unk_09	probable	changes when the matrix changes: true of any derived value
+oS200A6F0_Unk_0a	probable	changes when the matrix changes: true of any derived value
+oStruct203F7D8_Unk_03	probable	falls by 1 or rises: only 3 other fields to compare with
+oAIAttackVars_HitElementAndAttackElement	probable	a multiple of 4 is all that was seen
+oBattleState_BattleOverSecondaryFlag	probable	it only falls: true of other counts
+oBattleState_BattleStateFlags	probable	bits set or cleared: true of any flag word
+oChatbox_MugshotAnimTableIdx	probable	a small index that counts up
+oChatbox_SelectCursorFrame	probable	a small index that counts up
+oChatbox_NextScriptCursorPtr	probable	only its order against the current script was seen
+oRenderInfo_DisplayControlBits	probable	only the size of the screen base was seen
+oRenderInfo_LCDControl	probable	one bit that is always set
+oRenderInfo_MosaicSize	probable	one nibble that is always 0
+oReqBBSGui_SubsystemJumpTableOffset	probable	a multiple of 4 is all that was seen
+oBattleObject_CurState_CurAction	probable	the low byte alone was tested
+oBattleObject_AllianceAndDirectionFlip	probable	0 and 1 in both bytes: true of other flag pairs
+# accept[:name]: the code reaches the field by a number, so its quoted lines do not name it
+oJoypad_AHeldTimer	accept	joypad + 8 + button, button = the key's bit number
+oJoypad_BHeldTimer	accept	joypad + 8 + button, button = the key's bit number
+oJoypad_SelectHeldTimer	accept	joypad + 8 + button, button = the key's bit number
+oJoypad_StartHeldTimer	accept	joypad + 8 + button, button = the key's bit number
+oJoypad_RightHeldTimer	accept	joypad + 8 + button, button = the key's bit number
+oJoypad_LeftHeldTimer	accept	joypad + 8 + button, button = the key's bit number
+oJoypad_UpHeldTimer	accept	joypad + 8 + button, button = the key's bit number
+oJoypad_DownHeldTimer	accept	joypad + 8 + button, button = the key's bit number
+oCutsceneState_CutsceneScript2PauseTimer	accept	reached as the first script's timer + the script's number
+oCutsceneState_CutsceneScript3PauseTimer	accept	reached as the first script's timer + the script's number
+oCutsceneState_CutsceneScript1LongPauseTimer	accept	reached as the first script's timer + the script's number
+oMapTilesState200be70_Unk_04	accept	stored at map_state + 4
+oMapTilesState200be70_Unk_06	accept	stored at map_state + 6
+oOverworldNPCObject_X16	accept:X16	read as object + 6/0xA/0xE behind the coordinates
+oOverworldNPCObject_Y16	accept:Y16	read as object + 6/0xA/0xE behind the coordinates
+oOverworldNPCObject_Z16	accept:Z16	read as object + 6/0xA/0xE behind the coordinates
+oReqBBSGui_PagePos	accept	read by its address
+oObjectSprite_OamAttributes	probable	only the two low bits were tested
+oChatbox_Unk_94	refuse	its writers give it a slot, a row and a pixel
+oGameState_Unk_78	refuse	which screen writes it is a guess
+oStartScreen_JumpTableOff_01	refuse	SubState is taken in this struct
+oBattleObject_CurPhase	probable	small steps: true of any counter
+oBattleState_StatePhaseAndInitFlag	probable	one byte tested, one moment
+oCamera_PositionSrcPtr	probable	only that it is a RAM pointer
+oGFXAnimState_Param0	probable	a range
+oGameState_SubsystemIndex	probable	what other fields do then, not what it selects
+oPalette20097a0_Priority	probable	a range
+oS2000210_Unk_04	probable	a range, 3 other fields
+oS2009740_Unk_01	probable	fixed bits, 3 other fields
+oChatbox_TextScriptState_04	probable	steps of 1: true of any counter
+oBattleState_AlliancePermissionFlags	refuse	the new name says no more
+oCollisionData_HitCountdown	refuse	the new name names a flag bit
+oCollisionData_HitInvulTimer	refuse	the new name names a flag bit
+oCollisionData_HitStunTimer	refuse	which status it is, is inferred
+oCollisionData_StatusEffectTimer	refuse	which status it is, is inferred
+oCollisionData_StatusEffectTimer8	refuse	which status it is, is inferred
+oAIAttackVars_IsInvincible	refuse	the new name says too little
+oAIData_Version_17	probable	always equal to Version_16: does not tell applied from requested
+oOWPlayerObject_Unk_48	probable	a reaction seen, not the bits

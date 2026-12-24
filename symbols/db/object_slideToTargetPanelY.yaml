@@ -20,7 +20,7 @@ evidence:
   detail: ldrb r0,[r5,#oBattleObject_CurPhase]; strb r1(=4) sets phase 4 for the movement state (asm start);
     sub r1,r1,r3 of Param4-PanelY then mul by 0x40000<<16 pattern stores oBattleObject_YVelocity (delta*0x40000);
     svc 6 on (delta*0x180000)/(delta*0x40000) gives constant timer 6 stored to oBattleObject_Timer; loop
-    adds YVelocity to oBattleObject_Y and calls object_setPanelsFromCoordinates each frame; expiry path
+    adds YVelocity to oBattleObject_YFraction and calls object_setPanelsFromCoordinates each frame; expiry path
     calls object_setCoordinatesFromPanels then zeroes oBattleObject_CurAction and CurPhaseAndPhaseInitialized
   refs:
   - bn6f/asm/asm31.s:36760

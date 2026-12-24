@@ -22,7 +22,7 @@ evidence:
     with the same value (result byte per outcome); battle_bustingLevelCategoryForEffect_800AF84 result
     stored to oBattleState_BustingLevelCategory in phases 1 and 2; phase 1 tests effects bit 0x2 and bit
     0x400 (with sub_800AF50 gate) to pick r2=0x10 vs 0x14; phase 2 tests 0x8, 0x2 and 0x400 the same way;
-    locret path writes strb r2,[r5,#oBattleState_Index_01] and clears StatePhaseAndInitFlag, i.e. state-machine
+    locret path writes strb r2,[r5,#oBattleState_PhaseIndex] and clears StatePhaseAndInitFlag, i.e. state-machine
     advance; no callers known; one-shot init via SubPhaseInitFlag=4 indicates a phase handler invoked
     from the battle state dispatcher
   refs:

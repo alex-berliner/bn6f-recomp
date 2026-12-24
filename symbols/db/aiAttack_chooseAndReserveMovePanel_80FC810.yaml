@@ -26,7 +26,7 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: The code calls object_canMove first and branches to loc_80FC84E if it fails. That path clears
-    oAIAttackVars_HasMoved and calls object_exitAttackState.
+    oAIAttackVars_AttackSucceeded and calls object_exitAttackState.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC810' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis

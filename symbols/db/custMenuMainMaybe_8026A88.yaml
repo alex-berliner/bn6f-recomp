@@ -8,7 +8,7 @@ interface: 'void custMenuStep_8026A88(void) /* out: r0 = 0 (Z set, N clear); r5 
   */'
 details: 'Loads the menu work-area pointer from the fixed address 0x020364C0 (eS20364C0)
 
-  into r5, reads the current state byte at oS20364C0_JumpOffset01, and uses it
+  into r5, reads the current state byte at oS20364C0_CustMenuState, and uses it
 
   as a word offset into the handler table at off_8026AA4 to bx into the
 

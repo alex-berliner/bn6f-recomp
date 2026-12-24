@@ -1,0 +1,66 @@
+name: oReqBBSGui_NumRequests
+address: '0x1e'
+kind: struct-field
+status: probable
+summary: 0 means the board is empty.
+struct: ReqBBSGui
+offset: '0x1e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oReqBBSGui_NumRequests is a 2-byte field at offset 0x1e of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NumRequests[[:space:]].*loc=0x1e$' bn6f/include/structs/ReqBBSGui.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_NumRequests' bn6f | grep -v '//
+    symdb:'
+  result: no lines
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_813FE54 has `menu->NumRequests
+    = remaining;`. It holds the entry count that drives the copy of the request IDs.'
+  refs:
+  - reqBBS_813FE54
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): reqBBS_8140358 has `if (input_r5->NumRequests
+    == 0)`. With no entries, only the cancel button works.'
+  refs:
+  - reqBBS_8140358
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 11 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)NumRequests\b|\boReqBBSGui_NumRequests\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/reqBBS.c:1401:    gui->NumRequests = idx;                      /*
+    totalNewRequests */'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `NumRequests != 0` then `CursorPos + PagePos
+    < NumRequests`. Held on 2,330,650 of 2,330,650 frames in 93 routes; the field took 5, 10, 17, 23,
+    35. Put in its place, 11 of 13 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oReqBBSGui_NumRequests --when 'NumRequests != 0' --then
+    'CursorPos + PagePos < NumRequests' --routes scn_hp_r4_bass scn_hp_r11_ai18 scn_tier_r11_1 scn_w4b_r9_bomb
+    scn_w5b_r9_yoyo scn_w4b_r2_m7_idle
+  result: weak on 53788 of 53788 frames; 0 of 0 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_NumRequests in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oReqBBSGui_TotalNewRequests
+changes:
+- date: '2026-12-24'
+  what: rename oReqBBSGui_TotalNewRequests -> oReqBBSGui_NumRequests
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

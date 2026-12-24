@@ -16,7 +16,7 @@ evidence:
   date: '2026-10-13'
   detail: Body read; the trigger comment and jump offset in the assembly.
   reproduce: awk 'index($0,"sub_8028DD6:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm03_0.s
-  result: 'the body above (asm03_0.s:5766-5795): cmp r1,#5 / sub r4,#0xC, the [r4+7] test, strb 0x28 into oS20364C0_JumpOffset01
+  result: 'the body above (asm03_0.s:5766-5795): cmp r1,#5 / sub r4,#0xC, the [r4+7] test, strb 0x28 into oS20364C0_CustMenuState
     and the two sound paths'
 - method: caller-analysis
   date: '2026-12-11'

@@ -24,8 +24,8 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine stores the result of battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AiDifficultyTier,
-    clears oAIAttackVars_InitFlag, and calls ai_loadVersionedAttackParams with r0 set to 4.
+  detail: The routine stores the result of battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AttackVariant,
+    clears oAIAttackVars_HitElementFlags, and calls ai_loadVersionedAttackParams with r0 set to 4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBF54' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis

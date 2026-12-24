@@ -8,7 +8,7 @@ summary: 'Initializes one boss AI attack mode: reads the difficulty tier, loads 
 interface: (r5 = boss BattleObject, r7 = boss AIAttackVars struct) -> r0 = destroyed; writes tier, init
   flag, callbacks, param and target into the AI attack vars
 details: 'The routine reads the AI difficulty tier (only meaningful for AI data version 4) and stores
-  it into oAIAttackVars_AiDifficultyTier, then sets InitFlag to 3 to mark this attack setup as done. It
+  it into oAIAttackVars_AttackVariant, then sets InitFlag to 3 to mark this attack setup as done. It
   loads the damage word pair for boss attack index 2 via ai_loadBossAttackDamagePair. Two function pointers
   are installed: a panel-choose callback (sub_80F61B6) into PanelChooseCallback and another handler (sub_80F61E4)
   into ScratchVar, implying the attack depends on panel selection. It stores r5+0x60 (a sub-structure
@@ -18,7 +18,7 @@ details: 'The routine reads the AI difficulty tier (only meaningful for AI data 
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AiDifficultyTier] / InitFlag=3 right after battle_getAiDifficultyTier
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] / InitFlag=3 right after battle_getAiDifficultyTier
     call (asm lines 2-5); mov r0,#2; bl ai_loadBossAttackDamagePair — damage pair for attack index 2;
     off_80F5B7C/off_80F5B80 stored into oAIAttackVars_PanelChooseCallback and ScratchVar — panel-choose
     and per-step handlers; eor r0,r1; bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr]

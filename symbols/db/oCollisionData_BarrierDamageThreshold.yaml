@@ -1,0 +1,106 @@
+name: oCollisionData_BarrierDamageThreshold
+address: '0x17'
+kind: struct-field
+status: probable
+summary: Smallest total damage in one hit that can damage the barrier. Weaker hits leave the barrier HP
+  unchanged. Set when a barrier is installed.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Loads the third u16 of a 6-byte barrier table row and stores its low byte into Unk_17, immediately
+    after storing the row''s first u16 into BarrierHP and the second into the BarrierIndex region — stron'
+  refs:
+  - bn6f/asm/asm00_2.s:23696
+  reproduce: grep -n 'oCollisionData_BarrierDamageThreshold' bn6f/asm/asm00_2.s | head
+  result: '"ldrh r1, [r0,#2]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Unk_17 is compared (blt) against a panel-damage value derived from oPanelData_Type before
+    that damage is subtracted from BarrierHP, indicating Unk_17 acts as a barrier damage threshold/resistance
+    tha'
+  refs:
+  - bn6f/asm/asm00_2.s:23696
+  reproduce: grep -n 'oCollisionData_BarrierDamageThreshold' bn6f/asm/asm00_2.s | head
+  result: '"ldrb r1, [r4,#oCollisionData_BarrierDamageThreshold]"'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 assembly lines use oCollisionData_BarrierDamageThreshold.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_BarrierDamageThreshold' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 2 lines of readable C name the field (BarrierDamageThreshold of struct CollisionData); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)BarrierDamageThreshold\b|\boCollisionData_BarrierDamageThreshold\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_2_801728E.c:4421:    collision->BarrierDamageThreshold
+    = LD16(params + BARRIER_PARAMS_RELATE'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: install_barrier and battle_installBarrier copy the value from the barrier parameter block into
+    this field when a barrier is set up.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: apply_barrier_damage reduces BarrierHP by the damage only when damage is at least this value.
+    battleObject_updateBarrierStatus_801A802 compares a computed counter with it (blt).
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_BarrierDamageThreshold is a 1-byte field at offset 0x17 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BarrierDamageThreshold[[:space:]].*loc=0x17$' bn6f/include/structs/CollisionData.inc
+  result: "121:\tu8 BarrierDamageThreshold // loc=0x17"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from apply_barrier_damage, battleObject_updateBarrierStatus_801A802,
+    battle_installBarrier, install_barrier.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_BarrierDamageThreshold' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_installBarrier copies this value from the second halfword of the barrier parameter entry,
+    and install_barrier writes it as well.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 compares a shifted counter against this field, and
+    apply_barrier_damage checks whether the incoming damage is at least this value.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_updateBarrierStatus_801A802
+    has `if ((s32)damage >= (s32)coll->BarrierDamageThreshold) {`. Barrier HP is reduced only if the summed
+    element damage reaches this value.'
+  refs:
+  - battleObject_updateBarrierStatus_801A802
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_installBarrier has `collision->BarrierDamageThreshold
+    = params->unk_02;`. It is a per-barrier-type parameter set together with the barrier HP.'
+  refs:
+  - battle_installBarrier
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)BarrierDamageThreshold\b|\boCollisionData_BarrierDamageThreshold\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/asm00_2_801728E.c:7721:    collision->BarrierDamageThreshold
+    = params->unk_02;'
+changes:
+- date: '2026-10-15'
+  what: rename oCollisionData_Unk_17 -> oCollisionData_BarrierDamageThreshold
+  where: bn6f c8e36299
+  tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oCollisionData_BarrierRelatedValue -> oCollisionData_BarrierDamageThreshold
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oCollisionData_Unk_17
+- oCollisionData_BarrierRelatedValue

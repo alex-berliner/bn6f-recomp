@@ -1,0 +1,98 @@
+name: oOWPlayerObject_VelocityY
+address: '0x3c'
+kind: struct-field
+status: probable
+summary: Y step added to the player's position each frame of scripted or automatic movement, set together
+  with the X step from direction tables.
+struct: OWPlayerObject
+offset: '0x3c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_VelocityY is a 4-byte field at offset 0x3c of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+VelocityY[[:space:]].*loc=0x3c$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "37:\tu32 VelocityY // loc=0x3c"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 assembly lines use oOWPlayerObject_VelocityY.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_VelocityY' bn6f | grep -v '//
+    symdb:'
+  result: '9 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 lines of readable C name the field (VelocityY of struct OWPlayerObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)VelocityY\b|\boOWPlayerObject_VelocityY\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/ow_player.c:393:    ST32(obj + oOWPlayerObject_VelocityY,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The facing-direction setup functions load VelocityY from the table entry at offset 8, paired
+    with Unk_38 as the X step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_countdown_update shifts VelocityY and adds it to Y, and apply_knockback_or_snap adds it
+    to Y. Both treat it as a per-frame Y delta.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_playerForcedWalkStep has `G(OWPlayerObject,
+    player)->Y = G(OWPlayerObject, player)->Y + G(OWPlayerObject, player)->VelocityY;`. It is added to
+    Y every step of a forced walk.'
+  refs:
+  - ow_playerForcedWalkStep
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_playerSetFacingAndState has
+    `player->VelocityY = entry->unk_08;`. It is set from the entry for the new facing direction.'
+  refs:
+  - ow_playerSetFacingAndState
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_playerAdvanceForwardStep has
+    `u32 dy = player->VelocityY;`. It is used as the Y delta when advancing forward.'
+  refs:
+  - ow_playerAdvanceForwardStep
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 9 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)VelocityY\b|\boOWPlayerObject_VelocityY\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/ow_player.c:427:    ST32(obj + oOWPlayerObject_VelocityY, 0);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `VelocityY != 0` then `abs(signed(VelocityY))
+    <= 0x80000`. Held on 739,913 of 739,913 frames in 115 routes; the field took 32768, 65536, 131072,
+    262144, 4294705152, 4294836224. Put in its place, 15 of 17 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_VelocityY --when 'VelocityY != 0' --then
+    'abs(signed(VelocityY)) <= 0x80000' --routes scn_battles2_virus2
+  result: held on 1015 of 1015 frames; 1 of 5 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Unk_38 != 0 and VelocityY != 0` then `abs(signed(Unk_38))
+    == abs(signed(VelocityY))`. Held on 502,946 of 502,946 frames in 76 routes; the field took 32768,
+    65536, 131072, 262144, 4294705152, 4294836224. Put in its place, 15 of 17 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_VelocityY --when 'Unk_38 != 0 and VelocityY
+    != 0' --then 'abs(signed(Unk_38)) == abs(signed(VelocityY))' --routes scn_r3_boss1
+  result: held on 1549 of 1549 frames; 1 of 7 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_VelocityY)
+previous_names:
+- oOWPlayerObject_Unk_3c
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_Unk_3c -> oOWPlayerObject_VelocityY
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

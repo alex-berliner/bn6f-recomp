@@ -1,0 +1,90 @@
+name: oOWPlayerObject_LoadedAnimation
+address: '0x15'
+kind: struct-field
+status: confirmed
+summary: Animation number last loaded into the player sprite. It follows the wanted animation, and is
+  set to a mismatching value to force a reload.
+struct: OWPlayerObject
+offset: '0x15'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_LoadedAnimation is a 1-byte field at offset 0x15 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LoadedAnimation[[:space:]].*loc=0x15$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "23:\tu8 LoadedAnimation // loc=0x15 / 87:\t\tu8 LoadedAnimation // loc=0x15"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oOWPlayerObject_LoadedAnimation.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_LoadedAnimation' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (LoadedAnimation of struct OWPlayerObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)LoadedAnimation\b|\boOWPlayerObject_LoadedAnimation\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines shown; first: cport/src/game/ow_player.c:212:    if (animation != LD8(player + oOWPlayerObject_LoadedAnimation))
+    {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_ow_player and owPlayer_main compare AnimationSelect with this byte, and when they differ
+    they store the new value here and call sprite_setAnimation.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_spawnInit_body and owPlayer_spawnInit set the byte to 0xFF, which forces the first
+    comparison to differ so the animation is applied at spawn.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_main has `if (animation
+    != player->LoadedAnimation) {`. It is compared with the wanted animation to detect a change.'
+  refs:
+  - owPlayer_main
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_main has `player->LoadedAnimation
+    = animation;`. It records the animation that is being loaded.'
+  refs:
+  - owPlayer_main
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): e_setState1719 has `player->LoadedAnimation
+    = ~state;`. Writing an inverted value forces a mismatch and so a reload.'
+  refs:
+  - e_setState1719
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)LoadedAnimation\b|\boOWPlayerObject_LoadedAnimation\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/ow_player.c:241:    if (animation != player->LoadedAnimation)
+    {'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(LoadedAnimation) and LoadedAnimation
+    < 128` then `LoadedAnimation == AnimationSelect or LoadedAnimation == prev(AnimationSelect)`. Held
+    on 21,920 of 21,920 frames in 114 routes; the field took 0, 1, 2, 3, 4, 5. Put in its place, 19 of
+    20 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_LoadedAnimation --when 'changed(LoadedAnimation)
+    and LoadedAnimation < 128' --then 'LoadedAnimation == AnimationSelect or LoadedAnimation == prev(AnimationSelect)'
+    --routes scn_w4m_bc
+  result: held on 31 of 31 frames; 1 of 9 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_LoadedAnimation)
+previous_names:
+- oOWPlayerObject_AnimationSelectUpdate
+changes:
+- date: '2026-12-24'
+  what: rename oOWPlayerObject_AnimationSelectUpdate -> oOWPlayerObject_LoadedAnimation
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

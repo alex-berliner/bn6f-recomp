@@ -8,7 +8,7 @@ interface: (r5 = enemy object, r7 = oAIAttackVars) -> r0 = spawn result from obj
   passes variant table word in r4, damage word in r6, second table word in r7, InitFlag in r2, r3 = 0
 details: 'Reads byte 0x7E of the enemy object as an attack-variant index, doubles it (lsl #2) and fetches
   a packed 4-byte word from byte_810FAFC and byte_810FB18 (six variants each: e.g. {1,1,5,6} / {3,0,0,0}).
-  It combines oAIAttackVars_Damage and oAIAttackVars_ExtraDamage into one word (r6) and passes oAIAttackVars_InitFlag
+  It combines oAIAttackVars_Damage and oAIAttackVars_ExtraDamage into one word (r6) and passes oAIAttackVars_HitElementFlags
   as r2 with r3 = 0, then tail-calls object_spawnCollisionRegion to create the attack hitbox, handing
   the two table words and the damage word to it via r4/r6/r7. The variant tables most likely encode hitbox
   offset/size and an element/type byte (variant 1 carries 0x10).'
@@ -17,7 +17,7 @@ evidence:
   date: '2026-10-19'
   detail: ldrb r0,[r5,#0x7E]; ldr r4,[table,r0*4] selects a variant word from byte_810FAFC (six 4-byte
     entries); ldrh r0,[r7,#oAIAttackVars_Damage]; ldrh r1,[r7,#oAIAttackVars_ExtraDamage]; orr -> damage
-    passed in r6; ldrb r2,[r7,#oAIAttackVars_InitFlag]; r3=0; pop {r0,r1} then bl object_spawnCollisionRegion
+    passed in r6; ldrb r2,[r7,#oAIAttackVars_HitElementFlags]; r3=0; pop {r0,r1} then bl object_spawnCollisionRegion
     with all args in registers; Only caller ai_swoopMoveCheckPanel (flying enemy step movement) invokes
     this, so it is that enemy's attack spawn step; byte_810FB18 entry {1,0x10,0,0} for variant 1 shows
     a per-variant flag byte, consistent with element/type data

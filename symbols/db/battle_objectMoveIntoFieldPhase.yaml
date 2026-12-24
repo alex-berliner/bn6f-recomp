@@ -11,7 +11,7 @@ details: On first entry (PhaseInitialized==0) it zeroes Timer, plays sound effec
   For the position it reads a per-instance selector Param4 to index byte_80BEB20 (0, 0x55, 0xAA, 0x78, 0xC8), adds
   the timer to that value, gets the facing multiplier via object_getFrontDirection and the panel pixel coordinates
   via object_getCoordinatesForPanels, then calls sub_80E58D2(timer, tableVal+timer, facing, x, y) whose results
-  are stored into oBattleObject_X/oBattleObject_Y — evidently an interpolation that offsets y (and maybe x) by an
+  are stored into oBattleObject_X/oBattleObject_YFraction — evidently an interpolation that offsets y (and maybe x) by an
   arc whose shape/height comes from the table. The five-entry table suggests several preset arc heights/kinds selected
   by Param4. No callers are known, so which object uses it is unconfirmed.
 evidence:

@@ -12,7 +12,7 @@ evidence:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^loc_810C5FA::?' bn6f/data/dat31.s
   result: 'definition and lines around it: mov r0, #4 / strb r0, [r5,#oBattleObject_CurAnim] / b locret_810C602
-    / loc_810C5FA:: / mov r0, #0 / strb r0, [r7,#oAIAttackVars_HasMoved]'
+    / loc_810C5FA:: / mov r0, #0 / strb r0, [r7,#oAIAttackVars_AttackSucceeded]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from sub_810C544.

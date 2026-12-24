@@ -6,7 +6,7 @@ summary: 'Initializes one of Colonel AI''s attack routines: sets up difficulty-t
   battler as target, installs a panel-choose callback, and starts attack id 0xD.'
 interface: (r0 = battle object, r5 = same object, r7 = oAIAttackVars block) -> r0 = undefined; fields
   in oAIAttackVars and object attack id written
-details: 'Stores the enemy''s AI difficulty tier (via battle_getAiDifficultyTier_800FE36) into oAIAttackVars_AiDifficultyTier
+details: 'Stores the enemy''s AI difficulty tier (via battle_getAiDifficultyTier_800FE36) into oAIAttackVars_AttackVariant
   and clears the init flag, then calls sub_810176E with 4 and fills AttackBoost2/TimerOrCycles (sub_810154C)
   and AttackDuration (sub_8101570) with rolled parameters. It sets a scratch pointer to object+0x60 and
   installs sub_8103936+1 as oAIAttackVars_PanelChooseCallback, so a later step will pick target panels.
@@ -17,7 +17,7 @@ details: 'Stores the enemy''s AI difficulty tier (via battle_getAiDifficultyTier
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AiDifficultyTier] after battle_getAiDifficultyTier_800FE36 call seeds
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after battle_getAiDifficultyTier_800FE36 call seeds
     the AI state; ldr r0,off_8101850 (=sub_8103936+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback]
     installs a panel-selection callback; ldrb r0,[r5,#oBattleObject_Alliance]; eor r0,#1; bl battle_findPlayer
     picks the opposing-side object as TargetObjectPtr; mov r0,#0xd; bl object_setAttack0 starts attack

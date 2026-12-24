@@ -1,0 +1,108 @@
+name: oBattleState_MultiDeleteCount
+address: '0x1c'
+kind: struct-field
+status: probable
+summary: Number of deletes chained in the current multi-delete window. It goes up on each bump and returns
+  to 0 when the window timer has run out.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Unk_1c is the source-of-truth counter and is copied into Unk_1b only when it exceeds the latched
+    value (max-tracking), then the value is tested against 2 — i.e. it counts down discrete phase/message
+    s
+  refs:
+  - bn6f/asm/asm00_1.s:17897
+  reproduce: grep -n 'oBattleState_MultiDeleteCount' bn6f/asm/asm00_1.s | head
+  result: '"ldrb r0, [r4,#oBattleState_MultiDeleteCount] / ldrb r1, [r4,#oBattleState_Unk_1b] / cmp r0,
+    r1 / ble ... / st'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: When Unk_1d's inner-tick reaches 0, Unk_1c is reset to 0 — outer-counter-zeroing behavior tied
+    to a paired sub-timer.
+  refs:
+  - bn6f/asm/asm00_1.s:17897
+  reproduce: grep -n 'oBattleState_MultiDeleteCount' bn6f/asm/asm00_1.s | head
+  result: '"ldrb r0, [r4,#oBattleState_Unk_1d] / tst r0, r0 / beq ... / sub r0,#1 / strb r0, [r4,#oBattleState_'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: bumpTimerAndReloadSubcount increments Unk_1c and reloads its sibling Unk_1d to 10 — a classic
+    "advance outer count, restart inner frame timer" pair for a delayed-message sequence.
+  refs:
+  - bn6f/asm/asm00_1.s:17897
+  reproduce: grep -n 'oBattleState_MultiDeleteCount' bn6f/asm/asm00_1.s | head
+  result: '"ldrb r0, [r1,#oBattleState_MultiDeleteCount] / add r0,#1 / strb r0, [r1,#oBattleState_MultiDeleteCount]
+    / mov r0,#0xa /'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_MultiDeleteCount is a 1-byte field at offset 0x1c of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MultiDeleteCount[[:space:]].*loc=0x1c$' bn6f/include/structs/BattleState.inc
+  result: "59:\tu8 MultiDeleteCount // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from battle_bumpTimerAndReloadSubcount_800AE44, battle_updatePhaseState_800AE0C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_MultiDeleteCount' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_bumpTimerAndReloadSubcount_800AE44 loads the byte, adds 1 and stores it back, then reloads
+    MessageTimer with 10.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updatePhaseState_800AE0C compares the byte with PanelSelectedCount each frame, and when
+    MessageTimer is zero it resets this byte to 0 at loc_800AE3E.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oBattleState_MultiDeleteCount.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_MultiDeleteCount' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (MultiDeleteCount of struct BattleState); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MultiDeleteCount\b|\boBattleState_MultiDeleteCount\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines shown; first: cport/src/game/asm00_1_800801C.c:6528:    u32 phase = LD8(battle + oBattleState_MultiDeleteCount);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_bumpTimerAndReloadSubcount_800AE44 increments the field by one and sets MessageTimer
+    to 10, which fits a timed message delay.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updatePhaseState_800AE0C reads the field as the current phase value and writes 0 to it
+    in the else branch, so it is reset when the sequence ends.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_bumpTimerAndReloadSubcount_800AE44
+    has `battle_state->MultiDeleteCount = delay_counter + 1;`. It counts events, and each one also restarts
+    the short window timer.'
+  refs:
+  - battle_bumpTimerAndReloadSubcount_800AE44
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updatePhaseState_800AE0C
+    has `state->MultiDeleteCount = 0;`. The count is dropped once the timer is 0.'
+  refs:
+  - battle_updatePhaseState_800AE0C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MultiDeleteCount\b|\boBattleState_MultiDeleteCount\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/asm00_1_800801C.c:13593:    u8 delay_counter = state->MultiDeleteCount;'
+changes:
+- date: '2026-10-15'
+  what: rename oBattleState_Unk_1c -> oBattleState_MultiDeleteCount
+  where: bn6f e29a50de
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oBattleState_PhaseMessageDelayCounter -> oBattleState_MultiDeleteCount
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oBattleState_Unk_1c
+- oBattleState_PhaseMessageDelayCounter

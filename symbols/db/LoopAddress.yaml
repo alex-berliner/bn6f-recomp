@@ -1,9 +1,9 @@
 name: LoopAddress
 address: '0x4'
 kind: struct-field
-status: probable
-summary: Script position to jump back to when an animation loops. It is set from a pointer in the script
-  data when a loop point is reached.
+status: confirmed
+summary: 'Script address that the loop-back control returns to: the script start at load, or the target
+  of a set-loop entry.'
 struct: GFXAnimState
 offset: '0x4'
 size: 4
@@ -35,9 +35,56 @@ evidence:
   date: '2026-12-10'
   detail: step_gfx_anim writes LoopAddress from its entry value and reads it back to resume the script
     at that position.
-open_questions:
-- The exact script command that sets the loop address is not fully shown. The initial value stored by
-  LoadGFXAnim comes from r0, and its meaning when it is zero is not stated.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): LoadGFXAnim has `state->LoopAddress
+    = next;`. It starts at the first script entry.'
+  refs:
+  - LoadGFXAnim
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ProcessGFXAnims has `entry = G(Rec_step_gfx_anim_entry,
+    state->LoopAddress);`. Loop back resumes from this address.'
+  refs:
+  - ProcessGFXAnims
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ProcessGFXAnims has `state->LoopAddress
+    = (u32)(uintptr_t)entry;`. A set-loop control records a new loop start.'
+  refs:
+  - ProcessGFXAnims
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)LoopAddress\b|\boGFXAnimState_LoopAddress\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm00_0.c:5172:    state->LoopAddress = next;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `IsActive == 1` then `is_rom(LoopAddress) and
+    LoopAddress <= CommandPos`. Held on 5,707,959 of 5,707,959 frames in 119 routes; the field took 134410992,
+    134411000, 134411100, 134411180, 134411260, 134411340. Put in its place, 10 of 11 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oGFXAnimState_LoopAddress --when 'IsActive == 1' --then
+    'is_rom(LoopAddress) and LoopAddress <= CommandPos' --routes scn_hp_r11_bass
+  result: held on 28077 of 28077 frames; 1 of 11 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `IsActive == 1 and changed(LoopAddress)` then
+    `CommandPos - LoopAddress <= 32`. Held on 9,425 of 9,425 frames in 111 routes; the field took 134410992,
+    134411000, 134411100, 134411180, 134411260, 134411340. Put in its place, 10 of 11 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oGFXAnimState_LoopAddress --when 'IsActive == 1 and
+    changed(LoopAddress)' --then 'CommandPos - LoopAddress <= 32' --routes beastsp_r10
+  result: held on 31 of 31 frames; 2 of 11 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oGFXAnimState_LoopAddress in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

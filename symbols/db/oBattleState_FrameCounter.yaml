@@ -1,9 +1,8 @@
 name: oBattleState_FrameCounter
 address: '0x60'
 kind: struct-field
-status: probable
-summary: '"Frame counter (u32)."'
-details: ''
+status: confirmed
+summary: Count of battle main loop frames, raised by 1 after the state handler on every battle tick.
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -21,6 +20,38 @@ evidence:
   - bn6f/asm/asm00_1.s:9851
   reproduce: grep -n 'oBattleState_FrameCounter' bn6f/asm/asm00_1.s | head
   result: '"ldr r0, [r5,#oBattleState_FrameCounter] ; add r0, #1 ; str r0, [r5,#oBattleState_FrameCounter]"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_main_8007800 has `battleState->FrameCounter
+    = battleState->FrameCounter + 1;`. It is incremented unconditionally once per battle frame.'
+  refs:
+  - battle_main_8007800
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)FrameCounter\b|\boBattleState_FrameCounter\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/sprite.c:160:    sprite->FrameCounter = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `FrameCounter > prev(FrameCounter)` then `FrameCounter
+    == prev(FrameCounter) + 1`. Held on 1,326,673 of 1,326,673 frames in 110 routes; the field took 1,
+    2, 3, 4, 5, 6. Put in its place, 32 of 36 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleState_FrameCounter --when 'FrameCounter > prev(FrameCounter)'
+    --then 'FrameCounter == prev(FrameCounter) + 1' --routes scn_vm_pc
+  result: held on 14398 of 14398 frames; 4 of 23 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(ChipUseFrameCounter) and ChipUseFrameCounter
+    != 0` then `FrameCounter == prev(FrameCounter) + 1`. Held on 460,069 of 460,069 frames in 103 routes;
+    the field took 387, 388, 389, 390, 391, 392. Put in its place, 33 of 36 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleState_FrameCounter --when 'changed(ChipUseFrameCounter)
+    and ChipUseFrameCounter != 0' --then 'FrameCounter == prev(FrameCounter) + 1' --routes scn_w4b_r2_m7_idle
+  result: held on 3123 of 3123 frames; 3 of 24 other fields pass
 previous_names:
 - oBattleState_Unk_60
 changes:
@@ -28,3 +59,7 @@ changes:
   what: rename oBattleState_Unk_60 -> oBattleState_FrameCounter
   where: bn6f fdae3ce0
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

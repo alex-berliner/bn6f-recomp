@@ -23,7 +23,7 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r0 and r1 from oBattleObject_X and oBattleObject_Y, then bl convertXYToPanelXY_800E258. r2 and r3
+  detail: 'ldr r0 and r1 from oBattleObject_X and oBattleObject_YFraction, then bl convertXYToPanelXY_800E258. r2 and r3
     are loaded from dword_80F71D8 (0x10010) and dword_80F71DC (0). After object_checkPanelParameters, tst r0, r0,
     then pop {r0,r1}, then bne to the return. A match therefore returns the saved column and row, not 1. With no
     match, bl object_isValidPanel. A zero result gives mov r0, #1 and a nonzero result gives mov r0, #0.'

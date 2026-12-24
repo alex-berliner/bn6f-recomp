@@ -1,0 +1,63 @@
+name: oChatbox_WindowTileWidth
+address: '0x1e'
+kind: struct-field
+status: probable
+summary: Width of the chatbox window background, in tiles. It is 30 when the normal box opens, and the
+  choice cursor command takes it from a size table.
+struct: Chatbox
+offset: '0x1e'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_WindowTileWidth is a 1-byte field at offset 0x1e of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+WindowTileWidth[[:space:]].*loc=0x1e$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 lines in bn6f and cport/src/game use it, from chatbox_CopyBackgroundTiles_8040344, chatbox_reqBBS_80404C0,
+    chatbox_request_bbs, chatbox_runScript, chatbox_runScript_impl, chatbox_setChoiceCursorGeometry, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_WindowTileWidth' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_CopyBackgroundTiles_8040344 loads this byte into r4 and passes it to CopyBackgroundTiles
+    as the j size, which the source comment describes as the j size in tiles.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript and chatbox_reqBBS_80404C0 both store 0x1E (30) into this byte when they set
+    up the chatbox, while chatbox_setChoiceCursorGeometry stores a width read from its script arguments
+    at [r0].
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_CopyBackgroundTiles_8040344
+    has `u32 width16 = chatbox->WindowTileWidth;`. It is passed as the width of the background tile copy.'
+  refs:
+  - chatbox_CopyBackgroundTiles_8040344
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_setChoiceCursorGeometry
+    has `chatbox->WindowTileWidth = width;`. It is loaded from the width entry of a size table.'
+  refs:
+  - chatbox_setChoiceCursorGeometry
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 6 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)WindowTileWidth\b|\boChatbox_WindowTileWidth\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm33_81263D0.c:8343:    const u16 *redraw_pending = (const
+    u16 *)&chatbox->WindowTileWidth;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_WindowTileWidth in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oChatbox_CurTileWidth16
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_CurTileWidth16 -> oChatbox_WindowTileWidth
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

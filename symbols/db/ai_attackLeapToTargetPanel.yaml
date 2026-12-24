@@ -4,7 +4,7 @@ kind: function
 status: probable
 summary: 'AI attack-state step: has the enemy lunge/jump onto a panel chosen by a per-alliance callback,
   reserving it and playing the lunge animation, or aborts the attack.'
-interface: (r0 = battle object (r5), r7 = AI attack vars) -> r0 = ?; sets oAIAttackVars_HasMoved, StepTimer,
+interface: (r0 = battle object (r5), r7 = AI attack vars) -> r0 = ?; sets oAIAttackVars_AttackSucceeded, StepTimer,
   HitElement and object anim/flags
 details: 'First checks object_canMove; if the object is blocked it clears HasMoved and exits the attack
   state via object_exitAttackState. Otherwise it indexes byte_81034EC by Alliance*8 to fetch two words

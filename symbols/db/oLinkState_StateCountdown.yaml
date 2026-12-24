@@ -1,0 +1,46 @@
+name: oLinkState_StateCountdown
+address: '0x54'
+kind: struct-field
+status: probable
+summary: 'Countdown in the link update code: it drops by 1 per step, and on reaching 0 the link state
+  byte at offset 0 is set to 4. The recorded play never exercised the countdown, so this rests on the
+  code alone.'
+struct: LinkState
+offset: '0x54'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oLinkState_StateCountdown is a 4-byte field at offset 0x54 of struct LinkState.
+  refs:
+  - bn6f/include/structs/LinkState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StateCountdown[[:space:]].*loc=0x54$' bn6f/include/structs/LinkState.inc
+  result: "24:\tu32 StateCountdown // loc=0x54"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_803E1E0 has `if (--state->StateCountdown
+    == 0)`. The word is decremented in place and tested for reaching zero, which is how a countdown is
+    used.'
+  refs:
+  - sub_803E1E0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)StateCountdown\b|\boLinkState_StateCountdown\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/asm03_1_1.c:19652:    if (--state->StateCountdown == 0)'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oLinkState_StateCountdown)
+previous_names:
+- oLinkState_Unk_54
+changes:
+- date: '2026-12-24'
+  what: rename oLinkState_Unk_54 -> oLinkState_StateCountdown
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

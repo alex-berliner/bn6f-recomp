@@ -1,0 +1,64 @@
+name: oAIAttackVars_ExtraSwingInputState
+address: '0x44'
+kind: struct-field
+status: probable
+summary: State of the extra-swing button combo in the three-slash charge attack. It is 0 after a reset
+  and set to 1 during the third swing, and 0 or 255 means the combo is not checked.
+struct: AIAttackVars
+offset: '0x44'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIAttackVars_ExtraSwingInputState is a 4-byte field at offset 0x44 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ExtraSwingInputState[[:space:]].*loc=0x44$' bn6f/include/structs/AIData.inc
+  result: "150:\tu32 ExtraSwingInputState // loc=0x44"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oAIAttackVars_ExtraSwingInputState.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_ExtraSwingInputState' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_resetAttackVars sets it to 0 when the attack state is reset.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_chargeAttackStep compares it with 0xff as a sentinel that ends the step, and sets it
+    to 1 on one branch before calling object_getFrontDirection.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_chargeAttackStep has `G(AIAttackVars,
+    vars)->ExtraSwingInputState = 1;`. It is armed when the swing counter is 2.'
+  refs:
+  - battle_chargeAttackStep
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ai_resetAttackVars has `attackVars->ExtraSwingInputState
+    = 0;`. A reset disarms it.'
+  refs:
+  - ai_resetAttackVars
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ExtraSwingInputState\b|\boAIAttackVars_ExtraSwingInputState\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/asm31_80EBE00.c:20709:    attackVars->ExtraSwingInputState =
+    0;'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIAttackVars_ExtraSwingInputState)
+previous_names:
+- oAIAttackVars_Unk_44
+changes:
+- date: '2026-12-24'
+  what: rename oAIAttackVars_Unk_44 -> oAIAttackVars_ExtraSwingInputState
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

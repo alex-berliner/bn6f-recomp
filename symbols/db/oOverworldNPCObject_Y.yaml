@@ -1,9 +1,10 @@
 name: oOverworldNPCObject_Y
 address: '0x28'
 kind: struct-field
-status: hypothesis
-summary: The NPC's Y position on the overworld map, stored as a 32-bit 16.16 fixed-point value with the
-  whole-pixel part in the high half.
+status: probable
+summary: The NPC's Y position as a 16.16 fixed-point word starting at 0x28 (this halfword is its fraction,
+  Y16 the whole part). It is set by spawn, teleport and player-snap code, and advances by DeltaY while
+  walking.
 struct: OverworldNPCObject
 offset: '0x28'
 size: 2
@@ -35,10 +36,47 @@ evidence:
   date: '2026-12-11'
   detail: chatbox_cur_action_init computes the vertical distance from this Y and the player's Y, and npc_nonCutsceneMovementInit
     adds DeltaY to it to produce NextY.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The declared size is 2 bytes, but every access is 32-bit. The access at 0x28 also covers 0x2a, which
-  is Y16, so the size in the struct header looks wrong.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_nonCutsceneMovementInit_809E704
+    has `ST32(npc + oOverworldNPCObject_NextY, LD32(npc + oOverworldNPCObject_Y) + delta_y);`. The next
+    Y is this position plus the Y velocity.'
+  refs:
+  - npc_nonCutsceneMovementInit_809E704
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_set_coords has `*(u32
+    *)&npc->Y = y;`. The script''s Y operand, shifted by 16, is stored here.'
+  refs:
+  - NPCCommand_set_coords
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_806971C has `*(u32 *)&npc->Y
+    = coords.y;`. The player''s Y coordinate is copied here.'
+  refs:
+  - sub_806971C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 12 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)Y\b|\boOverworldNPCObject_Y\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1507:    camera->Y = y;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(Flags & 1) != 0 and ActionStep == 4 and prev(ActionStep)
+    == 4 and DeltaY == prev(DeltaY) and signed(DeltaY) > 0 and Y < prev(Y)` then `Y16 == ((prev(Y16) +
+    1) & 0xFFFF)`. Held on 11,108 of 11,108 frames in 15 routes; the field took 0, 8192, 16384, 32768,
+    36864, 40960. Put in its place, 10 of 10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_Y --when '(Flags & 1) != 0 and
+    ActionStep == 4 and prev(ActionStep) == 4 and DeltaY == prev(DeltaY) and signed(DeltaY) > 0 and Y
+    < prev(Y)' --then 'Y16 == ((prev(Y16) + 1) & 0xFFFF)' --routes beastsp_r11
+  result: held on 934 of 934 frames; 0 of 10 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_Y)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

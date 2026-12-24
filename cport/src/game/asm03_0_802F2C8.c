@@ -164,8 +164,8 @@ static void init_start_screen_gfx(u32 screen) {
     call_LoadGFXAnims_result anims = call_LoadGFXAnims(A_pt_802F5F0);
 
     /* Advance to the start menu with no saved game selected yet. */
-    ST8(screen + oStartScreen_JumpTableOff_00, 4);
-    ST8(screen + oStartScreen_SubState, 0);
+    ST8(screen + oStartScreen_State, 4);
+    ST8(screen + oStartScreen_HasSaveData, 0);
 
     call_save_validateInfoBlockFromSram_803FA42_result save =
         call_save_validateInfoBlockFromSram_803FA42(
@@ -174,7 +174,7 @@ static void init_start_screen_gfx(u32 screen) {
     if (call_toolkit_initAndVerifyWorkArea_0803F838(
             save.r7, save.r8, save.r9, save.r11, save.r12).z) {
         /* Enable Continue and load the saved achievement icons. */
-        ST8(screen + oStartScreen_SubState, 1);
+        ST8(screen + oStartScreen_HasSaveData, 1);
 
         call_GetTitleScreenIconCount_result icons = call_GetTitleScreenIconCount();
         ST8(screen + oStartScreen_NumIcons, icons.count);
@@ -182,7 +182,7 @@ static void init_start_screen_gfx(u32 screen) {
     }
 
     /* Default to Continue when available, otherwise New Game. */
-    u8 cursor = LD8(screen + oStartScreen_SubState) != 0;
+    u8 cursor = LD8(screen + oStartScreen_HasSaveData) != 0;
     u8 numChoices = 1 + cursor;
     if (!call_startScreen_TstZero())
         numChoices++;
@@ -229,7 +229,7 @@ void trigger_start_screen_render(u32 startScreen) {
     call_SetRenderInfoLCDControl_startscreen_render_trigger_802F624(0x1741);
 
     /* Switch to the start screen state handler and reset its substate. */
-    ST8(startScreen + oStartScreen_JumpTableOff_00, 8);
+    ST8(startScreen + oStartScreen_State, 8);
     ST8(startScreen + oStartScreen_JumpTableOff_01, 0);
 }
 
@@ -463,7 +463,7 @@ static void update_start_screen(u32 screen) {
 
     if (LD16(screen + 4) != 0) {
         /* Select the load-game state and clear its substate. */
-        ST16(screen + oStartScreen_JumpTableOff_00, 0x0C);
+        ST16(screen + oStartScreen_State, 0x0C);
         return;
     }
 
@@ -1339,26 +1339,26 @@ AffineSetup set_affine_entries(u32 tag, u32 raw_x, u32 index, u32 raw_y) {
     u32 last_product;
     AffineSetup out;
 
-    entry_b->Unk_08 = 0;
-    entry_a->Unk_08 = tag;
+    entry_b->RotationAngle = 0;
+    entry_a->RotationAngle = tag;
 
     /* First pair: rotation values scaled by scale_x. */
     u32 quotient_x = call_battle_aiDivMod_802FF10(scale_x);
-    entry_a->Unk_09 = quotient_x;
-    entry_b->Unk_00 = scaled_sample(math_cosTable[0], scale_x, false) >> 4;
-    entry_a->Unk_00 = scaled_sample(math_cosTable[tag], scale_x, false) >> 4;
-    entry_b->Unk_02 = scaled_sample((s16)math_sinTable[0], scale_x, false) >> 4;
-    entry_a->Unk_02 = scaled_sample((s16)math_sinTable[tag], scale_x, false) >> 4;
+    entry_a->ScreenScaleX = quotient_x;
+    entry_b->MatrixPA = scaled_sample(math_cosTable[0], scale_x, false) >> 4;
+    entry_a->MatrixPA = scaled_sample(math_cosTable[tag], scale_x, false) >> 4;
+    entry_b->MatrixPB = scaled_sample((s16)math_sinTable[0], scale_x, false) >> 4;
+    entry_a->MatrixPB = scaled_sample((s16)math_sinTable[tag], scale_x, false) >> 4;
 
     /* Second pair: scale_y, with the negated sine. */
     u32 quotient_y = call_battle_aiDivMod_802FF10(scale_y);
-    entry_a->Unk_0a = quotient_y;
-    entry_b->Unk_06 = scaled_sample(math_cosTable[0], scale_y, false) >> 4;
-    entry_a->Unk_06 = scaled_sample(math_cosTable[tag], scale_y, false) >> 4;
-    entry_b->Unk_04 = scaled_sample((s16)math_sinTable[0], scale_y, true) >> 4;
+    entry_a->ScreenScaleY = quotient_y;
+    entry_b->MatrixPD = scaled_sample(math_cosTable[0], scale_y, false) >> 4;
+    entry_a->MatrixPD = scaled_sample(math_cosTable[tag], scale_y, false) >> 4;
+    entry_b->MatrixPC = scaled_sample((s16)math_sinTable[0], scale_y, true) >> 4;
 
     last_product = scaled_sample((s16)math_sinTable[tag], scale_y, true);
-    entry_a->Unk_04 = last_product >> 4;
+    entry_a->MatrixPC = last_product >> 4;
 
     out.entry = (uintptr_t)entry_a;
     out.table_index = table_index;
@@ -1487,10 +1487,10 @@ static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 
     Camera *camera = eToolkit.CameraPtr;
 
     /* Clear the camera block, preserving Unk_03 and Unk_14 across the fill. */
-    u32 mode = camera->ShakeEffectIndex;
+    u32 mode = camera->PositionUpdateMode;
     u32 unk14 = camera->PositionSrcPtr;
     zero_fill_by_word_camera_init_802FF4C((uintptr_t)camera, 0x4C);
-    camera->ShakeEffectIndex = mode;
+    camera->PositionUpdateMode = mode;
     camera->PositionSrcPtr = unk14;
 
     /* Movement limits from the map dimensions, in 1/4-tile fixed point (<< 18):
@@ -1599,7 +1599,7 @@ static void camera_update(void) {
     Camera *camera = eToolkit.CameraPtr;
 
     /* Shake-effect handler, picked by the shake index (word table, index scaled by 4). */
-    u32 shake_offset = (u32)camera->ShakeEffectIndex << 2;
+    u32 shake_offset = (u32)camera->PositionUpdateMode << 2;
     /* Shake-effect handler table */
     u32 camera_addr = call_camera_handler((u32)(uintptr_t)camera, off_8030034[shake_offset / sizeof(*off_8030034)], shake_offset);
 
@@ -1880,12 +1880,12 @@ void camera_apply_delta_to_render_info_scroll(Camera *camera) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     /* Add the camera movement to the current background scroll (16-bit wrap). */
-    u16 scroll_x = render_info->BGScrollXOffset + delta_x;
-    u16 scroll_y = render_info->BGScrollY + delta_y;
+    u16 scroll_x = render_info->BG1ScrollX + delta_x;
+    u16 scroll_y = render_info->BG1ScrollY + delta_y;
 
     /* Write the new scroll to the primary and alternate background registers. */
-    render_info->BGScrollXOffset = scroll_x;
-    render_info->BGScrollY = scroll_y;
+    render_info->BG1ScrollX = scroll_x;
+    render_info->BG1ScrollY = scroll_y;
     render_info->BG1ScrollXAlt = scroll_x;
     render_info->BGScrollY2 = scroll_y;
 }
@@ -1945,12 +1945,12 @@ void apply_scroll_delta_to_bg_scroll(Rec_apply_scroll_delta_to_bg_scroll_camera 
 
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
-    u32 bg_scroll_x = render_info->BGScrollXOffset + delta_x;
-    u32 bg_scroll_y_before = render_info->BGScrollY;
+    u32 bg_scroll_x = render_info->BG1ScrollX + delta_x;
+    u32 bg_scroll_y_before = render_info->BG1ScrollY;
     u32 bg_scroll_y = bg_scroll_y_before + delta_y;
 
-    render_info->BGScrollXOffset = bg_scroll_x;
-    render_info->BGScrollY = bg_scroll_y;
+    render_info->BG1ScrollX = bg_scroll_x;
+    render_info->BG1ScrollY = bg_scroll_y;
 }
 
 /* camera_applyScrollDeltaToBgScroll: inputs r5 (camera), outputs c v */
@@ -1964,7 +1964,7 @@ Next camera_applyScrollDeltaToBgScroll(void) {
  * camera object so the caller can keep using it. */
 Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr) {
     Camera *camera = eToolkit.CameraPtr;
-    camera->ShakeEffectIndex = shakeEffectIndex;
+    camera->PositionUpdateMode = shakeEffectIndex;
     camera->PositionSrcPtr = positionSrcPtr;
     return camera;
 }
@@ -1982,7 +1982,7 @@ Next camera_writeUnk03_14_80301b2(void) {
  * Returns the camera pointer. */
 u32 camera_follow_player(void) {
     Camera *camera = eToolkit.CameraPtr;
-    camera->ShakeEffectIndex = 1;
+    camera->PositionUpdateMode = 1;
 
     GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
@@ -2278,12 +2278,12 @@ ScrollCopyResult copy_scroll_to_render_layers(void) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     /* X scroll goes to the three horizontal background offsets. */
-    render_info->BGScrollXOffset = scroll_x;
+    render_info->BG1ScrollX = scroll_x;
     render_info->BG1ScrollXAlt = scroll_x;
     render_info->BG2ScrollX = scroll_x;
 
     /* Y scroll goes to the three vertical background offsets. */
-    render_info->BGScrollY = scroll_y;
+    render_info->BG1ScrollY = scroll_y;
     render_info->BGScrollY2 = scroll_y;
     render_info->BG3ScrollY = scroll_y;
 
@@ -2318,9 +2318,9 @@ SnapScrollResult snap_scroll_to_camera(void) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     /* Snap the background scroll to the camera, both X copies and both Y copies. */
-    render_info->BGScrollXOffset = scroll_x;
+    render_info->BG1ScrollX = scroll_x;
     render_info->BG1ScrollXAlt = scroll_x;
-    render_info->BGScrollY = scroll_y;
+    render_info->BG1ScrollY = scroll_y;
     render_info->BGScrollY2 = scroll_y;
 
     /* BG2 X and BG3 Y are reset to zero. */
@@ -2355,16 +2355,16 @@ ScrollClearResult clear_scroll_offsets(void) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     /* Mirror the camera's low byte into the horizontal and vertical scroll fields. */
-    render_info->BGScrollXOffset = scroll_x;
+    render_info->BG1ScrollX = scroll_x;
     render_info->BG1ScrollXAlt = scroll_x;
     render_info->BG2ScrollX = scroll_x;
-    render_info->BGScrollY = scroll_y;
+    render_info->BG1ScrollY = scroll_y;
     render_info->BGScrollY2 = scroll_y;
     render_info->BG3ScrollY = scroll_y;
 
     /* Then zero the main offsets; these overwrite some of the values written above. */
-    render_info->BGScrollXOffset = 0;
-    render_info->BGScrollY = 0;
+    render_info->BG1ScrollX = 0;
+    render_info->BG1ScrollY = 0;
     render_info->BG2ScrollX = 0;
     render_info->BG3ScrollY = 0;
 
@@ -2401,10 +2401,10 @@ BgScrollSyncResult sync_camera_bg_scroll(void) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     u32 mask = BG_SCROLL_MASK;
 
-    render_info->BGScrollXOffset = scroll_x & mask;
+    render_info->BG1ScrollX = scroll_x & mask;
 
     u32 bg_y = (camera_y - BG_SCROLL_Y_LIFT_PIXELS) & mask;
-    render_info->BGScrollY = bg_y;
+    render_info->BG1ScrollY = bg_y;
 
     BgScrollSyncResult result = { (uintptr_t)render_info, mask, (uintptr_t)camera};
     return result;
@@ -2469,7 +2469,7 @@ void init_map_tiles_state(u32 map_group, u32 map_number) {
     u32 *callbacks = G(u32, callback_table[map_group]
                   + map_number * MAP_CALLBACK_ENTRY_SIZE);
     for (u32 i = 0; i < 3; i++) {
-        ST32(A_eMapTilesState200be70 + oMapTilesState200be70_UnkCallback_18 + i * 4,
+        ST32(A_eMapTilesState200be70 + oMapTilesState200be70_PutTileCallback + i * 4,
              callbacks[i]);
     }
 
@@ -2480,7 +2480,7 @@ void init_map_tiles_state(u32 map_group, u32 map_number) {
     eMapTilesState200be70.MapHeight = tilemap->unk_01;
     eMapTilesState200be70.PalettePtr = descriptor->unk_04;
     eMapTilesState200be70.TilesetPtr = descriptor->unk_00;
-    eMapTilesState200be70.UnkCallback0C = decomp_buffer;
+    eMapTilesState200be70.TilemapPtr = decomp_buffer;
 }
 
 /* initMapTilesState_803037c(r0 = map_group, r1 = map_number) -> ()
@@ -2666,7 +2666,7 @@ void decomp_and_copy_map_tiles(void)
             A_eDecompBuffer2013A00 + oMapBGTilemapHeader_Size);
 
     /* Hand control to the map's post-load callback. */
-    run_map_load_callback(eMapTilesState200be70.UnkCallback_1c,
+    run_map_load_callback(eMapTilesState200be70.MapLoadCallback,
                           A_eMapTilesState200be70, tileset_base, tileset,
                           decomp.r1, decomp.r2, decomp.r3);
 }
@@ -2931,7 +2931,7 @@ static CellTileIds map_cell_tile_ids_at(u32 map_state, s32 x, s32 y) {
         y = 0;
     }
 
-    cell.tilemap = LD32(map_state + oMapTilesState200be70_UnkCallback0C);
+    cell.tilemap = LD32(map_state + oMapTilesState200be70_TilemapPtr);
     cell.row_bytes = LD8(map_state + MAP_CELLS_WIDE) * 2;
     cell.row_offset = (u32)y * cell.row_bytes;
 

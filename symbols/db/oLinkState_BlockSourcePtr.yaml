@@ -1,0 +1,56 @@
+name: oLinkState_BlockSourcePtr
+address: '0x34'
+kind: struct-field
+status: probable
+summary: Pointer to the link packet buffer, set from the config record at link setup or through its setter.
+struct: LinkState
+offset: '0x34'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oLinkState_BlockSourcePtr is a 4-byte field at offset 0x34 of struct LinkState.
+  refs:
+  - bn6f/include/structs/LinkState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BlockSourcePtr[[:space:]].*loc=0x34$' bn6f/include/structs/LinkState.inc
+  result: "18:\tu32 BlockSourcePtr // loc=0x34"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_803E198 has `result.source
+    = obj->BlockSourcePtr;`. 16 bytes are copied from the address held here.'
+  refs:
+  - sub_803E198
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_803EF7C has `return eLinkState.Unk_34;`.
+    Callers receive it as a buffer address and write fields through it.'
+  refs:
+  - sub_803EF7C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_803DCE8 has `v = cfg->unk_00;  eLinkState.Unk_34
+    = v;`. Link setup loads it from the config record.'
+  refs:
+  - sub_803DCE8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)BlockSourcePtr\b|\boLinkState_BlockSourcePtr\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_1_1.c:18727:        v = cfg->unk_00;  eLinkState.BlockSourcePtr
+    = v;'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oLinkState_BlockSourcePtr)
+previous_names:
+- oLinkState_Unk_34
+changes:
+- date: '2026-12-24'
+  what: rename oLinkState_Unk_34 -> oLinkState_BlockSourcePtr
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

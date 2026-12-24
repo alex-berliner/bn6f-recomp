@@ -1,9 +1,9 @@
 name: CollisionIndexBit
 address: '0x44'
 kind: struct-field
-status: probable
-summary: Single one-hot bit that identifies this collision slot inside the engine-wide active-collision
-  and panel-occupancy bitfields.
+status: confirmed
+summary: Fixed one-hot bit identifying this collision slot, assigned when the collision system is reset
+  and used in panel and active-slot bitmasks.
 struct: CollisionData
 offset: '0x44'
 size: 4
@@ -34,9 +34,35 @@ evidence:
   date: '2026-12-10'
   detail: object_setPanelCollisionBit ORs this bit into a panel's entry in the panel-collision bitmap,
     and object_testAndClearCollisionIndexBit clears it from the collision index table.
-open_questions:
-- The context does not show what the field at offset 0x68 of the linked object holds beyond receiving
-  these bits.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): collision_resetAllHitData_801986C
+    has `slot->CollisionIndexBit = slot_index_bit;`. Each of the 32 slots gets its own single bit.'
+  refs:
+  - collision_resetAllHitData_801986C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 6 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CollisionIndexBit\b|\boCollisionData_CollisionIndexBit\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm38.c:3006:    self->HitByMask = self->HitByMask | other->CollisionIndexBit;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Enabled == 1` then `CollisionIndexBit != 0
+    and (CollisionIndexBit & (CollisionIndexBit - 1)) == 0`. Held on 3,760,359 of 3,760,359 frames in
+    110 routes; the field took 131072, 262144, 524288, 1048576, 2097152, 4194304. Put in its place, 12
+    of 12 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_CollisionIndexBit --when 'Enabled ==
+    1' --then 'CollisionIndexBit != 0 and (CollisionIndexBit & (CollisionIndexBit - 1)) == 0' --routes
+    scn_vm_pc
+  result: held on 42241 of 42241 frames; 0 of 8 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_CollisionIndexBit in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

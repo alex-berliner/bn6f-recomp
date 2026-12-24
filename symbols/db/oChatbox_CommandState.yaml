@@ -1,0 +1,76 @@
+name: oChatbox_CommandState
+address: '0x4'
+kind: struct-field
+status: probable
+summary: Step of the script command now running (shop, mail, BBS, battle, trader, waits). 0 before it
+  starts and again when it finishes or a new script begins.
+struct: Chatbox
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oChatbox_CommandState is a 1-byte field at offset 0x4 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+CommandState[[:space:]].*loc=0x4$' bn6f/include/structs/Chatbox.inc
+  result: "17:\tu8 CommandState // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 76 lines in bn6f and cport/src/game use it, from chatbox_8041EB0, chatbox_804244C, chatbox_804247C,
+    chatbox_80424E0, chatbox_8042580, chatbox_80425A0, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_CommandState' bn6f | grep -v '// symdb:'
+  result: '50 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_config_80408D0 clears it to 0 with strb when a new script entry is started, along with
+    the other playback state.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_F2_clearmsgbox clears it to 0 while resetting the print state before resuming the script.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_E6_end clears it to 0 when the chatbox is advanced or hidden.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_E7_buttonhalt sets it to 1 when the button wait ends, then tests for 1 before advancing
+    past the two-byte opcode.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_EE_pause tests it for 0 to decide whether to hold, and sets it to 1 when the chatbox
+    is released.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_8041EB0 tests it for nonzero to tell the first call of the step from the release call.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_ED_select compares it with 0 and 2 when choosing the branch for a multiple-choice menu.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_launchMailOption_80425F0
+    has `if (chatbox->CommandState != 0)`. The command launches the mail screen only on its first pass.'
+  refs:
+  - chatbox_launchMailOption_80425F0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_config_80408D0 has `chatbox->CommandState
+    = 0;`. Starting a new script resets the step.'
+  refs:
+  - chatbox_config_80408D0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 19 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)CommandState\b|\boChatbox_CommandState\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/chatbox.c:1879:    chatbox->CommandState = 0;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oChatbox_CommandState in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oChatbox_TextScriptState_04
+changes:
+- date: '2026-12-24'
+  what: rename oChatbox_TextScriptState_04 -> oChatbox_CommandState
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

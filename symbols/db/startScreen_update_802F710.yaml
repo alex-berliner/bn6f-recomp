@@ -7,7 +7,7 @@ summary: Per-frame update for the start/title screen; advances fade transition a
   has finished.
 interface: void sub_802F710(void *self /* r5 */); clobbers r0-r3, lr, N/Z/C/V
 details: "Operates on a *mut StartScreen passed in r5.  Offset 4 is a u16 fade-transition\ncounter; offset 0 is\
-  \ the startscreen render-dispatch/jump-table offset\n(oStartScreen_JumpTableOff_00).\nLogic:\n  - While the counter\
+  \ the startscreen render-dispatch/jump-table offset\n(oStartScreen_State).\nLogic:\n  - While the counter\
   \ at +4 is non-zero, calls sub_802F8D8 each frame to step the fade.\n  - Always checks IsScreenFadeActive(); if\
   \ the fade is no longer active the function returns.\n  - If the counter is still non-zero (fade in progress),\
   \ writes 0x0C to +0 to mark the\n    dispatch table index that the next startscreen_render_802F544 call will pick\

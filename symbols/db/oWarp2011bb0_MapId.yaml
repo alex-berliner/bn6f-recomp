@@ -1,8 +1,9 @@
 name: oWarp2011bb0_MapId
 address: '0x0'
 kind: struct-field
-status: hypothesis
-summary: The 16-bit id of the map the player is sent to when this warp fires.
+status: confirmed
+summary: Destination map ID of the warp (map group in the low byte, map number in the high byte), used
+  when the warp is finalised.
 struct: Warp2011bb0
 offset: '0x0'
 size: 2
@@ -34,10 +35,35 @@ evidence:
   date: '2026-12-11'
   detail: The assembly loads it with ldrh into r6 and branches to .gotWarpInfo in map_triggerEnterMapOnWarp_8005C04,
     which is consistent with a destination map id being passed on to the warp-entry code.
-open_questions:
-- 'Kept hypothesis: model says partly.'
-- The context shows only one routine in two forms (C and assembly), so the uses do not independently confirm
-  the name. It is not shown what .gotWarpInfo does with r6.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): map_triggerEnterMapOnWarp_8005C04
+    has `target_map_id = warp->MapId;`. The value is taken as the map to enter.'
+  refs:
+  - map_triggerEnterMapOnWarp_8005C04
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MapId\b|\boWarp2011bb0_MapId\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm23.c:443:    if (mapState->MapId == 0x290 && mapState->GameProgress
+    == 0x23) {'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(WarpState) and WarpState == 2` then
+    `GameState.MapGroup == (MapId & 255) and GameState.MapNumber == (MapId >> 8)`. Held on 1,168 of 1,168
+    frames in 39 routes; the field took 0, 1, 2, 4, 6, 128. Put in its place, 10 of 10 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oWarp2011bb0_MapId --when 'changed(WarpState) and WarpState
+    == 2' --then 'GameState.MapGroup == (MapId & 255) and GameState.MapNumber == (MapId >> 8)' --routes
+    beastsp_r11 story8 story3
+  result: held on 37 of 37 frames; 0 of 10 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oWarp2011bb0_MapId)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

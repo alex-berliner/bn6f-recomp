@@ -13,7 +13,7 @@ details: Reads the HasMoved flag from the AI attack-vars block pointed to by r7.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_HasMoved]; tst/bne guards the reset body; strb r0(=0),[r6,#oAIState_AttackCounter]
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackSucceeded]; tst/bne guards the reset body; strb r0(=0),[r6,#oAIState_AttackCounter]
     clears the attack counter when HasMoved==0; bl sub_80F5AA0 only inside the not-moved branch; mov r1,#0;
     strb r1,[r6,#oAIState_ScriptId] unconditionally restarts the state script; executed on the battlesweep
     route, consistent with battle AI state stepping

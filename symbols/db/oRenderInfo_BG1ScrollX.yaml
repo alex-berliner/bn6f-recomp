@@ -1,0 +1,115 @@
+name: oRenderInfo_BG1ScrollX
+address: '0x10'
+kind: struct-field
+status: probable
+summary: 'BG1 horizontal scroll offset: follows camera X movement or a background auto-scroll, and is
+  cleared by the render info reset. It usually moves with its copy at 0x14, but the two can differ.'
+details: ">\n  Field is cleared by the per-frame init at renderInfo_8001788 (alongside sibling\n  Unk_12/Unk_14/Unk_16).\
+  \ Multiple BG scroll callbacks (BG1Diagonal3to2Scroll,\n  BG1SlowRightScroll, BG1FastLeftScroll) compute\
+  \ a tile-aligned horizontal delta\n  from oBGScrollCBCounters_Counter0 and store it here, while the\
+  \ sibling Unk_12\n  receives the vertical delta. camera_applyDeltaToRenderInfoScroll_8030136 and\n \
+  \ sub_8030194 add the camera X delta to this field and propagate to Unk_14 (and\n  Unk_16 for Y), matching\
+  \ a layered scroll-buffer scheme. camera_CopyScrollToRenderLayers_80302F8\n  and renderInfo_SnapScrollToCamera_8030316\
+  \ mask the camera X position to 0xFF\n  and store it here, with the Y component going to Unk_12 — Unk_10\
+  \ = X, Unk_12 = Y\n  is unambiguous across 13 accesses."
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Cleared each frame alongside other scroll fields, consistent with a per-frame X scroll accumulator.
+  refs:
+  - bn6f/asm/asm00_0.s:3153
+  reproduce: grep -n 'oRenderInfo_BG1ScrollX' bn6f/asm/asm00_0.s | head
+  result: '"strh r1, [r0,#oRenderInfo_BG1ScrollX]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: BG1 diagonal scroll CB writes horizontal component (counter0-derived) here; vertical goes to
+    Unk_12.
+  refs:
+  - bn6f/asm/asm00_0.s:3153
+  reproduce: grep -n 'oRenderInfo_BG1ScrollX' bn6f/asm/asm00_0.s | head
+  result: '"strh r2, [r1,#oRenderInfo_BG1ScrollX]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: BG1SlowRightScroll stores counter0>>4 here (X); only X written, confirming axis assignment.
+  refs:
+  - bn6f/asm/asm00_0.s:3153
+  reproduce: grep -n 'oRenderInfo_BG1ScrollX' bn6f/asm/asm00_0.s | head
+  result: '"strh r2, [r1,#oRenderInfo_BG1ScrollX]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: camera_applyDeltaToRenderInfoScroll adds camera X delta to this field, then mirrors into Unk_14
+    — layered X scroll buffer.
+  refs:
+  - bn6f/asm/asm00_0.s:3153
+  reproduce: grep -n 'oRenderInfo_BG1ScrollX' bn6f/asm/asm00_0.s | head
+  result: '"ldrh r6, [r0,#oRenderInfo_BG1ScrollX]  add r6, r6, r1  strh r6, [r0,#oRenderInfo_BG1ScrollX]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: camera X (masked 0xFF) fans out to Unk_10/Unk_14/Unk_18 while Y fans to Unk_12/Unk_16/Unk_1a
+    — 3-layer X scroll propagation.
+  refs:
+  - bn6f/asm/asm00_0.s:3153
+  reproduce: grep -n 'oRenderInfo_BG1ScrollX' bn6f/asm/asm00_0.s | head
+  result: '"strh r1, [r3,#oRenderInfo_BG1ScrollX]  strh r1, [r3,#oRenderInfo_Unk_14]  strh r1, [r3,#oRenderInfo_Unk'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oRenderInfo_BG1ScrollX is a 2-byte field at offset 0x10 of struct RenderInfo.
+  refs:
+  - bn6f/include/structs/RenderInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BG1ScrollX[[:space:]].*loc=0x10$' bn6f/include/structs/RenderInfo.inc
+  result: "14:\tu16 BG1ScrollX // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 23 lines in bn6f and cport/src/game use it, from BGScrollCB_BG1Diagonal3to2Scroll, BGScrollCB_BG1FastLeftScroll,
+    BGScrollCB_BG1SlowRightScroll, bg1_diagonal_3to2_scroll_step, camera_CopyScrollToRenderLayers_80302F8,
+    camera_applyDeltaToRenderInfoScroll_8030136, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_BG1ScrollX' bn6f | grep -v '//
+    symdb:'
+  result: '13 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The BG1 scroll callbacks (Diagonal3to2, SlowRight, FastLeft) store their computed horizontal
+    value into this field with strh, which moves the battle background sideways over time.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_applyDeltaToRenderInfoScroll_8030136 and camera_applyScrollDeltaToBgScroll load this
+    field, add the camera's horizontal movement delta to it, and store the result back, so the background
+    follows the camera.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_CopyScrollToRenderLayers_80302F8 and renderInfo_SnapScrollToCamera_8030316 write the
+    camera X position, masked to 8 bits, directly into this field, and render_ClearScrollOffsets_8030336
+    and renderInfo_8001788 reset it to zero.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): camera_applyDeltaToRenderInfoScroll_8030136
+    has `u16 scroll_x = render_info->BG1ScrollX + delta_x;`. The value accumulates the camera''s X movement,
+    so it is a horizontal scroll position.'
+  refs:
+  - camera_applyDeltaToRenderInfoScroll_8030136
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): BGScrollCB_BG1FastLeftScroll has
+    `eToolkit.RenderInfoPtr->BG1ScrollX = counter >> 4;`. A BG1 leftward scroll callback drives it.'
+  refs:
+  - BGScrollCB_BG1FastLeftScroll
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 22 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)BG1ScrollX\b|\boRenderInfo_BG1ScrollX\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1883:    u16 scroll_x = render_info->BG1ScrollX
+    + delta_x;'
+changes:
+- date: '2026-10-15'
+  what: rename oRenderInfo_Unk_10 -> oRenderInfo_BG1ScrollX
+  where: bn6f c1151c67
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oRenderInfo_BGScrollXOffset -> oRenderInfo_BG1ScrollX
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oRenderInfo_Unk_10
+- oRenderInfo_BGScrollXOffset

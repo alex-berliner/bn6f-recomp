@@ -1,0 +1,111 @@
+name: oCollisionData_HitByTypeFlags
+address: '0x6c'
+kind: struct-field
+status: probable
+summary: Collision type flags of the attacks that have hit this object, ORed in on each hit and checked
+  by the barrier logic.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: ">\n      Field is loaded as 32-bit, OR'd with another object's SelfCollisionTypeFlags,\n  \
+    \    and stored back — behavior of a flag/bitmask accumulator that copies\n      collision type bits\
+    \ from one obje"
+  refs:
+  - bn6f/asm/asm38.s:3963
+  reproduce: grep -n 'oCollisionData_HitByTypeFlags' bn6f/asm/asm38.s | head
+  result: '"ldr r2, [r6,#oCollisionData_HitByTypeFlags]\nldr r3, [r7,#oCollisionData_SelfCollisionTypeFlags]\norr
+    r2, r'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: ">\n      Field is tested (bitwise AND) against 0xa20 after a barrier check — the\n      bits\
+    \ being tested likely correspond to collision-type flags that determine\n      whether the barrier/AI\
+    \ clear shou"
+  refs:
+  - bn6f/asm/asm38.s:3963
+  reproduce: grep -n 'oCollisionData_HitByTypeFlags' bn6f/asm/asm38.s | head
+  result: '"ldr r0, [r4,#oCollisionData_HitByTypeFlags]\nldr r1, off_801A9B0 // =0xa20\ntst r0, r1"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oCollisionData_HitByTypeFlags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitByTypeFlags' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (HitByTypeFlags of struct CollisionData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)HitByTypeFlags\b|\boCollisionData_HitByTypeFlags\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_2_801728E.c:3971:            (LD32(coll + oCollisionData_HitByTypeFlags)
+    & 0xA20)) {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_barrier_status and battleObject_updateBarrierStatus_801A802 test this field against 0xA20
+    to detect that a barrier was hit.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_3007692 ORs SelfCollisionTypeFlags into this field and stores the result back, so it holds
+    combined collision type flags.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_HitByTypeFlags is a 4-byte field at offset 0x6c of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HitByTypeFlags[[:space:]].*loc=0x6c$' bn6f/include/structs/CollisionData.inc
+  result: "157:\tu32 HitByTypeFlags // loc=0x6c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from battleObject_updateBarrierStatus_801A802, sub_3007692,
+    update_barrier_status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitByTypeFlags' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 loads the field and tests it against the constant 0xa20,
+    branching on the result to decide barrier handling for the frame.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: update_barrier_status tests the same 0xA20 mask on the field, so the barrier code reads these
+    bits the same way as the per-frame updater.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_3007692 loads the field, ORs in the object's SelfCollisionTypeFlags, and stores the result
+    back, so the field collects collision type bits for the object.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_3007692 has `u32 collisionFlags
+    = self->HitByTypeFlags`. The old value is combined with the attacker''s own type flags and stored
+    back.'
+  refs:
+  - sub_3007692
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_updateBarrierStatus_801A802
+    has `(coll->HitByTypeFlags & 0xA20)) {`. Certain bits of the incoming hit flags break the barrier.'
+  refs:
+  - battleObject_updateBarrierStatus_801A802
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)HitByTypeFlags\b|\boCollisionData_HitByTypeFlags\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/asm38.c:3627:    u32 collisionFlags = self->HitByTypeFlags'
+changes:
+- date: '2026-10-15'
+  what: rename oCollisionData_Unk_6c -> oCollisionData_HitByTypeFlags
+  where: bn6f c8e36299
+  tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oCollisionData_CollisionFlags -> oCollisionData_HitByTypeFlags
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oCollisionData_Unk_6c
+- oCollisionData_CollisionFlags

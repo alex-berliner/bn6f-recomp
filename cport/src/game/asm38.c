@@ -1111,7 +1111,7 @@ static ProjectedSprite project_sprite_from_camera(Rec_project_sprite_from_camera
     Camera *cam = eToolkit.CameraPtr;
 
     /* Screen X: world X minus camera X (16.16 fixed point, shake included). */
-    u32 scroll_x = (s32)(cam->nextX_3c + cam->ShakeOffsetX) >> 16;
+    u32 scroll_x = (s32)(cam->nextX_3c + cam->MirrorShakeCorrectionX) >> 16;
     u32 x = pos->unk_02 - scroll_x;
     if (mirrored)
         x = 0 - x;
@@ -1288,9 +1288,9 @@ static PieceOffsets piece_offsets_transformed(Rec_piece_offsets_plain_piece *pie
     }
 
     entry = G(S200A6F0, A_word_200A6F0 + entry_index * PIECE_ENTRY_SIZE);
-    angle = (((u32)entry->Unk_08 + 0x40) & 0xFF) << 1;   /* byte offset into 16-bit trig tables */
-    scale_x = entry->Unk_09;
-    scale_y = entry->Unk_0a;
+    angle = (((u32)entry->RotationAngle + 0x40) & 0xFF) << 1;   /* byte offset into 16-bit trig tables */
+    scale_x = entry->ScreenScaleX;
+    scale_y = entry->ScreenScaleY;
     sin_v = (s16)math_sinTable[angle / sizeof(*math_sinTable)];
     cos_v = math_cosTable[angle / sizeof(*math_cosTable)];
 
@@ -1351,8 +1351,8 @@ AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
         frame_table = resource + subframe->unk_08;
         frame = G(Rec_load_animation_frame_frame, frame_table + LD32(frame_table + anim_offset));
         sprite->AnimFrameDataPtr = (u32)(uintptr_t)frame;
-        sprite->AnimFrameDuration = frame->unk_01;
-        sprite->AttributeFlags = frame->unk_02;
+        sprite->AnimFrameTimer = frame->unk_01;
+        sprite->FrameFlags = frame->unk_02;
     } else {
         /* Flagged sprites: the sub-frame is selected by the animation index,
          * and duration and attributes come from the sub-frame header. */
@@ -1362,8 +1362,8 @@ AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
         frame_table = resource + subframe->unk_08;
         frame = G(Rec_load_animation_frame_frame, frame_table + LD32(frame_table));
         sprite->AnimFrameDataPtr = (u32)(uintptr_t)frame;
-        sprite->AnimFrameDuration = subframe->unk_10;
-        sprite->AttributeFlags = subframe->unk_12;
+        sprite->AnimFrameTimer = subframe->unk_10;
+        sprite->FrameFlags = subframe->unk_12;
     }
 
     /* Common tail: the palette row comes from the palette table entry for this frame. */
@@ -1447,8 +1447,8 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
 
     /* Count the current frame down; keep advancing while it has run out. */
     for (;;) {
-        s32 time_left = sprite->AnimFrameDuration - 1;
-        sprite->AnimFrameDuration = time_left;
+        s32 time_left = sprite->AnimFrameTimer - 1;
+        sprite->AnimFrameTimer = time_left;
         if (time_left >= 0)
             break;
 
@@ -1460,8 +1460,8 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
             if ((frame_flags & FRAME_FLAG_END) == 0) {
                 frame += FRAME_SIZE;
                 sprite->AnimFrameDataPtr = frame;
-                sprite->AnimFrameDuration = LD8(frame + 1);
-                sprite->AttributeFlags = LD8(frame + 2);
+                sprite->AnimFrameTimer = LD8(frame + 1);
+                sprite->FrameFlags = LD8(frame + 2);
                 continue;
             }
         } else {
@@ -1475,8 +1475,8 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
                 sprite->AnimationSubFramePtr = sub_frame;
                 u32 table = sprite->AnimationResourcePtr + LD32(sub_frame + 8);
                 sprite->AnimFrameDataPtr = table + LD32(table);
-                sprite->AnimFrameDuration = LD8(sub_frame + 0x10);
-                sprite->AttributeFlags = LD8(sub_frame + 0x12);
+                sprite->AnimFrameTimer = LD8(sub_frame + 0x10);
+                sprite->FrameFlags = LD8(sub_frame + 0x12);
                 continue;
             }
         }
@@ -1485,7 +1485,7 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
         if (frame_flags & FRAME_FLAG_RELOAD)
             r3 = load_animation_frame(sprite).subframe;
         else
-            sprite->AnimFrameDuration = 1;
+            sprite->AnimFrameTimer = 1;
     }
 
     /* Look up the current frame's record and take its palette row (high nibble). */
@@ -1763,9 +1763,9 @@ static u32 render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 wid
 
     render->Unk_00 = width;
     render->Unk_01 = width * height;
-    render->Unk_38 = LD32(IWRAM_ROM(A_dword_3006B84) + fontOffset);
-    render->Unk_34 = 0;
-    render->Unk_30 = 0;
+    render->PixelColorBase = LD32(IWRAM_ROM(A_dword_3006B84) + fontOffset);
+    render->TextSlotIndex = 0;
+    render->InsertDepth = 0;
 
     state.script = (u32)(uintptr_t)script;
     state.tiles = buffer;
@@ -1812,7 +1812,7 @@ enum { CHATBOX_ROW_WORDS = 16 };
  * computed word, which the original leaves behind for its caller. */
 static u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow) {
     /* Toolkit -> chatbox state -> offset word */
-    u32 offset = eToolkit.Unk200a220_Ptr->Unk_38;
+    u32 offset = eToolkit.Unk200a220_Ptr->PixelColorBase;
     u32 sum = 0;
 
     for (s32 word = CHATBOX_ROW_WORDS - 1; word >= 0; word--) {
@@ -1874,7 +1874,7 @@ static SkipRowsResult chatbox_skip_rows_sub_3006C3C(u32 r0, u32 r2, u32 r3, u32 
                                         u32 r6, u32 r7, u32 r8) {
     /* The disassembly reads the battle state pointer at toolkit+0x38. */
     S200A220 *state = eToolkit.Unk200a220_Ptr;
-    u32 pending_skips = state->Unk_30;
+    u32 pending_skips = state->InsertDepth;
     SkipRowsResult out;
 
     out.r2 = r2;
@@ -1887,8 +1887,8 @@ static SkipRowsResult chatbox_skip_rows_sub_3006C3C(u32 r0, u32 r2, u32 r3, u32 
 
     if (pending_skips != 0) {
         /* Consume one pending skip and report the saved value in r0. */
-        state->Unk_30 = pending_skips - 1;
-        state->Unk_34 = state->Unk_34 - 1;
+        state->InsertDepth = pending_skips - 1;
+        state->TextSlotIndex = state->TextSlotIndex - 1;
         out.r0 = LD32((uintptr_t)state + 0x2C);
         return out;
     }
@@ -1999,7 +1999,7 @@ static EntryAdvance advance_entry(const u8 *entry, u32 old_counter) {
     steps = entry[ENTRY_STEP_COUNT];
     state = eToolkit.Unk200a220_Ptr;
 
-    state->Unk_3c += steps;
+    state->TextPixelWidth += steps;
 
     counter_before = state->Unk_1c;
     state->Unk_1c = counter_before + (steps << 2);
@@ -2208,12 +2208,12 @@ static u32 copy_table_block(Rec_copy_table_block_request *request) {
     u32 length = table_entry->unk_04;
 
     /* Destination slot: 64-byte slots, selected by the counter at block+0x34. */
-    u32 slot = A_byte_200DD20 + (block->Unk_34 << 6);
+    u32 slot = A_byte_200DD20 + (block->TextSlotIndex << 6);
 
     copy_bytes_at_address(source, slot, length);
 
     /* Advance the slot counter and record the slot and the request position. */
-    block->Unk_34 = block->Unk_34 + 1;
+    block->TextSlotIndex = block->TextSlotIndex + 1;
     ST32((uintptr_t)block + 0x28, slot);
     ST32((uintptr_t)block + 0x2C, (u32)(uintptr_t)request + 3);
 
@@ -2404,7 +2404,7 @@ static u32 queue_anim_data(Rec_queue_anim_data_anim *anim) {
     S200A220 *state = G(S200A220, A_byte_200A220);
 
     /* Count one more queued animation. */
-    state->Unk_30 = state->Unk_30 + 1;
+    state->InsertDepth = state->InsertDepth + 1;
 
     /* Pick the frame: byte 2 is the index, and byte 1 being nonzero selects the second bank. */
     u32 table_index = anim->unk_02;
@@ -2480,7 +2480,7 @@ static EntryAddress resolve_entry_address(Rec_resolve_entry_address_entry *entry
     }
 
     S200A220 *battle_state = eToolkit.Unk200a220_Ptr;
-    Rec_resolve_entry_address_entry *table = G(Rec_resolve_entry_address_entry, battle_state->Unk_40);
+    Rec_resolve_entry_address_entry *table = G(Rec_resolve_entry_address_entry, battle_state->TextArchivePtr);
     u32 offset = LD16((u32)(uintptr_t)table + (index << 1));
 
     /* Result is the table base plus the 16-bit offset for this slot. */
@@ -2648,7 +2648,7 @@ static void blit_glyph(u32 character, Chatbox *chatbox, u32 position) {
     u32 right_trim, color, row;
 
     chatbox->TileBufferOffset = chatbox->TileBufferOffset + width;
-    chatbox->Unk_7C = position + width * 4;
+    chatbox->TextDrawBitPos = position + width * 4;
 
     /* bits of the second glyph word that lie beyond the glyph's width */
     right_trim = 0x40 - width * 4;
@@ -2929,7 +2929,7 @@ static u32 mark_hit_result(CollisionData *self, CollisionData *other, u32 other_
          * Shifts of 32 or more give 0, as the ARM register shift does. */
         u32 shift = other->Flip & 0xFF;
         u32 bit = (shift < 32) ? (1u << shift) : 0;
-        self->HitFlagMask = self->HitFlagMask | bit;
+        self->HitFlipMask = self->HitFlipMask | bit;
         flags |= 0x20000;
     }
 
@@ -3003,9 +3003,9 @@ u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, Collis
     if (self_flags1 & 0x8) return exit_flags;
 
     /* Accumulate the other's flags into ours */
-    self->CollisionFlagsAccumulated = self->CollisionFlagsAccumulated | other->CollisionIndexBit;
+    self->HitByMask = self->HitByMask | other->CollisionIndexBit;
     self->FlagsFromCollision = self->FlagsFromCollision | other_30;
-    self->DamageElements = self->DamageElements | other->SecondaryElement;
+    self->HitSecondaryElements = self->HitSecondaryElements | other->SecondaryElement;
 
     if (other->StatusEffectBase != 0)
         self->StatusEffectFinal = other->StatusEffectBase;
@@ -3024,24 +3024,24 @@ u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, Collis
 
         if (!(hit7 & 0x80) && low7 != 0) {
             if (self->CounterTimer != 0) {
-                self->PanelDamageAccumulatorU16a = 0x8000;
+                self->MoodHitAccumulator = 0x8000;
                 add_to_8e = 0;   /* the 0x8000 store leaves the masked value at 0 */
             } else {
-                self->PanelDamageAccumulatorU16a = self->PanelDamageAccumulatorU16a + low7;
+                self->MoodHitAccumulator = self->MoodHitAccumulator + low7;
             }
         }
 
-        self->PanelDamage7 = self->PanelDamage7 + add_to_8e;
+        self->MoodDamage = self->MoodDamage + add_to_8e;
     }
 
     /* Bit 8 of the other's 0x30 flags bumps a counter */
     if (other_30 & 0x100)
-        self->PanelDamageAccumulatorU16 = self->PanelDamageAccumulatorU16 + 1;
+        self->CounterHealHits = self->CounterHealHits + 1;
 
     self->HitModifierFinal = self->HitModifierFinal | other->HitModifierBase;
 
     {
-        u32 hit12 = other->Bugs;
+        u32 hit12 = other->BugToInflict;
         if (hit12 & 0xFF)
             ST16((uintptr_t)self + 0xA4, hit12);
     }
@@ -3055,7 +3055,7 @@ u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, Collis
                 self->SecondaryElementWeakness,
                 other->SecondaryElement,
                 (uintptr_t)other);
-    self->DamageMultiplier = mult - 1;
+    self->WeaknessBonus = mult - 1;
 
     mult += call_battleObject_endHitStateAndClearParent((uintptr_t)self, (uintptr_t)other).r0;
     mult += call_applyElecOnBubbleMultipler_30074a2((uintptr_t)self, (uintptr_t)other);
@@ -3624,12 +3624,12 @@ static u32 collide_heat_on_grass(CollisionData *self, CollisionData *other) {
         return selfTypeFlags;
 
     /* Merge the collision type flags and the secondary element into self. */
-    u32 collisionFlags = self->CollisionFlags
+    u32 collisionFlags = self->HitByTypeFlags
                        | other->SelfCollisionTypeFlags;
-    self->CollisionFlags = collisionFlags;
+    self->HitByTypeFlags = collisionFlags;
 
     u8 secondaryElement = other->SecondaryElement;
-    self->Unk_77 = self->Unk_77 | secondaryElement;
+    self->CollisionSecondaryElements = self->CollisionSecondaryElements | secondaryElement;
 
     /* Add the self-damage into the slot picked by other's primary element (2 bytes per entry). */
     u32 elementSlot = (u32)other->PrimaryElement * 2
@@ -4093,11 +4093,11 @@ u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY
         return 0;
 
     u32 type = G(PanelData, panel)->Type;
-    G(PanelData, panel)->Animation = type;
+    G(PanelData, panel)->CachedType = type;
     u32 typeFlags = LD32(IWRAM_ROM(A_word_3007924) + type * 4);
 
     u32 alliance = G(PanelData, panel)->Alliance;
-    G(PanelData, panel)->CachedAlliance = alliance;
+    G(PanelData, panel)->DisplayAlliance = alliance;
 
     u32 flags = type | typeFlags | (alliance << 5);
     BattleObject *reserver = G(BattleObject, G(PanelData, panel)->ReserverObjectPtr);
@@ -4293,7 +4293,7 @@ SetPanelTypeResult set_panel_type__object_setPanelType(u32 x, u32 y, u32 type, u
 
     panel->Type = type;
     if (type >= PANEL_TYPE_STATUS_RESET_FIRST && type <= PANEL_TYPE_STATUS_RESET_LAST)
-        panel->PanelStatusFlags = PANEL_STATUS_RESET_VALUE;
+        panel->TypeTimer = PANEL_STATUS_RESET_VALUE;
 
     call__object_updatePanelParameters_result__object_setPanelType update =
         call__object_updatePanelParameters__object_setPanelType(x, y, x, y, type, r7);

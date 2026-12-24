@@ -1,9 +1,9 @@
 name: oOverworldNPCObject_X
 address: '0x24'
 kind: struct-field
-status: hypothesis
-summary: The NPC's X position on the overworld map, stored as a 32-bit 16.16 fixed-point value with the
-  whole-pixel part in the high half.
+status: confirmed
+summary: NPC's X position in 16.16 fixed point (this is its low halfword, with X16 above it), updated
+  by walking, teleports and snapping to the player.
 struct: OverworldNPCObject
 offset: '0x24'
 size: 2
@@ -35,10 +35,47 @@ evidence:
   date: '2026-12-11'
   detail: chatbox_cur_action_init subtracts this X from the player's X to get the horizontal distance,
     and npc_nonCutsceneMovementInit adds DeltaX to it to produce NextX.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The declared size is 2 bytes, but every C and asm access is 32-bit (LD32, ST32, str), and the access
-  at 0x24 also covers 0x26, which is X16. The size in the struct header looks wrong.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_nonCutsceneMovementUpdate_809E7D8
+    has `ST32(npc + oOverworldNPCObject_X, LD32(npc + oOverworldNPCObject_NextX));`. Each walking frame
+    moves it to the next X position.'
+  refs:
+  - npc_nonCutsceneMovementUpdate_809E7D8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_set_coords has `*(u32
+    *)&npc->X = x;`. The teleport command writes the X coordinate here.'
+  refs:
+  - NPCCommand_set_coords
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_snapObjectToPlayerPos_806B828
+    has `*(u32 *)&object->X = player.x;`. It receives the player''s X position.'
+  refs:
+  - ow_snapObjectToPlayerPos_806B828
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 14 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)X\b|\boOverworldNPCObject_X\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1506:    camera->X = x;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `Flags != 0 and prev(Flags) != 0 and Timer ==
+    prev(Timer) - 1 and changed(NextX)` then `X == (prev(NextX) & 0xFFFF)`. Held on 123,458 of 123,458
+    frames in 42 routes; the field took 0, 4096, 8192, 12288, 16384, 20480. Put in its place, 11 of 11
+    other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_X --when 'Flags != 0 and prev(Flags)
+    != 0 and Timer == prev(Timer) - 1 and changed(NextX)' --then 'X == (prev(NextX) & 0xFFFF)' --routes
+    scn_pa_r9_3
+  result: held on 4171 of 4171 frames; 0 of 6 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_X)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

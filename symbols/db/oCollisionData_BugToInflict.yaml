@@ -1,0 +1,57 @@
+name: oCollisionData_BugToInflict
+address: '0x12'
+kind: struct-field
+status: probable
+summary: 'Bug that this hitbox inflicts on what it hits: bug id in the low byte, its parameter in the
+  high byte. It is stamped when the attack is set up and is usually zero.'
+struct: CollisionData
+offset: '0x12'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_BugToInflict is a 2-byte field at offset 0x12 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BugToInflict[[:space:]].*loc=0x12$' bn6f/include/structs/CollisionData.inc
+  result: "117:\tu16 BugToInflict // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_BugToInflict' bn6f | grep -v
+    '// symdb:'
+  result: no lines
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_collisionSetPackedParam
+    has `result.collisionData->BugToInflict = result.packed;`. Spawn code stamps a two-byte pair into
+    it.'
+  refs:
+  - battle_collisionSetPackedParam
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_processCollisionHit has
+    `u32 hit12 = other->BugToInflict;`. It is read from the attacking box during a hit.'
+  refs:
+  - battle_processCollisionHit
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)BugToInflict\b|\boCollisionData_BugToInflict\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/asm38.c:3044:        u32 hit12 = other->BugToInflict;'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_BugToInflict in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oCollisionData_Bugs
+changes:
+- date: '2026-12-24'
+  what: rename oCollisionData_Bugs -> oCollisionData_BugToInflict
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

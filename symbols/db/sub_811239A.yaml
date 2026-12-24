@@ -8,7 +8,7 @@ summary: 'Proposed name: aiAttack_loadVersionParamsAndStart_811239A. If the atta
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When oAIAttackVars_HasMoved is set, the code reads several byte tables indexed by oAIData_Version_16 and
+  detail: When oAIAttackVars_AttackSucceeded is set, the code reads several byte tables indexed by oAIData_Version_16 and
     stores them into the AI attack vars (StepTimer, AttackDuration, TimerOrCycles, SubStepIndex, Damage). It also
     stores a panel choose callback and a target object pointer.
 - method: assembly-reading

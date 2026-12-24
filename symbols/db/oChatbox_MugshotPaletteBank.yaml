@@ -1,0 +1,62 @@
+name: oChatbox_MugshotPaletteBank
+address: '0x90'
+kind: struct-field
+status: probable
+summary: OBJ palette bank used by the chatbox mugshot sprite.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Initialized to constant 0x0D in chatbox_runScript after reset, then GFX transfer queued; field
+    is a write-only init parameter at script start
+  refs:
+  - bn6f/asm/chatbox.s:1087
+  reproduce: grep -n 'oChatbox_MugshotPaletteBank' bn6f/asm/chatbox.s | head
+  result: '"mov r0, #0xd ; mov r2, #oChatbox_MugshotPaletteBank ; str r0, [r5,r2]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Same identical 0x0D write in a sibling script-load function, confirming this is a fixed initialization
+    value rather than a script-dependent parameter
+  refs:
+  - bn6f/asm/chatbox.s:1087
+  reproduce: grep -n 'oChatbox_MugshotPaletteBank' bn6f/asm/chatbox.s | head
+  result: '"mov r0, #0xd ; mov r2, #oChatbox_MugshotPaletteBank ; str r0, [r5,r2]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Third identical init write; always paired with copying TextScriptCharIdx to 0x94, suggesting
+    the two fields are correlated initial state for the new script page
+  refs:
+  - bn6f/asm/chatbox.s:1087
+  reproduce: grep -n 'oChatbox_MugshotPaletteBank' bn6f/asm/chatbox.s | head
+  result: '"mov r0, #0xd ; mov r2, #oChatbox_MugshotPaletteBank ; str r0, [r5,r2]"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_loadMugshotPortrait_8040B3A
+    has `u32 spriteId = chatbox->MugshotPaletteBank << 4;`. The value is shifted into the high nibble,
+    the format of a 4-bit OBJ palette number.'
+  refs:
+  - chatbox_loadMugshotPortrait_8040B3A
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): chatbox_runScript has `chatbox->MugshotPaletteBank
+    = 0xD;`. Opening the chatbox sets a fixed slot number, 13, which is within the 16 palette banks.'
+  refs:
+  - chatbox_runScript
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MugshotPaletteBank\b|\boChatbox_MugshotPaletteBank\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines; first: cport/src/game/chatbox.c:1319:    chatbox->MugshotPaletteBank = 0xD;'
+changes:
+- date: '2026-10-15'
+  what: rename oChatbox_Unk_90 -> oChatbox_MugshotPaletteBank
+  where: bn6f c8e36299
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oChatbox_InitialUnk_90 -> oChatbox_MugshotPaletteBank
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oChatbox_Unk_90
+- oChatbox_InitialUnk_90

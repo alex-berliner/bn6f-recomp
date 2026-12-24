@@ -8,7 +8,7 @@ interface: '(r0 unused, forced to 0; r7 = AI attack-vars struct pointer) -> r0 =
   (0x53/0x54) when charge flag set, otherwise 0x41'
 details: Calls useChipRelated_80127C0 with selector 0 and inspects the returned action code. If the code
   is 0x53 or 0x54 it stores 1 into oAIAttackVars_ChargeReadyFlag (marking the AI's charge/buster attack
-  as ready) and returns. If the code is 0x40 it stores 0x11 into oAIAttackVars_AiDifficultyTier, then
+  as ready) and returns. If the code is 0x40 it stores 0x11 into oAIAttackVars_AttackVariant, then
   falls through to return 0x41; any other code also returns 0x41. The 0x41 return value looks like the
   next AI attack-state/action code handed back to the caller's state machine. r4 is pushed but unused,
   suggesting the function is a boilerplate state-handler stub sharing a common prologue with its siblings.
@@ -16,7 +16,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: bl useChipRelated_80127C0 with r0=0 queries chip-use state (asm line 3-4); strb r1,[r7,#oAIAttackVars_ChargeReadyFlag]
-    after codes 0x53/0x54; strb r0,[r7,#oAIAttackVars_AiDifficultyTier]=0x11 after code 0x40; all non-charge
+    after codes 0x53/0x54; strb r0,[r7,#oAIAttackVars_AttackVariant]=0x11 after code 0x40; all non-charge
     paths end with mov r0,#0x41, a state/action code return
   refs:
   - bn6f/asm/asm00_2.s:6762

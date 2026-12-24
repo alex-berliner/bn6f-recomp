@@ -1,0 +1,108 @@
+name: oCollisionData_BarrierTimer
+address: '0x0'
+kind: struct-field
+status: probable
+summary: 'Timer of the installed barrier: loaded on install and usually counts down to removal (0xFFFF
+  means no limit). Barrier type 8 instead counts it up to restore its HP.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Field is loaded from a per-barrier table entry (alongside BarrierIndex and BarrierHP) when the
+    barrier is first set up — likely the max/break threshold.
+  refs:
+  - bn6f/asm/asm00_2.s:23698
+  reproduce: grep -n 'oCollisionData_BarrierTimer' bn6f/asm/asm00_2.s | head
+  result: '"ldrh r1, [r0,#4]   strh r1, [r3,#oCollisionData_BarrierTimer]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: While barrier is active, field is decremented each turn; 0xFFFF sentinel means "no barrier /
+    disabled".
+  refs:
+  - bn6f/asm/asm00_2.s:23698
+  reproduce: grep -n 'oCollisionData_BarrierTimer' bn6f/asm/asm00_2.s | head
+  result: '"ldrh r0, [r4,#oCollisionData_BarrierTimer]   cmp r0, #0xFFFF   sub r0, #1   strh r0, [r4,#oCollisionDa'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: When BarrierHP is depleted, field counts up; reaching 0xF0 causes BarrierHP to be reset to 1
+    — classic break-counter mechanic where the barrier re-arms after enough hits/turns.
+  refs:
+  - bn6f/asm/asm00_2.s:23698
+  reproduce: grep -n 'oCollisionData_BarrierTimer' bn6f/asm/asm00_2.s | head
+  result: '"ldrh r0, [r4,#oCollisionData_BarrierTimer]   add r0, #1   strh r0, [r4,#oCollisionData_BarrierTimer]   cm'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Cleared to 0 whenever the barrier is broken by damage (PrimaryElementDamages non-zero) — consistent
+    with resetting the break counter.
+  refs:
+  - bn6f/asm/asm00_2.s:23698
+  reproduce: grep -n 'oCollisionData_BarrierTimer' bn6f/asm/asm00_2.s | head
+  result: '"mov r0, #0   strh r0, [r4,#oCollisionData_BarrierTimer]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Also cleared when barrier flag itself is cleared due to AI/turn conditions; ties the field's
+    lifetime to the barrier's lifecycle.
+  refs:
+  - bn6f/asm/asm00_2.s:23698
+  reproduce: grep -n 'oCollisionData_BarrierTimer' bn6f/asm/asm00_2.s | head
+  result: '"mov r0, #0   strh r0, [r4,#oCollisionData_BarrierTimer]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_BarrierTimer is a 2-byte field at offset 0x1a of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BarrierTimer[[:space:]].*loc=0x1a$' bn6f/include/structs/CollisionData.inc
+  result: "129:\tu16 BarrierTimer // loc=0x1a"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 14 lines in bn6f and cport/src/game use it, from apply_barrier_damage, battleObject_updateBarrierStatus_801A802,
+    battle_installBarrier, clear_barrier, install_barrier, update_barrier_status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_BarrierTimer' bn6f | grep -v
+    '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_installBarrier writes the counter with a halfword store when a barrier is set up, loading
+    the value from offset 4 of the barrier source record.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleObject_updateBarrierStatus_801A802 reads the counter each frame, skips the countdown when
+    it equals 0xffff, otherwise subtracts 1 and stores it back, and clears the barrier when it runs out.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: clear_barrier and apply_barrier_damage both store 0 to the counter, which removes the barrier.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: install_barrier stores a computed counter value at setup, and update_barrier_status reads and
+    writes it once per update.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_installBarrier has `collision->BarrierTimer
+    = result.counter;`. It is loaded from the barrier''s parameter table when the barrier is installed.'
+  refs:
+  - battle_installBarrier
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_updateBarrierStatus_801A802
+    has `u32 counter = (u32)coll->BarrierTimer + 1;`. Barrier 8 with no HP counts up until its HP is restored
+    at 0xF0.'
+  refs:
+  - battleObject_updateBarrierStatus_801A802
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)BarrierTimer\b|\boCollisionData_BarrierTimer\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_2_801728E.c:7724:    collision->BarrierTimer = result.counter;'
+changes:
+- date: '2026-10-15'
+  what: rename oCollisionData_Unk_1a_1b -> oCollisionData_BarrierTimer
+  where: bn6f c8e36299
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oCollisionData_BarrierCounterU16 -> oCollisionData_BarrierTimer
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oCollisionData_Unk_1a_1b
+- oCollisionData_BarrierCounterU16

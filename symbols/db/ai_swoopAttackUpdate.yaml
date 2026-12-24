@@ -5,7 +5,7 @@ status: probable
 summary: 'AI attack state handler: flies the enemy along its Y velocity while highlighting the panel beneath
   it, then on expiry returns it to its home panel and resets the attack state.'
 interface: (no args; r5 = battle object, r7 = oAIAttackVars) -> void; r0 clobbered
-details: While the timer byte at r5+0x6E is nonzero it is decremented, oBattleObject_Y is advanced by
+details: While the timer byte at r5+0x6E is nonzero it is decremented, oBattleObject_YFraction is advanced by
   oBattleObject_YVelocity, panels/collision are refreshed, and the panel at (PanelX, PanelY^DirectionFlip)
   is highlighted, plus calls to sub_810FBD8(0) and sub_810FC30. On the first tick after expiry it sets
   AttackElement=1 and calls sub_810FC0C with byte r5+0x74, then clears the collision region and ObjectFlags1
@@ -19,7 +19,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: '810F89A: byte r5+0x6E is a countdown; nonzero path applies [r5+oBattleObject_YVelocity] to
-    oBattleObject_Y each frame; 810F8BC: highlightPanelIfSomeCondition_8109660 called with PanelX/PanelY^DirectionFlip
+    oBattleObject_YFraction each frame; 810F8BC: highlightPanelIfSomeCondition_8109660 called with PanelX/PanelY^DirectionFlip
     marks the panel under the airborne object; 810F8F4-810F938: landing path reads saved bytes 0x64/0x65
     into PanelX/PanelY and TargetPanelX/Y, then object_setCoordinatesFromPanels and object_setCollisionRegion(1);
     810F948: sub_811013C(homeX, homeY, dword_810FCCC=0x200000) followed by object_removePanelReserve —

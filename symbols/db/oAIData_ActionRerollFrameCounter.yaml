@@ -1,9 +1,9 @@
 name: oAIData_ActionRerollFrameCounter
 address: '0x3a'
 kind: struct-field
-status: probable
-summary: hypothesis TBD
-details: ''
+status: confirmed
+summary: 'Frame timer for the navi AI: counts up each tick and restarts at 0 after 60 frames, when a new
+  AI state is picked.'
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -12,8 +12,8 @@ evidence:
   refs:
   - bn6f/asm/asm00_2.s:11717
   reproduce: grep -n 'oAIData_ActionRerollFrameCounter' bn6f/asm/asm00_2.s | head
-  result: '"ldrh r0, [r4,#oAIData_ActionRerollFrameCounter] / add r0, #1 / strh r0, [r4,#oAIData_ActionRerollFrameCounter] / cmp r0, #0x3c
-    / blt ..'
+  result: '"ldrh r0, [r4,#oAIData_ActionRerollFrameCounter] / add r0, #1 / strh r0, [r4,#oAIData_ActionRerollFrameCounter]
+    / cmp r0, #0x3c / blt ..'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Identical increment/check/reset sequence in the same function, reinforcing the 60-frame period
@@ -21,7 +21,8 @@ evidence:
   refs:
   - bn6f/asm/asm00_2.s:11717
   reproduce: grep -n 'oAIData_ActionRerollFrameCounter' bn6f/asm/asm00_2.s | head
-  result: '"ldrh r0, [r4,#oAIData_ActionRerollFrameCounter] / add r0, #1 / strh r0, [r4,#oAIData_ActionRerollFrameCounter] / cmp r0, #0x3c"'
+  result: '"ldrh r0, [r4,#oAIData_ActionRerollFrameCounter] / add r0, #1 / strh r0, [r4,#oAIData_ActionRerollFrameCounter]
+    / cmp r0, #0x3c"'
 - method: assembly-reading
   date: '2026-10-15'
   detail: 'The reset-to-0 write that occurs once the 60-frame threshold is reached, paired with `battleObject_markUsedAction_80143A6`
@@ -30,6 +31,37 @@ evidence:
   - bn6f/asm/asm00_2.s:11717
   reproduce: grep -n 'oAIData_ActionRerollFrameCounter' bn6f/asm/asm00_2.s | head
   result: '"strh r0, [r4,#oAIData_ActionRerollFrameCounter]   (r0 = 0, after cmp r0,#0x3c)"'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_naviAI_tick_8013DA0 has
+    `u32 timer = (u16)ai_data->ActionRerollFrameCounter + 1;`. It goes up by one on each AI tick.'
+  refs:
+  - battle_naviAI_tick_8013DA0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_naviAI_tick_8013DA0 has
+    `ai_data->ActionRerollFrameCounter = 0;`. It restarts when the period ends.'
+  refs:
+  - battle_naviAI_tick_8013DA0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ActionRerollFrameCounter\b|\boAIData_ActionRerollFrameCounter\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/asm00_2_8012BA2.c:4398:    u32 timer = (u16)ai_data->ActionRerollFrameCounter
+    + 1;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(ActionRerollFrameCounter)` then `ActionRerollFrameCounter
+    == prev(ActionRerollFrameCounter) + 1 or ActionRerollFrameCounter == 0`. Held on 9,757 of 9,757 frames
+    in 8 routes; the field took 0, 1, 2, 3, 4, 5. Put in its place, 12 of 12 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oAIData_ActionRerollFrameCounter --when 'changed(ActionRerollFrameCounter)'
+    --then 'ActionRerollFrameCounter == prev(ActionRerollFrameCounter) + 1 or ActionRerollFrameCounter
+    == 0' --routes scn_bl_tom
+  result: held on 2148 of 2148 frames; 0 of 8 other fields pass
 previous_names:
 - oAIData_Unk_3a
 changes:
@@ -37,3 +69,7 @@ changes:
   what: rename oAIData_Unk_3a -> oAIData_ActionRerollFrameCounter
   where: bn6f e29a50de
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

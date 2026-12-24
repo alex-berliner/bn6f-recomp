@@ -6,7 +6,7 @@ summary: launches an AI attack from the object's panel toward the AI attack's ta
 interface: (r0 = target panel X, r1 = target panel Y) -> r0 = sub_80DA710 result; reads oBattleObject_PanelX/PanelY,
   oAIAttackVars_{AiDifficultyTier,InitFlag,Damage}
 details: Packs r4 = AiDifficultyTier | (r0<<8) | (r1<<16), i.e. difficulty tier in the low byte with the caller-supplied
-  target panel X and Y above it. Then calls sub_80DA710 with r0 = this object's PanelX, r1 = PanelY, r2 = oAIAttackVars_InitFlag,
+  target panel X and Y above it. Then calls sub_80DA710 with r0 = this object's PanelX, r1 = PanelY, r2 = oAIAttackVars_HitElementFlags,
   r3 = oAIAttackVars_Damage, r4 = the packed word. It is a parameter-marshalling wrapper around sub_80DA710; all
   actual attack behaviour lives in that callee. The InitFlag and Damage fields and the packed target coordinates
   suggest sub_80DA710 is the generic AI-attack executor shared by many attack routines.
@@ -14,7 +14,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: caller 0x08104B88 loads TargetPanelX/Y into r0/r1 immediately before the bl sub_810515A; asm packs r4
-    = [r7,#oAIAttackVars_AiDifficultyTier] | (r0<<8) | (r1<<16) as an argument to sub_80DA710; asm passes own PanelX/PanelY
+    = [r7,#oAIAttackVars_AttackVariant] | (r0<<8) | (r1<<16) as an argument to sub_80DA710; asm passes own PanelX/PanelY
     (r0/r1), InitFlag (r2) and Damage (r3) to sub_80DA710; caller plays sound 0xAE and spawns an effect object around
     the call, consistent with an attack firing; oAIAttackVars field names (TargetPanelX/Y, Damage, InitFlag) identify
     the caller as an AI attack routine

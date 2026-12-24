@@ -49,7 +49,7 @@ evidence:
   refs:
   - bn6f/asm/asm03_0.s:915
   reproduce: grep -n 'oS20364C0_StateHandled' bn6f/asm/asm03_0.s | head
-  result: '"strh r0, [r5,#oS20364C0_StateHandled]   (r0 = 0)  ... paired with `strb r0, [r5,#oS20364C0_JumpOffset01]`'
+  result: '"strh r0, [r5,#oS20364C0_StateHandled]   (r0 = 0)  ... paired with `strb r0, [r5,#oS20364C0_CustMenuState]`'
 previous_names:
 - oS20364C0_Unk_02
 changes:

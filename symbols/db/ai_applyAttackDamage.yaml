@@ -4,7 +4,7 @@ kind: function
 status: probable
 summary: Wrapper that forwards the boss attack's target panel coords, init flag and damage to the shared panel-damage
   routine.
-interface: (no args; reads oAIAttackVars_TargetPanelX/Y, oAIAttackVars_InitFlag, oAIAttackVars_Damage from r7 struct)
+interface: (no args; reads oAIAttackVars_TargetPanelX/Y, oAIAttackVars_HitElementFlags, oAIAttackVars_Damage from r7 struct)
   -> r0 = result of sub_80DCDD4
 details: 'A near-empty trampoline: it loads the target panel X and Y, the init flag and the damage value from the
   AI attack variable block pointed to by r7 and calls sub_80DCDD4 with them as r0-r3, returning its result. It exists

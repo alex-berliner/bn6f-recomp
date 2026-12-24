@@ -9,9 +9,9 @@ interface: void chatbox_CopyBackgroundTiles(chatbox *cb /* r5 */) — reads cb f
   r5-r7, r10 preserved; c/v set per CopyBackgroundTiles.
 details: "Wrapper around CopyBackgroundTiles that picks the right tile-id pointer for the\nchatbox's current look.\
   \ From the chatbox struct it reads:\n  - bgId       = [cb + 0x1D2]   (current background tileset/graphic id)\n\
-  \  - openState  = [cb + 0x10]    (which open-state variant of the frame)\n  - j          = [cb + oChatbox_CurTileXBlockPos]\
-  \  (horizontal start, in tiles)\n  - i          = [cb + oChatbox_CurTileYBlockPos]  (vertical start, in tiles)\n\
-  \  - j_size     = [cb + oChatbox_CurTileWidth16]    (width in tiles)\n  - i_size     = [cb + oChatbox_CurTileHeight16]\
+  \  - openState  = [cb + 0x10]    (which open-state variant of the frame)\n  - j          = [cb + oChatbox_WindowTileX]\
+  \  (horizontal start, in tiles)\n  - i          = [cb + oChatbox_WindowTileY]  (vertical start, in tiles)\n\
+  \  - j_size     = [cb + oChatbox_WindowTileWidth]    (width in tiles)\n  - i_size     = [cb + oChatbox_WindowTileHeight]\
   \   (height in tiles)\nThe tile-id pointer is spritePtrArr8045CEC[bgId*8 + openState] (bgId<<5 +\nopenState<<2),\
   \ i.e. 8 pointer slots per background id, one per open state, so\nthe frame graphic changes with the box's open/closed\
   \ animation state.\nIt then calls CopyBackgroundTiles(j, i, 0 /* 32x32 tile block #0 */, tileIds,\nj_size, i_size)\

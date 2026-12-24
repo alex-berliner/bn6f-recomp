@@ -7,7 +7,7 @@ summary: 'Proposed name: battle_setPendingBattleEndAction1_800AAE8. Writes 1 to 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the battle state pointer from the toolkit and stores 1 into the oBattleState_PendingBattleEndAction
+  detail: The function loads the battle state pointer from the toolkit and stores 1 into the oBattleState_EscapeRequested
     field. It does nothing else and has no callees.
 - method: caller-analysis
   date: '2026-12-11'
@@ -18,11 +18,11 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r1, r10; ldr r1, [r1,#oToolkit_BattleStatePtr]; mov r0, #1; strh r0, [r1,#oBattleState_PendingBattleEndAction].
+  detail: 'mov r1, r10; ldr r1, [r1,#oToolkit_BattleStatePtr]; mov r0, #1; strh r0, [r1,#oBattleState_EscapeRequested].
     battle_throwObjectAway is the one listed caller.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldr r1, [r10, #oToolkit_BattleStatePtr]; mov r0, #1; strh r0, [r1, #oBattleState_PendingBattleEndAction];
+  detail: 'ldr r1, [r10, #oToolkit_BattleStatePtr]; mov r0, #1; strh r0, [r1, #oBattleState_EscapeRequested];
     mov pc, lr. The only listed caller is battle_throwObjectAway.'
   refs:
   - cport/src/game/asm00_1_800801C.c

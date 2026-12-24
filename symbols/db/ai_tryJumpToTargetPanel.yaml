@@ -4,7 +4,7 @@ kind: function
 status: probable
 summary: 'Enemy-AI attack step: if the object can act, have a callback pick a target panel, reserve it,
   and ''jump'' the object there (anim 4, cannot-slide, hit element 4); otherwise abandon the move.'
-interface: (r7 = oAIAttackVars struct for current AI attack, r5 = battle object) -> r0 = 1 in oAIAttackVars_HasMoved
+interface: (r7 = oAIAttackVars struct for current AI attack, r5 = battle object) -> r0 = 1 in oAIAttackVars_AttackSucceeded
   on success, 0 on failure; no meaningful return value
 details: First checks object_canMove; if blocked, clears HasMoved and calls object_exitAttackState. Otherwise
   it loads the TargetObjectPtr and a callback pointer from the AI attack vars, and calls the callback

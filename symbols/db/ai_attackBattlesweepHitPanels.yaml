@@ -8,7 +8,7 @@ interface: (r0 = pointer to null-terminated panel list) -> void; r4 advanced pas
   fired once
 details: 'First plays sound effect 0xB9, then walks a byte list pointed to by r0/r4: each nonzero byte
   encodes a panel position (low 3 bits = column, bits 4-7 = row). For each entry it calls object_spawnCollisionRegion
-  with damage taken from [r7,oAIAttackVars_Damage] and an init flag from [r7,oAIAttackVars_InitFlag] (r7
+  with damage taken from [r7,oAIAttackVars_Damage] and an init flag from [r7,oAIAttackVars_HitElementFlags] (r7
   preserved across the call), then reads the effective facing with object_getFlip (shifted left 8 and
   offset 0x54) and converts column/row to pixel coordinates via object_getCoordinatesForPanels to spawn
   a type-1 effect object (spawn_t1_0x0_EffectObject). The loop increments the list pointer until it reads

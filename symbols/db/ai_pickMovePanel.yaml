@@ -8,7 +8,7 @@ summary: 'AI attack-state step: checks object_canMove, calls a per-alliance Pane
 interface: (r0 = battle object, r5 = same object's battle struct?, r7 = oAIAttackVars) -> r0 = 1 if a
   panel was claimed, else 0; also writes HasMoved into r7 state
 details: Runs as a step of the AI attack state machine. If object_canMove says the object is blocked,
-  it clears oAIAttackVars_HasMoved and calls object_exitAttackState. Otherwise it indexes byte_8103370
+  it clears oAIAttackVars_AttackSucceeded and calls object_exitAttackState. Otherwise it indexes byte_8103370
   with Alliances*8 and passes the two table words plus the target object pointer to the callback in oAIAttackVars_PanelChooseCallback
   (called via blx-style mov lr,pc/bx), which returns r0 = panel X (0 = failure) and r1 = panel Y. On success
   it stores FuturePanelX/FuturePanelY in the battle object, reserves the panel with object_reservePanel,

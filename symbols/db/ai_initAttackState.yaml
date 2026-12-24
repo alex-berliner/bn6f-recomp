@@ -7,7 +7,7 @@ summary: 'Initializes the enemy AI''s attack state: records difficulty tier, set
   attack 12.'
 interface: (r7 = AIAttackVars struct, r5 = AI's BattleObject) -> r0 = clobbered; writes oAIAttackVars
   fields, sets attack 0xC via object_setAttack0
-details: Stores the AI difficulty tier (from battle_getAiDifficultyTier) into oAIAttackVars_AiDifficultyTier
+details: Stores the AI difficulty tier (from battle_getAiDifficultyTier) into oAIAttackVars_AttackVariant
   and clears the InitFlag. Calls sub_8108124 with r0=2, presumably selecting substate 2 of the AI attack
   state machine, and installs sub_8108CBA as oAIAttackVars_PanelChooseCallback, implying the attack picks
   a panel to strike. sub_8107F48 and sub_8107F5C supply the AttackDuration, AttackBoost2, and TimerOrCycles
@@ -18,7 +18,7 @@ details: Stores the AI difficulty tier (from battle_getAiDifficultyTier) into oA
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'strb r0,[r7,#oAIAttackVars_AiDifficultyTier] + strb of 0 to InitFlag: sets up oAIAttackVars
+  detail: 'strb r0,[r7,#oAIAttackVars_AttackVariant] + strb of 0 to InitFlag: sets up oAIAttackVars
     state; ldr r0,=sub_8108CBA+1; str r0,[r7,#oAIAttackVars_PanelChooseCallback]: registers a panel-choosing
     callback; eor r0,r1 with Alliance then bl battle_findPlayer: target is the object''s opponent player;
     mov r0,#0xc; bl object_setAttack0: launches attack id 12; four callers sub_8107C94/8107CF0/8107D62/8107DD4

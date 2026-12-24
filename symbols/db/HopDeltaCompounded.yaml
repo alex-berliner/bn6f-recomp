@@ -1,9 +1,9 @@
 name: HopDeltaCompounded
 address: '0x48'
 kind: struct-field
-status: probable
-summary: Running vertical velocity of an NPC during a hop or leap. It starts at the movement speed shifted
-  left by 12 and each frame is added to the NPC's Z height.
+status: confirmed
+summary: 'NPC''s vertical (Z) speed during a hop or leap: starts at movement speed << 12, gains HopDelta
+  each frame and is added to Z. A walk step sets it to 0.'
 struct: OverworldNPCObject
 offset: '0x48'
 size: 4
@@ -31,9 +31,49 @@ evidence:
   detail: npc_updateHopMovement, npc_updateLeapMovement, and npc_updateDiagonalLeapMovement each add HopDelta
     to this field every frame, store it back, and then add it to Z. The diagonal leap also compares it
     with 0 to decide when the NPC has started to fall.
-open_questions:
-- The exact fixed point scale and the units of HopDelta are not shown in the context, so the scale of
-  the 12 bit shift is not confirmed.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_initHopMovement_809e8fc has
+    `npc->HopDeltaCompounded = speed << 12;`. It is the starting upward speed of a hop.'
+  refs:
+  - npc_initHopMovement_809e8fc
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)HopDeltaCompounded\b|\boOverworldNPCObject_HopDeltaCompounded\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/npc.c:727:    npc->HopDeltaCompounded = speed << 12;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `InteractionLocked == 1 and prev(InteractionLocked)
+    == 1 and changed(Z)` then `((Z << 16 | Z16) >= 0) and ((((Z & 0xFFFF) | (Z16 << 16)) - (prev(Z) |
+    (prev(Z16) << 16))) & 0xFFFFFFFF) == HopDeltaCompounded or (((Z | (Z16 << 16)) - (prev(Z) | (prev(Z16)
+    << 16))) & 0xFFFFFFFF) == HopDeltaCompounded`. Held on 21,230 of 21,232 frames in 12 routes; the field
+    took 24576, 57344, 98304, 172032, 204800, 245760. Put in its place, 25 of 25 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_HopDeltaCompounded --when 'InteractionLocked
+    == 1 and prev(InteractionLocked) == 1 and changed(Z)' --then '((Z << 16 | Z16) >= 0) and ((((Z & 0xFFFF)
+    | (Z16 << 16)) - (prev(Z) | (prev(Z16) << 16))) & 0xFFFFFFFF) == HopDeltaCompounded or (((Z | (Z16
+    << 16)) - (prev(Z) | (prev(Z16) << 16))) & 0xFFFFFFFF) == HopDeltaCompounded' --routes story6
+  result: held on 6498 of 6498 frames; 0 of 21 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `InteractionLocked == 1 and prev(InteractionLocked)
+    == 1 and changed(HopDeltaCompounded) and not changed(HopDelta)` then `HopDeltaCompounded == ((prev(HopDeltaCompounded)
+    + HopDelta) & 0xFFFFFFFF)`. Held on 21,616 of 21,619 frames in 12 routes; the field took 24576, 57344,
+    98304, 172032, 204800, 245760. Put in its place, 25 of 25 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_HopDeltaCompounded --when 'InteractionLocked
+    == 1 and prev(InteractionLocked) == 1 and changed(HopDeltaCompounded) and not changed(HopDelta)' --then
+    'HopDeltaCompounded == ((prev(HopDeltaCompounded) + HopDelta) & 0xFFFFFFFF)' --routes story6
+  result: held on 6498 of 6498 frames; 0 of 21 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_HopDeltaCompounded in bn6f and
   cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

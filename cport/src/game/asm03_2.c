@@ -29,7 +29,7 @@ static u32 call_text_renderer_raw(u32 entry_ptr) {
  * of the halfword offset table found at 'text_base'. Returns r0 as the renderer leaves it. */
 u32 render_text_entry(u16 *text_base, u32 entry_index) {
     S200A220 *text_buffer = eToolkit.Unk200a220_Ptr;
-    text_buffer->Unk_40 = (uintptr_t)text_base;
+    text_buffer->TextArchivePtr = (uintptr_t)text_base;
 
     u32 entry_offset = text_base[entry_index];
     return call_text_renderer_raw((uintptr_t)text_base + entry_offset);
@@ -145,9 +145,9 @@ static void run_opcode_stream(u32 stream, u32 arg2, u32 arg3) {
 static u32 run_animation_script(u32 mode, u32 flag, u16 *script_table, u32 anim,
                                 u32 arg2, u32 arg3) {
     S200A220 *work = eToolkit.Unk200a220_Ptr;
-    work->Unk_03 = mode;
+    work->GlyphWidthTableIndex = mode;
     work->Unk_04 = flag;
-    work->Unk_38 = LD32(IWRAM_ROM(A_dword_3006B84) + (anim >> 16));
+    work->PixelColorBase = LD32(IWRAM_ROM(A_dword_3006B84) + (anim >> 16));
 
     u32 anim_index = anim & 0xFFFF;
     u32 stream = (uintptr_t)script_table + script_table[anim_index];
@@ -404,19 +404,19 @@ typedef struct {
 static BlitTileResult blit_tile_entry(u32 entry_index) {
     S200A220 *ctx = G(S200A220, A_byte_200A220);
 
-    u32 bias = ctx->Unk_38;
+    u32 bias = ctx->PixelColorBase;
     u32 cursor = ctx->Unk_1c;
     u32 bit_shift = cursor & 31;                                  /* offset within the word */
-    u32 dst = ctx->Unk_20 + (cursor >> 5) * 4;       /* word containing the cursor */
-    u32 src = ctx->Unk_18 + entry_index * BLIT_ENTRY_BYTES;
+    u32 dst = ctx->BitmapPtr + (cursor >> 5) * 4;       /* word containing the cursor */
+    u32 src = ctx->GlyphTilesPtr + entry_index * BLIT_ENTRY_BYTES;
 
     /* Width of this entry, from the table chosen by the mode byte */
-    u32 table_sel = (u32)ctx->Unk_03 << 2;
+    u32 table_sel = (u32)ctx->GlyphWidthTableIndex << 2;
     u8 *advance_table = off_8046284[table_sel / sizeof(*off_8046284)];
     u32 advance = advance_table[entry_index];
 
     /* Advance the running totals */
-    ctx->Unk_3c = ctx->Unk_3c + advance;
+    ctx->TextPixelWidth = ctx->TextPixelWidth + advance;
     u32 advance_bits = advance << 2;
     ctx->Unk_1c = cursor + advance_bits;
 
@@ -3148,8 +3148,8 @@ ShopFrameEnd shop_buy_menu_update_frame(u32 menu) {
 
     /* Move the background one step on both axes */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->BGScrollXOffset = render_info->BGScrollXOffset - 1;
-    render_info->BGScrollY = render_info->BGScrollY - 1;
+    render_info->BG1ScrollX = render_info->BG1ScrollX - 1;
+    render_info->BG1ScrollY = render_info->BG1ScrollY - 1;
 
     /* No cursor or arrows in these menu states */
     u32 state = LD8(menu + SHOPMENU_STATE);
@@ -11848,8 +11848,8 @@ void init_chip_select_screen(SubMenu *state, u32 r8) {
     /* Set the display control and zero the background scroll values. */
     RenderInfo *render_info = G(RenderInfo, G(Toolkit, toolkit)->RenderInfoPtr);
     render_info->LCDControl = SCREEN_DISPLAY_CONTROL;
-    render_info->BGScrollXOffset = 0;
-    render_info->BGScrollY = 0;
+    render_info->BG1ScrollX = 0;
+    render_info->BG1ScrollY = 0;
     render_info->BG1ScrollXAlt = 0;
     render_info->BGScrollY2 = 0;
     render_info->BG2ScrollX = 0;
@@ -12183,7 +12183,7 @@ void give_chip_step(u32 r4, SubMenu *menu, u32 r6, u32 r11, u32 r12) {
                                                      A_eS200AC80, reward.r8, reward.r9, r11, r12);
 
     GameState *game_state = after.r10->GameStatePtr;
-    game_state->EnterMapFadeParam1 = 0xC;
+    game_state->EnterMapFadeType = 0xC;
 }
 
 /* e_giveChipStep(r5 = menu state); r4-r7 are preserved, r10 and r11 are left as the callees leave them */
@@ -13394,11 +13394,11 @@ u32 confirm_submenu_selection(SubMenu *menu) {
         return 0;
 
     u32 selection = (menu->JumpOffset03 >> 2) + 1;
-    menu->FolderSlotA = selection;
+    menu->MarkedChipList = selection;
     call_sub_804AB4C_submenu_confirmSelection(selection, SUBMENU_SELECTION, menu);
 
     /* re-read: the call above may have changed the stored selection */
-    menu->FolderSlotAPrev = menu->FolderSlotA;
+    menu->FolderSlotAPrev = menu->MarkedChipList;
 
     call_submenu_stageEntry_result_submenu_confirmSelection staged = call_submenu_stageEntry_submenu_confirmSelection((u32)(uintptr_t)menu);
     call_PlaySoundEffect_submenu_confirmSelection(SOUND_MENU_SELECT, staged.r2);
@@ -13640,8 +13640,8 @@ static void stage_one_copy(SubMenu *menu, u32 entry) {
 
 /* Handle selecting the entry under the cursor, then reset the cursor-move state. */
 void stage_entry(SubMenu *menu) {
-    u32 list_base = dword_804ACB0[menu->FolderSlotA];
-    u32 index = menu->PairFirst;
+    u32 list_base = dword_804ACB0[menu->MarkedChipList];
+    u32 index = menu->FirstMarkedIndex;
     u32 entry = list_base + ENTRY_SIZE_submenu_stageEntry * index;
 
     if (list_base == A_word_202A020)
@@ -14248,10 +14248,10 @@ u32 spin_menu_cursor(s32 position, SubMenu *menu) {
     }
 
     u32 stage = (menu->JumpOffset03 >> 2) + 1;
-    menu->FolderSlotA = stage;
+    menu->MarkedChipList = stage;
     call_sub_804AB4C(stage, MENU_STAGE_SLOT, menu);
 
-    menu->FolderSlotAPrev = menu->FolderSlotA;
+    menu->FolderSlotAPrev = menu->MarkedChipList;
     call_submenu_stageEntry_result entry = call_submenu_stageEntry((u32)(uintptr_t)menu);
     menu = entry.r5;
 
@@ -15249,10 +15249,10 @@ u32 chatbox_setup(Rec_chatbox_setup_chatbox *chatbox) {
 
     /* Four setup bytes in the auxiliary buffer. */
     S2009740 *aux = eToolkit.Unk2009740_Ptr;
-    aux->Unk_00 = 0x44;
-    aux->Unk_01 = 0x3B;
-    aux->Unk_02 = 0x00;
-    aux->Unk_03 = 0x10;
+    aux->BlendControlLow = 0x44;
+    aux->BlendSecondTargets = 0x3B;
+    aux->BlendAlphaFirst = 0x00;
+    aux->BlendAlphaSecond = 0x10;
 
     /* Chatbox object fields. */
     chatbox->unk_14 = 0x0A;
@@ -15518,16 +15518,16 @@ void tick_action_timer_tickActionTimer_804C214(u8 *timer_addr) {
     *timer_addr = ACTION_TIMER_REARM_FRAMES;
 
     S2009740 *substate = eToolkit.Unk2009740_Ptr;
-    u8 phase = substate->Unk_02;
+    u8 phase = substate->BlendAlphaFirst;
     if (phase >= ACTION_PHASE_END) {
-        substate->Unk_00 = SUBSTATE_PHASES_DONE;
+        substate->BlendControlLow = SUBSTATE_PHASES_DONE;
         return;
     }
 
-    substate->Unk_02 = phase + 1;
-    u8 wait = substate->Unk_03;
+    substate->BlendAlphaFirst = phase + 1;
+    u8 wait = substate->BlendAlphaSecond;
     if (wait != 0)
-        substate->Unk_03 = wait - 1;
+        substate->BlendAlphaSecond = wait - 1;
 }
 
 /* Thin adapter: r5 is the timer owner, r10 the toolkit base. */
@@ -15554,10 +15554,10 @@ void flash_tick_frames(Rec_flash_tick_frames_state_obj *state_obj) {
             return;                         /* fade complete – skip timer tick */
 
         S2009740 *palette = eToolkit.Unk2009740_Ptr;
-        palette->Unk_00 = 0x44;             /* blue   */
-        palette->Unk_01 = 0x3B;             /* green  */
-        palette->Unk_02 = 0x10;             /* ramp   */
-        palette->Unk_03 = 0;                /* colour index */
+        palette->BlendControlLow = 0x44;             /* blue   */
+        palette->BlendSecondTargets = 0x3B;             /* green  */
+        palette->BlendAlphaFirst = 0x10;             /* ramp   */
+        palette->BlendAlphaSecond = 0;                /* colour index */
         state_obj->unk_18 = 2;           /* arm 2-frame duration timer */
         step = step + 1;
         state_obj->unk_11 = step;
@@ -15572,17 +15572,17 @@ void flash_tick_frames(Rec_flash_tick_frames_state_obj *state_obj) {
     /* --- Timer expired: advance fade parameters --- */
     state_obj->unk_18 = 2;               /* re-arm timer */
     S2009740 *palette = eToolkit.Unk2009740_Ptr;
-    u8 col_index = palette->Unk_03;
+    u8 col_index = palette->BlendAlphaSecond;
     if (col_index >= 0x10)
         return;
     col_index = col_index + 1;
-    palette->Unk_03 = col_index;
+    palette->BlendAlphaSecond = col_index;
 
-    u8 ramp = palette->Unk_02;
+    u8 ramp = palette->BlendAlphaFirst;
     if (ramp == 0)
         return;
     ramp = ramp - 1;
-    palette->Unk_02 = ramp;
+    palette->BlendAlphaFirst = ramp;
 }
 
 /* battle_flashTickFrames(r5 = state, r10 = toolkit) -> r5 preserved */
@@ -15613,13 +15613,13 @@ u32 copy_navi_sprite_state(Rec_copy_navi_sprite_state_navi *navi) {
 
     /* Halfwords from the render info. */
     renderInfo = eToolkit.RenderInfoPtr;
-    chatboxSprite->Unk_1a = renderInfo->BG1ScrollXAlt;
-    chatboxSprite->Unk_1c = renderInfo->BGScrollY2;
+    chatboxSprite->SavedBG1ScrollX = renderInfo->BG1ScrollXAlt;
+    chatboxSprite->SavedBGScrollY = renderInfo->BGScrollY2;
 
     /* Bytes from the unk2009740 block. */
     block2009740 = eToolkit.Unk2009740_Ptr;
-    chatboxSprite->Unk_18 = block2009740->Unk_02;
-    chatboxSprite->Unk_19 = block2009740->Unk_03;
+    chatboxSprite->Unk_18 = block2009740->BlendAlphaFirst;
+    chatboxSprite->Unk_19 = block2009740->BlendAlphaSecond;
 
     return (uintptr_t)block2009740;
 }
@@ -15647,8 +15647,8 @@ void restore_saved_settings(Rec_chatbox_setup_chatbox *object) {
     render_info->BGScrollY2 = word_2000ADC;
 
     S2009740 *unk_struct = eToolkit.Unk2009740_Ptr;
-    unk_struct->Unk_02 = byte_2000AD8;
-    unk_struct->Unk_03 = byte_2000AD9;
+    unk_struct->BlendAlphaFirst = byte_2000AD8;
+    unk_struct->BlendAlphaSecond = byte_2000AD9;
 }
 
 /* battleToolkit_restoreSavedSettings_804C2D0(r5 = object, r10 = toolkit); r5 is left unchanged */
@@ -15708,8 +15708,8 @@ static u32 reset_render_info_and_state(void) {
     S2009740 *state_ptr = eToolkit.Unk2009740_Ptr;
 
     render_info->LCDControl = flags & ~RENDER_FLAG_800;
-    render_info->DisplayControlBits = RENDER_INFO_WORD_0A;
-    state_ptr->Unk_00 = TOOLKIT_STATE_VALUE;
+    render_info->BG3Control = RENDER_INFO_WORD_0A;
+    state_ptr->BlendControlLow = TOOLKIT_STATE_VALUE;
     return (uintptr_t)render_info;
 }
 
@@ -15782,16 +15782,16 @@ FlashScreenRegs setup_battle_flash_screen(u32 saved_r4, u32 saved_r5,
 
     /* Render info: set the flash window's attribute and clear two counters. */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->DisplayControlBits = 0x1F09;
+    render_info->BG3Control = 0x1F09;
     render_info->BG3ScrollY = 0;
     render_info->BG2ScrollX = 0;
 
     /* Four-byte setup block for the flash effect. */
     S2009740 *flash_block = eToolkit.Unk2009740_Ptr;
-    flash_block->Unk_00 = 0x48;
-    flash_block->Unk_01 = 0x37;
-    flash_block->Unk_02 = 8;
-    flash_block->Unk_03 = 0x10;
+    flash_block->BlendControlLow = 0x48;
+    flash_block->BlendSecondTargets = 0x37;
+    flash_block->BlendAlphaFirst = 8;
+    flash_block->BlendAlphaSecond = 0x10;
 
     ST8(flash_base + 0x13, 2);
 
@@ -16005,12 +16005,12 @@ static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(
 
     /* Reset the render info fade counter to its initial value. */
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    renderInfo->DisplayControlBits = 0x1F82;
+    renderInfo->BG3Control = 0x1F82;
 
     /* Reset the blur state block: blend amount 0x3F, frame timer 0x17. */
     S200F3A0 *blurState = eToolkit.Unk200f3a0_Ptr;
-    blurState->Unk_09 = 0x3F;
-    blurState->Unk_0a = 0x17;
+    blurState->Win1InsideLayers = 0x3F;
+    blurState->OutsideWindowLayers = 0x17;
 
     /* Mark the object the GFX queuer returned as being in blur state 4. */
     ST8(gfx.r5 + 0x10, 4);
@@ -16273,7 +16273,7 @@ void setup_background_tiles(u32 obj, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u3
     r7 = q.r7;
 
     /* Set the halfword at +0xA of the toolkit's render info to 0x1F09. */
-    eToolkit.RenderInfoPtr->DisplayControlBits = 0x1F09;
+    eToolkit.RenderInfoPtr->BG3Control = 0x1F09;
 
     scroll = call_SetDummyBGScrollCallbacks_sub_804C53C();
     r3 = scroll.r3;
@@ -16581,10 +16581,10 @@ static QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_en
     u32 source = LD32(streamTable + tableOffset) + byteOffset;
     S2009740 *packet = eToolkit.Unk2009740_Ptr;
 
-    packet->Unk_00 = PACKET_HEADER_0;
-    packet->Unk_01 = PACKET_HEADER_1;
-    packet->Unk_02 = LD8(source);
-    packet->Unk_03 = LD8(source + 1);
+    packet->BlendControlLow = PACKET_HEADER_0;
+    packet->BlendSecondTargets = PACKET_HEADER_1;
+    packet->BlendAlphaFirst = LD8(source);
+    packet->BlendAlphaSecond = LD8(source + 1);
 
     u32 count = sender->unk_18 + 1;
     sender->unk_18 = count;
@@ -16713,7 +16713,7 @@ setup_background_gfx(u32 battleState, Toolkit *toolkit) {
 
     /* Fixed blend control word into the render info halfword at +0xA. */
     RenderInfo *renderInfo = toolkit->RenderInfoPtr;
-    renderInfo->DisplayControlBits = 0x1F09;
+    renderInfo->BG3Control = 0x1F09;
 
     /* Update the battle state, then record setup step 4 in it at +0x10. */
     battleState = (u32)(uintptr_t)call_sub_804C844(G(Rec_sub_804C844_impl_obj, battleState));
@@ -17157,7 +17157,7 @@ static void setup_full_screen_battle_background(Rec_setup_full_screen_battle_bac
                                           A_byte_3001B00, 0x20);
 
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->DisplayControlBits = 0x1F09;   /* background control value */
+    render_info->BG3Control = 0x1F09;   /* background control value */
     render_info->BG3ScrollY = 0;       /* reset the layer's scroll position */
     render_info->BG2ScrollX = 0;
 
@@ -17296,7 +17296,7 @@ enum {
 static u32 clear_blend_effect(void) {
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
     renderInfo->LCDControl &= ~RENDER_EFFECT_FLAG;
-    renderInfo->DisplayControlBits = BLEND_RESET_DISPLAY_BITS;
+    renderInfo->BG3Control = BLEND_RESET_DISPLAY_BITS;
     /* The fill is reached through its generated wrapper: the typed prototype
      * zero_fill_toolkit_buffer is not declared in the headers yet. */
     return call_zeroFill_e2009740();
@@ -17362,11 +17362,11 @@ static void start_transform_sequence(u32 object) {
 
     /* Set the render-info word and the two Unk2009740 state bytes. */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->DisplayControlBits = 0x1F09;
+    render_info->BG3Control = 0x1F09;
 
     S2009740 *unk_state = eToolkit.Unk2009740_Ptr;
-    unk_state->Unk_00 = 0x48;
-    unk_state->Unk_01 = 0x37;
+    unk_state->BlendControlLow = 0x48;
+    unk_state->BlendSecondTargets = 0x37;
 
     call_SetDummyBGScrollCallbacks();
 
@@ -17407,8 +17407,8 @@ static inline void call_TerminateGFXAnim(u32 anim_index) {
 void end_gfx_anim_and_set_state(void) {
     call_TerminateGFXAnim(BEAST_GFX_ANIM_SLOT);
     S2009740 *state = eToolkit.Unk2009740_Ptr;
-    state->Unk_02 = ANIM_STOPPED_UNK_02;
-    state->Unk_03 = ANIM_STOPPED_UNK_03;
+    state->BlendAlphaFirst = ANIM_STOPPED_UNK_02;
+    state->BlendAlphaSecond = ANIM_STOPPED_UNK_03;
 }
 
 /* beastSp_stopGfxAnimAndSetState_804CC58(r10 = toolkit) -> r5 unchanged; no flags. */
@@ -17428,8 +17428,8 @@ enum {
  * to their initial values. */
 void set_unk2009740_state_bytes(void) {
     S2009740 *ptr = eToolkit.Unk2009740_Ptr;
-    ptr->Unk_02 = UNK2009740_UNK_02_INIT;
-    ptr->Unk_03 = UNK2009740_UNK_03_INIT;
+    ptr->BlendAlphaFirst = UNK2009740_UNK_02_INIT;
+    ptr->BlendAlphaSecond = UNK2009740_UNK_03_INIT;
 }
 
 Next toolkit_setUnk2009740StateBytes_804CC6E(void) {
@@ -17448,8 +17448,8 @@ enum {
 void set_unk2009740_settings(void) {
     S2009740 *obj = eToolkit.Unk2009740_Ptr;
 
-    obj->Unk_02 = UNK2009740_SETTING_02;
-    obj->Unk_03 = UNK2009740_SETTING_03;
+    obj->BlendAlphaFirst = UNK2009740_SETTING_02;
+    obj->BlendAlphaSecond = UNK2009740_SETTING_03;
 }
 
 /* sub_804CC7E(r10 = toolkit, lr = return address) -> r5 unchanged */
@@ -17523,8 +17523,8 @@ void set_cycle_frame_index(void) {
     S2009740 *state = eToolkit.Unk2009740_Ptr;
 
     u8 index = byte_804CCE0[(frame_counter & 0xF)];
-    state->Unk_02 = index;
-    state->Unk_03 = 0x10;
+    state->BlendAlphaFirst = index;
+    state->BlendAlphaSecond = 0x10;
 }
 
 /* t4_setCycleFrameIndex(r10 = toolkit) -> no outputs */
@@ -17632,9 +17632,9 @@ static u32 hide_bg3_and_set_state(void) {
     u32 display_control = render_info->LCDControl;
 
     render_info->LCDControl = display_control & ~DISPCNT_BG3_ENABLE;
-    render_info->DisplayControlBits = BG_CONTROL_VALUE;
+    render_info->BG3Control = BG_CONTROL_VALUE;
 
-    eToolkit.Unk2009740_Ptr->Unk_00 = UNK2009740_STATE;
+    eToolkit.Unk2009740_Ptr->BlendControlLow = UNK2009740_STATE;
 
     return DISPCNT_BG3_ENABLE;
 }
@@ -17699,15 +17699,15 @@ void init_beastsp_background(Rec_init_beastsp_background_state *state) {
 
     /* BG3 control value, and scroll the layer back to the origin */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->DisplayControlBits = BEASTSP_BG3_CONTROL;
+    render_info->BG3Control = BEASTSP_BG3_CONTROL;
     render_info->BG3ScrollY = 0;
     render_info->BG2ScrollX = 0;
 
     S2009740 *bg_params = eToolkit.Unk2009740_Ptr;
-    bg_params->Unk_00 = 0x48;
-    bg_params->Unk_01 = 0x37;
-    bg_params->Unk_02 = 0x10;
-    bg_params->Unk_03 = 0;
+    bg_params->BlendControlLow = 0x48;
+    bg_params->BlendSecondTargets = 0x37;
+    bg_params->BlendAlphaFirst = 0x10;
+    bg_params->BlendAlphaSecond = 0;
 
     state->unk_13 = 0;
     state->unk_14 = 0;
@@ -17875,14 +17875,14 @@ void step_unk2009740_counters(Rec_step_unk2009740_counters_object *object) {
 
     S2009740 *counters = eToolkit.Unk2009740_Ptr;
 
-    u8 rising = counters->Unk_03;
+    u8 rising = counters->BlendAlphaSecond;
     if (rising >= RISING_COUNTER_MAX)
         return;
-    counters->Unk_03 = rising + 1;
+    counters->BlendAlphaSecond = rising + 1;
 
-    u8 falling = counters->Unk_02;
+    u8 falling = counters->BlendAlphaFirst;
     if (falling != 0)
-        counters->Unk_02 = falling - 1;
+        counters->BlendAlphaFirst = falling - 1;
 }
 
 /* battle_stepBgBlendCounters_804CE3C(r5 = object, r10 = toolkit) */

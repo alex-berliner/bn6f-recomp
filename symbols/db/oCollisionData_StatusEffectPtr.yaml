@@ -1,0 +1,82 @@
+name: oCollisionData_StatusEffectPtr
+address: '0x58'
+kind: struct-field
+status: probable
+summary: Pointer to the paralysis effect object attached to this target. A new one is spawned only when
+  it is 0, and it is cleared when status is reset.
+struct: CollisionData
+offset: '0x58'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oCollisionData_StatusEffectPtr is a 4-byte field at offset 0x58 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StatusEffectPtr[[:space:]].*loc=0x58$' bn6f/include/structs/CollisionData.inc
+  result: "151:\tu32 StatusEffectPtr // loc=0x58"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oCollisionData_StatusEffectPtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_StatusEffectPtr' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (StatusEffectPtr of struct CollisionData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)StatusEffectPtr\b|\boCollisionData_StatusEffectPtr\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_2_8012BA2.c:9127:    ST32(collision + oCollisionData_StatusEffectPtr,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: reset_object_ai_and_timers clears this field right after clearing the status effect timer, next
+    to the stun sub-timer.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_clearStatusAndTimers_80158FA stores 0 into this field alongside the hit invulnerability,
+    status effect and stun sub-timer fields.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_tickStatusEffectTimers_800E730
+    has `if (coll->StatusEffectPtr != 0) {`. A nonzero value means the effect already exists, so no new
+    one is spawned. Otherwise the spawn is handed the address of a paralyze object pointer in this structure.'
+  refs:
+  - object_tickStatusEffectTimers_800E730
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_clearStatusAndTimers_80158FA
+    has `collision->StatusEffectPtr = 0;`. It is dropped together with the hitstun and status timers.'
+  refs:
+  - battleObject_clearStatusAndTimers_80158FA
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)StatusEffectPtr\b|\boCollisionData_StatusEffectPtr\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/asm00_2_8012BA2.c:13165:    collision->StatusEffectPtr = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `StatusEffectPtr != 0` then `is_ram(StatusEffectPtr)`.
+    Held on 3,762 of 3,762 frames in 4 routes; the field took 33777776, 33778176, 33778376, 33778576,
+    33778776. Put in its place, 12 of 14 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_StatusEffectPtr --when 'StatusEffectPtr
+    != 0' --then 'is_ram(StatusEffectPtr)' --routes scn_st_r11_gs
+  result: held on 2343 of 2343 frames; 1 of 11 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oCollisionData_StatusEffectPtr)
+previous_names:
+- oCollisionData_Unk_58
+changes:
+- date: '2026-12-24'
+  what: rename oCollisionData_Unk_58 -> oCollisionData_StatusEffectPtr
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

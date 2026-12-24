@@ -1,0 +1,84 @@
+name: oAIData_TimeStopJoypadReleased
+address: '0x2e'
+kind: struct-field
+status: confirmed
+summary: Buttons let go during a time stop. Zeroed when time is not stopped.
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'battle_updateNaviAIJoypad_8012DFC at 0x08012E4E..0x08012E60 advances a second held/pressed/released
+    chain only while battle_isTimeStop: r2 = old +0x2A, +0x30 = r2, +0x2A = raw, +0x2C = ~r2 & raw, +0x2E
+    = ~raw & r2; the branch at 0x08012E3E zeroes +0x2A..+0x30 otherwise.'
+  refs:
+  - bn6f/asm/asm00_2.s:9846
+  reproduce: sed -n '9846,9875p' bn6f/asm/asm00_2.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oAIData_TimeStopJoypadReleased is a 2-byte field at offset 0x2e of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TimeStopJoypadReleased[[:space:]].*loc=0x2e$' bn6f/include/structs/AIData.inc
+  result: "47:\tu16 TimeStopJoypadReleased // loc=0x2e"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from battle_updateNaviAIJoypad_8012DFC, update_navi_ai_joypad.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_TimeStopJoypadReleased' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_updateNaviAIJoypad_8012DFC stores zero into TimeStopJoypadReleased on one path and a
+    computed value (inverted buttons ANDed with an older value) on the normal path, so it is rewritten
+    every frame as the input history.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: update_navi_ai_joypad writes the same field with zero or with (~navi_buttons) & old_unk, matching
+    the assembly. Both functions treat it as the per-frame carry of joypad state.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updateNaviAIJoypad_8012DFC
+    has `ai_data->TimeStopJoypadReleased = ~navi_buttons & prev_frozen;`. It is the falling edge of the
+    time stop button word.'
+  refs:
+  - battle_updateNaviAIJoypad_8012DFC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_updateNaviAIJoypad_8012DFC
+    has `ai_data->TimeStopJoypadReleased = 0;`. Outside time stop it is zero.'
+  refs:
+  - battle_updateNaviAIJoypad_8012DFC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TimeStopJoypadReleased\b|\boAIData_TimeStopJoypadReleased\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/asm00_2_8012BA2.c:733:        ai_data->TimeStopJoypadReleased
+    = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `TimeStopJoypadReleased != 0` then `(TimeStopJoypadReleased
+    & TimeStopJoypadHeld) == 0 and (TimeStopJoypadReleased & TimeStopPrevHeld) == TimeStopJoypadReleased`.
+    Held on 7,426 of 7,426 frames in 60 routes; the field took 1, 2, 4, 8, 16, 17. Put in its place, 11
+    of 11 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oAIData_TimeStopJoypadReleased --when 'TimeStopJoypadReleased
+    != 0' --then '(TimeStopJoypadReleased & TimeStopJoypadHeld) == 0 and (TimeStopJoypadReleased & TimeStopPrevHeld)
+    == TimeStopJoypadReleased' --routes scn_c11_5
+  result: held on 420 of 420 frames; 0 of 8 other fields pass
+changes:
+- date: '2026-10-15'
+  what: rename oAIData_Unk_2e -> oAIData_TimeStopJoypadReleased
+  where: bn6f 8174c8d0
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oAIData_JoypadHeldPrev -> oAIData_TimeStopJoypadReleased
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oAIData_Unk_2e
+- oAIData_JoypadHeldPrev

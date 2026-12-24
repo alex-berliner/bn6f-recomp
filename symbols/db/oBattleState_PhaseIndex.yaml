@@ -1,0 +1,72 @@
+name: oBattleState_PhaseIndex
+address: '0x1'
+kind: struct-field
+status: probable
+summary: Phase within the current battle state, in steps of 4, that picks the phase handler. It is set
+  anew when a phase finishes, and the lower step bytes are cleared with it.
+struct: BattleState
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_PhaseIndex is a 1-byte field at offset 0x1 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PhaseIndex[[:space:]].*loc=0x1$' bn6f/include/structs/BattleState.inc
+  result: "7:\tu8 PhaseIndex // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 77 lines in bn6f and cport/src/game use it, from battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA,
+    battleState4EventWaitOrSkip, battle_RevealFieldColumnsStep_80079F0, battle_advanceIndexFromPauseIntro_80099E0,
+    battle_countdownOrAdvance, battle_dadCybeastTutStep_8009552, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PhaseIndex' bn6f | grep -v '//
+    symdb:'
+  result: '48 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_dispatchStateHandler_8007B80 and battle_runFrame both load this byte and use it as an
+    index into a jump table of state handlers (off_8007B94 and off_8007EAC), so it chooses which handler
+    runs.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_finishBattle_8007850, battle_initForMatchStart_0800794C, battle_stepSubstateToState4_8007C14,
+    sub_8007C50 and battle_showCommError each store 4 into it. battle_RevealFieldColumnsStep_80079F0 and
+    sub_8007F14 each store 8, so these functions move the battle from one top-level state to another.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_dispatchByIndex_80099A4
+    has `u32 index   = LD8((u32)(uintptr_t)battleState + oBattleState_Index_01);`. The byte is used as
+    the offset into a phase handler table.'
+  refs:
+  - battle_dispatchByIndex_80099A4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_stateGotoPhase14_800AABC
+    has `state->PhaseIndex = BATTLE_STATE_PHASE14;`. Writing it jumps the state machine to another phase.'
+  refs:
+  - battle_stateGotoPhase14_800AABC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_RevealFieldColumnsStep_80079F0
+    has `battle_state->PhaseIndex = BATTLE_STEP_AFTER_FIELD_REVEAL;`. A finished step advances to the
+    next phase.'
+  refs:
+  - battle_RevealFieldColumnsStep_80079F0
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 49 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)PhaseIndex\b|\boBattleState_PhaseIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:5276:    run_state_phase_handler(battle_state->PhaseIndex);'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oBattleState_PhaseIndex in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oBattleState_Index_01
+changes:
+- date: '2026-12-24'
+  what: rename oBattleState_Index_01 -> oBattleState_PhaseIndex
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

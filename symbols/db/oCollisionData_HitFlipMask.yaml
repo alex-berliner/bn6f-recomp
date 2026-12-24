@@ -1,0 +1,90 @@
+name: oCollisionData_HitFlipMask
+address: '0x3'
+kind: struct-field
+status: probable
+summary: Bit mask of the sides (bit number = the other collision's flip value) involved in a real hit,
+  cleared each frame unless time is stopped. It stayed 0 in the recorded play, so this rests on the code.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Read-modify-write setting bit (1 << r7[5]) — adding a per-index "already hit" flag.
+  refs:
+  - bn6f/asm/asm38.s:3412
+  reproduce: grep -n 'oCollisionData_HitFlipMask' bn6f/asm/asm38.s | head
+  result: '"ldrb r2, [r6,#oCollisionData_HitFlipMask] ; orr r2, r0 ; strb r2, [r6,#oCollisionData_HitFlipMask]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Testing whether the bit corresponding to the current DirectionFlip has already been set — i.e.
+    duplicate-collision suppression lookup.
+  refs:
+  - bn6f/asm/asm38.s:3412
+  reproduce: grep -n 'oCollisionData_HitFlipMask' bn6f/asm/asm38.s | head
+  result: '"ldrb r2, [r0,#oCollisionData_HitFlipMask] ; tst r1, r2"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Zeroed alongside HitModifierFinal/StatusEffectFinal at frame start — confirms per-frame flag
+    clearing behavior.
+  refs:
+  - bn6f/asm/asm38.s:3412
+  reproduce: grep -n 'oCollisionData_HitFlipMask' bn6f/asm/asm38.s | head
+  result: '"strb r0, [r4,#oCollisionData_HitFlipMask] (with r0=0)"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_HitFlipMask is a 1-byte field at offset 0x3 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HitFlipMask[[:space:]].*loc=0x3$' bn6f/include/structs/CollisionData.inc
+  result: "90:\tu8 HitFlipMask // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 5 lines in bn6f and cport/src/game use it, from battle_object_aiSnakeArmUpdate_80ED154, battle_processCollisionHit,
+    object_presentCollisionData, snake_arm_attack_update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitFlipMask' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_processCollisionHit builds a bit with 1 shifted left by r2, ORs it into HitFlipMask,
+    and stores the result back, so each hit records its own bit in the mask.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_object_aiSnakeArmUpdate_80ED154 shifts 1 left by r2, loads HitFlipMask, and runs tst
+    on the two values. snake_arm_attack_update reads the same byte as hit_mask, so both SnakeArm functions
+    test the bits that the hit code sets.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: object_presentCollisionData writes zero to HitFlipMask along with the other one-shot hit fields,
+    so the mask is reset as part of the per-frame collision refresh (the visible code shows this unless
+    time is stopped).
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_processCollisionHit has
+    `self->HitFlipMask = self->HitFlipMask | bit;`. A one-bit mask built from the other collision''s Flip
+    is accumulated on a hit.'
+  refs:
+  - battle_processCollisionHit
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_presentCollisionData has
+    `collision_data->HitFlipMask = 0;`. It is one-shot per-frame hit data.'
+  refs:
+  - object_presentCollisionData
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)HitFlipMask\b|\boCollisionData_HitFlipMask\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm31_80EBE00.c:5764:        hit_mask = collision->HitFlipMask;'
+changes:
+- date: '2026-10-15'
+  what: rename oCollisionData_Unk_03 -> oCollisionData_HitFlipMask
+  where: bn6f c8e36299
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oCollisionData_HitFlagMask -> oCollisionData_HitFlipMask
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oCollisionData_Unk_03
+- oCollisionData_HitFlagMask

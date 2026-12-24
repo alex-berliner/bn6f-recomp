@@ -22,7 +22,7 @@ details: "Reads the opcode byte at r4+1 and uses it three ways:\n  1. To index c
   \ value maps onto a small msgbox-state\n     constant written to r5+0x1D2 (msgbox_state field): cmd>=0x10 -> 6,\
   \ 0xC..0xF -> 5,\n     8..0xB -> 4, 0..3 -> 0.\n  3. For the mid band (4..7, the else branch) it copies r4+2 verbatim\
   \ into r5+0x1D2 and,\n     if r4+3 != 0xFF, loads a (csrCoord, unk_1B) pair from byte_8045DCC[idx*4] into\n  \
-  \   oChatbox_CursorIdx / oChatbox_Unk_1B of the chatbox state buffer.\nIf the tail-called handler returns non-zero\
+  \   oChatbox_IconX / oChatbox_Unk_1B of the chatbox state buffer.\nIf the tail-called handler returns non-zero\
   \ in r0, the script pointer r4 is advanced by\nLD8(byte_804102C + opcode) (a per-opcode stride table), then returns\
   \ to caller.\nQuirks: pushes {r0-r2} around the else-branch writes because the same registers are needed\nlive\
   \ for the jump-table dispatch afterwards; the jump table entry given to bx is +1'd (Thumb).\n"

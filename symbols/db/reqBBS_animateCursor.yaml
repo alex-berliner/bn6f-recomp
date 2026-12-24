@@ -5,7 +5,7 @@ status: confirmed
 summary: Animates one frame of the blinking cursor sprite shown in the BBS request dialog
 interface: void reqBBS_animateCursor_8140688(ReqBBSGui *r5)
 details: "Called every frame while the BBS request GUI is visible. r5 points to the\nReqBBSGui object.\n\n1. Reads\
-  \ oReqBBSGui_AnimationTimer1 (per-GUI timer byte) and uses it to\n   index a 4-entry frame table at dword_81406E4+2\
+  \ oReqBBSGui_CursorAnimStep (per-GUI timer byte) and uses it to\n   index a 4-entry frame table at dword_81406E4+2\
   \ (values 1,1,2,2).\n   Multiplies the resulting frame index by 128 (0x80) and offsets from the\n   cursor tileset\
   \ base at unk_201AA04, then queues an 8-word-aligned GFX\n   DMA of 0x80 bytes to OBJ tile 0 (0x6017F80) via\n\
   \   QueueEightWordAlignedGFXTransfer.\n\n2. Computes the sprite Y coordinate from the GUI object's row field\n\

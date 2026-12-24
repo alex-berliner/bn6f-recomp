@@ -1,8 +1,8 @@
 name: oCollisionData_End
 address: '0xa8'
 kind: struct-field
-status: hypothesis
-summary: Field End of struct CollisionData (0 byte(s) at 0xa8); meaning not yet established.
+status: probable
+summary: 'End of struct CollisionData: 0xA8 bytes.'
 struct: CollisionData
 offset: '0xa8'
 size: 0
@@ -14,8 +14,19 @@ evidence:
   - bn6f/include/structs/CollisionData.inc
   reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+End[[:space:]].*loc=0xa8$' bn6f/include/structs/CollisionData.inc
   result: "201:\tu0 End // loc=0xa8"
-open_questions:
-- 'Kept hypothesis: nothing uses it by name.'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Clears and copies of the original game (tools/field_flow.c): the game writes one stretch over
+    all 32 instances: 0x1500 bytes from 0x020384F0 = 32 times 0xA8, 121 times in 82 routes. A struct of
+    another length would show another number.'
+  reproduce: python3 tools/field_sizes.py check CollisionData --routes scn_battles2_virus1 scn_battles1_virus2
+  result: 'probable the game writes one stretch over all 32 instances: 0x1500 bytes from 0x020384F0 =
+    32 times 0xA8, 2 times in 2 routes'
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oCollisionData_End)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: the length the game clears or copies'
+  where: recomp
+  tool: tools/field_sizes.py

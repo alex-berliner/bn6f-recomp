@@ -1,0 +1,96 @@
+name: oBattleState_Alliance0AliveCount
+address: '0x12'
+kind: struct-field
+status: probable
+summary: 'Number of actors still alive on alliance 0 (first of a per-alliance pair): set from the actor
+  list count, lowered by 1 when one is removed, and 0 ends the battle.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Treats Unk_12 as the base of an array indexed by Alliance; decrements an entry when an actor
+    leaves the battle — a per-alliance alive-member counter.
+  refs:
+  - bn6f/asm/asm03_0.s:9671
+  reproduce: grep -n 'oBattleState_Alliance0AliveCount' bn6f/asm/asm03_0.s | head
+  result: '"ldrb r2, [r1,r0] / sub r2, #1 / strb r2, [r1,r0]" (after add r0, #oBattleState_Alliance0AliveCount
+    and r0 = acto'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Tests alliance-0's alive count; if zero, continues checking other end-of-battle conditions —
+    consistent with "battle over when any alliance is wiped".
+  refs:
+  - bn6f/asm/asm03_0.s:9671
+  reproduce: grep -n 'oBattleState_Alliance0AliveCount' bn6f/asm/asm03_0.s | head
+  result: '"ldrb r1, [r3,#oBattleState_Alliance0AliveCount] / tst r1, r1 / beq locret_800A1A8"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Initializes Unk_12 from Unk_04 (likely an alliance-id or seed value used during battle setup
+    of this counter array).
+  refs:
+  - bn6f/asm/asm03_0.s:9671
+  reproduce: grep -n 'oBattleState_Alliance0AliveCount' bn6f/asm/asm03_0.s | head
+  result: '"ldrb r2, [r1,#oBattleState_Unk_04] / strb r2, [r1,#oBattleState_Alliance0AliveCount]"'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oBattleState_Alliance0AliveCount is a 1-byte field at offset 0x12 of struct BattleState.
+  refs:
+  - bn6f/include/structs/BattleState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Alliance0AliveCount[[:space:]].*loc=0x12$' bn6f/include/structs/BattleState.inc
+  result: "45:\tu8 Alliance0AliveCount // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 7 lines in bn6f and cport/src/game use it, from battle_getPhaseMode_800A152, battle_isBattleOver,
+    battle_runNextPhase, relatedToIsBattleOver_800A11C, run_next_phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_Alliance0AliveCount' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_runNextPhase sets this field from AliveActorTurnIndex, which gives the count of actors
+    still alive in the turn order.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_isBattleOver tests this field and branches to the early return when it is zero, so a
+    zero count is one of the conditions for the battle to end.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: relatedToIsBattleOver_800A11C adds the actor's alliance id to this field's offset to address
+    the count, and decrements it when a battle actor leaves.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): relatedToIsBattleOver_800A11C
+    has `(&battle_state->Alliance0AliveCount)[alliance]--;`. It is the entry for alliance 0 in a per-alliance
+    count that drops when an actor leaves.'
+  refs:
+  - relatedToIsBattleOver_800A11C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_runNextPhase has `battle_state->Alliance0AliveCount
+    = actor_count;`. It is filled from the number of actors in the turn list.'
+  refs:
+  - battle_runNextPhase
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_isBattleOver has `out.lastByte
+    = out.battleState->Alliance0AliveCount;`. A value of 0 is one of the battle-over conditions.'
+  refs:
+  - battle_isBattleOver
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)Alliance0AliveCount\b|\boBattleState_Alliance0AliveCount\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines; first: cport/src/game/asm00_1_800801C.c:10092:    (&battle_state->Alliance0AliveCount)[alliance]--;'
+changes:
+- date: '2026-10-15'
+  what: rename oBattleState_Unk_12 -> oBattleState_Alliance0AliveCount
+  where: bn6f bcccece9
+  tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: rename oBattleState_AliveAllianceCount -> oBattleState_Alliance0AliveCount
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oBattleState_Unk_12
+- oBattleState_AliveAllianceCount

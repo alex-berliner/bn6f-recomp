@@ -1711,7 +1711,7 @@ u32 update_battle_panels(u32 r6) {
             u32 params = 0;
             if (G(PanelData, panel)->Type == PANEL_TYPE_PARAMETERIZED)
                 params = call_object_getPanelParameters_panel_800BFC4(col, row);
-            G(PanelData, panel)->PanelParameters = params;
+            G(PanelData, panel)->CrackedPanelFlags = params;
 
             panel += sizeof(PanelData);
         }
@@ -2344,19 +2344,19 @@ u32 process_battle_panels(void) {
         for (u32 col = 1; col <= PANEL_COLS; col++) {
             PanelData *pd = call_get_panel_data(col, row);
             u8  alliance = pd->Alliance;
-            pd->CachedAlliance = alliance;
+            pd->DisplayAlliance = alliance;
 
-            u16 cell_timer = pd->ClaimTimer;
+            u16 cell_timer = pd->AllianceBlinkTimer;
             if (cell_timer != 0) {
                 cell_timer--;
-                pd->ClaimTimer = cell_timer;
+                pd->AllianceBlinkTimer = cell_timer;
 
                 /* extract bit 2 of the decremented timer */
                 u8 toggle = (cell_timer & 4) >> 2;
                 final_r3  = toggle;
 
-                u8 vis = pd->CachedAlliance;
-                pd->CachedAlliance = vis ^ toggle;
+                u8 vis = pd->DisplayAlliance;
+                pd->DisplayAlliance = vis ^ toggle;
             } else {
                 final_r3 = alliance;
             }
@@ -2769,7 +2769,7 @@ enum {
 static CrackPanelResult set_damaged_panel(PanelData *panel, u32 flags, u32 type) {
     panel->Flags = flags;
     panel->Type = type;
-    panel->Animation = type;
+    panel->CachedType = type;
 
     u32 sound = call_PlaySoundEffect(SOUND_PANEL_CRACK, type);
 
@@ -2844,7 +2844,7 @@ static inline call_PlaySoundEffect_result_object_crackPanelDup1 call_PlaySoundEf
 static CrackPanelResult_object_crackPanelDup1 change_panel(PanelData *panel, u32 flags, u32 type) {
     panel->Flags = flags;
     panel->Type = type;
-    panel->Animation = type;
+    panel->CachedType = type;
 
     call_PlaySoundEffect_object_crackPanelDup1(SOUND_PANEL_CRACK_object_crackPanelDup1, type);
     return (CrackPanelResult_object_crackPanelDup1){ 1, flags, type };
@@ -2933,7 +2933,7 @@ PanelBreakResult break_panel_object_breakPanel(u32 arg0, u32 arg1) {
     flags = (flags & ~PANEL_FLAG_RESET_MASK) + 1;
     panel->Flags = flags;
     panel->Type = PANEL_TYPE_BROKEN_object_breakPanel;
-    panel->Animation = PANEL_TYPE_BROKEN_object_breakPanel;
+    panel->CachedType = PANEL_TYPE_BROKEN_object_breakPanel;
 
     /* Play the break sound. Its r2 is what the sound routine left behind. */
     u32 sfx = call_PlaySoundEffect_object_breakPanel(SFX_PANEL_BREAK_object_breakPanel, PANEL_TYPE_BROKEN_object_breakPanel);
@@ -2989,7 +2989,7 @@ void break_panel_object_breakPanel_dup1(u32 object, u32 panelKey) {
         flags = (flags & ~PANEL_CLEAR_MASK_NORM) + 1;
         panel->Flags = flags;
         panel->Type = 1;
-        panel->Animation = 1;
+        panel->CachedType = 1;
         call_PlaySoundEffect_object_breakPanel_dup1(PANEL_BREAK_SOUND, 1);
         return;
     }
@@ -2998,7 +2998,7 @@ void break_panel_object_breakPanel_dup1(u32 object, u32 panelKey) {
     flags = ((flags | PANEL_BLOCK_BIT) & ~PANEL_CLEAR_MASK_BLOCK) + 3;
     panel->Flags = flags;
     panel->Type = 3;
-    panel->Animation = 3;
+    panel->CachedType = 3;
     call_PlaySoundEffect_object_breakPanel_dup1(PANEL_BREAK_SOUND, 3);
 }
 
@@ -3065,7 +3065,7 @@ static u32 break_panel(u32 panel_x, u32 panel_y) {
     /* the low bits of the flags word mirror the panel type */
     ST32((u32)(uintptr_t)panel + oPanelData_Flags, flags);
     ST8((u32)(uintptr_t)panel + oPanelData_Type, type);
-    ST8((u32)(uintptr_t)panel + oPanelData_Animation, type);
+    ST8((u32)(uintptr_t)panel + oPanelData_CachedType, type);
 
     R1 = flags;
     call_PlaySoundEffect_object_breakPanel_dup2(SOUND_PANEL_BREAK, type);
@@ -3149,7 +3149,7 @@ BreakPanelResult break_or_crack_panel(u32 x, u32 y) {
     }
     panel->Flags = flags;
     panel->Type = type;
-    panel->Animation = type;
+    panel->CachedType = type;
 
     call_PlaySoundEffect_result_object_breakPanel_dup3 sound = call_PlaySoundEffect_object_breakPanel_dup3(SFX_PANEL_BREAK, type);
     result.changed = 1;
@@ -3225,7 +3225,7 @@ static void break_panel_loud(u32 arg0, u32 arg1) {
 
     panel->Flags = new_flags;
     panel->Type = state;
-    panel->Animation = state;
+    panel->CachedType = state;
 
     call_PlaySoundEffect_object_breakPanelLoud(SOUND_PANEL_BREAK_object_breakPanelLoud, state);
 }
@@ -3473,7 +3473,7 @@ PanelAllianceResult set_panel_alliance(u32 object, u32 position, u32 alliance,
         return result;
 
     panel->Alliance = alliance;
-    panel->ClaimTimer = 0;
+    panel->AllianceBlinkTimer = 0;
 
     /* The callee takes the object, position and alliance again, plus the context. */
     call_object_updatePanelParameters_result_object_setPanelAlliance update =
@@ -6048,7 +6048,7 @@ static inline call_convertXYToPanelXY_800E258_result call_convertXYToPanelXY_800
  * reviewing. */
 PanelXY_convertBattleObjectXYToPanelXY_800E24C convert_battle_object_to_panel_xy(const BattleObject *obj) {
     u32 x = *(const u32 *)&obj->X;
-    u32 y = *(const u32 *)&obj->Y;
+    u32 y = *(const u32 *)&obj->YFraction;
     call_convertXYToPanelXY_800E258_result converted = call_convertXYToPanelXY_800E258(x, y);
     PanelXY_convertBattleObjectXYToPanelXY_800E24C panel = { converted.panel_x, converted.panel_y };
     return panel;
@@ -7484,10 +7484,10 @@ static u32 tick_status_effect_timers(u32 spawn_r3, u32 spawn_r4, BattleObject *o
         return caller_r4;
 
     /* --- Paralysis-type effect (flag 0x800, action 4) --- */
-    if (!count_down_timer(&coll->StatusEffectTimer1)) {
+    if (!count_down_timer(&coll->ParalyzeTimer)) {
         call_object_clearFlag(0x800, obj);
         call_object_clearFlag2(8, obj);
-        coll->StatusEffectTimer1 = 0;
+        coll->ParalyzeTimer = 0;
     } else {
         if (requested & 8) {
             call_object_clearFlag2(0x88, obj);
@@ -7513,14 +7513,14 @@ static u32 tick_status_effect_timers(u32 spawn_r3, u32 spawn_r4, BattleObject *o
             call_object_clearFlag2(0x30080, obj);
             enter_status_action(obj, 6);
             coll->StatusEffectTimer = 0;
-            coll->StatusEffectTimer1 = 0;
+            coll->ParalyzeTimer = 0;
             coll->HitStunTimer = 0;
         }
         call_object_clearFlag(0x80008000, obj);
         if (!(call_object_getFlag_object_tickStatusEffectTimers_800E730(obj) & 0x10000)) {
             call_object_setFlag1_result set = call_object_setFlag1(0x10000, obj);
             enter_status_action(obj, 6);
-            if (coll->Unk_58 != 0) {
+            if (coll->StatusEffectPtr != 0) {
                 /* effect object already exists: skip the hit-stun countdown */
                 skip_hitstun_tick = true;
             } else {
@@ -7537,24 +7537,24 @@ static u32 tick_status_effect_timers(u32 spawn_r3, u32 spawn_r4, BattleObject *o
     if (!skip_hitstun_tick && !count_down_timer(&coll->HitStunTimer)) {
         call_object_clearFlag(0x80000000, obj);
         coll->HitStunTimer = 0;
-        coll->StunSubTimer = 0;
+        coll->StunEffectObjectPtr = 0;
     } else {
         if (requested & 0x20000) {
             call_object_clearFlag2(0x20080, obj);
             enter_status_action(obj, 7);
             coll->StatusEffectTimer = 0;
-            coll->StatusEffectTimer1 = 0;
+            coll->ParalyzeTimer = 0;
             coll->HitInvulTimer = 0;
         }
         call_object_clearFlag(0x8000, obj);
         if (!(call_object_getFlag_object_tickStatusEffectTimers_800E730(obj) & 0x80000000)) {
             call_object_setFlag1_result set = call_object_setFlag1(0x80000000, obj);
             enter_status_action(obj, 7);
-            if (coll->StunSubTimer != 0) {
+            if (coll->StunEffectObjectPtr != 0) {
                 skip_status_tick = true;
             } else {
                 call_battle_spawnLinkedObj3C_result sp = call_battle_spawnLinkedObj3C(
-                    set.collisionData, set.flags, spawn_r3, spawn_r4, (u32)(uintptr_t)obj, &coll->StunSubTimer);
+                    set.collisionData, set.flags, spawn_r3, spawn_r4, (u32)(uintptr_t)obj, &coll->StunEffectObjectPtr);
                 spawn_r3 = sp.r3;
             }
         }
@@ -7565,19 +7565,19 @@ static u32 tick_status_effect_timers(u32 spawn_r3, u32 spawn_r4, BattleObject *o
         call_object_clearFlag(0x8000, obj);
         call_object_clearFlag2(0x80, obj);
         coll->StatusEffectTimer = 0;
-        coll->LastHitObjectPtr = 0;
+        coll->StatusEffectObjectPtr = 0;
     } else {
         if (requested & 0x80) {
             call_object_clearFlag2(0x30088, obj);
-            coll->StatusEffectTimer1 = 0;
+            coll->ParalyzeTimer = 0;
             coll->HitInvulTimer = 0;
             coll->HitStunTimer = 0;
         }
         call_object_setFlag1(0x8000, obj);
         call_object_clearFlag_result clr = call_object_clearFlag(0x80010800, obj);
-        if (coll->LastHitObjectPtr == 0) {
+        if (coll->StatusEffectObjectPtr == 0) {
             call_battle_spawnParentLinkedObj6_result sp = call_battle_spawnParentLinkedObj6(
-                clr.collision_data, clr.flags, spawn_r3, 0, (u32)(uintptr_t)obj, &coll->LastHitObjectPtr);
+                clr.collision_data, clr.flags, spawn_r3, 0, (u32)(uintptr_t)obj, &coll->StatusEffectObjectPtr);
             spawn_r3 = sp.r3;
         }
     }
@@ -7880,7 +7880,7 @@ static void clear_object_state(BattleObject *object) {
         remaining -= panel_damage[slot];
         panel_damage[slot] = 0;
     }
-    collision->PanelDamage7 = 0;
+    collision->MoodDamage = 0;
 
     if (remaining > 0) {
         collision->FinalDamage = remaining;
@@ -8032,7 +8032,7 @@ void battle_recoverFromHit_impl(BattleObject *object) {
 
     CollisionData *collision = object->CollisionDataPtr;
     collision->HitStunTimer = 0;
-    collision->StatusEffectTimer1 = 0;
+    collision->ParalyzeTimer = 0;
 }
 
 /* battle_recoverFromHit: takes the battle object; it has no outputs of its own. */

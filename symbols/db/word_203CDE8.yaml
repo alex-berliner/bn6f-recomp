@@ -604,7 +604,7 @@ open_questions:
   built). Better still, give eBattleFolder its full 60 bytes in bn6f/ewram.s and drop this label and byte_203CDEA,
   whose first 2 bytes are slot 29.'
 - Which battle-effect flag bit 0x80 is (it gates both the Regular chip and the Tag pair); BattleState+0x17 is named
-  oBattleState_BeastOutFlag in battle_populateBattleFolder_800A3E4, which the Regular-chip use here contradicts.
+  oBattleState_RegularChipPending in battle_populateBattleFolder_800A3E4, which the Regular-chip use here contradicts.
 sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
 - Claude session_01DywpM9x1GYhwUsv45iVPi1 (review of Hyper glm-5.3-flash drafts)

@@ -1,30 +1,73 @@
 name: oBattleObject_XCoord
 address: '0x34'
 kind: struct-field
-status: probable
-summary: 'X position as one 16.16 fixed-point word: X is its fraction, X16 the whole pixels.'
+status: confirmed
+summary: The object's world X position (16.16 fixed point), set from its panel or parent and advanced
+  by X velocity as it moves.
 struct: BattleObject
 offset: '0x34'
 size: 4
 evidence:
 - method: data-inspection
   date: '2026-12-21'
-  detail: 'oBattleObject_XCoord is a 4-byte field at offset 0x34 of struct BattleObject.'
+  detail: oBattleObject_XCoord is a 4-byte field at offset 0x34 of struct BattleObject.
   refs:
   - bn6f/include/structs/BattleObject.inc
-  reproduce: 'grep -n -E ''u32[[:space:]]+XCoord[[:space:]].*loc=0x34$'' bn6f/include/structs/BattleObject.inc'
-  result: '209:	u32 XCoord // loc=0x34'
+  reproduce: grep -n -E 'u32[[:space:]]+XCoord[[:space:]].*loc=0x34$' bn6f/include/structs/BattleObject.inc
+  result: "209:\tu32 XCoord // loc=0x34"
 - method: assembly-reading
   date: '2026-12-21'
   detail: 'The assembly reads and writes 4 bytes at once at oBattleObject_X (ldr|str): 605 instructions.'
-  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oBattleObject_X\]'' bn6f/asm | wc -l'
+  reproduce: grep -rhE '(ldr|str) r[0-7], ?\[r[0-7],#oBattleObject_X\]' bn6f/asm | wc -l
   result: '605'
 - method: caller-analysis
   date: '2026-12-21'
-  detail: '435 lines of readable C name a member XCoord; that C passed the full route suite.'
-  reproduce: 'grep -rnE ''(->|\.)XCoord\b'' cport/src/game --include=''*.c'' | head -5'
+  detail: 435 lines of readable C name a member XCoord; that C passed the full route suite.
+  reproduce: grep -rnE '(->|\.)XCoord\b' cport/src/game --include='*.c' | head -5
   result: 'first: cport/src/game/asm31_80E0F02.c:1533:    u32 x = G(BattleObject, target)->XCoord;'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_setCoordinatesFromPanels
+    has `battleObject->XCoord = coords.r0;`. It receives the X pixel coordinate of the object''s panel.'
+  refs:
+  - object_setCoordinatesFromPanels
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_setPanelsFromCoordinates
+    has `u32 x = obj->XCoord;`. It is converted back into PanelX.'
+  refs:
+  - object_setPanelsFromCoordinates
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_fallToGroundAndFreeSelf
+    has `u32 pos_x = object->XCoord + vel_x;`. It is a position advanced by the X velocity.'
+  refs:
+  - object_fallToGroundAndFreeSelf
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 393 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)XCoord\b|\boBattleObject_XCoord\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:3606:            u32 x = obj->XCoord;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(XCoord) and changed(PanelX) and prev(PanelX)
+    >= 1 and prev(PanelX) <= 6 and PanelX >= 1 and PanelX <= 6 and prev(XCoord) != 0 and not changed(Flags)`
+    then `(signed(XCoord) > signed(prev(XCoord))) == (PanelX > prev(PanelX))`. Held on 28,829 of 28,909
+    frames in 102 routes; the field took 262144, 1310720, 2195456, 2211840, 2359296, 2373134. Put in its
+    place, 24 of 24 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_XCoord --when 'changed(XCoord) and changed(PanelX)
+    and prev(PanelX) >= 1 and prev(PanelX) <= 6 and PanelX >= 1 and PanelX <= 6 and prev(XCoord) != 0
+    and not changed(Flags)' --then '(signed(XCoord) > signed(prev(XCoord))) == (PanelX > prev(PanelX))'
+    --routes scn_st_r11_ke
+  result: held on 124 of 124 frames; 0 of 23 other fields pass
 changes:
 - date: '2026-12-21'
-  what: 'field added to struct BattleObject'
+  what: field added to struct BattleObject
   where: bn6f/include/structs/BattleObject.inc
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

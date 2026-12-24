@@ -7,7 +7,7 @@ summary: 'Initializes an AI attack: loads difficulty tier, sets phase flags, con
   the attack with object_setAttack0(0xc).'
 interface: (r0 = attack AI data ptr, r5 = attacker object, r7 = oAIAttackVars state) -> r0 = 0 (from object_setAttack0);
   no flags expected
-details: Reads the enemy AI difficulty byte via battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AiDifficultyTier,
+details: Reads the enemy AI difficulty byte via battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AttackVariant,
   then writes 0x10 to InitFlag (a state-machine phase marker). Calls sub_80FB062(2) to configure something
   (likely an attack mode/step), then fills AttackDuration from sub_80FAF7C and AttackBoost2/TimerOrCycles/SubStepIndex
   from sub_80FAF44. Installs sub_80FB812 as PanelChooseCallback — the routine that picks panels while
@@ -16,7 +16,7 @@ details: Reads the enemy AI difficulty byte via battle_getAiDifficultyTier_800FE
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AiDifficultyTier] after bl battle_getAiDifficultyTier_800FE36 caches
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 caches
     AI difficulty; ldr r0,off_80FB110 (=sub_80FB812+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback]
     installs a per-attack callback; eor r0,r1(1) + bl battle_findPlayer + str r0,[r7,#oAIAttackVars_TargetObjectPtr]
     targets the opposing side's player; writes InitFlag 0x10, AttackDuration, AttackBoost2, TimerOrCycles,

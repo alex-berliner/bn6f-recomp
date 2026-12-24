@@ -10,7 +10,7 @@ details: This is a battle-mode sub-state step keyed off the state struct in r5. 
   == 0) it calls setupNaviDisplay_802C34E with the 12-byte result record at unk_2035260 (battle state
   +0x0D area) to build the result-screen/navi display, then latches the init flag to 4 so setup runs only
   once. Every frame it calls battle_initChipSelect_802BD60, which initializes the chip-select/custom screen
-  at eS20364C0 and returns nonzero when done. Once that returns nonzero, it sets oBattleState_Index_01
+  at eS20364C0 and returns nonzero when done. Once that returns nonzero, it sets oBattleState_PhaseIndex
   = 0x14 and clears oBattleState_StatePhaseAndInitFlag, moving to the next battle state; otherwise it
   returns with the state unchanged.
 evidence:
@@ -19,7 +19,7 @@ evidence:
   detail: 'init-once guard: ldrb/tst on oBattleState_SubPhaseInitFlag gates the one-time bl setupNaviDisplay_802C34E
     (asm lines 2-7); setupNaviDisplay_802C34E is called with off_800999C -> unk_2035260, the battle result
     record it copies into eS20364C0; per-frame bl battle_initChipSelect_802BD60 with tst/bne on its return
-    controls phase completion (asm lines 9-12); completion writes oBattleState_Index_01 = 0x14 and zeroes
+    controls phase completion (asm lines 9-12); completion writes oBattleState_PhaseIndex = 0x14 and zeroes
     oBattleState_StatePhaseAndInitFlag, the standard state-advance pattern (asm lines 13-17)'
   refs:
   - bn6f/asm/asm00_1.s:14574

@@ -57,9 +57,9 @@ evidence:
   reproduce: grep -l '^08012dfc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'The time-stop chain''s fields, from the stores at 0x08012E4E: +0x2A (oAIData_FrozenJoypadReleased) =
-    raw held, +0x30 (oAIData_JoypadFrozen) = previous held, +0x2C (oAIData_TimeStopMirrorHeld) = newly pressed,
-    +0x2E (oAIData_JoypadHeldPrev) = newly released; all four zeroed outside a time stop. The main chain (+0x22..+0x28)
+  detail: 'The time-stop chain''s fields, from the stores at 0x08012E4E: +0x2A (oAIData_TimeStopJoypadHeld) =
+    raw held, +0x30 (oAIData_TimeStopPrevHeld) = previous held, +0x2C (oAIData_TimeStopMirrorHeld) = newly pressed,
+    +0x2E (oAIData_TimeStopJoypadReleased) = newly released; all four zeroed outside a time stop. The main chain (+0x22..+0x28)
     is updated during a time stop too. Chip code reads +0x2C bit 0 (A) in ElementMan, EraseMan, BurnSqr, Magnum
     and CircGun.'
   refs:

@@ -1,9 +1,9 @@
 name: oWarp2011bb0_Y
 address: '0x8'
 kind: struct-field
-status: hypothesis
-summary: The Y coordinate of the warp destination, passed along with X and Z to place the player when
-  entering the target map.
+status: confirmed
+summary: Y coordinate where the player is placed after the warp. Sprite routines were also seen touching
+  this offset, but the warp use is clear.
 struct: Warp2011bb0
 offset: '0x8'
 size: 4
@@ -34,10 +34,32 @@ evidence:
   date: '2026-12-11'
   detail: The assembly in map_triggerEnterMapOnWarp_8005C04 loads Y with X and Z and stores them when
     the warp is finalised, so the field is treated as one part of a position.
-open_questions:
-- 'Kept hypothesis: model says partly.'
-- Only one function, under two names (asm and C port), uses this field. The context does not show whether
-  Y is a height axis or a tile or pixel coordinate, or how the game applies it on arrival.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): map_triggerEnterMapOnWarp_8005C04
+    has `y = warp->Y;`. The value becomes y, which is written to GameState PlayerY.'
+  refs:
+  - map_triggerEnterMapOnWarp_8005C04
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)Y\b|\boWarp2011bb0_Y\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm03_0_802F2C8.c:1507:    camera->Y = y;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(WarpState) and WarpState == 2` then
+    `GameState.PlayerY == Y`. Held on 1,168 of 1,168 frames in 39 routes; the field took 0, 786432, 1048576,
+    1966080, 2752512, 4194304. Put in its place, 11 of 11 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oWarp2011bb0_Y --when 'changed(WarpState) and WarpState
+    == 2' --then 'GameState.PlayerY == Y' --routes beastsp_r11 story8 story3
+  result: held on 37 of 37 frames; 0 of 11 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oWarp2011bb0_Y)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

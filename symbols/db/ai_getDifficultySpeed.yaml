@@ -7,7 +7,7 @@ summary: Computes a difficulty-scaled movement/attack speed (16.16 fixed-point) 
 interface: (r7 = battle object AI vars struct) -> r0 = frontDirection * speedByDifficulty (16.16 fixed,
   +3.0/+3.5/+4.0/+4.5), r1 = (360 << 16) / speed (frames to cross 360 units); flags from division
 details: Calls object_getFrontDirection to get +1/-1 based on the object's alliance and DirectionFlip.
-  Reads the AI difficulty tier from [r7, oAIAttackVars_AiDifficultyTier] and indexes a word table at 0x80F7130
+  Reads the AI difficulty tier from [r7, oAIAttackVars_AttackVariant] and indexes a word table at 0x80F7130
   whose entries are 0x30000, 0x38000, 0x40000, 0x48000 — i.e. 3.0/3.5/4.0/4.5 in 16.16 fixed point, higher
   tier = faster. It computes 9 * (0x28 << 16) = 360 << 16 and uses SWI 6 (Div) to get r1 = (360 << 16)
   / speed, i.e. the time to traverse 360 units at that speed; the tier-1 (3.5) division truncates to 102.
@@ -18,7 +18,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'bl object_getFrontDirection then mul r4, r1 sign-flips the speed by the object''s facing/alliance
-    (asm lines 2-8); ldrb from [r7, oAIAttackVars_AiDifficultyTier] << 2 indexes table 0x80F7130: entries
+    (asm lines 2-8); ldrb from [r7, oAIAttackVars_AttackVariant] << 2 indexes table 0x80F7130: entries
     0x00030000/0x00038000/0x00040000/0x00048000 = 3.0-4.5 in 16.16 fixed; mov r0,#9; r2=0x28<<16; mul;
     svc 6 implements (360<<16)/speed, so r1 is a travel-duration and r0 the signed speed; return sequence
     mov r1, r0; mov r0, r4 swaps quotient and product, returning speed in r0 and duration in r1'

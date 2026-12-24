@@ -18,7 +18,7 @@ details: Reads camera nextX/nextY/nextZ (>>16) plus ShakeOffsetX from the toolki
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r3,[r3,#oToolkit_CameraPtr] then oCamera_nextX_3c/oCamera_ShakeOffsetX etc.: camera-based
+  detail: 'ldr r3,[r3,#oToolkit_CameraPtr] then oCamera_nextX_3c/oCamera_MirrorShakeCorrectionX etc.: camera-based
     transform; add r1,#0x78 / add r6,#0x50: 240x160 screen centering of camera-relative coords; eor r2,#0x10
     / and r2,#0x30 then bic/orr into [r5+0x13]: hflip flag fixup when mirrored; strb r6,[r5,#0xe]/strb
     r7,[r5,#0xf]: Z (or X) stored as per-sprite depth/sort value; neg r1,r1 under tst r6: X sign inversion

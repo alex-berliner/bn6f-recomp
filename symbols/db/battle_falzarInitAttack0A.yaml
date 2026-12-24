@@ -7,7 +7,7 @@ summary: Sets up the AI attack-vars block to begin Falzar enemy attack id 0xA (c
   player before triggering object_setAttack0).
 interface: (r0 = caller-set arg for battle_aiLoadAttackParams; r5 = battle object whose alliance is inverted for
   targeting) -> r0 = 0xA into object_setAttack0; no meaningful return
-details: Writes the AI difficulty tier into oAIAttackVars_AiDifficultyTier, clears oAIAttackVars_InitFlag, and installs
+details: Writes the AI difficulty tier into oAIAttackVars_AttackVariant, clears oAIAttackVars_HitElementFlags, and installs
   sub_81064C4 as the oAIAttackVars_PanelChooseCallback. Calls battle_aiLoadAttackParams, storing its four results
   as AttackDuration, AttackBoost2, TimerOrCycles, and SubStepIndex in the AI attack-variable block. Sets oAIAttackVars_ScratchVar
   to 100 + r5 (r5 appears to be a coordinate/index basis, possibly a panel position). Reads the object's Alliance

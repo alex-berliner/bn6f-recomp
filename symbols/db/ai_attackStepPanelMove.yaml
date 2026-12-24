@@ -14,7 +14,7 @@ details: Each invocation decrements oAIAttackVars_StepTimer and returns until it
   panels, sets oBattleObject_Z16 to 0xFF (reappear/rise-from-ground height), clears the object's collision
   region, and clears a matching id record in the byte_203EB50 table (likely a reserved/warp marker). It
   then sets oAIAttackVars_HitElement to 8, handing off to the attack's hit phase. If no panel is returned
-  it clears oAIAttackVars_HasMoved and calls object_exitAttackState_801171C to abort the attack.
+  it clears oAIAttackVars_AttackSucceeded and calls object_exitAttackState_801171C to abort the attack.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -22,7 +22,7 @@ evidence:
     byte_81045D8 indexed by oBattleObject_Alliance<<3 passed as r2/r3 to the panel-choose callback; teleport:
     writes r0/r1 to FuturePanelX/Y and PanelX/Y then calls object_setCoordinatesFromPanels + object_updateCollisionPanels;
     reappear cues: oBattleObject_Z16 = 0xFF, object_clearCollisionRegion, sub_801DD34 clears the id''s
-    record in byte_203EB50; failure path: clears oAIAttackVars_HasMoved and calls object_exitAttackState_801171C'
+    record in byte_203EB50; failure path: clears oAIAttackVars_AttackSucceeded and calls object_exitAttackState_801171C'
   refs:
   - bn6f/asm/asm31.s:163483
   - 0x0801A074 object_clearCollisionRegion

@@ -1,0 +1,44 @@
+name: oS200A220_GlyphWidthTableIndex
+address: '0x3'
+kind: struct-field
+status: probable
+summary: Font index that selects which glyph width table advances the text cursor. It is set when a sprite
+  text script is started.
+struct: S200A220
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200A220_GlyphWidthTableIndex is a 1-byte field at offset 0x3 of struct S200A220.
+  refs:
+  - bn6f/include/structs/S200A220.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+GlyphWidthTableIndex[[:space:]].*loc=0x3$' bn6f/include/structs/S200A220.inc
+  result: "11:\tu8 GlyphWidthTableIndex // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_runAnimationScript has
+    `work->GlyphWidthTableIndex = mode;`. The caller chooses it for each script run.'
+  refs:
+  - sprite_runAnimationScript
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)GlyphWidthTableIndex\b|\boS200A220_GlyphWidthTableIndex\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/asm03_2.c:148:    work->GlyphWidthTableIndex = mode;'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200A220_GlyphWidthTableIndex)
+previous_names:
+- oS200A220_Unk_03
+changes:
+- date: '2026-12-24'
+  what: rename oS200A220_Unk_03 -> oS200A220_GlyphWidthTableIndex
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

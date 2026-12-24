@@ -1,9 +1,8 @@
 name: CurHP
 address: '0x40'
 kind: struct-field
-status: probable
-summary: A two byte field holding the current HP of the navi equipped in the PET, which is healed to full,
-  clamped to max HP, and shown in menus and the PET navi screen.
+status: confirmed
+summary: The navi's current HP. It is set to MaxHP on a full heal and saved between battles.
 struct: NaviStats
 offset: '0x40'
 size: 2
@@ -43,9 +42,58 @@ evidence:
   date: '2026-12-10'
   detail: reloadCurNaviStatBoosts_813c3ac writes the navi's MaxHP value into CurHP, clamping it to max
     HP.
-open_questions:
-- The init function doubles the table byte before storing it, so the exact scaling of the default value
-  is not explained by the given context.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): SetCurNaviHPToFull has `call_SetCurPETNaviStatsHword_SetCurNaviHPToFull(navi,
+    oNaviStats_CurHP, max_hp);`. Healing copies MaxHP into it.'
+  refs:
+  - SetCurNaviHPToFull
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): submenu_subchip_init_8123F7C has
+    `u32 cur_hp = call_GetCurPETNaviStatsHword(navi, oNaviStats_CurHP);`. The sub-chip menu reads it as
+    current HP.'
+  refs:
+  - submenu_subchip_init_8123F7C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 7 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CurHP\b|\boNaviStats_CurHP\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm37_0.c:1998:        set_navi_stat(0, oNaviStats_CurHP, max_hp);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `CustomLevel >= 5 and CustomLevel <= 8 and MegaChipLimit
+    >= 5 and MegaChipLimit <= 10 and GigaLevel >= 1 and GigaLevel <= 3 and MaxHP >= 100 and MaxHP <= 2000
+    and prev(MaxHP) == MaxHP and prev(CustomLevel) == CustomLevel and prev(MegaChipLimit) == MegaChipLimit
+    and changed(CurHP) and CurHP > prev(CurHP)` then `CurHP <= MaxHP`. Held on 44 of 44 frames in 14 routes;
+    the field took 140, 411, 412, 413, 414, 415. Put in its place, 36 of 37 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oNaviStats_CurHP --when 'CustomLevel >= 5 and CustomLevel
+    <= 8 and MegaChipLimit >= 5 and MegaChipLimit <= 10 and GigaLevel >= 1 and GigaLevel <= 3 and MaxHP
+    >= 100 and MaxHP <= 2000 and prev(MaxHP) == MaxHP and prev(CustomLevel) == CustomLevel and prev(MegaChipLimit)
+    == MegaChipLimit and changed(CurHP) and CurHP > prev(CurHP)' --then 'CurHP <= MaxHP' --routes beastsp_r6
+    beastsp_r4
+  result: held on 30 of 30 frames; 1 of 37 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `CustomLevel >= 5 and CustomLevel <= 8 and MegaChipLimit
+    >= 5 and MegaChipLimit <= 10 and GigaLevel >= 1 and GigaLevel <= 3 and MaxHP >= 100 and MaxHP <= 2000
+    and CurHP > MaxBaseHP` then `CurHP <= MaxHP and MaxHP > MaxBaseHP`. Held on 1,320,493 of 1,320,493
+    frames in 37 routes; the field took 680, 830, 960, 1040, 1790. Put in its place, 36 of 37 other fields
+    of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oNaviStats_CurHP --when 'CustomLevel >= 5 and CustomLevel
+    <= 8 and MegaChipLimit >= 5 and MegaChipLimit <= 10 and GigaLevel >= 1 and GigaLevel <= 3 and MaxHP
+    >= 100 and MaxHP <= 2000 and CurHP > MaxBaseHP' --then 'CurHP <= MaxHP and MaxHP > MaxBaseHP' --routes
+    scn_st2_r11_gn
+  result: held on 26476 of 26476 frames; 1 of 37 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oNaviStats_CurHP in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

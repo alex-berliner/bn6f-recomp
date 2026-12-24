@@ -1,0 +1,46 @@
+name: oS200A220_GlyphTilesPtr
+address: '0x18'
+kind: struct-field
+status: probable
+summary: Pointer to the glyph tile set in ROM that the sprite text renderer copies characters from. It
+  is set each time a text stream is rendered.
+struct: S200A220
+offset: '0x18'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200A220_GlyphTilesPtr is a 4-byte field at offset 0x18 of struct S200A220.
+  refs:
+  - bn6f/include/structs/S200A220.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+GlyphTilesPtr[[:space:]].*loc=0x18$' bn6f/include/structs/S200A220.inc
+  result: "18:\tu32 GlyphTilesPtr // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_blitTileEntryToBitBuffer
+    has `u32 src = ctx->GlyphTilesPtr + entry_index * BLIT_ENTRY_BYTES;`. It is the base of an array of
+    0x60-byte glyph tiles indexed by character.'
+  refs:
+  - sprite_blitTileEntryToBitBuffer
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)GlyphTilesPtr\b|\boS200A220_GlyphTilesPtr\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines; first: cport/src/game/asm03_2.c:411:    u32 src = ctx->GlyphTilesPtr + entry_index
+    * BLIT_ENTRY_BYTES;'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200A220_GlyphTilesPtr)
+previous_names:
+- oS200A220_Unk_18
+changes:
+- date: '2026-12-24'
+  what: rename oS200A220_Unk_18 -> oS200A220_GlyphTilesPtr
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -101,7 +101,7 @@ static u32 load_cross_entry(CutsceneState *work) {
     GameState *partner = eToolkit.GameStatePtr;
     u8 partner_id = entry->unk_12;
     if (partner_id != NO_PARTNER) {
-        partner->EnterMapFadeParam1 = partner_id;
+        partner->EnterMapFadeType = partner_id;
         partner->EnterMapFadeParam2 = PARTNER_LIST_TERMINATOR;
     }
     return (uintptr_t)partner;
@@ -149,7 +149,7 @@ static struct ChipEntryResult apply_chip_use_entry(CutsceneState *chip_use, u32 
     /* Optional override of the map-enter fade */
     u8 fade_param = entry->unk_12;
     if (fade_param != ENTRY_NO_FADE) {
-        game->EnterMapFadeParam1 = fade_param;
+        game->EnterMapFadeType = fade_param;
         game->EnterMapFadeParam2 = ENTER_MAP_FADE_PARAM2;
     }
 
@@ -541,7 +541,7 @@ static u32 run_l_message_text_script(void) {
         /* Use the map's saved message when no joke or poem applies. */
         call_chatbox_uncompMapTextArchives_803FD3C();
         GameState *gameState = eToolkit.GameStatePtr;
-        call_chatbox_runTrainScript(gameState->SavedByte);
+        call_chatbox_runTrainScript(gameState->LMessageScriptIndex);
     }
 
     return 0;
@@ -4245,7 +4245,7 @@ typedef struct {
  * camera halfway between them. Returns the caller's values unchanged. */
 static CallerValues load_spawn_and_center_camera(CutsceneState *object, CallerValues caller) {
     GameState *game_state = eToolkit.GameStatePtr;
-    u32 spawn_index = game_state->LastMapChangeCounter;
+    u32 spawn_index = game_state->CopyBotSpotIndex;
     u32 entry = A_byte_809ADB4 + spawn_index * SPAWN_ENTRY_SIZE;
 
     /* set up the overworld player */
@@ -4340,7 +4340,7 @@ static inline call_ZeroOWPlayerNaviPaletteIndex_result call_ZeroOWPlayerNaviPale
  * entry; the adapter does not write it. */
 static void apply_ow_player_state(CutsceneState *out_addr) {
     GameState *player_data = eToolkit.GameStatePtr;
-    u32 form_index = player_data->LastMapChangeCounter;
+    u32 form_index = player_data->CopyBotSpotIndex;
     u32 entry = A_byte_809ADB4 + 0x3C * form_index;
 
     /* Z is clear when EVENT_COPYBOT_ACTIVE is set. */
@@ -5523,7 +5523,7 @@ static EnterMapResult load_enter_map_entry(GameState *mapEntry) {
 
     out.lastFadeValue = fadeParam1;
     if (fadeParam1 != ENTER_MAP_NO_FADE) {
-        gameState->EnterMapFadeParam1 = fadeParam1;
+        gameState->EnterMapFadeType = fadeParam1;
         gameState->EnterMapFadeParam2 = ENTER_MAP_DEFAULT_FADE_PARAM2;
         out.lastFadeValue = ENTER_MAP_DEFAULT_FADE_PARAM2;
     }
@@ -7278,7 +7278,7 @@ void try_start_bbs_gui_cutscene(void) {
         return;
 
     /* Convert the one-based BBS selection to a cutscene parameter. */
-    u32 selection = eReqBBSGui.TotalPointsIdx;
+    u32 selection = eReqBBSGui.RequestRank;
     call_StartCutscene_tryStartBbsGuiCutscene_809CF2C(A_byte_809CEB4, 0x32 + (selection - 1));
 }
 

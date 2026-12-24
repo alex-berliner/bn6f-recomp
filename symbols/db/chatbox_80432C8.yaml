@@ -30,7 +30,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-23'
   detail: r1 is 0 when byte r4+1 is 2, 1 when it is 4, and 0 otherwise. strb r1,[r5,r0] with r0 = byte r4+2 + 0x4C.
-    The record offset is count*0xC + 0x154. It stores id, then oChatbox_TileBufferOffset at +4 and oChatbox_Unk_7C
+    The record offset is count*0xC + 0x154. It stores id, then oChatbox_TileBufferOffset at +4 and oChatbox_TextDrawBitPos
     at +8, and writes count+1 to r5+0x1CC. add r4,#3; mov r0,#1. chatbox_FE_numberinput refers to this function.
   refs:
   - cport/src/game/chatbox.c

@@ -1,0 +1,128 @@
+name: oCamera_MirrorShakeCorrectionX
+address: '0x48'
+kind: struct-field
+status: probable
+summary: 'Horizontal shake correction for a mirrored view: minus twice the X shake offset while shaking
+  with the screen mirrored, otherwise 0. Added to camera X when projecting sprites.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Clears the field to 0 on the no-shake path, indicating a transient per-frame shake offset."'
+  refs:
+  - bn6f/asm/asm38.s:1201
+  reproduce: grep -n 'oCamera_MirrorShakeCorrectionX' bn6f/asm/asm38.s | head
+  result: '"str r4, [r5,#oCamera_MirrorShakeCorrectionX]   ; r4=0, after computing RNG shake delta"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Writes a signed RNG-derived 32-bit shake magnitude when the shake flag is enabled, gated by
+    the shake-type byte at eCamera+0x4C (which mirrors oCamera_Unk_0e). Strongly tied to camera shake."'
+  refs:
+  - bn6f/asm/asm38.s:1201
+  reproduce: grep -n 'oCamera_MirrorShakeCorrectionX' bn6f/asm/asm38.s | head
+  result: '"neg r0, r0 / lsl r0, r0, #1 / str r0, [r5,#oCamera_MirrorShakeCorrectionX]   ; guarded by
+    eCamera+0x4C flag"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Zeroed alongside Unk_0e (shake type) when the camera position is snapped back, reinforcing
+    the shake-clearing role."'
+  refs:
+  - bn6f/asm/asm38.s:1201
+  reproduce: grep -n 'oCamera_MirrorShakeCorrectionX' bn6f/asm/asm38.s | head
+  result: '"mov r2, #0 / str r2, [r5,#oCamera_MirrorShakeCorrectionX]   ; in shake-stop / reset path"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: '"Added to nextX_3c (in Q16.16) and then arithmetically shifted right by 16 — i.e. consumed
+    as a sub-pixel additive offset to the projected X scroll, exactly as a shake delta would be applied
+    during sp'
+  refs:
+  - bn6f/asm/asm38.s:1201
+  reproduce: grep -n 'oCamera_MirrorShakeCorrectionX' bn6f/asm/asm38.s | head
+  result: '"ldr r7, [r3,#oCamera_MirrorShakeCorrectionX] / add r4, r4, r7 / asr r4, r4, #0x10"'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 4 assembly lines use oCamera_MirrorShakeCorrectionX.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_MirrorShakeCorrectionX' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 1 lines of readable C name the field (MirrorShakeCorrectionX of struct Camera); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MirrorShakeCorrectionX\b|\boCamera_MirrorShakeCorrectionX\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm38.c:870:    u32 scroll_x = (s32)(cam->nextX_3c + cam->MirrorShakeCorrectionX)
+    >> 16;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: camera_doShakeEffect_80301e8 clears it to 0, then on one path stores a negated and doubled value
+    into it.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: project_sprite_from_camera adds it to nextX_3c to get the screen scroll X. sprite_projectFromCamera
+    is the assembly use of the same sum.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCamera_MirrorShakeCorrectionX is a 4-byte field at offset 0x48 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MirrorShakeCorrectionX[[:space:]].*loc=0x48$' bn6f/include/structs/Camera.inc
+  result: "31:\tu32 MirrorShakeCorrectionX // loc=0x48"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from camera_doShakeEffect_80301e8, sprite_projectFromCamera.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_MirrorShakeCorrectionX' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: camera_doShakeEffect_80301e8 sets MirrorShakeCorrectionX to zero at one point, then stores a
+    value derived from a secondary RNG draw, doubled with a left shift, at another point.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sprite_projectFromCamera loads MirrorShakeCorrectionX, adds it to nextX, and shifts the sum
+    right by 16 to get the sprite's screen X.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): camera_doShakeEffect_80301e8 has
+    `cam->MirrorShakeCorrectionX = (0 - offset_x) << 1;`. When mirrored it holds minus twice the X shake
+    offset.'
+  refs:
+  - camera_doShakeEffect_80301e8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): camera_doShakeEffect_80301e8 has
+    `cam->MirrorShakeCorrectionX = 0;`. It is reset when there is no shake or no mirroring.'
+  refs:
+  - camera_doShakeEffect_80301e8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_projectFromCamera has `u32
+    scroll_x = (s32)(cam->nextX_3c + cam->MirrorShakeCorrectionX) >> 16;`. It is added to the pending
+    camera X for sprite projection.'
+  refs:
+  - sprite_projectFromCamera
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MirrorShakeCorrectionX\b|\boCamera_MirrorShakeCorrectionX\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines; first: cport/src/game/asm38.c:1114:    u32 scroll_x = (s32)(cam->nextX_3c + cam->MirrorShakeCorrectionX)
+    >> 16;'
+changes:
+- date: '2026-10-15'
+  what: rename oCamera_Unk_48 -> oCamera_MirrorShakeCorrectionX
+  where: bn6f 97f8c9ce
+  tool: tools/rename_symbol.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oCamera_ShakeOffsetX -> oCamera_MirrorShakeCorrectionX
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oCamera_Unk_48
+- oCamera_ShakeOffsetX

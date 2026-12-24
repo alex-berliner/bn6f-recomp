@@ -1,0 +1,92 @@
+name: oCollisionData_HitSecondaryElements
+address: '0x76'
+kind: struct-field
+status: probable
+summary: Secondary element bits of the attacks that hit this object, ORed together and later cleared.
+  Bits such as 0x20 and 0x40 trigger object reactions.
+struct: CollisionData
+offset: '0x76'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCollisionData_HitSecondaryElements is a 1-byte field at offset 0x76 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HitSecondaryElements[[:space:]].*loc=0x76$' bn6f/include/structs/CollisionData.inc
+  result: "161:\tu8 HitSecondaryElements // loc=0x76"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No line of bn6f or the readable C uses it by name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_HitSecondaryElements' bn6f |
+    grep -v '// symdb:'
+  result: no lines
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_processCollisionHit has
+    `self->HitSecondaryElements = self->HitSecondaryElements | other->SecondaryElement;`. It accumulates
+    the attacker''s SecondaryElement.'
+  refs:
+  - battle_processCollisionHit
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_handleImpact_802CFF8
+    has `u8 flags = collision_data->HitSecondaryElements;`. Its bit 0x40 is tested to trigger an impact
+    effect.'
+  refs:
+  - battleObject_handleImpact_802CFF8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): airspinObject_update_80D8988 has
+    `(collision->HitSecondaryElements & AIRSPIN_PANEL_FLAG) != 0) {`. Its bit 0x20 changes how AirSpin
+    behaves.'
+  refs:
+  - airspinObject_update_80D8988
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)HitSecondaryElements\b|\boCollisionData_HitSecondaryElements\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines; first: cport/src/game/asm03_0_80299B6.c:9835:    u8 elements = collision_data->HitSecondaryElements;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(HitSecondaryElements & ~prev(HitSecondaryElements))
+    != 0` then `HitByMask != 0`. Held on 290 of 290 frames in 36 routes; the field took 16, 32, 64, 128.
+    Put in its place, 26 of 27 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_HitSecondaryElements --when '(HitSecondaryElements
+    & ~prev(HitSecondaryElements)) != 0' --then 'HitByMask != 0' --routes scn_w4b_r11_erase
+  result: held on 43 of 43 frames; 2 of 16 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(HitSecondaryElements & ~prev(HitSecondaryElements))
+    != 0` then `LinkedCollisionIndices != 0`. Held on 290 of 290 frames in 36 routes; the field took 16,
+    32, 64, 128. Put in its place, 25 of 27 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_HitSecondaryElements --when '(HitSecondaryElements
+    & ~prev(HitSecondaryElements)) != 0' --then 'LinkedCollisionIndices != 0' --routes scn_w4b_r11_erase
+  result: held on 43 of 43 frames; 2 of 16 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(HitSecondaryElements & ~prev(HitSecondaryElements))
+    != 0` then `FlagsFromCollision != 0`. Held on 290 of 290 frames in 36 routes; the field took 16, 32,
+    64, 128. Put in its place, 26 of 27 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCollisionData_HitSecondaryElements --when '(HitSecondaryElements
+    & ~prev(HitSecondaryElements)) != 0' --then 'FlagsFromCollision != 0' --routes scn_w4b_r11_erase
+  result: held on 43 of 43 frames; 2 of 16 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCollisionData_HitSecondaryElements in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oCollisionData_DamageElements
+changes:
+- date: '2026-12-24'
+  what: rename oCollisionData_DamageElements -> oCollisionData_HitSecondaryElements
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

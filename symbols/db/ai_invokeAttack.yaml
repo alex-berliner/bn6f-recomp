@@ -16,7 +16,7 @@ details: 'This is a thin wrapper that reads four fields from the oAIAttackVars s
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r2,[r7,#oAIAttackVars_InitFlag] / ldrb r4,[r7,#oAIAttackVars_AiDifficultyTier] load AI attack struct
+  detail: ldrb r2,[r7,#oAIAttackVars_HitElementFlags] / ldrb r4,[r7,#oAIAttackVars_AttackVariant] load AI attack struct
     fields (sub_8103B10 lines 2-4); ldr r6,[r7,#oAIAttackVars_Damage] / ldr r7,[r7,#oAIAttackVars_TargetObjectPtr]
     load damage and target from same struct; bl sub_80CF058 with r0 untouched forwards the attack context to a single
     shared callee; sole caller is sub_8103A20, and the function runs on recorded battlesweep routes, i.e. during

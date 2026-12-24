@@ -25,7 +25,7 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the flag is non-zero, the code zeroes oAIState_ScriptId and oAIState_SubState. It then reads oAIAttackVars_HasMoved
+  detail: When the flag is non-zero, the code zeroes oAIState_ScriptId and oAIState_SubState. It then reads oAIAttackVars_AttackSucceeded
     and, if that is set, calls sub_8101FE4.
 - method: caller-analysis
   date: '2026-12-15'

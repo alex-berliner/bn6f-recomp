@@ -10,7 +10,7 @@ details: 'Handler for chatbox script opcode 0xEC. r4 points at the current 3-byt
   operand) and r5 at the chatbox object. The step is taken from the operand byte at [r4+2]: if the sub-opcode byte
   at [r4+1] is 1 the operand is used raw, otherwise it is treated as an index into an 8-byte-per-entry table and
   the step is operand*8. The step is added to the 32-bit counter at chatbox+oChatbox_Unk_70 and four times the step
-  (i.e. advance*4, the byte offset of the same table entry) to chatbox+oChatbox_Unk_7C, so the two fields track
+  (i.e. advance*4, the byte offset of the same table entry) to chatbox+oChatbox_TextDrawBitPos, so the two fields track
   the same position in byte and entry-index units. Both updated values are also handed back in r2 (Unk_70) and r1
   (Unk_7C). The command is 3 bytes, so r4 += 3 skips to the next script command, and r0 = 1 tells the interpreter
   to keep running. Falls through a trailing .word 0x303 literal pool entry (padding, not executed).

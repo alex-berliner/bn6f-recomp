@@ -10,9 +10,9 @@ details: 'Called via the battle main dispatcher with r5 pointing at the current 
   runs panel_800BFC4, then initializes the uncomp-screen sprite state at offset eLogoScreenState. Reads the battle-effects
   flags word via GetBattleEffects and, unless bit 3 (0x8) is set, dereferences BattleState->oBattleState_BattleSettings
   (struct pointer at +0xC inside the settings blob) to feed decompSprites_80029A8. Always clears the enemy fade-in
-  list (battle_clearEnemyFadeinList), then writes the literal value 4 into BattleState->oBattleState_Index_00 so
+  list (battle_clearEnemyFadeinList), then writes the literal value 4 into BattleState->oBattleState_StateIndex so
   the battle main loop dispatches battle_update_8007A44 on its next tick. Touches fields oBattleState_BattleSettings
-  and oBattleState_Index_00 on the BattleState struct.
+  and oBattleState_StateIndex on the BattleState struct.
 
   '
 evidence:

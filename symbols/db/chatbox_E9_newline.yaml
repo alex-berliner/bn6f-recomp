@@ -9,11 +9,11 @@ interface: void chatbox_E9_newline(Chatbox* r5 box, u32* r4 cursor) — clobbers
   (lr holds the return address).
 details: "Called as part of the chatbox text-script interpreter when a newline is printed\n(the \"E9\" of the name\
   \ is presumably the textbox opcode). r5 points to the chatbox\nobject; r4 is the script/cursor position used by\
-  \ the interpreter loop.\n\nSteps:\n- Reads the box's graphics-load state byte at oChatbox_BoxGfxLoadState_0F,\n\
+  \ the interpreter loop.\n\nSteps:\n- Reads the box's graphics-load state byte at oChatbox_PrintLine,\n\
   \  increments it, and stores it back.\n- Clears the 32-bit scratch field oChatbox_Unk_70 (per-line/per-state work\
   \ field).\n- If the new state is 3 (box graphics fully loaded): stores 1 (a \"ready/done\"\n  flag) into the word\
   \ at box+0x8C and skips the table lookup.\n- Otherwise (states 1..2): computes (newState-1)*4 and loads a word\
-  \ from a\n  pointer/state table at byte_803FCE4 (off_804115C holds its address), storing\n  the result into oChatbox_Unk_7C.\
+  \ from a\n  pointer/state table at byte_803FCE4 (off_804115C holds its address), storing\n  the result into oChatbox_TextDrawBitPos.\
   \ This appears to be the next chunk pointer or\n  parameters for the box-gfx DMA/OAM load for that state.\n- Always\
   \ does r4 += 1 (advancing the interpreter cursor) and returns 0 in r0.\n\nQuirks: the \"done\" write uses mov\
   \ r2,#0x8c followed by str r0,[r5,r2] rather than\na named offset field. The state counter is allowed to increment\
@@ -81,7 +81,7 @@ coverage:
 - story3
 - wander
 open_questions:
-- Exact meaning of the states 0..3 in oChatbox_BoxGfxLoadState_0F (which gfx chunks each loads).
+- Exact meaning of the states 0..3 in oChatbox_PrintLine (which gfx chunks each loads).
 - 'Contents/layout of the table at byte_803FCE4 (per-state word: pointer? size? both packed?).'
 - Meaning of the fields at +0x70, +0x7C and the ready flag at +0x8C in the chatbox struct; whether behavior past
   state 3 is reachable or guarded by the caller.

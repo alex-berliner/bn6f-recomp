@@ -1,0 +1,59 @@
+name: oStruct203F7D8_LinkSendFlags
+address: '0x2'
+kind: struct-field
+status: probable
+summary: Flags byte whose bit 0 marks a pending countdown block to send over the link. A request sets
+  it and it is cleared once the countdown in SendCountdown drops below zero. The byte also reads 255 or
+  10 at times, which these functions do not explain.
+struct: Struct203F7D8
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oStruct203F7D8_LinkSendFlags is a 1-byte field at offset 0x2 of struct Struct203F7D8.
+  refs:
+  - bn6f/include/structs/Struct203F7D8.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LinkSendFlags[[:space:]].*loc=0x2$' bn6f/include/structs/Struct203F7D8.inc
+  result: "10:\tu8 LinkSendFlags // loc=0x2"
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_requestSetBattleMode_80200A4
+    has `eStruct203F7D8.Unk_02 = eStruct203F7D8.Unk_02 | 1;`. A request sets bit 0 along with the value
+    in Unk_03'
+  refs:
+  - battle_requestSetBattleMode_80200A4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_exchangeLinkPackets_801FF18
+    has `if (linkState->LinkSendFlags & 1) {`. Bit 0 gates the countdown and the sending of words'
+  refs:
+  - battle_exchangeLinkPackets_801FF18
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_exchangeLinkPackets_801FF18
+    has `linkState->LinkSendFlags = linkState->LinkSendFlags & ~1u;`. Bit 0 is cleared when the countdown
+    is finished or not active'
+  refs:
+  - battle_exchangeLinkPackets_801FF18
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)LinkSendFlags\b|\boStruct203F7D8_LinkSendFlags\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm01.c:398:    if (linkState->LinkSendFlags & 1) {'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oStruct203F7D8_LinkSendFlags)
+previous_names:
+- oStruct203F7D8_Unk_02
+changes:
+- date: '2026-12-24'
+  what: rename oStruct203F7D8_Unk_02 -> oStruct203F7D8_LinkSendFlags
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses'
+  where: recomp
+  tool: tools/field_claims.py promote

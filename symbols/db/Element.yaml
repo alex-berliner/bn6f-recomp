@@ -1,9 +1,9 @@
 name: Element
 address: '0xe'
 kind: struct-field
-status: probable
-summary: Packed element byte for the object. The low nibble is its primary element, used for hit effects
-  and collision, and the high nibble holds a second element, likely a secondary weakness.
+status: confirmed
+summary: 'The object''s attack element byte: primary element in the low nibble and secondary element flags
+  in the high nibble. It is set at spawn or when the element is changed.'
 struct: BattleObject
 offset: '0xe'
 size: 1
@@ -34,10 +34,60 @@ evidence:
     type, so the element decides how the object reacts on a Holy panel. battleObject_initNaviObject_8016F56
     ORs the enemy record's element into this byte, and BasicBattleObjectInitialize and battle_spawnEnemyObject
     store the initial value at spawn.
-open_questions:
-- Whether the high nibble is exactly a secondary weakness, as the summary says, is not directly confirmed.
-  battle_spawnEnemyObject derives the stored value by shifting right 12 bits, so its source format is
-  not clear.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battleObject_setElement_8019F8C
+    has `object->Element = element;`. The same packed value is split into the collision primary and secondary
+    elements.'
+  refs:
+  - battleObject_setElement_8019F8C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_setCollisionHitEffectFromElement
+    has `u8 element = object->Element & 0xF;`. The low nibble is an element value.'
+  refs:
+  - battle_setCollisionHitEffectFromElement
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_spawnElementCollisionAtPanel
+    has `return spawn_collision_region_impl(obj->PanelX, obj->PanelY, obj->Element, 0,`. It is passed
+    as the element of a damaging collision region.'
+  refs:
+  - object_spawnElementCollisionAtPanel
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 421 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)Element\b|\boBattleObject_Element\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm00_2_8012BA2.c:18992:    obj->Element = obj->Element | enemy[enemy_getStruct1_struct_Element];'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(Flags & 1) and changed(Element) and Element
+    != 0 and CollisionDataPtr != 0` then `via(CollisionDataPtr, CollisionData.PrimaryElement) == (Element
+    & 15)`. Held on 112 of 112 frames in 32 routes; the field took 1, 2, 3, 4, 5, 32. Put in its place,
+    57 of 57 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_Element --when '(Flags & 1) and changed(Element)
+    and Element != 0 and CollisionDataPtr != 0' --then 'via(CollisionDataPtr, CollisionData.PrimaryElement)
+    == (Element & 15)' --routes beastsp_r4 beastsp_r2a scn_bx_tom scn_x_r11_2 scn_w4b_bxa_tengu scn_w4b_bxa_tom
+  result: held on 32 of 32 frames; 0 of 61 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(Flags & 1) and changed(Element) and Element
+    != 0 and CollisionDataPtr != 0` then `via(CollisionDataPtr, CollisionData.SecondaryElement) == (Element
+    & 240)`. Held on 112 of 112 frames in 32 routes; the field took 1, 2, 3, 4, 5, 32. Put in its place,
+    48 of 57 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_Element --when '(Flags & 1) and changed(Element)
+    and Element != 0 and CollisionDataPtr != 0' --then 'via(CollisionDataPtr, CollisionData.SecondaryElement)
+    == (Element & 240)' --routes beastsp_r4 beastsp_r2a scn_bx_tom scn_x_r11_2 scn_w4b_bxa_tengu scn_w4b_bxa_tom
+  result: weak on 32 of 32 frames; 14 of 61 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleObject_Element in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

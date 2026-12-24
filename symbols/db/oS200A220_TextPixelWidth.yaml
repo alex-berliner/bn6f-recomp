@@ -1,0 +1,77 @@
+name: oS200A220_TextPixelWidth
+address: '0x3c'
+kind: struct-field
+status: probable
+summary: Horizontal pixels of text drawn so far in the current render. It is cleared when a render starts
+  and grows by each glyph width or spacing step.
+struct: S200A220
+offset: '0x3c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS200A220_TextPixelWidth is a 4-byte field at offset 0x3c of struct S200A220.
+  refs:
+  - bn6f/include/structs/S200A220.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextPixelWidth[[:space:]].*loc=0x3c$' bn6f/include/structs/S200A220.inc
+  result: "26:\tu32 TextPixelWidth // loc=0x3c"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 lines of readable C name the field (TextPixelWidth of struct S200A220); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TextPixelWidth\b|\boS200A220_TextPixelWidth\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/ow_player.c:742:    playerObj->TextPixelWidth = LD32(entry
+    + 8);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: set_player_anim_by_direction, load_facing_anim, ow_player_set_facing_and_state and init_slip_run_dirs
+    load it from entry + 8 or the second vector word, next to the animation select byte.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_knockback_or_snap and forced_walk_step compute new_y as Y plus TextPixelWidth, so it moves
+    the player vertically by that amount each call.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sprite_blitTileEntryToBitBuffer
+    has `ctx->TextPixelWidth = ctx->TextPixelWidth + advance;`. Each drawn glyph adds its advance width
+    from a width table.'
+  refs:
+  - sprite_blitTileEntryToBitBuffer
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): sub_3006CA8 has `state->TextPixelWidth
+    += steps;`. A spacing entry moves it forward by the same amount that it moves the bit cursor, divided
+    by 4.'
+  refs:
+  - sub_3006CA8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)TextPixelWidth\b|\boS200A220_TextPixelWidth\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines; first: cport/src/game/asm38.c:2002:    state->TextPixelWidth += steps;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(TextPixelWidth) and TextPixelWidth
+    != 0` then `Unk_1c != 0`. Held on 199 of 199 frames in 6 routes; the field took 8, 35, 43, 44, 46,
+    52. Put in its place, 11 of 12 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200A220_TextPixelWidth --when 'changed(TextPixelWidth)
+    and TextPixelWidth != 0' --then 'Unk_1c != 0' --routes beastsp_r2b
+  result: held on 92 of 92 frames; 1 of 8 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS200A220_TextPixelWidth)
+previous_names:
+- oS200A220_Unk_3c
+changes:
+- date: '2026-12-24'
+  what: rename oS200A220_Unk_3c -> oS200A220_TextPixelWidth
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

@@ -1,0 +1,75 @@
+name: oSubMenu_MarkedChipList
+address: '0x44'
+kind: struct-field
+status: confirmed
+summary: Which list the first marked chip is in (1 or 2), or 0 when nothing is marked. Set on the A press
+  that marks a chip.
+struct: SubMenu
+offset: '0x44'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: oSubMenu_MarkedChipList is a 1-byte field at offset 0x44 of struct SubMenu.
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: grep -n -E 'u8[[:space:]]+MarkedChipList[[:space:]].*loc=0x44$' bn6f/include/structs/SubMenu.inc
+  result: '99:  u8 MarkedChipList // loc=0x44'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a SubMenu pointer under
+    these names: FOLDER_SLOT_A, folder_idx.'
+  reproduce: git grep -nE 'FOLDER_SLOT_A|folder_idx' 25df3e73d -- cport/src/game | head -5
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 3 lines of readable C name a member MarkedChipList; that C passed the full route suite.
+  reproduce: grep -rnE '(->|\.)MarkedChipList\b' cport/src/game --include='*.c' | head -5
+  result: 'first: cport/src/game/asm36.c:7466:    if (r5->MarkedChipList) {'
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): submenu_confirmSelection has `menu->MarkedChipList
+    = selection;`. A stores the current list number, JumpOffset03 / 4 + 1.'
+  refs:
+  - submenu_confirmSelection
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): folderEdit_AConfirmPress_8134A3C
+    has `bool firstSlotFilled = state->MarkedChipList != 0;`. Nonzero means a first chip is already marked.'
+  refs:
+  - folderEdit_AConfirmPress_8134A3C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): submenu_stageEntry has `u32 list_base
+    = dword_804ACB0[menu->MarkedChipList];`. It selects the source chip list.'
+  refs:
+  - submenu_stageEntry
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 9 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)MarkedChipList\b|\boSubMenu_MarkedChipList\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/asm36.c:13189:    if (r5->MarkedChipList) {'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `prev(MarkedChipList) == 0 and MarkedChipList
+    in [1, 2]` then `MarkedChipList == (JumpOffset03 >> 2) + 1`. Held on 419 of 419 frames in 33 routes;
+    the field took 1, 2. Put in its place, 23 of 24 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oSubMenu_MarkedChipList --when 'prev(MarkedChipList)
+    == 0 and MarkedChipList in [1, 2]' --then 'MarkedChipList == (JumpOffset03 >> 2) + 1' --routes beastsp_r9
+  result: held on 120 of 120 frames; 1 of 23 other fields pass
+changes:
+- date: '2026-12-21'
+  what: field added to struct SubMenu
+  where: bn6f/include/structs/SubMenu.inc
+- date: '2026-12-24'
+  what: rename oSubMenu_FolderSlotA -> oSubMenu_MarkedChipList
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oSubMenu_FolderSlotA

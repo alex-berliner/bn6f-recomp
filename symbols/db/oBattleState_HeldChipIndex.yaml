@@ -13,6 +13,6 @@ evidence:
   refs:
   - bn6f/asm/asm00_1.s:9045
   reproduce: grep -n 'oBattleState_HeldChipIndex' bn6f/asm/asm00_1.s | head
-  result: '"ldrh r0, [r5,#oBattleState_AliveActorAndOpponent]\nstrh r0, [r5,#oBattleState_HeldChipIndex]"'
+  result: '"ldrh r0, [r5,#oBattleState_AliveActorCounts]\nstrh r0, [r5,#oBattleState_HeldChipIndex]"'
 previous_names:
 - oBattleState_Unk_12_13

@@ -1,9 +1,9 @@
 name: interactedNPCObject_58
 address: '0x58'
 kind: struct-field
-status: probable
-summary: Pointer to the overworld NPC object that the player is currently interacting with, set when a
-  nearby interactable NPC is found.
+status: confirmed
+summary: Pointer to the overworld NPC object the player is interacting with. It is set when an interactable
+  NPC is found and zeroed at spawn.
 struct: OWPlayerObject
 offset: '0x58'
 size: 4
@@ -35,10 +35,50 @@ evidence:
   date: '2026-12-10'
   detail: ow_player_setCounterTalkStateAfterNpcInteract_809D7C8 loads this slot after the interaction
     and reads the NPC's MovementFlag_0a byte, comparing it to 4 to choose the follow-up player state.
-open_questions:
-- The context does not show whether the slot is cleared after the interaction ends. In the find function
-  the store happens before a zero is loaded into r0, so it is unclear whether that zero is also written
-  to the slot on the failure path.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_findInteractableNPC_809E01C
+    has `player->interactedNPCObject_58 = A_eOverworldNPCObjects + i * sizeof(OverworldNPCObject);`. It
+    stores the address of an NPC object.'
+  refs:
+  - ow_findInteractableNPC_809E01C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_triggerNpcChat has `OverworldNPCObject
+    *npc = G(OverworldNPCObject, player->interactedNPCObject_58);`. It is dereferenced as the NPC to chat
+    with.'
+  refs:
+  - owPlayer_triggerNpcChat
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ow_player_setCounterTalkStateAfterNpcInteract_809D7C8
+    has `OverworldNPCObject *npc_obj = G(OverworldNPCObject, player_obj->interactedNPCObject_58);`. The
+    NPC''s movement flag is read through it.'
+  refs:
+  - ow_player_setCounterTalkStateAfterNpcInteract_809D7C8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)interactedNPCObject_58\b|\boOWPlayerObject_interactedNPCObject_58\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/ow_player.c:1499:    OverworldNPCObject *npc = G(OverworldNPCObject,
+    player->interactedNPCObject_58);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `interactedNPCObject_58 != 0` then `points_to(interactedNPCObject_58,
+    OverworldNPCObject)`. Held on 321,166 of 321,166 frames in 39 routes; the field took 33576880, 33577096,
+    33577312, 33577528, 33577744, 33577960. Put in its place, 16 of 16 other fields of the struct fail
+    it.'
+  reproduce: python3 tools/field_claims.py predict oOWPlayerObject_interactedNPCObject_58 --when 'interactedNPCObject_58
+    != 0' --then 'points_to(interactedNPCObject_58, OverworldNPCObject)' --routes story4
+  result: held on 12282 of 12282 frames; 0 of 11 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOWPlayerObject_interactedNPCObject_58 in bn6f and
   cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

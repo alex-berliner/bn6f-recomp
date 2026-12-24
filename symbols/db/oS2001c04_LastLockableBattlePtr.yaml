@@ -1,0 +1,100 @@
+name: oS2001c04_LastLockableBattlePtr
+address: '0x1c'
+kind: struct-field
+status: confirmed
+summary: Pointer to the battle settings of the last fight that can be locked on to. It is set when such
+  a battle starts and cleared on map change. The sub-chip that locks encounters (apparently LocEnemy)
+  copies it.
+struct: S2001c04
+offset: '0x1c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2001c04_LastLockableBattlePtr is a 4-byte field at offset 0x1c of struct S2001c04.
+  refs:
+  - bn6f/include/structs/S2001c04.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+LastLockableBattlePtr[[:space:]].*loc=0x1c$' bn6f/include/structs/S2001c04.inc
+  result: '21:  u32 LastLockableBattlePtr // loc=0x1c'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oS2001c04_LastLockableBattlePtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_LastLockableBattlePtr' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (LastLockableBattlePtr of struct S2001c04); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)LastLockableBattlePtr\b|\boS2001c04_LastLockableBattlePtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_1.c:6991:        ST32(s2001c04 + oS2001c04_LastLockableBattlePtr,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: StartBattle loads CurBattleDataPtr from the game state and stores it into this field.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_battle_StartBattle stores the battle data pointer from the game state into this field,
+    which matches the assembly.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): StartBattle has `s2001c04->LastLockableBattlePtr
+    = (uintptr_t)game_state->CurBattleDataPtr;`. It takes the current battle data pointer when a battle
+    whose effects include 0x4000 starts.'
+  refs:
+  - StartBattle
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): submenu_subchip_812427C has `subchip->OptCurBattleDataPtr
+    = subchip->LastLockableBattlePtr;`. The sub-chip makes this remembered battle the forced battle data
+    pointer.'
+  refs:
+  - submenu_subchip_812427C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC
+    has `battle_data->LastLockableBattlePtr = 0;`. The remembered battle is dropped on a map change or
+    event flag 0x170C.'
+  refs:
+  - battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 5 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)LastLockableBattlePtr\b|\boS2001c04_LastLockableBattlePtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines; first: cport/src/game/asm00_1.c:5546:    s2001c04->LastLockableBattlePtr = 0;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `LastLockableBattlePtr != 0` then `is_rom(LastLockableBattlePtr)`.
+    Held on 1,416,342 of 1,416,342 frames in 92 routes; the field took 134935168, 134936368, 134945788,
+    134945868, 134946032, 134946600. Put in its place, 6 of 6 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2001c04_LastLockableBattlePtr --when 'LastLockableBattlePtr
+    != 0' --then 'is_rom(LastLockableBattlePtr)' --routes scn_hp_r4_bass scn_battles2_virus2
+  result: held on 16616 of 16616 frames; 0 of 3 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(LastLockableBattlePtr) and LastLockableBattlePtr
+    != 0 and prev(LastLockableBattlePtr) != 0` then `GameState.SubsystemIndex == 8`. Held on 261 of 262
+    frames in 27 routes; the field took 134935168, 134935424, 134935920, 134936048, 134936096, 134936208.
+    Put in its place, 8 of 8 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS2001c04_LastLockableBattlePtr --when 'changed(LastLockableBattlePtr)
+    and LastLockableBattlePtr != 0 and prev(LastLockableBattlePtr) != 0' --then 'GameState.SubsystemIndex
+    == 8' --routes beastsp_r6
+  result: held on 122 of 122 frames; 0 of 7 other fields pass
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oS2001c04_LastLockableBattlePtr)
+previous_names:
+- oS2001c04_Unk_1c
+changes:
+- date: '2026-12-24'
+  what: rename oS2001c04_Unk_1c -> oS2001c04_LastLockableBattlePtr
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

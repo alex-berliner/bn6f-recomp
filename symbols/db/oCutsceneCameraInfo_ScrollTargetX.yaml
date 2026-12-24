@@ -1,0 +1,93 @@
+name: oCutsceneCameraInfo_ScrollTargetX
+address: '0x14'
+kind: struct-field
+status: confirmed
+summary: Target camera X of the current smooth cutscene glide, set when a glide command starts. The memory
+  holds unrelated data when no cutscene camera script is using it.
+struct: CutsceneCameraInfo
+offset: '0x14'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oCutsceneCameraInfo_ScrollTargetX is a 4-byte field at offset 0x14 of struct CutsceneCameraInfo.
+  refs:
+  - bn6f/include/structs/CutsceneCameraInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+ScrollTargetX[[:space:]].*loc=0x14$' bn6f/include/structs/CutsceneCameraInfo.inc
+  result: "18:\tu32 ScrollTargetX // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 11 lines in bn6f and cport/src/game use it, from CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec,
+    CutsceneCameraCmd_smooth_auto_scroll_to_pos, CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player,
+    CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor, scroll_to_pos_relative_to_player, smooth_scroll_to_soul_weapon_cursor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_ScrollTargetX' bn6f | grep
+    -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_pos reads a signed halfword from the cutscene script,
+    shifts it left by 16, and stores it in ScrollTargetX as the fixed X destination.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player adds the overworld player
+    X to an offset and stores the sum in ScrollTargetX, so the target follows the player.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor stores the X result of GetSoulWeaponCursorCameraCoords
+    in ScrollTargetX. The cmd_80372ec command also writes ScrollTargetX from the cutscene state before
+    starting the slide.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The slide code subtracts OldX from ScrollTargetX to get the distance, and the soul weapon and
+    cmd_80372ec paths compare ScrollTargetX with OldX to detect when the slide has reached its target.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player
+    has `camera->ScrollTargetX = (offset.result << 16) + player->X;`. It receives the destination X computed
+    from the script and the player position.'
+  refs:
+  - CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): CutsceneCameraCmd_smooth_auto_scroll_to_pos
+    has `call_SetCameraXYZ(camera->ScrollTargetX,`. When the glide finishes, the camera X is set to this
+    value.'
+  refs:
+  - CutsceneCameraCmd_smooth_auto_scroll_to_pos
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)ScrollTargetX\b|\boCutsceneCameraInfo_ScrollTargetX\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines; first: cport/src/game/map_script_cutscene.c:4193:    camera->ScrollTargetX = (offset.result
+    << 16) + player->X;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `is_rom(CutsceneCameraScriptPtr) and prev(CommandInitialized)
+    == 1 and CommandInitialized == 1 and SmoothAutoScrollDelta > 1 and prev(Timer) - Timer == SmoothAutoScrollDelta`
+    then `min(signed(ScrollStartX), signed(ScrollTargetX)) - 256 <= signed(Camera.X) and signed(Camera.X)
+    <= max(signed(ScrollStartX), signed(ScrollTargetX)) + 256`. Held on 420 of 420 frames in 3 routes;
+    the field took 9043968, 9437184, 21364736, 23724032, 4283564032, 4284743680. Put in its place, 9 of
+    9 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oCutsceneCameraInfo_ScrollTargetX --when 'is_rom(CutsceneCameraScriptPtr)
+    and prev(CommandInitialized) == 1 and CommandInitialized == 1 and SmoothAutoScrollDelta > 1 and prev(Timer)
+    - Timer == SmoothAutoScrollDelta' --then 'min(signed(ScrollStartX), signed(ScrollTargetX)) - 256 <=
+    signed(Camera.X) and signed(Camera.X) <= max(signed(ScrollStartX), signed(ScrollTargetX)) + 256' --routes
+    beastsp_r6
+  result: held on 300 of 300 frames; 0 of 9 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oCutsceneCameraInfo_ScrollTargetX in bn6f and cport/src/game;
+  claude haiku description)
+previous_names:
+- oCutsceneCameraInfo_NewX
+changes:
+- date: '2026-12-24'
+  what: rename oCutsceneCameraInfo_NewX -> oCutsceneCameraInfo_ScrollTargetX
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

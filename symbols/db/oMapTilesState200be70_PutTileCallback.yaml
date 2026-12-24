@@ -1,0 +1,70 @@
+name: oMapTilesState200be70_PutTileCallback
+address: '0x18'
+kind: struct-field
+status: probable
+summary: Per-map routine that writes one map cell's tile ids into the BG window. Loaded from the map's
+  callback table at map setup.
+struct: MapTilesState200be70
+offset: '0x18'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oMapTilesState200be70_PutTileCallback is a 4-byte field at offset 0x18 of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PutTileCallback[[:space:]].*loc=0x18$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "16:\tu32 PutTileCallback // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 lines in bn6f and cport/src/game use it, from initMapTilesState_803037c, init_map_tiles_state,
+    put_tile_ids, redraw_window.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oMapTilesState200be70_PutTileCallback' bn6f
+    | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: initMapTilesState_803037c stores the first word of a source table here and the next word at
+    the following offset, and init_map_tiles_state fills an array indexed by i that starts at this field.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: redraw_window loads this field and passes it to put_tile_ids, and put_tile_ids calls the loaded
+    address through GUEST_CALL_ADDR, so the value is treated as a routine to run.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): drawBGTileMapLeftColumns_803066E
+    has `GUEST_CALL_ADDR(LD32(tiles + oMapTilesState200be70_UnkCallback_18));`. It is called with tile
+    ids and a window column and row.'
+  refs:
+  - drawBGTileMapLeftColumns_803066E
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): copyTilemapLayerRowsToWindow_8030892
+    has `cell = put_tile_ids(LD32(cell.tiles + oMapTilesState200be70_UnkCallback_18),`. It is called once
+    for each window cell.'
+  refs:
+  - copyTilemapLayerRowsToWindow_8030892
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): initMapTilesState_803037c has
+    `ST32(A_eMapTilesState200be70 + oMapTilesState200be70_UnkCallback_18 + i * 4,`. It is the first of
+    three per-map callbacks.'
+  refs:
+  - initMapTilesState_803037c
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 3 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PutTileCallback\b|\boMapTilesState200be70_PutTileCallback\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/bg_scroll.c:81:    GUEST_CALL_ADDR(LD32(tiles + oMapTilesState200be70_PutTileCallback));'
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oMapTilesState200be70_PutTileCallback in bn6f and
+  cport/src/game; claude haiku description)
+previous_names:
+- oMapTilesState200be70_UnkCallback_18
+changes:
+- date: '2026-12-24'
+  what: rename oMapTilesState200be70_UnkCallback_18 -> oMapTilesState200be70_PutTileCallback
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

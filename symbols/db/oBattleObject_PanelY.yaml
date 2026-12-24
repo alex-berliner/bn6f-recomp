@@ -1,8 +1,9 @@
 name: oBattleObject_PanelY
 address: '0x13'
 kind: struct-field
-status: probable
-summary: The battle object's current panel row on the battle grid.
+status: confirmed
+summary: Battle grid row of the panel the object is on. It changes when the object moves or is placed
+  on another panel.
 struct: BattleObject
 offset: '0x13'
 size: 1
@@ -39,9 +40,46 @@ evidence:
   date: '2026-12-11'
   detail: ai_get_cur_action_panel_y returns the row stored in the overworld player object, which reads
     the same meaning from a different caller.
-open_questions:
-- ai_get_cur_action_panel_y reads this field from an overworld player object, so the field may be shared
-  across battle and overworld structs. This is not confirmed here.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_setCoordinatesFromPanels
+    has `u8 panelY = battleObject->PanelY;`. It is the panel row used to compute the coordinates.'
+  refs:
+  - object_setCoordinatesFromPanels
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ai_remapAttackColumnByRow has
+    `u32 row = object->PanelY - 1u;`. Rows start at 1 and index a per-row table.'
+  refs:
+  - ai_remapAttackColumnByRow
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): object_setCollisionPanelsToCurrent
+    has `u8 panel_y = object->PanelY;`. It is copied into the collision record''s panel position.'
+  refs:
+  - object_setCollisionPanelsToCurrent
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at 14 of the 1448 functions that name the field and found no use that
+    does not fit.
+  reproduce: grep -rnE '(->|\.)PanelY\b|\boBattleObject_PanelY\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines; first: cport/src/game/asm00_1_800801C.c:13670:            entry->PanelY == panel_y)
+    {'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `CurState == 4 and AIDataPtr != 0 and CollisionDataPtr
+    != 0` then `PanelY in [1, 2, 3]`. Held on 3,025,499 of 3,027,872 frames in 110 routes; the field took
+    0, 1, 2, 3. Put in its place, 60 of 61 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oBattleObject_PanelY --when 'CurState == 4 and AIDataPtr
+    != 0 and CollisionDataPtr != 0' --then 'PanelY in [1, 2, 3]' --routes scn_battles2_virus1
+  result: held on 15696 of 15696 frames; 1 of 26 other fields pass
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oBattleObject_PanelY)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

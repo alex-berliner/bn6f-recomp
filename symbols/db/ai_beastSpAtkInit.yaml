@@ -11,7 +11,7 @@ details: 'One opcode of the enemy AI scripting VM. r7 points at the AI''s attack
   a fixed extra-damage seed of 0x9E into oAIAttackVars_ExtraDamage, then calls battle_beastPwrAtk_addScaledBase_8012642
   with r0=0x32 (50) and r1=0xA (10) plus the incoming base power in r5 (the helper also consumes r10 on its own)
   to scale the attack off the AI''s power, and stores the result into oAIAttackVars_Damage. Finally it writes 0
-  to oAIAttackVars_InitFlag (marking the attack state as initialised) and sets oAIAttackVars_ChargeCycles to 2,
+  to oAIAttackVars_HitElementFlags (marking the attack state as initialised) and sets oAIAttackVars_ChargeCycles to 2,
   then returns the next script opcode 0x52 in r0. r4/r6 are preserved; r5 out is whatever the damage helper left,
   not the incoming value.
 

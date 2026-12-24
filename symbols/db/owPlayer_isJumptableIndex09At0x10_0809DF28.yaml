@@ -10,7 +10,7 @@ interface: (none — uses r5=OWPlayerObject, lr) -> r0 = 0 when the player is in
   advance), else falls into loc_809DF3A which manipulates r0/r7 and returns ; may_write r0, r7, NZ/CV
   flags.
 details: "- Pushes only lr; callee-saved r7 is loaded from constant pool off_809DF40 = 0x0200ace0 (eStruct200ace0)\
-  \ at the very top, so r7 holds a pointer to that EWRAM struct across the call.\n  - `ldrb r0, [r5, #oOWPlayerObject_JumptableIndex_09]`\
+  \ at the very top, so r7 holds a pointer to that EWRAM struct across the call.\n  - `ldrb r0, [r5, #oOWPlayerObject_ActionState]`\
   \ reads the player's sub-state byte at offset 0x09 of OWPlayerObject (r5).\n  - `cmp r0, #0x10 ; bne\
   \ loc_809DF3A` — when the sub-state is not 0x10 the function jumps to the unnamed loc_809DF3A (still\
   \ under the loaded r7), which is in-lined as a \"true\" continuation; the lifter counts it as a direct\
@@ -30,7 +30,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `push {lr}` followed by `pop {pc}` shows a tail-call style return; the function is a one-instruction
-    "predicate" wrapper. - `ldrb r0, [r5, #oOWPlayerObject_JumptableIndex_09]` directly reads the named
+    "predicate" wrapper. - `ldrb r0, [r5, #oOWPlayerObject_ActionState]` directly reads the named
     player sub-state byte (offset 0x09 in OWPlayerObject). - `cmp r0, #0x10` is the only comparison in
     the function: the constant 0x10 matches the value discussed in the caller "OWPlayerObject.Unk_0a /
     advance to 0x10" descriptions. - `bne loc_809DF3A` is the explicit else-branch: the equal path (sub-state

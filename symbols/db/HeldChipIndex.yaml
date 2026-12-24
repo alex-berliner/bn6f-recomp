@@ -24,7 +24,7 @@ evidence:
   result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: SpawnBattleObjectUsingBattleEntityConfig_8007368 loads the halfword at oBattleState_AliveActorAndOpponent
+  detail: SpawnBattleObjectUsingBattleEntityConfig_8007368 loads the halfword at oBattleState_AliveActorCounts
     and stores it into oBattleState_HeldChipIndex, then carries the value forward during the spawn loop.
 - method: caller-analysis
   date: '2026-12-10'

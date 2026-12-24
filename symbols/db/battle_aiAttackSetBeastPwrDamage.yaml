@@ -19,7 +19,7 @@ evidence:
   detail: 'mov r0,#0x10 + ldrb r1,[r5,#oBattleObject_Alliance] then bl battle_beastPwrAtk_addScaledBaseFromIndex_8010D04:
     fixed beast-power table index 16, alliance as side parameter; strh r0,[r7,#oAIAttackVars_Damage]:
     callee result is the attack damage; mov r0,#0x8a; strh r0,[r7,#oAIAttackVars_ExtraDamage] and strb
-    r0(=0),[r7,#oAIAttackVars_InitFlag]: secondary damage constant plus reset of init flag; mov r0,#9;
+    r0(=0),[r7,#oAIAttackVars_HitElementFlags]: secondary damage constant plus reset of init flag; mov r0,#9;
     pop {pc}: constant return matches a state-machine next-state id, not a value; Callee summary forwards
     (idx, two table bytes) from byte_80212D4 to sub_8012642, confirming a scaled damage-table lookup'
   refs:

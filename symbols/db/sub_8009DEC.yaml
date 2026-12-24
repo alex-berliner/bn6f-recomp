@@ -16,7 +16,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: On first entry it loads oBattleState_CountdownTimer with 10 and sets the sub-phase flag to 4. Later it
-    decrements the timer each call. When the result goes negative it sets oBattleState_Index_01 to 0xC and clears
+    decrements the timer each call. When the result goes negative it sets oBattleState_PhaseIndex to 0xC and clears
     oBattleState_StatePhaseAndInitFlag.
 - method: assembly-reading
   date: '2026-12-22'

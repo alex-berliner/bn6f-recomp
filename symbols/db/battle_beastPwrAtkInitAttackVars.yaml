@@ -7,7 +7,7 @@ summary: 'Initializes the AI attack variable block for a beast-power attack: com
 interface: (r7 = AI attack vars struct) -> r0 = 0x3d (attack/state id?); r0..r1 clobbered by call
 details: Calls battle_beastPwrAtk_addScaledBase_8012642 with base damage 0x1e (30) and multiplier 0x14
   (20), storing the resulting scaled damage into oAIAttackVars_Damage (halfword). It then writes oAIAttackVars_ExtraDamage
-  = 0x8a (138), oAIAttackVars_InitFlag = 0x20, and a full word 0x2D3D00 into oAIAttackVars_AttackBoost2.
+  = 0x8a (138), oAIAttackVars_HitElementFlags = 0x20, and a full word 0x2D3D00 into oAIAttackVars_AttackBoost2.
   Finally it returns 0x3d in r0, which the caller presumably uses as an attack/phase identifier. The struct
   is addressed entirely via r7 with the oAIAttackVars field offsets, so r7 is the working attack-state
   record. No callers are known, so who supplies r7 and consumes the 0x3d return is unverified.
@@ -15,7 +15,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'bl battle_beastPwrAtk_addScaledBase_8012642 with r0=0x1e, r1=0x14, result strh''d to oAIAttackVars_Damage;
-    strh #0x8a into oAIAttackVars_ExtraDamage and strb #0x20 into oAIAttackVars_InitFlag; ldr dword_8011C34
+    strh #0x8a into oAIAttackVars_ExtraDamage and strb #0x20 into oAIAttackVars_HitElementFlags; ldr dword_8011C34
     (=0x2D3D00) stored whole to oAIAttackVars_AttackBoost2; returns mov r0,#0x3d, a small constant typical
     of an attack/state id'
   refs:

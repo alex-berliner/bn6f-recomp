@@ -11,7 +11,7 @@ interface: '(r5 = BattleObject*, r6 = ?, r7 = AIData*) -> void ; side effects: m
   flags and AIData AttackVars Unk_10/Unk_1a'
 details: "1) Adds BattleObject.XVelocity into BattleObject.X and stores back (offsets oBattleObject_XVelocity,\
   \ oBattleObject_X).\n  2) Adds BattleObject.YVelocity into BattleObject.Y and stores back (offsets oBattleObject_YVelocity,\
-  \ oBattleObject_Y).\n  3) Loads AIData.AttackVars.Unk_10 and Unk_12 (oAIAttackVars_Unk_10/_12). When\
+  \ oBattleObject_YFraction).\n  3) Loads AIData.AttackVars.Unk_10 and Unk_12 (oAIAttackVars_Unk_10/_12). When\
   \ they are equal, calls object_setPanelsFromCoordinates and object_updateCollisionPanels to keep the\
   \ panel/collision state in sync with the moving X/Y (skipped on most ticks; only done when the counter\
   \ matches its target).\n  4) Decrements Unk_10 by 1. If the result is still >= 0, the function returns\

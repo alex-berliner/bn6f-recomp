@@ -21,7 +21,7 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_init_native_callback' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 open_questions:
-- The field name oOverworldNPCObject_Undetected_7c is a placeholder, so the stored word is only known to be a callback
+- The field name oOverworldNPCObject_NativeCallbackPtr is a placeholder, so the stored word is only known to be a callback
   pointer from the source comment. What the native function does when it runs is not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

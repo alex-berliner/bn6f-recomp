@@ -21,7 +21,7 @@ evidence:
     0xC.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function calls battle_getAiDifficultyTier_800FE36 and stores the result in oAIAttackVars_AiDifficultyTier.
+  detail: The function calls battle_getAiDifficultyTier_800FE36 and stores the result in oAIAttackVars_AttackVariant.
     That callee is confirmed to read the enemy's AI data difficulty byte, which supports the difficulty
     tier part.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81057F4' bn6f | grep -v '// symdb:'

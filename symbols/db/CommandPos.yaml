@@ -1,9 +1,9 @@
 name: CommandPos
 address: '0x8'
 kind: struct-field
-status: probable
-summary: Current read position in the animation script's command stream. It moves forward as each command
-  is processed.
+status: confirmed
+summary: Script address of the current animation entry, advanced each time the frame timer expires and
+  reset on loop.
 struct: GFXAnimState
 offset: '0x8'
 size: 4
@@ -34,9 +34,52 @@ evidence:
   date: '2026-12-10'
   detail: step_gfx_anim computes the next position by adding a per-command offset from a table to the
     current CommandPos, then stores the result back.
-open_questions:
-- The layout of the command table that step_gfx_anim indexes is not shown, so the size of each command
-  entry is not confirmed.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ProcessGFXAnims has `Rec_step_gfx_anim_entry
+    *entry = G(Rec_step_gfx_anim_entry, state->CommandPos + LD32(A_byte_8001C08 + command));`. The next
+    entry is found by stepping forward from this address.'
+  refs:
+  - ProcessGFXAnims
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): ProcessGFXAnims has `state->CommandPos
+    = (u32)(uintptr_t)entry;`. The new entry becomes the current position.'
+  refs:
+  - ProcessGFXAnims
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)CommandPos\b|\boGFXAnimState_CommandPos\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines; first: cport/src/game/asm00_0.c:5173:    state->CommandPos = next;'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `IsActive == 1` then `is_rom(CommandPos) and
+    CommandPos % 4 == 0`. Held on 5,707,959 of 5,707,959 frames in 119 routes; the field took 134411000,
+    134411008, 134411016, 134411024, 134411032, 134411040. Put in its place, 10 of 11 other fields of
+    the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oGFXAnimState_CommandPos --when 'IsActive == 1' --then
+    'is_rom(CommandPos) and CommandPos % 4 == 0' --routes scn_hp_r11_bass
+  result: held on 28077 of 28077 frames; 1 of 11 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `IsActive == 1 and prev(IsActive) == 1 and changed(CommandPos)
+    and not changed(LoopAddress)` then `CommandPos > prev(CommandPos) or CommandPos - LoopAddress <= 32`.
+    Held on 502,556 of 502,556 frames in 119 routes; the field took 134411008, 134411016, 134411024, 134411032,
+    134411040, 134411048. Put in its place, 10 of 11 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oGFXAnimState_CommandPos --when 'IsActive == 1 and
+    prev(IsActive) == 1 and changed(CommandPos) and not changed(LoopAddress)' --then 'CommandPos > prev(CommandPos)
+    or CommandPos - LoopAddress <= 32' --routes scn_hp_r11_ai18
+  result: held on 2561 of 2561 frames; 1 of 11 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oGFXAnimState_CommandPos in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

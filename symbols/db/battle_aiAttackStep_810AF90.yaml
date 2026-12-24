@@ -18,7 +18,7 @@ details: 'Reads the 16-bit AIAttackVars_StepTimer at [r7]. Shifts it right by 3 
   After the conditional block the step timer is re-read, decremented, and stored back. If it reaches zero:
   CurAnim on the BattleObject is incremented by 1, sound effect 0xB0 is played via PlaySoundEffect(r0=0xB0,
   r2=saved), StepTimer is reloaded from AIAttackVars_AttackDuration, and AIAttackVars_SubStepIndex is
-  set to 8 (signalling the next AI phase). Fields touched: oAIAttackVars_StepTimer, oAIAttackVars_AiDifficultyTier,
+  set to 8 (signalling the next AI phase). Fields touched: oAIAttackVars_StepTimer, oAIAttackVars_AttackVariant,
   oAIAttackVars_AttackDuration, oAIAttackVars_SubStepIndex, oBattleObject_PanelX, oBattleObject_PanelY,
   oBattleObject_Alliance, oBattleObject_DirectionFlip, oBattleObject_CurAnim. Quirk: the timer is re-loaded
   from [r7] after the highlight call rather than using the cached r0, guarding against a callee that might

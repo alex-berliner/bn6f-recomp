@@ -1,0 +1,113 @@
+name: oOverworldNPCObject_HiddenOAMPiecesPrev
+address: '0x6c'
+kind: struct-field
+status: confirmed
+summary: Copy of HiddenOAMPieces last applied to the sprite; the sprite is updated only when the two differ.
+  Cleared at NPC init.
+struct: OverworldNPCObject
+offset: '0x6c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOverworldNPCObject_HiddenOAMPiecesPrev is a 4-byte field at offset 0x6c of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+HiddenOAMPiecesPrev[[:space:]].*loc=0x6c$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "116:\tu32 HiddenOAMPiecesPrev // loc=0x6c"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from npc_init_809E590, npc_standard_809E5E2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_HiddenOAMPiecesPrev' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_init_809E590 zeroes this field during NPC setup, so the applied mask starts empty.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: npc_standard_809E5E2 compares HiddenOAMPieces with this field each frame and branches past the
+    update when they are equal. When they differ, it copies HiddenOAMPieces into this field after the
+    sprite update.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oOverworldNPCObject_HiddenOAMPiecesPrev.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_HiddenOAMPiecesPrev' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (HiddenOAMPiecesPrev of struct OverworldNPCObject); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)HiddenOAMPiecesPrev\b|\boOverworldNPCObject_HiddenOAMPiecesPrev\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/npc_script.c:45:    ST32(npc + oOverworldNPCObject_HiddenOAMPiecesPrev,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_init_809E590 clears both HiddenOAMPieces and HiddenOAMPiecesPrev to 0 when the NPC spawns,
+    so the two start out equal.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_standard_809E5E2 loads both values, compares them, and then copies HiddenOAMPieces into
+    HiddenOAMPiecesPrev, so the stored copy follows the live value.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_standard_809E5E2 has `if (hidden_pieces
+    != LD32(npc + oOverworldNPCObject_HiddenOAMPiecesUpdate))`. It is compared with HiddenOAMPieces to
+    decide whether to call the sprite setter, like the other previous-value copies (the store itself is
+    cut off in the listing).'
+  refs:
+  - npc_standard_809E5E2
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_init_809E590 has `ST32(npc
+    + oOverworldNPCObject_HiddenOAMPiecesUpdate, 0);`. It is reset together with HiddenOAMPieces.'
+  refs:
+  - npc_init_809E590
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)HiddenOAMPiecesPrev\b|\boOverworldNPCObject_HiddenOAMPiecesPrev\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/npc.c:84:    ST32(npc + oOverworldNPCObject_HiddenOAMPiecesPrev,
+    0);'
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `changed(HiddenOAMPiecesPrev)` then `HiddenOAMPiecesPrev
+    == HiddenOAMPieces`. Held on 984 of 984 frames in 25 routes; the field took 0, 134217728, 268435456,
+    402653184, 536870912, 671088640. Put in its place, 25 of 26 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_HiddenOAMPiecesPrev --when 'changed(HiddenOAMPiecesPrev)'
+    --then 'HiddenOAMPiecesPrev == HiddenOAMPieces' --routes beastsp_r1
+  result: held on 355 of 355 frames; 1 of 26 other fields pass
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `HiddenOAMPiecesPrev != 0` then `(HiddenOAMPiecesPrev
+    & 0xFFFFFF) == 0`. Held on 2,416,999 of 2,416,999 frames in 87 routes; the field took 134217728, 201326592,
+    268435456, 402653184, 536870912, 671088640. Put in its place, 25 of 26 other fields of the struct
+    fail it.'
+  reproduce: python3 tools/field_claims.py predict oOverworldNPCObject_HiddenOAMPiecesPrev --when 'HiddenOAMPiecesPrev
+    != 0' --then '(HiddenOAMPiecesPrev & 0xFFFFFF) == 0' --routes scn_vm_pc
+  result: held on 44154 of 44154 frames; 1 of 16 other fields pass
+sources:
+- tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_HiddenOAMPiecesPrev in bn6f and
+  cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oOverworldNPCObject_HiddenOAMPiecesUpdate -> oOverworldNPCObject_HiddenOAMPiecesPrev
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote
+previous_names:
+- oOverworldNPCObject_HiddenOAMPiecesUpdate

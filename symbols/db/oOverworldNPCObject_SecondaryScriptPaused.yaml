@@ -1,0 +1,79 @@
+name: oOverworldNPCObject_SecondaryScriptPaused
+address: '0x1f'
+kind: struct-field
+status: probable
+summary: Flag that is 1 while the NPC's secondary script is paused on a wait command, and 0 when it may
+  run commands.
+struct: OverworldNPCObject
+offset: '0x1f'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_SecondaryScriptPaused is a 1-byte field at offset 0x1f of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+SecondaryScriptPaused[[:space:]].*loc=0x1f$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "70:\tu8 SecondaryScriptPaused // loc=0x1f"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oOverworldNPCObject_SecondaryScriptPaused.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_SecondaryScriptPaused'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (SecondaryScriptPaused of struct OverworldNPCObject); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)SecondaryScriptPaused\b|\boOverworldNPCObject_SecondaryScriptPaused\b'
+    cport/src/game --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/npc_commands.c:98:        R0 = LD8(R5 + oOverworldNPCObject_SecondaryScriptPaused);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_runSecondaryScriptMaybe_809ebf8 tests this byte in its command loop and stops running the
+    secondary script when it is nonzero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_pause_secondary_script sets it to 1, and npc_decrement_secondary_timer sets it to
+    0 when the timer expires.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setNPCScript_809F506 clears it to 0 when a new script is assigned, so the new script starts
+    fresh.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): NPCCommand_pause_secondary_script
+    has `npc->SecondaryScriptPaused = 1;`. The pause command sets it along with the wait length.'
+  refs:
+  - NPCCommand_pause_secondary_script
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_runSecondaryScriptMaybe_809ebf8
+    has `while (LD8(npc + oOverworldNPCObject_TerminateScript_1f) == 0) {`. Secondary script commands
+    run only while it is 0.'
+  refs:
+  - npc_runSecondaryScriptMaybe_809ebf8
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): npc_decrementSecondaryTimer_809ec1c
+    has `npc->SecondaryScriptPaused = 0;`. It is cleared when the wait timer expires.'
+  refs:
+  - npc_decrementSecondaryTimer_809ec1c
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 4 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)SecondaryScriptPaused\b|\boOverworldNPCObject_SecondaryScriptPaused\b'
+    cport/src/game --include='*.c' | head -5
+  result: '4 lines; first: cport/src/game/npc.c:1606:    while (LD8(npc + oOverworldNPCObject_SecondaryScriptPaused)
+    == 0) {'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_SecondaryScriptPaused)
+previous_names:
+- oOverworldNPCObject_TerminateScript_1f
+changes:
+- date: '2026-12-24'
+  what: rename oOverworldNPCObject_TerminateScript_1f -> oOverworldNPCObject_SecondaryScriptPaused
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py

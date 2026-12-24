@@ -9,7 +9,7 @@ interface: (r5 = battle state struct) -> r0 = 0 when chip select still active, o
 details: Reads oBattleState_SubPhaseInitFlag from r5's battle state struct; on first entry calls setupNaviDisplay_802C34E
   with r0 = unk_2035260 (the battle record at +0x0D) and stores 4 into the init flag so setup only runs
   once. Each subsequent frame calls battle_initChipSelect_802BD60, which manages the chip-select/custom
-  screen at eS20364C0. When it returns nonzero, the handler writes 0x14 to oBattleState_Index_01 and zeroes
+  screen at eS20364C0. When it returns nonzero, the handler writes 0x14 to oBattleState_PhaseIndex and zeroes
   oBattleState_StatePhaseAndInitFlag, moving the battle flow to the next state. So this state bridges
   the battle-result display and the post-battle chip selection.
 evidence:
@@ -18,7 +18,7 @@ evidence:
   detail: 'init-once pattern: ldrb/tst on oBattleState_SubPhaseInitFlag with ''bl setupNaviDisplay_802C34E''
     guarded by bne, then strb #4; setupNaviDisplay_802C34E is documented as the battle result screen setup
     taking unk_2035260; per-frame poll: ''bl battle_initChipSelect_802BD60; tst r0,r0; bne locret'' gates
-    the transition; transition: ''mov r0,#0x14; strb r0,[r5,#oBattleState_Index_01]'' plus zeroing StatePhaseAndInitFlag
+    the transition; transition: ''mov r0,#0x14; strb r0,[r5,#oBattleState_PhaseIndex]'' plus zeroing StatePhaseAndInitFlag
     when chip select returns done'
   refs:
   - bn6f/asm/asm00_1.s:15000

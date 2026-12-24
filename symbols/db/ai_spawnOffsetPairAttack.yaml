@@ -15,10 +15,10 @@ details: 'Builds a packed argument r4 = oAIAttackVars.AiDifficultyTier | (r0<<8)
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'r4 packing uses ldrb [r7,#oAIAttackVars_AiDifficultyTier] then orr with r0<<8 and 0/1<<16 (asm
+  detail: 'r4 packing uses ldrb [r7,#oAIAttackVars_AttackVariant] then orr with r0<<8 and 0/1<<16 (asm
     lines 4-9, 25-30); table lookup: r0 = index*2 + alliance*4, ldrb pair from byte_810524C (lines 10-16);
     second spawn adds object_getFrontDirection() result to the x byte before the second sub_80DAE48 call
-    (lines 20-24); both calls pass oAIAttackVars_InitFlag in r2 and oAIAttackVars_Damage in r6 (lines
+    (lines 20-24); both calls pass oAIAttackVars_HitElementFlags in r2 and oAIAttackVars_Damage in r6 (lines
     17-18, 31-32)'
   refs:
   - bn6f/asm/asm31.s:166857

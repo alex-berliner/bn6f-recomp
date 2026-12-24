@@ -2043,7 +2043,7 @@ static void call_state_handler_cb_80395A4(u32 handler_addr, u32 state_index) {
 /* Runs the current battle subsystem state's handler, then, if the subsystem is idle,
  * starts the custom chip cursor (0xDA, mode 2). */
 static void run_subsystem_callback(void) {
-    u32 state_index = LD8(A_eS200A290 + oS200A290_Index_00);
+    u32 state_index = LD8(A_eS200A290 + oS200A290_StateOffset);
     u32 handler_addr = off_80395C8[state_index / sizeof(*off_80395C8)];
 
     call_state_handler_cb_80395A4(handler_addr, state_index);
@@ -7363,12 +7363,12 @@ void chatbox_wait_then_setup_wipe(Rec_chatbox_wait_step_update_entities_chatbox 
         ST8((u32)(uintptr_t)wipe + 0, 0xF0);
         ST8((u32)(uintptr_t)wipe + 4, 0x61);
         wipe->Unk_03 = 0x00;
-        wipe->Unk_07 = 0x40;
+        wipe->Win1Top = 0x40;
         wipe->Unk_02 = 0xF0;
-        wipe->Unk_06 = 0xA1;
-        wipe->Unk_08 = 0x1F;
-        wipe->Unk_09 = 0x1F;
-        wipe->Unk_0a = 0x11;
+        wipe->Win1Bottom = 0xA1;
+        wipe->Window0InsideLayers = 0x1F;
+        wipe->Win1InsideLayers = 0x1F;
+        wipe->OutsideWindowLayers = 0x11;
 
         call_LoadGFXAnim_chatbox_waitFlagThenSetupWipe_803A2CC(A_byte_80392A8);
 
@@ -7436,9 +7436,9 @@ void advance_screen_wipe_step(Rec_chatbox_wait_step_update_entities_chatbox *cha
 
     ST8((u32)(uintptr_t)wipe + 5, LD8((u32)(uintptr_t)wipe + 5) + 0x30);
     ST8((u32)(uintptr_t)wipe + 4, LD8((u32)(uintptr_t)wipe + 4) - 0x30);
-    wipe->Unk_07 = (u32)wipe->Unk_07 + 0x30;
-    u32 counter = (u32)wipe->Unk_06 - 0x30;     /* full 32-bit result, as the original's r0 */
-    wipe->Unk_06 = counter;
+    wipe->Win1Top = (u32)wipe->Win1Top + 0x30;
+    u32 counter = (u32)wipe->Win1Bottom - 0x30;     /* full 32-bit result, as the original's r0 */
+    wipe->Win1Bottom = counter;
 
     if (counter == 0x71) {
         /* Wipe complete: blit the final tile table entry, then draw the two strips. */
@@ -7558,10 +7558,10 @@ u32 step_split_strip_scroll(Rec_draw_split_strip_scroll_obj *task) {
 
     ST8((u32)(uintptr_t)scroll + 5, LD8((u32)(uintptr_t)scroll + 5) - 8);
     ST8((u32)(uintptr_t)scroll + 4, LD8((u32)(uintptr_t)scroll + 4) + 8);
-    scroll->Unk_07 = (u32)scroll->Unk_07 - 8;
+    scroll->Win1Top = (u32)scroll->Win1Top - 8;
 
-    u32 counter = (u32)scroll->Unk_06 + 8;
-    scroll->Unk_06 = counter;
+    u32 counter = (u32)scroll->Win1Bottom + 8;
+    scroll->Win1Bottom = counter;
 
     if (counter == 0x91) {
         call_SetRenderInfoLCDControl_sub_803A3C4(0x1F40);
@@ -11387,7 +11387,7 @@ void battle_phaseLoadAndFadeIn(void) {
 
     /* Three render layers get the same setting (4) in their halfword fields. */
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    renderInfo->BGScrollY = 4;
+    renderInfo->BG1ScrollY = 4;
     renderInfo->BGScrollY2 = 4;
     renderInfo->BG3ScrollY = 4;
 
@@ -14725,7 +14725,7 @@ static LinkStateResult step_link_state(void) {
     call_clearStatusBits_dispatch_803C620(0x2);
     call_clearStatusBits_dispatch_803C620(0x40);
 
-    state = eS200BC50.Index00;
+    state = eS200BC50.LinkStep;
     if (state == 0)
         return idle;
 
@@ -14965,7 +14965,7 @@ bool countdown_to_link_phase9(S200BC50 *link, u32 *previousCount) {
         return false;
 
     call_rfu_setLinkPhase_rfu_countdownToLinkPhase9(LINK_PHASE_AFTER_COUNTDOWN);
-    link->Index00 = 0;
+    link->LinkStep = 0;
     return true;
 }
 
@@ -14995,7 +14995,7 @@ u32 init_wait_timer(S200BC50 *self, u32 *status) {
     call_rfu_setLinkPhase(LINK_PHASE_INIT_WAIT_TIMER);
 
     /* Request a stop on the next dispatch. */
-    self->Index00 = 0;
+    self->LinkStep = 0;
 
     *status = 0;
     return 1;
@@ -16286,7 +16286,7 @@ typedef struct {
  * the overworld. The flags come from the sync when it runs, else from the
  * comparison of the stage. */
 static JackInSyncFlags sync_jack_in_pairs_if_stage_matches(void) {
-    u8 stage = eS200BC50.Index00;
+    u8 stage = eS200BC50.LinkStep;
     JackInSyncFlags flags;
 
     if (stage == STAGE_SYNC_JACK_IN_PAIRS) {
@@ -18278,7 +18278,7 @@ LogoInitResult logo_screen_begin(u8 state) {
     call_ZeroFillByWord_logoScreen_init_803D1A8(A_eLogoScreenState, 8);
 
     /* Store the requested state into the cleared block. */
-    eLogoScreenState.State = state;
+    eLogoScreenState.AltFadeFlag = state;
 
     /* Ask the main loop to switch to the logo dispatcher. */
     u32 jump_index_ptr = eToolkit.MainJumptableIndexPtr;
@@ -18347,7 +18347,7 @@ static LogoDispatchRegs logoScreen_dispatch(u32 entry_r4, u32 entry_r5,
                                             u32 r11_in, u32 r12_in) {
 
     /* The state index is a byte; each table entry is one 32-bit handler address. */
-    u32 index = eLogoScreenState.Index_00;
+    u32 index = eLogoScreenState.StateIndex;
     u32 handler = off_803D1E4[index / sizeof(*off_803D1E4)];
     call_state_handler(handler, A_eLogoScreenState);
 
@@ -18441,7 +18441,7 @@ static void logoScreen_init(LogoScreenState *state) {
     call_sub_80015FC(0xe);
 
     /* offset 5 flag selects fade mode and LCD bits */
-    u8 transition_flag = state->State;
+    u8 transition_flag = state->AltFadeFlag;
     u32 fade_mode = (transition_flag != 0) ? 4 : 0xC;
     u16 lcd_control = (transition_flag != 0) ? 0xC0 : 0x40;
 
@@ -18458,7 +18458,7 @@ static void logoScreen_init(LogoScreenState *state) {
     call_music_80005F2(0x63);
 
     /* Advance state to index 4 so logoScreen_dispatch_803D1CA triggers the next step */
-    state->Index_00 = 4;
+    state->StateIndex = 4;
 }
 
 Next logoScreen_init_803D1FC(void) {
@@ -18488,12 +18488,12 @@ enum {
 static void setup_logo_fade_wait(LogoScreenState *state, u32 stateAddress) {
     call_SetRenderInfoLCDControl_logoScreen_setupFadeWait(LOGO_DISPLAY_CONTROL);
 
-    u32 fadeId = state->State != 0 ? 0 : LOGO_FADE_ID;
+    u32 fadeId = state->AltFadeFlag != 0 ? 0 : LOGO_FADE_ID;
     /* The fade id is always valid, so the zeros passed for the leftover values are never used. */
     set_screen_fade(fadeId, LOGO_FADE_SPEED, 0, stateAddress, 0);
 
     state->pad_01[LOGO_WAIT_TIMER_BYTE] = LOGO_WAIT_FRAMES;
-    state->Index_00 = LOGO_WAIT_STATE;
+    state->StateIndex = LOGO_WAIT_STATE;
 }
 
 Next logoScreen_setupFadeWait(void) {
@@ -18531,7 +18531,7 @@ static void logo_fade_tick(LogoScreenState *state, u32 stateAddress) {
 
     /* The fade id is valid, so the pass-through values are never used. */
     set_screen_fade(LOGO_NEXT_FADE_ID, LOGO_NEXT_FADE_TIMER, 0, stateAddress, 0);
-    state->Index_00 = LOGO_STATE_HANDLE_FADE;
+    state->StateIndex = LOGO_STATE_HANDLE_FADE;
 }
 
 /* tickLogoScreenFade_803D274(r5 = LogoScreenState*) */
@@ -18559,7 +18559,7 @@ static void logo_screen_update(LogoScreenState *self) {
     call_is_screen_fade_active_sub_803D298(&fade_active);
     if (fade_active)
         return;
-    self->Index_00 = LOGO_STATE_QUEUE_FINISH;
+    self->StateIndex = LOGO_STATE_QUEUE_FINISH;
 }
 
 /* Logo screen step: passes the logo screen state object to logo_screen_update. */
@@ -18667,7 +18667,7 @@ Next logoScreen_loadLogoTiles_803D2B8(void) {
  * Offsets into eLinkState: +0x1C word, +0xA halfword, +0xE halfword. */
 void store_link_state_fields(u32 word_1C, u16 half_0A, u16 half_0E) {
     eLinkState.Unk_1c = word_1C;
-    eLinkState.Unk_0a = half_0A;
+    eLinkState.LinkModeId = half_0A;
     eLinkState.Unk_0e = half_0E;
 }
 
@@ -18724,11 +18724,11 @@ void camera_init_sub_803DCE8(u32 ptr, u32 layout_ix, u32 r2, u32 r3) {
         const Rec_off_803DC78 *cfg = &off_803DC78[layout_ix];
         u32 v;
 
-        v = cfg->unk_00;  eLinkState.Unk_34 = v;
+        v = cfg->unk_00;  eLinkState.BlockSourcePtr = v;
         v = cfg->unk_04;  ST32(A_eLinkState + oCamera_unk_88, v);
         v = cfg->unk_08;  ST32(A_eLinkState + oCamera_unk_8C, v);
         v = cfg->unk_0C;
-        eLinkState.Unk_00 = v;
+        eLinkState.State = v;
         ST8(A_eLinkState + oCamera_unk_51, v);
     }
 
@@ -18858,7 +18858,7 @@ typedef struct {
 static void reset_link_state(void) {
     LinkStateResetFields *fields = (LinkStateResetFields *)&eLinkState;
 
-    eLinkState.Unk_00 = LINK_INITIAL_UNK_00;
+    eLinkState.State = LINK_INITIAL_UNK_00;
     fields->unk_01 = LINK_INITIAL_UNK_01;
     fields->unk_0c = LINK_INITIAL_UNK_0C;
     fields->unk_08 = 0;
@@ -18892,7 +18892,7 @@ enum {
 void init_link_state(void) {
     LinkStateInitFields *fields = (LinkStateInitFields *)&eLinkState;
 
-    eLinkState.Unk_00 = LINK_STATE_INITIAL_UNK_00;
+    eLinkState.State = LINK_STATE_INITIAL_UNK_00;
     fields->unk_01 = LINK_STATE_INITIAL_UNK_01;
     fields->unk_0C = LINK_STATE_INITIAL_UNK_0C;
     fields->unk_08 = 0;
@@ -18919,7 +18919,7 @@ enum {
 
 /* Put the link state into its new state and set the accompanying halfword. */
 static void enter_link_state_8(void) {
-    eLinkState.Unk_00 = LINK_ENTERED_STATE;
+    eLinkState.State = LINK_ENTERED_STATE;
     ((LinkStateRecord *)&eLinkState)->unk_0C = LINK_ENTERED_STATE_UNK_0C;
 }
 
@@ -18971,7 +18971,7 @@ enum {
 static u32 check_link_counter(void) {
     LinkCounterRecord *link = (LinkCounterRecord *)&eLinkState;
 
-    if (link->unk_01 != LINK_STATE_COUNTING || eLinkState.Unk_00 != LINK_STATE_COUNTING)
+    if (link->unk_01 != LINK_STATE_COUNTING || eLinkState.State != LINK_STATE_COUNTING)
         return 1;
 
     u32 slotMask = call_rfu_getLinkSlotMask_sub_803DDEC(eLinkState.Unk_48) & LINK_SLOT_BITS_sub_803DDEC;
@@ -19027,7 +19027,7 @@ static u32 link_is_busy(u32 *slot_bits) {
 
     if (link->Phase != LINK_PHASE_ACTIVE)
         return 1;
-    if (eLinkState.Unk_00 != LINK_MODE_ACTIVE)
+    if (eLinkState.State != LINK_MODE_ACTIVE)
         return 1;
 
     *slot_bits = call_rfu_getLinkSlotMask(eLinkState.Unk_48) & LINK_SLOT_BITS;
@@ -19473,7 +19473,7 @@ static void call_link_state_handler(u32 handler) {
  * Returns the caller's r9, which the original leaves behind in r3. */
 static u32 update_link_state_ho_803E114(u32 caller_r9) {
     /* The first byte of eLinkState is a byte offset into the handler table. */
-    u32 state_offset = eLinkState.Unk_00;
+    u32 state_offset = eLinkState.State;
     u32 handler = jt_803E138[state_offset / sizeof(*jt_803E138)];
 
     call_link_state_handler(handler);
@@ -19565,7 +19565,7 @@ BlockCopy copy_block_16(u32 dst, LinkState *obj) {
     BlockCopy result;
     u32 offset;
 
-    result.source = obj->Unk_34;
+    result.source = obj->BlockSourcePtr;
     result.last_halfword = 0;
     for (offset = 0; offset < BLOCK_COPY_BYTES; offset += 2) {
         result.last_halfword = LD16(result.source + offset);
@@ -19585,7 +19585,7 @@ Next sub_803E198(void) {
 
 u32 copy_eight_halfwords(LinkState *base, u32 dst) {
     u32 res;
-    u32 src = base->Unk_34;
+    u32 src = base->BlockSourcePtr;
     u32 offset = 0;
     u32 last = 0;
 
@@ -19613,7 +19613,7 @@ enum {
 
 /* Copy the link state's parameters into the entry, then set the entry's type. */
 void init_entry_62(Rec_init_entry_62_entry *entry, LinkState *source) {
-    entry->unk_02 = source->Unk_0a;
+    entry->unk_02 = source->LinkModeId;
     entry->unk_04 = source->Unk_1c;
     entry->unk_00 = LINK_ENTRY_TYPE;
 }
@@ -19630,7 +19630,7 @@ enum { LINK_STATE_RECORD_TAG = 0x62 };
 /* Copies a 16-bit field from src+0xA to dst+2 and a 32-bit field from src+0x1C to dst+4, then writes
  * the record tag to dst+8. */
 void copy_entry_fields(Rec_copy_entry_fields_dst *dst, LinkState *src) {
-    dst->unk_02 = src->Unk_0a;
+    dst->unk_02 = src->LinkModeId;
     dst->unk_04 = src->Unk_1c;
     dst->unk_08 = LINK_STATE_RECORD_TAG;
 }
@@ -19649,8 +19649,8 @@ enum {
 /* Tick the link countdown, advancing the link state when it expires, then clear the buffer.
  * Returns the number of bytes cleared. */
 u32 tick_countdown_and_clear(u16 *buffer, LinkState *state) {
-    if (--state->Unk_54 == 0)
-        state->Unk_00 = LINK_STATE_COUNTDOWN_DONE;
+    if (--state->StateCountdown == 0)
+        state->State = LINK_STATE_COUNTDOWN_DONE;
 
     u32 index;
     for (index = 0; index < CLEARED_HALFWORDS; index++) {
@@ -20934,7 +20934,7 @@ static void set_state_if_idle(u8 *dst) {
         return;
 
     BattleState *battle_state_ptr = eToolkit.BattleStatePtr;
-    if (battle_state_ptr->Index_00 != BATTLE_STATE_INDEX_AWAITING_SUBSYSTEM)
+    if (battle_state_ptr->StateIndex != BATTLE_STATE_INDEX_AWAITING_SUBSYSTEM)
         return;
     if (subsystem.in_use_bit != 0)
         return;
@@ -20979,8 +20979,8 @@ void set_link_state_from_coords(BattleObject *obj, s32 incoming_coord) {
     if (first_coord < second_coord)
         larger = second_coord;
 
-    eLinkState.Unk_54 = larger + LINK_TARGET_OFFSET;
-    eLinkState.Unk_00 = LINK_STATE_TARGET;
+    eLinkState.StateCountdown = larger + LINK_TARGET_OFFSET;
+    eLinkState.State = LINK_STATE_TARGET;
 }
 
 /* Entry: the incoming coordinate and the object come in through the registers. */
@@ -21016,12 +21016,12 @@ void set_wait_timeout(Rec_set_wait_timeout_record *record, u32 fallback_value) {
     timeout += WAIT_TIMEOUT_MARGIN;
 
     /* Never go below the stored timeout (signed comparison). */
-    s32 stored_timeout = eLinkState.Unk_54;
+    s32 stored_timeout = eLinkState.StateCountdown;
     if (timeout < stored_timeout)
         timeout = stored_timeout;
 
-    eLinkState.Unk_54 = timeout;
-    eLinkState.Unk_00 = LINK_STATE_WAIT;
+    eLinkState.StateCountdown = timeout;
+    eLinkState.State = LINK_STATE_WAIT;
 }
 
 /* eLinkState_setWaitTimeout: r5 = link record, r2 = fallback value. r2 is left unchanged. */
@@ -21168,7 +21168,7 @@ Next get_eLinkStateUnk24(void) {
 /* ── getLinkState ── */
 /* Current link-cable connection state (eLinkState is a single byte). */
 u8 read_link_state(void) {
-    return eLinkState.Unk_00;
+    return eLinkState.State;
 }
 
 /* getLinkState: 0803E8E4-0803E8F0 THUMB
@@ -21585,7 +21585,7 @@ enum {
 
 /* Returns 1 if the link is fully connected, else 0. */
 u32 link_is_connected(void) {
-    u8 link_state = eLinkState.Unk_00;
+    u8 link_state = eLinkState.State;
     if (link_state == LINK_STATE_CONNECTED)
         return 1;
     return 0;
@@ -23407,7 +23407,7 @@ Next get_eLinkStateUnk38(void) {
 /* Returns the 32-bit word at offset 0x34 of the link state (eLinkState.Unk_34).
  * The symbols database labels it the camera's "end" value (eCamera.unk_84). */
 u32 read_link_state_word_34(void) {
-    return eLinkState.Unk_34;
+    return eLinkState.BlockSourcePtr;
 }
 
 /* sub_803EF7C(lr) -> r0 = eLinkState.Unk_34 */
@@ -23419,7 +23419,7 @@ Next sub_803EF7C(void) {
 /* ── sub_803EF84 ── */
 /* Store the value in eLinkState.Unk_34 (eCamera.unk_84 in the camera view of the same address). */
 void store_link_state_34(u32 value) {
-    eLinkState.Unk_34 = value;
+    eLinkState.BlockSourcePtr = value;
 }
 
 /* sub_803EF84(r0 = value) -> nothing; r1 is clobbered (scratch, as in the original). */
@@ -25103,7 +25103,7 @@ static void store_player_position_in_game_state(void) {
     gameState->PlayerX = player->X;
     gameState->PlayerY = player->Y;
     gameState->PlayerZ = player->Z;
-    gameState->FacingDirectionAfterWarp = player->FacingDirection;
+    gameState->PlayerFacingDirection = player->FacingDirection;
 }
 
 /* Write the save to the cartridge and read it back to verify it.
@@ -26016,7 +26016,7 @@ static void dispatch_s200f348(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
 
     S200F348 *self = &eS200F348;
-    u8 index = LD8((u32)(uintptr_t)self + oS200F348_Index_00);
+    u8 index = LD8((u32)(uintptr_t)self + oS200F348_State);
 
     switch (index) {
     case 0: call_state_init((u32)(uintptr_t)self);       break;
@@ -26110,7 +26110,7 @@ static void game_over_setup(S200F348 *self, u32 self_addr, u32 chatbox_context) 
     call_screen_fade(GAME_OVER_FADE_SPEED_scene_gameOverSetup_803FB64, GAME_OVER_FADE_TARGET);
 
     /* Mark this scene as "game over" */
-    self->Index_00 = GAME_OVER_SCENE_INDEX;
+    self->State = GAME_OVER_SCENE_INDEX;
     /* Start the post-game-over countdown */
     self->DownCounter = GAME_OVER_COUNTDOWN_FRAMES;
 }
@@ -26152,7 +26152,7 @@ static void play_game_over(S200F348 *self, u32 state_address, u32 music_context)
     if (counter == 0) {
         /* Counter expired: fade the screen out, then advance to the next state. */
         set_screen_fade(GAME_OVER_FADE_ID, GAME_OVER_FADE_SPEED, music_context, state_address, 0);
-        self->Index_00 = GAME_OVER_NEXT_STATE;
+        self->State = GAME_OVER_NEXT_STATE;
     } else if (counter == GAME_OVER_JINGLE_COUNTDOWN) {
         /* Point in the countdown where the game-over jingle starts. */
         play_music_PlayMusic(SONG_GAME_OVER, music_context, 0, 0, 0);
@@ -26270,13 +26270,13 @@ static void apply_vram_offset(void) {
     RenderInfo *render_info_ptr = eToolkit.RenderInfoPtr;
     u32 decomp = A_eDecompBuffer2013A00;
     u32 end = 0x140;
-    u32 offset = render_info_ptr->BGScrollXOffset - 4;
+    u32 offset = render_info_ptr->BG1ScrollX - 4;
     u32 inner = 4;
     u32 pos = 0;
     u32 cell = 0;
 
     /* Save the new vertical offset back into the toolkit. */
-    render_info_ptr->BGScrollXOffset = offset;
+    render_info_ptr->BG1ScrollX = offset;
 
     for (;;) {
         /* Inner loop: store `offset` into `inner` consecutive halfwords,

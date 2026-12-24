@@ -19,7 +19,7 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'bl GiveChips with r0/r1 from sub_804BD00 and mov r2,#1 — grants one chip, whose id/code were
-    just stored at eS200AC80+4/+6; ldr r0,[r0,#oToolkit_GameStatePtr]; strb #0xC,[r0,#oGameState_EnterMapFadeParam1]
+    just stored at eS200AC80+4/+6; ldr r0,[r0,#oToolkit_GameStatePtr]; strb #0xC,[r0,#oGameState_EnterMapFadeType]
     then return 1 — queues the map-exit fade after the reward; beq loc_804A4CC after IsScreenFadeActive
     gates the whole handler on the screen fade state, returning 0 otherwise; bl scenario_ClearEffectActiveFlag_800399A
     / event_ackNewFlagByte_8003AEA / scenario_initEffectState_8003962 — deactivates the scenario effect

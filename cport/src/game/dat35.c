@@ -429,7 +429,7 @@ static void update_link_wait_sub_812F0F8(SubMenu *object, u32 r3, u32 r4, u32 r6
         pending >>= 1;
 
         u32 record_half = LD16(record + 2);
-        u32 local_half = link_state->Unk_0a;
+        u32 local_half = link_state->LinkModeId;
         if (record_half != local_half) {
             leave_after_compare(record_half, local_half, pending, record_half, local_half);
             return;
@@ -1167,7 +1167,7 @@ LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32
 
         progress >>= 1;
         u32 identifier = LD16(record + 2);
-        expected = link->Unk_0a;
+        expected = link->LinkModeId;
         if (identifier != expected)
             return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, progress,
                                      identifier, expected);
@@ -1383,7 +1383,7 @@ static LinkExit search_link_entries(SubMenu *obj) {
         mask >>= 1;
 
         entryHalf = LD16(cursor + 2);
-        refHalf = linkState->Unk_0a;
+        refHalf = linkState->LinkModeId;
         if (entryHalf != refHalf)
             return exit_after_cmp(cursor, entryHalf, refHalf, mask);
 
@@ -2110,7 +2110,7 @@ static LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 
         pending >>= 1;
 
         u32 id = LD16(entry + 2);
-        u32 ourId = linkState->Unk_0a;
+        u32 ourId = linkState->LinkModeId;
         if (id != ourId)
             return compare_result(entry, id, ourId, pending, id, ourId);
 
@@ -2330,7 +2330,7 @@ static LinkStepResult_sub_812F7C8 run_link_record_step(u32 r3, u32 r4, SubMenu *
         res.r3 >>= 1;
 
         res.r1 = LD16(res.r0 + 2);
-        res.r2 = linkState->Unk_0a;
+        res.r2 = linkState->LinkModeId;
         if (res.r1 != res.r2) {
             set_result_compare(&res, res.r1, res.r2);
             return res;
@@ -2581,7 +2581,7 @@ static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u
         checks_left >>= 1;
 
         actual = LD16(entry + 2);
-        expected = link_state->Unk_0a;
+        expected = link_state->LinkModeId;
         if (actual != expected)
             return puzzle_result(entry, actual, expected, checks_left,
                                  compare_flags(actual, expected));
@@ -4208,7 +4208,7 @@ static Sub812FEF0Result link_wait_for_matching_entries(u32 r3, u32 r4, SubMenu *
         unmatched >>= 1;
         out.r3 = unmatched;
         out.r1 = LD16(entry + 2);
-        out.r2 = linkState->Unk_0a;
+        out.r2 = linkState->LinkModeId;
         if (out.r1 != out.r2) {
             sub_812FEF0_compare(&out, out.r1, out.r2);
             return out;

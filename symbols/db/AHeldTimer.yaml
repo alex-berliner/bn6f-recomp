@@ -1,8 +1,10 @@
 name: AHeldTimer
 address: '0x8'
 kind: struct-field
-status: hypothesis
-summary: Field AHeldTimer of struct Joypad (1 byte(s) at 0x8); meaning not yet established.
+status: confirmed
+summary: 'Frames the A button has been held after the frame it was first pressed, capped at 16; 0 when
+  not held on both this and the last read. Note: the Joypad listing under ''Structures that exist once''
+  exposes the hidden names; this reading also follows from the code and GBA key bit order.'
 struct: Joypad
 offset: '0x8'
 size: 1
@@ -19,8 +21,40 @@ evidence:
   detail: No line of bn6f or the readable C uses it by name.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oJoypad_AHeldTimer' bn6f | grep -v '// symdb:'
   result: no lines
-open_questions:
-- Nothing uses it by name; a user would settle what it holds.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): main_updateJoypad_80003E4 has
+    `u8 *counter_addr = G(u8, (uintptr_t)joypad + 8 + button);`. Offset 0x8 is the counter for button
+    0, which is A on the GBA.'
+  refs:
+  - main_updateJoypad_80003E4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): main_updateJoypad_80003E4 has
+    `if ((held & bit) == 0) {`. The counter is cleared unless the button is down on both this and the
+    previous read.'
+  refs:
+  - main_updateJoypad_80003E4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): main_updateJoypad_80003E4 has
+    `if (count >= 0x10) {`. The counter stops rising at 16.'
+  refs:
+  - main_updateJoypad_80003E4
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(Held & Held2 & 1) != 0` then `AHeldTimer >=
+    1 and AHeldTimer <= 16`. Held on 334,667 of 334,667 frames in 119 routes; the field took 1, 2, 3,
+    4, 5, 6. Put in its place, 10 of 10 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oJoypad_AHeldTimer --when '(Held & Held2 & 1) != 0'
+    --then 'AHeldTimer >= 1 and AHeldTimer <= 16' --routes scn_hp_r11_bass
+  result: held on 563 of 563 frames; 0 of 9 other fields pass
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oJoypad_AHeldTimer in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> confirmed: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

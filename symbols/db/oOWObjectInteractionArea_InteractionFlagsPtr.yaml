@@ -1,0 +1,124 @@
+name: oOWObjectInteractionArea_InteractionFlagsPtr
+address: '0x10'
+kind: struct-field
+status: probable
+summary: Pointer to the owner's u32 result word in RAM, where the interaction bits touched on overlap
+  are ORed in. Set when the area is registered.
+evidence:
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Caller-supplied value (r6) stored at creation time; the routine already stored xyPacked, Z/Radius/ZReach,
+    Unk_08 and Unk_0c, so r6 is a fourth caller payload — consistent with an output flag-bitset po
+  refs:
+  - bn6f/asm/asm00_1.s:1230
+  reproduce: grep -n 'oOWObjectInteractionArea_InteractionFlagsPtr' bn6f/asm/asm00_1.s | head
+  result: '"str r6, [r7,#oOWObjectInteractionArea_InteractionFlagsPtr]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Unk_10 is dereferenced as a pointer; its pointee is OR'd with (Unk_0c & Unk_08) and written
+    back. The high-level pair interaction is folding matched filter bits into a shared accumulator.
+  refs:
+  - bn6f/asm/asm00_1.s:1230
+  reproduce: grep -n 'oOWObjectInteractionArea_InteractionFlagsPtr' bn6f/asm/asm00_1.s | head
+  result: '"ldr r7, [r3,#oOWObjectInteractionArea_InteractionFlagsPtr]  ldr r1, [r7]  orr r0, r1  str
+    r0, [r7]"'
+- method: assembly-reading
+  date: '2026-10-15'
+  detail: Same OR-merge pattern repeated in the player-snap path, reinforcing Unk_10 is a pointer to a
+    32-bit flag accumulator, not a scalar field.
+  refs:
+  - bn6f/asm/asm00_1.s:1230
+  reproduce: grep -n 'oOWObjectInteractionArea_InteractionFlagsPtr' bn6f/asm/asm00_1.s | head
+  result: '"ldr r7, [r4,#oOWObjectInteractionArea_InteractionFlagsPtr]  ldr r1, [r7]  orr r0, r1  str
+    r0, [r7]"'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 assembly lines use oOWObjectInteractionArea_InteractionFlagsPtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWObjectInteractionArea_InteractionFlagsPtr'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: 3 lines of readable C name the field (InteractionFlagsPtr of struct OWObjectInteractionArea);
+    that C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)InteractionFlagsPtr\b|\boOWObjectInteractionArea_InteractionFlagsPtr\b'
+    cport/src/game --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/asm00_1.c:1281:            u32 outer_evt = LD32(outer
+    + oOWObjectInteractionArea_InteractionFla'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: scan_ow_pairs loads this field, dereferences it, and ORs the combined mask into the word it
+    points to, for both outer and inner areas.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: checkOWObjectInteractions_80037f4 loads this field, dereferences it, and ORs the result of the
+    flag mask into the target word in its assembly.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: createOWObjectInteractionArea_80037ac stores a value into this field when it appends a new area,
+    so the field is set at creation time.
+- method: data-inspection
+  date: '2026-12-10'
+  detail: oOWObjectInteractionArea_InteractionFlagsPtr is a 4-byte field at offset 0x10 of struct OWObjectInteractionArea.
+  refs:
+  - bn6f/include/structs/OWObjectInteractionArea.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+InteractionFlagsPtr[[:space:]].*loc=0x10$' bn6f/include/structs/OWObjectInteractionArea.inc
+  result: "32:\tu32 InteractionFlagsPtr // loc=0x10"
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 lines in bn6f and cport/src/game use it, from checkOWObjectInteractions_80037f4, createOWObjectInteractionArea_80037ac,
+    scan_ow_pairs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWObjectInteractionArea_InteractionFlagsPtr'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: In checkOWObjectInteractions_80037f4 the field is loaded into r7 and then ldr r1, [r7] reads
+    a word through that address before orr. This happens at both lines 1311 and 1334, so the field holds
+    a pointer rather than the flag bits themselves.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: scan_ow_pairs reads the field as outer_evt and inner_evt and treats the value as an event value
+    without a dereference. This does not match the assembly pattern in checkOWObjectInteractions_80037f4.
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: createOWObjectInteractionArea_80037ac stores its R6 argument into this field when it appends
+    a new area.
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): createOWObjectInteractionArea_80037ac
+    has `area->InteractionFlagsPtr = interactionFlags;`. It is stored from the interaction flags argument
+    when the area is appended.'
+  refs:
+  - createOWObjectInteractionArea_80037ac
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): checkOWObjectInteractions_80037f4
+    has `u32 *outer_evt = G(u32, outer->InteractionFlagsPtr);`. The value is used as the address of a
+    32-bit word.'
+  refs:
+  - checkOWObjectInteractions_80037f4
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 2 functions that name the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)InteractionFlagsPtr\b|\boOWObjectInteractionArea_InteractionFlagsPtr\b'
+    cport/src/game --include='*.c' | head -5
+  result: '3 lines; first: cport/src/game/asm00_1.c:1481:    area->InteractionFlagsPtr = interactionFlags;'
+changes:
+- date: '2026-10-15'
+  what: rename oOWObjectInteractionArea_Unk_10 -> oOWObjectInteractionArea_InteractionFlagsPtr
+  where: bn6f bf3190a4
+  tool: tools/rename_symbol.py
+- date: '2026-12-15'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261215-155759)
+  tool: tools/name_data.py field-judge
+- date: '2026-12-24'
+  what: rename oOWObjectInteractionArea_InteractionFlags -> oOWObjectInteractionArea_InteractionFlagsPtr
+  where: bn6f recomp-fixes; recomp cport/src/game
+  tool: tools/rename_fields.py
+previous_names:
+- oOWObjectInteractionArea_Unk_10
+- oOWObjectInteractionArea_InteractionFlags

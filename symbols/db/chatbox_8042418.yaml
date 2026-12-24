@@ -8,7 +8,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function plays SOUND_UNK_73, then reads two bytes at offset 3 + 2*n, where n is the byte at offset
-    2. It stores the first byte in oChatbox_TextParam1 and the second in oChatbox_TextParam2, sets oChatbox_ParamC
+    2. It stores the first byte in oChatbox_TextParam1 and the second in oChatbox_TextParam2, sets oChatbox_TextParam3
     to 1, and calls GiveChips. The script pointer then advances by 2n + 5.
 - method: caller-analysis
   date: '2026-12-09'

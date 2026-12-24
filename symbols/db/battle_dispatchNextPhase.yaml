@@ -10,7 +10,7 @@ interface: (r5 = pointer to battle flow state struct with u32 state id at +0 and
   0x14 or 0x18)
 details: 'This is one handler of the battle flow state machine: on entry it unpauses the battle, runs
   the navi-AI joypad update for both players (0 then 1), sets a flag via battle_setFlags, and advances
-  the phase state and the Unk_40 counter. It then reads battle_getPhaseMode: mode 1 increments oBattleState_PhaseStepIndex
+  the phase state and the Unk_40 counter. It then reads battle_getPhaseMode: mode 1 increments oBattleState_RoundsWon
   and jumps to state 8, mode 2 increments oBattleState_CustGaugeChargeLevel (cust gauge rising) and jumps
   to state 0xc, mode 7 jumps to state 0x14. Otherwise it calls battle_checkFlowAdvanceFlags: if the battle
   is over/time-stopped (0xFF) it checks battle_shouldPlayDeathAnim and on result 1 pauses and enters state
@@ -23,7 +23,7 @@ evidence:
   detail: 'phaseMode==1/2/7 branches each store a distinct id (8/0xc/0x14) into [r5], a state-machine
     next-state field; flow-advance path: strb r0,[r5,#5]; PauseBattle; state 0x18; battle_playBeastOutSequence_801E15C;
     entry does UnpauseBattle + battle_updateNaviAIJoypad twice, typical top-of-turn processing; battle
-    over path: battle_shouldPlayDeathAnim==1 → PauseBattle and state 0x14; phase step writes touch oBattleState_PhaseStepIndex
+    over path: battle_shouldPlayDeathAnim==1 → PauseBattle and state 0x14; phase step writes touch oBattleState_RoundsWon
     / oBattleState_CustGaugeChargeLevel via toolkit battle state ptr'
   refs:
   - bn6f/asm/asm00_1.s:11697

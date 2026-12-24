@@ -29,7 +29,7 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: object_exitAttackState_801171C copies the byte to oAIData_ChipLockoutTimer when the exit mode
-    is 2. When the mode is 3, it copies the byte to oAIData_ChipUseDelayAlt instead.
+    is 2. When the mode is 3, it copies the byte to oAIData_BLeftCooldownTimer instead.
 - method: caller-analysis
   date: '2026-12-10'
   detail: ai_clearAttackVars, battle_setupAIAttackVars_8011AF2, and the charge shot init functions store

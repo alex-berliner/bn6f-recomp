@@ -1,9 +1,8 @@
 name: oS200ace0_PendingFixedAnimationId
 address: '0x1c'
 kind: struct-field
-status: hypothesis
-summary: '"Pending fixed animation id (u32)."'
-details: ''
+status: probable
+summary: Its low byte holds a fixed animation id parked for later when a request is not applied at once.
 evidence:
 - method: assembly-reading
   date: '2026-10-15'
@@ -14,5 +13,36 @@ evidence:
   - bn6f/asm/ow_player.s:2260
   reproduce: grep -n 'oS200ace0_PendingFixedAnimationId' bn6f/asm/ow_player.s | head
   result: strb r4, [r7,#oS200ace0_PendingFixedAnimationId]
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: 'Read with the field''s name hidden from the reader (sonnet): owPlayer_RequestFixedAnimation_809E14C
+    has `(eStruct200ace0.PendingFixedAnimationId & ~0xFF) | (animationId & 0xFF);`. Only the low byte
+    is replaced, with the requested animation id. This is the alternative to writing owPlayerFixedAnimationSelect_02.'
+  refs:
+  - owPlayer_RequestFixedAnimation_809E14C
+- method: caller-analysis
+  date: '2026-12-24'
+  detail: A second reading looked at the 1 function that names the field and found no use that does not
+    fit.
+  reproduce: grep -rnE '(->|\.)PendingFixedAnimationId\b|\boS200ace0_PendingFixedAnimationId\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines; first: cport/src/game/ow_player.c:3244:        eStruct200ace0.PendingFixedAnimationId
+    ='
+- method: runtime
+  date: '2026-12-24'
+  detail: 'Predicted from the code before any value was seen, then tested on the original game''s recorded
+    play, every instance in use at every game frame: when `(PendingFixedAnimationId & 0xFF) != (prev(PendingFixedAnimationId)
+    & 0xFF) and (PendingFixedAnimationId & 0xFF) != 0` then `owPlayerFixedAnimationSelect_02 == prev(owPlayerFixedAnimationSelect_02)`.
+    Held on 1,337 of 1,337 frames in 18 routes; the field took 1, 2, 3, 4, 5, 6. Put in its place, 4 of
+    4 other fields of the struct fail it.'
+  reproduce: python3 tools/field_claims.py predict oS200ace0_PendingFixedAnimationId --when '(PendingFixedAnimationId
+    & 0xFF) != (prev(PendingFixedAnimationId) & 0xFF) and (PendingFixedAnimationId & 0xFF) != 0' --then
+    'owPlayerFixedAnimationSelect_02 == prev(owPlayerFixedAnimationSelect_02)' --routes beastsp_r2b
+  result: held on 371 of 371 frames; 0 of 4 other fields pass
 previous_names:
 - oS200ace0_Unk_1c
+changes:
+- date: '2026-12-24'
+  what: 'status hypothesis -> probable: read blind from its uses, predictions held in recorded play'
+  where: recomp
+  tool: tools/field_claims.py promote

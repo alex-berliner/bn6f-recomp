@@ -9,7 +9,7 @@ details: Advances a phase accumulator at object+0x67 by the speed byte at object
   since the table holds halfwords) as an index into math_sinTable. The sine sample is scaled by 12 <<
   8 (0xC00, 8.8 fixed-point = 12 px amplitude) and multiplied by +1/-1 from byte_80C14E4 selected by object+0x64
   (a direction/sign flag). The result is added to the base Y stored at oBattleObject_ExtraVars+8 and written
-  to oBattleObject_Y. Called every frame from sub_80C1320 during battles, so the object oscillates vertically
+  to oBattleObject_YFraction. Called every frame from sub_80C1320 during battles, so the object oscillates vertically
   around its anchor point.
 evidence:
 - method: assembly-reading
@@ -17,7 +17,7 @@ evidence:
   detail: 'ldrb r1,[r5,#0x66]; ldrb r3,[r5,#0x67]; add r3,r3,r1; strb — phase accumulator incremented
     by speed; ldr r2,off_80C1568 (math_sinTable); ldrh r0,[r2,r3] — sine lookup by phase; mul r0,#0xC
     then lsl #8 — fixed-point amplitude of 12 px; byte_80C14E4 words {1,-1} indexed by [r5+0x64]<<2 —
-    sign flip table; add r1,[r5,#oBattleObject_ExtraVars+8]; str r1,[r5,#oBattleObject_Y] — writes resulting
+    sign flip table; add r1,[r5,#oBattleObject_ExtraVars+8]; str r1,[r5,#oBattleObject_YFraction] — writes resulting
     Y'
   refs:
   - bn6f/asm/asm31.s:20375
@@ -27,7 +27,7 @@ evidence:
     — The function reads byte at +0x66 as speed and byte at +0x67 as phase accumulator, then reads a 32-bit
     word from a table of +/-1 multipliers using index (byte at +0x64)*4. The sine result is multiplied
     by 0xC (12) then shifted left by 8, giving amplitude 12 in 8.8 fixed point, then added to base Y at
-    ExtraVars+8 and stored at oBattleObject_Y. This matches the proposal''s mechanics, but the caller
+    ExtraVars+8 and stored at oBattleObject_YFraction. This matches the proposal''s mechanics, but the caller
     sub_80C1320 isn''t necessarily called every frame for sine-hover; it also does other updates. The
     name is fine but summary could be tighter since ''each frame'' is an inference.; run wf investigate
     investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
@@ -41,7 +41,7 @@ open_questions:
 - The function reads byte at +0x66 as speed and byte at +0x67 as phase accumulator, then reads a 32-bit
   word from a table of +/-1 multipliers using index (byte at +0x64)*4. The sine result is multiplied by
   0xC (12) then shifted left by 8, giving amplitude 12 in 8.8 fixed point, then added to base Y at ExtraVars+8
-  and stored at oBattleObject_Y. This matches the proposal's mechanics, but the caller sub_80C1320 isn't
+  and stored at oBattleObject_YFraction. This matches the proposal's mechanics, but the caller sub_80C1320 isn't
   necessarily called every frame for sine-hover; it also does other updates. The name is fine but summary
   could be tighter since 'each frame' is an inference.
 sources:

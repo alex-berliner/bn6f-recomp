@@ -23,7 +23,7 @@ details: 'Returns immediately when IsScreenFadeActive reports a fade in progress
   oGameState_Unk_68 (word).; triggerSomeUpdateForInternetOrRealWorld_8033948, SetRenderInfoLCDControl(0x1740).;
   Loads destination map resources three ways from r5->oGameState_MapGroup / oGameState_MapNumber (re-read before
   each call): LoadGFXAnimsForMapGroup, map_lookupMapIdByGroupAndNumber_8001708, map_8034B4C; then EnterMap_RunMapGroupAsmFunction_8030A00
-  using only the map group.; Starts fade-in from the saved parameters in oGameState_EnterMapFadeParam1/2, then resets
+  using only the map group.; Starts fade-in from the saved parameters in oGameState_EnterMapFadeType/2, then resets
   them to constants 8 and 0x10.; Clears byte at *(oToolkit_Warp2011bb0_Ptr + oWarp2011bb0_Unk_10) and sets oGameState_SubsystemIndex
   to 4 to dispatch the on-map update subsystem `gamestate_OnMapUpdate_8005268` (via cbGameState_80050EC).'
 evidence:
