@@ -1,14 +1,19 @@
 name: beastsp_getCodeEntry
 address: '0x08136290'
 kind: function
-status: probable
-summary: Returns the address of an entry (index*4) in the BeastSP secret-code table at word_201DA80.
+status: confirmed
+summary: Returns the address of the 4-byte entry at index r0 in the table at word_201DA80.
 interface: (r0 = entry index) -> r0 = pointer to code entry (word_201DA80 + index*4); flags not meaningful
 details: 'A tiny table accessor: shifts r0 left by 2 and adds it to the base word_201DA80, returning a
   pointer to a 4-byte record in that array. The BeastSP code UI code (beastsp_feedBoardCodeInput and its
   sibling wrappers at 0x8136218-0x8136384) all call it to fetch entries from the secret-code list, e.g.
   to read a code''s packed data before feeding it to the checker or to compare against the board-cell
-  input.'
+  input.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: BeastSP secret-code table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -24,6 +29,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08136290
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check beastsp_getCodeEntry
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == word_201DA80 + r0 * 4
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -40,5 +61,10 @@ changes:
   what: rename sub_8136290 -> beastsp_getCodeEntry
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns the address of an entry (index*4) in the BeastSP secret-code table at word_201DA80.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8136290

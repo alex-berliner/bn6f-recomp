@@ -1,18 +1,22 @@
 name: battle_spawnObj56Param105_8011312
 address: '0x08011312'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_spawnObj56Param105_8011312. Thunk that calls battle_spawnObj56StoreRelatedObject2
-  with r0 set to 0x105 and passes r1, r2, r3 and r5 through unchanged; it returns whatever the callee leaves in
-  the registers and flags. The meaning of 0x105 is still unknown.'
-interface: void sub_8011312(u32 r1, u32 r2, u32 r3, u32 r5) — pass-through call; all r0-r7 and NZCV results are
-  whatever the callee (sub_8011344) leaves behind
+  with r0 set to 0x105, passing r1, r2, r3 and r5 through unchanged, and returns what the callee leaves
+  in the registers. The meaning of 0x105 is unknown.'
+interface: void sub_8011312(u32 r1, u32 r2, u32 r3, u32 r5) — pass-through call; all r0-r7 and NZCV results
+  are whatever the callee (sub_8011344) leaves behind
 details: 'Pure thunk: pushes lr, loads the immediate 0x105 into r0, then tail-calls battle_spawnObj56StoreRelatedObject2
-  (sub_8011344) with r1, r2, r3 and r5 passed through untouched; pops pc directly so no return value is set up locally.
-  The meaning of 0x105 is unknown from this site alone — plausibly an object/entity ID, a related-object kind, or
-  a table index handed to the spawner. Whatever the callee returns in r0-r7 and the flags is effectively this routine''s
-  return contract, matching the lifter''s caller analysis (callers see r4-r7 as outputs because the callee sets
-  them; r4 is genuinely preserved by this stub itself).
+  (sub_8011344) with r1, r2, r3 and r5 passed through untouched; pops pc directly so no return value is
+  set up locally. The meaning of 0x105 is unknown from this site alone — plausibly an object/entity ID,
+  a related-object kind, or a table index handed to the spawner. Whatever the callee returns in r0-r7
+  and the flags is effectively this routine''s return contract, matching the lifter''s caller analysis
+  (callers see r4-r7 as outputs because the callee sets them; r4 is genuinely preserved by this stub itself).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: that the flags are returned
+  as the callee leaves them.
 
   '
 evidence:
@@ -22,15 +26,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c sub_8011312
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c
+    sub_8011312
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8011312
 
     ./wf verify --function sub_8011312 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
-    domain (verify run convert-20261020-133908-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261020-133908-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -51,39 +56,71 @@ evidence:
   reproduce: grep -l '^08011312 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Pushes lr, loads the constant 0x105 into r0, calls battle_spawnObj56StoreRelatedObject2, then pops pc.
-    It is a thin wrapper that fixes the spawn parameter.
+  detail: Pushes lr, loads the constant 0x105 into r0, calls battle_spawnObj56StoreRelatedObject2, then
+    pops pc. It is a thin wrapper that fixes the spawn parameter.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its sibling sub_801133A is the same wrapper with parameter 0x112. Both are reached from sub_8010DF6, which
-    dispatches spawn helpers by object category and subtype, so this one is one selectable spawn variant.
+  detail: Its sibling sub_801133A is the same wrapper with parameter 0x112. Both are reached from sub_8010DF6,
+    which dispatches spawn helpers by object category and subtype, so this one is one selectable spawn
+    variant.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011312|battle_spawnObj56Param105_8011312' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011312|battle_spawnObj56Param105_8011312'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The callee stores the new object pointer into the owner's RelatedObject2Ptr, so this routine spawns a
-    linked child object.
+  detail: The callee stores the new object pointer into the owner's RelatedObject2Ptr, so this routine
+    spawns a linked child object.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly pushes lr, loads 0x105 into r0, calls battle_spawnObj56StoreRelatedObject2, and pops pc.
-    It writes no other register, so r1, r2, r3 and r5 reach the callee untouched.
+  detail: The assembly pushes lr, loads 0x105 into r0, calls battle_spawnObj56StoreRelatedObject2, and
+    pops pc. It writes no other register, so r1, r2, r3 and r5 reach the callee untouched.
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011312' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The callee's description says it spawns object type 0x56, so 0x105 in r0 is a parameter to that spawn
-    rather than the object type. This fits the thunk's name.
+  detail: The callee's description says it spawns object type 0x56, so 0x105 in r0 is a parameter to that
+    spawn rather than the object type. This fits the thunk's name.
   refs:
   - cport/src/game/asm00_2.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnObj56Param105_8011312
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; scn_c11_1 1; scn_r4_boss1 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnObj56StoreRelatedObject2) == 1 and arg(battle_spawnObj56StoreRelatedObject2,
+      0) == 0x105
+    round: 1
+  - when: '1'
+    then: arg(battle_spawnObj56StoreRelatedObject2, 1) == r1 and arg(battle_spawnObj56StoreRelatedObject2,
+      2) == r2 and arg(battle_spawnObj56StoreRelatedObject2, 3) == r3 and arg(battle_spawnObj56StoreRelatedObject2,
+      5) == r5
+    round: 1
+  - when: '1'
+    then: out(r0) == result(battle_spawnObj56StoreRelatedObject2, 0)
+    round: 1
+  - when: '1'
+    then: out(r1) == result(battle_spawnObj56StoreRelatedObject2, 1) and out(r2) == result(battle_spawnObj56StoreRelatedObject2,
+      2) and out(r3) == result(battle_spawnObj56StoreRelatedObject2, 3)
+    round: 1
+  - when: '1'
+    then: out(r5) == result(battle_spawnObj56StoreRelatedObject2, 5) and out(r4) == result(battle_spawnObj56StoreRelatedObject2,
+      4) and out(r6) == result(battle_spawnObj56StoreRelatedObject2, 6) and out(r7) == result(battle_spawnObj56StoreRelatedObject2,
+      7)
+    round: 1
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm00_2.c
@@ -113,12 +150,20 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8a6fba13
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnObj56Param105_8011312. Thunk that calls battle_spawnObj56StoreRelatedObject2
+    with r0 set to 0x105 and passes r1, r2, r3 and r5 through unchanged; it returns whatever the callee
+    leaves in the registers and flags. The meaning of 0x105 is still unknown.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm00_2.c
 coverage:
 - beastsp
 open_questions:
 - what the constant 0x105 selects in sub_8011344 (object ID vs. related-object type vs. table index)
-- which callers use this wrapper instead of calling sub_8011344 directly, and what game entity/attack they spawn
+- which callers use this wrapper instead of calling sub_8011344 directly, and what game entity/attack
+  they spawn
 sources:
 - tools/wf run convert-20261020-133908
 - recomp 54e8932

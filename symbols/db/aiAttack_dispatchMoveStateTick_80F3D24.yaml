@@ -1,10 +1,14 @@
 name: aiAttack_dispatchMoveStateTick_80F3D24
 address: '0x080F3D24'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_dispatchMoveStateTick_80F3D24. Runs the current step of the AI attack
-  by reading the HitElement byte from the attack vars and calling the matching handler from a three-entry
-  code address table.'
+  by reading the HitElement byte from the attack vars and calling the matching handler: 0 calls sub_80F3D44,
+  4 calls aiAttack_advanceMoveAndArrive_80F3DC0.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the third entry of
+  the three-entry code address table (HitElement 8).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -40,6 +44,26 @@ evidence:
     and the one caller shown, ai_highlightPanelUnderObject, is a panel highlight routine.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchMoveStateTick_80F3D24
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 3 135
+  predictions:
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0, 4, 8]
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(sub_80F3D44) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(aiAttack_advanceMoveAndArrive_80F3DC0) == 1 and calls(sub_80F3D44) == 0
+    round: 2
 open_questions:
 - Which specific attack uses this dispatcher, and what the highlight caller passes it, is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -62,5 +86,12 @@ changes:
   what: rename sub_80F3D24 -> aiAttack_dispatchMoveStateTick_80F3D24
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchMoveStateTick_80F3D24. Runs the current step of the AI
+    attack by reading the HitElement byte from the attack vars and calling the matching handler from a
+    three-entry code address table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F3D24

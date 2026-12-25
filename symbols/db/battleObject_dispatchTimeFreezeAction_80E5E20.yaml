@@ -1,10 +1,14 @@
 name: battleObject_dispatchTimeFreezeAction_80E5E20
 address: '0x080E5E20'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E5E20. Runs the current step of a dimming
-  sequence by loading the object''s CurAction byte and calling the matching handler from a four-entry
-  table: dim screen, draw chip name, front panel wait, undim screen.'
+  sequence by loading the object''s CurAction byte and calling the matching handler from a table: draw
+  chip name (4), front panel wait (8), undim screen (12).'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: dim screen (the handler
+  run at CurAction 0).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -44,6 +48,31 @@ evidence:
     fits a dispatcher that picks a handler from the current action.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchTimeFreezeAction_80E5E20
+  result: 4 predictions held on every call that met their condition (16 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 18 19 78 79 138 139; scn_pa_r9_2 1 2 18 19 78 79 138 139
+  predictions:
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1 and calls(ai_waitAndCheckFrontPanelPhase) == 0 and calls(object_dimScreen)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(ai_waitAndCheckFrontPanelPhase) == 1 and calls(object_drawChipName) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 12
+    then: calls(object_undimScreen) == 1 and calls(object_dimScreen) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(ai_waitAndCheckFrontPanelPhase)
+      + calls(object_undimScreen) == 1
+    round: 2
 open_questions:
 - The exact name of the time-freeze action (the 0x4a state) is not given in the context. The name is inferred
   from the caller's description.
@@ -67,5 +96,12 @@ changes:
   what: rename sub_80E5E20 -> battleObject_dispatchTimeFreezeAction_80E5E20
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_dispatchTimeFreezeAction_80E5E20. Runs the current step of
+    a dimming sequence by loading the object''s CurAction byte and calling the matching handler from a
+    four-entry table: dim screen, draw chip name, front panel wait, undim screen.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E5E20

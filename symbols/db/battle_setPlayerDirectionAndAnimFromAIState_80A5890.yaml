@@ -3,9 +3,10 @@ address: '0x080A5890'
 kind: function
 previous_names:
 - sub_80A5890
-status: probable
-summary: Copies the AI state's direction/anim offset triple (offsets 0x7C..0x84) into the player battle
-  object and triggers a direction/anim update.
+status: confirmed
+summary: Copies the three words at r6+0x7C..0x84 into the X, Y and Z coordinates (offsets 0xC, 0x10, 0x14)
+  of the overworld object in r5, then calls owPlayer_setDirectionAnimFromOffset_80A5974 to update its
+  direction and animation; used on the overworld map.
 interface: (r5 = player BattleObject*, r6 = AIData*) -> void ; side effects on player BattleObject at
   offsets 0xC,0x10,0x14; calls owPlayer_setDirectionAnimFromOffset_80A5974
 details: 'Loads three u32 values from AIData+0x7C, +0x80, +0x84 via r3=0x7c with successive adds (mov
@@ -16,6 +17,10 @@ details: 'Loads three u32 values from AIData+0x7C, +0x80, +0x84 via r3=0x7c with
   Then bl owPlayer_setDirectionAnimFromOffset_80A5974 re-derives the sprite from those values. r4/r5/r10/lr
   pushed, callee restores r4/r5; r0 always returned 0 (movs r0,#0 from init or zero from str). Called
   only from sub_80A57D0 / sub_80A5828 (the two AIData-state handlers right before/after they queue direction).
+
+
+  The summary before the check on recorded calls (2026-12-24): Copies the AI state''s direction/anim offset
+  triple (offsets 0x7C..0x84) into the player battle object and triggers a direction/anim update.
 
   '
 evidence:
@@ -40,6 +45,32 @@ evidence:
 
     '
   result: beastsp, maps
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_setPlayerDirectionAndAnimFromAIState_80A5890
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(OverworldMapObject(r5).X) == u32(r6 + 0x7C)
+    round: 2
+  - when: '1'
+    then: after(OverworldMapObject(r5).Y) == u32(r6 + 0x80)
+    round: 2
+  - when: '1'
+    then: after(OverworldMapObject(r5).Z) == u32(r6 + 0x84)
+    round: 2
+  - when: '1'
+    then: calls(owPlayer_setDirectionAnimFromOffset_80A5974) == 1
+    round: 2
+  - when: '1'
+    then: GameState.SubsystemIndex == 4
+    round: 2
 open_questions:
 - What the three u32s at AIData+0x7C..+0x84 semantically are (anim/direction blob vs raw copy); would
   settle by reading sub_80A5974 or labelling those AIData fields.
@@ -56,3 +87,9 @@ changes:
   what: rename sub_80A5890 -> battle_setPlayerDirectionAndAnimFromAIState_80A5890
   where: bn6f ffe506a3
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies the AI state''s direction/anim offset triple (offsets 0x7C..0x84) into the player
+    battle object and triggers a direction/anim update.'
+  where: recomp
+  tool: tools/func_claims.py promote

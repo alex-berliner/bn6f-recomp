@@ -1,7 +1,7 @@
 name: pet_setCurNaviHp
 address: '0x0813171C'
 kind: function
-status: probable
+status: confirmed
 summary: Writes one of three HP values (800/1000/1200) into both max-HP and current-HP fields of the navi
   currently selected on the PET
 interface: (entry point at 0x813171C/0x8131722/0x8131728 selects HP = 800/1000/1200; r0-r3 args unused)
@@ -27,6 +27,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0813171C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check pet_setCurNaviHp
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_random.a 0 1 2 3
+  predictions:
+  - when: '1'
+    then: after(u16(eNaviStats203CCE0 + result(GetCurPETNavi, 0) * 0x64 + 0x40)) in [800, 1000, 1200]
+    round: 2
+  - when: '1'
+    then: after(u16(eNaviStats203CCE0 + result(GetCurPETNavi, 0) * 0x64 + 0x42)) == after(u16(eNaviStats203CCE0
+      + result(GetCurPETNavi, 0) * 0x64 + 0x40))
+    round: 2
+  - when: '1'
+    then: calls(SetNaviStats203CCE0Hword) == 2 and any_arg(SetNaviStats203CCE0Hword, 1, 0x40) and any_arg(SetNaviStats203CCE0Hword,
+      1, 0x42)
+    round: 2
+  - when: '1'
+    then: arg(SetNaviStats203CCE0Hword, 2) in [800, 1000, 1200]
+    round: 2
+  - when: '1'
+    then: stores() <= 4
+    round: 2
 open_questions:
 - which of fields 0x40/0x42 is max vs current HP
 - which caller invokes each entry point and why 800/1000/1200 (navi-specific base HP? patch/version variant?)
@@ -41,5 +69,9 @@ changes:
   what: rename sub_813171C -> pet_setCurNaviHp
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813171C

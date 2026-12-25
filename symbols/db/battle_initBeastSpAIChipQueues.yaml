@@ -1,16 +1,20 @@
 name: battle_initBeastSpAIChipQueues
 address: '0x08089D26'
 kind: function
-status: probable
-summary: Initializes AI chip-queue slots for two specific battle actors (slots 4 and 3), as part of the
-  Beast SP setup.
+status: confirmed
+summary: Initializes AI chip-queue slots for two specific battle actors (slots 4 and 3).
 interface: () -> void; no return value, flags not meaningful
 details: 'Takes no arguments and calls battleObject_initAIChipQueueSlot_80468C6 twice: first for actor
   slot 4 with (r1=1, r2=0), then for actor slot 3 with (r1=0, r2=1). Between the two calls it invokes
   sub_80468EC with r0=0, likely clearing or resetting queue state. Each init call sets up a 0x58-byte
   AI chip-queue slot in EWRAM around 0x02011860. The mirrored-but-inverted argument pairs (1,0) vs (0,1)
   suggest one actor gets a fresh queue while the other is reset in the opposite mode. It is a pure setup
-  routine with no locals of its own (r4-r7 pushed only by convention).'
+  routine with no locals of its own (r4-r7 pushed only by convention).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: as part of the Beast SP setup.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +31,26 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08089D26
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initBeastSpAIChipQueues
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(battleObject_initAIChipQueueSlot_80468C6) == 2
+    round: 2
+  - when: '1'
+    then: any_arg(battleObject_initAIChipQueueSlot_80468C6, 0, 4)
+    round: 2
+  - when: '1'
+    then: any_arg(battleObject_initAIChipQueueSlot_80468C6, 0, 3)
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -44,5 +68,11 @@ changes:
   what: rename sub_8089D26 -> battle_initBeastSpAIChipQueues
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes AI chip-queue slots for two specific battle actors (slots 4 and 3), as part
+    of the Beast SP setup.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8089D26

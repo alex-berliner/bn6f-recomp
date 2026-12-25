@@ -1,10 +1,10 @@
 name: battle_startEdgeDash
 address: '0x080D11B4'
 kind: function
-status: probable
-summary: Sets the object's XVelocity toward the far edge panel using a Param1-indexed speed table and
-  facing step, then computes and stores a halfword Timer = (panel distance * 0x280000) / speed via SWI
-  6.
+status: confirmed
+summary: 'Starts a dash toward the enemy side: sets the object''s XVelocity, signed by the enemy direction,
+  and stores a halfword Timer equal to the frames needed to reach the off-field column past that edge
+  (for leftward movement, PanelX * 0x280000 / speed). Returns that frame count.'
 interface: (r5 = battle object pointer; r0 clobbered) -> r0 = computed frame count; writes oBattleObject_XVelocity
   and oBattleObject_Timer
 details: 'Reads the object''s Param1 as a speed index into a word table at byte_80D11EC (0x30000, 0x380000,
@@ -14,7 +14,18 @@ details: 'Reads the object''s Param1 as a speed index into a word table at byte_
   distance is scaled by 0x28<<16 (panel width in fixed point) and divided by the speed via SWI 6 (GBA
   Div, quotient in r0), giving the number of frames the dash will take, which is stored in the object''s
   Timer. So the routine launches the object into a straight rush across the battlefield and arms a timer
-  that presumably ends the move when it reaches the far edge.'
+  that presumably ends the move when it reaches the far edge.
+
+
+  The summary before the check on recorded calls (2026-12-24): Sets the object''s XVelocity toward the
+  far edge panel using a Param1-indexed speed table and facing step, then computes and stores a halfword
+  Timer = (panel distance * 0x280000) / speed via SWI 6.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: speed comes from a Param1-indexed
+  table; distance to column 7 when the velocity is positive.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -37,6 +48,31 @@ evidence:
     reflecting the two outputs (set velocity toward edge + arm timer) would be clearer.; run wf investigate
     investigate-20261018-212108; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_startEdgeDash
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_getEnemyDirection) == 1 and signed(after(BattleObject(r5).XVelocity), 32) * signed(result(object_getEnemyDirection,
+      0), 32) > 0
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).XVelocity) != 0 and only(BattleObject(r5), XVelocity, Timer)
+    round: 2
+  - when: signed(after(BattleObject(r5).XVelocity), 32) < 0
+    then: after(BattleObject(r5).Timer) == ((BattleObject(r5).PanelX * 0x280000) // -signed(after(BattleObject(r5).XVelocity),
+      32)) & 0xffff
+    round: 2
+  - when: '1'
+    then: (out(r0) & 0xffff) == after(BattleObject(r5).Timer)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -61,5 +97,12 @@ changes:
   what: rename sub_80D11B4 -> battle_startEdgeDash
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets the object''s XVelocity toward the far edge panel using a Param1-indexed speed table
+    and facing step, then computes and stores a halfword Timer = (panel distance * 0x280000) / speed via
+    SWI 6.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D11B4

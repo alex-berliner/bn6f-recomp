@@ -1,9 +1,13 @@
 name: battle_spawnType6MapObject_8086ED8
 address: '0x08086ED8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_spawnType6MapObject_8086ED8. Spawns an overworld map object of type 6
-  with zero parameters and a caller-supplied object ID.'
+  at position (0, 0, 0), passing the caller''s r4 to it as its parameter word.'
+details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: battle_spawnType6MapObject_8086ED8.
+  Spawns an overworld map object of type 6 with zero parameters and a caller-supplied object ID.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -28,6 +32,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086ED8|battle_spawnType6MapObject_8086ED8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnType6MapObject_8086ED8
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(SpawnOverworldMapObject) == 1 and arg(SpawnOverworldMapObject, 0) == 6
+    round: 2
+  - when: '1'
+    then: arg(SpawnOverworldMapObject, 1) == 0 and arg(SpawnOverworldMapObject, 2) == 0 and arg(SpawnOverworldMapObject,
+      3) == 0
+    round: 2
+  - when: '1'
+    then: arg(SpawnOverworldMapObject, 4) == r4
+    round: 2
 readable_c: cport/src/game/dat21.c
 open_questions:
 - Despite the name prefix, the subsystem is not confirmed as battle, since the context only shows it is
@@ -44,5 +69,11 @@ changes:
   what: rename sub_8086ED8 -> battle_spawnType6MapObject_8086ED8
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnType6MapObject_8086ED8. Spawns an overworld map object of
+    type 6 with zero parameters and a caller-supplied object ID.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8086ED8

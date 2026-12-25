@@ -1,7 +1,7 @@
 name: init_playerTrailCoords
 address: '0x08087150'
 kind: function
-status: probable
+status: confirmed
 summary: Initializes a 10-entry overworld player position trail, stamping the player's current X/Y/Z into
   every 12-byte record.
 interface: (r5 = base of struct, from caller) -> writes player X at r5+0x10+0xC*i, Y at +0x14+0xC*i, Z
@@ -25,6 +25,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08087150
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check init_playerTrailCoords
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(u32(r5+0x10)) == OWPlayerObject.X and after(u32(r5+0x1C)) == OWPlayerObject.X and after(u32(r5+0x40))
+      == OWPlayerObject.X
+    round: 1
+  - when: '1'
+    then: after(u32(r5+0x7C)) == OWPlayerObject.X
+    round: 1
+  - when: '1'
+    then: after(u32(r5+0x14)) == OWPlayerObject.Y and after(u32(r5+0x50)) == OWPlayerObject.Y and after(u32(r5+0x80))
+      == OWPlayerObject.Y
+    round: 1
+  - when: '1'
+    then: after(u32(r5+0x18)) == OWPlayerObject.Z and after(u32(r5+0x54)) == OWPlayerObject.Z and after(u32(r5+0x84))
+      == OWPlayerObject.Z
+    round: 1
+  - when: '1'
+    then: stores() <= 120
+    round: 1
 coverage:
 - beastsp
 - maps
@@ -44,5 +72,9 @@ changes:
   what: rename sub_8087150 -> init_playerTrailCoords
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8087150

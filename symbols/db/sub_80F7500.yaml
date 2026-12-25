@@ -1,44 +1,77 @@
 name: sub_80F7500
 address: '0x080F7500'
 kind: function
-status: probable
-summary: 'Proposed name: object_spawnType4Id0x64WithHighHalfParam_80F7500. Calls sub_80E7BD8 (a type 4, id 0x64
-  object spawner) with r4 = r0 << 16 and r3 = 0, passing r1, r2 and r5 through, and restores the caller''s r4.'
+status: confirmed
+summary: 'Proposed name: object_spawnType4Id0x64WithHighHalfParam_80F7500. Calls sub_80E7BD8 (a type 4,
+  id 0x64 object spawner) with r4 = r0 << 16 and r3 = 0, passing r1, r2 and r5 through, and restores the
+  caller''s r4.'
+details: 'Earlier reading by a model, judged not quite right: Packs a 16-bit value into the high half
+  of a word and passes it to a setter, likely storing the object''s X velocity.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function shifts the argument r0 left by 16 bits into the high halfword of r4, leaves the low halfword
-    zero, and calls sub_80E7BD8 with that packed value.
+  detail: The function shifts the argument r0 left by 16 bits into the high halfword of r4, leaves the
+    low halfword zero, and calls sub_80E7BD8 with that packed value.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackObjectSlideAndExpire chooses a difficulty-scaled X velocity and then slides the object each tick.
-    ai_slideAttackUpdate also slides an object along the row, which fits a call that sets an X speed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7500|battleObject_setXVelocity_80F7500' bn6f |
-    grep -v '// symdb:'
+  detail: ai_attackObjectSlideAndExpire chooses a difficulty-scaled X velocity and then slides the object
+    each tick. ai_slideAttackUpdate also slides an object along the row, which fits a call that sets an
+    X speed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7500|battleObject_setXVelocity_80F7500'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r4 and r3 are zeroed, lsl r3 by 8 and orr r4, r3 add nothing, then lsl r0, r0, #0x10 and orr r4, r0 leave
-    r4 = r0 << 16. bl sub_80E7BD8 is the only call. It is wrapped in push {r4,lr} and pop {r4,pc}. The callee''s
-    entry says it spawns a type 4 object with id 0x64 and stores r5 in its RelatedObject1Ptr.'
+  detail: 'r4 and r3 are zeroed, lsl r3 by 8 and orr r4, r3 add nothing, then lsl r0, r0, #0x10 and orr
+    r4, r0 leave r4 = r0 << 16. bl sub_80E7BD8 is the only call. It is wrapped in push {r4,lr} and pop
+    {r4,pc}. The callee''s entry says it spawns a type 4 object with id 0x64 and stores r5 in its RelatedObject1Ptr.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly zeroes r4 and r3, ORs r0 shifted left by 16 into r4, calls sub_80E7BD8, then pops r4. The
-    OR of the shifted r3 adds nothing.
+  detail: The assembly zeroes r4 and r3, ORs r0 shifted left by 16 into r4, calls sub_80E7BD8, then pops
+    r4. The OR of the shifted r3 adds nothing.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7500' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The type 4, id 0x64 spawn behaviour comes from the callee's entry, which has probable status. The code
-    here does not show what the high halfword means.
+  detail: The type 4, id 0x64 spawn behaviour comes from the callee's entry, which has probable status.
+    The code here does not show what the high halfword means.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80F7500
+  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai5 1 2
+  predictions:
+  - when: '1'
+    then: calls(sub_80E7BD8) == 1
+    round: 1
+  - when: '1'
+    then: arg(sub_80E7BD8, 4) == (r0 << 16) & 0xFFFFFFFF
+    round: 1
+  - when: '1'
+    then: arg(sub_80E7BD8, 3) == 0
+    round: 1
+  - when: '1'
+    then: arg(sub_80E7BD8, 1) == r1 and arg(sub_80E7BD8, 2) == r2 and arg(sub_80E7BD8, 5) == r5
+    round: 1
+  - when: '1'
+    then: out(r4) == r4
+    round: 1
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x64
+    round: 1
 open_questions:
-- What the value in the upper half of r4, or the r1 and r2 arguments, mean to the spawned object is not shown.
+- What the value in the upper half of r4, or the r1 and r2 arguments, mean to the spawned object is not
+  shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -58,5 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Packs a 16-bit value into the high half of a word
-  and passes it to a setter, likely storing the object''s X velocity.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

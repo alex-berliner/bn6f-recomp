@@ -1,42 +1,89 @@
 name: sub_81112DC
 address: '0x081112DC'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_sweepSpawnObjectInFront_81112DC. Calls sub_80D9CA4 (spawns type 3 object 0xA4)
-  16 px in front of r5 and 32 px higher in Z, with r6 = Damage | ExtraDamage << 16 and r4 = a per-version byte (3
-  to 8) | TimerOrCycles << 8 | (AttackBoost2 & 7) << 16 | (AttackBoost2 >> 4) << 24.'
+status: confirmed
+summary: 'Proposed name: aiAttack_sweepSpawnObjectInFront_81112DC. Calls sub_80D9CA4 (spawns type 3 object
+  0xA4) 16 px in front of r5 and 32 px higher in Z, with r6 = Damage | ExtraDamage << 16 and r4 = a byte
+  from 3 to 8 | TimerOrCycles << 8 | (AttackBoost2 & 7) << 16 | (AttackBoost2 >> 4) << 24.'
+details: 'Earlier reading by a model, judged not quite right: Builds the sweep attack parameter word from
+  damage, boost and timer fields, then spawns the attack object one step in front of the battle object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the byte is per-version (only
+  its range 3 to 8 is tested).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_811128C calls this routine at the moment its timer expires, so it is the fire part of the sweep attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81112DC|ai_sweepAttackSpawnHitObject_81112DC' bn6f
-    | grep -v '// symdb:'
+  detail: sub_811128C calls this routine at the moment its timer expires, so it is the fire part of the
+    sweep attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81112DC|ai_sweepAttackSpawnHitObject_81112DC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It packs the Damage, ExtraDamage, AttackBoost2 and TimerOrCycles fields into one parameter word. It offsets
-    X by 0x10 times the front direction, keeps Y and Z, and calls sub_80D9CA4 to create the object at that position.
+  detail: It packs the Damage, ExtraDamage, AttackBoost2 and TimerOrCycles fields into one parameter word.
+    It offsets X by 0x10 times the front direction, keeps Y and Z, and calls sub_80D9CA4 to create the
+    object at that position.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r1 = X + ((object_getFrontDirection * 0x10) << 16), r2 = Y, and r3 = Z + (0x20 << 16). r4 takes byte_8111328[AIData
-    Version_16], whose first six entries are 3 to 8, then ORs in the timer and the two AttackBoost2 fields. r6 holds
-    the two damage halfwords. The only listed caller is ai_sweepAttackFireAndRecover_811128C.
+  detail: r1 = X + ((object_getFrontDirection * 0x10) << 16), r2 = Y, and r3 = Z + (0x20 << 16). r4 takes
+    byte_8111328[AIData Version_16], whose first six entries are 3 to 8, then ORs in the timer and the
+    two AttackBoost2 fields. r6 holds the two damage halfwords. The only listed caller is ai_sweepAttackFireAndRecover_811128C.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly builds r6 and r4 exactly as described, taking the low byte of r4 from byte_8111328 indexed
-    by Version_16. It adds facing * 16 << 16 to X and 0x20 << 16 to Z, keeps Y, and calls sub_80D9CA4.
+  detail: The assembly builds r6 and r4 exactly as described, taking the low byte of r4 from byte_8111328
+    indexed by Version_16. It adds facing * 16 << 16 to X and 0x20 << 16 to Z, keeps Y, and calls sub_80D9CA4.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81112DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller ai_sweepAttackFireAndRecover_811128C runs it as the setup when StepTimer reaches zero. The
-    comment in the readable C says 8 units on Z, but the code adds 0x20, which is 32.
+  detail: The caller ai_sweepAttackFireAndRecover_811128C runs it as the setup when StepTimer reaches
+    zero. The comment in the readable C says 8 units on Z, but the code adds 0x20, which is 32.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81112DC
+  result: 8 predictions held on every call that met their condition (3 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r4 1
+  predictions:
+  - when: '1'
+    then: calls(sub_80D9CA4) == 1
+    round: 1
+  - when: '1'
+    then: abs(signed(arg(sub_80D9CA4, 1) - BattleObject(r5).XCoord, 32)) == 0x100000 and arg(sub_80D9CA4,
+      2) == BattleObject(r5).YCoord
+    round: 1
+  - when: '1'
+    then: arg(sub_80D9CA4, 3) == (BattleObject(r5).ZCoord + 0x200000) & 0xFFFFFFFF
+    round: 1
+  - when: '1'
+    then: arg(sub_80D9CA4, 6) == (AIAttackVars(r7).Damage | (AIAttackVars(r7).ExtraDamage << 16))
+    round: 1
+  - when: '1'
+    then: (arg(sub_80D9CA4, 4) & 0xFF) >= 3 and (arg(sub_80D9CA4, 4) & 0xFF) <= 8
+    round: 1
+  - when: '1'
+    then: (arg(sub_80D9CA4, 4) >> 8) == (AIAttackVars(r7).TimerOrCycles | ((AIAttackVars(r7).AttackBoost2
+      & 7) << 8) | ((AIAttackVars(r7).AttackBoost2 >> 4) << 16))
+    round: 1
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and (arg(object_spawnType3, 0) & 0xFF) == 0xA4
+    round: 1
+  - when: '1'
+    then: signed(arg(sub_80D9CA4, 1) - BattleObject(r5).XCoord, 32) == (0x100000 if (BattleObject(r5).Alliance
+      ^ BattleObject(r5).DirectionFlip) == 0 else -0x100000)
+    round: 1
 open_questions:
 - The context does not show how object 0xA4 uses the fields packed into r4.
 sources:
@@ -58,5 +105,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Builds the sweep attack parameter word from damage,
-  boost and timer fields, then spawns the attack object one step in front of the battle object.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_sweepSpawnObjectInFront_81112DC. Calls sub_80D9CA4 (spawns type
+    3 object 0xA4) 16 px in front of r5 and 32 px higher in Z, with r6 = Damage | ExtraDamage << 16 and
+    r4 = a per-version byte (3 to 8) | TimerOrCycles << 8 | (AttackBoost2 & 7) << 16 | (AttackBoost2 >>
+    4) << 24.'
+  where: recomp
+  tool: tools/func_claims.py promote

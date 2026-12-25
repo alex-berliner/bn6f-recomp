@@ -3,45 +3,53 @@ address: '0x080E566C'
 kind: function
 status: probable
 summary: 'Proposed name: battle_fadeDestroyAndPlaceRelatedObject_80E566C. Runs battleObject_fadeScreenWaitDestroy,
-  then on every call places RelatedObject1 on panel (Param1, Param2), sets its animation to 0x0B and updates its
-  sprite, then updates the sprite of RelatedObject1''s RelatedObject2.'
+  then on every call places RelatedObject1 on panel (Param1, Param2), sets its animation to 0x0B and updates
+  its sprite, then updates the sprite of RelatedObject1''s RelatedObject2.'
+details: 'Earlier reading by a model, judged not quite right: Moves a battle object onto the panel stored
+  in its parameters, sets its animation, and runs the fade-and-destroy handler.
+
+  Earlier reading by a model, judged not quite right: Runs the fade-screen, wait and destroy handler,
+  then moves RelatedObject1 to the panel in this object''s Param1 and Param2, sets its animation to 0x0B,
+  updates its sprite, and updates the sprite of RelatedObject1''s RelatedObject2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function copies Param1 and Param2 into the panel X and Y of the related object, then calls object_setCoordinatesFromPanels
-    to set pixel position. It then sets CurAnim to 0xb and advances the sprite.
+  detail: The function copies Param1 and Param2 into the panel X and Y of the related object, then calls
+    object_setCoordinatesFromPanels to set pixel position. It then sets CurAnim to 0xb and advances the
+    sprite.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It begins by calling battleObject_fadeScreenWaitDestroy, so the object is handled as a fade-out state
-    after it is placed.
+  detail: It begins by calling battleObject_fadeScreenWaitDestroy, so the object is handled as a fade-out
+    state after it is placed.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateRegionAttackObject is a per-frame dispatcher for region-attack objects that jumps to handlers
-    by CurAction, which fits this being one of those state handlers.
+  detail: battle_updateRegionAttackObject is a per-frame dispatcher for region-attack objects that jumps
+    to handlers by CurAction, which fits this being one of those state handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E566C|battleObject_snapToPanelAndFade_80E566C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl battleObject_fadeScreenWaitDestroy first. Then r0 and r1 are read from Param1 and Param2, r5 is loaded
-    from RelatedObject1Ptr, and they are stored to that object's PanelX and PanelY before object_setCoordinatesFromPanels.
-    CurAnim = 0xB and object_updateSpriteTimestop act on the related object. After pop {r5}, object_updateRelatedObject2Sprite
-    is called on the original object. battle_updateRegionAttackObject refers to it in its state dispatch.
+  detail: bl battleObject_fadeScreenWaitDestroy first. Then r0 and r1 are read from Param1 and Param2,
+    r5 is loaded from RelatedObject1Ptr, and they are stored to that object's PanelX and PanelY before
+    object_setCoordinatesFromPanels. CurAnim = 0xB and object_updateSpriteTimestop act on the related
+    object. After pop {r5}, object_updateRelatedObject2Sprite is called on the original object. battle_updateRegionAttackObject
+    refers to it in its state dispatch.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl battleObject_fadeScreenWaitDestroy is followed with no branch by stores of Param1 and Param2 into PanelX
-    and PanelY of RelatedObject1Ptr, then object_setCoordinatesFromPanels. CurAnim = 0x0B and object_updateSpriteTimestop
-    run with r5 set to the related object. After pop {r5}, object_updateRelatedObject2Sprite follows this->RelatedObject1Ptr->RelatedObject2Ptr.
-    It is referred to by battle_updateRegionAttackObject.
+  detail: bl battleObject_fadeScreenWaitDestroy is followed with no branch by stores of Param1 and Param2
+    into PanelX and PanelY of RelatedObject1Ptr, then object_setCoordinatesFromPanels. CurAnim = 0x0B
+    and object_updateSpriteTimestop run with r5 set to the related object. After pop {r5}, object_updateRelatedObject2Sprite
+    follows this->RelatedObject1Ptr->RelatedObject2Ptr. It is referred to by battle_updateRegionAttackObject.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After the fade call, r5 is switched to RelatedObject1. Param1 and Param2 are written to its PanelX and
-    PanelY, its coordinates are recomputed, CurAnim is set to 0x0B and object_updateSpriteTimestop is called. None
-    of this is conditional.
+  detail: After the fade call, r5 is switched to RelatedObject1. Param1 and Param2 are written to its
+    PanelX and PanelY, its coordinates are recomputed, CurAnim is set to 0x0B and object_updateSpriteTimestop
+    is called. None of this is conditional.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E566C' bn6f | grep -v '// symdb:'
@@ -54,6 +62,9 @@ evidence:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The context does not show what the two related objects are, or what animation 0x0B looks like.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''updates
+  the sprite of RelatedObject1''s RelatedObject2'': r5 is popped back to the original object before object_updateRelatedObject2Sprite,
+  so it is this object''s RelatedObject2'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -77,9 +88,3 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Moves a battle object onto the panel stored in its
-  parameters, sets its animation, and runs the fade-and-destroy handler.
-
-  Earlier reading by a model, judged not quite right: Runs the fade-screen, wait and destroy handler, then moves
-  RelatedObject1 to the panel in this object''s Param1 and Param2, sets its animation to 0x0B, updates its sprite,
-  and updates the sprite of RelatedObject1''s RelatedObject2.'

@@ -1,23 +1,30 @@
 name: battle_forceStateCIfFlag80Clear
 address: '0x08009E40'
 kind: function
-status: probable
-summary: 'Battle state-machine hook: if chatbox flag bit 0x80 is clear, force the battle state to 0xC
-  and reset its phase/init counter; otherwise leave it alone.'
+status: confirmed
+summary: 'Battle state-machine hook: if chatbox flag bit 0x80 is clear, sets the battle state''s PhaseIndex
+  to 0xC and resets StatePhase to 0; otherwise leaves the battle state alone.'
 interface: (r5 = battle state object) -> none; r0 clobbered, flags set by chatbox_mask_eFlags2009F38 test
-details: Reads bit 0x80 of the chatbox/cutscene event flag word eFlags2009F38 via chatbox_mask_eFlags2009F38.
+details: 'Reads bit 0x80 of the chatbox/cutscene event flag word eFlags2009F38 via chatbox_mask_eFlags2009F38.
   If that bit is set, the function returns immediately without touching anything. If the bit is clear,
   it stores 0xC into oBattleState_PhaseIndex of the battle state struct at r5 and zeroes oBattleState_StatePhaseAndInitFlag,
-  resetting that state's phase/init counter. It takes r5 as an implicit argument, so it is a state-handler
+  resetting that state''s phase/init counter. It takes r5 as an implicit argument, so it is a state-handler
   callback rather than a general utility. Run on recorded battle routes, consistent with being part of
   the battle state dispatch table.
+
+
+  The summary before the check on recorded calls (2026-12-24): Battle state-machine hook: if chatbox flag
+  bit 0x80 is clear, force the battle state to 0xC and reset its phase/init counter; otherwise leave it
+  alone.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'bl chatbox_mask_eFlags2009F38 with r0=0x80 tests a single event-flag bit; bne locret_8009E54
-    makes flag-set the no-op path; strb #0xC,[r5,#oBattleState_PhaseIndex] rewrites the current battle state
-    index; strh #0,[r5,#oBattleState_StatePhaseAndInitFlag] clears the phase/init field, restarting the
-    new state'
+    makes flag-set the no-op path; strb #0xC,[r5,#oBattleState_PhaseIndex] rewrites the current battle
+    state index; strh #0,[r5,#oBattleState_StatePhaseAndInitFlag] clears the phase/init field, restarting
+    the new state'
   refs:
   - bn6f/asm/asm00_1.s:15249
   - 0x08045F3C chatbox_mask_eFlags2009F38
@@ -27,9 +34,35 @@ evidence:
     0xC / resets the phase when the bit is clear (cmp r0,#0 / bne locret skips the writes, so the fallthrough
     runs them). Interface is also inverted: the writes occur when R0==0 (bit clear), not ''when the bit
     is set, returns immediately.'' Otherwise the structural description (r5 battle state, struct offset
-    0xC not 0x01 since it''s strb [r5,#oBattleState_PhaseIndex] but value 0xC, phase zeroed via strh) matches.;
-    run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+    0xC not 0x01 since it''s strb [r5,#oBattleState_PhaseIndex] but value 0xC, phase zeroed via strh)
+    matches.; run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_forceStateCIfFlag80Clear
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 144 321
+  predictions:
+  - when: result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: after(BattleState(r5).PhaseIndex) == 0xC
+    round: 2
+  - when: result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: after(BattleState(r5).StatePhase) == 0
+    round: 2
+  - when: result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: only(BattleState(r5), PhaseIndex, StatePhase) and unchanged(BattleState(r5).StateIndex)
+    round: 2
+  - when: result(chatbox_mask_eFlags2009F38, 0) != 0
+    then: stores() == 0
+    round: 2
+  - when: '1'
+    then: calls(chatbox_mask_eFlags2009F38) == 1 and arg(chatbox_mask_eFlags2009F38, 0) == 0x80
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -52,5 +85,11 @@ changes:
   what: rename sub_8009E40 -> battle_forceStateCIfFlag80Clear
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle state-machine hook: if chatbox flag bit 0x80 is clear, force the battle state
+    to 0xC and reset its phase/init counter; otherwise leave it alone.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8009E40

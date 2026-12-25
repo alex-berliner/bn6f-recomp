@@ -29,6 +29,9 @@ open_questions:
 - 'No callers known: which battle object/chip installs this as its tick handler, and what phase 8 does
   with the restarted animation, is unknown'
 - Whether Timer2=10 is a shared default or specific to this wait (other timer users would confirm)
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Restarts
+  its animation'': the code sets CurAnim to 0, selecting animation 0 rather than restarting the current
+  one (it also reloads Timer2 with 10).'
 sources:
 - wf investigate investigate-20261018-212108
 changes:

@@ -3,9 +3,8 @@ address: '0x0802D644'
 kind: function
 previous_names:
 - sub_802D644
-status: probable
-summary: Increments the per-collision-region counter at EWRAM 0x2000070[r0] for the given region index,
-  saturating at 0xFF.
+status: confirmed
+summary: Increments the byte counter at EWRAM 0x2000070[r0] for the given index.
 interface: (r0 = region index 0..N) -> r0 = region index (untouched); r2 = new value written, with C/V
   clobbered by the saturating cmp
 details: "Loads the base address 0x2000070 (a small u8 array in EWRAM indexed by region id) and reads\
@@ -18,7 +17,9 @@ details: "Loads the base address 0x2000070 (a small u8 array in EWRAM indexed by
   \ from `battle_teardownObject_80165F8` as part of the battle-object teardown sequence;\n  given the\
   \ surrounding work (releasing the slot, clearing collision data), this almost certainly\n  bumps the\
   \ \"active objects using this collision region\" reference count down or tracks how many\n  teardowns\
-  \ touched the region. The captured-call lr=0x08016633 maps into that routine.\n"
+  \ touched the region. The captured-call lr=0x08016633 maps into that routine.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-24: saturating at 0xFF; collision-region meaning\
+  \ of the index.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +46,25 @@ evidence:
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, menus2, menus3, story2, story4, story5, story6,
     story8, story9
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_incrementCollisionRegion_802D644
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_st_r11_gs 1; scn_vm_1 1; story8 1
+  predictions:
+  - when: u8(0x2000070 + r0) < 255
+    then: after(u8(0x2000070 + r0)) == u8(0x2000070 + r0) + 1 and stores() == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == r0
+    round: 1
+  - when: '1'
+    then: out(r2) == after(u8(0x2000070 + r0))
+    round: 1
 open_questions:
 - Whether the cap is intended as "max 0xFE" (saturate before storing 0xFF) or "skip only when
 - exact 0xFF would be written"; either reading collapses to the same observable behaviour in
@@ -62,6 +82,12 @@ changes:
   what: rename sub_802D644 -> battleObject_incrementCollisionRegion_802D644
   where: bn6f 9d86d495
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Increments the per-collision-region counter at EWRAM 0x2000070[r0] for the given region
+    index, saturating at 0xFF.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:4433be19768bcc56
   range: 0x0802D644-0x0802D652

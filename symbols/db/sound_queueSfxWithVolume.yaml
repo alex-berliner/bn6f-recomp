@@ -1,16 +1,22 @@
 name: sound_queueSfxWithVolume
 address: '0x0800060A'
 kind: function
-status: probable
-summary: Loads byte_2010B90 into r1 (substituting 0xFF when unset), sets r3 to a callback thunk (sound_8000822+1),
-  and tail-calls sound_8000808 to append the r0 SFX to the request queue at dword_200A490.
+status: confirmed
+summary: Passes the SFX in r0, byte_2010B90 in r1 and the callback thunk sound_8000822+1 in r3 to sound_8000808,
+  which queues the sound effect.
 interface: (r0 = sound/SSEQ id for sound_8000808, r1 = ignored, overwritten) -> none; r1 = clamped volume
 details: 'The function loads byte_2010B90; if it is nonzero it passes it as r1, otherwise it substitutes
   0xFF (maximum), then tail-ends into the sound-request queue append sound_8000808 with r0 untouched from
   the caller. byte_2010B90 thus behaves as a user/system volume or volume-multiplier setting that scales
   every SFX played through this wrapper. The 0xFF fallback means an uninitialized (zero) volume still
   plays sounds at full loudness. This is a thin wrapper: no other state is touched and no return value
-  is produced.'
+  is produced.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: substituting 0xFF when byte_2010B90
+  is unset; the request queue is at dword_200A490.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +37,28 @@ evidence:
     is wrong but harmless; the r3 setup matters. Otherwise the summary fits.; run wf investigate investigate-20261018-182231;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sound_queueSfxWithVolume
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2
+  predictions:
+  - when: '1'
+    then: calls(sound_8000808) == 1 and arg(sound_8000808, 0) == r0
+    round: 1
+  - when: u8(byte_2010B90) != 0 and u8(byte_2010B90) != 0xFF
+    then: arg(sound_8000808, 1) == u8(byte_2010B90)
+    round: 1
+  - when: '1'
+    then: arg(sound_8000808, 3) == sound_8000822 + 1
+    round: 1
+  - when: '1'
+    then: stores() > 0
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -51,5 +79,11 @@ changes:
   what: rename sub_800060A -> sound_queueSfxWithVolume
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Loads byte_2010B90 into r1 (substituting 0xFF when unset), sets r3 to a callback thunk
+    (sound_8000822+1), and tail-calls sound_8000808 to append the r0 SFX to the request queue at dword_200A490.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_800060A

@@ -1,7 +1,7 @@
 name: battle_spawnObj71Extra
 address: '0x0810F3F8'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns battle object id 0x47 and stores it in the caller object's ExtraVars+8 slot.
 interface: (r0 = spawn argument for the type-4 object, r5 = owner battle object) -> r0 = spawned object
   pointer; flags clobbered by callee
@@ -24,6 +24,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810F3F8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnObj71Extra
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; scn_battles1_virus3 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x47
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(r5).ExtraWord68) == out(r0)
+    round: 1
+  - when: '1'
+    then: out(r0) == after(BattleObject(r5).ExtraWord68)
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -41,5 +60,9 @@ changes:
   what: rename sub_810F3F8 -> battle_spawnObj71Extra
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810F3F8

@@ -1,7 +1,7 @@
 name: spawnType5ELinkedToObject
 address: '0x080D036C'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a type-0x5E battle object on a given panel/element and links it to a caller-supplied battle
   object, inheriting its alliance/direction-flip and setting flag 0x10.
 interface: (r0 = panelX, r1 = panelY, r2 = element, r3-r4 = passed through to object_spawnType3, r5 =
@@ -39,6 +39,39 @@ evidence:
     Name is reasonable but ''spawn'' prefix fits better than ''battle'' since it''s a spawn helper.; run
     wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check spawnType5ELinkedToObject
+  result: 7 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 2; scn_n_r11_aie 1; scn_r4_boss2 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x5E
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == (r2 & 0xff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Flags) & 0x10 != 0
+    round: 1
+  - when: '1'
+    then: out(Z) == (out(r0) == 0)
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -63,5 +96,9 @@ changes:
   what: rename sub_80D036C -> spawnType5ELinkedToObject
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D036C

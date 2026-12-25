@@ -1,7 +1,7 @@
 name: battleObject_runTimeFreezeStep_80E4930
 address: '0x080E4930'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_runTimeFreezeStep_80E4930. Runs the current step of a screen-dim
   sequence (dim the screen, show the chip name, wait on the related navi, undim) by calling the handler
   picked by the object''s CurAction byte.'
@@ -37,6 +37,32 @@ evidence:
     related navi, and the end of a fade, which is the order the meaning describes.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runTimeFreezeStep_80E4930
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 4 of 24 other functions
+  calls: scn_c11_6 1 2 18 19 78 79 229 230
+  predictions:
+  - when: '1'
+    then: calls(object_dimScreen) == (BattleObject(r5).CurAction == 0)
+    round: 2
+  - when: '1'
+    then: calls(object_drawChipName) == (BattleObject(r5).CurAction == 4)
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_phaseInitRelatedNaviAndWaitParam2) == (BattleObject(r5).CurAction == 8)
+    round: 2
+  - when: '1'
+    then: calls(object_undimScreen) == (BattleObject(r5).CurAction == 12)
+    round: 2
 open_questions:
 - Whether the freeze is the only use of this table and the exact meaning of each state index.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -59,5 +85,9 @@ changes:
   what: rename sub_80E4930 -> battleObject_runTimeFreezeStep_80E4930
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E4930

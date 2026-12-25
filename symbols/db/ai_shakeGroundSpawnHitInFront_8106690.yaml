@@ -1,9 +1,13 @@
 name: ai_shakeGroundSpawnHitInFront_8106690
 address: '0x08106690'
 kind: function
-status: probable
-summary: 'Proposed name: ai_shakeGroundSpawnHitInFront_8106690. Spawns a ground hit object (type 0x81)
-  on the panel in front of the attacker, linked to the attacking object, with the attack''s damage value.'
+status: confirmed
+summary: 'Proposed name: ai_shakeGroundSpawnHitInFront_8106690. Spawns a type 0x81 object on the panel
+  in front of the attacker, linked to the attacking object, with the attack''s damage value.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that the hit is a
+  ground hit.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -33,6 +37,30 @@ evidence:
   date: '2026-12-15'
   detail: The caller ai_shakeGroundAttackTick is a periodic ground shake attack, which fits a ground hit
     spawned in front of the attacker.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_shakeGroundSpawnHitInFront_8106690
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnObject81LinkedToSource) == 1
+    round: 2
+  - when: '1'
+    then: arg(battle_spawnObject81LinkedToSource, 0) == BattleObject(r5).PanelX + 1 - 2 * (BattleObject(r5).Alliance
+      ^ BattleObject(r5).DirectionFlip) and arg(battle_spawnObject81LinkedToSource, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: arg(battle_spawnObject81LinkedToSource, 5) == r5
+    round: 2
+  - when: '1'
+    then: (arg(battle_spawnObject81LinkedToSource, 6) & 0xFFFF) == AIAttackVars(r7).Damage
+    round: 2
 open_questions:
 - The exact visual or gameplay effect of the object type 0x81 is not described in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -55,5 +83,12 @@ changes:
   what: rename sub_8106690 -> ai_shakeGroundSpawnHitInFront_8106690
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_shakeGroundSpawnHitInFront_8106690. Spawns a ground hit object (type
+    0x81) on the panel in front of the attacker, linked to the attacking object, with the attack''s damage
+    value.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8106690

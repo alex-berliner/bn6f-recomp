@@ -1,28 +1,53 @@
 name: clearChatboxAndEvent
 address: '0x0803FCF0'
 kind: function
-status: probable
-summary: Zeroes the toolkit's chatbox text buffer (0x230 bytes) and clears chatbox event 0xC8.
+status: confirmed
+summary: Zeroes the 0x230 bytes of the toolkit's chatbox and clears chatbox flags 0xC8 (in eFlags2009F38).
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: text buffer (the zeroed
+  region is shown as the chatbox structure, not specifically a text buffer); 0xC8 being an event.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is main_initToolkitAndOtherSubsystems, so this looks like a reset step during startup.
+  detail: The only listed caller is main_initToolkitAndOtherSubsystems, so this looks like a reset step
+    during startup.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'clearChatboxAndEvent' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the chatbox buffer pointer from the toolkit in r10, passes it with the 0x230 size literal to
-    ZeroFillByWord, then calls chatbox_clear_eFlags2009F38 with 0xC8.
+  detail: It reads the chatbox buffer pointer from the toolkit in r10, passes it with the 0x230 size literal
+    to ZeroFillByWord, then calls chatbox_clear_eFlags2009F38 with 0xC8.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee chatbox_clear_eFlags2009F38 is described as clearing per-dialogue flag bits, which matches
-    the event clear.
+  detail: The callee chatbox_clear_eFlags2009F38 is described as clearing per-dialogue flag bits, which
+    matches the event clear.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check clearChatboxAndEvent
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: any_arg(ZeroFillByWord, 0, Toolkit.ChatboxPtr) and any_arg(ZeroFillByWord, 1, 0x230)
+    round: 2
+  - when: '1'
+    then: after(u32(Toolkit.ChatboxPtr)) == 0 and after(u32(Toolkit.ChatboxPtr + 0x22C)) == 0
+    round: 2
+  - when: '1'
+    then: calls(chatbox_clear_eFlags2009F38) == 1 and arg(chatbox_clear_eFlags2009F38, 0) == 0xC8
+    round: 2
 readable_c: cport/src/game/asm03_1_1.c
 open_questions:
 - What chatbox event 0xC8 represents, and whether this clear is used anywhere besides startup.
@@ -33,3 +58,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Zeroes the toolkit''s chatbox text buffer (0x230 bytes) and clears chatbox event 0xC8.'
+  where: recomp
+  tool: tools/func_claims.py promote

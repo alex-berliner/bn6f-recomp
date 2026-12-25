@@ -1,7 +1,7 @@
 name: battle_initRngPanelState
 address: '0x08111816'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object routine that picks a random 0-3 value and snapshots the object's panel position
   into its extra vars.
 interface: (r5 = battle object) -> writes oBattleObject_ExtraVars=0, [0x64]=RNG&3, [0x65]=PanelX, [0x66]=PanelY,
@@ -27,6 +27,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08111816
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initRngPanelState
+  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1 2; beastsp_r8 1; scn_battles2_virus1 1
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 0x64)) < 4 and calls(GetRNG) + calls(GetPositiveSignedRNG) >= 1
+    round: 1
+  - when: '1'
+    then: after(u8(r5 + 0x65)) == BattleObject(r5).PanelX and after(u8(r5 + 0x66)) == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: after(u8(r5 + 0x60)) == 0
+    round: 1
+  - when: '1'
+    then: after(u8(r5 + 0x67)) == 0 and after(u8(r5 + 0x68)) == 0 and after(u8(r5 + 0x69)) == 0
+    round: 1
 coverage:
 - battlesweep
 - maps
@@ -46,5 +68,9 @@ changes:
   what: rename sub_8111816 -> battle_initRngPanelState
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8111816

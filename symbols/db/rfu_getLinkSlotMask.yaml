@@ -35,6 +35,9 @@ open_questions:
 - exact meaning of each mask bit (which slot/player index each of input bits 24-30 corresponds to)
 - full layout of the status word at eLinkState+0x48 and what input bit 8 (output 0x80) denotes
 - whether sub_803E018's 4/8 outcomes are error codes or state transitions
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''The
+  RFU link status word at eLinkState+0x48'': the function never reads eLinkState. It condenses whatever
+  word the caller passes in r0.'
 sources:
 - wf investigate investigate-20261019-052112
 changes:

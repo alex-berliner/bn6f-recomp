@@ -1,18 +1,25 @@
 name: ow_playerAdvanceForwardStep
 address: '0x0809D9A0'
 kind: function
-status: probable
-summary: 'Overworld player ''advance forward'' step: if the player is on a 0x4C..0x4F trigger tile, add
-  stored X/Y deltas to the player''s position; otherwise clear EVENT_1717_PLAYER_ADVANCE_FORWARD and reset
-  the player''s action/jumptable state.'
+status: confirmed
+summary: 'Overworld player ''advance forward'' step: on a 0x4C..0x4F trigger tile it moves the player''s
+  X/Y position and returns the Y change in r0; otherwise it clears EVENT_1717_PLAYER_ADVANCE_FORWARD,
+  resets the player''s action state and sub-state to 0 and returns 0.'
 interface: (r5 = OW player object, r0 unused) -> r0 = trigger id or 0; touches X/Y and state fields
-details: Runs checkCoordinateTrigger_8031a7a on the object's coords at r5+0x1C and keeps the trigger id
-  in r0. If the id is 0x4C..0x4F (four adjacent trigger/tile values, presumably 'can advance forward'),
-  it adds r5+0x38 to the player's X and r5+0x3C to the Y — i.e. per-step movement deltas stored on the
+details: 'Runs checkCoordinateTrigger_8031a7a on the object''s coords at r5+0x1C and keeps the trigger
+  id in r0. If the id is 0x4C..0x4F (four adjacent trigger/tile values, presumably ''can advance forward''),
+  it adds r5+0x38 to the player''s X and r5+0x3C to the Y — i.e. per-step movement deltas stored on the
   object — and returns without changing state. Otherwise it clears EVENT_1717_PLAYER_ADVANCE_FORWARD and
   zeroes the jumptable index (r5+0x09), ActionSubState, and r5+0x0B, ending the forward-walk action. The
   trailing off_809D9DC -> byte_809D07C points at an animation/state table used elsewhere. Note the object
   pointer arrives in r5, not r0, so callers must set it up specially.
+
+
+  The summary before the check on recorded calls (2026-12-24): Overworld player ''advance forward'' step:
+  if the player is on a 0x4C..0x4F trigger tile, add stored X/Y deltas to the player''s position; otherwise
+  clear EVENT_1717_PLAYER_ADVANCE_FORWARD and reset the player''s action/jumptable state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +42,35 @@ evidence:
     so mentioning it as belonging to sub_809D9A0 is misleading.; run wf investigate investigate-20261018-200615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_playerAdvanceForwardStep
+  result: 5 predictions held on every call that met their condition (14 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 4 6 52; beastsp_r2b 1 2; beastsp_r6 1 2; beastsp_r8 1 2; scn_w4b_r2_dust_b 1 2;
+    scn_w4m_unl 1 2
+  predictions:
+  - when: result(checkCoordinateTrigger_8031a7a, 0) in [0x4C, 0x4D, 0x4E, 0x4F]
+    then: only(OWPlayerObject(r5), X, Y) and (changed(OWPlayerObject(r5).X) or changed(OWPlayerObject(r5).Y))
+      and calls(ClearEventFlagFromImmediate) == 0
+    round: 2
+  - when: calls(ClearEventFlagFromImmediate) == 0
+    then: out(r0) == ((after(OWPlayerObject(r5).Y) - OWPlayerObject(r5).Y) & 0xFFFFFFFF)
+    round: 2
+  - when: not (result(checkCoordinateTrigger_8031a7a, 0) in [0x4C, 0x4D, 0x4E, 0x4F])
+    then: calls(ClearEventFlagFromImmediate) == 1 and arg(ClearEventFlagFromImmediate, 0) == 0x17 and
+      arg(ClearEventFlagFromImmediate, 1) == 0x17 and after(event_flag(0x1717)) == 0
+    round: 2
+  - when: calls(ClearEventFlagFromImmediate) > 0
+    then: after(OWPlayerObject(r5).ActionState) == 0 and after(OWPlayerObject(r5).ActionSubState) == 0
+    round: 2
+  - when: calls(ClearEventFlagFromImmediate) > 0
+    then: out(r0) == 0 and unchanged(OWPlayerObject(r5).X, OWPlayerObject(r5).Y)
+    round: 2
 coverage:
 - beastsp
 - maps
@@ -58,5 +94,13 @@ changes:
   what: rename sub_809D9A0 -> ow_playerAdvanceForwardStep
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Overworld player ''advance forward'' step: if the player is on a 0x4C..0x4F trigger tile,
+    add stored X/Y deltas to the player''s position; otherwise clear EVENT_1717_PLAYER_ADVANCE_FORWARD
+    and reset the player''s action/jumptable state.; taken out as wrong against the assembly: that the
+    amounts added are that tile''s stored X/Y deltas'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809D9A0

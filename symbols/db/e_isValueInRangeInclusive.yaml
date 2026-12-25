@@ -1,7 +1,7 @@
 name: e_isValueInRangeInclusive
 address: '0x0800E708'
 kind: function
-status: probable
+status: confirmed
 summary: Returns 1 if r2 is between r0 and r1 inclusive (either order), else 0.
 interface: (r0 = bound A, r1 = bound B, r2 = value) -> r0 = 1 if min(A,B) <= value <= max(A,B), else 0;
   flags clobbered
@@ -31,6 +31,24 @@ evidence:
     and ''e'' or ''get'' would be more fitting for a pure boolean predicate. The name otherwise correctly
     describes the code.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_isValueInRangeInclusive
+  result: 2 predictions held on every call that met their condition (23 different calls from 6 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 27 51 183 199; beastsp_r6 1 2 4 39; scn_n_r11_ai3 1 3 5 27 29 31; scn_n_r11_ai5
+    1 7 13 39; scn_w4b_r11_erase 1; scn_w4b_r9_c121 1 2 4
+  predictions:
+  - when: '1'
+    then: out(r0) == (min(signed(r0, 32), signed(r1, 32)) <= signed(r2, 32) and signed(r2, 32) <= max(signed(r0,
+      32), signed(r1, 32)))
+    round: 1
+  - when: r2 == r0 or r2 == r1
+    then: out(r0) == 1
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -52,5 +70,9 @@ changes:
   what: rename sub_800E708 -> e_isValueInRangeInclusive
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_800E708

@@ -1,7 +1,7 @@
 name: ai_attackBlinkStep
 address: '0x080F1756'
 kind: function
-status: probable
+status: confirmed
 summary: AI attack-state handler that teleports the object onto its previously reserved panel (anim 3),
   then waits 8 frames before leaving the attack state.
 interface: (r0 = unused entry scratch; r5 = battle object, r7 = AI attack vars) -> r0 clobbered; state
@@ -32,6 +32,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F1756
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackBlinkStep
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 9 10 18
+  predictions:
+  - when: calls(object_setCoordinatesFromPanels) > 0
+    then: after(BattleObject(r5).PanelXY) == BattleObject(r5).FuturePanelXY
+    round: 1
+  - when: calls(object_setCoordinatesFromPanels) > 0
+    then: after(BattleObject(r5).CurAnim) == 3
+    round: 1
+  - when: calls(object_setCoordinatesFromPanels) > 0
+    then: after(AIAttackVars(r7).StepTimer) in [7, 8]
+    round: 1
+  - when: calls(object_exitAttackState) > 0
+    then: AIAttackVars(r7).StepTimer <= 1
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -49,5 +71,9 @@ changes:
   what: rename sub_80F1756 -> ai_attackBlinkStep
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1756

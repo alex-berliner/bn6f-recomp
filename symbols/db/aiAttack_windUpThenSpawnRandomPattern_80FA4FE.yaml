@@ -1,10 +1,14 @@
 name: aiAttack_windUpThenSpawnRandomPattern_80FA4FE
 address: '0x080FA4FE'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_windUpThenSpawnRandomPattern_80FA4FE. After a short wind-up timer, spawns
-  a random panel pattern of attacks, plays sound 0x14C, starts the charge collision region, and advances
+  a random panel pattern of attacks, plays sound 0x14C, sets or spawns a collision region, and advances
   the attack step.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the collision region
+  is the "charge" one.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -51,6 +55,39 @@ evidence:
     The step is then set to 0x0C (AI_ATTACK_STEP_INTRO).
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_windUpThenSpawnRandomPattern_80FA4FE
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 31 32 62
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer < 0x8000
+    then: not any_arg(PlaySoundEffect, 0, 0x14C) and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer
+      - 1 and after(AIAttackVars(r7).HitElement) == AIAttackVars(r7).HitElement
+    round: 2
+  - when: any_arg(PlaySoundEffect, 0, 0x14C)
+    then: calls(ai_spawnRandomPatternAttacks) == 1
+    round: 2
+  - when: calls(ai_spawnRandomPatternAttacks) >= 1
+    then: any_arg(PlaySoundEffect, 0, 0x14C)
+    round: 2
+  - when: any_arg(PlaySoundEffect, 0, 0x14C)
+    then: calls(object_setCollisionRegion) + calls(object_spawnCollisionRegion) >= 1
+    round: 2
+  - when: any_arg(PlaySoundEffect, 0, 0x14C)
+    then: after(AIAttackVars(r7).HitElement) == AIAttackVars(r7).HitElement + 4
+    round: 2
+  - when: any_arg(PlaySoundEffect, 0, 0x14C)
+    then: AIAttackVars(r7).StepTimer <= 1
+    round: 2
+  - when: '1'
+    then: AIAttackVars(r7).StepTimer <= 60
+    round: 2
 open_questions:
 - The purpose of the HP value copied into PanelParamFlags2 and of sub_80FAB2C is not clear from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -73,5 +110,12 @@ changes:
   what: rename sub_80FA4FE -> aiAttack_windUpThenSpawnRandomPattern_80FA4FE
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_windUpThenSpawnRandomPattern_80FA4FE. After a short wind-up timer,
+    spawns a random panel pattern of attacks, plays sound 0x14C, starts the charge collision region, and
+    advances the attack step.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FA4FE

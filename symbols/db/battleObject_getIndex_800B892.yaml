@@ -3,7 +3,7 @@ address: '0x0800B892'
 kind: function
 previous_names:
 - sub_800B892
-status: probable
+status: confirmed
 summary: Returns the byte at offset 0x1 of the entry that byte_203CF00_getEntryPtr points at for the given
   slot index.
 interface: (r0 = slotIndex) -> r0 = entry.byte_1 ; no side effects
@@ -42,6 +42,27 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_getIndex_800B892
 
     '
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_getIndex_800B892
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(result(byte_203CF00_getEntryPtr_800BF5C, 0) + 1)
+    round: 2
+  - when: '1'
+    then: calls(byte_203CF00_getEntryPtr_800BF5C) == 1 and arg(byte_203CF00_getEntryPtr_800BF5C, 0) ==
+      r0
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - The semantic meaning of the byte at offset 0x1 of a byte_203CF00 entry is not documented in the supplied
   struct headers — whether it's a slot Index, an alliance flag, or some other per-actor field cannot be
@@ -59,6 +80,10 @@ changes:
   what: rename sub_800B892 -> battleObject_getIndex_800B892
   where: bn6f f491ae79
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:de7eb01364525a7f
   range: 0x0800B892-0x0800B89C

@@ -1,10 +1,13 @@
 name: battleObject_dispatchTimeFreezeState_80E64A0
 address: '0x080E64A0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchTimeFreezeState_80E64A0. Dispatches the time freeze object''s
-  current action to one of four handlers: screen dim, chip name banner, middle step (sub_80E64C4), or
-  screen undim.'
+  current action to a handler: screen dim, middle step (sub_80E64C4) or screen undim, with the second
+  action running none of these three.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: chip name banner.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -33,6 +36,34 @@ evidence:
   date: '2026-12-15'
   detail: The handler is called with mov lr, pc followed by bx r1, so it runs as a normal subroutine and
     returns to the dispatcher, which then pops lr.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchTimeFreezeState_80E64A0
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 18 19 78 79 137; scn_pg_r9_1 1 2 18 78 136
+  predictions:
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_dimScreen) >= 1
+    round: 1
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(sub_80E64C4) == 1
+    round: 1
+  - when: BattleObject(r5).CurAction == 12
+    then: calls(object_undimScreen) >= 1
+    round: 1
+  - when: BattleObject(r5).CurAction != 8
+    then: calls(sub_80E64C4) == 0
+    round: 1
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_dimScreen) == 0 and calls(sub_80E64C4) == 0 and calls(object_undimScreen) == 0
+    round: 1
+  - when: BattleObject(r5).CurAction == 4
+    then: after(BattleObject(r5).CurAction) in [4, 8]
+    round: 1
 open_questions:
 - The middle handler sub_80E64C4 has no description, so its role in the sequence is only inferred.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -55,5 +86,12 @@ changes:
   what: rename sub_80E64A0 -> battleObject_dispatchTimeFreezeState_80E64A0
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_dispatchTimeFreezeState_80E64A0. Dispatches the time freeze
+    object''s current action to one of four handlers: screen dim, chip name banner, middle step (sub_80E64C4),
+    or screen undim.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E64A0

@@ -1,7 +1,7 @@
 name: aiAttack_dispatchHitElementStep_8103176
 address: '0x08103176'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_dispatchHitElementStep_8103176. Reads the attack''s HitElement byte,
   looks up a handler address in a six-entry code address table, and calls that handler with the hit element
   in r0 and the handler address in r1.'
@@ -45,6 +45,28 @@ evidence:
     formula should be checked against the real values.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementStep_8103176
+  result: 3 predictions held on every call that met their condition (17 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 8 39 116; beastsp_r4 1 2 8 39; beastsp_r5 1 2 5 39 118; beastsp_r6 1 5 39 70
+  predictions:
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0, 4, 8, 12, 16, 20]
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(sub_81031A0) == 1 and arg(sub_81031A0, 0) == 0 and (arg(sub_81031A0, 1) & 0xFFFFFFFE)
+      == sub_81031A0
+    round: 2
+  - when: calls(ai_attackWindup) == 1
+    then: arg(ai_attackWindup, 0) == AIAttackVars(r7).HitElement and (arg(ai_attackWindup, 1) & 0xFFFFFFFE)
+      == ai_attackWindup
+    round: 2
 open_questions:
 - The caller battle_spawnEffectAtObjectPanel is an effect spawner, so the reason it reaches this dispatcher
   is not clear from the context.
@@ -68,5 +90,9 @@ changes:
   what: rename sub_8103176 -> aiAttack_dispatchHitElementStep_8103176
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8103176

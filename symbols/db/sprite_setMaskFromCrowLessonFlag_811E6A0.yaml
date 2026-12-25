@@ -1,13 +1,19 @@
 name: sprite_setMaskFromCrowLessonFlag_811E6A0
 address: '0x0811E6A0'
 kind: function
-status: probable
-summary: Sets field 0x2C of the object's sprite struct to a mask byte (0x7C, 0x3C, 0x1C, 0x0C, 0x04, 0 ...) shifted
-  into the top byte, selected by the crow-lesson flag byte.
+status: confirmed
+summary: Sets field 0x2C of the object's sprite struct, through sprite_setUnk0x2c, to a mask byte (one
+  of 0x7C, 0x3C, 0x1C, 0x0C, 0x04, 0) shifted into the top byte.
 interface: (r5 = object) -> void; r0, r1 clobbered; calls sprite_setUnk0x2c
-details: r0 = ow_crowLessonFlagCheck() (the flag byte at eStruct2001010+9), byte_811E6B8[r0] << 24 goes to sprite_setUnk0x2c.
-  Only caller object_initSpriteType23Tail, which then runs sprite_update (the object_initSpriteType23 init and its
-  per-frame state 4).
+details: 'r0 = ow_crowLessonFlagCheck() (the flag byte at eStruct2001010+9), byte_811E6B8[r0] << 24 goes
+  to sprite_setUnk0x2c. Only caller object_initSpriteType23Tail, which then runs sprite_update (the object_initSpriteType23
+  init and its per-frame state 4).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: selected by the crow-lesson
+  flag byte.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-05'
@@ -25,15 +31,34 @@ evidence:
   result: 0811e6a0 11514
 - method: runtime
   date: '2026-12-05'
-  detail: 'interventions on beastsp_r2 (first executed at game frame 690046; null deterministic): skip: display_io@690047
-    x840, sound_io@690047 x140; return:0: display_io@690048 x900, sound_io@690048 x150; return:1: display_io@690048
-    x900, sound_io@690048 x150. Screenshots: no anchor changed besides display_io and sound_io timing; no screenshots.
-    Verdict probable: The mask byte of one sprite has no effect on the anchors in 120 frames (the object is not
-    on screen in this window).'
+  detail: 'interventions on beastsp_r2 (first executed at game frame 690046; null deterministic): skip:
+    display_io@690047 x840, sound_io@690047 x140; return:0: display_io@690048 x900, sound_io@690048 x150;
+    return:1: display_io@690048 x900, sound_io@690048 x150. Screenshots: no anchor changed besides display_io
+    and sound_io timing; no screenshots. Verdict probable: The mask byte of one sprite has no effect on
+    the anchors in 120 frames (the object is not on screen in this window).'
   refs:
   - build-wf-runs/discover-20261205-063746/intervene
   reproduce: ./wf intervene --function 0x0811E6A0 --intervention skip --route beastsp_r2 --frames 120
   result: 'skip: display_io@690047 x840, sound_io@690047 x140'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_setMaskFromCrowLessonFlag_811E6A0
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_setUnk0x2c) == 1
+    round: 1
+  - when: '1'
+    then: (arg(sprite_setUnk0x2c, 0) & 0x00FFFFFF) == 0
+    round: 1
+  - when: '1'
+    then: (arg(sprite_setUnk0x2c, 0) >> 24) in [0x7C, 0x3C, 0x1C, 0x0C, 0x04, 0]
+    round: 1
 sources:
 - discovery batch 46, static draft (run discover-20261205-061911)
 previous_names:
@@ -47,3 +72,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 204b5d3e
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets field 0x2C of the object''s sprite struct to a mask byte (0x7C, 0x3C, 0x1C, 0x0C,
+    0x04, 0 ...) shifted into the top byte, selected by the crow-lesson flag byte.'
+  where: recomp
+  tool: tools/func_claims.py promote

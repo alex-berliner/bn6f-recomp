@@ -1,19 +1,21 @@
 name: sprite_decompressInitRefAssets_812AFA4
 address: '0x0812AFA4'
 kind: function
-status: probable
-summary: 'Proposed name: sprite_decompressInitRefAssets_812AFA4. Loads the address of byte_812B1C0 into r0 and tail-calls
-  decompAndCopyData, which decompresses and copies the referenced init-ref data into place.'
-interface: void sub_812AFA4(void); // tail-calls decompAndCopyData(u32 *src), so effectively returns whatever that
-  returns
-details: 'Pushes lr, loads the address of byte_812B1C0 from the literal pool at off_812B1BC into r0, and tail-calls
-  decompAndCopyData, which decompresses the referenced data and copies it to its destination. The caller is expected
-  to have already set up everything decompAndCopyData needs beyond r0 (destination, etc.); none of r2-r7 are read
-  by this function itself despite the caller contract listing them as inputs. The contract''s outputs (r1-r7, c,
-  v) are just whatever decompAndCopyData leaves behind, since this routine returns straight into the caller with
-  pop {pc}. The "initRefs" annotation suggests this is one of a family of small per-resource loader stubs, each
-  hardwired to a single compressed blob (here the one at byte_812B1C0), likely for sprite or interface graphics/data
-  initialization. Two padding bytes (0,0) follow the function.
+status: confirmed
+summary: 'Proposed name: sprite_decompressInitRefAssets_812AFA4. Loads the address of byte_812B1C0 into
+  r0 and tail-calls decompAndCopyData, which decompresses and copies the referenced init-ref data into
+  place.'
+interface: void sub_812AFA4(void); // tail-calls decompAndCopyData(u32 *src), so effectively returns whatever
+  that returns
+details: 'Pushes lr, loads the address of byte_812B1C0 from the literal pool at off_812B1BC into r0, and
+  tail-calls decompAndCopyData, which decompresses the referenced data and copies it to its destination.
+  The caller is expected to have already set up everything decompAndCopyData needs beyond r0 (destination,
+  etc.); none of r2-r7 are read by this function itself despite the caller contract listing them as inputs.
+  The contract''s outputs (r1-r7, c, v) are just whatever decompAndCopyData leaves behind, since this
+  routine returns straight into the caller with pop {pc}. The "initRefs" annotation suggests this is one
+  of a family of small per-resource loader stubs, each hardwired to a single compressed blob (here the
+  one at byte_812B1C0), likely for sprite or interface graphics/data initialization. Two padding bytes
+  (0,0) follow the function.
 
   '
 evidence:
@@ -23,16 +25,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
-    10 more bn6f files)' --file leaves_farm_1.c sub_812AFA4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
+    scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_812AFA4
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_812AFA4
 
     ./wf verify --function sub_812AFA4 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
-    domain (verify run convert-20261008-220911-verify-6)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-220911-verify-6)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -53,18 +55,18 @@ evidence:
   reproduce: grep -l '^0812afa4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the address of byte_812B1C0 into r0 and tail-calls decompAndCopyData, which is documented
-    as a table-driven decompress or copy loader.
+  detail: The function loads the address of byte_812B1C0 into r0 and tail-calls decompAndCopyData, which
+    is documented as a table-driven decompress or copy loader.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers, scene_loadAndStartCutscene_812AF18 and sprite_loadBattleHudAssets, set up asset loading
-    and call this as one step of it, so the name uses the sprite prefix from the HUD loader.
+  detail: Both callers, scene_loadAndStartCutscene_812AF18 and sprite_loadBattleHudAssets, set up asset
+    loading and call this as one step of it, so the name uses the sprite prefix from the HUD loader.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AFA4|sprite_decompressInitRefAssets_812AFA4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AFA4|sprite_decompressInitRefAssets_812AFA4'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
@@ -76,16 +78,35 @@ evidence:
   result: '5 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The comment in the assembly labels the data as initRefs, and decompAndCopyData's description matches a
-    table-driven decompress-and-copy loader.
+  detail: The comment in the assembly labels the data as initRefs, and decompAndCopyData's description
+    matches a table-driven decompress-and-copy loader.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both callers, scene_loadAndStartCutscene_812AF18 and sprite_loadBattleHudAssets, are described as loading
-    assets with an init-ref table, which fits this wrapper.
+  detail: Both callers, scene_loadAndStartCutscene_812AF18 and sprite_loadBattleHudAssets, are described
+    as loading assets with an init-ref table, which fits this wrapper.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_decompressInitRefAssets_812AFA4
+  result: 3 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; menus3 1 2; scn_w4m_comm 1; story2 1
+  predictions:
+  - when: '1'
+    then: calls(decompAndCopyData) == 1
+    round: 1
+  - when: '1'
+    then: arg(decompAndCopyData, 0) == byte_812B1C0
+    round: 1
+  - when: '1'
+    then: out(r0) == result(decompAndCopyData, 0)
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -96,8 +117,8 @@ changes:
   where: bn6f 93f7a6ff
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm33_81263D0.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm33_81263D0.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -120,13 +141,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - maps
 - story2
 open_questions:
-- what resource byte_812B1C0 actually is (sprite sheet, tileset, UI data) and where decompAndCopyData's destination
-  comes from
+- what resource byte_812B1C0 actually is (sprite sheet, tileset, UI data) and where decompAndCopyData's
+  destination comes from
 - which subsystem calls this stub, so a proper subsystem prefix can be chosen
 sources:
 - tools/wf run convert-20261008-220911
@@ -141,8 +166,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:097571fb74fe5d7c

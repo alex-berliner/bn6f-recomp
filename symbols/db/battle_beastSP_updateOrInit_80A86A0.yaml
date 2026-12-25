@@ -3,7 +3,7 @@ address: '0x080A86A0'
 kind: function
 previous_names:
 - sub_80A86A0
-status: probable
+status: confirmed
 summary: 'BeastSP secondary object tick: initialise/update the BeastSP object state, then drive its sprite.'
 interface: '(no meaningful args passed via regs; the BeastSP object is reached through r10-derived pointers
   the callees know about) -> (no return; caller restores r4–r7); side effects: writes the BeastSP object
@@ -44,6 +44,26 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastSP_updateOrInit_80A86A0
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(beastSP_initOrUpdate_80A86B4) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_update) == 1
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 2
 open_questions:
 - Whether `sub_80A86B4` is the "init" arm of the same pair versus another update step. The
 - function name "initOrUpdate" is taken from the project's notes on the sibling; settled
@@ -61,3 +81,7 @@ changes:
   what: rename sub_80A86A0 -> battle_beastSP_updateOrInit_80A86A0
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,9 @@
 name: ai_dispatchAttackHandler
 address: '0x081032F4'
 kind: function
-status: probable
-summary: AI attack dispatcher indexed by the HitElement byte in the AI attack vars, long-calling one of
-  six thumb handlers from a table at off_8103308 to run the selected attack step (battlesweep, multi-shot,
+status: confirmed
+summary: AI attack dispatcher indexed by the HitElement byte in the AI attack vars, calling one of six
+  thumb handlers from the table at off_8103308 to run the selected attack step (multi-shot, timed attack,
   etc.).
 interface: (r7 = pointer to AI attack vars) -> r0 = handler's return value (untouched), control returns
   to caller; clobbers lr
@@ -14,7 +14,13 @@ details: 'Loads a byte from the AI attack state at [r7, oAIAttackVars_HitElement
   enemy executes. The field name ''HitElement'' is likely a mislabel from the struct definition; its real
   role here is an attack-kind selector. Values outside 0–4 would read past the table into off_8103308''s
   own words, so callers presumably clamp it. r7 is preserved but not otherwise touched, so it is a context/this
-  pointer for the AI object.'
+  pointer for the AI object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: battlesweep as one of the
+  selected attack steps.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +40,29 @@ evidence:
     emphasizing it is the battlesweep attack dispatcher since it is only recorded on the battlesweep route.;
     run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_dispatchAttackHandler
+  result: 4 predictions held on every call that met their condition (22 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 5 6 8 9 39 40 71 72; beastsp_r5 1 2 3 5 6 8 9 31 32 79 80
+  predictions:
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0, 4, 8, 12, 16, 20]
+    round: 2
+  - when: (u32(off_8103308 + AIAttackVars(r7).HitElement) & 0xFFFFFFFE) == ai_attackTickElement4
+    then: calls(ai_attackTickElement4) == 1
+    round: 2
+  - when: (u32(off_8103308 + AIAttackVars(r7).HitElement) & 0xFFFFFFFE) == ai_runAttackByTimer
+    then: calls(ai_runAttackByTimer) == 1
+    round: 2
+  - when: (u32(off_8103308 + AIAttackVars(r7).HitElement) & 0xFFFFFFFE) == ai_stepMultiShotAttack
+    then: calls(ai_stepMultiShotAttack) == 1
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -56,5 +85,12 @@ changes:
   what: rename sub_81032F4 -> ai_dispatchAttackHandler
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack dispatcher indexed by the HitElement byte in the AI attack vars, long-calling
+    one of six thumb handlers from a table at off_8103308 to run the selected attack step (battlesweep,
+    multi-shot, etc.).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81032F4

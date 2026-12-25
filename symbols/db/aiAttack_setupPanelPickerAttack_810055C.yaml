@@ -1,10 +1,17 @@
 name: aiAttack_setupPanelPickerAttack_810055C
 address: '0x0810055C'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_setupPanelPickerAttack_810055C. Sets up a panel-picker boss attack:
-  stores the random panel picker callback, stores a duration from sub_81003EA, and starts attack action
-  9.'
+status: confirmed
+summary: 'Proposed name: aiAttack_setupPanelPickerAttack_810055C. Sets up a panel-picker attack: stores
+  a panel choose callback, stores a duration from sub_81003EA, and starts attack action 9 through object_setAttack4.'
+details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: aiAttack_setupPanelPickerAttack_810055C.
+  Sets up a panel-picker boss attack: stores the random panel picker callback, stores a duration from
+  sub_81003EA, and starts attack action 9.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: random; boss.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -35,6 +42,30 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: ai_bossTurnThink is the only caller, which fits a state machine that dispatches attack routines.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_setupPanelPickerAttack_810055C
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack4) == 1 and arg(object_setAttack4, 0) == 9
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) >= 0x08000000 and after(AIAttackVars(r7).PanelChooseCallback)
+      < 0x09000000
+    round: 2
+  - when: '1'
+    then: calls(sub_81003EA) == 1
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackDuration) == (result(sub_81003EA, 0) & 0xFFFF)
+    round: 2
 open_questions:
 - The exact meaning of attack action 9 and what sub_81003EA computes for the duration are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -57,5 +88,12 @@ changes:
   what: rename sub_810055C -> aiAttack_setupPanelPickerAttack_810055C
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_setupPanelPickerAttack_810055C. Sets up a panel-picker boss attack:
+    stores the random panel picker callback, stores a duration from sub_81003EA, and starts attack action
+    9.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810055C

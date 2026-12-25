@@ -1,9 +1,13 @@
 name: battleObject_runFlashPhase_80BF4EC
 address: '0x080BF4EC'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_runFlashPhase_80BF4EC. Flashes a battle object''s sprite for 30
-  frames, then restores its normal palette and moves the object to the next phase.'
+status: confirmed
+summary: 'Proposed name: battleObject_runFlashPhase_80BF4EC. Changes a battle object''s sprite palette
+  during a 30-frame countdown, then resets the palette index to 0 and moves the object to the next phase.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that the palette set
+  during the countdown is specifically a flash palette (only a sprite_setPalette call is tested).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -29,6 +33,29 @@ evidence:
     zero it calls sprite_setPalette with 0 and sets the phase to 4.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runFlashPhase_80BF4EC
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 30; scn_w4b_r9_c111 1 2 3 30
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [29, 30]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(sprite_setPalette) >=
+      1
+    round: 1
+  - when: changed(BattleObject(r5).CurPhase)
+    then: after(BattleObject(r5).PaletteIndex) == 0
+    round: 1
+  - when: changed(BattleObject(r5).CurPhase)
+    then: after(BattleObject(r5).CurPhase) == BattleObject(r5).CurPhase + 4
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact meaning of the sound ID 0x110 and of phase 4 is not shown in the context.
@@ -43,5 +70,11 @@ changes:
   what: rename sub_80BF4EC -> battleObject_runFlashPhase_80BF4EC
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runFlashPhase_80BF4EC. Flashes a battle object''s sprite
+    for 30 frames, then restores its normal palette and moves the object to the next phase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF4EC

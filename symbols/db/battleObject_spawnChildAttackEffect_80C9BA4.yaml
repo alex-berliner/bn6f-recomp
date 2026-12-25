@@ -1,7 +1,7 @@
 name: battleObject_spawnChildAttackEffect_80C9BA4
 address: '0x080C9BA4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnChildAttackEffect_80C9BA4. Spawns an attack effect child object
   (id 0x2E) for a parent on a panel, inheriting the parent''s side and facing and setting its damage word.'
 evidence:
@@ -29,6 +29,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9BA4|battleObject_spawnChildAttackEffect_80C9BA4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnChildAttackEffect_80C9BA4
+  result: 5 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2; beastsp_r7 1; beastsp_r8 1; beastsp_r9 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x2E
+    round: 1
+  - when: calls(object_spawnType3) == 1 and result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: calls(object_spawnType3) == 1 and result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    round: 1
+  - when: calls(object_spawnType3) == 1 and result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).PanelX) in [1, 2, 3, 4, 5, 6] and after(BattleObject(result(object_spawnType3,
+      5)).PanelY) in [1, 2, 3]
+    round: 1
+  - when: calls(object_spawnType3) == 1 and result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).Damage) in [r0 & 0xFFFF, r1 & 0xFFFF, r2 &
+      0xFFFF, r3 & 0xFFFF, r4 & 0xFFFF, r6 & 0xFFFF, r7 & 0xFFFF]
+    round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The name of object id 0x2E and whether it is always an attack effect are not stated in the context;
@@ -44,5 +71,9 @@ changes:
   what: rename sub_80C9BA4 -> battleObject_spawnChildAttackEffect_80C9BA4
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C9BA4

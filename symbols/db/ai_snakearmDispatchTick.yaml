@@ -1,16 +1,22 @@
 name: ai_snakearmDispatchTick
 address: '0x0811055C'
 kind: function
-status: probable
-summary: Loads the object's AI state ID, uses it to index a one-entry function table at off_8110570, and
-  tail-calls the selected Thumb handler (battle_aiSnakeArmAttack_tick) via mov lr,pc/bx r1.
+status: confirmed
+summary: Calls the Thumb handler held in the function table at off_8110570 (battle_aiSnakeArmAttack_tick)
+  through r1 and returns its result.
 interface: (r6 = object struct) -> r0 = state handler return value; calls table entry via mov lr,pc/bx
-details: Loads the object's state ID from [r6, oAIState_ScriptId], uses it to index the function-pointer
+details: 'Loads the object''s state ID from [r6, oAIState_ScriptId], uses it to index the function-pointer
   table at off_8110570, and calls the selected handler with r0 = state ID. The table currently contains
   only one entry, battle_aiSnakeArmAttack_tick_8110574, so with the observed single-entry table all state
   IDs fall out of range unless the table is longer in the actual build. r4 and r6 are preserved across
   the call; the handler is expected to return via lr. This is a per-frame state-machine tick dispatcher
   for an AI-controlled battle object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: Loads the object''s AI state
+  ID, uses it to index the table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +36,29 @@ evidence:
     build, so the per-frame snake-arm tick role is plausible but not certain, and callers are recorded
     as none known.; run wf investigate investigate-20261018-212108; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_snakearmDispatchTick
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(battle_aiSnakeArmAttack_tick_8110574) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == result(battle_aiSnakeArmAttack_tick_8110574, 0)
+    round: 2
+  - when: '1'
+    then: u32(0x8110570) == 0x8110575
+    round: 2
+  - when: '1'
+    then: arg(battle_aiSnakeArmAttack_tick_8110574, 1) == u32(0x8110570)
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -54,5 +83,11 @@ changes:
   what: rename sub_811055C -> ai_snakearmDispatchTick
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Loads the object''s AI state ID, uses it to index a one-entry function table at off_8110570,
+    and tail-calls the selected Thumb handler (battle_aiSnakeArmAttack_tick) via mov lr,pc/bx r1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811055C

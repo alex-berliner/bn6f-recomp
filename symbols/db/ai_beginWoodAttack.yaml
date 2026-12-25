@@ -1,16 +1,23 @@
 name: ai_beginWoodAttack
 address: '0x080F194C'
 kind: function
-status: probable
-summary: AI attack-state handler that initiates a wood-element attack (anim 7, 30-frame duration) and
-  ticks it down until exiting the attack state
+status: confirmed
+summary: AI attack-state handler that on entry sets animation 7, starts a 30-frame timer and sets the
+  AttackElement state byte to 4 to mark the attack as started. It then counts the timer down and exits
+  the attack state when it runs out.
 interface: (r7 = battle object AI vars, r5 = battle object) -> void; no meaningful return
 details: 'Called every frame while the object is in this attack state. On entry, if oAIAttackVars_AttackElement
   is 0 it initializes the attack: writes element 4 (wood), sets oBattleObject_CurAnim to 7, loads oAIAttackVars_StepTimer
   with 30 frames, and if oAIAttackVars_ScratchVar is non-null sets byte at +9 to 2 (likely a substate/flag
   for the spawned effect or target). On subsequent frames it decrements StepTimer, and when it reaches
   zero calls object_exitAttackState to return to normal AI behavior. Uses the oAIAttackVars fields AttackElement,
-  StepTimer and ScratchVar and the object''s CurAnim field.'
+  StepTimer and ScratchVar and the object''s CurAnim field.
+
+
+  The summary before the check on recorded calls (2026-12-24): AI attack-state handler that initiates
+  a wood-element attack (anim 7, 30-frame duration) and ticks it down until exiting the attack state
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -26,6 +33,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F194C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_beginWoodAttack
+  result: 5 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_nv_r2_tom2 1 2 3 31 32 62 249
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 7
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [29, 30]
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: calls(object_exitAttackState) == 1
+    round: 2
 open_questions:
 - no callers known, so the game context (which enemy/virus uses this) is unconfirmed
 - element value 4 assumed to be wood from the standard BN element order, not proven here
@@ -41,5 +75,11 @@ changes:
   what: rename sub_80F194C -> ai_beginWoodAttack
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-state handler that initiates a wood-element attack (anim 7, 30-frame duration)
+    and ticks it down until exiting the attack state'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F194C

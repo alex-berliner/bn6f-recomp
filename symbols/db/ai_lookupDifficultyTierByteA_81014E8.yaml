@@ -1,9 +1,14 @@
 name: ai_lookupDifficultyTierByteA_81014E8
 address: '0x081014E8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_lookupDifficultyTierByteA_81014E8. Looks up one byte from a fixed four-entry
-  table {2, 3, 3, 4} through sub_800FE28, using the object in r5 as the index.'
+  table {2, 3, 3, 4} through sub_800FE28, for the object in r5, and returns it.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: using the object in
+  r5 as the index (r5 is passed on, but the held prediction shows the byte is selected by the result of
+  battle_getAiDifficultyTier_800FE36).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -36,6 +41,31 @@ evidence:
     for sub_800FE28 is not in the context, so the table's meaning rests on that callee's summary.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_lookupDifficultyTierByteA_81014E8
+  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r5 1
+  predictions:
+  - when: '1'
+    then: calls(sub_800FE28) == 1 and u32(arg(sub_800FE28, 0)) == 0x04030302
+    round: 1
+  - when: '1'
+    then: out(r0) in [2,3,4] and out(r0) == result(sub_800FE28)
+    round: 1
+  - when: '1'
+    then: arg(sub_800FE28, 5) == r5 and stores() == 0
+    round: 1
+  - when: '1'
+    then: arg(battle_getAiDifficultyTier_800FE36, 5) == r5
+    round: 1
+  - when: result(battle_getAiDifficultyTier_800FE36) < 4
+    then: out(r0) == ((0x04030302 >> (8 * result(battle_getAiDifficultyTier_800FE36))) & 0xFF)
+    round: 1
 open_questions:
 - Which AI behaviour the constant table controls is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -58,5 +88,11 @@ changes:
   what: rename sub_81014E8 -> ai_lookupDifficultyTierByteA_81014E8
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_lookupDifficultyTierByteA_81014E8. Looks up one byte from a fixed four-entry
+    table {2, 3, 3, 4} through sub_800FE28, using the object in r5 as the index.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81014E8

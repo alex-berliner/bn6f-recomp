@@ -1,7 +1,7 @@
 name: battleObject_clearRelatedAndRunAI_81130E4
 address: '0x081130E4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_clearRelatedAndRunAI_81130E4. Calls battleObject_clearRelatedObject1Ptr_8113114
   to clear the related object pointer, then calls battleObject_initAndRunAI_8016B02 to run the battle
   object''s AI, and returns.'
@@ -88,6 +88,25 @@ evidence:
     r4, r5, r7 and r8 is not verified here, and the hypothesis interface lists r10 instead of r7 and r8.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_clearRelatedAndRunAI_81130E4
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: battles2 1 2; scn_st_r11_gs 1 2
+  predictions:
+  - when: '1'
+    then: calls(battleObject_clearRelatedObject1Ptr_8113114) >= 1
+    round: 1
+  - when: calls(battleObject_initAndRunAI_8016B02) == 1 and stores() == 0
+    then: after(BattleObject(r5).RelatedObject1Ptr) == 0
+    round: 1
+  - when: '1'
+    then: calls(battleObject_initAndRunAI_8016B02) >= 1
+    round: 1
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32.c
@@ -121,6 +140,10 @@ changes:
   what: rename sub_81130E4 -> battleObject_clearRelatedAndRunAI_81130E4
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles2

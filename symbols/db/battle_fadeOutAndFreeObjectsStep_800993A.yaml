@@ -1,7 +1,7 @@
 name: battle_fadeOutAndFreeObjectsStep_800993A
 address: '0x0800993A'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_fadeOutAndFreeObjectsStep_800993A. Battle exit step that starts a screen
   fade, waits for it to finish, frees the battle objects, and moves the battle state to state 8.'
 evidence:
@@ -29,6 +29,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800993A|battle_fadeOutAndFreeObjectsStep_800993A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_fadeOutAndFreeObjectsStep_800993A
+  result: 5 predictions held on every call that met their condition (7 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_vm_1 1 2 3 17; scn_vm_2 1 3 17
+  predictions:
+  - when: changed(BattleState.StateIndex)
+    then: after(BattleState.StateIndex) == 8
+    round: 1
+  - when: calls(IsScreenFadeActive) > 0 and result(IsScreenFadeActive, 0) != 0
+    then: unchanged(BattleState.StateIndex)
+    round: 1
+  - when: u8(r5 + 3) == 0
+    then: calls(SetScreenFade) >= 1
+    round: 1
+  - when: changed(BattleState.StateIndex)
+    then: after(BattleObject(0x203A9B0).Flags) & 1 == 0
+    round: 1
+  - when: changed(BattleState.StateIndex)
+    then: after(BattleObject(0x203AA88).Flags) & 1 == 0
+    round: 1
 readable_c: cport/src/game/asm00_1_800801C.c
 open_questions:
 - The meaning of mask 0x1A and the full content of state 8 are not shown in the context.
@@ -43,5 +68,9 @@ changes:
   what: rename sub_800993A -> battle_fadeOutAndFreeObjectsStep_800993A
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_800993A

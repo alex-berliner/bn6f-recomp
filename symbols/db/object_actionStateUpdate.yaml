@@ -1,7 +1,7 @@
 name: object_actionStateUpdate
 address: '0x080E100A'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame battle-object state: dispatches via oBattleObject_CurAction through a small jump table,
   then calls object_updateSprite to tick the animation.'
 interface: (r5 = battle object) -> void; no return value used
@@ -32,6 +32,26 @@ evidence:
     but it overstates detail about specific handlers that isn''t present.; run wf investigate investigate-20261019-003606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_actionStateUpdate
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2 158 160; beastsp_r6 1 2 134 140
+  predictions:
+  - when: '1'
+    then: calls(object_updateSprite) >= 1 and any_arg(object_updateSprite, 5, r5)
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(battle_objectApplyThrowPhysics) == 1 and calls(object_blinkTick) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_blinkTick) == 1 and calls(battle_objectApplyThrowPhysics) == 0
+    round: 2
 open_questions:
 - What sub_80E1028 and sub_80E1054 do (which two CurAction values they correspond to and what behavior
   each drives) is unknown; reading them would confirm the state-pair semantics
@@ -51,5 +71,9 @@ changes:
   what: rename sub_80E100A -> object_actionStateUpdate
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E100A

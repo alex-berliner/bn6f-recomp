@@ -1,9 +1,9 @@
 name: object_spawnLinkedType3
 address: '0x080C6248'
 kind: function
-status: probable
-summary: Spawns a kind-0xB type-3 battle object and links it to a parent object, copying its alliance
-  and setting its damage and extra-vars fields.
+status: confirmed
+summary: Spawns a kind-0xB type-3 battle object linked to the parent object in r5, copying the parent's
+  alliance and setting its damage from r6 and its extra vars from r7. Returns the new object.
 interface: (r5 = parent battle object, r6 = damage value, r7 = extra vars; r0-r4 preset for object_spawnType3)
   -> r0 = parent object pointer; sets Z from parent pointer
 details: 'Wrapper around object_spawnType3 that spawns a type-3 object with the fixed kind 0xB, then,
@@ -12,7 +12,13 @@ details: 'Wrapper around object_spawnType3 that spawns a type-3 object with the 
   object an attack/effect child tied to the attacker so it inherits side and direction. Callers include
   the AI buster-attack step, which uses it to spawn the buster-shot/attack object with its AttackVars-driven
   damage. The child object is fully configured by this routine; callers only supply parent, damage and
-  vars.'
+  vars.
+
+
+  The summary before the check on recorded calls (2026-12-24): Spawns a kind-0xB type-3 battle object
+  and links it to a parent object, copying its alliance and setting its damage and extra-vars fields.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +36,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C6248
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_spawnLinkedType3
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; scn_bx_dust 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0xB
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xFFFF)
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).ExtraWord60) == r7
+    round: 2
+  - when: '1'
+    then: out(r0) != r5
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0xB
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -48,5 +86,11 @@ changes:
   what: rename sub_80C6248 -> object_spawnLinkedType3
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a kind-0xB type-3 battle object and links it to a parent object, copying its alliance
+    and setting its damage and extra-vars fields.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C6248

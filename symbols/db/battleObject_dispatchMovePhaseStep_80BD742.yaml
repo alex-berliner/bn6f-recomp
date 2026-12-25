@@ -1,7 +1,7 @@
 name: battleObject_dispatchMovePhaseStep_80BD742
 address: '0x080BD742'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchMovePhaseStep_80BD742. Runs the handler for the battle object''s
   current movement phase: a 3 frame wait, a snap to target, or a follow-up step.'
 evidence:
@@ -34,6 +34,30 @@ evidence:
     together form a wait, snap and advance sequence.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchMovePhaseStep_80BD742
+  result: 4 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 4 5 7; scn_w4b_r9_c111 1 2 4 5 8
+  predictions:
+  - when: '1'
+    then: calls(object_phaseWait3Frames) + calls(battle_objectPhaseSnapToTarget) + calls(battleObject_advanceActionOnLinkedState_80BD7D6)
+      == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(object_phaseWait3Frames) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 4
+    then: calls(battle_objectPhaseSnapToTarget) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 8
+    then: calls(battleObject_advanceActionOnLinkedState_80BD7D6) == 1
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - sub_80BD7D6 is unnamed, so the exact purpose of the third phase is unknown.
@@ -48,5 +72,9 @@ changes:
   what: rename sub_80BD742 -> battleObject_dispatchMovePhaseStep_80BD742
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BD742

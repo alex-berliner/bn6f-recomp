@@ -1,7 +1,7 @@
 name: pet_setCurNaviStatsByte1D
 address: '0x081316B4'
 kind: function
-status: probable
+status: confirmed
 summary: Sets byte 0x1D of the current PET navi's stats struct (0x203CCE0) to 1.
 interface: () -> void; no return value, r0 clobbered by calls
 details: Calls GetCurPETNavi to obtain the navi currently selected on the PET (its index/state returned
@@ -22,6 +22,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081316B4
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check pet_setCurNaviStatsByte1D
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_random.a 0 1 2 3
+  predictions:
+  - when: '1'
+    then: after(u8(eNaviStats203CCE0 + result(GetCurPETNavi, 0) * 0x64 + 0x1D)) == 1
+    round: 2
+  - when: '1'
+    then: calls(SetNaviStats203CCE0Byte) == 1 and arg(SetNaviStats203CCE0Byte, 0) == result(GetCurPETNavi,
+      0)
+    round: 2
+  - when: '1'
+    then: arg(SetNaviStats203CCE0Byte, 1) == 0x1D and arg(SetNaviStats203CCE0Byte, 2) == 1
+    round: 2
+  - when: '1'
+    then: stores() <= 1
+    round: 2
 open_questions:
 - No callers known, so nothing shows when this flag is raised or what consumes byte 0x1D of the navi stats
   struct
@@ -37,5 +61,9 @@ changes:
   what: rename sub_81316B4 -> pet_setCurNaviStatsByte1D
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81316B4

@@ -37,6 +37,9 @@ open_questions:
 - what sub_80FCE40 (panel + 6) and sub_80FCF90(ScratchVar) do exactly
 - which enemy/attack this handler belongs to and what element 4 / HitElement 0x14 map to
 - what sound 0xB0 and effect 0x25 are named as
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''At
+  frame 20 spawns'': the timer counts down from 30 and the spawn happens when it reads 20 (20 frames remaining),
+  which is 10 frames after setup, not at elapsed frame 20.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

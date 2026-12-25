@@ -33,6 +33,9 @@ coverage:
 open_questions:
 - No caller is known, so which battle object uses sprite 0x80 and when this init runs is unclear
 - Meaning of the 0x60 byte stored at offset 0x65 and the role of sub_80BC1DA are unknown
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''loads
+  sprite 0x80'': 0x80 is only the first argument (r0) to sprite_load. The sprite is selected by r1=4 and
+  r2=3.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

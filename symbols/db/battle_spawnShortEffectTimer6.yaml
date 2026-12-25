@@ -1,7 +1,7 @@
 name: battle_spawnShortEffectTimer6
 address: '0x080BB278'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle effect object (effect type 0) and gives it a 6-frame lifetime, returning the
   object or null.
 interface: (r0 = effect spawn args passed through to wrapper) -> r0 = spawned battle object pointer, or
@@ -27,6 +27,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BB278
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnShortEffectTimer6
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1 2; scn_c11_5 1 2; scn_w4b_r9_c114 1 2
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Timer) == 6
+    round: 2
+  - when: '1'
+    then: out(r0) == result(spawn_t1_0x0_EffectObject, 0)
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Flags) & 1 == 1
+    round: 2
 open_questions:
 - Caller sub_80BB23E is undocumented, so the exact effect context (which attack/visual this 6-frame effect
   represents) is unknown
@@ -43,5 +66,9 @@ changes:
   what: rename sub_80BB278 -> battle_spawnShortEffectTimer6
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BB278

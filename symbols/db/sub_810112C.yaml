@@ -2,14 +2,47 @@ name: sub_810112C
 address: '0x0810112C'
 kind: function
 previous_names: []
-status: probable
-summary: 'ElementMan picker (fourth): GetPositiveSignedRNG % count (svc 6) over the candidates.'
+status: confirmed
+summary: Scans candidate panels with object_getPanelsInColumnIgnoreRowFiltered and, when there are any,
+  draws a random number with GetPositiveSignedRNG, spawns an element panel object with object_spawnElementPanel,
+  and updates panel reservations.
+details: 'The summary before the check on recorded calls (2026-12-24): ElementMan picker (fourth): GetPositiveSignedRNG
+  % count (svc 6) over the candidates.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: ElementMan''s fourth picker;
+  picks one by the random number modulo the candidate count (svc 6).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_810112C:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: bl GetPositiveSignedRNG / svc 6 at body lines 25-27
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_810112C
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: result(object_getPanelsInColumnIgnoreRowFiltered, 0) > 0
+    then: calls(GetPositiveSignedRNG) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_getPanelsInColumnIgnoreRowFiltered) == 1
+    round: 2
+  - when: result(object_getPanelsInColumnIgnoreRowFiltered, 0) > 0
+    then: calls(object_spawnElementPanel) == 1
+    round: 2
+  - when: result(object_getPanelsInColumnIgnoreRowFiltered, 0) > 0
+    then: calls(object_reservePanel) >= 1 and calls(object_removePanelReserve) >= 1
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -22,3 +55,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: ElementMan picker (fourth): GetPositiveSignedRNG % count (svc 6) over the candidates.'
+  where: recomp
+  tool: tools/func_claims.py promote

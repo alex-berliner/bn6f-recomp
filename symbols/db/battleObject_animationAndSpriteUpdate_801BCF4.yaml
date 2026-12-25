@@ -3,7 +3,7 @@ address: '0x0801BCF4'
 kind: function
 previous_names:
 - sub_801BCF4
-status: probable
+status: confirmed
 summary: 'Battle-object per-frame animation dispatcher: applies pause/timestop/stop-sprite-update flags,
   syncs CurAnim into the sprite slot, loads frame data, and ticks sprite_update.'
 interface: '(r5 = BattleObject*) -> void ; side effects: reads/writes object header flags and sprite slot;
@@ -48,6 +48,47 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_animationAndSpriteUpdate_801BCF4
 
     '
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_animationAndSpriteUpdate_801BCF4
+  result: 9 predictions held on every call that met their condition (12 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 133134; beastsp_r6 899; scn_n_r11_ai3 334; scn_st_r11_gs 408; scn_w4b_bxa_dustf3
+    353; scn_w4b_r9_c111 542; scn_w4b_r9_c122 1 331 596; scn_w4m_cs_ug 1 24; story8 389
+  predictions:
+  - when: '1'
+    then: calls(sprite_update) <= 1
+    round: 2
+  - when: BattleObject(r5).CurAnim != BattleObject(r5).CurAnimCopy
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == BattleObject(r5).CurAnim
+      and after(BattleObject(r5).CurAnimCopy) == BattleObject(r5).CurAnim
+    round: 2
+  - when: BattleObject(r5).CurAnim == BattleObject(r5).CurAnimCopy
+    then: calls(sprite_setAnimation) == 0
+    round: 2
+  - when: calls(sprite_setAnimation) > 0
+    then: calls(sprite_loadAnimationData) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battle_isPaused) >= 1
+    round: 2
+  - when: result(battle_isPaused, 0) == 0 and BattleObject(r5).PreventAnim == 0 and (BattleState.BattleStateFlags
+      & 4) == 0
+    then: calls(sprite_update) == 1
+    round: 2
+  - when: result(battle_isPaused, 0) != 0
+    then: calls(sprite_update) == 0
+    round: 2
+  - when: BattleObject(r5).PreventAnim != 0
+    then: calls(sprite_update) == 0
+    round: 2
+  - when: (BattleState.BattleStateFlags & 4) != 0
+    then: calls(sprite_update) == 0
+    round: 2
 open_questions:
 - 'Exact semantics of the asymmetry where OBJECT_FLAG_PAUSE_UPDATE set causes the timestop check to be
   skipped are inferred from the branch pattern (bne around the bl battle_isTimeStop); the header flag
@@ -66,6 +107,10 @@ changes:
   what: rename sub_801BCF4 -> battleObject_animationAndSpriteUpdate_801BCF4
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:4f366f319d08cbfc
   range: 0x0801BCF4-0x0801BD3C

@@ -1,24 +1,30 @@
 name: sub_80FDF84
 address: '0x080FDF84'
 kind: function
-status: probable
-summary: 'Proposed name: aiDiveMan_getTierByteAll2_80FDF84. Returns the byte at r5''s enemy AI difficulty tier from
-  the table {2, 2, 2, 2}, using sub_800FE28, so the listed entries all give 2.'
-interface: void sub_80FDF84(void /* r5 passed in per caller contract, not read here */) -> returns helper results
-  in r0 and r2
-details: 'Pushes lr, loads the address of dword_80FDF94 (a single aligned word containing 0x02020202, i.e. four
-  bytes of 0x02) into r0, calls sub_800FE28, and returns to the caller immediately with the helper''s r0/r2 untouched.
-  The function itself never reads r5, so the recorded r5 input must be consumed by the helper (or is simply part
-  of the callers'' calling convention). No memory is written by this function; the only data is the literal table
-  at 0x080FDF94. Without knowing sub_800FE28''s purpose (the 0x02,0x02,0x02,0x02 payload could be a parameter list,
-  a small request/argument block, or default values), no game-level meaning can be pinned down.
+status: confirmed
+summary: 'Proposed name: aiDiveMan_getTierByteAll2_80FDF84. Returns the byte at r5''s enemy AI difficulty
+  tier from the table {2, 2, 2, 2}, using sub_800FE28, so the listed entries all give 2.'
+interface: void sub_80FDF84(void /* r5 passed in per caller contract, not read here */) -> returns helper
+  results in r0 and r2
+details: 'Pushes lr, loads the address of dword_80FDF94 (a single aligned word containing 0x02020202,
+  i.e. four bytes of 0x02) into r0, calls sub_800FE28, and returns to the caller immediately with the
+  helper''s r0/r2 untouched. The function itself never reads r5, so the recorded r5 input must be consumed
+  by the helper (or is simply part of the callers'' calling convention). No memory is written by this
+  function; the only data is the literal table at 0x080FDF94. Without knowing sub_800FE28''s purpose (the
+  0x02,0x02,0x02,0x02 payload could be a parameter list, a small request/argument block, or default values),
+  no game-level meaning can be pinned down.
 
-  Earlier reading by a model, judged not quite right: Trivial wrapper that invokes helper sub_800FE28 with a pointer
-  to a constant one-word table (0x02020202), passing the helper''s results straight through.
+  Earlier reading by a model, judged not quite right: Trivial wrapper that invokes helper sub_800FE28
+  with a pointer to a constant one-word table (0x02020202), passing the helper''s results straight through.
 
-  Earlier reading by a model, judged not quite right: Calls sub_800FE28 with the 4-byte table at dword_80FDF94 (2,
-  2, 2, 2) and the caller''s r5, and returns its result: the table byte for r5''s enemy AI difficulty tier, so 2
-  for any of those four entries.'
+  Earlier reading by a model, judged not quite right: Calls sub_800FE28 with the 4-byte table at dword_80FDF94
+  (2, 2, 2, 2) and the caller''s r5, and returns its result: the table byte for r5''s enemy AI difficulty
+  tier, so 2 for any of those four entries.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: DiveMan in the proposed name.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -26,15 +32,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 9' --file leaves_farm_9.c sub_80FDF84
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 9' --file leaves_farm_9.c
+    sub_80FDF84
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80FDF84
 
     ./wf verify --function sub_80FDF84 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
-    domain (verify run convert-20261009-010742-verify-7)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261009-010742-verify-7)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -55,45 +62,69 @@ evidence:
   reproduce: grep -l '^080fdf84 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FDE04 calls this function as part of the DiveMan AI step, so it returns one of several fixed lookup
-    values used by that step.
+  detail: sub_80FDE04 calls this function as part of the DiveMan AI step, so it returns one of several
+    fixed lookup values used by that step.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF84|battle_ai_getFixedTierValueA_80FDF84' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF84|battle_ai_getFixedTierValueA_80FDF84'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the address of the constant word 0x02020202 into r0, calls sub_800FE28, and returns
-    its r0 and r2 directly. It does not read r5 or write memory.
+  detail: The function loads the address of the constant word 0x02020202 into r0, calls sub_800FE28, and
+    returns its r0 and r2 directly. It does not read r5 or write memory.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_80FDF94; bl sub_800FE28; pop {pc}. The word at dword_80FDF94 is 0x02020202, and r5 is not
-    touched before the call. sub_800FE28 is described as returning the byte of the r0 table at the AI difficulty
-    tier of r5. The only listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
+  detail: ldr r0, =dword_80FDF94; bl sub_800FE28; pop {pc}. The word at dword_80FDF94 is 0x02020202, and
+    r5 is not touched before the call. sub_800FE28 is described as returning the byte of the r0 table
+    at the AI difficulty tier of r5. The only listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_80FDF94 (0x02020202), then bl sub_800FE28, then pop {pc}. The only listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
+  detail: ldr r0, =dword_80FDF94 (0x02020202), then bl sub_800FE28, then pop {pc}. The only listed caller
+    is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the address of dword_80FDF94 (0x02020202) into r0, calls sub_800FE28 with r5 untouched,
-    and returns.
+  detail: The assembly loads the address of dword_80FDF94 (0x02020202) into r0, calls sub_800FE28 with
+    r5 untouched, and returns.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_800FE28 (probable) indexes the table by AI difficulty tier. The only listed caller is the DiveMan
-    AI step.
+  detail: sub_800FE28 (probable) indexes the table by AI difficulty tier. The only listed caller is the
+    DiveMan AI step.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80FDF84
+  result: 4 predictions held on every call that met their condition (3 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: battle 1; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == 2
+    round: 1
+  - when: '1'
+    then: calls(sub_800FE28) == 1
+    round: 1
+  - when: '1'
+    then: u32(arg(sub_800FE28, 0)) == 0x02020202
+    round: 1
+  - when: '1'
+    then: arg(sub_800FE28, 5) == r5 and calls(battle_getAiDifficultyTier_800FE36) == 1 and arg(battle_getAiDifficultyTier_800FE36,
+      5) == r5
+    round: 1
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_9.c
@@ -104,8 +135,8 @@ changes:
   where: bn6f 220cf4fd
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_9.c to cport/src/game/asm31_80EBE00.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_9.c to cport/src/game/asm31_80EBE00.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -128,6 +159,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battle
@@ -154,8 +189,8 @@ signature:
   - 'r5: captures: 2 calls, struct eT1BattleObject1'
   - 'result: captures at exit: r0 int 0x2'
   - 'model minimax/MiniMax-M3: Only r5 from upper bound; r0 loaded from ROM and returned via sub_800FE28.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:a252ed30b74f3e60

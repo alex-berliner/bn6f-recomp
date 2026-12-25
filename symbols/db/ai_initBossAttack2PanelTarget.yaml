@@ -1,20 +1,25 @@
 name: ai_initBossAttack2PanelTarget
 address: '0x080F5AA0'
 kind: function
-status: probable
-summary: 'Initializes one boss AI attack mode: reads the difficulty tier, loads attack 2''s damage pair,
-  installs the panel-choose/state handlers, and targets the opposing player before entering attack state
-  0xb.'
+status: confirmed
+summary: 'Initializes an AI attack: reads the difficulty tier, installs a panel-choose callback, targets
+  the opposing player, and enters attack state 0xB.'
 interface: (r5 = boss BattleObject, r7 = boss AIAttackVars struct) -> r0 = destroyed; writes tier, init
   flag, callbacks, param and target into the AI attack vars
 details: 'The routine reads the AI difficulty tier (only meaningful for AI data version 4) and stores
-  it into oAIAttackVars_AttackVariant, then sets InitFlag to 3 to mark this attack setup as done. It
-  loads the damage word pair for boss attack index 2 via ai_loadBossAttackDamagePair. Two function pointers
+  it into oAIAttackVars_AttackVariant, then sets InitFlag to 3 to mark this attack setup as done. It loads
+  the damage word pair for boss attack index 2 via ai_loadBossAttackDamagePair. Two function pointers
   are installed: a panel-choose callback (sub_80F61B6) into PanelChooseCallback and another handler (sub_80F61E4)
   into ScratchVar, implying the attack depends on panel selection. It stores r5+0x60 (a sub-structure
   of the boss object, likely its attack/panel data block) as AiAttackParam, resolves the opposing-side
   player via battle_findPlayer(alliance^1) into TargetObjectPtr, and finally starts attack state 0xb through
-  object_setAttack0.'
+  object_setAttack0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: loads attack 2''s damage pair;
+  installs state handlers other than the panel-choose callback; boss attack 2 as the mode''s identity.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +38,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F5AA0
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_initBossAttack2PanelTarget
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
+  predictions:
+  - when: '1'
+    then: calls(battle_getAiDifficultyTier_800FE36) >= 1
+    round: 1
+  - when: '1'
+    then: changed(AIAttackVars(r7).Damage) or after(AIAttackVars(r7).Damage) == AIAttackVars(r7).Damage
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) >= 0x08000000 and after(AIAttackVars(r7).PanelChooseCallback)
+      < 0x0A000000
+    round: 1
+  - when: '1'
+    then: calls(battle_findPlayer) == 1 and arg(battle_findPlayer, 0) == (BattleObject(r5).Alliance ^
+      1)
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).TargetObjectPtr) == result(battle_findPlayer, 0)
+    round: 1
+  - when: '1'
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 0xB
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).Damage) > 0
+    round: 1
+  - when: '1'
+    then: (after(AIAttackVars(r7).PanelChooseCallback) & 1) == 1
+    round: 1
 open_questions:
 - What attack this index-2 setup corresponds to for which boss (depends on the versioned damage tables
   at ai_loadBossAttackDamagePair)
@@ -48,5 +89,12 @@ changes:
   what: rename sub_80F5AA0 -> ai_initBossAttack2PanelTarget
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes one boss AI attack mode: reads the difficulty tier, loads attack 2''s damage
+    pair, installs the panel-choose/state handlers, and targets the opposing player before entering attack
+    state 0xb.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F5AA0

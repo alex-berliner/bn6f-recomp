@@ -1,7 +1,7 @@
 name: battle_spawnType6Object
 address: '0x080B9014'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle object of index 6 via object_spawnType1 and fills in its panel position, element,
   alliance (copied from a related object), damage-counter word, and collision data.
 interface: (r0 = panel X, r1 = panel Y, r2 = element, r3/r4 = passed through to spawnType1 as z/params,
@@ -33,6 +33,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080B9014
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnType6Object
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 2; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType1) == 1 and arg(object_spawnType1, 0) == 6
+    round: 1
+  - when: '1'
+    then: arg(object_spawnType1, 3) == r3 and arg(object_spawnType1, 4) == r4
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: out(r0) != 0
+    then: after(u32(out(r0) + 0x2c)) == r6
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).CollisionDataPtr) == r7
+    round: 1
+  - when: '1'
+    then: out(r0) == result(object_spawnType1, 5) or out(r0) == 0 or after(BattleObject(out(r0)).Index)
+      == 6
+    round: 1
 open_questions:
 - No callers known, so the meanings of the r1-r4 arguments passed to spawnType1 (x/y/z/params) and why
   old r0 becomes PanelX while r1 becomes both PanelY and spawn x are unconfirmed
@@ -49,5 +85,9 @@ changes:
   what: rename sub_80B9014 -> battle_spawnType6Object
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B9014

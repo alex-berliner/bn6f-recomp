@@ -1,27 +1,37 @@
 name: sub_810649E
 address: '0x0810649E'
 kind: function
-status: probable
-summary: 'Proposed name: battle_checkAllianceFixedPanel_810649E. Takes a fixed panel by the object''s alliance ((2,2)
-  for 0, (5,2) for 1) and checks it with object_checkPanelParameters using the caller''s r2 and r3; returns r0 =
-  panel X if it passes or 0 if not, and r1 = panel Y in both cases.'
+status: confirmed
+summary: 'Proposed name: battle_checkAllianceFixedPanel_810649E. Checks a fixed panel chosen for the object''s
+  alliance ((5,2) for alliance 1) with object_checkPanelParameters using the caller''s r2 and r3; returns
+  r0 = panel X if it passes, and r1 = panel Y.'
+details: 'Earlier reading by a model, judged not quite right: Looks up the panel parameter pair for the
+  object''s alliance and returns the first byte if the panel check passes, otherwise 0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: (2,2) for alliance 0; returns
+  r0 = 0 if the check fails.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function indexes a 4-entry byte table (2, 2, 5, 2) by the alliance byte at oBattleObject_Alliance,
-    passes the two bytes to object_checkPanelParameters, and returns the first byte on success or 0 on failure.
+    passes the two bytes to object_checkPanelParameters, and returns the first byte on success or 0 on
+    failure.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_aiLoadAttackParams loads the same kind of AI-version-dependent parameter tables, and sub_81057F4
-    also refers to this function, which fits a validity check run before an attack is set up.
+  detail: battle_aiLoadAttackParams loads the same kind of AI-version-dependent parameter tables, and
+    sub_81057F4 also refers to this function, which fits a validity check run before an attack is set
+    up.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810649E|battle_checkAlliancePanelParamsOk_810649E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: It indexes byte_81064C0 (bytes 2, 2, 5, 2) by Alliance times 2 and loads two bytes into r0 and r1. It
-    calls object_checkPanelParameters with those as coordinates, leaving r2 and r3 as the caller set them. After
-    popping r0 and r1, it sets r0 to 0 only when the check returned 0.
+  detail: It indexes byte_81064C0 (bytes 2, 2, 5, 2) by Alliance times 2 and loads two bytes into r0 and
+    r1. It calls object_checkPanelParameters with those as coordinates, leaving r2 and r3 as the caller
+    set them. After popping r0 and r1, it sets r0 to 0 only when the check returned 0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -34,10 +44,32 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The pair is restored after the call and r0 is zeroed only when the check returns 0. The caller entry for
-    aiAttack_initVarsAndTargetPlayer_81057F4 names this function as its panel callback.
+  detail: The pair is restored after the call and r0 is zeroed only when the check returns 0. The caller
+    entry for aiAttack_initVarsAndTargetPlayer_81057F4 names this function as its panel callback.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_810649E
+  result: 4 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs5 1
+  predictions:
+  - when: BattleObject(r5).Alliance == 1
+    then: arg(object_checkPanelParameters, 0) == 5 and arg(object_checkPanelParameters, 1) == 2
+    round: 1
+  - when: '1'
+    then: arg(object_checkPanelParameters, 2) == r2 and arg(object_checkPanelParameters, 3) == r3
+    round: 1
+  - when: result(object_checkPanelParameters, 0) != 0
+    then: out(r0) == (2 if BattleObject(r5).Alliance == 0 else 5)
+    round: 1
+  - when: '1'
+    then: out(r1) == 2
+    round: 1
 open_questions:
 - Which panel flags the callers require through r2 and r3 is not shown.
 sources:
@@ -59,5 +91,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Looks up the panel parameter pair for the object''s
-  alliance and returns the first byte if the panel check passes, otherwise 0.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_checkAllianceFixedPanel_810649E. Takes a fixed panel by the object''s
+    alliance ((2,2) for 0, (5,2) for 1) and checks it with object_checkPanelParameters using the caller''s
+    r2 and r3; returns r0 = panel X if it passes or 0 if not, and r1 = panel Y in both cases.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,7 +1,7 @@
 name: aiAttack_dispatchStepByHitElement_8100DD6
 address: '0x08100DD6'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_dispatchStepByHitElement_8100DD6. Reads the HitElement byte of the attack
   vars, uses it as an offset into the wood strike step table, and calls the handler found there, so the
   attack moves through its phases.'
@@ -33,6 +33,34 @@ evidence:
     the next phase, so the value acts as a phase index.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchStepByHitElement_8100DD6
+  result: 5 predictions held on every call that met their condition (16 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 21 22 32 33 49 50; beastsp_r6 1 2 21 22 32 33 49 50
+  predictions:
+  - when: '1'
+    then: calls(sub_8100E26) + calls(ai_updateAttackStep) + calls(aiAttack_playAnimThenCountdownStep_8100E54)
+      + calls(ai_beginWoodStrikeAttack) >= 1
+    round: 2
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0,4,8,12]
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).HitElement) in [AIAttackVars(r7).HitElement, AIAttackVars(r7).HitElement
+      + 4, 0]
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_beginWoodStrikeAttack) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement != 0
+    then: calls(ai_beginWoodStrikeAttack) == 0
+    round: 2
 open_questions:
 - The exact trigger for each hit element value is not visible in this context. The caller sub_8100144
   may set it.
@@ -56,5 +84,9 @@ changes:
   what: rename sub_8100DD6 -> aiAttack_dispatchStepByHitElement_8100DD6
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100DD6

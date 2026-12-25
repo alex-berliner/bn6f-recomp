@@ -46,6 +46,9 @@ open_questions:
   and 0x14 is one spawn parameter, not a z/sort value. The function is specifically called by ai_moveToTargetPanelStartAttack
   to play the arrival/teleport effect when the enemy reaches its target panel, so the summary is close
   but the name should reflect that.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): Alliance
+  XOR DirectionFlip is not in the high byte of the spawn flags: it is shifted left by 8 (bits 8-15 of
+  the 32-bit r4) and ORed with 0x14.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:

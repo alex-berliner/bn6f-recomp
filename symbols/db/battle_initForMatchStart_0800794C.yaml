@@ -3,10 +3,10 @@ address: '0x0800794C'
 kind: function
 previous_names:
 - sub_800794C
-status: probable
-summary: 'Initializes a battle: clears battle-object linked lists, initializes T1/T3/T4 battle-object
-  structs, sets the beast-link flag, resets camera, zeroes battle counters, resets battle buffers, then
-  writes 4 to oBattleState_PhaseIndex and returns via battle-state dispatch.'
+status: confirmed
+summary: 'Initializes a battle: clears the battle-object linked lists, initializes the T1/T3/T4 battle-object
+  structs, sets the beast-link flag, resets the camera, zeroes the battle counters, resets the battle
+  buffers, then writes 4 to the battle state''s PhaseIndex.'
 interface: (no meaningful inputs) -> returns to caller via `pop {pc}`; side-effects a wide swath of EWRAM
   battle state
 details: "The function is a single linear sequence of `bl` calls followed by a single store and a tail-return:\n\
@@ -25,7 +25,8 @@ details: "The function is a single linear sequence of `bl` calls followed by a s
   \ and the entry contract (live-in r5 = a BattleState-related pointer, r10 = toolkit)\nshow this routine\
   \ is called at the start of a battle just before turning control over to the per-frame dispatcher. r5\
   \ is the\nBattleState pointer (because the `strb` writes through [r5,#0x1]). No meaningful return value;\
-  \ it's a void-ish initializer\nthat ends with the equivalent of `return pc` (pop {pc}).\n"
+  \ it's a void-ish initializer\nthat ends with the equivalent of `return pc` (pop {pc}).\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-24: returns via battle-state dispatch.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +49,46 @@ evidence:
   note: 'Proposed name (pending rename): battle_initForMatchStart_0800794C
 
     '
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initForMatchStart_0800794C
+  result: 9 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
+    1
+  predictions:
+  - when: '1'
+    then: after(BattleState.PhaseIndex) == 4
+    round: 2
+  - when: '1'
+    then: calls(clearBattleObjectLinkedLists_800318C) == 1
+    round: 2
+  - when: '1'
+    then: calls(InitializeT1BattleObjectStructs) == 1 and calls(InitializeT3BattleObjectStructs) == 1
+      and calls(InitializeT4BattleObjectStructs) == 1
+    round: 2
+  - when: '1'
+    then: calls(camera_resetToOrigin_8007338) == 1
+    round: 2
+  - when: '1'
+    then: after(Camera.X) == 0 and after(Camera.Y) == 0
+    round: 2
+  - when: '1'
+    then: calls(clearBattleCounters_800A0C6) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleState.MultiDeleteCount) == 0 and after(BattleState.MultiDeleteTimer) == 0
+    round: 2
+  - when: '1'
+    then: calls(resetBattleBuffers_801BE70) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_setBeastLinkFlag_0802E112) == 1
+    round: 2
 open_questions:
 - The exact roles of `copy_8002668` and what specifically `0x40` ("Beast Link flag") governs.
 - Whether r5 is, project-wide, always the battle-state pointer on entry (the contract says r5/lr are live-in,
@@ -64,3 +105,10 @@ changes:
   what: rename sub_800794C -> battle_initForMatchStart_0800794C
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a battle: clears battle-object linked lists, initializes T1/T3/T4 battle-object
+    structs, sets the beast-link flag, resets camera, zeroes battle counters, resets battle buffers, then
+    writes 4 to oBattleState_PhaseIndex and returns via battle-state dispatch.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,7 +1,7 @@
 name: battleObject_dispatchTimeFreezeState_80E23C4
 address: '0x080E23C4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchTimeFreezeState_80E23C4. Runs the current step of a time
   freeze screen effect. It reads CurAction as a byte offset into a four-entry handler table and calls
   the matching handler with r5 unchanged: dim screen, draw chip name, set haze cover graphics, or undim
@@ -44,6 +44,36 @@ evidence:
     link rests on that caller's summary.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchTimeFreezeState_80E23C4
+  result: 5 predictions held on every call that met their condition (19 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r11 18 78; beastsp_r6 1 18 78 149; scn_bx_tengu 1 18 78 149; scn_nc_1 1 18 78 149; scn_nc_3
+    1 18 78; scn_nc_4 18 78
+  predictions:
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_dimScreen) == 1 and arg(object_dimScreen, 5) == r5
+    round: 2
+  - when: BattleObject(r5).CurAction == 12
+    then: calls(object_undimScreen) == 1 and arg(object_undimScreen, 5) == r5
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1 and arg(object_drawChipName, 5) == r5 and calls(object_setHazeCoverGfx)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(object_setHazeCoverGfx) == 1 and arg(object_setHazeCoverGfx, 5) == r5 and calls(object_drawChipName)
+      == 0
+    round: 2
+  - when: '1'
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(object_setHazeCoverGfx) + calls(object_undimScreen)
+      == 1
+    round: 2
 open_questions:
 - The haze/cover callee does not clearly fit a time freeze, so the exact meaning of the middle steps is
   not settled.
@@ -67,5 +97,9 @@ changes:
   what: rename sub_80E23C4 -> battleObject_dispatchTimeFreezeState_80E23C4
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E23C4

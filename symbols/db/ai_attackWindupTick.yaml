@@ -1,7 +1,7 @@
 name: ai_attackWindupTick
 address: '0x080FF40A'
 kind: function
-status: probable
+status: confirmed
 summary: 'AI attack wind-up state tick: initializes an element-4 attack with animation 0x11, then counts
   7 frames before arming the hit element.'
 interface: (r0 = unused/scratch, r5 = battle object, r7 = oAIAttackVars) -> updates oAIAttackVars_AttackElement
@@ -26,6 +26,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FF40A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackWindupTick
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_aie 1 2 3 8 9 16
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0x11
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [6, 7]
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: changed(AIAttackVars(r7).HitElement)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -44,5 +69,9 @@ changes:
   what: rename sub_80FF40A -> ai_attackWindupTick
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FF40A

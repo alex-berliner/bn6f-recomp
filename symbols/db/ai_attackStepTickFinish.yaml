@@ -1,9 +1,9 @@
 name: ai_attackStepTickFinish
 address: '0x08108818'
 kind: function
-status: probable
-summary: Per-frame countdown for an AI attack step; when the timer expires it resets the object's animation,
-  swaps movement flags, and sets HitElement to 0xC.
+status: confirmed
+summary: Per-frame countdown for an AI attack step. When the timer expires it sets the object's animation
+  to 0, sets one object flag and clears another, and sets HitElement to 0xC.
 interface: (r7 = AI attack vars, r5 = battle object) -> void; decrements oAIAttackVars_StepTimer, acts
   only when it reaches zero
 details: 'Each call decrements the AI attack state''s StepTimer (halfword at oAIAttackVars_StepTimer)
@@ -12,7 +12,13 @@ details: 'Each call decrements the AI attack state''s StepTimer (halfword at oAI
   that bit), and stores 0xC into oAIAttackVars_HitElement. This looks like the tail of an AI attack routine:
   the attack''s ''wind-up/step'' timer has run out, so the object goes back to its neutral animation and
   the hit element for the attack''s collision is recorded as 0xC. With no callers visible it is unclear
-  whether 0xC is ''no element'' or a specific element for this attack.'
+  whether 0xC is ''no element'' or a specific element for this attack.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the swapped flags are movement
+  flags.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -28,6 +34,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08108818
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepTickFinish
+  result: 6 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1 3 6; beastsp_r11 1 3; beastsp_r9 1 3; scn_n_r11_ai18 1 3; scn_w4m_cs_ug 2
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 1
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement, BattleObject(r5).CurAnim) and calls(object_setFlag1)
+      == 0 and calls(object_clearFlag) == 0
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: calls(object_setFlag1) >= 1 and calls(object_clearFlag) >= 1
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x0C
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: arg(object_setFlag1, 0) != arg(object_clearFlag, 0)
+    round: 1
 open_questions:
 - No callers known, so the enclosing attack routine and meaning of HitElement=0xC are unconfirmed
 - Which ObjectFlags bit 0x40 represents, and whether this tail is shared by several AI attack variants
@@ -42,5 +77,11 @@ changes:
   what: rename sub_8108818 -> ai_attackStepTickFinish
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame countdown for an AI attack step; when the timer expires it resets the object''s
+    animation, swaps movement flags, and sets HitElement to 0xC.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8108818

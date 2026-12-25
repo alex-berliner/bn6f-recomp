@@ -1,7 +1,7 @@
 name: battleObject_runAttackWindupPhase_80BE190
 address: '0x080BE190'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_runAttackWindupPhase_80BE190. Runs an attack wind-up: starts the
   animation and spawns a temporary attack object with a sound on the first frame, then after 10 frames
   spawns the follow-up attack in the facing direction and advances the phase.'
@@ -30,6 +30,42 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE190|battleObject_runAttackWindupPhase_80BE190'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runAttackWindupPhase_80BE190
+  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_co_r11_own 1 2 3 10; scn_w4b_r9_c111 1 2 3 10
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).PhaseInitialized) != 0 and calls(object_spawnType1) + calls(object_spawnType3)
+      + calls(object_spawnType4) + calls(spawn_t1_0x5_tempAttackObject_80B8E30) >= 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(PlaySoundEffect) == 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [9, 10, 11]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).CurPhase) == BattleObject(r5).CurPhase
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: calls(object_getFrontDirection) >= 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurPhase) == BattleObject(r5).CurPhase + 4
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_setAnimation) + calls(sprite_setAnimation) >= 1 or changed(BattleObject(r5).CurAnim)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) + calls(spawn_t1_0x5_tempAttackObject_80B8E30)
+      + calls(object_spawnCollisionRegion) >= 1
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact role of sub_80E5D12 (the follow-up spawn) is not described in the context.
@@ -44,5 +80,9 @@ changes:
   what: rename sub_80BE190 -> battleObject_runAttackWindupPhase_80BE190
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BE190

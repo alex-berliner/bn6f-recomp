@@ -1,7 +1,7 @@
 name: aiAttack_waitAttackDurationStep_80FCC02
 address: '0x080FCC02'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_waitAttackDurationStep_80FCC02. Holds an attack phase for its configured
   duration, then sets HitElement to 0x14 to move the attack on to its next hit element.'
 evidence:
@@ -41,6 +41,31 @@ evidence:
     store, so that detail is not confirmed here.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_waitAttackDurationStep_80FCC02
+  result: 5 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_aib 2 3; scn_w4b_r9_c121 1 2 3 21; scn_w4b_r9_c122 1 2 3 21 22 42
+  predictions:
+  - when: after(AIAttackVars(r7).StepTimer) > AIAttackVars(r7).StepTimer
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 1
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: changed(AIAttackVars(r7).HitElement)
+    then: after(AIAttackVars(r7).HitElement) == 0x14
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x14
+    round: 1
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 1
 open_questions:
 - What the attack does during this wait, and which stage HitElement 0x14 leads to, is not known from the
   context.
@@ -64,5 +89,9 @@ changes:
   what: rename sub_80FCC02 -> aiAttack_waitAttackDurationStep_80FCC02
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FCC02

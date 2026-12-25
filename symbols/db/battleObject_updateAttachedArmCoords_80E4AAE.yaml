@@ -3,9 +3,10 @@ address: '0x080E4AAE'
 kind: function
 previous_names:
 - sub_80E4AAE
-status: probable
-summary: Recomputes a battle object's X/Y/Z from its RelatedObject1Ptr's arm/part offset, syncs panel
-  coords, applies mosaic alpha, and queues destroy when off-panel with a non-zero ExtraVars sentinel.
+status: confirmed
+summary: 'Keeps a battle object attached to its RelatedObject1Ptr: recomputes its X/Y/Z from that object''s
+  arm/part offset, syncs its panel coordinates, and applies the sprite mosaic and alpha settings. It can
+  also queue the object''s destruction by setting CurState to 8.'
 interface: (r5 = BattleObject *) -> void ; clobbers r0-r7, lr; nz/c/v
 details: "1. Loads RelatedObject1Ptr (r4) from [r5+oBattleObject_RelatedObject1Ptr]; reads the\n     related\
   \ object's NameID (r0), Alliance (r2), DirectionFlip (r3) and passes them plus\n     a fixed slot id\
@@ -23,7 +24,9 @@ details: "1. Loads RelatedObject1Ptr (r4) from [r5+oBattleObject_RelatedObject1P
   \ path: clears *([r5+ExtraVars]) to 0 and sets\n     [r5+oBattleObject_CurStateActionPhaseAndPhaseInitialized]\
   \ = CUR_STATE_DESTROY\n     (0x08). Returns via pop {r4,r6,r7,pc}.\n  Caller (sub_80E4A6E) loops every\
   \ active battle object, so this is the per-object\n  update step for an attached/part-following battle\
-  \ actor (snake-arm style entity).\n"
+  \ actor (snake-arm style entity).\n\nThe summary before the check on recorded calls (2026-12-24): Recomputes\
+  \ a battle object's X/Y/Z from its RelatedObject1Ptr's arm/part offset, syncs panel coords, applies\
+  \ mosaic alpha, and queues destroy when off-panel with a non-zero ExtraVars sentinel.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -49,6 +52,42 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updateAttachedArmCoords_80E4AAE
+  result: 7 predictions held on every call that met their condition (12 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 137; scn_st2_r11_ed 1 291; scn_st2_r11_gn 1 2 137 250; scn_st2_r11_sw 1 272; scn_st_r11_ke
+    1 158
+  predictions:
+  - when: '1'
+    then: calls(getBattleArmPositionMaybe_8018810) == 1
+    round: 2
+  - when: '1'
+    then: abs(signed(after(BattleObject(r5).XCoord) - BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord,
+      32)) <= 0x800000
+    round: 2
+  - when: '1'
+    then: abs(signed(after(BattleObject(r5).YCoord) - BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord,
+      32)) <= 0x800000
+    round: 2
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setAlpha) == 1 and calls(sprite_getMosaicScalingParameters) == 1
+    round: 2
+  - when: after(BattleObject(r5).CurState) != BattleObject(r5).CurState
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
+  - when: '1'
+    then: abs(signed(after(BattleObject(r5).ZCoord) - BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord,
+      32)) <= 0x800000
+    round: 2
 open_questions:
 - The semantic role of slot id 0x1E passed to getBattleArmPositionMaybe; the helper
 - comment suggests slots 0xCD..0xFF return default (0,7), but 0x1E is a valid index
@@ -70,3 +109,9 @@ changes:
   what: rename sub_80E4AAE -> battleObject_updateAttachedArmCoords_80E4AAE
   where: bn6f 9d86d495
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Recomputes a battle object''s X/Y/Z from its RelatedObject1Ptr''s arm/part offset, syncs
+    panel coords, applies mosaic alpha, and queues destroy when off-panel with a non-zero ExtraVars sentinel.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,7 +1,7 @@
 name: battleObject_runDimmingRegionAttackPhase_80BFAD8
 address: '0x080BFAD8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_runDimmingRegionAttackPhase_80BFAD8. Runs the current phase of a
   battle object''s dimming-region attack by calling the handler selected by its CurPhase byte.'
 evidence:
@@ -29,6 +29,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFAD8|battleObject_runDimmingRegionAttackPhase_80BFAD8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runDimmingRegionAttackPhase_80BFAD8
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 41 42 72 73; scn_w4b_r9_c111 1 2 41 42 72 73
+  predictions:
+  - when: '1'
+    then: calls(battleObject_runArmChargePhase_80BFAF8) + calls(battle_wait30FramesThenSetAction8) + calls(battle_dimmingRegionAttackPhaseTick)
+      == 1
+    round: 2
+  - when: '1'
+    then: BattleObject(r5).CurPhase in [0, 4, 8]
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(battleObject_runArmChargePhase_80BFAF8) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 4
+    then: calls(battle_dimmingRegionAttackPhaseTick) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 8
+    then: calls(battle_wait30FramesThenSetAction8) == 1
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The phase-0 handler sub_80BFAF8 has no name yet, so the full set of phases is not confirmed.
@@ -43,5 +70,9 @@ changes:
   what: rename sub_80BFAD8 -> battleObject_runDimmingRegionAttackPhase_80BFAD8
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BFAD8

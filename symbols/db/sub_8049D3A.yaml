@@ -1,22 +1,23 @@
 name: sub_8049D3A
 address: '0x08049D3A'
 kind: function
-status: probable
-summary: 'Proposed name: setByte2001802_8049D3A. Stores 1 in the byte at 0x2001802 (word_2001800+2), leaving r0
-  = 0x2001800 and r1 = 1.'
+status: confirmed
+summary: 'Proposed name: setByte2001802_8049D3A. Stores 1 in the byte at 0x2001802 (word_2001800+2), leaving
+  r0 = 0x2001800 and r1 = 1.'
 interface: void sub_8049D3A(void); // r1 = 1 on return, r0 = &word_2001800
-details: 'Loads the global address of word_2001800 (EWRAM at "0x02001800") into r0, stores an immediate 1 into its
-  byte at offset 2 (byte_2001802), then returns with r1 = 1. Effectively a one-shot "set enabled" toggle for whatever
-  subsystem owns the "0x2001800" block; the function then restores r0 to point at the block so the caller can immediately
-  inspect/use it together with the r1 = 1 return.
+details: 'Loads the global address of word_2001800 (EWRAM at "0x02001800") into r0, stores an immediate
+  1 into its byte at offset 2 (byte_2001802), then returns with r1 = 1. Effectively a one-shot "set enabled"
+  toggle for whatever subsystem owns the "0x2001800" block; the function then restores r0 to point at
+  the block so the caller can immediately inspect/use it together with the r1 = 1 return.
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Likely flag setter: writes "enabled = 1" into the byte_2001802
-  enable flag of a shared word_2001800 subsystem block.
+  Earlier reading by a model, judged not quite right: Likely flag setter: writes "enabled = 1" into the
+  byte_2001802 enable flag of a shared word_2001800 subsystem block.
 
-  Earlier reading by a model, judged not quite right: Stores 1 in the byte at word_2001800+2 (byte_2001802), and
-  returns with r0 = the address of word_2001800 and r1 = 1.'
+  Earlier reading by a model, judged not quite right: Stores 1 in the byte at word_2001800+2 (byte_2001802),
+  and returns with r0 = the address of word_2001800 and r1 = 1.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -32,8 +33,8 @@ evidence:
   reproduce: './wf capture --function sub_8049D3A
 
     ./wf verify --function sub_8049D3A --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
-    domain (verify run convert-20261011-203740-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261011-203740-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,43 +55,67 @@ evidence:
   reproduce: grep -l '^08049d3a ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Stores the immediate 1 into the byte at offset 2 of word_2001800 and returns with r1 = 1. It is a one-shot
-    flag write with no other logic.
+  detail: Stores the immediate 1 into the byte at offset 2 of word_2001800 and returns with r1 = 1. It
+    is a one-shot flag write with no other logic.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is chatbox_closeFadeHandler_80499CE, a chatbox cleanup handler, so the flag belongs
-    to the chatbox state block.
+  detail: Its only listed caller is chatbox_closeFadeHandler_80499CE, a chatbox cleanup handler, so the
+    flag belongs to the chatbox state block.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D3A|chatbox_setEnableFlagByte_8049D3A' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D3A|chatbox_setEnableFlagByte_8049D3A'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldr r0, =word_2001800; mov r1, #1; strb r1, [r0,#0x2]; mov pc, lr`. The only listed caller is chatbox_closeFadeHandler_80499CE.'
+  detail: '`ldr r0, =word_2001800; mov r1, #1; strb r1, [r0,#0x2]; mov pc, lr`. The only listed caller
+    is chatbox_closeFadeHandler_80499CE.'
   refs:
   - cport/src/game/asm03_2.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r0, =word_2001800; mov r1, #1; strb r1, [r0,#2]; mov pc, lr. The only listed caller is chatbox_closeFadeHandler_80499CE.'
+  detail: 'ldr r0, =word_2001800; mov r1, #1; strb r1, [r0,#2]; mov pc, lr. The only listed caller is
+    chatbox_closeFadeHandler_80499CE.'
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The assembly loads word_2001800 into r0, moves 1 into r1, does strb r1, [r0, #2] and returns with mov
-    pc, lr.'
+  detail: 'The assembly loads word_2001800 into r0, moves 1 into r1, does strb r1, [r0, #2] and returns
+    with mov pc, lr.'
   refs:
   - cport/src/game/asm03_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D3A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only listed caller is chatbox_closeFadeHandler_80499CE. The context does not show what the byte controls,
-    so the readable C's "enable flag" wording is not supported.
+  detail: The only listed caller is chatbox_closeFadeHandler_80499CE. The context does not show what the
+    byte controls, so the readable C's "enable flag" wording is not supported.
   refs:
   - cport/src/game/asm03_2.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8049D3A
+  result: 4 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1; scn_w4m_comm 1
+  predictions:
+  - when: '1'
+    then: after(u8(0x2001802)) == 1
+    round: 1
+  - when: '1'
+    then: stores() == (u8(0x2001802) != 1)
+    round: 1
+  - when: '1'
+    then: out(r0) == 0x2001800
+    round: 1
+  - when: '1'
+    then: out(r1) == 1
+    round: 1
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -120,6 +145,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - menus3
@@ -141,8 +170,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:a6fbfb7a9fc4ea0b

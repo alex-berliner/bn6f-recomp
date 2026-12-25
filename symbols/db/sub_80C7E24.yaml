@@ -1,31 +1,35 @@
 name: sub_80C7E24
 address: '0x080C7E24'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_updateAndDestroyOnHit_80C7E24. Per-frame update of an active battle object.
-  If it has hit something, it spawns a particle burst, clears its collision region, decrements a counter in ExtraVars
-  when present, and sets its state to destroy. Otherwise it runs its action handler and refreshes its sprite and
-  collision.'
+status: confirmed
+summary: 'Proposed name: battleObject_updateAndDestroyOnHit_80C7E24. Per-frame update of an active battle
+  object. If it has hit something, it spawns an effect, clears its collision region and sets its state
+  to destroy. Otherwise it refreshes its sprite and collision.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: spawns a particle
+  burst (only that some effect or object spawner is called); decrements a counter in ExtraVars when present;
+  runs its action handler.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80C7E24(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the collision data's FlagsFromCollision is nonzero, the code spawns a random particle burst, clears
-    the collision region, decrements the extra-vars counter, and sets the state to DESTROY. Otherwise it calls the
-    action handler from the action table, then object_updateSprite and object_presentCollisionData.
+  detail: If the collision data's FlagsFromCollision is nonzero, the code spawns a random particle burst,
+    clears the collision region, decrements the extra-vars counter, and sets the state to DESTROY. Otherwise
+    it calls the action handler from the action table, then object_updateSprite and object_presentCollisionData.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x1d_80C7D78 is a state dispatcher that calls this routine for its active state and uses the generic
-    destroy path for state 2, which fits a hit-triggered destroy step.
+  detail: t3_0x1d_80C7D78 is a state dispatcher that calls this routine for its active state and uses
+    the generic destroy path for state 2, which fits a hit-triggered destroy step.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7E24|battleObject_updateAndDestroyOnHit_80C7E24'
@@ -34,8 +38,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly checks FlagsFromCollision in CollisionDataPtr. If it is nonzero, it calls battle_spawnRandomParticleBurstAtObject
-    and object_clearCollisionRegion, then sets CurStateActionPhaseAndPhaseInitialized to CUR_STATE_DESTROY. This
-    matches the burst and destroy part of the existing summary.
+    and object_clearCollisionRegion, then sets CurStateActionPhaseAndPhaseInitialized to CUR_STATE_DESTROY.
+    This matches the burst and destroy part of the existing summary.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7E24' bn6f | grep -v '// symdb:'
@@ -43,8 +47,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-19'
   detail: When no hit is flagged, the routine calls the action table entry at off_80C7E68 indexed by CurAction,
-    then object_updateSprite and object_presentCollisionData. The only table entry is object_updateFalling, so the
-    otherwise-branch runs that action handler.
+    then object_updateSprite and object_presentCollisionData. The only table entry is object_updateFalling,
+    so the otherwise-branch runs that action handler.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -53,6 +57,32 @@ evidence:
     is the state 0 step before it.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80C7E24
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 106 227
+  predictions:
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision != 0
+    then: calls(object_clearCollisionRegion) >= 1
+    round: 1
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision != 0
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision == 0
+    then: calls(object_updateSprite) >= 1
+    round: 1
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision == 0
+    then: calls(object_presentCollisionData) + calls(object_updateCollisionPanels) >= 1
+    round: 1
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision != 0
+    then: calls(spawn_t1_0x0_EffectObject) + calls(object_spawnType4) + calls(object_spawnType1) + calls(object_spawnCollisionEffect)
+      >= 1
+    round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact meaning of the extra-vars counter that gets decremented is not clear from this function alone.
@@ -71,3 +101,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0df82e08
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_updateAndDestroyOnHit_80C7E24. Per-frame update of an active
+    battle object. If it has hit something, it spawns a particle burst, clears its collision region, decrements
+    a counter in ExtraVars when present, and sets its state to destroy. Otherwise it runs its action handler
+    and refreshes its sprite and collision.'
+  where: recomp
+  tool: tools/func_claims.py promote

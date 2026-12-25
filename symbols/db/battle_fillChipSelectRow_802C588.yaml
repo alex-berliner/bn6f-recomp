@@ -3,9 +3,9 @@ address: '0x0802C588'
 kind: function
 previous_names:
 - sub_802C588
-status: probable
-summary: Writes a contiguous ascending halfword run (0xC1E8..) into a chip-select row buffer, 0x2A halfwords
-  wide.
+status: confirmed
+summary: Writes an ascending halfword run starting at 0xC1E8, 0x2A halfwords wide, into the buffer at
+  r0.
 interface: '(r0 = dst halfword buffer) -> void ; side effects: none beyond writing 0x2A halfwords to [r0..r0+0x53]'
 details: "Loads the seed value 0xC1E8 (dword_802C598) into r1, then iterates r2 = 0x2A down to 0,\n  storing\
   \ strh r1 at [r0], incrementing both the value (r1 += 1) and the destination by\n  one halfword (r0\
@@ -16,7 +16,8 @@ details: "Loads the seed value 0xC1E8 (dword_802C598) into r1, then iterates r2 
   \ row buffer; this routine\n  is what primes that row's tile-id table with an ascending identity sequence\
   \ starting\n  at 0xC1E8 (VRAM tile id 0xC1E8 = chip-gfx tile base for the first slot). Caller and\n\
   \  callee contracts show it as void (only r0/r1/r2 are clobbered, lr saved, no return\n  value surfaced\
-  \ to callers).\n"
+  \ to callers).\n\nRead from the code, not shown by the recorded calls tested on 2026-12-24: that the\
+  \ destination is a chip-select row buffer.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -39,6 +40,28 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_fillChipSelectRow_802C588
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; story8 1
+  predictions:
+  - when: '1'
+    then: after(u16(r0)) == 0xC1E8 and after(u16(r0 + 2)) == 0xC1E9 and after(u16(r0 + 4)) == 0xC1EA
+    round: 1
+  - when: '1'
+    then: after(u16(r0 + 0x52)) == 0xC211
+    round: 1
+  - when: '1'
+    then: unchanged(u16(r0 + 0x54), u16(r0 - 2)) and stores() <= 0x54
+    round: 1
+  - when: '1'
+    then: r0 >= 0x2000000 and r0 < 0x4000000
+    round: 1
 open_questions:
 - Exact role of the ascending sequence (looks like identity tile-id fill, but the
 - destination could be a different table in the same row buffer). Settling would
@@ -54,6 +77,12 @@ changes:
   what: rename sub_802C588 -> battle_fillChipSelectRow_802C588
   where: bn6f 66c2a27e
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Writes a contiguous ascending halfword run (0xC1E8..) into a chip-select row buffer,
+    0x2A halfwords wide.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:95ab2ec4918363ef
   range: 0x0802C588-0x0802C59C

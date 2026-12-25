@@ -1,7 +1,7 @@
 name: ai_getDifficultyTierDefault_80F3B7A
 address: '0x080F3B7A'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_getDifficultyTierDefault_80F3B7A. Returns the difficulty tier byte 0x1E (30)
   by calling sub_800FE28 with a fixed 4-byte table whose bytes are all 0x1E, so the result does not depend
   on the object.'
@@ -37,6 +37,28 @@ evidence:
     used during the AI's per-turn decision.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_getDifficultyTierDefault_80F3B7A
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai2 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == 30
+    round: 1
+  - when: '1'
+    then: calls(sub_800FE28) == 1
+    round: 1
+  - when: '1'
+    then: u32(arg(sub_800FE28, 0)) == 0x1E1E1E1E
+    round: 1
+  - when: '1'
+    then: out(r0) == 0x1E and stores() == 0
+    round: 1
 open_questions:
 - The meaning of the 0x1E value and of the tier table entry it selects is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -59,5 +81,9 @@ changes:
   what: rename sub_80F3B7A -> ai_getDifficultyTierDefault_80F3B7A
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F3B7A

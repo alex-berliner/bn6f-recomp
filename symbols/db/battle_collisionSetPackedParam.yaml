@@ -42,6 +42,9 @@ open_questions:
   the battle object. Callers confirm battle-object init/spawn contexts. However, ''collisionSetParam12''
   implies a single value being set; the code clearly composes (r1<<8)|r0 into a packed pair, so a name
   reflecting the packed/both-bytes nature is more accurate.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The value
+  is (r1<<8)+r0 (an add), not (r1<<8)|r0. The two differ when r0 has bits above the low byte that overlap
+  bits of r1<<8.'
 sources:
 - wf investigate investigate-20261018-230610
 changes:

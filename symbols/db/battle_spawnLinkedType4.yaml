@@ -1,7 +1,7 @@
 name: battle_spawnLinkedType4
 address: '0x080E9BDC'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle object of type 4 with fixed id 0x89 and links it to a caller-supplied parent
   object and back-pointer slot.
 interface: (r5 = parent battle object, r7 = pointer that receives the new object) -> r0 = new object or
@@ -28,6 +28,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E9BDC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnLinkedType4
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_st2_r11_ed 1; scn_st_r11_ed 1 2; scn_st_r11_gs 1 2; scn_st_r11_ke 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x89
+    round: 1
+  - when: out(r0) != 0
+    then: after(u32(r7)) == out(r0)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 1
+  - when: '1'
+    then: out(r0) == result(object_spawnType4, 0) or out(r0) == 0 or out(r0) >= 0x02000000
+    round: 1
 open_questions:
 - No known caller, so the game context of object kind 0x89 and which parent spawns it is unknown
 - Which flag semantics bits 0x4 and 0x10 have in oObjectHeader_Flags
@@ -43,5 +65,9 @@ changes:
   what: rename sub_80E9BDC -> battle_spawnLinkedType4
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E9BDC

@@ -1,9 +1,9 @@
 name: object_spawnElementPanel
 address: '0x080D71D6'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a type-0x90 element-panel battle object at (panelX, panelY) with the given element, copies
-  alliance/header-flag bits from the source object, and links RelatedObject1Ptr back to the source.
+  the source object's alliance, and links RelatedObject1Ptr back to the source.
 interface: (r0 = panel X, r1 = panel Y, r2 = element; requires r5 = source battle object ptr, r6 = value
   for damage/stamina-disabler field) -> r0 = new object ptr, or 0 if spawn failed; flags preserved via
   stacked args
@@ -37,6 +37,38 @@ evidence:
     candidates and is not strictly ElementMan-bound by the snippet shown, so a more generic name like
     object_spawnElementPanel is safer.; run wf investigate investigate-20261018-200615; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_spawnElementPanel
+  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0x90
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == (r2 & 0xff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xffff)
+    round: 1
+  - when: out(r0) != 0
+    then: out(r0) == out(r5) or after(BattleObject(out(r0)).Index) == 0x90
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -60,5 +92,12 @@ changes:
   what: rename sub_80D71D6 -> object_spawnElementPanel
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a type-0x90 element-panel battle object at (panelX, panelY) with the given element,
+    copies alliance/header-flag bits from the source object, and links RelatedObject1Ptr back to the source.;
+    taken out as wrong against the assembly: copies header-flag bits from the source object'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D71D6

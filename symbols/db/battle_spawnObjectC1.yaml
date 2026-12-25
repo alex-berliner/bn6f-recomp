@@ -1,7 +1,7 @@
 name: battle_spawnObjectC1
 address: '0x080DD594'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle object of type 0xC1 via object_spawnType3 and, on success, copies the caller's
   panel position, element, damage/stamina word, and alliance/flip (inherited from a related object passed
   in r5) into the new object.
@@ -35,6 +35,39 @@ evidence:
     the summary overstates r3/r4 since they aren''t involved here. The name ''battle_spawnObjectC1'' is
     fine.; run wf investigate investigate-20261019-022109; proposed by Hyper glm-5.3-flash, revised by
     MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnObjectC1
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_5 1; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
+    1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3,0) == 0xC1
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == r0 & 0xFF and after(BattleObject(out(r0)).PanelY) ==
+      r1 & 0xFF
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == r2 & 0xFF
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == r6 & 0xFFFF and after(BattleObject(out(r0)).StaminaDamageCounterDisabler)
+      == r6 >> 16
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 2
+  - when: '1'
+    then: out(r0) == result(object_spawnType3,5)
+    round: 2
 open_questions:
 - what gameplay entity type 0xC1 is (needs the type-3 initializer or a spawn site in context)
 - meaning of the caller's r3/r4 arguments passed straight through to object_spawnType3
@@ -54,5 +87,9 @@ changes:
   what: rename sub_80DD594 -> battle_spawnObjectC1
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DD594

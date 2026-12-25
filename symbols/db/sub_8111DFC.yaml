@@ -1,42 +1,74 @@
 name: sub_8111DFC
 address: '0x08111DFC'
 kind: function
-status: probable
-summary: 'Proposed name: ai_dispatchSetupAttackPlan_8111DFC. Uses the AI state''s ScriptId byte (r6) as a byte offset
-  into a function table and calls the entry; the table shown has one entry, ai_setupAttackPlan. r4 and r6 are preserved
-  across the call.'
+status: confirmed
+summary: 'Proposed name: ai_dispatchSetupAttackPlan_8111DFC. AI dispatch step which, with the state byte
+  at r6 equal to 0, calls ai_setupAttackPlan, preserving r4 and r6.'
+details: 'Earlier reading by a model, judged not quite right: Looks up the AI handler for the object''s
+  script id in a table and calls it, which here reaches ai_setupAttackPlan to prepare the enemy''s per-turn
+  attack plan.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: uses the ScriptId byte as
+  a byte offset into a function table (only offset 0 was seen).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the object's AI script id from oAIState_ScriptId, indexes a pointer table with it,
-    and calls the selected routine through mov lr, pc and bx r1. The only table entry is ai_setupAttackPlan+1, so
-    it is a plain state-script dispatcher.
+  detail: The function loads the object's AI script id from oAIState_ScriptId, indexes a pointer table
+    with it, and calls the selected routine through mov lr, pc and bx r1. The only table entry is ai_setupAttackPlan+1,
+    so it is a plain state-script dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The listed referrer ai_getPanelRegionFromAllianceParam is an AI state step that works on alliance-dependent
-    panel arguments. This fits a state dispatcher within the same AI state machine, though the link is indirect.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8111DFC|ai_dispatchSetupAttackPlan_8111DFC' bn6f
-    | grep -v '// symdb:'
+    panel arguments. This fits a state dispatcher within the same AI state machine, though the link is
+    indirect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8111DFC|ai_dispatchSetupAttackPlan_8111DFC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r6,#oAIState_ScriptId]; ldr r1,[r1,r0]; mov lr,pc; bx r1, with r1 starting at off_8111E10. off_8111E10
-    holds only ai_setupAttackPlan+1. The function does push {r4,r6,lr} and pop {r4,r6,pc}.
+  detail: ldrb r0,[r6,#oAIState_ScriptId]; ldr r1,[r1,r0]; mov lr,pc; bx r1, with r1 starting at off_8111E10.
+    off_8111E10 holds only ai_setupAttackPlan+1. The function does push {r4,r6,lr} and pop {r4,r6,pc}.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads ScriptId from r6 into r0, reads r1 from off_8111E10 plus r0 with no shift, and calls
-    it with bx r1.
+  detail: The assembly loads ScriptId from r6 into r0, reads r1 from off_8111E10 plus r0 with no shift,
+    and calls it with bx r1.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8111DFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: off_8111E10 shows only ai_setupAttackPlan. The push and pop of r4 and r6 keep both across the call.
+  detail: off_8111E10 shows only ai_setupAttackPlan. The push and pop of r4 and r6 keep both across the
+    call.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8111DFC
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; scn_co_r11_own 1; scn_st2_r11_sw 1
+  predictions:
+  - when: '1'
+    then: calls(ai_setupAttackPlan) >= 1
+    round: 1
+  - when: '1'
+    then: out(r4) == r4 and out(r6) == r6
+    round: 1
+  - when: '1'
+    then: u8(r6) == 0
+    round: 1
+  - when: u8(r6) == 0
+    then: calls(ai_setupAttackPlan) == 1
+    round: 1
 open_questions:
 - The context does not show whether ScriptId is ever nonzero when this runs.
 sources:
@@ -58,5 +90,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Looks up the AI handler for the object''s script id
-  in a table and calls it, which here reaches ai_setupAttackPlan to prepare the enemy''s per-turn attack plan.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_dispatchSetupAttackPlan_8111DFC. Uses the AI state''s ScriptId byte
+    (r6) as a byte offset into a function table and calls the entry; the table shown has one entry, ai_setupAttackPlan.
+    r4 and r6 are preserved across the call.'
+  where: recomp
+  tool: tools/func_claims.py promote

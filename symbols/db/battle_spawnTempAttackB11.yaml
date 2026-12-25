@@ -1,7 +1,7 @@
 name: battle_spawnTempAttackB11
 address: '0x080FCF90'
 kind: function
-status: probable
+status: confirmed
 summary: Thin battle wrapper that spawns the subtype-5 temp attack object with fixed parameter 0xb11.
 interface: (r0 = source battle object / spawner context) -> r0 = pointer to the spawned attack object
   (from callee); r4 = 0xb11 passed through to the spawner
@@ -28,6 +28,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FCF90
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnTempAttackB11
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1; scn_w4b_r9_tier 1
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x5_tempAttackObject_80B8E30, 4) == 0xb11
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x5_tempAttackObject_80B8E30, 1) == r1 and arg(spawn_t1_0x5_tempAttackObject_80B8E30,
+      2) == r2 and arg(spawn_t1_0x5_tempAttackObject_80B8E30, 3) == r3
+    round: 2
+  - when: '1'
+    then: out(r0) == result(spawn_t1_0x5_tempAttackObject_80B8E30, 0)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -44,5 +68,9 @@ changes:
   what: rename sub_80FCF90 -> battle_spawnTempAttackB11
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FCF90

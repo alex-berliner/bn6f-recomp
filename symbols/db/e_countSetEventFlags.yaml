@@ -1,17 +1,22 @@
 name: e_countSetEventFlags
 address: '0x08143198'
 kind: function
-status: probable
-summary: Counts the number of set event flags in a fixed group (size from sub_81433CA, base id from sub_81430B6)
-  and returns the count in r0 with Z set when every flag in the group is set, used by ow_crowLessonInteraction
-  to gate cutscene stages.
+status: confirmed
+summary: Counts the set event flags in a consecutive group (size from sub_81433CA, base id from sub_81430B6)
+  and returns the count in r0, with Z set when every flag in the group is set.
 interface: () -> r0 = number of set flags; flags Z set iff r0 == total flags in group (r1 = total), N/C
   per cmp
-details: The routine first calls sub_81433CA to get the group's flag count (r6), then sub_81430B6 with
-  0 to get the group's base flag id (r7). It loops r6 times calling TestEventFlag on each successive flag
-  id, incrementing r4 for each set flag. It re-fetches the total via sub_81433CA into r1, then executes
+details: 'The routine first calls sub_81433CA to get the group''s flag count (r6), then sub_81430B6 with
+  0 to get the group''s base flag id (r7). It loops r6 times calling TestEventFlag on each successive
+  flag id, incrementing r4 for each set flag. It re-fetches the total via sub_81433CA into r1, then executes
   cmp r0, r1 before returning r0 = count of set flags, leaving the equality flags so the caller can branch
-  on 'all flags set'. It takes no arguments; the flag range is fixed by the two helpers.
+  on ''all flags set''. It takes no arguments; the flag range is fixed by the two helpers.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: used by ow_crowLessonInteraction
+  to gate cutscene stages.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -36,6 +41,39 @@ evidence:
     not a verb). The ''count'' verb suggests a different prefix; ''e'' or ''get'' fits better.; run wf
     investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_countSetEventFlags
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 4772 4773
+  predictions:
+  - when: '1'
+    then: out(r0) >= 0 and out(r0) <= out(r1)
+    round: 1
+  - when: '1'
+    then: out(Z) == (out(r0) == out(r1))
+    round: 1
+  - when: '1'
+    then: calls(sub_81433CA) >= 1 and out(r1) == result(sub_81433CA, 0)
+    round: 1
+  - when: '1'
+    then: calls(sub_81430B6) >= 1
+    round: 1
+  - when: out(r1) == 4
+    then: out(r0) == event_flag(result(sub_81430B6, 0)) + event_flag(result(sub_81430B6, 0) + 1) + event_flag(result(sub_81430B6,
+      0) + 2) + event_flag(result(sub_81430B6, 0) + 3)
+    round: 1
+  - when: out(r1) > 0 and out(r0) == out(r1)
+    then: event_flag(result(sub_81430B6, 0)) == 1 and event_flag(result(sub_81430B6, 0) + out(r1) - 1)
+      == 1
+    round: 1
+  - when: out(r1) > 0 and out(r0) == 0
+    then: event_flag(result(sub_81430B6, 0)) == 0
+    round: 1
 open_questions:
 - exact flag group and meaning of sub_81433CA/sub_81430B6 return values (which flag block the lesson uses)
 - how ow_crowLessonInteraction branches on the returned equality flags
@@ -55,5 +93,12 @@ changes:
   what: rename sub_8143198 -> e_countSetEventFlags
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Counts the number of set event flags in a fixed group (size from sub_81433CA, base id
+    from sub_81430B6) and returns the count in r0 with Z set when every flag in the group is set, used
+    by ow_crowLessonInteraction to gate cutscene stages.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143198

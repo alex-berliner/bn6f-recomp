@@ -1,14 +1,17 @@
 name: sub_80C1698
 address: '0x080C1698'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_chooseTargetPanelAction_80C1698. Calls sub_80C18B0. If it returns a nonzero
-  panel X, stores X and Y at battle object +0x65 and +0x66 and sets CurAction to 4, otherwise sets CurAction to
-  8. Both paths clear CurPhaseAndPhaseInitialized.'
+status: confirmed
+summary: 'Proposed name: battleObject_chooseTargetPanelAction_80C1698. Calls sub_80C18B0. If it returns
+  a nonzero panel X, stores X and Y at battle object +0x65 and +0x66 and sets CurAction to 4, otherwise
+  sets CurAction to 8. Both paths clear CurPhaseAndPhaseInitialized.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80C1698 sits at 0x080C1698 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
+  detail: sub_80C1698 sits at 0x080C1698 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80C1698::?' bn6f/asm/asm31.s
@@ -22,15 +25,16 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: After bl sub_80C18B0, tst r0, r0 and beq loc_80C16B4 pick the branch. The nonzero path does strb r0 at
-    r5+0x65, strb r1 at r5+0x66 and CurAction = 4. loc_80C16B4 sets CurAction = 8. Both paths store halfword 0 to
-    CurPhaseAndPhaseInitialized. battleObject_runCurPhaseHandler_80C1610 refers to this routine.
+  detail: After bl sub_80C18B0, tst r0, r0 and beq loc_80C16B4 pick the branch. The nonzero path does
+    strb r0 at r5+0x65, strb r1 at r5+0x66 and CurAction = 4. loc_80C16B4 sets CurAction = 8. Both paths
+    store halfword 0 to CurPhaseAndPhaseInitialized. battleObject_runCurPhaseHandler_80C1610 refers to
+    this routine.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After bl sub_80C18B0, tst r0, r0 selects the path. The nonzero path stores r0 and r1 at r5+0x65 and r5+0x66
-    and writes 4 to CurAction.
+  detail: After bl sub_80C18B0, tst r0, r0 selects the path. The nonzero path stores r0 and r1 at r5+0x65
+    and r5+0x66 and writes 4 to CurAction.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1698' bn6f | grep -v '// symdb:'
@@ -46,11 +50,37 @@ evidence:
     refers to this routine.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80C1698
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_sb_r11_1 1 2
+  predictions:
+  - when: '1'
+    then: calls(sub_80C18B0) == 1
+    round: 1
+  - when: result(sub_80C18B0,0) != 0
+    then: after(u8(r5 + 0x65)) == (result(sub_80C18B0,0) & 0xFF) and after(u8(r5 + 0x66)) == (result(sub_80C18B0,1)
+      & 0xFF)
+    round: 1
+  - when: result(sub_80C18B0,0) != 0
+    then: after(BattleObject(r5).CurAction) == 4
+    round: 1
+  - when: result(sub_80C18B0,0) == 0
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
 open_questions:
 - The context does not show what actions 4 and 8 do, or which object type uses this.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -68,5 +98,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
-  recorded yet.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

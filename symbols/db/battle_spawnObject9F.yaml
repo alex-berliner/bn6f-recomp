@@ -1,7 +1,7 @@
 name: battle_spawnObject9F
 address: '0x080D924E'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns battle object kind 0x9F at a panel with an element, links it to a parent structure, copies
   alliance/direction from a reference object, and flags it 0x10.
 interface: (r0 = panel X, r1 = panel Y, r2 = element, r3 = parent/link struct ptr, r5 = reference battle
@@ -32,6 +32,43 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D924E
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnObject9F
+  result: 8 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2; beastsp_r9 1; scn_battles1_virus2 1; scn_st_r11_ke 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x9f
+    round: 2
+  - when: out(r0) >= 0x02000000
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xff)
+    round: 2
+  - when: out(r0) >= 0x02000000
+    then: after(BattleObject(out(r0)).Element) == (r2 & 0xff)
+    round: 2
+  - when: out(r0) >= 0x02000000
+    then: r3 in [after(BattleObject(out(r0)).ExtraWord60), after(BattleObject(out(r0)).ExtraWord64)]
+    round: 2
+  - when: out(r0) >= 0x02000000
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 2
+  - when: out(r0) >= 0x02000000
+    then: after(BattleObject(out(r0)).Flags) & 0x10 != 0
+    round: 2
+  - when: out(r0) >= 0x02000000
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xffff)
+    round: 2
+  - when: calls(object_spawnType3) == 1
+    then: out(r0) == 0 or out(r0) >= 0x02000000
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -50,5 +87,9 @@ changes:
   what: rename sub_80D924E -> battle_spawnObject9F
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D924E

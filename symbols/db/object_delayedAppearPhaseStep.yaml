@@ -30,6 +30,9 @@ evidence:
 open_questions:
 - Which object/attack uses this phase chain and what phase 0x18 does — no callers or phase table are known,
   so the in-game identity of the object (and what anim 3 looks like) is unknown
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''hides
+  the object'': nothing clears the visible flag or otherwise hides it. The code sets CurAnim=3, copies
+  the related object''s panel, sets coordinates and counts down a 3-frame timer.'
 sources:
 - wf investigate investigate-20261019-022109
 changes:

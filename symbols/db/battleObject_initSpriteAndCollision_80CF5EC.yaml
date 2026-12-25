@@ -1,11 +1,13 @@
 name: battleObject_initSpriteAndCollision_80CF5EC
 address: '0x080CF5EC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initSpriteAndCollision_80CF5EC. Initialises a battle object''s position,
-  Z value, sprite, shadow flag, animation, palette and flip. It then creates collision data. On success
-  it sets up the collision block, applies hit effect 0xff, presents it and moves the object to the update
-  state. On failure it clears the extra-vars pointer and frees the object''s memory.'
+  sprite, shadow flag, animation, palette and flip, then creates collision data. On success it sets up
+  the collision block, applies hit effect 0xff, presents it and moves the object to the update state.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: Z value.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -44,6 +46,41 @@ evidence:
     not a contradiction.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initSpriteAndCollision_80CF5EC
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r5 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) == 1 and calls(sprite_setPalette) >= 1 and calls(sprite_setFlip) >= 1 and
+      calls(sprite_loadAnimationData) >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_createCollisionData) == 1
+    round: 1
+  - when: result(object_createCollisionData, 0) != 0
+    then: calls(object_setupCollisionData) == 1
+    round: 1
+  - when: result(object_createCollisionData, 0) != 0
+    then: calls(object_setCollisionHitEffect) == 1 and arg(object_setCollisionHitEffect, 0) == 0xff
+    round: 1
+  - when: result(object_createCollisionData, 0) != 0
+    then: calls(object_presentCollisionData) == 1
+    round: 1
+  - when: result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).CurState) == 4 and calls(object_freeMemory) == 0
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_hasShadow) + calls(sprite_noShadow) == 1
+    round: 1
 open_questions:
 - Whether this is the only init path for type 0x57 objects, and the exact meaning of animation 0x1a.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -66,5 +103,15 @@ changes:
   what: rename sub_80CF5EC -> battleObject_initSpriteAndCollision_80CF5EC
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_initSpriteAndCollision_80CF5EC. Initialises a battle object''s
+    position, Z value, sprite, shadow flag, animation, palette and flip. It then creates collision data.
+    On success it sets up the collision block, applies hit effect 0xff, presents it and moves the object
+    to the update state. On failure it clears the extra-vars pointer and frees the object''s memory.;
+    taken out as wrong against the assembly: On failure it clears the extra-vars pointer and frees the
+    object''s memory'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CF5EC

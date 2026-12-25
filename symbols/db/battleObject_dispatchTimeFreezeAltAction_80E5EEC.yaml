@@ -1,7 +1,7 @@
 name: battleObject_dispatchTimeFreezeAltAction_80E5EEC
 address: '0x080E5EEC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchTimeFreezeAltAction_80E5EEC. Runs the current step of a
   second dimming sequence by calling the handler for the object''s CurAction from a four-entry table:
   dim screen, draw chip name, front panel wait check, undim screen.'
@@ -43,6 +43,35 @@ evidence:
     end pattern as the 0x4a variant, which supports the dispatcher role.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchTimeFreezeAltAction_80E5EEC
+  result: 5 predictions held on every call that met their condition (20 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_3 1 2 18 19 78 138 139; scn_c11_4 1 2 18 78 79; scn_w4b_r9_c114 1 2 18 19 78 79 138 139
+  predictions:
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_dimScreen) == 1 and calls(object_drawChipName) == 0 and calls(object_undimScreen)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1 and calls(battle_phaseCheckFrontPanelWait60) == 0 and calls(object_dimScreen)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(battle_phaseCheckFrontPanelWait60) == 1 and calls(object_drawChipName) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 12
+    then: calls(object_undimScreen) == 1 and calls(object_dimScreen) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battle_phaseCheckFrontPanelWait60)
+      + calls(object_undimScreen) == 1
+    round: 2
 open_questions:
 - The exact purpose of the difference in the middle handler is not known. It may select a different wait
   condition for this variant.
@@ -66,5 +95,9 @@ changes:
   what: rename sub_80E5EEC -> battleObject_dispatchTimeFreezeAltAction_80E5EEC
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E5EEC

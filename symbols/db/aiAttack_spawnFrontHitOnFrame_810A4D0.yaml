@@ -1,10 +1,14 @@
 name: aiAttack_spawnFrontHitOnFrame_810A4D0
 address: '0x0810A4D0'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_spawnFrontHitOnFrame_810A4D0. On a set animation frame bit, spawns the
-  attack hit on the panel in front of the object, plays sound 0xAF, and starts the attack''s timers and
-  hit element.'
+status: confirmed
+summary: 'Proposed name: aiAttack_spawnFrontHitOnFrame_810A4D0. Depending on the sprite''s animation frame
+  parameters, spawns an object for the attack using the object''s facing direction, plays sound 0xAF,
+  and starts the attack''s step timer and hit element.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: on the panel in front
+  of the object (spawn position); a set animation frame bit (which bit).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -36,6 +40,42 @@ evidence:
     and 0x14 into HitElement, which is the setup for the attack's timed step.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_spawnFrontHitOnFrame_810A4D0
+  result: 8 predictions held on every call that met their condition (11 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 16; beastsp_r2a 1 31; beastsp_r2b 1 31; beastsp_r6 1 16 32; scn_battles1_virus3
+    1 31
+  predictions:
+  - when: calls(PlaySoundEffect) > 0
+    then: arg(PlaySoundEffect, 0) == 0xAF
+    round: 1
+  - when: calls(PlaySoundEffect) > 0
+    then: calls(object_spawnCollisionRegion) + calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4)
+      + calls(object_spawnDimmingCollisionRegion) >= 1
+    round: 1
+  - when: calls(PlaySoundEffect) > 0
+    then: calls(object_getFrontDirection) >= 1
+    round: 1
+  - when: calls(PlaySoundEffect) > 0
+    then: after(AIAttackVars(r7).StepTimer) > 0
+    round: 1
+  - when: calls(PlaySoundEffect) > 0
+    then: changed(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: calls(PlaySoundEffect) == 0
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: calls(sprite_getFrameParameters) > 0 and result(sprite_getFrameParameters, 0) == 0
+    then: calls(PlaySoundEffect) == 0
+    round: 1
+  - when: calls(PlaySoundEffect) > 0
+    then: calls(sprite_getFrameParameters) >= 1
+    round: 1
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of animation 5 and the exact role of hit element 0x14 are not visible in this function alone.
@@ -50,5 +90,12 @@ changes:
   what: rename sub_810A4D0 -> aiAttack_spawnFrontHitOnFrame_810A4D0
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_spawnFrontHitOnFrame_810A4D0. On a set animation frame bit, spawns
+    the attack hit on the panel in front of the object, plays sound 0xAF, and starts the attack''s timers
+    and hit element.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810A4D0

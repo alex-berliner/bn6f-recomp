@@ -3,9 +3,9 @@ address: '0x08033B80'
 kind: function
 previous_names:
 - sub_8033B80
-status: probable
-summary: Queues one OAM entry per call, picking tile offset from a 0x18-entry periodic table using frame
-  counter at [r5+5].
+status: confirmed
+summary: Queues one OAM entry per call and advances a frame counter at [r5+5] with a period of 0x18, returning
+  the new counter value.
 interface: (r0 = OAM tile-id-ish arg / 24-frame slot, r5 = some struct base) -> r0 = next-frame index
   used by next call (0..0x17) ; side effects queues OAM via sprite_queueOamEntryThunk_802FE28, writes
   [r5+5] (next frame index)
@@ -41,6 +41,28 @@ evidence:
     '
   result: battle, battlesweep, beastsp, chips, fuzz, maps, menus2, story1, story2, story3, story4, story5,
     story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_queueOamByFrameIndex_8033B80
+  result: 4 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 24; scn_w4b_bxa_dustf3 1 26; scn_w4b_r9_c122 1 24; scn_w4m_bc 1 7; story8 1 24
+  predictions:
+  - when: '1'
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 1
+    round: 1
+  - when: u8(r5 + 5) < 24
+    then: after(u8(r5 + 5)) == (u8(r5 + 5) + 1) % 24
+    round: 1
+  - when: '1'
+    then: after(u8(r5 + 5)) < 24
+    round: 1
+  - when: '1'
+    then: out(r0) == after(u8(r5 + 5))
+    round: 1
 open_questions:
 - What r5 points to (likely a per-OAM-bank or per-anim sprite state; the byte used here is at +0x05 which
   doesn't match a known struct offset in the supplied headers).
@@ -59,6 +81,13 @@ changes:
   what: rename sub_8033B80 -> sprite_queueOamByFrameIndex_8033B80
   where: bn6f 00be3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Queues one OAM entry per call, picking tile offset from a 0x18-entry periodic table using
+    frame counter at [r5+5].; taken out as wrong against the assembly: picking tile offset from a periodic
+    table using the frame counter'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:b22917fc3c54313b
   range: 0x08033B80-0x08033BE8

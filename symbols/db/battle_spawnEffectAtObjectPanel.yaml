@@ -1,7 +1,7 @@
 name: battle_spawnEffectAtObjectPanel
 address: '0x08101218'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a type-4 effect object (effect type 0, variant 3, orientation chosen by the object's facing)
   at the battle object's panel position.
 interface: (r0 = battle object pointer, r5-relative fields read) -> r0 = spawned effect object pointer;
@@ -29,6 +29,44 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08101218
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnEffectAtObjectPanel
+  result: 8 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and calls(spawn_t1_0x0_EffectObject) == 1
+    round: 2
+  - when: calls(object_spawnType4) == 1
+    then: arg(object_spawnType4, 0) == 0
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Param1) == 3
+    round: 2
+  - when: '1'
+    then: calls(object_getFlip) + calls(object_getFrontDirection) >= 1
+    round: 2
+  - when: '1'
+    then: arg(object_getCoordinatesForPanels, 0) == BattleObject(r5).PanelX and arg(object_getCoordinatesForPanels,
+      1) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
+      2) == result(object_getCoordinatesForPanels, 1)
+    round: 2
+  - when: calls(object_spawnType4) == 1
+    then: out(r0) == result(object_spawnType4, 5)
+    round: 2
+  - when: calls(object_getFlip) == 1 and result(object_getFlip, 0) != 0
+    then: result(object_getFlip, 0) in [(arg(spawn_t1_0x0_EffectObject, 4) >> 8) & 255, (arg(spawn_t1_0x0_EffectObject,
+      4) >> 16) & 255, (arg(spawn_t1_0x0_EffectObject, 4) >> 24) & 255]
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -47,5 +85,9 @@ changes:
   what: rename sub_8101218 -> battle_spawnEffectAtObjectPanel
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8101218

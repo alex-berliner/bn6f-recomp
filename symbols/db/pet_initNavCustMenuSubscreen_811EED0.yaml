@@ -3,11 +3,10 @@ address: '0x0811EED0'
 kind: function
 previous_names:
 - sub_811EED0
-status: probable
-summary: 'Initializes the PET navi/customize sub-screen state: loads PET graphics, queues VRAM transfers,
-  plays the unselect cue, forces the navi icon to MegaMan (when story flag 163 is set and current PET
-  navi is 0), sets an internal sub-state byte, kicks the cursor pulse animation, resets PET-comm save
-  slots, and copies the PET background tiles.'
+status: confirmed
+summary: 'Initializes the PET navi/customize sub-screen state: queues graphics VRAM transfers, plays a
+  sound effect, tests event flag 0x163, sets an internal sub-state byte to 8, updates the cursor pulse
+  animation, initializes PET-comm save slots, and copies background tiles.'
 interface: '() -> void ; side effects: VRAM/IWRAM graphics loads, M4A sound playback, [r5+1] = 8, toolkit
   side state (cursor pulse, comm-save slots)'
 details: '- Mirrors the typical "init a sub-screen" recipe in this codebase: `copyMemory_8001850` (load
@@ -38,6 +37,10 @@ details: '- Mirrors the typical "init a sub-screen" recipe in this codebase: `co
   (ClearPETMenuDataFlag returns the previous flag byte XOR''d or so); the function is effectively void
   per its out contract.
 
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the sound is the unselect
+  cue.
+
   '
 evidence:
 - method: assembly-reading
@@ -66,6 +69,38 @@ evidence:
   note: 'Proposed name (pending rename): pet_initNavCustMenuSubscreen_811EED0
 
     '
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check pet_initNavCustMenuSubscreen_811EED0
+  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_r9_c122 1; scn_w4m_unl 1; story8 1
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 1)) == 8
+    round: 2
+  - when: '1'
+    then: calls(QueueEightWordAlignedGFXTransfer) >= 1
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) >= 1
+    round: 2
+  - when: '1'
+    then: arg(TestEventFlagFromImmediate, 0) * 256 + arg(TestEventFlagFromImmediate, 1) == 0x163
+    round: 2
+  - when: '1'
+    then: calls(battle_updateCursorPulsate_811F0C8) >= 1
+    round: 2
+  - when: '1'
+    then: calls(petCommSaveInit_811F11C) == 1
+    round: 2
+  - when: '1'
+    then: calls(CopyBackgroundTiles) >= 1
+    round: 2
 open_questions:
 - The exact semantics of `[r5+1] = 8` — without confirming the struct held in r5 here the most we can
   say is "the PET sub-screen jumptable index byte is set to 8"; a labeled struct definition for the PET-subscreen
@@ -84,3 +119,13 @@ changes:
   what: rename sub_811EED0 -> pet_initNavCustMenuSubscreen_811EED0
   where: bn6f ce204b1d
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes the PET navi/customize sub-screen state: loads PET graphics, queues VRAM
+    transfers, plays the unselect cue, forces the navi icon to MegaMan (when story flag 163 is set and
+    current PET navi is 0), sets an internal sub-state byte, kicks the cursor pulse animation, resets
+    PET-comm save slots, and copies the PET background tiles.; taken out as wrong against the assembly:
+    forces the navi icon to MegaMan when story flag 163 is set and current PET navi is 0 (only the flag
+    test itself was checked)'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,9 @@
 name: get_battleObjectExtraVar1
 address: '0x0810F1F2'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object handler that loads the second word of the object's ExtraVars array (offset ExtraVars+4)
-  into r0 and returns; used as a dispatch-table entry.
+  into r0 and returns, changing nothing.
 interface: (r5 = battle object ptr, r0 unused) -> r0 = value of [r5 + oBattleObject_ExtraVars+4]; flags
   unaffected
 details: 'The routine is two instructions: it loads a halfword/word from the battle object at r5 plus
@@ -12,7 +12,12 @@ details: 'The routine is two instructions: it loads a halfword/word from the bat
   so it serves as one entry of an object handler/dispatch table (the trailing .word 0x12C = 300 looks
   like an associated parameter such as a duration or count). Because it only reads the field, it behaves
   as a getter/condition check for whatever the object''s script stored in its extra variable; byte_810F200/byte_810F208
-  tables nearby belong to the same object definition but are not touched by this routine.'
+  tables nearby belong to the same object definition but are not touched by this routine.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: used as a dispatch-table entry.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +37,22 @@ evidence:
     following the ''get'' prefix convention fits better.; run wf investigate investigate-20261018-222121;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check get_battleObjectExtraVar1
+  result: 2 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1
+  predictions:
+  - when: '1'
+    then: out(r0) == BattleObject(r5).ExtraWord64
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -56,5 +77,11 @@ changes:
   what: rename sub_810F1F2 -> get_battleObjectExtraVar1
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object handler that loads the second word of the object''s ExtraVars array (offset
+    ExtraVars+4) into r0 and returns; used as a dispatch-table entry.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810F1F2

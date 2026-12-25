@@ -1,7 +1,7 @@
 name: aiAttack_runHitElementPhaseTable_80EE6FC
 address: '0x080EE6FC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_runHitElementPhaseTable_80EE6FC. Dispatches the AI attack phase by reading
   the attack''s HitElement byte, using it as a byte offset into a three-entry handler table, and calling
   the selected handler.'
@@ -39,6 +39,29 @@ evidence:
     though nullsub_105 as the only caller is weakly supported.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_runHitElementPhaseTable_80EE6FC
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2 3 12 13
+  predictions:
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0, 4, 8]
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_initChargeAndSpawnTempObj_80EE71C) == (AIAttackVars(r7).HitElement == 0)
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_tickChargeAndFireShot_80EE748) == (AIAttackVars(r7).HitElement == 4)
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_tickRecoverAndExitState_80EE7A0) == (AIAttackVars(r7).HitElement == 8)
+    round: 2
 open_questions:
 - The three handlers (sub_80EE71C, sub_80EE748, sub_80EE7A0) have no descriptions in the context, so the
   phase they represent is unknown.
@@ -62,5 +85,9 @@ changes:
   what: rename sub_80EE6FC -> aiAttack_runHitElementPhaseTable_80EE6FC
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EE6FC

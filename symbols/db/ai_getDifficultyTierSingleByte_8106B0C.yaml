@@ -1,7 +1,7 @@
 name: ai_getDifficultyTierSingleByte_8106B0C
 address: '0x08106B0C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_getDifficultyTierSingleByte_8106B0C. Returns one difficulty tier value by
   calling sub_800FE28 with the 4-byte tier table at dword_8106B1C (bytes 14 14 10 10) and the object in
   r5 as the index.'
@@ -44,6 +44,32 @@ evidence:
     still only a hypothesis, so the claim is limited to what this function's own code shows.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_getDifficultyTierSingleByte_8106B0C
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai17 1 2
+  predictions:
+  - when: '1'
+    then: calls(sub_800FE28) == 1 and out(r0) == result(sub_800FE28, 0)
+    round: 1
+  - when: '1'
+    then: arg(sub_800FE28, 0) == 0x8106B1C
+    round: 1
+  - when: '1'
+    then: out(r0) in [0x14, 0x10]
+    round: 1
+  - when: '1'
+    then: arg(sub_800FE28, 5) == r5
+    round: 1
+  - when: '1'
+    then: u8(0x8106B1C) == 0x14 and u8(0x8106B1D) == 0x14 and u8(0x8106B1E) == 0x10 and u8(0x8106B1F)
+      == 0x10
+    round: 1
 open_questions:
 - What game parameter the returned byte controls, and which caller consumes it, is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -66,5 +92,9 @@ changes:
   what: rename sub_8106B0C -> ai_getDifficultyTierSingleByte_8106B0C
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8106B0C

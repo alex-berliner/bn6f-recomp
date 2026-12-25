@@ -1,66 +1,91 @@
 name: startscreen_802F60C
 address: '0x0802F60C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Start screen state 4: runs the single handler of its sub-table (startscreen_render_trigger_802F624).'
 interface: void startscreen_802F60C(StartScreen *self /* r5 */)
 evidence:
 - method: assembly-reading
   date: '2026-10-12'
-  detail: Read from bn6f/asm/asm03_0.s while converting the title screen subsystem as a whole (tools/sig pilot);
-    the readable C (cport/src/game/start_screen.c) does the same, checked below.
+  detail: Read from bn6f/asm/asm03_0.s while converting the title screen subsystem as a whole (tools/sig
+    pilot); the readable C (cport/src/game/start_screen.c) does the same, checked below.
   refs:
   - bn6f/asm/asm03_0.s
 - method: readable-c
   date: '2026-10-12'
-  detail: 'Converted with its whole subsystem (32 functions) in one go by opencode/deepseek-v4-pro from the knowledge
-    layer''s signatures (tools/sig: contract bounds, liveness narrowing, captured calls, model agreement), with
-    one repair round (the movflag arguments of SetEventFlagFromImmediate, sub_802FDB0''s r3 leftover, flags read
-    outside the wrappers); reviewed by Claude. Typed StartScreen struct, the state tables as C arrays of functions,
-    calls out through generated wrappers. This function is internal: the static typed function `start_screen_second_render`,
-    which the subsystem calls directly; no register adapter (the lifted original stays as L_ code for the difftest).'
+  detail: 'Converted with its whole subsystem (32 functions) in one go by opencode/deepseek-v4-pro from
+    the knowledge layer''s signatures (tools/sig: contract bounds, liveness narrowing, captured calls,
+    model agreement), with one repair round (the movflag arguments of SetEventFlagFromImmediate, sub_802FDB0''s
+    r3 leftover, flags read outside the wrappers); reviewed by Claude. Typed StartScreen struct, the state
+    tables as C arrays of functions, calls out through generated wrappers. This function is internal:
+    the static typed function `start_screen_second_render`, which the subsystem calls directly; no register
+    adapter (the lifted original stays as L_ code for the difftest).'
   refs:
   - cport/src/game/asm03_0_802F2C8.c
-  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/subsys_prompt.py asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44
-    --entries startscreen_render_802F544 sub_802FDB0 copyObjAttributesToIWRAM_802FE0C > build/repro/prompt.txt
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/subsys_prompt.py
+    asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44 --entries startscreen_render_802F544
+    sub_802FDB0 copyObjAttributesToIWRAM_802FE0C > build/repro/prompt.txt
 
-    python3 build/archive-2026-12/tools/sig/convert.py opencode/deepseek-v4-pro build/repro/prompt.txt build/repro/start_screen.c   #
-    then the repair: build/archive-2026-12/tools/sig/pilot/repair1.txt'
+    python3 build/archive-2026-12/tools/sig/convert.py opencode/deepseek-v4-pro build/repro/prompt.txt
+    build/repro/start_screen.c   # then the repair: build/archive-2026-12/tools/sig/pilot/repair1.txt'
 - method: difftest
   date: '2026-10-12'
-  detail: 'At the subsystem''s boundary (its 4 entry points), readable vs lifted original, on the original''s captured
-    calls, on random inputs, and on a state sweep: the 40 captured calls of startscreen_render_802F544 with the
-    state bytes (JumpTableOff_00/01), LogoShowTimer and the cursor set to every valid value (tools/sig/state_sweep.py),
+  detail: 'At the subsystem''s boundary (its 4 entry points), readable vs lifted original, on the original''s
+    captured calls, on random inputs, and on a state sweep: the 40 captured calls of startscreen_render_802F544
+    with the state bytes (JumpTableOff_00/01), LogoShowTimer and the cursor set to every valid value (tools/sig/state_sweep.py),
     so every state handler runs from real memory.'
-  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build-snapshots/startscreen_render_802F544
-    startscreen_render_802F544)
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; (cd cport && BN6F_ROM=../bn6f/bn6f.gba
+    build-host/difftest -S ../build-snapshots/startscreen_render_802F544 startscreen_render_802F544)
 
-    python3 build/archive-2026-12/tools/sig/state_sweep.py build-snapshots/startscreen_render_802F544 build/repro/sweep/startscreen_render_802F544
-    ''0200AD10:1=0|4|8|12'' ''0200AD11:1=0|4|8|12|16'' ''0200AD14:2=0|1|300|2569|2570'' ''0200AD18:1=0|1|2''
+    python3 build/archive-2026-12/tools/sig/state_sweep.py build-snapshots/startscreen_render_802F544
+    build/repro/sweep/startscreen_render_802F544 ''0200AD10:1=0|4|8|12'' ''0200AD11:1=0|4|8|12|16'' ''0200AD14:2=0|1|300|2569|2570''
+    ''0200AD18:1=0|1|2''
 
     (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build/repro/sweep/startscreen_render_802F544
     startscreen_render_802F544)'
-  result: 'captured: startscreen_render_802F544 40/40, sub_802FDB0 40/40, copyObjAttributesToIWRAM_802FE0C 40/40
-    ok; random 2000 each: sub_802FDB0, loc_802FDB4, copyObjAttributesToIWRAM_802FE0C 0 failures; startscreen_render_802F544
-    17 failures in 17 in-domain trials, all with state bytes the game never holds (the original jumps through its
-    ROM table to whatever lies past it; the old register-form version mirrored that jump), out of domain; state
-    sweep 12000 states, 7625 in domain, 0 failures (worktree q-subsys, 2026-10-12)'
+  result: 'captured: startscreen_render_802F544 40/40, sub_802FDB0 40/40, copyObjAttributesToIWRAM_802FE0C
+    40/40 ok; random 2000 each: sub_802FDB0, loc_802FDB4, copyObjAttributesToIWRAM_802FE0C 0 failures;
+    startscreen_render_802F544 17 failures in 17 in-domain trials, all with state bytes the game never
+    holds (the original jumps through its ROM table to whatever lies past it; the old register-form version
+    mirrored that jump), out of domain; state sweep 12000 states, 7625 in domain, 0 failures (worktree
+    q-subsys, 2026-10-12)'
 - method: cpu-oracle
   date: '2026-10-12'
-  detail: The original (mGBA, real BIOS) vs the readable version from the same real entry states (captured calls,
-    and the state sweep as the base).
-  reproduce: python3 tools/verify/oracle.py --base build-snapshots --states 24 --out build/repro/oracle startscreen_render_802F544
-    sub_802FDB0 loc_802FDB4 copyObjAttributesToIWRAM_802FE0C
-  result: 'no register in the contract differs; every state differs only in r14 (the original''s link register at
-    the return), which the lifted original shows too in this run (an oracle artifact under triage on 2026-10-12):
-    startscreen_render_802F544 18 states, sub_802FDB0 23, copyObjAttributesToIWRAM_802FE0C 24, sweep base 23'
+  detail: The original (mGBA, real BIOS) vs the readable version from the same real entry states (captured
+    calls, and the state sweep as the base).
+  reproduce: python3 tools/verify/oracle.py --base build-snapshots --states 24 --out build/repro/oracle
+    startscreen_render_802F544 sub_802FDB0 loc_802FDB4 copyObjAttributesToIWRAM_802FE0C
+  result: 'no register in the contract differs; every state differs only in r14 (the original''s link
+    register at the return), which the lifted original shows too in this run (an oracle artifact under
+    triage on 2026-10-12): startscreen_render_802F544 18 states, sub_802FDB0 23, copyObjAttributesToIWRAM_802FE0C
+    24, sweep base 23'
 - method: lockstep
   date: '2026-10-12'
   detail: Palette, VRAM and OAM identical to the original at every checkpoint.
   reproduce: './wf verify --function startscreen_render_802F544 --snapshots build-snapshots
 
     tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/beastsp.trace 220000'
-  result: 16/16 routes identical (tools/wf/wf/routes.py, incl. title_mash_a), and beastsp (220000 frames) identical
+  result: 16/16 routes identical (tools/wf/wf/routes.py, incl. title_mash_a), and beastsp (220000 frames)
+    identical
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check startscreen_802F60C
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: calls(startscreen_render_trigger_802F624) == 1
+    round: 1
+  - when: '1'
+    then: u8(r5) == 4
+    round: 1
+  - when: '1'
+    then: u8(r5 + 1) == 0
+    round: 1
 sources:
 - session 2026-10-12 (subsystem pilot)
 changes:
@@ -74,8 +99,13 @@ changes:
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
 - date: '2026-12-23'
-  what: moved from cport/src/game/start_screen.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
+  what: moved from cport/src/game/start_screen.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py
+    (typed C in the layout's part form; the function's text unchanged)
   tool: tools/layout.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_0_802F2C8.c
 related:
 - startscreen_render_802F544
@@ -98,6 +128,7 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 1 calls, struct eStartScreen'
   - 'model minimax/MiniMax-M3: Upper bound was just r5; no other registers are read on entry.'
-  reproduce: git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/bounds.py && python3 build/archive-2026-12/tools/sig/derive.py && python3 build/archive-2026-12/tools/sig/ask.py run && python3
-    build/archive-2026-12/tools/sig/ask.py merge
+  reproduce: git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/bounds.py
+    && python3 build/archive-2026-12/tools/sig/derive.py && python3 build/archive-2026-12/tools/sig/ask.py
+    run && python3 build/archive-2026-12/tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -1,55 +1,98 @@
 name: sub_80D4E64
 address: '0x080D4E64'
 kind: function
-status: probable
-summary: 'Proposed name: battle_spawnDimmingRegionWithShake_80D4E64. If Param3 is nonzero, spawns a dimming collision
-  region at the object''s panel and also panel effects of type 0x45, shakes the camera (1, 0x3C), plays sound 0x12E,
-  and sets CurAnim to 1 and CurPhase to 8. Otherwise it does nothing.'
+status: confirmed
+summary: 'Proposed name: battle_spawnDimmingRegionWithShake_80D4E64. If Param3 is nonzero, spawns a dimming
+  collision region at the object''s panel and also panel effects of type 0x45, shakes the camera (1, 0x3C),
+  plays sound 0x12E, and sets CurAnim to 1 and CurPhase to 8. Otherwise it does nothing.'
+details: 'Earlier reading by a model, judged not quite right: Starts a battle object''s vanish effect:
+  spawns a dimming region and panel effects on its panel, shakes the camera, plays a sound, and sets the
+  next phase.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller object_runBattlePhase is a phase dispatcher for vanish, unknown, animation, and kill phases.
-    This function is one of those phase handlers and sets the phase byte to 8 when it finishes.
+  detail: The caller object_runBattlePhase is a phase dispatcher for vanish, unknown, animation, and kill
+    phases. This function is one of those phase handlers and sets the phase byte to 8 when it finishes.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4E64|battleObject_startVanishEffectWithShake_80D4E64'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns early if the Param3 byte is zero. Otherwise it picks a colour from a table by alliance and
-    calls object_spawnDimmingCollisionRegion at the object's panel. It then calls battleObject_spawnPanelEffects_801BD3C,
-    camera_initShakeEffect_80302a8 with a 60 frame duration, and PlaySoundEffect with ID 0x12E. Finally it sets
-    CurAnim to 1 and CurPhase to 8.
+  detail: It returns early if the Param3 byte is zero. Otherwise it picks a colour from a table by alliance
+    and calls object_spawnDimmingCollisionRegion at the object's panel. It then calls battleObject_spawnPanelEffects_801BD3C,
+    camera_initShakeEffect_80302a8 with a 60 frame duration, and PlaySoundEffect with ID 0x12E. Finally
+    it sets CurAnim to 1 and CurPhase to 8.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: tst r0,r0 on Param3; beq to the exit. object_spawnDimmingCollisionRegion gets PanelX, PanelY, Element,
-    damage, 3 and a word from byte_80D4EB4 indexed by Alliance. battleObject_spawnPanelEffects_801BD3C with r2=0x45;
-    camera_initShakeEffect_80302a8 with r0=1, r1=0x3C; PlaySoundEffect with 0x2F+0xFF; strb 1 to CurAnim and 8 to
-    CurPhase.
+  detail: tst r0,r0 on Param3; beq to the exit. object_spawnDimmingCollisionRegion gets PanelX, PanelY,
+    Element, damage, 3 and a word from byte_80D4EB4 indexed by Alliance. battleObject_spawnPanelEffects_801BD3C
+    with r2=0x45; camera_initShakeEffect_80302a8 with r0=1, r1=0x3C; PlaySoundEffect with 0x2F+0xFF; strb
+    1 to CurAnim and 8 to CurPhase.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It branches to the exit when Param3 is zero. Otherwise it calls object_spawnDimmingCollisionRegion with
-    PanelX, PanelY, Element, the damage word and a per-alliance word from byte_80D4EB4.
+  detail: It branches to the exit when Param3 is zero. Otherwise it calls object_spawnDimmingCollisionRegion
+    with PanelX, PanelY, Element, the damage word and a per-alliance word from byte_80D4EB4.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4E64' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then calls battleObject_spawnPanelEffects_801BD3C with r2 = 0x45, shakes with (1, 0x3C), plays 0x2F
-    + 0xFF = 0x12E, and stores 1 to CurAnim and 8 to CurPhase.
+  detail: It then calls battleObject_spawnPanelEffects_801BD3C with r2 = 0x45, shakes with (1, 0x3C),
+    plays 0x2F + 0xFF = 0x12E, and stores 1 to CurAnim and 8 to CurPhase.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The pop after the first call moves PanelY, Element and the alliance word into r0, r1 and r3 for the panel
-    effects call. The context does not show which panels those effects cover.
+  detail: The pop after the first call moves PanelY, Element and the alliance word into r0, r1 and r3
+    for the panel effects call. The context does not show which panels those effects cover.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80D4E64
+  result: 9 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_pa_r9_3 2 79 158
+  predictions:
+  - when: BattleObject(r5).Param3 != 0
+    then: calls(object_spawnDimmingCollisionRegion) >= 1
+    round: 1
+  - when: BattleObject(r5).Param3 != 0
+    then: calls(spawn_t1_0x0_EffectObject) + calls(object_spawnType4) + calls(object_spawnType3) + calls(object_spawnType1)
+      >= 1
+    round: 1
+  - when: BattleObject(r5).Param3 != 0
+    then: arg(camera_initShakeEffect_80302a8, 0) == 1 and arg(camera_initShakeEffect_80302a8, 1) == 0x3C
+    round: 1
+  - when: BattleObject(r5).Param3 != 0
+    then: any_arg(PlaySoundEffect, 0, 0x12E)
+    round: 1
+  - when: BattleObject(r5).Param3 != 0
+    then: after(BattleObject(r5).CurAnim) == 1
+    round: 1
+  - when: BattleObject(r5).Param3 != 0
+    then: after(BattleObject(r5).CurPhase) == 8
+    round: 1
+  - when: BattleObject(r5).Param3 == 0
+    then: stores() == 0 and calls(PlaySoundEffect) == 0
+    round: 1
+  - when: BattleObject(r5).Param3 != 0
+    then: (arg(object_spawnDimmingCollisionRegion, 0) & 0xff) == BattleObject(r5).PanelX and (arg(object_spawnDimmingCollisionRegion,
+      1) & 0xff) == BattleObject(r5).PanelY
+    round: 1
+  - when: BattleObject(r5).Param3 != 0
+    then: calls(spawn_t1_0x0_EffectObject) >= 1 and (arg(spawn_t1_0x0_EffectObject, 4) & 0xff) == 0x45
+    round: 1
 open_questions:
-- The values popped before the panel effects call are PanelY, Element and the region word in r0, r1 and r3, and
-  the context does not show how the callee uses them. What the effect looks like in game is also not shown.
+- The values popped before the panel effects call are PanelY, Element and the region word in r0, r1 and
+  r3, and the context does not show how the callee uses them. What the effect looks like in game is also
+  not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -69,5 +112,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Starts a battle object''s vanish effect: spawns a
-  dimming region and panel effects on its panel, shakes the camera, plays a sound, and sets the next phase.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

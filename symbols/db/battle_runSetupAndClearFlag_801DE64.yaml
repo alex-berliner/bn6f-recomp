@@ -1,7 +1,7 @@
 name: battle_runSetupAndClearFlag_801DE64
 address: '0x0801DE64'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_runSetupAndClearFlag_801DE64. Calls the routine at 0x3005EBA with fixed
   parameters (6, 0, 3, 0, 0x12, 2), then clears battle flag bit 17 (mask 1 << 0x11) in the flag word at
   eStruct2035280+0x44.'
@@ -49,6 +49,29 @@ evidence:
     flag word, so the clear step is established.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_runSetupAndClearFlag_801DE64
+  result: 4 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_vm_1 2; scn_vm_2 1
+  predictions:
+  - when: '1'
+    then: calls(call_sub_3005EBA) == 1
+    round: 1
+  - when: '1'
+    then: arg(call_sub_3005EBA,0) == 6 and arg(call_sub_3005EBA,1) == 0 and arg(call_sub_3005EBA,2) ==
+      3 and arg(call_sub_3005EBA,3) == 0
+    round: 1
+  - when: '1'
+    then: arg(call_sub_3005EBA,4) == 0x12 and arg(call_sub_3005EBA,5) == 2
+    round: 1
+  - when: '1'
+    then: after(u32(eStruct2035280 + 0x44)) & 0x20000 == 0
+    round: 1
 readable_c: cport/src/game/asm00_2_801B9E6.c
 open_questions:
 - The game meaning of the 0x3005EBA setup routine and of flag bit 17 is not in the context, so the name
@@ -72,5 +95,9 @@ changes:
   what: rename sub_801DE64 -> battle_runSetupAndClearFlag_801DE64
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801DE64

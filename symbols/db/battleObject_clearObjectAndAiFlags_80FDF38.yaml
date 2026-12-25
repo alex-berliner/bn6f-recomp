@@ -1,7 +1,7 @@
 name: battleObject_clearObjectAndAiFlags_80FDF38
 address: '0x080FDF38'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_clearObjectAndAiFlags_80FDF38. Clears object flag bit 0x4 on the
   battle object in r5, then clears AI data flag 0x20 on the same object, and returns.'
 evidence:
@@ -43,6 +43,34 @@ evidence:
     AI for battle objects, which fits this cleanup step.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_clearObjectAndAiFlags_80FDF38
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: any_arg(object_clearFlag, 0, 4)
+    round: 1
+  - when: '1'
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) == (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1
+      & ~4)
+    round: 1
+  - when: '1'
+    then: after(AIData(BattleObject(r5).AIDataPtr).AIFlags) == (AIData(BattleObject(r5).AIDataPtr).AIFlags
+      & ~0x20)
+    round: 1
+  - when: '1'
+    then: any_arg(ClearAIDataUnk0x48Flag, 0, 0x20)
+    round: 1
+  - when: '1'
+    then: after(AIData(BattleObject(r5).AIDataPtr).Flags) == (AIData(BattleObject(r5).AIDataPtr).Flags
+      & ~0x20)
+    round: 1
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact game meaning of object flag 0x4 and AI flag 0x20 is not in the context, so the name only describes
@@ -66,5 +94,9 @@ changes:
   what: rename sub_80FDF38 -> battleObject_clearObjectAndAiFlags_80FDF38
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FDF38

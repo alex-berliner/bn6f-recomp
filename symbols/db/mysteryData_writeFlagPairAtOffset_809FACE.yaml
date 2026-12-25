@@ -69,6 +69,9 @@ open_questions:
 - exact semantics of the halfword (flag clear vs. count set) — a caller showing the r1/r2 values passed
   (e.g. both 0) would confirm
 - exact layout of the 0x02004xxx event-flag region and what offset 0x1400 marks
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): It does
+  not write one 16-bit value: it stores two separate bytes, r1 at entry+0 and r2 at entry+1, with two
+  strb instructions.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:

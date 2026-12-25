@@ -1,7 +1,7 @@
 name: aiAttack_jumpHitElementHandler_80EE55E
 address: '0x080EE55E'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_jumpHitElementHandler_80EE55E. Dispatches the current attack step by
   reading HitElement as a byte offset into a three-entry handler table and calling the matching handler,
   which here covers temp attack start, charge attack and chip attack wait.'
@@ -40,6 +40,30 @@ evidence:
     by itself.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_jumpHitElementHandler_80EE55E
+  result: 4 predictions held on every call that met their condition (18 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_r4_boss1 1 2 57; scn_st2_r11_ed 1 2 57; scn_st2_r11_gn 1 2 57; scn_st_r11_ed 1 2 57; scn_st_r11_gs
+    1 2 57; scn_w4p_cs5 1 2 57
+  predictions:
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0, 4, 8]
+    round: 2
+  - when: '1'
+    then: calls(ai_beginTempAttack) == (AIAttackVars(r7).HitElement == 0)
+    round: 2
+  - when: '1'
+    then: calls(ai_updateChargeAttack) == (AIAttackVars(r7).HitElement == 4)
+    round: 2
+  - when: '1'
+    then: calls(ai_chipAttackWaitStep) == (AIAttackVars(r7).HitElement == 8)
+    round: 2
 open_questions:
 - Only three table entries are listed, so the full set of states it can dispatch is not known from the
   context.
@@ -63,5 +87,9 @@ changes:
   what: rename sub_80EE55E -> aiAttack_jumpHitElementHandler_80EE55E
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EE55E

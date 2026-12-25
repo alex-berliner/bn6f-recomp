@@ -40,6 +40,9 @@ open_questions:
   is r5 (the object), then calls object_freeCollisionData and object_freeMemory. The proposed name is
   awkward (''freeWithExtraListUnlink'' is unidiomatic). A cleaner lowerCamel name following the object_
   prefix would be object_destroyWithExtraListUnlink or just object_unlinkExtraAndFree.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Unlinks
+  ... from the front of a linked list'': no next link is read or moved up. If the word at the pointer
+  in ExtraVars+4 equals r5, that word is just set to 0 (a single reference is cleared)'
 sources:
 - wf investigate investigate-20261019-003606
 changes:

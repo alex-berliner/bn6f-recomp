@@ -1,7 +1,7 @@
 name: battle_stepMoveXTimer
 address: '0x080D7578'
 kind: function
-status: probable
+status: confirmed
 summary: Per-frame step that moves a battle object along X by its velocity, then after a countdown switches
   it to CurAction 4 and removes it from its collision region.
 interface: (r5 = battle object) -> void; no return value
@@ -28,6 +28,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D7578
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_stepMoveXTimer
+  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 2 6; scn_c11_4 1 2 9
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff
+    round: 1
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 4
+    round: 1
+  - when: BattleObject(r5).Timer == 1
+    then: calls(object_clearCollisionRegion) == 1
+    round: 1
+  - when: BattleObject(r5).Timer > 1
+    then: calls(object_clearCollisionRegion) == 0
+    round: 1
 open_questions:
 - no caller is known, so which enemy/state uses this step and what action 4 means are unconfirmed
 - the identity of the timer period and whether velocity is set elsewhere (e.g. by a phase setup) is unknown
@@ -42,5 +67,9 @@ changes:
   what: rename sub_80D7578 -> battle_stepMoveXTimer
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D7578

@@ -1,19 +1,26 @@
 name: battle_initObjectInFrontOfOwner
 address: '0x080DC108'
 kind: function
-status: probable
+status: confirmed
 summary: Initializes a spawned battle object by setting flag 0x2, loading sprite 0x80 at offsets 0xC/0x64
-  with animation 4, recomputing pixel coords from panels, then shifting X by ±0x28 (40px) per object_getFrontDirection
-  so it sits in front of its owner; finally zeroes Z/ExtraVars and jumps to its update handler (sub_80DC160).
+  with animation 4, recomputing pixel coords from panels, then shifting X by 40px in the object_getFrontDirection
+  direction so it sits in front of its owner; finally zeroes Z and the first ExtraVars word and calls
+  its update handler (sub_80DC160).
 interface: (r5 = battle object header, all state via r5) -> r0 = sub_80DC160 return; sets object flags/sprite/position/state
-details: Operating on the object in r5 (shared with the object_* callees), it first sets flag bit 0x2
+details: 'Operating on the object in r5 (shared with the object_* callees), it first sets flag bit 0x2
   in oObjectHeader_Flags, then loads sprite id 0x80 with args 0xC and 0x64 via sprite_load and selects
   animation 4 into oBattleObject_CurAnim and its copy. It applies the no-shadow sprite flag and mirrors
   the sprite via object_getFlip/sprite_setFlip so it faces like the owner. It recomputes pixel X/Y from
   panels, then shifts X by ±0x28 (40px) multiplied by object_getFrontDirection (+1/-1), so the object
   sits in front of its owner; it zeroes oBattleObject_Z (ground plane) and oBattleObject_ExtraVars. Finally
-  it stores CUR_STATE_UPDATE into oBattleObject_CurState and tail-calls sub_80DC160, presumably the object's
+  it stores CUR_STATE_UPDATE into oBattleObject_CurState and tail-calls sub_80DC160, presumably the object''s
   per-frame update/state handler.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: zeroes ... ExtraVars (only
+  the first word, at +0x60, was checked).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -36,6 +43,40 @@ evidence:
     Z/ExtraVars, CUR_STATE_UPDATE handoff to sub_80DC160 are all consistent with the proposal.; run wf
     investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initObjectInFrontOfOwner
+  result: 8 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1; scn_w4b_r9_c111 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).Flags) & 2 == 2 or any_arg(object_setFlag1, 0, 2)
+    round: 1
+  - when: '1'
+    then: arg(sprite_load,0) == 0x80 and arg(sprite_load,1) == 0xC and arg(sprite_load,2) == 0x64
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: '1'
+    then: signed(after(BattleObject(r5).XCoord),32) == (BattleObject(r5).PanelX*40 - 140 + 40*signed(result(object_getFrontDirection,0),32))*65536
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).ZCoord) == 0
+    round: 1
+  - when: '1'
+    then: calls(sub_80DC160) == 1 and out(r0) == result(sub_80DC160,0)
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord60) == 0
+    round: 1
 open_questions:
 - No caller is known, so the in-game trigger and what object sprite id 0x80 represents are unidentified
 - sub_80DC160's behavior would confirm the resulting state machine (idle/attack/one-shot?)
@@ -55,5 +96,13 @@ changes:
   what: rename sub_80DC108 -> battle_initObjectInFrontOfOwner
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a spawned battle object by setting flag 0x2, loading sprite 0x80 at offsets
+    0xC/0x64 with animation 4, recomputing pixel coords from panels, then shifting X by ±0x28 (40px) per
+    object_getFrontDirection so it sits in front of its owner; finally zeroes Z/ExtraVars and jumps to
+    its update handler (sub_80DC160).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DC108

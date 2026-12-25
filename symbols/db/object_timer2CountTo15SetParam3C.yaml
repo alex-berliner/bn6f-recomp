@@ -1,16 +1,22 @@
 name: object_timer2CountTo15SetParam3C
 address: '0x080BDB8C'
 kind: function
-status: probable
-summary: 'Per-frame tick for a battle object: counts Timer2 up, and once 15 frames have passed writes
-  state value 0xC to Param3.'
+status: confirmed
+summary: 'Per-frame tick for a battle object: counts Timer2 up, and once it reaches 15 writes state value
+  0xC to Param3. Returns the new Timer2 value, or 0xC when it writes Param3.'
 interface: (r0 unused/r5 = battle object pointer) -> r0 = new Timer2 value; flags from cmp
-details: Increments the object's oBattleObject_Timer2 halfword each call, evidently once per frame, and
-  compares it to 15. While the count is below 15 it does nothing more; on the 15th frame it stores the
-  byte 0xC into oBattleObject_Param3, which given the naming pattern is likely a state/step selector consumed
-  by the object's dispatcher. r5 is not set up inside, so the caller must have the object pointer already
-  in r5 (typical for these in-place object handlers). It preserves everything except r0 and the two object
-  fields it touches.
+details: 'Increments the object''s oBattleObject_Timer2 halfword each call, evidently once per frame,
+  and compares it to 15. While the count is below 15 it does nothing more; on the 15th frame it stores
+  the byte 0xC into oBattleObject_Param3, which given the naming pattern is likely a state/step selector
+  consumed by the object''s dispatcher. r5 is not set up inside, so the caller must have the object pointer
+  already in r5 (typical for these in-place object handlers). It preserves everything except r0 and the
+  two object fields it touches.
+
+
+  The summary before the check on recorded calls (2026-12-24): Per-frame tick for a battle object: counts
+  Timer2 up, and once 15 frames have passed writes state value 0xC to Param3.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -22,6 +28,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BDB8C
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-045129'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_timer2CountTo15SetParam3C
+  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 15; scn_w4b_r9_c111 1 2 15
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).Timer2) == (BattleObject(r5).Timer2 + 1) % 65536
+    round: 2
+  - when: BattleObject(r5).Timer2 + 1 >= 15
+    then: after(BattleObject(r5).Param3) == 0xC
+    round: 2
+  - when: BattleObject(r5).Timer2 + 1 < 15
+    then: unchanged(BattleObject(r5).Param3)
+    round: 2
+  - when: BattleObject(r5).Timer2 + 1 < 15
+    then: out(r0) == after(BattleObject(r5).Timer2)
+    round: 2
+  - when: BattleObject(r5).Timer2 + 1 >= 15
+    then: out(r0) == 0xC
+    round: 2
 open_questions:
 - No callers known, so which battle object uses this and what Param3=0xC triggers is unknown
 - Whether Timer2 is reset elsewhere (looping vs one-shot behavior) is not shown
@@ -36,5 +68,11 @@ changes:
   what: rename sub_80BDB8C -> object_timer2CountTo15SetParam3C
   where: bn6f 3e7e443d
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame tick for a battle object: counts Timer2 up, and once 15 frames have passed
+    writes state value 0xC to Param3.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BDB8C

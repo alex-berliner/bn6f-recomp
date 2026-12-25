@@ -1,16 +1,26 @@
 name: ai_setVersionTimerStartAttack9
 address: '0x08113674'
 kind: function
-status: probable
-summary: AI state handler that loads a version-dependent timer value, queues attack 9, and switches the
-  AI script to id 4.
+status: confirmed
+summary: AI state handler that loads a nonzero value into StepTimer, queues attack 9 and switches the
+  AI script to id 4, returning with 4 in r0.
 interface: (r4 = AI entity, r7 = AI attack vars, r6 = AI state) -> r0 = 0 from callee; sets StepTimer,
   attack, ScriptId
-details: Reads the entity's AI version byte (oAIData_Version_16) and uses it to index byte_8113620, a
-  per-version lookup table, storing the fetched byte into oAIAttackVars_StepTimer (a step/cooldown timer).
+details: 'Reads the entity''s AI version byte (oAIData_Version_16) and uses it to index byte_8113620,
+  a per-version lookup table, storing the fetched byte into oAIAttackVars_StepTimer (a step/cooldown timer).
   Calls object_setAttack0 with r0=9 to start attack id 9, then writes 4 to oAIState_ScriptId, changing
   which AI script/state runs next. The version table suggests this behavior differs between game versions
   or enemy variants. With no direct callers it is presumably reached via an AI state/script dispatch table.
+
+
+  The summary before the check on recorded calls (2026-12-24): AI state handler that loads a version-dependent
+  timer value, queues attack 9, and switches the AI script to id 4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: loads a version-dependent
+  value into StepTimer (only that StepTimer ends above 0 was tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +35,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08113674
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_setVersionTimerStartAttack9
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r6 1 2; scn_nv_r2_tom2 1
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack0) == 1 and any_arg(object_setAttack0, 0, 9)
+    round: 2
+  - when: '1'
+    then: after(AIData(r4).StepTimer) > 0
+    round: 2
+  - when: '1'
+    then: after(AIData(r4).ScriptId) == 4
+    round: 2
+  - when: '1'
+    then: out(r0) == 4
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -42,5 +75,11 @@ changes:
   what: rename sub_8113674 -> ai_setVersionTimerStartAttack9
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI state handler that loads a version-dependent timer value, queues attack 9, and switches
+    the AI script to id 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8113674

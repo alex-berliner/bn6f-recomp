@@ -1,7 +1,7 @@
 name: battle_objectUpdateByAction
 address: '0x080C647C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame update dispatcher for a battle object: jumps to the handler for its current action
   via a 3-entry table, then calls object_updateSprite to advance its sprite animation.'
 interface: (r0 = unused, r5 = battle object ptr) -> r0 = from object_updateSprite; flags from callees
@@ -31,6 +31,35 @@ evidence:
     fn. A safer name is ''battle_objectUpdateByAction''.; run wf investigate investigate-20261018-182231;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectUpdateByAction
+  result: 6 predictions held on every call that met their condition (11 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 97; menus2 1 97; menus3 1 100; scn_nc_3 1 34; scn_nc_4 1 33 34
+  predictions:
+  - when: '1'
+    then: BattleObject(r5).CurAction in [0, 4, 8]
+    round: 2
+  - when: '1'
+    then: calls(battle_destroyObjectOnFrameFlag_80C6536) == (BattleObject(r5).CurAction == 8)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_PlayHurtAnimAndSetAction8_80C6524) == (BattleObject(r5).CurAction == 4)
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_landAndClaimPanel) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateSprite) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == result(object_updateSprite, 0)
+    round: 2
 coverage:
 - beastsp
 - menus2
@@ -55,5 +84,9 @@ changes:
   what: rename sub_80C647C -> battle_objectUpdateByAction
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C647C

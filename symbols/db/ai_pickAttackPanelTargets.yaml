@@ -1,21 +1,28 @@
 name: ai_pickAttackPanelTargets
 address: '0x08108D24'
 kind: function
-status: probable
+status: confirmed
 summary: AI attack helper that writes the target's packed panel to AiAttackParam[0], then picks a random
-  panel from a row-filtered scan into [1] (skipped if target panel invalid) and from a column-ignored
-  scan into [2] (always attempted); filter words indexed by alliance from byte_8108DE0.
+  panel from a row-filtered scan into [1] and from a column-ignored scan into [2]; the column-ignored
+  scan's filter words are indexed by alliance from byte_8108DE0.
 interface: (r5 = battle object, r7 = oAIAttackVars block) -> AiAttackParam[0]=target panel byte, [1]=random
   row-scan panel, [2]=random ignore-column panel; r0/r1 clobbered
-details: Clears AiAttackParam (offset 0x34) and reads the target object's (col,row) from oBattleObject+0x12/0x13,
+details: 'Clears AiAttackParam (offset 0x34) and reads the target object''s (col,row) from oBattleObject+0x12/0x13,
   validating them with object_isValidPanel; if valid it stores the packed (col|row<<4) byte at r7+0x34.
-  It then temporarily reserves the target's panel with object_reservePanel, scans panels with object_getPanelsInRowFiltered
+  It then temporarily reserves the target''s panel with object_reservePanel, scans panels with object_getPanelsInRowFiltered
   (r0=2, filter words taken from byte_8108DE0 at Alliance*8, buffer on stack), releases the reservation,
   and picks a random entry with GetPositiveSignedRNG % count (SWI 6 division) stored at r7+0x35. The same
-  reserve/scan/release pattern repeats with object_getPanelsIgnoreColumnFiltered (skipping the target's
+  reserve/scan/release pattern repeats with object_getPanelsIgnoreColumnFiltered (skipping the target''s
   column) and the result goes to r7+0x36. The alliance-indexed table byte_8108DE0 supplies per-side filter
   parameters (0x20/0x80 for one side, 0/0xA0 for the other). If the target panel is invalid, both random
   picks are skipped. The final panel reservation is released and not re-taken.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: [1] skipped if target panel
+  invalid; [2] always attempted even when the target panel is invalid; row-filtered scan''s filter words
+  indexed by alliance from byte_8108DE0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -42,6 +49,51 @@ evidence:
     correctly says ''ignore-column'' but the row-scan param r0=2 is a fixed row/depth, not literally ''same-row''
     as the target''s row.; run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_pickAttackPanelTargets
+  result: 9 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1; beastsp_r11 1; beastsp_r2b 1; beastsp_r9 1; scn_n_r11_ai18 1; scn_n_r4_ai18 1
+  predictions:
+  - when: calls(object_isValidPanel) > 0 and result(object_isValidPanel, 0) != 0
+    then: (after(u8(r7 + 0x34)) & 15) == arg(object_isValidPanel, 0) and (after(u8(r7 + 0x34)) >> 4) ==
+      arg(object_isValidPanel, 1)
+    round: 2
+  - when: calls(object_isValidPanel) > 0 and result(object_isValidPanel, 0) != 0
+    then: calls(object_getPanelsInRowFiltered) == 1
+    round: 2
+  - when: '1'
+    then: unchanged(u8(r7 + 0x37))
+    round: 2
+  - when: '1'
+    then: calls(object_getPanelsIgnoreColumnFiltered) == 1
+    round: 2
+  - when: '1'
+    then: calls(GetPositiveSignedRNG) >= 1 and calls(GetPositiveSignedRNG) <= 2
+    round: 2
+  - when: '1'
+    then: after(u8(r7 + 0x34)) == (AIAttackVars(r7).TargetPanelX | (AIAttackVars(r7).TargetPanelY << 4))
+      or after(u8(r7 + 0x34)) == (BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX | (BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
+      << 4))
+    round: 2
+  - when: calls(object_getPanelsInRowFiltered) == 1 and result(object_getPanelsInRowFiltered, 0) > 0
+    then: (after(u8(r7 + 0x35)) & 15) in [1, 2, 3, 4, 5, 6] and (after(u8(r7 + 0x35)) >> 4) in [1, 2,
+      3]
+    round: 2
+  - when: result(object_getPanelsIgnoreColumnFiltered, 0) > 0
+    then: (after(u8(r7 + 0x36)) & 15) in [1, 2, 3, 4, 5, 6] and (after(u8(r7 + 0x36)) >> 4) in [1, 2,
+      3]
+    round: 2
+  - when: '1'
+    then: arg(object_getPanelsIgnoreColumnFiltered, 2) == u32(byte_8108DE0 + 8 * BattleObject(r5).Alliance)
+      and arg(object_getPanelsIgnoreColumnFiltered, 3) == u32(byte_8108DE0 + 8 * BattleObject(r5).Alliance
+      + 4)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -67,5 +119,12 @@ changes:
   what: rename sub_8108D24 -> ai_pickAttackPanelTargets
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack helper that writes the target''s packed panel to AiAttackParam[0], then picks
+    a random panel from a row-filtered scan into [1] (skipped if target panel invalid) and from a column-ignored
+    scan into [2] (always attempted); filter words indexed by alliance from byte_8108DE0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8108D24

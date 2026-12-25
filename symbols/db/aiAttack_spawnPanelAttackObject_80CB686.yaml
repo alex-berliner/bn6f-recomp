@@ -1,7 +1,7 @@
 name: aiAttack_spawnPanelAttackObject_80CB686
 address: '0x080CB686'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_spawnPanelAttackObject_80CB686. Spawns a type 0x3B attack object at
   a given panel with an element, copying the spawner''s side and facing.'
 evidence:
@@ -35,6 +35,32 @@ evidence:
     sets the attack vars HitElement to 2. This ties the spawned object to the attack that created it.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_spawnPanelAttackObject_80CB686
+  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1; scn_c11_6 1 2; scn_c12_2 1; scn_w4b_r9_c122 1; scn_x_r11_2 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) & 0xff == 0x3B
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).PanelX) == r0 & 0xff and after(BattleObject(result(object_spawnType3,
+      5)).PanelY) == r1 & 0xff
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).Element) == r2 & 0xff
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The game-side name of object type 0x3B is not in the context, so the name only describes its role as
@@ -50,5 +76,9 @@ changes:
   what: rename sub_80CB686 -> aiAttack_spawnPanelAttackObject_80CB686
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CB686

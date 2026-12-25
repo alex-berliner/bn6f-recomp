@@ -1,7 +1,7 @@
 name: battle_objectWaitThenDespawn
 address: '0x080D83A0'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object handler that waits Param2 frames with anim 1, then clears its collision region
   and switches to action 8.
 interface: (r5 = battle object) -> void; flags preserved by timer branch
@@ -25,6 +25,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D83A0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectWaitThenDespawn
+  result: 6 predictions held on every call that met their condition (14 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 4; beastsp_r6 1 2 4 5 472 473; beastsp_r7 4 907 908; beastsp_r8 1 517 518
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) in [BattleObject(r5).Param2, BattleObject(r5).Param2 - 1]
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_clearCollisionRegion)
+      == 0 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurAnim) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: calls(object_clearCollisionRegion) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 2
+  - when: calls(object_clearCollisionRegion) >= 1
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -42,5 +72,9 @@ changes:
   what: rename sub_80D83A0 -> battle_objectWaitThenDespawn
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D83A0

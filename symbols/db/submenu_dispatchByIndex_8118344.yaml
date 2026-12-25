@@ -3,9 +3,9 @@ address: '0x08118344'
 kind: function
 previous_names:
 - sub_8118344
-status: probable
-summary: 3-way state dispatcher for the SubMenu subsystem, indexing into a handler table by the byte at
-  r5+8 and tail-calling one of three Thumb handlers.
+status: confirmed
+summary: 'State dispatcher indexing by the byte at r5+8 into handlers: 0 runs battle_beastOut_initActor_8118368
+  and 4 runs battle_beastOut_runBattleStep_81183C4.'
 interface: '(r0 = ???, r5 = ???, r10 = Toolkit) -> does not return normally (tail-calls a handler via
   bx r0); side effects: clobbers r0-r7'
 details: "- The function is a thin ARM-mode dispatcher. It loads the address of the global sSubmenu into\
@@ -21,7 +21,8 @@ details: "- The function is a thin ARM-mode dispatcher. It loads the address of 
   \ and is also in/out per the contract, suggesting the caller keeps a pointer to a small struct in r5\
   \ across calls. Without project-wide context for what struct r5 points to here, the exact identity of\
   \ r5's pointee is unknown.\n  - r10 holds the Toolkit pointer (per the contract), standard for game-loop\
-  \ dispatchers.\n"
+  \ dispatchers.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-24: 3-way (the\
+  \ third handler, index 8, never ran); of the SubMenu subsystem.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +46,26 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_dispatchByIndex_8118344
+  result: 3 predictions held on every call that met their condition (8 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r11 2; beastsp_r2a 2; beastsp_r2b 1; beastsp_r6 1 2; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: u8(r5 + 8) in [0, 4, 8]
+    round: 2
+  - when: '1'
+    then: calls(battle_beastOut_initActor_8118368) == (u8(r5 + 8) == 0)
+    round: 2
+  - when: u8(r5 + 8) == 4
+    then: calls(battle_beastOut_runBattleStep_81183C4) == 1
+    round: 2
 open_questions:
 - The role of each of the three handlers (sub_8118368 / sub_81183C4 / sub_81185B8) is not visible here;
   their names would pin down which SubMenu states are dispatched.
@@ -65,3 +86,9 @@ changes:
   what: rename sub_8118344 -> submenu_dispatchByIndex_8118344
   where: bn6f 311f2abb
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: 3-way state dispatcher for the SubMenu subsystem, indexing into a handler table by the
+    byte at r5+8 and tail-calling one of three Thumb handlers.'
+  where: recomp
+  tool: tools/func_claims.py promote

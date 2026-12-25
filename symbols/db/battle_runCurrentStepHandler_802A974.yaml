@@ -1,10 +1,14 @@
 name: battle_runCurrentStepHandler_802A974
 address: '0x0802A974'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_runCurrentStepHandler_802A974. Runs the current step of a state machine:
-  reads the step byte at offset 1 of the state block, looks up that step''s handler in a word table, and
-  calls it with the byte offset in r0 and the handler address in r1.'
+  takes the step byte at offset 1 of the state block and calls that step''s handler with the step byte
+  (a byte offset) in r0 and the handler address in r1.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: looks up that step''s
+  handler in a word table.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -51,6 +55,33 @@ evidence:
     afterward, which matches a dispatcher that is called once per step.
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_runCurrentStepHandler_802A974
+  result: 5 predictions held on every call that met their condition (14 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_vm_1 286 766 777 781 827; scn_vm_2 1 11 413 414 573 574; scn_vm_pc 776 780 826
+  predictions:
+  - when: calls(object_waitCountdownStep) >= 1
+    then: arg(object_waitCountdownStep, 0) == u8(r5 + 1) and arg(object_waitCountdownStep, 1) >> 24 ==
+      8
+    round: 2
+  - when: calls(ow_chatboxWaitStep) >= 1
+    then: arg(ow_chatboxWaitStep, 0) == u8(r5 + 1) and arg(ow_chatboxWaitStep, 1) >> 24 == 8
+    round: 2
+  - when: '1'
+    then: u8(r5 + 1) % 4 == 0
+    round: 2
+  - when: calls(object_waitCountdownStep) >= 1
+    then: (arg(object_waitCountdownStep, 1) & ~1) == (object_waitCountdownStep & ~1)
+    round: 2
+  - when: calls(ow_chatboxWaitStep) >= 1
+    then: (arg(ow_chatboxWaitStep, 1) & ~1) == (ow_chatboxWaitStep & ~1)
+    round: 2
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
@@ -64,6 +95,13 @@ changes:
   what: rename sub_802A974 -> battle_runCurrentStepHandler_802A974
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_runCurrentStepHandler_802A974. Runs the current step of a state
+    machine: reads the step byte at offset 1 of the state block, looks up that step''s handler in a word
+    table, and calls it with the byte offset in r0 and the handler address in r1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
 - It is unclear which state machine owns this 11-step table, and whether the state block is the same one

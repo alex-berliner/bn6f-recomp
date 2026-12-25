@@ -1,56 +1,90 @@
 name: AquariumComp_UnkFunction_8067d1c
 address: '0x08067D1C'
 kind: function
-status: probable
-summary: Calls the entry of the three-pointer table off_8067D34 picked by the current GameState map number, with
-  no bounds check. All three entries are empty routines.
+status: confirmed
+summary: Calls the entry of the three-pointer table off_8067D34 picked by the current GameState map number.
+  All three entries are empty routines.
+details: 'Earlier reading by a model, judged not quite right: Runs a per-map handler for the current Aquarium
+  Comp map by calling a code pointer chosen by the map number. All three handlers in the table are empty
+  stubs right now, so it does nothing in practice.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: with no bounds check.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the map number from the game state, uses it to index a table of three code pointers,
-    and calls the chosen one through a register branch.
+  detail: The function reads the map number from the game state, uses it to index a table of three code
+    pointers, and calls the chosen one through a register branch.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: All three table entries point to nullsub_64, nullsub_65 and nullsub_66. Each is an empty function that
-    returns at once, so the call has no effect in the current build.
+  detail: All three table entries point to nullsub_64, nullsub_65 and nullsub_66. Each is an empty function
+    that returns at once, so the call has no effect in the current build.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed referrer is sub_80343B0, a world-map animation routine. The link is weak, and it does
-    not show what a real handler would have done.
+  detail: The only listed referrer is sub_80343B0, a world-map animation routine. The link is weak, and
+    it does not show what a real handler would have done.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_UnkFunction_8067d1c' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_UnkFunction_8067d1c' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/AquariumComp/loader.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb MapNumber, lsl #2, ldr from off_8067D34, then mov lr,pc and bx r7. No compare precedes the load.
-    The table holds nullsub_64, nullsub_65 and nullsub_66, each described as returning immediately.'
+  detail: 'ldrb MapNumber, lsl #2, ldr from off_8067D34, then mov lr,pc and bx r7. No compare precedes
+    the load. The table holds nullsub_64, nullsub_65 and nullsub_66, each described as returning immediately.'
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads GameState MapNumber as a byte, shifts it left by 2, loads a word from off_8067D34 and
-    branches to it. There is no compare before the call.
+  detail: The assembly loads GameState MapNumber as a byte, shifts it left by 2, loads a word from off_8067D34
+    and branches to it. There is no compare before the call.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_UnkFunction_8067d1c' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_UnkFunction_8067d1c' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/AquariumComp/loader.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds nullsub_64, nullsub_65 and nullsub_66, and each is described as an empty routine that
-    returns at once. The C default case is a rewrite choice; the assembly has no range check.
+  detail: The table holds nullsub_64, nullsub_65 and nullsub_66, and each is described as an empty routine
+    that returns at once. The C default case is a rewrite choice; the assembly has no range check.
   refs:
   - cport/src/game/loader.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check AquariumComp_UnkFunction_8067d1c
+  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 6 10 11; beastsp_r2b 6
+  predictions:
+  - when: GameState.MapNumber < 3
+    then: calls(nullsub_64) + calls(nullsub_65) + calls(nullsub_66) == 1
+    round: 2
+  - when: GameState.MapNumber == 0
+    then: calls(nullsub_64) == 1
+    round: 2
+  - when: GameState.MapNumber == 1
+    then: calls(nullsub_65) == 1
+    round: 2
+  - when: GameState.MapNumber == 2
+    then: calls(nullsub_66) == 1
+    round: 2
+  - when: GameState.MapNumber < 3
+    then: stores() == 0
+    round: 2
 readable_c: cport/src/game/loader.c
 open_questions:
-- The context does not show a direct caller. It also does not show that the map number always stays in the range
-  0 to 2.
+- The context does not show a direct caller. It also does not show that the map number always stays in
+  the range 0 to 2.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -70,6 +104,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Runs a per-map handler for the current Aquarium Comp
-  map by calling a code pointer chosen by the map number. All three handlers in the table are empty stubs right
-  now, so it does nothing in practice.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Calls the entry of the three-pointer table off_8067D34 picked by the current GameState
+    map number, with no bounds check. All three entries are empty routines.'
+  where: recomp
+  tool: tools/func_claims.py promote

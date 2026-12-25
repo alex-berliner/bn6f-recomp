@@ -1,10 +1,14 @@
 name: battleObject_tickActionUnlessBattleOver_80DCD48
 address: '0x080DCD48'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_tickActionUnlessBattleOver_80DCD48. Per-frame update for a lunge
   object. If battle_isBattleOver returns nonzero, the object is set to the destroy state. Otherwise, if
-  time stop is not active, it runs the handler for its current action from a table.'
+  time stop is not active, it runs battle_lungeForwardState when the current action is 0.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: runs the handler for
+  its current action from a table (only action 0 was checked); lunge object beyond the action 0 handler.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -45,6 +49,34 @@ evidence:
     callee should be checked, though it does not change what this function does.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickActionUnlessBattleOver_80DCD48
+  result: 5 predictions held on every call that met their condition (9 different calls from 8 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bx_dust 1; scn_c11_1 1; scn_c11_2 56; scn_dc_5 9 10; scn_sb_r11_1 74; scn_w4b_bxa_dustf3
+    1; scn_w4p_cs2 1; scn_w4p_cs5 1
+  predictions:
+  - when: result(battle_isBattleOver,0) != 0
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
+  - when: result(battle_isBattleOver,0) != 0
+    then: calls(battle_lungeForwardState) == 0 and unchanged(BattleObject(r5).Timer, BattleObject(r5).XVelocity)
+    round: 2
+  - when: result(battle_isBattleOver,0) == 0
+    then: calls(battle_isTimeStop) == 1 and after(BattleObject(r5).CurState) == BattleObject(r5).CurState
+    round: 2
+  - when: result(battle_isBattleOver,0) == 0 and result(battle_isTimeStop,0) != 0
+    then: stores() == 0
+    round: 2
+  - when: result(battle_isBattleOver,0) == 0 and result(battle_isTimeStop,0) == 0 and BattleObject(r5).CurAction
+      == 0
+    then: calls(battle_lungeForwardState) == 1
+    round: 2
 open_questions:
 - The full contents of the action jump table are not shown, so only the lunge entry is confirmed here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -67,5 +99,12 @@ changes:
   what: rename sub_80DCD48 -> battleObject_tickActionUnlessBattleOver_80DCD48
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickActionUnlessBattleOver_80DCD48. Per-frame update for
+    a lunge object. If battle_isBattleOver returns nonzero, the object is set to the destroy state. Otherwise,
+    if time stop is not active, it runs the handler for its current action from a table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DCD48

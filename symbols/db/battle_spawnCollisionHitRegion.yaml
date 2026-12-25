@@ -1,7 +1,7 @@
 name: battle_spawnCollisionHitRegion
 address: '0x080D43C0'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a size-5 collision region on the acting battle object's panel using object_spawnCollisionRegion
   with packed arg 0x3205FF83 and flag word 0x4300, then triggers a brief camera shake (magnitude 2, duration
   4).
@@ -33,6 +33,37 @@ evidence:
     or similar is more neutral since ''quake'' is interpretive.; run wf investigate investigate-20261019-003606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnCollisionHitRegion
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_pa_r9_2 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == 1
+    round: 1
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX and arg(object_spawnCollisionRegion,
+      1) == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: 0x3205FF83 in [arg(object_spawnCollisionRegion, 0), arg(object_spawnCollisionRegion, 1), arg(object_spawnCollisionRegion,
+      2), arg(object_spawnCollisionRegion, 3), arg(object_spawnCollisionRegion, 4), arg(object_spawnCollisionRegion,
+      6), arg(object_spawnCollisionRegion, 7)]
+    round: 1
+  - when: '1'
+    then: 0x4300 in [arg(object_spawnCollisionRegion, 1), arg(object_spawnCollisionRegion, 2), arg(object_spawnCollisionRegion,
+      3), arg(object_spawnCollisionRegion, 4), arg(object_spawnCollisionRegion, 6), arg(object_spawnCollisionRegion,
+      7)]
+    round: 1
+  - when: '1'
+    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 2 and
+      arg(camera_initShakeEffect_80302a8, 1) == 4
+    round: 1
 open_questions:
 - Which in-game attack or object invokes this (no callers known), and the exact meaning of the fields
   packed into 0x3205FF83 in the collision-region descriptor
@@ -52,5 +83,9 @@ changes:
   what: rename sub_80D43C0 -> battle_spawnCollisionHitRegion
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D43C0

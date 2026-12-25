@@ -1,45 +1,66 @@
 name: sub_3005FFA
 address: '0x03005FFA'
 kind: function
-status: probable
-summary: 'Proposed name: palette_subtractScaledColor_3005FFA. Splits the BGR555 colour in r5 into red, green and
-  blue, multiplies them by r1, r2 and r3 and divides each by 16, repacks them, and returns r5 minus that packed
-  value in r0. It also copies r5 into r8.'
+status: confirmed
+summary: 'Proposed name: palette_subtractScaledColor_3005FFA. Splits the BGR555 colour in r5 into red,
+  green and blue, multiplies them by r1, r2 and r3 and divides each by 16, repacks them, and returns r5
+  minus that packed value in r0. It also copies r5 into r8.'
+details: 'Earlier reading by a model, judged not quite right: Scales the blue, green and red channels
+  of a BGR555 colour by fixed-point factors and repacks them'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller palette_fadeTowardWhiteOrBlack fades each palette entry toward white or black using per-channel
-    factors, which is the job this routine performs on each entry.
+  detail: The caller palette_fadeTowardWhiteOrBlack fades each palette entry toward white or black using
+    per-channel factors, which is the job this routine performs on each entry.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005FFA|palette_scaleColorChannelsFixed_3005FFA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine extracts five-bit fields at shifts 0, 5 and 10, multiplies each by a separate argument (r1,
-    r2, r3), shifts right by 16, and recombines them with orr. That is per-channel fixed-point scaling.
+  detail: The routine extracts five-bit fields at shifts 0, 5 and 10, multiplies each by a separate argument
+    (r1, r2, r3), shifts right by 16, and recombines them with orr. That is per-channel fixed-point scaling.
 - method: assembly-reading
   date: '2026-12-22'
   detail: The shift pairs extract bits 0..4, 5..9 and 10..14 of r5. Each channel is shifted left 12, multiplied
-    by its factor and shifted right 16, a net divide by 16. Green and blue are then shifted back by 5 and 10 and
-    ORed with red. mov r8,r5 at entry, then mov r5,r8 and sub r0,r5,r0 give the result. The referrer is palette_fadeTowardWhiteOrBlack.
+    by its factor and shifted right 16, a net divide by 16. Green and blue are then shifted back by 5
+    and 10 and ORed with red. mov r8,r5 at entry, then mov r5,r8 and sub r0,r5,r0 give the result. The
+    referrer is palette_fadeTowardWhiteOrBlack.
   refs:
   - cport/src/game/asm38.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The shift pairs extract bits 0..4, 5..9 and 10..14. Each channel is shifted left 12, multiplied by its
-    factor and shifted right 16, which is a net divide by 16.
+  detail: The shift pairs extract bits 0..4, 5..9 and 10..14. Each channel is shifted left 12, multiplied
+    by its factor and shifted right 16, which is a net divide by 16.
   refs:
   - cport/src/game/asm38.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005FFA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The results are repacked at shifts 0, 5 and 10 and subtracted from r5, which is restored from r8. The
-    only referrer is the confirmed fade toward white or black effect.
+  detail: The results are repacked at shifts 0, 5 and 10 and subtracted from r5, which is restored from
+    r8. The only referrer is the confirmed fade toward white or black effect.
   refs:
   - cport/src/game/asm38.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_3005FFA
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: r5 < 0x8000 and r1 <= 16 and r2 <= 16 and r3 <= 16
+    then: out(r0) == r5 - ((((r5 & 31) * r1) // 16) | (((((r5 >> 5) & 31) * r2) // 16) << 5) | (((((r5
+      >> 10) & 31) * r3) // 16) << 10))
+    round: 1
+  - when: '1'
+    then: out(r8) == r5
+    round: 1
 open_questions:
-- The range of the factors in r1, r2 and r3 is not shown, and the scaled channels are not masked before packing.
+- The range of the factors in r1, r2 and r3 is not shown, and the scaled channels are not masked before
+  packing.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -59,5 +80,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Scales the blue, green and red channels of a BGR555
-  colour by fixed-point factors and repacks them'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

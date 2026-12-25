@@ -51,6 +51,9 @@ open_questions:
   'enter its update state' is correct as it stores CUR_STATE_UPDATE. However, the name 'cloneFromRelatedObject'
   is slightly misleading — this also affects flags and isn't purely a sprite clone; a name like 'sprite_adoptFromRelatedObject'
   or 'object_adoptSpriteFromRelated' is better.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): Facing
+  is not mirrored from the related object: object_getFlip is called with r5 as the object itself, and
+  its result goes to sprite_setFlip. Only visibility bit 1 is read from RelatedObject1Ptr.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:

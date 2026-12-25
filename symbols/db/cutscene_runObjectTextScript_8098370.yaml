@@ -1,7 +1,7 @@
 name: cutscene_runObjectTextScript_8098370
 address: '0x08098370'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: cutscene_runObjectTextScript_8098370. Starts the text script whose index is stored
   in the object at offset 4, then returns zero.'
 evidence:
@@ -28,6 +28,22 @@ evidence:
     chatbox_runScript loads a script entry from a TextScriptArchive by index and sets up the chatbox display.
   refs:
   - cport/src/game/dat27.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cutscene_runObjectTextScript_8098370
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; story5 1; story8 1; story9 1
+  predictions:
+  - when: '1'
+    then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript, 1) == u8(r5 + 4)
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
 readable_c: cport/src/game/dat27.c
 open_questions:
 - The exact content of the script archive entries is not in the context.
@@ -42,5 +58,9 @@ changes:
   what: rename sub_8098370 -> cutscene_runObjectTextScript_8098370
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8098370

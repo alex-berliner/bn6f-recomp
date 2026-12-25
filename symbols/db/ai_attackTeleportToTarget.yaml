@@ -1,10 +1,9 @@
 name: ai_attackTeleportToTarget
 address: '0x0810749C'
 kind: function
-status: probable
+status: confirmed
 summary: 'AI attack handler: when the step timer expires, teleports the battle object to its target panel
-  (updating panel coords, sprite position, collision record, facing and anim) and arms HitElement=8 for
-  3 frames.'
+  (updating panel coords, sprite position and collision record) and arms HitElement=8 for 3 frames.'
 interface: (r5 = battle object, r7 = oAIAttackVars) -> void; no return value
 details: Decrements oAIAttackVars_StepTimer and returns early unless it reached 0. On expiry it sets oBattleObject_CurAnim
   to 3, copies oAIAttackVars_TargetPanelX/Y into oBattleObject_PanelX/Y, then calls object_setCoordinatesFromPanels
@@ -34,6 +33,33 @@ evidence:
     teleport+arm-hitbox behavior is better.; run wf investigate investigate-20261018-200615; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackTeleportToTarget
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai17 1 2 3 6
+  predictions:
+  - when: after(AIAttackVars(r7).HitElement) == 8 and AIAttackVars(r7).HitElement != 8
+    then: after(BattleObject(r5).PanelX) == AIAttackVars(r7).TargetPanelX and after(BattleObject(r5).PanelY)
+      == AIAttackVars(r7).TargetPanelY
+    round: 2
+  - when: after(AIAttackVars(r7).HitElement) == 8 and AIAttackVars(r7).HitElement != 8
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 2
+  - when: after(AIAttackVars(r7).HitElement) == 8 and AIAttackVars(r7).HitElement != 8
+    then: calls(object_updateCollisionPanels) >= 1
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).HitElement != 8
+    then: after(AIAttackVars(r7).HitElement) == 8
+    round: 2
+  - when: after(AIAttackVars(r7).HitElement) == 8 and AIAttackVars(r7).HitElement != 8
+    then: after(AIAttackVars(r7).StepTimer) == 3
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -58,5 +84,12 @@ changes:
   what: rename sub_810749C -> ai_attackTeleportToTarget
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack handler: when the step timer expires, teleports the battle object to its target
+    panel (updating panel coords, sprite position, collision record, facing and anim) and arms HitElement=8
+    for 3 frames.; taken out as wrong against the assembly: updating facing and anim'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810749C

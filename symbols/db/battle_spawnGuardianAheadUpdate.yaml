@@ -1,9 +1,9 @@
 name: battle_spawnGuardianAheadUpdate
 address: '0x080E679C'
 kind: function
-status: probable
-summary: Per-frame update for a battle object that, once, spawns its guardian (kind 0x7d) on the panel
-  directly in front of it if that panel's state passes a flag check, then waits 30 frames before ending
+status: confirmed
+summary: Per-frame update for a battle object that, once, checks the state of the panel directly in front
+  of it and, if the flag check passes, spawns its guardian (kind 0x7d), then waits 30 frames before ending
   the action.
 interface: (r0-r3 scratch, r5 = battle object ptr) -> void; sets oBattleObject_Timer/PhaseInitialized/CurAction
   on r5, return value unused
@@ -36,10 +36,49 @@ evidence:
   date: '2026-12-05'
   detail: Guardian (0x97) spawns its statue (site 0x080E67C8) only when the panel ahead passes object_checkPanelParameters
     (set 0x10, clear 0xF880080); used from MegaMan's middle column (x = 2) it checks x = 3 and fails (chip_probe
-    entries, lr 0x080E67B9). scn_pa_r9_3 steps RIGHT twice before each Guardian (chip_use approach = 2) and runs
-    all 18 functions behind the site.
+    entries, lr 0x080E67B9). scn_pa_r9_3 steps RIGHT twice before each Guardian (chip_use approach = 2)
+    and runs all 18 functions behind the site.
   reproduce: tools/wf/.venv/bin/python tools/chip_probe.py entries scn_pa_r9_3 0x0800CC86
   result: 'scn_pa_r9_3: 18 new functions'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnGuardianAheadUpdate
+  result: 8 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2; scn_pa_r9_3 1 3 30 31
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).PhaseInitialized) != 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_checkPanelParameters) >= 1 and arg(object_checkPanelParameters, 0) == BattleObject(r5).PanelX
+      + (1 if (BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip) == 0 else -1) and arg(object_checkPanelParameters,
+      1) == BattleObject(r5).PanelY
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: calls(object_spawnType1) == 0 and calls(object_spawnType3) == 0 and calls(object_spawnType4)
+      == 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [29, 30]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) >= 1
+    then: any_arg(object_spawnType1, 0, 0x7d) or any_arg(object_spawnType3, 0, 0x7d) or any_arg(object_spawnType4,
+      0, 0x7d)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and calls(object_checkPanelParameters) == 1
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) == (result(object_checkPanelParameters,
+      0) != 0)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and signed(after(BattleObject(r5).Timer), 16) <= 0
+    then: changed(BattleObject(r5).CurAction) or calls(object_exitAttackState) >= 1
+    round: 1
 open_questions:
 - Exact meaning of the panel flag masks 0x10 (r2) and 0x0F880080 (r3) — which panel states are accepted/rejected
 - Which chip/enemy action dispatches CurAction value that leads here, to name the specific guardian variant
@@ -55,5 +94,13 @@ changes:
   what: rename sub_80E679C -> battle_spawnGuardianAheadUpdate
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a battle object that, once, spawns its guardian (kind 0x7d) on the
+    panel directly in front of it if that panel''s state passes a flag check, then waits 30 frames before
+    ending the action.; taken out as wrong against the assembly: spawns the guardian on the panel directly
+    in front (the spawned object''s position is not checked; only the panel check uses the front panel)'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E679C

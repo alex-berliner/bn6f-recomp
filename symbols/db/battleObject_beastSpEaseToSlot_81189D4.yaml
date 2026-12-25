@@ -1,9 +1,13 @@
 name: battleObject_beastSpEaseToSlot_81189D4
 address: '0x081189D4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_beastSpEaseToSlot_81189D4. Sets the record''s first byte to 0x23
-  (the BeastSP state) and runs one easing step of the linked record toward its menu slot.'
+  and runs one easing step of the linked record toward its menu slot.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: 0x23 is the BeastSP
+  state.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -42,6 +46,26 @@ evidence:
     status is only probable.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_beastSpEaseToSlot_81189D4
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 4 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r8 1; beastsp_r9 1
+  predictions:
+  - when: '1'
+    then: after(u8(r5)) == 0x23
+    round: 2
+  - when: '1'
+    then: calls(submenu_easeLinkedRecordToSlot_8118AB0) == 1
+    round: 2
+  - when: '1'
+    then: arg(submenu_easeLinkedRecordToSlot_8118AB0, 5) == r5
+    round: 2
 open_questions:
 - The exact meaning of state 0x23 is not stated in the context, and the slot is only inferred from the
   callee's description.
@@ -65,5 +89,11 @@ changes:
   what: rename sub_81189D4 -> battleObject_beastSpEaseToSlot_81189D4
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_beastSpEaseToSlot_81189D4. Sets the record''s first byte
+    to 0x23 (the BeastSP state) and runs one easing step of the linked record toward its menu slot.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81189D4

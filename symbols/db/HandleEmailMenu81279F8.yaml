@@ -1,46 +1,51 @@
 name: HandleEmailMenu81279F8
 address: '0x081279F8'
 kind: function
-status: probable
-summary: 'Email menu state dispatcher: uses the byte at sSubmenu+1 as a byte offset into the three-entry table off_8127A10
-  and calls that handler with r5 pointing to sSubmenu.'
+status: confirmed
+summary: 'Email menu state dispatcher: uses the byte at sSubmenu+1 as a byte offset into the three-entry
+  table off_8127A10 and calls that handler with r5 pointing to sSubmenu.'
+details: 'Earlier reading by a model, judged not quite right: Dispatcher for the email submenu. It reads
+  a byte from sSubmenu+1 and calls the matching screen handler from a three-entry table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads sSubmenu into r5, reads the byte at sSubmenu+1, and uses it to index the off_8127A10
-    table. It then calls the selected handler with mov lr, pc and bx r0, and restores r5 and the return address
-    on the way out.
+  detail: The function loads sSubmenu into r5, reads the byte at sSubmenu+1, and uses it to index the
+    off_8127A10 table. It then calls the selected handler with mov lr, pc and bx r0, and restores r5 and
+    the return address on the way out.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SubMenuControl, the per-frame pause menu dispatcher, is listed as a caller, so this function is one of
-    the sub-screen handlers that the pause menu runs each frame.
+  detail: SubMenuControl, the per-frame pause menu dispatcher, is listed as a caller, so this function
+    is one of the sub-screen handlers that the pause menu runs each frame.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandleEmailMenu81279F8' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandleEmailMenu81279F8' bn6f | grep -v '//
+    symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/main.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table entries are battle_sceneReset_8127A1C, sub_8127ACC and scene_updateClosing_8127C64. Only sub_8127ACC
-    carries an email menu label. The other two look like a battle scene reset and a closing cutscene, which do not
-    fit an email menu.
+  detail: The table entries are battle_sceneReset_8127A1C, sub_8127ACC and scene_updateClosing_8127C64.
+    Only sub_8127ACC carries an email menu label. The other two look like a battle scene reset and a closing
+    cutscene, which do not fit an email menu.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1,[r5,#0x1] is followed by ldr r0,[r0,r1] with no shift, so the byte is a byte offset and not an
-    entry number. The call is mov lr, pc and bx r0. r5 is loaded with sSubmenu before the call and is restored by
-    pop {r5,pc}. The table entries are battle_sceneReset_8127A1C, emailMenu_runSubStateTick_8127ACC and scene_updateClosing_8127C64.
+  detail: ldrb r1,[r5,#0x1] is followed by ldr r0,[r0,r1] with no shift, so the byte is a byte offset
+    and not an entry number. The call is mov lr, pc and bx r0. r5 is loaded with sSubmenu before the call
+    and is restored by pop {r5,pc}. The table entries are battle_sceneReset_8127A1C, emailMenu_runSubStateTick_8127ACC
+    and scene_updateClosing_8127C64.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly sets r5 to sSubmenu, loads the byte at offset 1 into r1, reads the word at off_8127A10 plus
-    r1 with no shift, and calls it.
+  detail: The assembly sets r5 to sSubmenu, loads the byte at offset 1 into r1, reads the word at off_8127A10
+    plus r1 with no shift, and calls it.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandleEmailMenu81279F8' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandleEmailMenu81279F8' bn6f | grep -v '//
+    symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/main.s'
 - method: caller-analysis
   date: '2026-12-22'
@@ -54,6 +59,37 @@ evidence:
     which itself points back to this table. The dispatch code alone does not show it.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check HandleEmailMenu81279F8
+  result: 6 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 2 170; beastsp_r2b 2 56; beastsp_r6 2 627; scn_w4m_mail 2 585; story1 2 1118; story8
+    2 665
+  predictions:
+  - when: '1'
+    then: u8(sSubmenu + 1) in [0, 4, 8]
+    round: 2
+  - when: u8(sSubmenu + 1) == 4
+    then: calls(emailMenu_runSubStateTick_8127ACC) == 1 and calls(scene_updateClosing_8127C64) == 0
+    round: 2
+  - when: u8(sSubmenu + 1) == 8
+    then: calls(scene_updateClosing_8127C64) == 1 and calls(emailMenu_runSubStateTick_8127ACC) == 0
+    round: 2
+  - when: calls(emailMenu_runSubStateTick_8127ACC) > 0
+    then: arg(emailMenu_runSubStateTick_8127ACC, 5) == sSubmenu
+    round: 2
+  - when: calls(scene_updateClosing_8127C64) > 0
+    then: arg(scene_updateClosing_8127C64, 5) == sSubmenu
+    round: 2
+  - when: '1'
+    then: (u32(off_8127A10 + 4) & ~1) == (emailMenu_runSubStateTick_8127ACC & ~1) and (u32(off_8127A10
+      + 8) & ~1) == (scene_updateClosing_8127C64 & ~1)
+    round: 2
 readable_c: cport/src/game/asm33_81263D0.c
 open_questions:
 - The handler names suggest setup, per-frame update and closing, but their bodies are not shown here.
@@ -76,5 +112,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Dispatcher for the email submenu. It reads a byte
-  from sSubmenu+1 and calls the matching screen handler from a three-entry table.'
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

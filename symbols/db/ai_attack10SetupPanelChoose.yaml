@@ -1,7 +1,7 @@
 name: ai_attack10SetupPanelChoose
 address: '0x08100570'
 kind: function
-status: probable
+status: confirmed
 summary: 'AI attack step: points the actor''s panel-choose callback at object+0x60 and starts attack 0x0A.'
 interface: (r0 = attack id constant 0x0A passed through, r5 = object ptr, r7 = oAIAttackVars struct ptr)
   -> r0 = result of object_setAttack0
@@ -26,6 +26,25 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attack10SetupPanelChoose
+  result: 3 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) == r5 + 0x60
+    round: 1
+  - when: '1'
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 0xA
+    round: 1
+  - when: '1'
+    then: out(r0) == result(object_setAttack0, 0)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -43,5 +62,9 @@ changes:
   what: rename sub_8100570 -> ai_attack10SetupPanelChoose
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100570

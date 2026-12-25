@@ -30,6 +30,9 @@ open_questions:
 - Which object type(s) use this update handler (no callers recorded), so whether 'extra vars' are AI/attack
   scratch state or something more specific
 - Whether phase 0 is a one-shot init phase or recurs each cycle
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''8-byte
+  extra-vars block'': only the first 8 bytes of ExtraVars (+0 and +4) are zeroed. The block is larger,
+  since aiAttack_spawnFrontHitOnFrame_810A4D0 writes oBattleObject_ExtraVars+8.'
 sources:
 - wf investigate investigate-20261018-203615
 changes:

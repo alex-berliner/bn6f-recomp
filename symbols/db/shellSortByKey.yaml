@@ -1,9 +1,9 @@
 name: shellSortByKey
 address: '0x030069A8'
 kind: function
-status: probable
-summary: In-place ascending shellsort of an array of 32-byte records, keyed by one signed 32-bit word
-  chosen by index.
+status: confirmed
+summary: Sorts in place, into ascending order, an array of 32-byte records keyed by one signed 32-bit
+  word chosen by index.
 interface: (r0 = array base, r1 = element count, r2 = key word index within each 32-byte element) -> r0
   = 0; array sorted ascending in place, no flags meaningful.
 details: 'Computes a Knuth 3h+1 gap starting at 1 (loc_30069C2: gap = gap*3+1 while gap <= n), then repeatedly
@@ -12,7 +12,13 @@ details: 'Computes a Knuth 3h+1 gap starting at 1 (loc_30069C2: gap = gap*3+1 wh
   on the word at byte offset keyIndex*4) elements are shifted up by gap slots. Each element is copied
   with eight-word ldmia/stmia pairs (0x20 bytes + 4-byte key field saved at sp+0x20), so records are exactly
   32 bytes. Sorts strictly ascending; count 0 or 1 is handled by the gap/div loops falling through. No
-  subsystem prefix is evident since no callers are known.'
+  subsystem prefix is evident since no callers are known.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: shellsort (the algorithm);
+  whole 32-byte records are moved together with their keys.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +34,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x030069A8
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check shellSortByKey
+  result: 7 predictions held on every call that met their condition (15 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battles1 1; beastsp_r1 1 2 9; beastsp_r2b 1 3; beastsp_r6 1 34; beastsp_r8 1; beastsp_r9 11 23;
+    scn_w4m_mail 1; story8 1 2 3
+  predictions:
+  - when: r1 >= 2
+    then: after(s32(r0 + r2 * 4)) <= after(s32(r0 + 32 + r2 * 4))
+    round: 1
+  - when: r1 >= 3
+    then: after(s32(r0 + 32 + r2 * 4)) <= after(s32(r0 + 64 + r2 * 4))
+    round: 1
+  - when: r1 == 2
+    then: after(s32(r0 + r2 * 4)) == min(s32(r0 + r2 * 4), s32(r0 + 32 + r2 * 4))
+    round: 1
+  - when: r1 <= 1
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
+  - when: r1 >= 4
+    then: after(s32(r0 + 64 + r2*4)) <= after(s32(r0 + 96 + r2*4))
+    round: 1
+  - when: r1 >= 4
+    then: after(s32(r0 + (r1-2)*32 + r2*4)) <= after(s32(r0 + (r1-1)*32 + r2*4))
+    round: 1
 coverage:
 - battles1
 - battles2
@@ -53,5 +91,11 @@ changes:
   what: rename sub_30069A8 -> shellSortByKey
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: In-place ascending shellsort of an array of 32-byte records, keyed by one signed 32-bit
+    word chosen by index.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_30069A8

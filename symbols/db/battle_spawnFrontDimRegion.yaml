@@ -1,9 +1,8 @@
 name: battle_spawnFrontDimRegion
 address: '0x080C2600'
 kind: function
-status: probable
-summary: Spawns a dimming collision-region object covering panels 1–2 tiles in front of the battle object,
-  sized/duration chosen by a variant index.
+status: confirmed
+summary: Spawns a dimming collision-region object 1–2 panels in front of the battle object, on its row.
 interface: (r0 = variant index 0..2, r5 = battle object) -> r0 = spawned region object from callee; r7
   forced to 3 (timestop keep-updating flag).
 details: 'Takes a small variant index in r0 (not the object pointer: r0 is re-used as the index into the
@@ -13,7 +12,13 @@ details: 'Takes a small variant index in r0 (not the object pointer: r0 is re-us
   panel; oBattleObject_PanelY is passed unchanged. oBattleObject_Element is OR''d with a byte-table entry
   (all zeros here, so the element passes through). Duration/width words are read from byte_80C2640 (words
   0x04050601/02/04) and the r6 value has oBattleObject_ExtraVars added, then object_spawnDimmingCollisionRegion
-  is called with the timestop flag 3 (dword_80C264C).'
+  is called with the timestop flag 3 (dword_80C264C).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: size/duration chosen by a
+  variant index.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +38,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C2600
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnFrontDimRegion
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_c12_1 1 2; scn_w4b_r9_c121 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnDimmingCollisionRegion) == 1
+    round: 1
+  - when: '1'
+    then: abs(signed(arg(object_spawnDimmingCollisionRegion, 0), 32) - BattleObject(r5).PanelX) in [1,
+      2] and arg(object_spawnDimmingCollisionRegion, 1) == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: arg(object_spawnDimmingCollisionRegion, 7) == 3
+    round: 1
+  - when: '1'
+    then: out(r0) == result(object_spawnDimmingCollisionRegion, 0)
+    round: 1
 open_questions:
 - Exact meaning of the r4/r6 words loaded from byte_80C2640 (lifetime vs. width vs. other region fields)
   depends on object_spawnDimmingCollisionRegion's parameter layout
@@ -50,5 +78,11 @@ changes:
   what: rename sub_80C2600 -> battle_spawnFrontDimRegion
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a dimming collision-region object covering panels 1–2 tiles in front of the battle
+    object, sized/duration chosen by a variant index.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C2600
