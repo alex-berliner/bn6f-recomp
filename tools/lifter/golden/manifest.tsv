@@ -1,10 +1,10 @@
 # what tools/lifter writes for these inputs (tools/lifter/golden.py update, 2026-12-25)
-# bn6f	dbf0c22b16f7	63df1ea4f02c42dfce1b0873496195d6a3544981
+# bn6f	6ee2bd0ee912	e7d1c19e4e027930a89f378853330fe09f28887a
 # edges	17 files 10d84c9b17c0c41b
 # overrides	13661	golden/overrides.txt
 # sha1	lines	path
 c1f46d0be835050915ddef4102fa9f8b60f2bee4	43402	include/bn6f_equates.h
-e5793c96643af77fbd5ac96e300e8213b0f1ed9f	7524	include/bn6f_syms.h
+7d147acd907300450ba7d5ecc0287160ff4d35f2	7524	include/bn6f_syms.h
 534bd59891f75e8af3d997b7378d76dd917dd8be	13665	include/difftest_pairs.h
 4caee8aadf97070534e3464380f7276eae60d8cd	13901	include/lifted.h
 e38479993f18aeaeaf74eb2b0117146c8c2170c3	13667	include/lifted_originals.h
@@ -52,7 +52,7 @@ cb37cbb2dea76d7f33796d14be1483f9a18819ce	128	src/lifted/asm38.c
 f4a39851d66c32aca927211ddb4854c09e908a0b	345	src/lifted/dat35.c
 26950046f2f2f12fab81e893f164d94171ed6550	117737	src/lifted/difftest_lifted_00.c
 bb41336d2b6e2677f76947aa0f4e5d2583d797a8	138853	src/lifted/difftest_lifted_01.c
-c296e0393a5f27e34ca7e66aee188bdf3aac2df9	707286	src/lifted/difftest_lifted_02.c
+14aa7262bc7d995088f13d5836e36b559c91fca2	707286	src/lifted/difftest_lifted_02.c
 2c9411ed7014de43fcea9be18f4593cb20b6e1a0	13892	src/lifted/dispatch_table.c
 20b9ea0eb5fa21076383575ce0dc12e3ef986993	601	src/lifted/libs_00.c
 0afca13973f021106bffff35602ffefc796e6d50	3268	src/lifted/libs_01.c
