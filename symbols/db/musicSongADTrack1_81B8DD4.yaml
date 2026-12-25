@@ -1,0 +1,47 @@
+name: musicSongADTrack1_81B8DD4
+address: '0x081B8DD4'
+kind: data
+status: probable
+summary: 'Proposed name: musicTrackDataAE_81B8DD4. Track script for music id 0xAE, read by the sound driver
+  through the track header that names it.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: soundMusicTrackHeader_81B8DE4 is the header for music ID 0xAE and points at byte_81B8DD4 as
+    its track script, next to instrument set dword_81570FC.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8DD4|musicTrackDataAE_81B8DD4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from soundMusicTrackHeader_81B8DE4; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes start with the same sound driver setup commands as the other track streams and end
+    with 0xB1, which fits a sequenced track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B8DD4|musicTrackDataAE_81B8DD4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B8DD4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xE7, 0x3C, 0x7F, 0x98, 0x81, 0xB1 / // symdb: Proposed name: soundMusicTrackHeader_81B8DE4.
+    Head / // symdb: probable; evidence and how to reproduce it: recomp'
+open_questions:
+- Only one header references this stream, and the command meanings are not decoded here.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81B8DD4 -> musicTrackDataAE_81B8DD4
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: rename musicTrackDataAE_81B8DD4 -> musicSongADTrack1_81B8DD4
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81B8DD4
+- musicTrackDataAE_81B8DD4

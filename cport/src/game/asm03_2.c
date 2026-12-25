@@ -16626,7 +16626,7 @@ static inline call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result c
 
 call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result setup_background_gfx(u32 battleState, Toolkit *toolkit) {
     /* Battle background tiles: 0x80 bytes of ROM GFX into VRAM at 0x0600CF40. */
-    call_QueueEightWordAlignedGFXTransfer_battle_setupBackgroundGfx(A_battleBackgroundTileGfx_86A2C00, 0x600CF40, 0x80);
+    call_QueueEightWordAlignedGFXTransfer_battle_setupBackgroundGfx(A_gfxData_86A2C00, 0x600CF40, 0x80);
 
     /* 32-byte companion block (palette data) from ROM into the IWRAM buffer. */
     call_QueueEightWordAlignedGFXTransfer_battle_setupBackgroundGfx(A_battleBackgroundPalette_86A2BE0, A_byte_3001B00, 0x20);

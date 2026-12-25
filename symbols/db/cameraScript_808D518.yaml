@@ -1,0 +1,56 @@
+name: cameraScript_808D518
+address: '0x0808D518'
+kind: data
+status: probable
+summary: End marker the disassembly puts right after the script cutscenescript_808D50F, whose last command
+  is cs_end_for_map_reload_maybe_8037c64. Nothing in the ROM points at it as a script.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: The body is ccs_set_camera_pos followed by ccs_end, which are camera script commands, not cs_
+    cutscene commands.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^end_cutscenescript_808D518::?' bn6f/data/dat24.s
+  result: 'definition and first lines: end_cutscenescript_808D518: / ccs_set_camera_pos hword1=0xFDE0
+    hword3=0xEA20 hword5=0x0200 / ccs_end /  / // symdb: Proposed name: cutsceneCameraScrollScript_808D520.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808D534 runs this label with cs_run_cutscene_camera_script, which is how camera
+    scripts are started, so the data is a camera script.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808D518' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808D534'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: The script cutscenescript_808D50F ends with cs_end_for_map_reload_maybe_8037c64 in the line
+    before this label, and no pointer in the ROM leads here as a script of its own.
+  refs:
+  - bn6f/data/dat24.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why end_cutscenescript_808D518
+  result: explained by the script_ends walk
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename end_cutscenescript_808D518 -> cameraScript_808D518
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+previous_names:
+- end_cutscenescript_808D518

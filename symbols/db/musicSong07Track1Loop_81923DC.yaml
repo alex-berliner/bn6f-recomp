@@ -1,0 +1,46 @@
+name: musicSong07Track1Loop_81923DC
+address: '0x081923DC'
+kind: data
+status: probable
+summary: 'Proposed name: bgmTrackSectionData_81923DC. Long note stream of a background music track, about
+  1365 bytes, reached by a jump from another section of the same track.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8192931 reaches it through a 0xB2 jump command followed by its word address, so it is a
+    looped or branched section of a music sequence.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81923DC|bgmTrackSectionData_81923DC' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8192931; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is mostly note bytes (0x30 to 0x5F range with durations) mixed with sequencer commands
+    such as 0xBD, 0xBE, 0xBF and 0xD5, which matches a music sequence and not a graphics or table format.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81923DC|bgmTrackSectionData_81923DC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81923DC:: / .byte 0xBD, 0x2, 0xD5, 0x40, 0x5C, 0x8C, 0x4D,
+    0x86, 0xD2 / .byte 0x54, 0x83, 0x54, 0x28, 0x82, 0xBF, 0x7F, 0x81, 0xD5 / .byte 0x54, 0x5C, 0x86,
+    0x4F, 0x86, 0x43, 0x8B, 0xBF, 0x0 / .byte 0x81, 0xD5, 0x40, 0x8C, 0x4D, 0x86, 0xD2, 0x54, 0x83'
+open_questions:
+- Which track it belongs to and what instrument or melodic role the section plays.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81923DC -> bgmTrackSectionData_81923DC
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: rename bgmTrackSectionData_81923DC -> musicSong07Track1Loop_81923DC
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81923DC
+- bgmTrackSectionData_81923DC

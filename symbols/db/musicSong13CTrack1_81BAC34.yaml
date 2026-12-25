@@ -1,0 +1,53 @@
+name: musicSong13CTrack1_81BAC34
+address: '0x081BAC34'
+kind: data
+status: probable
+summary: 'Proposed name: bgmSongTrack_81BAC34. Sequenced music track data for a background song, a stream
+  of note and command bytes that the sound driver plays. It is the track referenced by the song header
+  dword_81BAC94.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BAC94 uses byte_81BAC34 as its track pointer, so this block is the music data of that
+    song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BAC34|bgmSongTrack_81BAC34' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BAC94; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 96 bytes mix short command bytes (0xBB to 0xBF, 0xC0, 0xC1, 0xD7) with note-like values
+    and repeat groups, and end with 0xB1 0x00 0x00. This reads as a sequenced music track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BAC34|bgmSongTrack_81BAC34)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BAC34:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xC1, 0x / .byte 0xBE, 0x70, 0xC0, 0x40, 0xD7, 0x48, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x30,
+    0x81, 0x28, 0x81, 0x20, 0x81, 0x18, 0x81,  / .byte 0x81, 0x9, 0x81, 0x40, 0xD7, 0x44, 0x40, 0x81,
+    0xC0, 0'
+open_questions:
+- The exact command set of the sound driver is not stated in the context, so the byte meanings are only
+  inferred from the layout.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81BAC34 -> bgmSongTrack_81BAC34
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename bgmSongTrack_81BAC34 -> musicSong13CTrack1_81BAC34
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81BAC34
+- bgmSongTrack_81BAC34

@@ -1,0 +1,45 @@
+name: musicSong09Track2_81940E1
+address: '0x081940E0'
+kind: data
+status: probable
+summary: 'Proposed name: soundBgmTrackData_81940E1. Sound driver track data for one background music piece,
+  pointed to by a second song header.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_819463C lists this block as one of its track pointers, so it belongs to that song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81940E1|soundBgmTrackData_81940E1' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_819463C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The command stream of note and voice bytes with no header fits a music track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81940E1|soundBgmTrackData_81940E1)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81940E1:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x7, 0x81, 0xBE,
+    0x44, 0x81, 0x / .byte 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81, 0xC3,  / .byte 0x81, 0xC5,
+    0x0, 0x81, 0xC4, 0x5, 0x81, 0x81, 0xCD, 0x / .byte 0x28, 0x81, 0x81, 0xE7, 0x56, 0x64, 0x98, 0x51,
+    0x98, '
+open_questions:
+- Which song and game area use it.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81940E1 -> soundBgmTrackData_81940E1
+  where: bn6f bd15e96a
+  tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: rename soundBgmTrackData_81940E1 -> musicSong09Track2_81940E1
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81940E1
+- soundBgmTrackData_81940E1

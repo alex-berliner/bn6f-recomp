@@ -1,0 +1,47 @@
+name: musicSongFCTrack1_81B9C24
+address: '0x081B9C24'
+kind: data
+status: probable
+summary: 'Proposed name: bgmSongTrack_81B9C24. Sound sequence data for one background music track, read
+  through its song header in the music table. Holds note and command bytes.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81B9CD8 uses byte_81B9C24 as its third word, the track pointer, and that header is listed
+    in sound_MusicTable, so this is one song's track data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9C24|bgmSongTrack_81B9C24' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B9CD8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are a command prefix (0xBC, 0xBB, 0xBD, 0xBF, 0xC1 and similar) followed by note-like
+    values from 0x40 to 0x7F and 0x81 duration bytes, which looks like a music sequence.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B9C24|bgmSongTrack_81B9C24)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B9C24:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xC1, 0x / .byte 0xC8, 0x40, 0xBE, 0x7F, 0xC0, 0x40, 0xD0, 0x28, 0x8, 0 / .byte 0xC0, 0x41,
+    0xD0, 0x28, 0x10, 0x81, 0xC0, 0x42, 0xD0,  / .byte 0x20, 0x81, 0xC0, 0x40, 0xD0, 0x28, 0x30, 0x81,
+    0xC0, '
+open_questions:
+- Which song this is, and what each command byte does, is not known from the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81B9C24 -> bgmSongTrack_81B9C24
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: rename bgmSongTrack_81B9C24 -> musicSongFCTrack1_81B9C24
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81B9C24
+- bgmSongTrack_81B9C24

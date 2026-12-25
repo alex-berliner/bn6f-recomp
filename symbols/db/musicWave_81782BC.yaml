@@ -1,0 +1,47 @@
+name: musicWave_81782BC
+address: '0x081782BC'
+kind: data
+status: probable
+summary: 'Proposed name: spriteSheetGfxTiles_81782BC. Sprite graphics block for an object sheet, referenced
+  by a three-word sprite graphics header entry that carries a 0x3C08 tag and a 0xFF00FF mask.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Pointed to from dword_81574EC, a three-word entry in a sprite graphics record list that also
+    holds the 0xFF00FF mask word, which is typical for colour keyed sprite graphics.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81782BC|spriteSheetGfxTiles_81782BC' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81574EC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is mostly zero bytes with sparse non-zero runs, which fits tile graphics where empty
+    or transparent tiles are common.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81782BC|spriteSheetGfxTiles_81782BC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81782BC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xF2, 0x27, 0xB, 0x80, 0x80, 0x5F, 0x7F, 0x5 / .byte 0x7F, 0xAC, 0x80,
+    0x82, 0x0, 0x7F, 0x0, 0x82, 0x9E, 0x / .byte 0xAC, 0x7F, 0x0, 0x35, 0xD6, 0x90, 0x19, 0x5F, 0x35,
+    0'
+open_questions:
+- Which sprite sheet this is and whether the tile format is 4bpp or 8bpp.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81782BC -> spriteSheetGfxTiles_81782BC
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: rename spriteSheetGfxTiles_81782BC -> musicWave_81782BC
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81782BC
+- spriteSheetGfxTiles_81782BC

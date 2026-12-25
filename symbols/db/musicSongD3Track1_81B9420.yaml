@@ -1,0 +1,49 @@
+name: musicSongD3Track1_81B9420
+address: '0x081B9420'
+kind: data
+status: probable
+summary: 'Proposed name: musicTrackDataD4_81B9420. Sound command stream for one track of the D4 song.
+  It is a run of control bytes (0xB0 to 0xBF range) and note or voice bytes, ending in a 0xB1 end marker
+  and padding.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81B9450, the D4 song header, points to this label as its track data, so it is the track
+    that song plays.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9420|musicTrackDataD4_81B9420' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B9450; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 48 bytes mix 0xB0 to 0xBF command bytes with 0x80 to 0xD6 values and finish with 0xB1 and
+    zero padding, which reads like an audio sequencer track rather than graphics or a table of pointers.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B9420|musicTrackDataD4_81B9420)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B9420:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC1, 0x18, 0xC0, 0x40, 0xD3, 0x3D, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x30,
+    0x81, 0x28, 0x81, 0x40, 0xD0, 0x3C, 0x4, 0 / .byte 0xBD, 0x1, 0xD6, 0x3A, 0x7F, 0x87, 0x35, 0x87,
+    0x35, 0'
+open_questions:
+- Exact meaning of each command byte in this sequencer format, and whether the track is played through
+  a loop.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81B9420 -> musicTrackDataD4_81B9420
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: rename musicTrackDataD4_81B9420 -> musicSongD3Track1_81B9420
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81B9420
+- musicTrackDataD4_81B9420

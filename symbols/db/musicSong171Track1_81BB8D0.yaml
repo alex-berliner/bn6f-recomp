@@ -1,0 +1,46 @@
+name: musicSong171Track1_81BB8D0
+address: '0x081BB8D0'
+kind: data
+status: probable
+summary: 'Proposed name: bgmSongTrack_81BB8D0. 28 bytes of sequencer track data for one background music
+  song, a stream of command bytes (0xB1 to 0xBF range) ending in 0x00 0x00.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BB8EC points to byte_81BB8D0 as its track, so it is the song track data used by that
+    music table entry.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB8D0|bgmSongTrack_81BB8D0' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB8EC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are a run of 0xB1 to 0xBF command bytes with parameters, which looks like a music
+    sequencer stream rather than graphics or text.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BB8D0|bgmSongTrack_81BB8D0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BB8D0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xEF, 0x3C, 0x7F, 0x94, 0xBE, 0x36, 0x86, 0x24, 0x86,  / .byte 0x86, 0x9, 0x86,
+    0x0, 0x86, 0xB1, 0x0, 0x0 / dword_81BB8EC::'
+open_questions:
+- Exact command meanings in the sequencer stream, and which song this track belongs to.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81BB8D0 -> bgmSongTrack_81BB8D0
+  where: bn6f b9fd34cc
+  tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: rename bgmSongTrack_81BB8D0 -> musicSong171Track1_81BB8D0
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81BB8D0
+- bgmSongTrack_81BB8D0

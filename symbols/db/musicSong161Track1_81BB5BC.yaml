@@ -1,0 +1,68 @@
+name: musicSong161Track1_81BB5BC
+address: '0x081BB5BC'
+kind: data
+status: probable
+summary: 'Proposed name: musicSong161Track1_81BB5BC. Track 1 of 1 of song 0x161: an m4a command stream
+  (waits, notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Byte stream of music sequencer commands for the song
+  whose header is dword_81BB5E8 (table index 0xB10, 0x162). Bytes such as 0xBB, 0xBD, 0xBE, 0xBF and 0x83
+  look like driver commands.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BB5E8 stores a pointer to byte_81BB5BC as its third word, so this block is the track
+    data that the song header points to.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BB5BC|musicTrackSequenceData_81BB5BC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB5E8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 44 bytes are a run of command and argument pairs in the 0xBB to 0xBF and 0x83 range, with
+    0x00 terminators at the end, which fits a sound driver sequence rather than graphics or text.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BB5BC|musicTrackSequenceData_81BB5BC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BB5BC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD2, 0x41, 0x40, 0x83, 0x42, 0x60, 0x83, 0x44, 0x68,  / .byte 0x46, 0x70,
+    0x83, 0x47, 0x7F, 0x83, 0x49, 0x64, 0x83,  / .byte 0x50, 0x83, 0x46, 0x3C, 0x83, 0x49, 0x28, 0x83,
+    0x4A, '
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081BB5F0 in musicSongHeader_81BB5E8. It is the only pointer to it
+    in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81BB5BC
+  result: explained by the music walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_81BB5BC -> musicSong161Track1_81BB5BC
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+open_questions:
+- The command set is not defined in the context, so the meaning of each byte value is unconfirmed. The
+  trailing 0x00 0x00 may be an end or loop marker.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_81BB5BC

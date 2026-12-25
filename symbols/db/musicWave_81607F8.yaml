@@ -1,0 +1,51 @@
+name: musicWave_81607F8
+address: '0x081607F8'
+kind: data
+status: probable
+summary: 'Proposed name: spriteGfxTiles_81607F8. Large sprite graphics data (about 1024 bytes) loaded
+  through a sprite graphics load record.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'dword_8156F04 is a three-word record: setup word 0x3C08, a graphics pointer to byte_81607F8,
+    and the key value 0xFF00FF. This is the same shape as a sprite graphics load entry, so the block is
+    graphics data.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81607F8|spriteGfxTiles_81607F8' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156F04; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 1024 bytes that begin with zeros and then small varying values, which fits tile or pixel
+    data rather than code.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81607F8|spriteGfxTiles_81607F8)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81607F8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x1, 0xFC, 0x6, 0xF4, 0x10, 0xEA, 0x1B, / .byte 0xE3, 0x1B, 0xE7,
+    0x17, 0xED, 0xE, 0xF8, 0x3, 0x4, 0xF / .byte 0x2D, 0xD1, 0x30, 0xD3, 0x27, 0xDF, 0x18, 0xF2, 0x2,
+    0'
+open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check spriteGfxTiles_81607F8)
+  shows it is used as wave data. Rename to musicWave_81607F8 in bn6f; until then it stays probable.'
+- Whether the data is tile graphics or a palette-indexed image, and what the 0x3C08 setup word and 0xFF00FF
+  key mean for the loader.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81607F8 -> spriteGfxTiles_81607F8
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: rename spriteGfxTiles_81607F8 -> musicWave_81607F8
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81607F8
+- spriteGfxTiles_81607F8

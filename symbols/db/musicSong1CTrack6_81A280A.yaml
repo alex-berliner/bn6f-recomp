@@ -1,0 +1,72 @@
+name: musicSong1CTrack6_81A280A
+address: '0x081A280A'
+kind: data
+status: probable
+summary: 'Proposed name: soundMusicChannelData_81A280A. Sound driver channel command stream for a background
+  music track, about 298 bytes, with repeated note and instrument patterns.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81A2934 is a header whose .word entries point to byte_81A24FD, byte_81A273C and byte_81A280A,
+    so this block is one of that track's channel streams.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A280A|soundMusicChannelData_81A280A'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A2934; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data repeats channel-setup pairs such as 0xBD, 0xBE, 0xBF and 0xC0 followed by note bytes,
+    a pattern typical of a music sequence rather than other game data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81A280A|soundMusicChannelData_81A280A)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81A280A:: / .byte 0xBC, 0x0, 0xBD, 0x24, 0x81, 0xBE, 0x40,
+    0x81, 0xBF / .byte 0x64, 0x81, 0xC0, 0x40, 0x95, 0xA8, 0xB0, 0xB0, 0xC0 / .byte 0x40, 0x92, 0xBF,
+    0x64, 0xA2, 0xBD, 0x24, 0xE3, 0x38 / .byte 0x64, 0x90, 0x3C, 0x88, 0x8C, 0xDB, 0x3D, 0x8C, 0xEF'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The header lists this label as a .word channel pointer among the track's channel streams, which
+    matches a music track channel stream.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A280A' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The definition shows repeated note and instrument patterns (for example the 0x81 0x82 and 0x3C
+    0x3D 0x3E runs) and setup bytes 0xBF and 0xC0 at the start of phrases, which fits the proposed meaning.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check soundMusicChannelData_81A280A)
+  shows it is used as track. Rename to musicSong1CTrack6_81A280A in bn6f; until then it stays probable.'
+- Which channel of the track this stream drives, and what the exact role of the 0xBF and 0xC0 setup bytes
+  is, are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81A280A -> soundMusicChannelData_81A280A
+  where: bn6f ee0d79fa
+  tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: rename soundMusicChannelData_81A280A -> musicSong1CTrack6_81A280A
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_81A280A
+- soundMusicChannelData_81A280A

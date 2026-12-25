@@ -1,0 +1,51 @@
+name: bgTilemap_8617190
+address: '0x08617190'
+kind: data
+status: probable
+summary: 'Proposed name: mapBgAnimData_8617190. Background animation data block loaded with the BG animation
+  callbacks for battle and map backgrounds.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets loads it with the off_8617068 callback table and a 0x800 size,
+    and the map loaders CentralArea_LoadBGAnim, GreenArea_LoadBGAnim and sub_807A9FE use the same call
+    with a 0x1800 size, so it is the BG anim data that is paired with the GFX animation script set.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8617190|mapBgAnimData_8617190' bn6f |
+    grep -v '// symdb:'
+  result: '10 lines in 5 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/CentralArea/loader.s,
+    bn6f/maps/GreenArea/loader.s, and 1 more; referenced from CentralArea_LoadBGAnim, GreenArea_LoadBGAnim,
+    battle_setupBackgroundAssets, sub_807A9FE; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block starts with a small header (0x2020, 0xC, 0) followed by byte fields that look like
+    frame or tile index sequences, consistent with animation data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_8617190|mapBgAnimData_8617190)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_8617190:: / .word 0x2020, 0xC, 0x0 / .byte 0x10, 0x0, 0x8,
+    0x0, 0x20, 0x1, 0x0, 0xD0, 0x1, 0x14,  / .byte 0x0, 0x16, 0x3, 0x0, 0x17, 0x0, 0x18, 0x0, 0x19, 0xE0,
+    / .byte 0x1F, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0, 0x4, 0x0, 0x4'
+open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check mapBgAnimData_8617190)
+  shows it is used as background tilemap. Rename to bgTilemap_8617190 in bn6f; until then it stays probable.'
+- The exact record layout; the data is not decoded in the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_8617190 -> mapBgAnimData_8617190
+  where: bn6f 5cb0f21e
+  tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: rename mapBgAnimData_8617190 -> bgTilemap_8617190
+  where: bn6f 6ee2bd0e
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_8617190
+- mapBgAnimData_8617190
