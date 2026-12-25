@@ -2982,10 +2982,10 @@ static inline call_RunTextScriptBattleRunDialog_result call_RunTextScriptBattleR
 }
 
 typedef struct { u32 r2, r5; } call_sub_802B5DC_result;
-/* register form: generated wrapper: sub_802B5DC has no typed C interface yet */
+/* register form: generated wrapper: chatbox_runEText2030860Script_802B5DC has no typed C interface yet */
 static inline call_sub_802B5DC_result call_sub_802B5DC(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_802B5DC);
+    GUEST_CALL(chatbox_runEText2030860Script_802B5DC);
     return (call_sub_802B5DC_result){ R2, R5 };
 }
 
@@ -3554,7 +3554,7 @@ Next battle_panelTargetCursorUpdate(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802AD84 ── */
+/* ── battle_stepRemoveSlotObjects_802AD84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 BattleObject *get_enemy_sprite_by_slot(S20364C0 *object);
 /* generated wrapper: battle_getEnemySpriteBySlot calls its typed function get_enemy_sprite_by_slot directly (C values, no guest registers) */
@@ -3633,7 +3633,7 @@ void update_enemy_entry(S20364C0 *unit) {
     unit->WaitTimer = 8;
 }
 
-Next sub_802AD84(void) {
+Next battle_stepRemoveSlotObjects_802AD84(void) {
     update_enemy_entry(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
@@ -4115,9 +4115,9 @@ Next battle_getEnemySpriteBySlot(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802AF42 ── */
+/* ── battle_removePrevSlotObject_802AF42 ── */
 /*
- * sub_802AF42: Proposed name: battle_enemySlotRemoveAndDecCount_802AF42. Removes an enemy from its slot by
+ * battle_removePrevSlotObject_802AF42: Proposed name: battle_enemySlotRemoveAndDecCount_802AF42. Removes an enemy from its slot by
  * hiding its sprite and lowering the battle's enemy and alliance counters
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -4125,7 +4125,7 @@ Next battle_getEnemySpriteBySlot(void) {
  * THUMB, bn6f asm03_0.s:11026). Contract: inputs r5 r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802AF42_typed) */
-static Next L_sub_802AF42(void) {
+static Next L_battle_removePrevSlotObject_802AF42(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R5 = r5; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r5 = R5; r10 = R10; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r5 = R5, r10 = R10, lr = LR;
@@ -4186,14 +4186,14 @@ static Next L_sub_802AF42(void) {
 static void sub_802AF42_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_802AF42);
+    run(L_battle_removePrevSlotObject_802AF42);
     LR = return_address;
 }
 
 /*
- * sub_802AF42(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_removePrevSlotObject_802AF42(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802AF42(void) {
+Next battle_removePrevSlotObject_802AF42(void) {
     sub_802AF42_typed(R5);
     return DONE;
 }
@@ -5018,7 +5018,7 @@ Next sound_playSfx66(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802B5DC ── */
+/* ── chatbox_runEText2030860Script_802B5DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result_sub_802B5DC;
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
@@ -5034,9 +5034,9 @@ void show_chatbox_script(u32 script_idx) {
     call_chatbox_runScript_sub_802B5DC(A_eTextScript2030860, script_idx);
 }
 
-/* sub_802B5DC(r0 = script index): tail of the chatbox script launcher.
+/* chatbox_runEText2030860Script_802B5DC(r0 = script index): tail of the chatbox script launcher.
  * Results in r2/r5 come from chatbox_runScript and are left as the callee sets them. */
-Next sub_802B5DC(void) {
+Next chatbox_runEText2030860Script_802B5DC(void) {
     show_chatbox_script(R0);
     RETURN_TO_CALLER();
 }
@@ -5060,9 +5060,9 @@ Next RunTextScriptBattleRunDialog(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802B6EC ── */
+/* ── sub_802B6ECEnterWithR6Set_802B6EC ── */
 /*
- * sub_802B6EC: Proposed name: battleObject_initOnceThenWaitStep_802B6EC. Sets a first-frame flag and enters the
+ * sub_802B6ECEnterWithR6Set_802B6EC: Proposed name: battleObject_initOnceThenWaitStep_802B6EC. Sets a first-frame flag and enters the
  * shared step body, so setup runs once and later frames only wait.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -5071,7 +5071,7 @@ Next RunTextScriptBattleRunDialog(void) {
  * r0 r1 r2 r3 r5 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802B6EC_typed) */
-static Next L_sub_802B6EC(void) {
+static Next L_sub_802B6ECEnterWithR6Set_802B6EC(void) {
 #define SAVE do { R6 = r6; } while (0)
 #define LOAD do { r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; } while (0)
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
@@ -5105,17 +5105,17 @@ static u32 sub_802B6EC_typed(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32
     R6 = a6;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_802B6EC);
+    run(L_sub_802B6ECEnterWithR6Set_802B6EC);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_802B6EC(r0 = a0, r1 = a1, r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7) -> r0. The other results
+ * sub_802B6ECEnterWithR6Set_802B6EC(r0 = a0, r1 = a1, r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7) -> r0. The other results
  * its contract lists (nz c v r1 r2 r3 r5 lr) stay in the guest registers as the lifted body leaves them. The
  * lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802B6EC(void) {
+Next sub_802B6ECEnterWithR6Set_802B6EC(void) {
     R0 = sub_802B6EC_typed(R0, R1, R2, R3, R4, R5, R6, R7);
     return DONE;
 }
@@ -7215,7 +7215,7 @@ Next battle_chipSelectWaitButtonThenBranch_802C280(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802C2D0 ── */
+/* ── battle_newVirusDataMessageStep_802C2D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ByteRowLookup get_byte_in_row(u32 row, u32 index);
 /* generated wrapper: table_GetByte16Row_203EAE0_800AB3A calls its typed function get_byte_in_row directly (C values, no guest registers) */
@@ -7288,8 +7288,8 @@ static u32 advance_new_virus_notice(u32 obj) {
     return obj;
 }
 
-/* sub_802C2D0: r5 = notice object; r5 is the only input and output used here. */
-Next sub_802C2D0(void) {
+/* battle_newVirusDataMessageStep_802C2D0: r5 = notice object; r5 is the only input and output used here. */
+Next battle_newVirusDataMessageStep_802C2D0(void) {
     R5 = advance_new_virus_notice(R5);
     RETURN_TO_CALLER();
 }
@@ -9051,7 +9051,7 @@ Next sub_802CBA4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802CBAC ── */
+/* ── battle_dispatchByStateByte1_802CBAC ── */
 /* Effect handlers reached through the table at A_off_802CBC0. The byte at object+1 selects the
  * entry (byte offsets 0, 4, 8). Each handler is a Thumb address with the low bit set. */
 
@@ -9070,10 +9070,10 @@ static void run_object_effect_handler(Rec_run_object_effect_handler_object *obje
     call_effect_handler(kind, handler);
 }
 
-/* sub_802CBAC(r5 = object) -> returns to the caller.
+/* battle_dispatchByStateByte1_802CBAC(r5 = object) -> returns to the caller.
  * The original's push/pop of lr is replaced by saving the caller's return address
  * and restoring it before returning. */
-Next sub_802CBAC(void) {
+Next battle_dispatchByStateByte1_802CBAC(void) {
     u32 caller_lr = LR;
     run_object_effect_handler(G(Rec_run_object_effect_handler_object, R5));
     LR = caller_lr;
@@ -9889,9 +9889,9 @@ Next initStateCounters100_802D08C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802D09E ── */
+/* ── tableAddSaturatedByteColumn7_802D09E ── */
 /*
- * sub_802D09E: Proposed name: battle_addToRowCounterSaturated_802D09E. Adds a value to column 7 of a battle row
+ * tableAddSaturatedByteColumn7_802D09E: Proposed name: battle_addToRowCounterSaturated_802D09E. Adds a value to column 7 of a battle row
  * table, clamping the byte at 255.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -9899,7 +9899,7 @@ Next initStateCounters100_802D08C(void) {
  * THUMB, bn6f asm03_0.s:15576). Contract: inputs r0 r1 r2 r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802D09E_typed) */
-static Next L_sub_802D09E(void) {
+static Next L_tableAddSaturatedByteColumn7_802D09E(void) {
 #define SAVE do { R0 = r0; R1 = r1; R3 = r3; R4 = r4; R6 = r6; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r3 = R3; r4 = R4; r5 = R5; r6 = R6; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r3 = R3, r4 = R4, r5 = R5, r6 = R6, lr = LR;
@@ -9953,15 +9953,15 @@ static void sub_802D09E_typed(u32 a0, u32 a1, u32 a2, u32 a5) {
     R2 = a2;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_802D09E);
+    run(L_tableAddSaturatedByteColumn7_802D09E);
     LR = return_address;
 }
 
 /*
- * sub_802D09E(r0 = a0, r1 = a1, r2 = a2, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter
+ * tableAddSaturatedByteColumn7_802D09E(r0 = a0, r1 = a1, r2 = a2, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter
  * returns DONE.
  */
-Next sub_802D09E(void) {
+Next tableAddSaturatedByteColumn7_802D09E(void) {
     sub_802D09E_typed(R0, R1, R2, R5);
     return DONE;
 }
@@ -10227,9 +10227,9 @@ Next battle_initResultEntryFromSideFlags_802D118(void) {
     return DONE;
 }
 
-/* ── sub_802D144 ── */
+/* ── clearTableEntryByte8_802D144 ── */
 /*
- * sub_802D144: Proposed name: battle_clearResultEntryFlagByte8_802D144. Clears one flag byte in the battle
+ * clearTableEntryByte8_802D144: Proposed name: battle_clearResultEntryFlagByte8_802D144. Clears one flag byte in the battle
  * result table entry.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -10237,7 +10237,7 @@ Next battle_initResultEntryFromSideFlags_802D118(void) {
  * THUMB, bn6f asm03_0.s:15679). Contract: inputs r0 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802D144_typed) */
-static Next L_sub_802D144(void) {
+static Next L_clearTableEntryByte8_802D144(void) {
 #define SAVE do { R1 = r1; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
@@ -10268,14 +10268,14 @@ static Next L_sub_802D144(void) {
 static void sub_802D144_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_802D144);
+    run(L_clearTableEntryByte8_802D144);
     LR = return_address;
 }
 
 /*
- * sub_802D144(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * clearTableEntryByte8_802D144(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802D144(void) {
+Next clearTableEntryByte8_802D144(void) {
     sub_802D144_typed(R0);
     return DONE;
 }
@@ -10431,9 +10431,9 @@ Next sub_802D176(void) {
     return DONE;
 }
 
-/* ── sub_802D184 ── */
+/* ── table_sumRowBonusWithStateNibble_802D184 ── */
 /*
- * sub_802D184: Proposed name: battle_sumStateAndTableBonus_802D184. Builds a numeric total from a battle state
+ * table_sumRowBonusWithStateNibble_802D184: Proposed name: battle_sumStateAndTableBonus_802D184. Builds a numeric total from a battle state
  * nibble and two table byte checks, adding fixed bonuses and a doubled table value.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -10441,7 +10441,7 @@ Next sub_802D176(void) {
  * THUMB, bn6f asm03_0.s:15752). Contract: inputs r0 r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802D184_typed) */
-static Next L_sub_802D184(void) {
+static Next L_table_sumRowBonusWithStateNibble_802D184(void) {
 #define SAVE do { R0 = r0; R1 = r1; R4 = r4; R7 = r7; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r4 = R4; r7 = R7; lr = LR; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r4 = R4, r7 = R7, lr = LR, c = cpu.c, v = cpu.v;
@@ -10508,14 +10508,14 @@ L_0802D1A2:;
 static void sub_802D184_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_802D184);
+    run(L_table_sumRowBonusWithStateNibble_802D184);
     LR = return_address;
 }
 
 /*
- * sub_802D184(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * table_sumRowBonusWithStateNibble_802D184(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802D184(void) {
+Next table_sumRowBonusWithStateNibble_802D184(void) {
     sub_802D184_typed(R0);
     return DONE;
 }
@@ -10625,9 +10625,9 @@ Next getBattleSideCounter(void) {
     return DONE;
 }
 
-/* ── sub_802D1C8 ── */
+/* ── battle_setFlag2Bit8000OnSlotObjects_802D1C8 ── */
 /*
- * sub_802D1C8: Proposed name: battle_releaseSideSlotEntries_802D1C8. Walks three pointer slots of the current
+ * battle_setFlag2Bit8000OnSlotObjects_802D1C8: Proposed name: battle_releaseSideSlotEntries_802D1C8. Walks three pointer slots of the current
  * battle state for one side and releases each non-null entry.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -10635,7 +10635,7 @@ Next getBattleSideCounter(void) {
  * THUMB, bn6f asm03_0.s:15802). Contract: inputs r0 r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802D1C8_typed) */
-static Next L_sub_802D1C8(void) {
+static Next L_battle_setFlag2Bit8000OnSlotObjects_802D1C8(void) {
 #define SAVE do { R0 = r0; R1 = r1; R4 = r4; R5 = r5; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r4 = R4; r5 = R5; r10 = R10; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r4 = R4, r5 = R5, r10 = R10, lr = LR;
@@ -10694,14 +10694,14 @@ L_0802D1E2:;
 static void sub_802D1C8_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_802D1C8);
+    run(L_battle_setFlag2Bit8000OnSlotObjects_802D1C8);
     LR = return_address;
 }
 
 /*
- * sub_802D1C8(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_setFlag2Bit8000OnSlotObjects_802D1C8(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802D1C8(void) {
+Next battle_setFlag2Bit8000OnSlotObjects_802D1C8(void) {
     sub_802D1C8_typed(R0);
     return DONE;
 }
@@ -11636,7 +11636,7 @@ Next playerAI_dispatchPickStateStep_802D4C6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802D4F0 ── */
+/* ── playerAI_startRandomChipUnlessTargetFlag200_802D4F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_802D4F0;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
@@ -11809,8 +11809,8 @@ AiChipChoice ai_decide_chip_attack(u32 r2, BattleObject *obj, Rec_ai_decide_chip
     return set_up_random_chip((uintptr_t)obj, ai_state, attack_vars);
 }
 
-/* sub_802D4F0(r2, r5 = battle object, r6 = AI state, r7 = attack vars) -> r0, r1, flags */
-Next sub_802D4F0(void) {
+/* playerAI_startRandomChipUnlessTargetFlag200_802D4F0(r2, r5 = battle object, r6 = AI state, r7 = attack vars) -> r0, r1, flags */
+Next playerAI_startRandomChipUnlessTargetFlag200_802D4F0(void) {
     AiChipChoice choice = ai_decide_chip_attack(R2, G(BattleObject, R5), G(Rec_ai_decide_chip_attack_ai_state, R6), G(Rec_set_up_random_chip_attack_vars, R7));
     R0 = choice.used_chip;
     R1 = choice.r1;
@@ -11985,16 +11985,16 @@ Next battle_getSpawnSlotByte(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802D658 ── */
+/* ── storeByteToArray2000070_802D658 ── */
 /*
- * sub_802D658: Routine entry at the start of a routine; no meaning recorded yet.
+ * storeByteToArray2000070_802D658: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0802D658-0802D65E
  * THUMB, bn6f asm03_0.s:16567). Contract: inputs r0 r1 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802D658_typed) */
-static Next L_sub_802D658(void) {
+static Next L_storeByteToArray2000070_802D658(void) {
 #define SAVE do { R2 = r2; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, lr = LR;
@@ -12016,14 +12016,14 @@ static void sub_802D658_typed(u32 a0, u32 a1) {
     R0 = a0;
     R1 = a1;
     u32 return_address = LR;
-    run(L_sub_802D658);
+    run(L_storeByteToArray2000070_802D658);
     LR = return_address;
 }
 
 /*
- * sub_802D658(r0 = a0, r1 = a1) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * storeByteToArray2000070_802D658(r0 = a0, r1 = a1) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802D658(void) {
+Next storeByteToArray2000070_802D658(void) {
     sub_802D658_typed(R0, R1);
     return DONE;
 }
@@ -12109,10 +12109,10 @@ static inline u32 call_sub_802DD1E_typed(u32 arg) {
     return zero_return_value();
 }
 
-/* register form: calls sub_802DD10 outside this file, which has no typed C interface yet */
+/* register form: calls battle_setAiFlag8000000IfObject_802DD10 outside this file, which has no typed C interface yet */
 static void sub_802DD10_typed(u32 arg) {
     R0 = arg;
-    GUEST_CALL(sub_802DD10);
+    GUEST_CALL(battle_setAiFlag8000000IfObject_802DD10);
 }
 
 /* register form: calls ai_checkUnk48FlagSet_802DD4A outside this file, which has no typed C interface yet */
@@ -12124,7 +12124,7 @@ static u32 sub_802DD4A_typed(u32 arg) {
 
 /* tick drive on the two A_dword_203C970-state objects.
  * If the state byte at +3 is 0, run sub_802DD1E on each of the two pointers (base+8, base+0xC),
- * calling sub_802DD10 on whichever returns nonzero, then mark the gate byte +3 with 4.
+ * calling battle_setAiFlag8000000IfObject_802DD10 on whichever returns nonzero, then mark the gate byte +3 with 4.
  * Otherwise poll both with ai_checkUnk48FlagSet_802DD4A; if both return zero, clear byte +4 to 0.
  * Returns byte_203C974 (state at base+4) in r0, with NZ set as for a plain load. */
 u32 tick_state(Rec_tick_state_base *base) {
@@ -12223,10 +12223,10 @@ Next ai_attackLandDelayedHitStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802D8F0 ── */
+/* ── aiAttack_waitThenExitAttackState_802D8F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_struct2035280_byte_1c(u8 value);
-/* generated wrapper: sub_801E0D0 calls its typed function set_struct2035280_byte_1c directly (C values, no guest registers) */
+/* generated wrapper: battle_setByte203529C_801E0D0 calls its typed function set_struct2035280_byte_1c directly (C values, no guest registers) */
 static inline void call_sub_801E0D0_sub_802D8F0(u32 value) {
     set_struct2035280_byte_1c((u8)value);
 }
@@ -12284,9 +12284,9 @@ static void step_attack_timer(BattleObject *object, AIAttackVars *attack_vars) {
     call_object_exitAttackState_sub_802D8F0((uintptr_t)object, 0, 0);
 }
 
-/* sub_802D8F0: 0802D8F0-0802D926 THUMB, bn6f asm03_0.s:16922
+/* aiAttack_waitThenExitAttackState_802D8F0: 0802D8F0-0802D926 THUMB, bn6f asm03_0.s:16922
  * inputs: r5 r6 r7 lr; outputs: lr (the flags are clobbered) */
-Next sub_802D8F0(void) {
+Next aiAttack_waitThenExitAttackState_802D8F0(void) {
     step_attack_timer(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
@@ -12525,7 +12525,7 @@ static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battl
 }
 
 void set_struct2035280_byte_1c(u8 value);
-/* generated wrapper: sub_801E0D0 calls its typed function set_struct2035280_byte_1c directly (C values, no guest registers) */
+/* generated wrapper: battle_setByte203529C_801E0D0 calls its typed function set_struct2035280_byte_1c directly (C values, no guest registers) */
 static inline void call_sub_801E0D0(u32 value) {
     set_struct2035280_byte_1c((u8)value);
 }
@@ -12704,7 +12704,7 @@ Next battle_initNaviObjectFromStats(void) {
 /* ── aiAttack_countdownAndExitState_802DA78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_struct2035280_byte_1c(u8 value);
-/* generated wrapper: sub_801E0D0 calls its typed function set_struct2035280_byte_1c directly (C values, no guest registers) */
+/* generated wrapper: battle_setByte203529C_801E0D0 calls its typed function set_struct2035280_byte_1c directly (C values, no guest registers) */
 static inline void call_sub_801E0D0_aiAttack_countdownAndExitState_802DA78(u32 value) {
     set_struct2035280_byte_1c((u8)value);
 }
@@ -13229,8 +13229,8 @@ L_0802DB80:;
     ST16(r5 + 0x26, r0);
     /* 0802DC1C: mov r0, #1 */
     r0 = 1;
-    /* 0802DC1E: bl sub_801E0D0 */
-    { R0 = r0; SYNC_SNAP(R1, R2, R4, R5, R7) LR = (u32)0x802DC22 | 1u; CALL_LEAF(sub_801E0D0, 0x802DC22); SYNC_CHECK(0x802DC22, R1, R2, R4, R5, R7); lr = LR; RET_ASSERT(0x802DC22); }
+    /* 0802DC1E: bl battle_setByte203529C_801E0D0 */
+    { R0 = r0; SYNC_SNAP(R1, R2, R4, R5, R7) LR = (u32)0x802DC22 | 1u; CALL_LEAF(battle_setByte203529C_801E0D0, 0x802DC22); SYNC_CHECK(0x802DC22, R1, R2, R4, R5, R7); lr = LR; RET_ASSERT(0x802DC22); }
     /* 0802DC22: bl battleRefreshTrackedObjectArmPos_801DBD4 */
     {  SYNC_SNAP(R4, R5, R7) LR = (u32)0x802DC26 | 1u; CALL_LEAF(battleRefreshTrackedObjectArmPos_801DBD4, 0x802DC26); SYNC_CHECK(0x802DC26, R4, R5, R7); r2 = R2; lr = LR; RET_ASSERT(0x802DC26); }
     /* 0802DC26: ldrb r0, [r5,#0x16] */
@@ -13365,8 +13365,8 @@ L_0802DC7C:;
     if (COND_GT) goto L_0802DCA0;
     /* 0802DC84: mov r0, #0 */
     r0 = 0;
-    /* 0802DC86: bl sub_801E0D0 */
-    { R0 = r0; SYNC_SNAP(R7) LR = (u32)0x802DC8A | 1u; CALL_LEAF(sub_801E0D0, 0x802DC8A); SYNC_CHECK(0x802DC8A, R7); lr = LR; RET_ASSERT(0x802DC8A); }
+    /* 0802DC86: bl battle_setByte203529C_801E0D0 */
+    { R0 = r0; SYNC_SNAP(R7) LR = (u32)0x802DC8A | 1u; CALL_LEAF(battle_setByte203529C_801E0D0, 0x802DC8A); SYNC_CHECK(0x802DC8A, R7); lr = LR; RET_ASSERT(0x802DC8A); }
     /* 0802DC8A: ldr r0, dword_802DCBC // =0x6800 */
     r0 = 0x6800;
     /* 0802DC8C: bl ClearAIDataUnk0x48Flag */
@@ -13436,16 +13436,16 @@ Next battle_getLoadedNaviId(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802DCD8 ── */
+/* ── sub_802DCD8_storeByte203CED4_802DCD8 ── */
 /*
- * sub_802DCD8: Routine entry at the start of a routine; no meaning recorded yet.
+ * sub_802DCD8_storeByte203CED4_802DCD8: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0802DCD8-0802DCDE
  * THUMB, bn6f asm03_0.s:17373). Contract: inputs r0 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802DCD8_typed) */
-static Next L_sub_802DCD8(void) {
+static Next L_sub_802DCD8_storeByte203CED4_802DCD8(void) {
 #define SAVE do { R1 = r1; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
@@ -13466,14 +13466,14 @@ static Next L_sub_802DCD8(void) {
 static void sub_802DCD8_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_802DCD8);
+    run(L_sub_802DCD8_storeByte203CED4_802DCD8);
     LR = return_address;
 }
 
 /*
- * sub_802DCD8(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * sub_802DCD8_storeByte203CED4_802DCD8(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802DCD8(void) {
+Next sub_802DCD8_storeByte203CED4_802DCD8(void) {
     sub_802DCD8_typed(R0);
     return DONE;
 }
@@ -13552,7 +13552,7 @@ Next ai_CheckSpecialFlagPair_802DCEC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802DD10 ── */
+/* ── battle_setAiFlag8000000IfObject_802DD10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 AIFlagsResult set_ai_data_flags(u32 flag_bits, BattleObject *battle_object);
 /* generated wrapper: SetAIData_Unk_44_Flag calls its typed function set_ai_data_flags directly (C values, no guest registers) */
@@ -13572,8 +13572,8 @@ u32 set_ai_data_unk44_flag_if_selected(BattleObject *battle_object, u32 incoming
     return call_SetAIData_Unk_44_Flag_sub_802DD10(AI_FLAG_SET_IF_OBJECT_PRESENT, battle_object);
 }
 
-/* sub_802DD10(r0 = battle object or 0, r3 = in/out) -> r3; r5 preserved */
-Next sub_802DD10(void) {
+/* battle_setAiFlag8000000IfObject_802DD10(r0 = battle object or 0, r3 = in/out) -> r3; r5 preserved */
+Next battle_setAiFlag8000000IfObject_802DD10(void) {
     u32 entry_r5 = R5;
     R3 = set_ai_data_unk44_flag_if_selected(G(BattleObject, R0), R3);
     R5 = entry_r5;
@@ -13677,16 +13677,16 @@ Next ai_checkUnk48FlagSet_802DD4A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802DD62 ── */
+/* ── battle_decrementByte18AtPtr58_802DD62 ── */
 /*
- * sub_802DD62: Routine entry at the start of a routine; no meaning recorded yet.
+ * battle_decrementByte18AtPtr58_802DD62: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0802DD62-0802DD70
  * THUMB, bn6f asm03_0.s:17490). Contract: inputs r0 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802DD62_typed) */
-static Next L_sub_802DD62(void) {
+static Next L_battle_decrementByte18AtPtr58_802DD62(void) {
 #define SAVE do { R1 = r1; R2 = r2; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, lr = LR;
@@ -13715,14 +13715,14 @@ L_0802DD6E:;
 static void sub_802DD62_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_802DD62);
+    run(L_battle_decrementByte18AtPtr58_802DD62);
     LR = return_address;
 }
 
 /*
- * sub_802DD62(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_decrementByte18AtPtr58_802DD62(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802DD62(void) {
+Next battle_decrementByte18AtPtr58_802DD62(void) {
     sub_802DD62_typed(R0);
     return DONE;
 }
@@ -14103,9 +14103,9 @@ Next battle_dispatchHandSlotChip(void) {
     return DONE;
 }
 
-/* ── sub_802DF34 ── */
+/* ── battle_startChipAttackAndCount_802DF34 ── */
 /*
- * sub_802DF34: Proposed name: battle_loadChipAttackIntoObject_802DF34. Loads a chip's attack data into the
+ * battle_startChipAttackAndCount_802DF34: Proposed name: battle_loadChipAttackIntoObject_802DF34. Loads a chip's attack data into the
  * object's attack fields and starts its attack action.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -14113,7 +14113,7 @@ Next battle_dispatchHandSlotChip(void) {
  * THUMB, bn6f asm03_0.s:17689). Contract: inputs r0 r1 r2 r5 r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802DF34_typed) */
-static Next L_sub_802DF34(void) {
+static Next L_battle_startChipAttackAndCount_802DF34(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R7 = r7; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; r5 = R5; r7 = R7; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, r5 = R5, r7 = R7, lr = LR;
@@ -14226,22 +14226,22 @@ static void sub_802DF34_typed(u32 a0, u32 a1, u32 a2, u32 a5) {
     R2 = a2;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_802DF34);
+    run(L_battle_startChipAttackAndCount_802DF34);
     LR = return_address;
 }
 
 /*
- * sub_802DF34(r0 = a0, r1 = a1, r2 = a2, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter
+ * battle_startChipAttackAndCount_802DF34(r0 = a0, r1 = a1, r2 = a2, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter
  * returns DONE.
  */
-Next sub_802DF34(void) {
+Next battle_startChipAttackAndCount_802DF34(void) {
     sub_802DF34_typed(R0, R1, R2, R5);
     return DONE;
 }
 
-/* ── sub_802DF8C ── */
+/* ── battle_startChipAttack_802DF8C ── */
 /*
- * sub_802DF8C: Proposed name: battleObject_loadChipAttackData_802DF8C. Loads a chip's attack stats from the
+ * battle_startChipAttack_802DF8C: Proposed name: battleObject_loadChipAttackData_802DF8C. Loads a chip's attack stats from the
  * chip database into the battle object's attack slot and refreshes the battle HUD.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -14249,7 +14249,7 @@ Next sub_802DF34(void) {
  * THUMB, bn6f asm03_0.s:17735). Contract: inputs r0 r1 r2 r5 r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802DF8C_typed) */
-static Next L_sub_802DF8C(void) {
+static Next L_battle_startChipAttack_802DF8C(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R7 = r7; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r5 = R5; r7 = R7; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r5 = R5, r7 = R7, lr = LR;
@@ -14336,15 +14336,15 @@ static void sub_802DF8C_typed(u32 a0, u32 a1, u32 a2, u32 a5) {
     R2 = a2;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_802DF8C);
+    run(L_battle_startChipAttack_802DF8C);
     LR = return_address;
 }
 
 /*
- * sub_802DF8C(r0 = a0, r1 = a1, r2 = a2, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter
+ * battle_startChipAttack_802DF8C(r0 = a0, r1 = a1, r2 = a2, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter
  * returns DONE.
  */
-Next sub_802DF8C(void) {
+Next battle_startChipAttack_802DF8C(void) {
     sub_802DF8C_typed(R0, R1, R2, R5);
     return DONE;
 }
@@ -15253,16 +15253,16 @@ Next getPointerFromTable802E260_802E252(void) {
     return DONE;
 }
 
-/* ── sub_802E284 ── */
+/* ── sub_802E284_getTablePointerByIndex_802E284 ── */
 /*
- * sub_802E284: Routine entry at the start of a routine; no meaning recorded yet.
+ * sub_802E284_getTablePointerByIndex_802E284: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0802E284-0802E2C4
  * THUMB, bn6f asm03_0.s:18225). Contract: inputs r0 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802E284_typed) */
-static Next L_sub_802E284(void) {
+static Next L_sub_802E284_getTablePointerByIndex_802E284(void) {
 #define SAVE do { R0 = r0; R1 = r1; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
@@ -15285,14 +15285,14 @@ static Next L_sub_802E284(void) {
 static void sub_802E284_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_802E284);
+    run(L_sub_802E284_getTablePointerByIndex_802E284);
     LR = return_address;
 }
 
 /*
- * sub_802E284(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * sub_802E284_getTablePointerByIndex_802E284(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802E284(void) {
+Next sub_802E284_getTablePointerByIndex_802E284(void) {
     sub_802E284_typed(R0);
     return DONE;
 }
@@ -15308,11 +15308,11 @@ static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_processSelected
 }
 
 typedef struct { u32 r0, r1, r2, r6, r7; } call_sub_802E558_result;
-/* register form: generated wrapper: sub_802E558 has no typed C interface yet */
+/* register form: generated wrapper: battle_getValidChipIdAtR7_802E558 has no typed C interface yet */
 static inline call_sub_802E558_result call_sub_802E558(u32 r0, u32 r7) {
     R0 = r0;
     R7 = r7;
-    GUEST_CALL(sub_802E558);
+    GUEST_CALL(battle_getValidChipIdAtR7_802E558);
     return (call_sub_802E558_result){ R0, R1, R2, R6, R7 };
 }
 
@@ -15419,14 +15419,14 @@ static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0)
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_801E2BA_result_battle_processSelectedChip;
-/* register form: generated wrapper: sub_801E2BA has no typed C interface yet */
+/* register form: generated wrapper: battle_showTextWithValue_801E2BA has no typed C interface yet */
 static inline call_sub_801E2BA_result_battle_processSelectedChip call_sub_801E2BA_battle_processSelectedChip(u32 r0, u32 r4, BattleObject *r5, u32 r6, u32 r7) {
     R0 = r0;
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_801E2BA);
+    GUEST_CALL(battle_showTextWithValue_801E2BA);
     return (call_sub_801E2BA_result_battle_processSelectedChip){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -15462,7 +15462,7 @@ static inline call_battle_initAllianceEntryDefaults_result_battle_processSelecte
 }
 
 void update_entry_countdown(u32 slot);
-/* generated wrapper: sub_802E790 calls its typed function update_entry_countdown directly (C values, no guest registers) */
+/* generated wrapper: battle_tickRecordListShuffle_802E790 calls its typed function update_entry_countdown directly (C values, no guest registers) */
 static inline void call_sub_802E790(u32 slot) {
     update_entry_countdown(slot);
 }
@@ -15551,7 +15551,7 @@ static void select_standard_chip(u32 side, Rec_commit_network_chip_entry *entry,
 static void select_chip(u32 side, Rec_commit_network_chip_entry *entry) {
     call_sub_802E558_result sel = call_sub_802E558(side, (u32)(uintptr_t)entry);
     u32 chip = sel.r0 & 0x1FF;
-    /* Second result of sub_802E558, kept in a stack slot in the original.
+    /* Second result of battle_getValidChipIdAtR7_802E558, kept in a stack slot in the original.
      * Nonzero means the selection is already reserved, so the checks are skipped. */
     u32 reserved = sel.r1;
     entry->unk_24 = chip;
@@ -15581,7 +15581,7 @@ static void select_chip(u32 side, Rec_commit_network_chip_entry *entry) {
 }
 
 /* Per-side update: runs the chip selection when the entry is active, then the
- * common epilogue (last-selection bookkeeping and sub_802E790). */
+ * common epilogue (last-selection bookkeeping and battle_tickRecordListShuffle_802E790). */
 void process_selected_chip(u32 side) {
     u32 entry = (u32)(uintptr_t)call_getEntryPtr_2036120_1D0_802E070_battle_processSelectedChip(side).r0;
     if (LD8(entry) != 0) {
@@ -15758,9 +15758,9 @@ Next battle_readRecordHalfword4_802E454(void) {
     return DONE;
 }
 
-/* ── sub_802E45E ── */
+/* ── battle_copyIntoRecordByIndex_802E45E ── */
 /*
- * sub_802E45E: Proposed name: battle_copyPacketIntoRecord_802E45E. Writes a link packet into a battle record,
+ * battle_copyIntoRecordByIndex_802E45E: Proposed name: battle_copyPacketIntoRecord_802E45E. Writes a link packet into a battle record,
  * filling the unused part of the record with 0xFFFF first.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -15768,7 +15768,7 @@ Next battle_readRecordHalfword4_802E454(void) {
  * (0802E45E-0802E490 THUMB, bn6f asm03_0.s:18474). Contract: inputs r0 r1 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802E45E_typed) */
-static Next L_sub_802E45E(void) {
+static Next L_battle_copyIntoRecordByIndex_802E45E(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R5 = r5; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; r5 = R5; lr = LR; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, r5 = R5, lr = LR, c = cpu.c, v = cpu.v;
@@ -15832,14 +15832,14 @@ static void sub_802E45E_typed(u32 a0, u32 a1) {
     R0 = a0;
     R1 = a1;
     u32 return_address = LR;
-    run(L_sub_802E45E);
+    run(L_battle_copyIntoRecordByIndex_802E45E);
     LR = return_address;
 }
 
 /*
- * sub_802E45E(r0 = a0, r1 = a1) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_copyIntoRecordByIndex_802E45E(r0 = a0, r1 = a1) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802E45E(void) {
+Next battle_copyIntoRecordByIndex_802E45E(void) {
     sub_802E45E_typed(R0, R1);
     return DONE;
 }
@@ -16067,7 +16067,7 @@ Next zeroFill_802E544(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802E558 ── */
+/* ── battle_getValidChipIdAtR7_802E558 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
@@ -16083,7 +16083,7 @@ static inline call_sub_802E1B4_result call_sub_802E1B4(u32 r0) {
     return (call_sub_802E1B4_result){ R0, R2 };
 }
 
-/* sub_802E558: r0 = selector. Looks up the entry at r7 and returns 0, or the
+/* battle_getValidChipIdAtR7_802E558: r0 = selector. Looks up the entry at r7 and returns 0, or the
  * non-zero result of sub_802E1B4 when the entry's word at +0x2C is not 0xFFFF
  * and that call succeeds. Returns r1 = 0x4C on the fall-through path, else 0.
  * The original restores r6 and r7 on return, so the adapter puts r7 back. */
@@ -16134,7 +16134,7 @@ static EntryProbeResult probe_entry(u32 selector, u32 entry_r7) {
     return closed_result;
 }
 
-Next sub_802E558(void) {
+Next battle_getValidChipIdAtR7_802E558(void) {
     u32 caller_r7 = R7;
     EntryProbeResult res = probe_entry(R0, R7);
     R0 = res.r0;
@@ -16511,7 +16511,7 @@ Next sub_802E69C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802E6EC ── */
+/* ── battle_shuffleRecordHwordList_802E6EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battle_recordAddress(u32 index);
 /* generated wrapper: battle_lookupRecordByIndex_802E490 calls its typed function battle_recordAddress directly (C values, no guest registers) */
@@ -16595,14 +16595,14 @@ u32 rebuild_record(u32 index) {
     return left;
 }
 
-/* sub_802E6EC(r0 = record index) -> r3 (leftover count).
+/* battle_shuffleRecordHwordList_802E6EC(r0 = record index) -> r3 (leftover count).
  * The original pops r6 on return, so r6 is left exactly as the caller set it and is not written. */
-Next sub_802E6EC(void) {
+Next battle_shuffleRecordHwordList_802E6EC(void) {
     R3 = rebuild_record(R0);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802E790 ── */
+/* ── battle_tickRecordListShuffle_802E790 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u8 *r0; } call_getEntryPtr_2036120_1D0_802E070_result_sub_802E790;
 /* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
@@ -16647,10 +16647,10 @@ static inline call_battle_hudDrawTextScript_result call_battle_hudDrawTextScript
 }
 
 typedef struct { u32 r3, r6; } call_sub_802E6EC_result;
-/* register form: generated wrapper: sub_802E6EC has no typed C interface yet */
+/* register form: generated wrapper: battle_shuffleRecordHwordList_802E6EC has no typed C interface yet */
 static inline call_sub_802E6EC_result call_sub_802E6EC(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_802E6EC);
+    GUEST_CALL(battle_shuffleRecordHwordList_802E6EC);
     return (call_sub_802E6EC_result){ R3, R6 };
 }
 
@@ -16677,7 +16677,7 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result call_flagSetBits_eS
     return (call_flagSetBits_eStruct2035280_801BEB8_result){ R2 };
 }
 
-/* Per-entry countdown state for the battle (sub_802E790).
+/* Per-entry countdown state for the battle (battle_tickRecordListShuffle_802E790).
  * Entry fields used by this routine. */
 #define oEntry_ArmedFlag    0x4C  /* nonzero while the entry is armed */
 #define oEntry_StartedFlag  0x4D  /* set once the countdown has started */
@@ -16743,7 +16743,7 @@ void update_entry_countdown(u32 slot) {
         call_PlaySoundEffect_sub_802E790(SOUND_CUR_MOVE_80, inv.r2);
 }
 
-Next sub_802E790(void) {
+Next battle_tickRecordListShuffle_802E790(void) {
     update_entry_countdown(R0);
     RETURN_TO_CALLER();
 }
@@ -16847,9 +16847,9 @@ Next loc_802E834(void) {
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
-/* ── sub_802E860 ── */
+/* ── getEntry2036120Byte4C_802E860 ── */
 /*
- * sub_802E860: Proposed name: battle_getEntryField4c_802E860. Returns the byte at offset 0x4C of a battle
+ * getEntry2036120Byte4C_802E860: Proposed name: battle_getEntryField4c_802E860. Returns the byte at offset 0x4C of a battle
  * record looked up by index
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -16857,7 +16857,7 @@ Next loc_802E834(void) {
  * THUMB, bn6f asm03_0.s:19090). Contract: inputs r0 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802E860_typed) */
-static Next L_sub_802E860(void) {
+static Next L_getEntry2036120Byte4C_802E860(void) {
 #define SAVE do { R0 = r0; R1 = r1; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
@@ -16888,14 +16888,14 @@ static Next L_sub_802E860(void) {
 static void sub_802E860_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_802E860);
+    run(L_getEntry2036120Byte4C_802E860);
     LR = return_address;
 }
 
 /*
- * sub_802E860(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * getEntry2036120Byte4C_802E860(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802E860(void) {
+Next getEntry2036120Byte4C_802E860(void) {
     sub_802E860_typed(R0);
     return DONE;
 }
@@ -16989,9 +16989,9 @@ Next battle_checkBgParamsUnset_802E86C(void) {
     return DONE;
 }
 
-/* ── sub_802E896 ── */
+/* ── zeroFill2000370_802E896 ── */
 /*
- * sub_802E896: Proposed name: battle_zeroFillWorkBuffer_802E896. Clears a 0x170-byte work buffer at unk_2000370
+ * zeroFill2000370_802E896: Proposed name: battle_zeroFillWorkBuffer_802E896. Clears a 0x170-byte work buffer at unk_2000370
  * to zero
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -16999,7 +16999,7 @@ Next battle_checkBgParamsUnset_802E86C(void) {
  * THUMB, bn6f asm03_0.s:19126). Contract: inputs lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802E896_typed) */
-static Next L_sub_802E896(void) {
+static Next L_zeroFill2000370_802E896(void) {
 #define SAVE do { R0 = r0; R1 = r1; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
@@ -17031,14 +17031,14 @@ static Next L_sub_802E896(void) {
  */
 static void sub_802E896_typed(void) {
     u32 return_address = LR;
-    run(L_sub_802E896);
+    run(L_zeroFill2000370_802E896);
     LR = return_address;
 }
 
 /*
- * sub_802E896() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * zeroFill2000370_802E896() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802E896(void) {
+Next zeroFill2000370_802E896(void) {
     sub_802E896_typed();
     return DONE;
 }
@@ -17349,9 +17349,9 @@ Next object_scanRowForPanelMask(void) {
     return DONE;
 }
 
-/* ── sub_802E95C ── */
+/* ── battle_dispatchByNaviStat29_802E95C ── */
 /*
- * sub_802E95C: Proposed name: battle_applyNaviStatsAndCounterDelta_802E95C. Applies the stat-table effects for
+ * battle_dispatchByNaviStat29_802E95C: Proposed name: battle_applyNaviStatsAndCounterDelta_802E95C. Applies the stat-table effects for
  * a battle object's alliance and action, sets a halfword stat at offset 8, then adds or subtracts a capped
  * counter.
  *
@@ -17361,7 +17361,7 @@ Next object_scanRowForPanelMask(void) {
  * -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802E95C_typed) */
-static Next L_sub_802E95C(void) {
+static Next L_battle_dispatchByNaviStat29_802E95C(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; R7 = r7; LR = lr; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -17519,22 +17519,22 @@ static void sub_802E95C_typed(u32 a0, u32 a2, u32 a3, u32 a5, u32 a8, u32 a9, u3
     R11 = a11;
     R12 = a12;
     u32 return_address = LR;
-    run(L_sub_802E95C);
+    run(L_battle_dispatchByNaviStat29_802E95C);
     LR = return_address;
 }
 
 /*
- * sub_802E95C(r0 = a0, r2 = a2, r3 = a3, r5 = a5, r8 = a8, r9 = a9, r11 = a11, r12 = a12) -> nothing. The
+ * battle_dispatchByNaviStat29_802E95C(r0 = a0, r2 = a2, r3 = a3, r5 = a5, r8 = a8, r9 = a9, r11 = a11, r12 = a12) -> nothing. The
  * lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802E95C(void) {
+Next battle_dispatchByNaviStat29_802E95C(void) {
     sub_802E95C_typed(R0, R2, R3, R5, R8, R9, R11, R12);
     return DONE;
 }
 
-/* ── sub_802EB5C ── */
+/* ── battle_returnZero_802EB5C ── */
 /*
- * sub_802EB5C: Proposed name: battle_noOpReturnZero_802EB5C. A do-nothing handler that returns 0, used as a
+ * battle_returnZero_802EB5C: Proposed name: battle_noOpReturnZero_802EB5C. A do-nothing handler that returns 0, used as a
  * placeholder entry in action dispatch tables.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
@@ -17542,7 +17542,7 @@ Next sub_802E95C(void) {
  * THUMB, bn6f asm03_0.s:19418). Contract: inputs lr; outputs nz r0.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802EB5C_typed) */
-static Next L_sub_802EB5C(void) {
+static Next L_battle_returnZero_802EB5C(void) {
 #define SAVE do { R0 = r0; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; lr = LR; nz = cpu.nz; } while (0)
     u32 r0 = R0, lr = LR, nz = cpu.nz;
@@ -17562,30 +17562,30 @@ L_0802EB5C:;
  */
 static u32 sub_802EB5C_typed(void) {
     u32 return_address = LR;
-    run(L_sub_802EB5C);
+    run(L_battle_returnZero_802EB5C);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_802EB5C() -> r0. The other results its contract lists (nz) stay in the guest registers as the lifted body
+ * battle_returnZero_802EB5C() -> r0. The other results its contract lists (nz) stay in the guest registers as the lifted body
  * leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802EB5C(void) {
+Next battle_returnZero_802EB5C(void) {
     R0 = sub_802EB5C_typed();
     return DONE;
 }
 
-/* ── sub_802EB60 ── */
+/* ── battle_initAttack11_802EB60 ── */
 /*
- * sub_802EB60: Routine entry at the start of a routine; no meaning recorded yet.
+ * battle_initAttack11_802EB60: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0802EB60-0802EB80
  * THUMB, bn6f asm03_0.s:19426). Contract: inputs r5 r6 lr; outputs nz c v r0 r1 r2 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802EB60_typed) */
-static Next L_sub_802EB60(void) {
+static Next L_battle_initAttack11_802EB60(void) {
 #define SAVE do { R0 = r0; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r6 = R6; lr = LR; nz = cpu.nz; } while (0)
     u32 r0 = R0, r6 = R6, lr = LR, nz = cpu.nz;
@@ -17639,16 +17639,16 @@ static u32 sub_802EB60_typed(u32 a5, u32 a6) {
     R5 = a5;
     R6 = a6;
     u32 return_address = LR;
-    run(L_sub_802EB60);
+    run(L_battle_initAttack11_802EB60);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_802EB60(r5 = a5, r6 = a6) -> r0. The other results its contract lists (nz c v r1 r2 lr) stay in the guest
+ * battle_initAttack11_802EB60(r5 = a5, r6 = a6) -> r0. The other results its contract lists (nz c v r1 r2 lr) stay in the guest
  * registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802EB60(void) {
+Next battle_initAttack11_802EB60(void) {
     R0 = sub_802EB60_typed(R5, R6);
     return DONE;
 }
@@ -17949,9 +17949,9 @@ Next battle_copyNaviStatsByteToObject(void) {
     return DONE;
 }
 
-/* ── sub_802EC00 ── */
+/* ── battle_dispatchByArgAndNaviStat29_802EC00 ── */
 /*
- * sub_802EC00: Proposed name: battle_dispatchStatActionHandler_802EC00. Reads a navi stat byte for the object's
+ * battle_dispatchByArgAndNaviStat29_802EC00: Proposed name: battle_dispatchStatActionHandler_802EC00. Reads a navi stat byte for the object's
  * side, marks the side with a value, and calls the action handler chosen by a two-level table lookup.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17959,7 +17959,7 @@ Next battle_copyNaviStatsByteToObject(void) {
  * (0802EC00-0802ECFC THUMB, bn6f asm03_0.s:19536). Contract: inputs r0 r3 r5 r8 r9 r10 r11 r12 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802EC00_typed) */
-static Next L_sub_802EC00(void) {
+static Next L_battle_dispatchByArgAndNaviStat29_802EC00(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; R7 = r7; LR = lr; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -18029,15 +18029,15 @@ static void sub_802EC00_typed(u32 a0, u32 a3, u32 a5, u32 a8, u32 a9, u32 a11, u
     R11 = a11;
     R12 = a12;
     u32 return_address = LR;
-    run(L_sub_802EC00);
+    run(L_battle_dispatchByArgAndNaviStat29_802EC00);
     LR = return_address;
 }
 
 /*
- * sub_802EC00(r0 = a0, r3 = a3, r5 = a5, r8 = a8, r9 = a9, r11 = a11, r12 = a12) -> nothing. The lifted body
+ * battle_dispatchByArgAndNaviStat29_802EC00(r0 = a0, r3 = a3, r5 = a5, r8 = a8, r9 = a9, r11 = a11, r12 = a12) -> nothing. The lifted body
  * has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802EC00(void) {
+Next battle_dispatchByArgAndNaviStat29_802EC00(void) {
     sub_802EC00_typed(R0, R3, R5, R8, R9, R11, R12);
     return DONE;
 }
@@ -18452,16 +18452,16 @@ Next ai_startAttack22(void) {
     return DONE;
 }
 
-/* ── sub_802EDE8 ── */
+/* ── battle_nullHandler_802EDE8 ── */
 /*
- * sub_802EDE8: Routine entry at the start of a routine; no meaning recorded yet.
+ * battle_nullHandler_802EDE8: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0802EDE8-0802EDEC
  * THUMB, bn6f asm03_0.s:19756). Contract: inputs lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802EDE8_typed) */
-static Next L_sub_802EDE8(void) {
+static Next L_battle_nullHandler_802EDE8(void) {
 #define SAVE do {  } while (0)
 #define LOAD do { lr = LR; } while (0)
     u32 lr = LR;
@@ -18486,14 +18486,14 @@ L_0802EDE8:;
  */
 static void sub_802EDE8_typed(void) {
     u32 return_address = LR;
-    run(L_sub_802EDE8);
+    run(L_battle_nullHandler_802EDE8);
     LR = return_address;
 }
 
 /*
- * sub_802EDE8() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_nullHandler_802EDE8() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802EDE8(void) {
+Next battle_nullHandler_802EDE8(void) {
     sub_802EDE8_typed();
     return DONE;
 }
@@ -18581,16 +18581,16 @@ Next battleObject_setupAttackAndCounter_802EDEC(void) {
     return DONE;
 }
 
-/* ── sub_802EE14 ── */
+/* ── nullsub_802EE14 ── */
 /*
- * sub_802EE14: Routine entry at the start of a routine; no meaning recorded yet.
+ * nullsub_802EE14: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0802EE14-0802EE18
  * THUMB, bn6f asm03_0.s:19788). Contract: inputs lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802EE14_typed) */
-static Next L_sub_802EE14(void) {
+static Next L_nullsub_802EE14(void) {
 #define SAVE do {  } while (0)
 #define LOAD do { lr = LR; } while (0)
     u32 lr = LR;
@@ -18614,14 +18614,14 @@ static Next L_sub_802EE14(void) {
  */
 static void sub_802EE14_typed(void) {
     u32 return_address = LR;
-    run(L_sub_802EE14);
+    run(L_nullsub_802EE14);
     LR = return_address;
 }
 
 /*
- * sub_802EE14() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * nullsub_802EE14() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802EE14(void) {
+Next nullsub_802EE14(void) {
     sub_802EE14_typed();
     return DONE;
 }
@@ -18689,9 +18689,9 @@ Next sub_802EE18(void) {
     return DONE;
 }
 
-/* ── sub_802EE40 ── */
+/* ── battle_getNaviStat29TableByte_802EE40 ── */
 /*
- * sub_802EE40: Proposed name: battle_getAllianceTimerValue_802EE40. Returns a timer value from a per-alliance
+ * battle_getNaviStat29TableByte_802EE40: Proposed name: battle_getAllianceTimerValue_802EE40. Returns a timer value from a per-alliance
  * table for a given index, and 0 when the index is 3.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -18699,7 +18699,7 @@ Next sub_802EE18(void) {
  * THUMB, bn6f asm03_0.s:19817). Contract: inputs r0 r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802EE40_typed) */
-static Next L_sub_802EE40(void) {
+static Next L_battle_getNaviStat29TableByte_802EE40(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, lr = LR;
@@ -18760,14 +18760,14 @@ static void sub_802EE40_typed(u32 a0, u32 a5) {
     R0 = a0;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_802EE40);
+    run(L_battle_getNaviStat29TableByte_802EE40);
     LR = return_address;
 }
 
 /*
- * sub_802EE40(r0 = a0, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_getNaviStat29TableByte_802EE40(r0 = a0, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802EE40(void) {
+Next battle_getNaviStat29TableByte_802EE40(void) {
     sub_802EE40_typed(R0, R5);
     return DONE;
 }
@@ -19025,21 +19025,21 @@ static inline u32 call_battle_testFlag0x40_800A8F8(void) {
 }
 
 typedef struct { u32 result; u32 aux1; u32 aux2; u32 aux4; u32 object_state; u32 aux6; u32 aux7; bool z, n, c, v; } call_sub_802EF74_result;
-/* register form: generated wrapper: sub_802EF74 has no typed C interface yet */
+/* register form: generated wrapper: battle_repickFrontObjectForEntry_802EF74 has no typed C interface yet */
 static inline call_sub_802EF74_result call_sub_802EF74(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_802EF74);
+    GUEST_CALL(battle_repickFrontObjectForEntry_802EF74);
     return (call_sub_802EF74_result){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* battle_dispatchDestroyEvents_802EF5C: 0802EF5C-0802EF74 THUMB
- * If battle_testFlag0x40_800A8F8 reports the flag set, runs sub_802EF74 for
+ * If battle_testFlag0x40_800A8F8 reports the flag set, runs battle_repickFrontObjectForEntry_802EF74 for
  * destroy event 0 and then event 1. The second call receives the object state
  * the first call left.
  *
  * Flags: from the compare of the test's result with 0 when it is not set, else as the last
- * sub_802EF74 call left them. */
+ * battle_repickFrontObjectForEntry_802EF74 call left them. */
 
 DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state) {
     DispatchDestroyResult res;
@@ -19071,7 +19071,7 @@ Next battle_dispatchDestroyEvents_802EF5C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802EF74 ── */
+/* ── battle_repickFrontObjectForEntry_802EF74 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 is_battle_flag_0x40_set(void);
 /* generated wrapper: battle_testFlag0x40_800A8F8 calls its typed function is_battle_flag_0x40_set directly (C values, no guest registers) */
@@ -19163,8 +19163,8 @@ static FrontSearchResult pick_front_object_for_side(u32 side, u32 wanted_field) 
                                 .nz_value = best };
 }
 
-/* sub_802EF74(r0 = side, r5 = wanted field) -> r0 */
-Next sub_802EF74(void) {
+/* battle_repickFrontObjectForEntry_802EF74(r0 = side, r5 = wanted field) -> r0 */
+Next battle_repickFrontObjectForEntry_802EF74(void) {
     u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
     FrontSearchResult found = pick_front_object_for_side(R0, R5);
     R0 = found.r0;

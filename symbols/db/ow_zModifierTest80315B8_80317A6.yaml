@@ -1,0 +1,64 @@
+name: ow_zModifierTest80315B8_80317A6
+address: '0x080317A6'
+kind: function
+status: probable
+summary: 'Proposed name: ow_zModifierTest80315B8_80317A6. Z-coordinate modifier handler: calls the test
+  at 0x80315B8 after the relative-position call (r2=8, r3=8, r4=0, r5=0x10), passes its result to the
+  table header read, and returns that read''s r0 + r1, with r1 = 0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: checkZCoordModifiers_8031612 calls this function as one of its Z modifier handlers, and it has
+    the same shape as sub_803178A and sub_8031808.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80317A6|ow_computeZModifierCursorStep_80317A6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It computes relative position to a target, calls a step routine with fixed arguments (r2=8,
+    r3=8, r5=0x10), then adds the current table entry header byte to the result.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl battle_calcRelPosToTarget_803172E, then mov r2,#8, mov r4,#0, mov r3,#8, mov r5,#0x10 and
+    bl 0x80315B8. The result in r0 goes into bl table_GetCurrentEntryHeader_8031760, followed by add r0,r0,r1
+    and mov r1,#0. checkZCoordModifiers_8031612 refers to it as a modifier handler.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly sets r2=8, r4=0, r3=8 and r5=0x10, calls 0x80315B8, then the header read. It returns
+    r0 + r1 with r1 cleared.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80317A6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The argument setup matches the half-plane handler sub_803178A. This suggests the textbox cursor
+    blink name on 0x80315B8 (only probable) may be wrong and should be checked.
+open_questions:
+- The body of 0x80315B8 is not shown. Its current name speaks of a textbox cursor blink, which does not
+  obviously fit this use.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80317A6 -> ow_zModifierTest80315B8_80317A6
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Computes a Z-depth modifier for an overworld
+  object using a blink-style step value and the matching table entry.'
+previous_names:
+- sub_80317A6

@@ -5577,12 +5577,12 @@ static inline u32 call_object_setAnimation_battle_object_aiSnakeArmUpdate_80ED15
 }
 
 typedef struct { u32 r1; } call_sub_80101D4_result;
-/* register form: generated wrapper: sub_80101D4 has no typed C interface yet */
+/* register form: generated wrapper: battle_object_setRelated2AnimByNaviStat2C_80101D4 has no typed C interface yet */
 static inline call_sub_80101D4_result call_sub_80101D4(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_80101D4);
+    GUEST_CALL(battle_object_setRelated2AnimByNaviStat2C_80101D4);
     return (call_sub_80101D4_result){ R1 };
 }
 
@@ -32876,10 +32876,10 @@ static inline u32 call_GetBattleMode(void) {
 }
 
 typedef struct { u32 r3; } call_sub_800E9FA_result;
-/* register form: generated wrapper: sub_800E9FA has no typed C interface yet */
+/* register form: generated wrapper: object_clearCollisionFlags2AndHalfwords80_800E9FA has no typed C interface yet */
 static inline call_sub_800E9FA_result call_sub_800E9FA(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_800E9FA);
+    GUEST_CALL(object_clearCollisionFlags2AndHalfwords80_800E9FA);
     return (call_sub_800E9FA_result){ R3 };
 }
 
@@ -33624,7 +33624,7 @@ Next battle_getAttackDuration(void) {
 /* ── ai_getAttackDurationFrames_80F2CE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F2CE4(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -33693,9 +33693,9 @@ Next ai_getDifficultyValueWithBonus_80F2D08(void) {
 
 /* ── ai_lookupTierCycleWithFlagBonus_80F2D2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* tier_value: the table byte sub_800FE28 looked up; scratch: the second result, clobbered by the callee and unused here */
+/* tier_value: the table byte ai_getTableByteByDifficultyTier_800FE28 looked up; scratch: the second result, clobbered by the callee and unused here */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F2D2C(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -33711,7 +33711,7 @@ static inline u32 call_read_object_flags_raw(BattleObject *object) {
 #define EXTENDED_DURATION_BONUS 0x3C
 
 /* Pick this object's base value from the 4-byte AI difficulty tier table
- * {40, 30, 24, 20} (via sub_800FE28), and add 60 if the object has either of
+ * {40, 30, 24, 20} (via ai_getTableByteByDifficultyTier_800FE28), and add 60 if the object has either of
  * the 0xA000 flags. The values are durations in frames. */
 u32 get_object_duration(BattleObject *object) {
     u32 duration = call_sub_800FE28_sub_80F2D2C(dword_80F2D4C, (uintptr_t)object);
@@ -33733,12 +33733,12 @@ Next ai_lookupTierCycleWithFlagBonus_80F2D2C(void) {
 /* ── ai_readAltDifficultyTierByte_80F2D50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F2D50(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Run sub_800FE28 for this object with the 4-byte table at dword_80F2D60
+/* Run ai_getTableByteByDifficultyTier_800FE28 for this object with the 4-byte table at dword_80F2D60
  * (bytes 0x30, 0x24, 0x18, 0x18) and return the tier byte it reads.
  * object is the guest address of the current object. */
 u32 lookup_object_table_value(u32 object) {
@@ -33799,12 +33799,12 @@ Next sub_80F2D88(void) {
 /* ── sub_80F2DAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F2DAC(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Look up this object's entry in a 4-byte table through sub_800FE28.
+/* Look up this object's entry in a 4-byte table through ai_getTableByteByDifficultyTier_800FE28.
  * All four entries of the table are 0x1E. */
 u32 lookup_object_table_value_sub_80F2DAC(u32 object) {
     return call_sub_800FE28_sub_80F2DAC(byte_80F2DBC, object);
@@ -37691,7 +37691,7 @@ Next battle_initAiDifficulty(void) {
 /* ── ai_getDifficultyTierDefault_80F3B7A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F3B7A(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -37711,7 +37711,7 @@ Next ai_getDifficultyTierDefault_80F3B7A(void) {
 /* ── ai_getAttackMoveIndex ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttackMoveIndex(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -37723,7 +37723,7 @@ static inline u32 call_object_getFlag_ai_getAttackMoveIndex(BattleObject *object
 }
 
 /* Constants from the original literal pools. */
-#define ATTACK_MOVE_TABLE              dword_80F3BAC  /* pointer passed to sub_800FE28 */
+#define ATTACK_MOVE_TABLE              dword_80F3BAC  /* pointer passed to ai_getTableByteByDifficultyTier_800FE28 */
 #define ATTACK_MOVE_FLAG_MASK          0xA000u          /* object flags that select the alternate move */
 /* Added to the attack move index when a masked flag is set. This is an index
  * shift, not a struct field offset, so no bn6f member applies. */
@@ -37749,7 +37749,7 @@ Next ai_getAttackMoveIndex(void) {
 /* ── ai_getTierValueWithFlagBonus_80F3BB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F3BB0(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -37764,7 +37764,7 @@ static inline u32 call_object_getFlag_sub_80F3BB0(BattleObject *object_addr) {
 #define SUB_80F3BB0_FLAG_MASK 0xA000
 #define SUB_80F3BB0_FLAG_BONUS 0x3C
 
-/* Look up the object's value in the byte table at dword_80F3BD0 (via sub_800FE28),
+/* Look up the object's value in the byte table at dword_80F3BD0 (via ai_getTableByteByDifficultyTier_800FE28),
  * adding 0x3C if the object has either of the 0xA000 flags set. */
 u32 lookup_value_for_object_flags(BattleObject *object) {
     u32 value = call_sub_800FE28_sub_80F3BB0(dword_80F3BD0, (uintptr_t)object);
@@ -37812,7 +37812,7 @@ Next ai_getTierValueWithFlagBonus_80F3BD4(void) {
 /* ── sub_80F3BF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F3BF8(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -41484,7 +41484,7 @@ Next object_resetCollisionState(void) {
 /* ── ai_getBusterHoldDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getBusterHoldDuration(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -41556,9 +41556,9 @@ Next ai_getTierValueWithFlagBonus_80F49D4(void) {
 
 /* ── battle_lookupAiTierBytePair_80F49F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* tier_byte: the looked-up tier byte. lookup_aux: the second output of sub_800FE28, unused here. */
+/* tier_byte: the looked-up tier byte. lookup_aux: the second output of ai_getTableByteByDifficultyTier_800FE28, unused here. */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F49F8(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -41566,7 +41566,7 @@ static inline u32 call_sub_800FE28_sub_80F49F8(u8 *valuesByTier, u32 tier_source
 /* Byte distance between the two tier table entries looked up below. */
 enum { TIER_TABLE_ENTRY_STRIDE = 4 };
 
-/* Look up two consecutive entries in the table at byte_80F4A14 with sub_800FE28.
+/* Look up two consecutive entries in the table at byte_80F4A14 with ai_getTableByteByDifficultyTier_800FE28.
  * The first entry is the table start, the second is 4 bytes later. Both calls
  * get the same context (the object). The table bytes are 0x1E, 0x18, 0x18, 0x14, 0x0A, ... */
 
@@ -41591,14 +41591,14 @@ Next battle_lookupAiTierBytePair_80F49F8(void) {
 
 /* ── ai_getDifficultyTierByteA_80F4A1C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* sub_800FE28 returns the looked-up tier byte and one more value that this part never reads. */
+/* ai_getTableByteByDifficultyTier_800FE28 returns the looked-up tier byte and one more value that this part never reads. */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F4A1C(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Run sub_800FE28 on this object with the 4-byte table at dword_80F4A2C
+/* Run ai_getTableByteByDifficultyTier_800FE28 on this object with the 4-byte table at dword_80F4A2C
  * (bytes 0x2A, 0x24, 0x1E, 0x1E) and return its result. */
 u32 lookup_object_value(u32 object) {
     return call_sub_800FE28_sub_80F4A1C(dword_80F4A2C, object);
@@ -41643,7 +41643,7 @@ Next ai_getDifficultyTierByteBonusFlag_80F4A30(void) {
 /* ── battle_aiAttackGetParam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiAttackGetParam(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -41659,7 +41659,7 @@ static inline u32 call_object_getFlag_battle_aiAttackGetParam(BattleObject *obje
 /* Amount added to the parameter when one of those flags is set. */
 #define AI_ATTACK_BOOST_AMOUNT 0x1E
 
-/* Get the AI attack's parameter for the object at `obj`: sub_800FE28 picks it from
+/* Get the AI attack's parameter for the object at `obj`: ai_getTableByteByDifficultyTier_800FE28 picks it from
  * the packed table at dword_80F4A74, and it is raised if the object has a boost flag.
  * The object is also handed back through `objOut` for the caller to keep using. */
 static u32 ai_attack_get_param(BattleObject *obj, u32 *objOut) {
@@ -41683,12 +41683,12 @@ Next battle_aiAttackGetParam(void) {
 /* ── aiAttack_loadDifficultyTierByte_80F4A78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F4A78(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Run sub_800FE28 for the object at `object` with the 4-byte table
+/* Run ai_getTableByteByDifficultyTier_800FE28 for the object at `object` with the 4-byte table
  * { 0x1E, 0x18, 0x12, 0x12 }, and return its result. */
 static u32 lookup_object_value_sub_80F4A78(u32 object) {
     return call_sub_800FE28_sub_80F4A78(dword_80F4A88, object);
@@ -46066,7 +46066,7 @@ Next battle_endAttack(void) {
 PositiveRngResult step_positive_rng(void);
 
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_pickTableDelay(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -49241,12 +49241,12 @@ Next battleObject_initCollisionAndStatusSlot_80F6560(void) {
 /* ── battle_getAiAttackDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_getAiAttackDuration(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* How long (in frames) the AI-controlled object's attack lasts. sub_800FE28 picks the entry
+/* How long (in frames) the AI-controlled object's attack lasts. ai_getTableByteByDifficultyTier_800FE28 picks the entry
  * for this object from a 4-byte table; every entry here is 0x3C (60 frames). */
 u32 get_ai_attack_duration(u32 battle_object) {
     return call_sub_800FE28_battle_getAiAttackDuration(dword_80F65A0, battle_object);
@@ -54018,7 +54018,7 @@ Next ai_abortAttack(void) {
 /* ── sub_80F7732 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F7732(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -54045,21 +54045,21 @@ static inline u32 call_object_getFlag_getFlaggedSubId(BattleObject *object) {
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 
-/* sub_800FE28 returns the base sub id and a second value that the caller ignores */
+/* ai_getTableByteByDifficultyTier_800FE28 returns the base sub id and a second value that the caller ignores */
 typedef struct { u32 base_sub_id; u32 aux_value; } call_sub_800FE28_result_getFlaggedSubId;
 
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_getFlaggedSubId call_sub_800FE28_getFlaggedSubId(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_getFlaggedSubId){ R0, R2 };
 }
 
 /* getFlaggedSubId: 080F7744-080F7768 THUMB, bn6f asm31.s:142659
  * Returns the sub id of the object's slot, shifted by one sub-id block when the object's
  * flag word has the flagged-object bits set.
- * sub_800FE28 reads the id list at dword_80F7764 and resolves the base sub id for the object.
+ * ai_getTableByteByDifficultyTier_800FE28 reads the id list at dword_80F7764 and resolves the base sub id for the object.
  * object_getFlag returns the first object-flag word from the object's collision data. */
 
 #define FLAGGED_OBJECT_FLAG_MASK 0xA000u
@@ -54092,7 +54092,7 @@ Next getFlaggedSubId(void) {
 /* ── ai_findObjectWithFlagVariant ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_findObjectWithFlagVariant(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -54104,7 +54104,7 @@ static inline u32 call_object_getFlag_ai_findObjectWithFlagVariant(BattleObject 
 }
 
 /* ai_findObjectWithFlagVariant: 080F7768-080F778C THUMB, bn6f asm31.s:142684 */
-/* Looks up a value for the object via sub_800FE28 (using the table at dword_80F7788).
+/* Looks up a value for the object via ai_getTableByteByDifficultyTier_800FE28 (using the table at dword_80F7788).
  * If the object's flag word has any of the 0xA000 bits set, returns that value
  * plus 0x3C; otherwise returns it unchanged.
  * Also reports which object had its flags read. */
@@ -54133,13 +54133,13 @@ Next ai_findObjectWithFlagVariant(void) {
 /* ── ai_getSpoutManAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getSpoutManAttackParams(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* Attack parameters for the SpoutMan AI: two lookups by AI difficulty tier,
- * each through sub_800FE28 for the same battle object. */
+ * each through ai_getTableByteByDifficultyTier_800FE28 for the same battle object. */
 
 /* Byte offset of the second attack parameter's per-tier values in byte_80F77A8. */
 enum { SPOUTMAN_SECOND_ATTACK_OFFSET = 4 };
@@ -57158,7 +57158,7 @@ Next sub_80F857C(void) {
 /* ── battle_aiGetAttackIndex ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiGetAttackIndex(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -57177,7 +57177,7 @@ enum {
 };
 
 /* battle_aiGetAttackIndex: pick the attack the AI wants to use.
- * sub_800FE28 looks up the base attack index from the AI config data
+ * ai_getTableByteByDifficultyTier_800FE28 looks up the base attack index from the AI config data
  * (dword_80F85D0 holds a pointer to it); if the battle object's flag word
  * has bits 15 or 13 set, the alternate attack (base index + 60) is used.
  * The battle object is also handed back through object_out, as the original
@@ -57237,13 +57237,13 @@ Next battle_getRandomAttackDuration(void) {
 /* ── sub_80F85FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F85FC(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* Look up this object's entry for the 4-byte table at dword_80F860C
- * (bytes 0x3C, 0x32, 0x1E, 0x10) through sub_800FE28 and return the result. */
+ * (bytes 0x3C, 0x32, 0x1E, 0x10) through ai_getTableByteByDifficultyTier_800FE28 and return the result. */
 u32 lookup_object_value_80F860C(u32 object) {
     return call_sub_800FE28_sub_80F85FC(dword_80F860C, object);
 }
@@ -59857,7 +59857,7 @@ Next battleObject_initCollisionAndStatusSlot_80F9088(void) {
 
 /* ── ai_tenguPickAnimationIndex_80F90BA ── */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F90BA(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -59916,12 +59916,12 @@ Next ai_tenguPickAnimationIndex_80F90BA(void) {
 /* ── sub_80F9104 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F9104(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Read the attack difficulty byte for tier_index: run sub_800FE28 with this routine's
+/* Read the attack difficulty byte for tier_index: run ai_getTableByteByDifficultyTier_800FE28 with this routine's
  * 4-byte parameter table (bytes 0x18, 0x12, 0x12, 0x0C) and return its byte result. */
 u32 read_attack_difficulty_byte(u32 tier_index) {
     return call_sub_800FE28_sub_80F9104(dword_80F9114, tier_index);
@@ -59951,12 +59951,12 @@ Next ai_tenguRollAttackDuration(void) {
 /* ── ai_tenguRollAttackBoost ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_tenguRollAttackBoost(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Tengu Roll attack boost: let sub_800FE28 work out the boost for this attacker
+/* Tengu Roll attack boost: let ai_getTableByteByDifficultyTier_800FE28 work out the boost for this attacker
  * from Tengu Roll's 4-byte table (0x1E, 0x1A, 0x16, 0x12). */
 u32 tengu_roll_attack_boost(u32 battle_object) {
     return call_sub_800FE28_ai_tenguRollAttackBoost(dword_80F913C, battle_object);
@@ -59970,14 +59970,14 @@ Next ai_tenguRollAttackBoost(void) {
 
 /* ── sub_80F9140 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* tier_byte: the table byte sub_800FE28 returns; extra_output: its second output, not used here */
+/* tier_byte: the table byte ai_getTableByteByDifficultyTier_800FE28 returns; extra_output: its second output, not used here */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F9140(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Run sub_800FE28 for the object using this routine's 4-byte parameter table
+/* Run ai_getTableByteByDifficultyTier_800FE28 for the object using this routine's 4-byte parameter table
  * (bytes 0x14, 0x10, 0x10, 0x0C), and return its result. */
 u32 lookup_with_table_80F9150(u32 object) {
     return call_sub_800FE28_sub_80F9140(dword_80F9150, object);
@@ -62781,7 +62781,7 @@ Next loc_80F9DF4(void) {
 /* ── sub_80F9E34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F9E34(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -62797,7 +62797,7 @@ static inline u32 call_object_getFlag_sub_80F9E34(BattleObject *object_addr) {
 #define FLAG_BONUS         0x3C
 
 /* Pick this object's value from the 4-byte table at dword_80F9E54
- * (sub_800FE28 does the selection), adding 0x3C if the object has either
+ * (ai_getTableByteByDifficultyTier_800FE28 does the selection), adding 0x3C if the object has either
  * of the bonus flags set. */
 u32 get_flag_adjusted_value_sub_80F9E34(BattleObject *object) {
     u32 value = call_sub_800FE28_sub_80F9E34(dword_80F9E54, (uintptr_t)object);
@@ -62841,11 +62841,11 @@ static inline u32 call_object_getFlag_sub_80F9E6C(BattleObject *object) {
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier_byte, scratch; } call_sub_800FE28_result_sub_80F9E6C;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_sub_80F9E6C call_sub_800FE28_sub_80F9E6C(u32 table_address, u32 object) {
     R0 = table_address;
     R5 = object;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_sub_80F9E6C){ R0, R2 };
 }
 
@@ -62878,12 +62878,12 @@ Next sub_80F9E6C(void) {
 /* ── ai_getPanelAttackTurnBoost ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getPanelAttackTurnBoost(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Panel attack turn boost for the battle object at `obj`: sub_800FE28 picks the
+/* Panel attack turn boost for the battle object at `obj`: ai_getTableByteByDifficultyTier_800FE28 picks the
  * value using this attack's 4-byte boost table (bytes 0x18, 0x14, 0x12, 0x10). */
 u32 get_panel_attack_turn_boost(u32 obj) {
     return call_sub_800FE28_ai_getPanelAttackTurnBoost(dword_80F9EA0, obj);
@@ -62902,7 +62902,7 @@ Next ai_getPanelAttackTurnBoost(void) {
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getPanelAttackTurnDuration(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -62931,12 +62931,12 @@ Next ai_getPanelAttackTurnDuration(void) {
 /* ── sub_80F9EC8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F9EC8(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Run sub_800FE28 on the table at A_dword_80F9ED8 for the given object, using this
+/* Run ai_getTableByteByDifficultyTier_800FE28 on the table at A_dword_80F9ED8 for the given object, using this
  * function's own 4-byte table (bytes 0x1E, 0x1A, 0x16, 0x16), and return the tier
  * value it gives back. */
 u32 lookup_object_table_value_sub_80F9EC8(u32 object) {
@@ -62952,11 +62952,11 @@ Next sub_80F9EC8(void) {
 /* ── ai_getAttackTimingForDifficulty ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 value, extra; } call_sub_800FE28_result_ai_getAttackTimingForDifficulty;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_ai_getAttackTimingForDifficulty call_sub_800FE28_ai_getAttackTimingForDifficulty(u32 table, u32 object) {
     R0 = table;
     R5 = object;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_ai_getAttackTimingForDifficulty){ R0, R2 };
 }
 
@@ -62965,7 +62965,7 @@ static inline call_sub_800FE28_result_ai_getAttackTimingForDifficulty call_sub_8
 
 
 /* Look up the AI's two attack timing values for the object's difficulty.
- * sub_800FE28 selects the entry of the given table that applies to the object. */
+ * ai_getTableByteByDifficultyTier_800FE28 selects the entry of the given table that applies to the object. */
 AttackTiming get_attack_timing_for_difficulty(u32 object) {
     AttackTiming timing;
 
@@ -62988,11 +62988,11 @@ typedef struct {
     u32 tierValue;      /* the byte looked up from the AI difficulty tier table */
     u32 secondResult;   /* second word the lookup leaves behind; not used here */
 } call_sub_800FE28_result_sub_80F9F00;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_sub_80F9F00 call_sub_800FE28_sub_80F9F00(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_sub_80F9F00){ R0, R2 };
 }
 
@@ -66177,7 +66177,7 @@ Next sub_80FAE60(void) {
 /* ── battleGetPanelChooseDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battleGetPanelChooseDuration(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -66215,7 +66215,7 @@ Next battleGetPanelChooseDuration(void) {
 /* ── ai_getAttackBoostAndCycleDefaults ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttackBoostAndCycleDefaults(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -66245,7 +66245,7 @@ Next ai_getAttackBoostAndCycleDefaults(void) {
 /* ── ai_getTierValueFlagOffsetA_80FAEE8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FAEE8(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -66288,11 +66288,11 @@ Next ai_getTierValueFlagOffsetA_80FAEE8(void) {
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier_value; u32 lookup_extra; } call_sub_800FE28_result_sub_80FAF0C;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_sub_80FAF0C call_sub_800FE28_sub_80FAF0C(u32 table_addr, u32 index) {
     R0 = table_addr;
     R5 = index;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_sub_80FAF0C){ R0, R2 };
 }
 
@@ -66307,7 +66307,7 @@ static inline u32 call_object_getFlag_sub_80FAF0C(BattleObject *object_addr) {
 #define EXTENSION_AMOUNT       0x3C
 
 /* Look up this object's base value from the four-byte table at dword_80FAF2C
- * (via sub_800FE28), and add 60 if the object has either of the 0xA000 flags.
+ * (via ai_getTableByteByDifficultyTier_800FE28), and add 60 if the object has either of the 0xA000 flags.
  * The object is only read, so the caller's copy of it is left unchanged. */
 u32 flag_extended_table_value(BattleObject *object) {
     u32 table_value = call_sub_800FE28_sub_80FAF0C(A_dword_80FAF2C, (uintptr_t)object).tier_value;
@@ -66328,13 +66328,13 @@ Next sub_80FAF0C(void) {
 /* ── battle_getDefaultAttackBoost2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_getDefaultAttackBoost2(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* Look up the default attack boost for the battle object, using this function's
- * parameter word (0x0C0C1212, stored at dword_80FAF40) in sub_800FE28. */
+ * parameter word (0x0C0C1212, stored at dword_80FAF40) in ai_getTableByteByDifficultyTier_800FE28. */
 u32 get_default_attack_boost2(u32 battle_object) {
     return call_sub_800FE28_battle_getDefaultAttackBoost2(dword_80FAF40, battle_object);
 }
@@ -66351,11 +66351,11 @@ typedef struct {
     u32 tier_byte;   /* the table byte the lookup returns */
     u32 aux_result;  /* the second result; the caller does not use it */
 } call_sub_800FE28_result_sub_80FAF44;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_sub_80FAF44 call_sub_800FE28_sub_80FAF44(u32 table_entry, u32 attack_index) {
     R0 = table_entry;
     R5 = attack_index;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_sub_80FAF44){ R0, R2 };
 }
 
@@ -66367,7 +66367,7 @@ enum {
 };
 
 /* Results of three lookups into the table at byte_80FAF70 (entries at +0, +4, +8).
- * Each lookup goes through sub_800FE28, which takes the table entry address and the
+ * Each lookup goes through ai_getTableByteByDifficultyTier_800FE28, which takes the table entry address and the
  * attack index unchanged. Only the tier byte of each call is kept. */
 
 query_results query_three_entries(u32 attack_index) {
@@ -69540,13 +69540,13 @@ Next battle_finishAttack(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier_value; } call_sub_800FE28_result_sub_80FBCF2;
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline call_sub_800FE28_result_sub_80FBCF2 call_sub_800FE28_sub_80FBCF2(u8 *tier_params, u32 object) {
     u32 result = read_ai_tier_byte(tier_params, object);
     return (call_sub_800FE28_result_sub_80FBCF2){ result };
 }
 
-/* Run sub_800FE28 for the given object with this routine's fixed parameter word
+/* Run ai_getTableByteByDifficultyTier_800FE28 for the given object with this routine's fixed parameter word
  * (bytes 0x14, 0x10, 0x0E, 0x0C at dword_80FBD00) and return the tier value it reads. */
 u32 run_800FE28_with_80FBD00_params(u32 object) {
     return call_sub_800FE28_sub_80FBCF2(dword_80FBD00, object).tier_value;
@@ -69579,7 +69579,7 @@ Next sub_80FBD04(void) {
 /* ── ai_getProtoManAttack0aTableByte_80FBD18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBD18(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -69600,7 +69600,7 @@ Next ai_getProtoManAttack0aTableByte_80FBD18(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* tierByte: the AI difficulty tier byte; lookupScratch: left behind by the lookup, unused here */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sound_playCue(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -69621,7 +69621,7 @@ Next sound_playCue(void) {
 /* ── ai_protoManReadDifficultyParamA_80FBD40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBD40(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -69642,7 +69642,7 @@ Next ai_protoManReadDifficultyParamA_80FBD40(void) {
 /* ── battle_rollAiAttackRandomDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_rollAiAttackRandomDuration(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -69662,12 +69662,12 @@ Next battle_rollAiAttackRandomDuration(void) {
 /* ── sub_80FBD68 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBD68(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Run sub_800FE28 on this object with the 4-byte table at dword_80FBD78
+/* Run ai_getTableByteByDifficultyTier_800FE28 on this object with the 4-byte table at dword_80FBD78
  * (bytes 0x14, 0x10, 0x0E, 0x0C) and return its tier byte. */
 u32 lookup_with_table_80FBD78(u32 object) {
     return call_sub_800FE28_sub_80FBD68(dword_80FBD78, object);
@@ -69682,12 +69682,12 @@ Next sub_80FBD68(void) {
 /* ── sub_80FBD7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBD7C(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Calls sub_800FE28 for the object, passing it the 4-byte parameter
+/* Calls ai_getTableByteByDifficultyTier_800FE28 for the object, passing it the 4-byte parameter
  * table at dword_80FBD8C, and returns the tier value it reads. */
 u32 read_difficulty_param_c(u32 object) {
     return call_sub_800FE28_sub_80FBD7C(dword_80FBD8C, object);
@@ -69702,7 +69702,7 @@ Next sub_80FBD7C(void) {
 /* ── sub_80FBD90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBD90(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -69723,13 +69723,13 @@ Next sub_80FBD90(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier_byte; } call_sub_800FE28_result_sub_80FBDA4;
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline call_sub_800FE28_result_sub_80FBDA4 call_sub_800FE28_sub_80FBDA4(u8 *table_addr, u32 index) {
     u32 result = read_ai_tier_byte(table_addr, index);
     return (call_sub_800FE28_result_sub_80FBDA4){ result };
 }
 
-/* Run sub_800FE28 for the object with this routine's 4-byte parameter table
+/* Run ai_getTableByteByDifficultyTier_800FE28 for the object with this routine's 4-byte parameter table
  * (bytes 0x14, 0x10, 0x0E, 0x0C) and return its result. */
 u32 lookup_with_local_table(u32 object_index) {
     return call_sub_800FE28_sub_80FBDA4(dword_80FBDB4, object_index).tier_byte;
@@ -69744,7 +69744,7 @@ Next sub_80FBDA4(void) {
 /* ── sub_80FBDB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBDB8(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -69764,16 +69764,16 @@ Next sub_80FBDB8(void) {
 /* ── ai_getAttackBoost2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier_byte, aux_result; } call_sub_800FE28_result_ai_getAttackBoost2;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_ai_getAttackBoost2 call_sub_800FE28_ai_getAttackBoost2(u32 table_addr, u32 table_index) {
     R0 = table_addr;
     R5 = table_index;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_ai_getAttackBoost2){ R0, R2 };
 }
 
 /* Look up an AI attack boost for the actor, using the four-byte table
- * {20, 16, 14, 12} at dword_80FBDDC. sub_800FE28 picks the value. */
+ * {20, 16, 14, 12} at dword_80FBDDC. ai_getTableByteByDifficultyTier_800FE28 picks the value. */
 u32 get_attack_boost2(u32 actor) {
     return call_sub_800FE28_ai_getAttackBoost2(A_dword_80FBDDC, actor).tier_byte;
 }
@@ -69787,16 +69787,16 @@ Next ai_getAttackBoost2(void) {
 /* ── ai_rollAttackTimerCycles ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier_value, extra_value; } call_sub_800FE28_result_ai_rollAttackTimerCycles;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_ai_rollAttackTimerCycles call_sub_800FE28_ai_rollAttackTimerCycles(u32 tier_table, u32 obj) {
     R0 = tier_table;
     R5 = obj;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_ai_rollAttackTimerCycles){ R0, R2 };
 }
 
 /* Roll the number of attack-timer cycles for this AI.
- * sub_800FE28 picks the value for `obj` from the 4-byte table at dword_80FBDF0
+ * ai_getTableByteByDifficultyTier_800FE28 picks the value for `obj` from the 4-byte table at dword_80FBDF0
  * (bytes 2, 4, 4, 4). */
 u32 roll_attack_timer_cycles(u32 obj) {
     return call_sub_800FE28_ai_rollAttackTimerCycles(A_dword_80FBDF0, obj).tier_value;
@@ -75254,7 +75254,7 @@ Next nullReturn_80FD240(void) {
 /* ── sub_80FD27A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FD27A(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -75292,7 +75292,7 @@ Next sub_80FD27A(void) {
 /* ── sub_80FD29C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FD29C(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -75341,14 +75341,14 @@ Next sub_80FD29C(void) {
 #define FLAGGED_BASE_BONUS 0x3C
 
 /* Result of the difficulty tier lookup: the byte read from the table, and the
- * second value sub_800FE28 leaves in r2 (its meaning is not yet known). */
+ * second value ai_getTableByteByDifficultyTier_800FE28 leaves in r2 (its meaning is not yet known). */
 typedef struct { u32 tierByte; u32 auxValue; } TierLookupResult_sub_80FD2C0;
 
-/* register form: no typed C interface for sub_800FE28 yet */
+/* register form: no typed C interface for ai_getTableByteByDifficultyTier_800FE28 yet */
 static inline TierLookupResult_sub_80FD2C0 lookup_difficulty_tier_sub_80FD2C0(u32 tableAddr, u32 index) {
     R0 = tableAddr;
     R5 = index;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (TierLookupResult_sub_80FD2C0){ R0, R2 };
 }
 
@@ -75381,13 +75381,13 @@ Next sub_80FD2C0(void) {
 /* ── sub_80FD2E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FD2E4(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* Looks up the byte for tier_index in the AI difficulty tier table dword_80FD2F4
- * through sub_800FE28. Returns that byte. */
+ * through ai_getTableByteByDifficultyTier_800FE28. Returns that byte. */
 u32 run_table_80FD2F4(u32 tier_index) {
     return call_sub_800FE28_sub_80FD2E4(dword_80FD2F4, tier_index);
 }
@@ -75505,7 +75505,7 @@ static inline u32 call_GetPositiveSignedRNG_sub_80FD376(void) {
 }
 
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FD376(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -78189,7 +78189,7 @@ Next sub_80FDF4C(void) {
 /* ── battle_ai_getFlagAdjustedTierValue_80FDF60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FDF60(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -78229,19 +78229,19 @@ Next battle_ai_getFlagAdjustedTierValue_80FDF60(void) {
 /* ── sub_80FDF84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FDF84(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* sub_800FE28(r0 = &dword_80FDF94, r5 = r5) -> r0.
- * R5 passes through unchanged; the result is sub_800FE28's r0. */
+/* ai_getTableByteByDifficultyTier_800FE28(r0 = &dword_80FDF94, r5 = r5) -> r0.
+ * R5 passes through unchanged; the result is ai_getTableByteByDifficultyTier_800FE28's r0. */
 u32 call_sub_800FE28_with_const_ptr(u32 r5) {
     return call_sub_800FE28_sub_80FDF84(G(u8, A_dword_80FDF94), r5);
 }
 
-/* sub_80FDF84: tail-calls sub_800FE28 with the address of the constant 0x02020202.
- * Returns sub_800FE28's r0; the original's pop {pc} returns straight to the caller. */
+/* sub_80FDF84: tail-calls ai_getTableByteByDifficultyTier_800FE28 with the address of the constant 0x02020202.
+ * Returns ai_getTableByteByDifficultyTier_800FE28's r0; the original's pop {pc} returns straight to the caller. */
 Next sub_80FDF84(void) {
     R0 = call_sub_800FE28_with_const_ptr(R5);
     RETURN_TO_CALLER();
@@ -78250,13 +78250,13 @@ Next sub_80FDF84(void) {
 /* ── sub_80FDF98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FDF98(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Calls sub_800FE28 with the address of the word 0x181E242A (dword_80FDFA8) as its
- * first argument, passing the caller's r5 through unchanged. Returns sub_800FE28's r0. */
+/* Calls ai_getTableByteByDifficultyTier_800FE28 with the address of the word 0x181E242A (dword_80FDFA8) as its
+ * first argument, passing the caller's r5 through unchanged. Returns ai_getTableByteByDifficultyTier_800FE28's r0. */
 u32 call_800FE28_with_table_word(u32 arg_r5) {
     return call_sub_800FE28_sub_80FDF98(G(u8, A_dword_80FDFA8), arg_r5);
 }
@@ -78270,7 +78270,7 @@ Next sub_80FDF98(void) {
 /* ── ai_selectTierOffsetByObjectFlags_80FDFAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FDFAC(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -78311,13 +78311,13 @@ Next ai_selectTierOffsetByObjectFlags_80FDFAC(void) {
 /* ── sub_80FDFD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FDFD0(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* sub_80FDFD0: look up the difficulty tier byte for the given tier index,
- * passing sub_800FE28 the address of the constant table at dword_80FDFE0
+ * passing ai_getTableByteByDifficultyTier_800FE28 the address of the constant table at dword_80FDFE0
  * (0x14141414). Returns the byte the callee produced. */
 u32 run_with_config_table(u32 tier_index) {
     return call_sub_800FE28_sub_80FDFD0(dword_80FDFE0, tier_index);
@@ -80405,16 +80405,16 @@ static Next L_sub_80FE98A(void) {
     }
     /* 080FE98C: ldr r0, off_80FE9A4 // =byte_80FE9A8 */
     r0 = A_byte_80FE9A8;
-    /* 080FE98E: bl sub_800FE28 */
-    { R0 = r0; SYNC_SNAP(R4, R5) LR = (u32)0x80FE992 | 1u; CALL_LEAF(sub_800FE28, 0x80FE992); SYNC_CHECK(0x80FE992, R4, R5); r0 = R0; lr = LR; RET_ASSERT(0x80FE992); }
+    /* 080FE98E: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0; SYNC_SNAP(R4, R5) LR = (u32)0x80FE992 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x80FE992); SYNC_CHECK(0x80FE992, R4, R5); r0 = R0; lr = LR; RET_ASSERT(0x80FE992); }
     /* 080FE992: mov r4, r0 */
     r4 = r0;
     /* 080FE994: ldr r0, off_80FE9A4 // =byte_80FE9A8 */
     r0 = A_byte_80FE9A8;
     /* 080FE996: add r0, #4 */
     r0 = r0 + 4;
-    /* 080FE998: bl sub_800FE28 */
-    { R0 = r0; SYNC_SNAP(R4, R5) LR = (u32)0x80FE99C | 1u; CALL_LEAF(sub_800FE28, 0x80FE99C); SYNC_CHECK(0x80FE99C, R4, R5); r0 = R0; lr = LR; RET_ASSERT(0x80FE99C); }
+    /* 080FE998: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0; SYNC_SNAP(R4, R5) LR = (u32)0x80FE99C | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x80FE99C); SYNC_CHECK(0x80FE99C, R4, R5); r0 = R0; lr = LR; RET_ASSERT(0x80FE99C); }
     /* 080FE99C: ldr r1, [r5,#0x64] */
     r1 = LD32(r5 + 0x64);
     /* 080FE99E: mul r0, r1 */
@@ -80455,7 +80455,7 @@ Next sub_80FE98A(void) {
 /* ── ai_circusManPickAttackOffset ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -80496,7 +80496,7 @@ Next ai_circusManPickAttackOffset(void) {
 /* ── ai_getCircusManAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getCircusManAttackParams(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -80523,7 +80523,7 @@ Next ai_getCircusManAttackParams(void) {
 /* ── sub_80FEA08 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FEA08(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -80600,7 +80600,7 @@ Next ai_circusManReadDifficultyTriple_80FEA3C(void) {
 /* ── ai_circusmanCalcAttackParam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_circusmanCalcAttackParam(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -80640,14 +80640,14 @@ Next ai_circusmanCalcAttackParam(void) {
 
 /* ── sub_80FEAA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* sub_800FE28 result: the tier table byte, and a second result this part ignores */
+/* ai_getTableByteByDifficultyTier_800FE28 result: the tier table byte, and a second result this part ignores */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FEAA8(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Run sub_800FE28 for the object with this function's constant table
+/* Run ai_getTableByteByDifficultyTier_800FE28 for the object with this function's constant table
  * (dword_80FEAB8: four bytes, all 6) and return its result. */
 u32 lookup_with_all_sixes_table(u32 obj) {
     return call_sub_800FE28_sub_80FEAA8(dword_80FEAB8, obj);
@@ -80683,7 +80683,7 @@ Next ai_getAttackInterval(void) {
 /* ── ai_circusmanGetAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_circusmanGetAttackParams(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -80694,7 +80694,7 @@ static inline u32 call_sub_800FE28_ai_circusmanGetAttackParams(u8 *valuesByTier,
 enum { CIRCUSMAN_ATTACK_TABLE_ENTRIES = 4 };
 
 /* Look up both of CircusMan's attack parameters. byte_80FEAF4 holds two
- * 4-entry tables back to back; sub_800FE28 picks the entry that applies to
+ * 4-entry tables back to back; ai_getTableByteByDifficultyTier_800FE28 picks the entry that applies to
  * the battle object at `obj` from each one. */
 CircusmanAttackParams circusman_get_attack_params(u32 obj) {
     CircusmanAttackParams params;
@@ -84495,11 +84495,11 @@ Next object_initCollisionSelfDamage(void) {
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier_byte, scratch; } call_sub_800FE28_result_sub_80FFA54;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_sub_80FFA54 call_sub_800FE28_sub_80FFA54(u32 table_base, u32 object) {
     R0 = table_base;
     R5 = object;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_sub_80FFA54){ R0, R2 };
 }
 
@@ -84532,7 +84532,7 @@ Next ai_judgeManTierValueWithFlagBonus_80FFA54(void) {
 /* ── ai_judgeMan_lookupTierTableA_80FFA78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FFA78(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -84606,14 +84606,14 @@ Next ai_judgeMan_lookupTierValueWithBonus_80FFAA0(void) {
 /* ── sub_80FFAC4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FFAC4(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* Loads the address of the 4-byte value 0x12181E24 (a packed list of four
  * flag/event IDs) and hands it, along with the difficulty tier index, to
- * sub_800FE28, returning that call's tier value. Effectively "check the
+ * ai_getTableByteByDifficultyTier_800FE28, returning that call's tier value. Effectively "check the
  * flag list at dword_80FFAD4". */
 
 u32 sub_80FFAC4_body(u32 tier_index) {
@@ -86885,7 +86885,7 @@ static inline u32 call_object_getFlag_sub_81003EA(BattleObject *object) {
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_81003EA(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -86894,7 +86894,7 @@ static inline u32 call_sub_800FE28_sub_81003EA(u8 *valuesByTier, u32 tier_source
 #define BONUS_OBJECT_FLAGS_sub_81003EA 0xA000
 #define BONUS_AMOUNT_sub_81003EA       0x3C    /* 60, one second if the value is a frame count */
 
-/* Pick this object's tier byte from the table at dword_8100408 (via sub_800FE28),
+/* Pick this object's tier byte from the table at dword_8100408 (via ai_getTableByteByDifficultyTier_800FE28),
  * adding the bonus if the object has either of the bonus flags. */
 u32 get_flag_adjusted_value_sub_81003EA(BattleObject *object) {
     u32 tier_value = call_sub_800FE28_sub_81003EA(dword_8100408, (uintptr_t)object);
@@ -86937,11 +86937,11 @@ typedef struct {
     u32 aux_result;  /* the callee's second result, not used here */
 } call_sub_800FE28_result_sub_8100420;
 
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_sub_8100420 call_sub_800FE28_sub_8100420(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_sub_8100420){ R0, R2 };
 }
 
@@ -86959,7 +86959,7 @@ static inline u32 call_object_getFlag_sub_8100420(BattleObject *object) {
 /* What the lookup produces: the adjusted tier value, and the object the
  * caller passed in (the lookup leaves the object unchanged). */
 
-/* Look up this object's tier byte from the parameter word at dword_8100440 (via sub_800FE28),
+/* Look up this object's tier byte from the parameter word at dword_8100440 (via ai_getTableByteByDifficultyTier_800FE28),
  * adding FLAG_TIER_BONUS if the object has either of the 0xA000 flags set. */
 lookup_result_sub_8100420 lookup_flag_adjusted_value(BattleObject *object) {
     lookup_result_sub_8100420 result;
@@ -87007,7 +87007,7 @@ Next sub_8100444(void) {
 /* ── ai_readBossInitTierByte_810046C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_810046C(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -87079,7 +87079,7 @@ Next sub_81004A4(void) {
 /* ── battle_aiComputeAttackDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiComputeAttackDuration(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -87092,7 +87092,7 @@ static inline u32 call_object_getFlag_battle_aiComputeAttackDuration(BattleObjec
 
 /* battle_aiComputeAttackDuration: 081004C8-081004EC THUMB, bn6f asm31.s:165208 */
 
-#define ATTACK_DURATION_BASE_TABLE  dword_81004E8   /* table value passed to sub_800FE28 */
+#define ATTACK_DURATION_BASE_TABLE  dword_81004E8   /* table value passed to ai_getTableByteByDifficultyTier_800FE28 */
 #define ATTACK_DURATION_FLAG_MASK   0xA000u           /* object flag bits that add a penalty */
 #define ATTACK_DURATION_PENALTY     0x3C              /* added when a flag bit is set */
 
@@ -87114,15 +87114,15 @@ Next battle_aiComputeAttackDuration(void) {
 /* ── ai_readBossAttackTierValue_81004EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier_value, second_result; } call_sub_800FE28_result_sub_81004EC;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_sub_81004EC call_sub_800FE28_sub_81004EC(u32 table_addr, u32 object) {
     R0 = table_addr;
     R5 = object;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_sub_81004EC){ R0, R2 };
 }
 
-/* Run sub_800FE28 for the object with this routine's 4-entry byte table
+/* Run ai_getTableByteByDifficultyTier_800FE28 for the object with this routine's 4-entry byte table
  * (all entries 0x0A), and return its tier value. */
 u32 sub_800FE28_with_table_81004FC(u32 object) {
     return call_sub_800FE28_sub_81004EC(A_dword_81004FC, object).tier_value;
@@ -87144,11 +87144,11 @@ static inline u32 call_object_getFlag_ai_getBossAttackDelay(BattleObject *object
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 base_delay; u32 spare_output; } call_sub_800FE28_result_ai_getBossAttackDelay;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_ai_getBossAttackDelay call_sub_800FE28_ai_getBossAttackDelay(u32 table, u32 object) {
     R0 = table;
     R5 = object;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_ai_getBossAttackDelay){ R0, R2 };
 }
 
@@ -87158,7 +87158,7 @@ static inline call_sub_800FE28_result_ai_getBossAttackDelay call_sub_800FE28_ai_
 #define SLOWED_ATTACK_EXTRA_DELAY 0x3C
 
 /* How long a boss waits before its next attack.
- * sub_800FE28 picks the base delay for this boss from a 4-entry byte table
+ * ai_getTableByteByDifficultyTier_800FE28 picks the base delay for this boss from a 4-entry byte table
  * (0x28, 0x24, 0x20, 0x1C). 60 frames are added if the object has either of
  * the SLOWED_ATTACK_FLAGS. */
 u32 get_boss_attack_delay(BattleObject *object) {
@@ -87181,7 +87181,7 @@ Next ai_getBossAttackDelay(void) {
 /* ── battle_aiGetAttackBoostValue ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiGetAttackBoostValue(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -87201,7 +87201,7 @@ Next battle_aiGetAttackBoostValue(void) {
 /* ── ai_readTierValueWithFlagBonus_8100538 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_readTierValueWithFlagBonus_8100538(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -91139,12 +91139,12 @@ Next battle_resetObjectOnBattleEnd(void) {
 /* ── ai_getPanelAttackDurationByTier_8101484 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8101484(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Run sub_800FE28 for this object with this routine's four-byte table
+/* Run ai_getTableByteByDifficultyTier_800FE28 for this object with this routine's four-byte table
  * (30, 24, 20, 16) and return its result. */
 u32 lookup_object_table_value_sub_8101484(u32 object) {
     return call_sub_800FE28_sub_8101484(dword_8101494, object);
@@ -91176,11 +91176,11 @@ Next sub_8101498(void) {
 /* ── ai_colonelPanelAttackSetTimers ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier_byte, lookup_scratch; } call_sub_800FE28_result_ai_colonelPanelAttackSetTimers;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_ai_colonelPanelAttackSetTimers call_sub_800FE28_ai_colonelPanelAttackSetTimers(u32 timer_table, u32 actor) {
     R0 = timer_table;
     R5 = actor;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_ai_colonelPanelAttackSetTimers){ R0, R2 };
 }
 
@@ -91200,12 +91200,12 @@ Next ai_colonelPanelAttackSetTimers(void) {
 /* ── getAiAttackDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_getAiAttackDuration(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Look up how long this object's AI attack lasts. sub_800FE28 selects the value
+/* Look up how long this object's AI attack lasts. ai_getTableByteByDifficultyTier_800FE28 selects the value
  * for `object` from a four-byte duration table (all four entries are 40). */
 u32 get_ai_attack_duration_getAiAttackDuration(u32 object) {
     return call_sub_800FE28_getAiAttackDuration(dword_81014D0, object);
@@ -91220,12 +91220,12 @@ Next getAiAttackDuration(void) {
 /* ── sub_81014D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_81014D4(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Run sub_800FE28 for the object at `object`, using this function's fixed
+/* Run ai_getTableByteByDifficultyTier_800FE28 for the object at `object`, using this function's fixed
  * parameter table (the four bytes 0x18, 0x18, 0x18, 0x18 at dword_81014E4).
  * Returns the tier byte the lookup produced. */
 u32 lookup_with_uniform_0x18_table(u32 object) {
@@ -91241,12 +91241,12 @@ Next sub_81014D4(void) {
 /* ── ai_lookupDifficultyTierByteA_81014E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_81014E8(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Run sub_800FE28 on this function's four-entry byte table {2, 3, 3, 4}
+/* Run ai_getTableByteByDifficultyTier_800FE28 on this function's four-entry byte table {2, 3, 3, 4}
  * for the given object, and return its tier value. */
 u32 resolve_table_value(u32 object) {
     return call_sub_800FE28_sub_81014E8(dword_81014F8, object);
@@ -91291,13 +91291,13 @@ Next ai_lookupDifficultyTierByteB_8101510(void) {
 /* ── sub_8101524 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8101524(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* Look up the object's tier byte in the 4-entry table at dword_8101534
- * (80, 70, 66, 60) and return the value sub_800FE28 picks. */
+ * (80, 70, 66, 60) and return the value ai_getTableByteByDifficultyTier_800FE28 picks. */
 u32 colonel_attack_tier_byte(u32 object) {
     return call_sub_800FE28_sub_8101524(dword_8101534, object);
 }
@@ -91326,7 +91326,7 @@ Next ai_readColonelAttackTierByte_8101538(void) {
 /* ── ai_getColonelPanelAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getColonelPanelAttackParams(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -91356,13 +91356,13 @@ Next ai_getColonelPanelAttackParams(void) {
 /* ── ai_colonelPanelAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_colonelPanelAttackParams(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* Pick Colonel's panel attack parameter from his four-entry table
- * (30, 24, 16, 12). sub_800FE28 chooses the entry for this battle object. */
+ * (30, 24, 16, 12). ai_getTableByteByDifficultyTier_800FE28 chooses the entry for this battle object. */
 u32 colonel_panel_attack_params(u32 battle_object) {
     return call_sub_800FE28_ai_colonelPanelAttackParams(byte_8101580, battle_object);
 }
@@ -92816,11 +92816,11 @@ Next aiAttack_choosePanelOrResetState_8101EE2(void) {
 /* ── ai_setupAttack9PanelChoose ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_ai_setupAttack9PanelChoose;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_ai_setupAttack9PanelChoose call_sub_800FE28_ai_setupAttack9PanelChoose(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_ai_setupAttack9PanelChoose){ R0, R2 };
 }
 
@@ -92835,7 +92835,7 @@ static inline call_object_setAttack4_result_ai_setupAttack9PanelChoose call_obje
 
 /* ai_setupAttack9PanelChoose (08101F08): stores the panel-choose callback and the
  * target object in the attack vars, looks up two panel-table values with
- * sub_800FE28, then starts attack 9 with object_setAttack4.
+ * ai_getTableByteByDifficultyTier_800FE28, then starts attack 9 with object_setAttack4.
  * object_setAttack4's result (r0-r2 and flags) is left in the guest registers by its wrapper. */
 void setup_attack_9_panel_choose(u32 panel_choose_callback, BattleObject *battle_object, AIAttackVars *attack_vars) {
     /* Save the callback and the object this AI controls. */
@@ -92867,11 +92867,11 @@ Next ai_setupAttack9PanelChoose(void) {
 /* ── sub_8101F2A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_8101F2A;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_sub_8101F2A call_sub_800FE28_sub_8101F2A(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_sub_8101F2A){ R0, R2 };
 }
 
@@ -92932,7 +92932,7 @@ Next sub_8101F2A(void) {
 /* ── sub_8101F70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8101F70(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -92974,11 +92974,11 @@ Next sub_8101F70(void) {
 /* ── sub_8101FAE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_8101FAE;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_sub_8101FAE call_sub_800FE28_sub_8101FAE(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_sub_8101FAE){ R0, R2 };
 }
 
@@ -93036,7 +93036,7 @@ Next sub_8101FAE(void) {
 /* ── aiAttack_loadTableParamsTier1AndStart_8101FE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_aiAttack_loadTableParamsTier1AndStart_8101FE4(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -93089,11 +93089,11 @@ Next aiAttack_loadTableParamsTier1AndStart_8101FE4(void) {
 /* ── battle_aiInitAttackVars ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_battle_aiInitAttackVars;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_battle_aiInitAttackVars call_sub_800FE28_battle_aiInitAttackVars(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_battle_aiInitAttackVars){ R0, R2 };
 }
 
@@ -93152,7 +93152,7 @@ Next battle_aiInitAttackVars(void) {
 /* ── aiAttack_loadStepParamsAndStart_810205C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_aiAttack_loadStepParamsAndStart_810205C(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -93206,11 +93206,11 @@ Next aiAttack_loadStepParamsAndStart_810205C(void) {
 /* ── battle_aiInitAttack0D ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_battle_aiInitAttack0D;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result_battle_aiInitAttack0D call_sub_800FE28_battle_aiInitAttack0D(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result_battle_aiInitAttack0D){ R0, R2 };
 }
 
@@ -93268,11 +93268,11 @@ Next battle_aiInitAttack0D(void) {
 /* ── battle_aiInitAttackVarsD ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result;
-/* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
+/* register form: generated wrapper: ai_getTableByteByDifficultyTier_800FE28 has no typed C interface yet */
 static inline call_sub_800FE28_result call_sub_800FE28_battle_aiInitAttackVarsD(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800FE28);
+    GUEST_CALL(ai_getTableByteByDifficultyTier_800FE28);
     return (call_sub_800FE28_result){ R0, R2 };
 }
 
@@ -100591,8 +100591,8 @@ static Next L_ai_gregarRollPanelAttackParams(void) {
     }
     /* 08103E2C: ldr r0, off_8103E60 // =byte_8103E64 */
     r0 = A_byte_8103E64;
-    /* 08103E2E: bl sub_800FE28 */
-    { R0 = r0; SYNC_SNAP(R3) LR = (u32)0x8103E32 | 1u; CALL_LEAF(sub_800FE28, 0x8103E32); SYNC_CHECK(0x8103E32, R3); r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103E32); }
+    /* 08103E2E: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0; SYNC_SNAP(R3) LR = (u32)0x8103E32 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103E32); SYNC_CHECK(0x8103E32, R3); r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103E32); }
     /* 08103E32: push {r0} */
     { u32 a = SP - 4; SP = a;
       ST32(a, r0);
@@ -100601,8 +100601,8 @@ static Next L_ai_gregarRollPanelAttackParams(void) {
     r0 = A_byte_8103E64;
     /* 08103E36: add r0, #4 */
     r0 = r0 + 4;
-    /* 08103E38: bl sub_800FE28 */
-    { R0 = r0; SYNC_SNAP(R3) LR = (u32)0x8103E3C | 1u; CALL_LEAF(sub_800FE28, 0x8103E3C); SYNC_CHECK(0x8103E3C, R3); r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103E3C); }
+    /* 08103E38: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0; SYNC_SNAP(R3) LR = (u32)0x8103E3C | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103E3C); SYNC_CHECK(0x8103E3C, R3); r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103E3C); }
     /* 08103E3C: mov r1, r0 */
     r1 = r0;
     /* 08103E3E: pop {r0} */
@@ -100619,8 +100619,8 @@ static Next L_ai_gregarRollPanelAttackParams(void) {
     r0 = A_byte_8103E64;
     /* 08103E44: add r0, #8 */
     r0 = r0 + 8;
-    /* 08103E46: bl sub_800FE28 */
-    { R0 = r0; SYNC_SNAP(R3) LR = (u32)0x8103E4A | 1u; CALL_LEAF(sub_800FE28, 0x8103E4A); SYNC_CHECK(0x8103E4A, R3); r0 = R0; lr = LR; RET_ASSERT(0x8103E4A); }
+    /* 08103E46: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0; SYNC_SNAP(R3) LR = (u32)0x8103E4A | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103E4A); SYNC_CHECK(0x8103E4A, R3); r0 = R0; lr = LR; RET_ASSERT(0x8103E4A); }
     /* 08103E4A: mov r2, r0 */
     r2 = r0;
     /* 08103E4C: pop {r0,r1} */
@@ -100639,8 +100639,8 @@ static Next L_ai_gregarRollPanelAttackParams(void) {
     r0 = A_byte_8103E64;
     /* 08103E52: add r0, #0xc */
     r0 = r0 + 0xC;
-    /* 08103E54: bl sub_800FE28 */
-    { R0 = r0; SYNC_SNAP(R3) LR = (u32)0x8103E58 | 1u; CALL_LEAF(sub_800FE28, 0x8103E58); SYNC_CHECK(0x8103E58, R3); r0 = R0; lr = LR; RET_ASSERT(0x8103E58); }
+    /* 08103E54: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0; SYNC_SNAP(R3) LR = (u32)0x8103E58 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103E58); SYNC_CHECK(0x8103E58, R3); r0 = R0; lr = LR; RET_ASSERT(0x8103E58); }
     /* 08103E58: mov r3, r0 */
     r3 = r0;
     /* 08103E5A: pop {r0-r2} */
@@ -100701,8 +100701,8 @@ static Next L_ai_loadAttackTimings(void) {
     }
     /* 08103E76: ldr r0, off_8103E9C // =byte_8103EA0 */
     r0 = A_byte_8103EA0;
-    /* 08103E78: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103E7C | 1u; CALL_LEAF(sub_800FE28, 0x8103E7C);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103E7C); }
+    /* 08103E78: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103E7C | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103E7C);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103E7C); }
     /* 08103E7C: push {r0} */
     { u32 a = SP - 4; SP = a;
       ST32(a, r0);
@@ -100711,8 +100711,8 @@ static Next L_ai_loadAttackTimings(void) {
     r0 = A_byte_8103EA0;
     /* 08103E80: add r0, #4 */
     r0 = r0 + 4;
-    /* 08103E82: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103E86 | 1u; CALL_LEAF(sub_800FE28, 0x8103E86);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103E86); }
+    /* 08103E82: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103E86 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103E86);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103E86); }
     /* 08103E86: mov r1, r0 */
     r1 = r0;
     /* 08103E88: pop {r0} */
@@ -100729,8 +100729,8 @@ static Next L_ai_loadAttackTimings(void) {
     r0 = A_byte_8103EA0;
     /* 08103E8E: add r0, #8 */
     r0 = r0 + 8;
-    /* 08103E90: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103E94 | 1u; CALL_LEAF(sub_800FE28, 0x8103E94);  r0 = R0; lr = LR; RET_ASSERT(0x8103E94); }
+    /* 08103E90: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103E94 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103E94);  r0 = R0; lr = LR; RET_ASSERT(0x8103E94); }
     /* 08103E94: mov r2, r0 */
     r2 = r0;
     /* 08103E96: pop {r0,r1} */
@@ -100790,8 +100790,8 @@ static Next L_sub_8103EAC(void) {
     }
     /* 08103EAE: ldr r0, off_8103ED4 // =byte_8103ED8 */
     r0 = A_byte_8103ED8;
-    /* 08103EB0: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103EB4 | 1u; CALL_LEAF(sub_800FE28, 0x8103EB4);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103EB4); }
+    /* 08103EB0: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103EB4 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103EB4);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103EB4); }
     /* 08103EB4: push {r0} */
     { u32 a = SP - 4; SP = a;
       ST32(a, r0);
@@ -100800,8 +100800,8 @@ static Next L_sub_8103EAC(void) {
     r0 = A_byte_8103ED8;
     /* 08103EB8: add r0, #4 */
     r0 = r0 + 4;
-    /* 08103EBA: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103EBE | 1u; CALL_LEAF(sub_800FE28, 0x8103EBE);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103EBE); }
+    /* 08103EBA: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103EBE | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103EBE);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103EBE); }
     /* 08103EBE: mov r1, r0 */
     r1 = r0;
     /* 08103EC0: pop {r0} */
@@ -100818,8 +100818,8 @@ static Next L_sub_8103EAC(void) {
     r0 = A_byte_8103ED8;
     /* 08103EC6: add r0, #8 */
     r0 = r0 + 8;
-    /* 08103EC8: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103ECC | 1u; CALL_LEAF(sub_800FE28, 0x8103ECC);  r0 = R0; lr = LR; RET_ASSERT(0x8103ECC); }
+    /* 08103EC8: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103ECC | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103ECC);  r0 = R0; lr = LR; RET_ASSERT(0x8103ECC); }
     /* 08103ECC: mov r2, r0 */
     r2 = r0;
     /* 08103ECE: pop {r0,r1} */
@@ -100879,8 +100879,8 @@ static Next L_sub_8103EE4(void) {
     }
     /* 08103EE6: ldr r0, off_8103EF0 // =off_8103EF4 */
     r0 = A_off_8103EF4;
-    /* 08103EE8: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103EEC | 1u; CALL_LEAF(sub_800FE28, 0x8103EEC);  r0 = R0; lr = LR; RET_ASSERT(0x8103EEC); }
+    /* 08103EE8: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103EEC | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103EEC);  r0 = R0; lr = LR; RET_ASSERT(0x8103EEC); }
     /* 08103EEC: pop {pc} */
     { u32 a = SP;
       u32 t = LD32(a);
@@ -100931,8 +100931,8 @@ static Next L_sub_8103EF8(void) {
     }
     /* 08103EFA: ldr r0, off_8103F20 // =byte_8103F24 */
     r0 = A_byte_8103F24;
-    /* 08103EFC: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103F00 | 1u; CALL_LEAF(sub_800FE28, 0x8103F00);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103F00); }
+    /* 08103EFC: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103F00 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103F00);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103F00); }
     /* 08103F00: push {r0} */
     { u32 a = SP - 4; SP = a;
       ST32(a, r0);
@@ -100941,8 +100941,8 @@ static Next L_sub_8103EF8(void) {
     r0 = A_byte_8103F24;
     /* 08103F04: add r0, #4 */
     r0 = r0 + 4;
-    /* 08103F06: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103F0A | 1u; CALL_LEAF(sub_800FE28, 0x8103F0A);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103F0A); }
+    /* 08103F06: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103F0A | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103F0A);  r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x8103F0A); }
     /* 08103F0A: mov r1, r0 */
     r1 = r0;
     /* 08103F0C: pop {r0} */
@@ -100959,8 +100959,8 @@ static Next L_sub_8103EF8(void) {
     r0 = A_byte_8103F24;
     /* 08103F12: add r0, #8 */
     r0 = r0 + 8;
-    /* 08103F14: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103F18 | 1u; CALL_LEAF(sub_800FE28, 0x8103F18);  r0 = R0; lr = LR; RET_ASSERT(0x8103F18); }
+    /* 08103F14: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103F18 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103F18);  r0 = R0; lr = LR; RET_ASSERT(0x8103F18); }
     /* 08103F18: mov r2, r0 */
     r2 = r0;
     /* 08103F1A: pop {r0,r1} */
@@ -101020,8 +101020,8 @@ static Next L_ai_getGregarAttackParams(void) {
     }
     /* 08103F32: ldr r0, off_8103F48 // =byte_8103F4C */
     r0 = A_byte_8103F4C;
-    /* 08103F34: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103F38 | 1u; CALL_LEAF(sub_800FE28, 0x8103F38);  r0 = R0; lr = LR; RET_ASSERT(0x8103F38); }
+    /* 08103F34: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103F38 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103F38);  r0 = R0; lr = LR; RET_ASSERT(0x8103F38); }
     /* 08103F38: push {r0} */
     { u32 a = SP - 4; SP = a;
       ST32(a, r0);
@@ -101030,8 +101030,8 @@ static Next L_ai_getGregarAttackParams(void) {
     r0 = A_byte_8103F4C;
     /* 08103F3C: add r0, #4 */
     r0 = r0 + 4;
-    /* 08103F3E: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8103F42 | 1u; CALL_LEAF(sub_800FE28, 0x8103F42);  r0 = R0; lr = LR; RET_ASSERT(0x8103F42); }
+    /* 08103F3E: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8103F42 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8103F42);  r0 = R0; lr = LR; RET_ASSERT(0x8103F42); }
     /* 08103F42: mov r1, r0 */
     r1 = r0;
     /* 08103F44: pop {r0} */
@@ -109620,13 +109620,13 @@ Next battle_jumpAnimStep(void) {
 /* ── sub_8105648 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8105648(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* Look up a value for this object in this routine's 4-entry table (all entries are 1)
- * using sub_800FE28, and return what it picks. */
+ * using ai_getTableByteByDifficultyTier_800FE28, and return what it picks. */
 u32 lookup_object_value_sub_8105648(u32 object) {
     return call_sub_800FE28_sub_8105648(dword_8105658, object);
 }
@@ -109640,7 +109640,7 @@ Next sub_8105648(void) {
 /* ── ai_readFalzarAttackTierParams_810565C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_810565C(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -109678,9 +109678,9 @@ Next ai_readFalzarAttackTierParams_810565C(void) {
 
 /* ── ai_readFalzarAttackTierParams3_81056A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* sub_800FE28 reads one byte of the AI difficulty tier table: tierValue is that byte. */
+/* ai_getTableByteByDifficultyTier_800FE28 reads one byte of the AI difficulty tier table: tierValue is that byte. */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_81056A4(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -109717,7 +109717,7 @@ Next ai_readFalzarAttackTierParams3_81056A4(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* tier_byte: the byte looked up in the AI difficulty tier table; lookup_extra: the second result (r2) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_getAiAttackStats(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -109758,14 +109758,14 @@ Next battle_getAiAttackStats(void) {
 /* ── battle_aiGetAttackTimings ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiGetAttackTimings(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* battle_aiGetAttackTimings: reads the three attack timing values for the AI.
  * The table at byte_8105740 holds one row of per-difficulty-tier bytes for each
- * of duration, boost and cycles; sub_800FE28 picks the byte of each row that
+ * of duration, boost and cycles; ai_getTableByteByDifficultyTier_800FE28 picks the byte of each row that
  * matches the AI's tier. Returns the three values. */
 
 
@@ -114596,7 +114596,7 @@ Next battle_checkOpponentPlayerFlagSet_8106A60(void) {
 /* ── sub_8106A84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8106A84(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -114611,7 +114611,7 @@ static inline u32 call_object_getFlag_sub_8106A84(BattleObject *object) {
 #define BOOST_OBJECT_FLAGS 0xA000
 #define BOOST_AMOUNT       0x10
 
-/* Let sub_800FE28 pick this object's value from the table at dword_8106AA4
+/* Let ai_getTableByteByDifficultyTier_800FE28 pick this object's value from the table at dword_8106AA4
  * (0x10 in every entry), and add 0x10 if the object has any of the 0xA000
  * flags set. The object is passed unchanged through both calls. */
 u32 get_flag_boosted_value(BattleObject *object) {
@@ -114651,8 +114651,8 @@ static Next L_sub_8106AA8(void) {
     }
     /* 08106AAA: ldr r0, off_8106AB4 // =off_8106AB8 */
     r0 = A_off_8106AB8;
-    /* 08106AAC: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8106AB0 | 1u; CALL_LEAF(sub_800FE28, 0x8106AB0);  lr = LR; RET_ASSERT(0x8106AB0); }
+    /* 08106AAC: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8106AB0 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8106AB0);  lr = LR; RET_ASSERT(0x8106AB0); }
     /* 08106AB0: pop {pc} */
     { u32 a = SP;
       u32 t = LD32(a);
@@ -114702,8 +114702,8 @@ static Next L_sub_8106ABC(void) {
     }
     /* 08106ABE: ldr r0, off_8106AC8 // =off_8106ACC */
     r0 = A_off_8106ACC;
-    /* 08106AC0: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8106AC4 | 1u; CALL_LEAF(sub_800FE28, 0x8106AC4);  lr = LR; RET_ASSERT(0x8106AC4); }
+    /* 08106AC0: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8106AC4 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8106AC4);  lr = LR; RET_ASSERT(0x8106AC4); }
     /* 08106AC4: pop {pc} */
     { u32 a = SP;
       u32 t = LD32(a);
@@ -114736,13 +114736,13 @@ Next sub_8106ABC(void) {
 /* ── sub_8106AD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8106AD0(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* Look up the tier value for the object through this routine's 4-byte table
- * (bytes 0x14, 0x14, 0x10, 0x10) via sub_800FE28. */
+ * (bytes 0x14, 0x14, 0x10, 0x10) via ai_getTableByteByDifficultyTier_800FE28. */
 u32 lookup_object_table_value_sub_8106AD0(u32 object) {
     return call_sub_800FE28_sub_8106AD0(dword_8106AE0, object);
 }
@@ -114756,12 +114756,12 @@ Next sub_8106AD0(void) {
 /* ── battle_getAiAttackBoost2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_getAiAttackBoost2(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Second AI attack boost for the battle object: sub_800FE28 derives it from the
+/* Second AI attack boost for the battle object: ai_getTableByteByDifficultyTier_800FE28 derives it from the
  * object and this function's boost table (byte_8106AF4: 0x14, 0x14, 0x10, 0x10). */
 u32 get_ai_attack_boost2(u32 battle_object) {
     return call_sub_800FE28_battle_getAiAttackBoost2(byte_8106AF4, battle_object);
@@ -114793,8 +114793,8 @@ static Next L_sub_8106AF8(void) {
     }
     /* 08106AFA: ldr r0, off_8106B04 // =dword_8106B08 */
     r0 = A_dword_8106B08;
-    /* 08106AFC: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8106B00 | 1u; CALL_LEAF(sub_800FE28, 0x8106B00);  lr = LR; RET_ASSERT(0x8106B00); }
+    /* 08106AFC: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8106B00 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8106B00);  lr = LR; RET_ASSERT(0x8106B00); }
     /* 08106B00: pop {pc} */
     { u32 a = SP;
       u32 t = LD32(a);
@@ -114867,12 +114867,12 @@ Next sub_8106B20(void) {
 /* ── ai_getAttackDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttackDuration(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Look up how long this AI's attack lasts. sub_800FE28 picks the value for the
+/* Look up how long this AI's attack lasts. ai_getTableByteByDifficultyTier_800FE28 picks the value for the
  * battle object from the table list at off_8106B54 (a single entry, byte_8080C0C). */
 u32 get_attack_duration(u32 battle_object) {
     u32 lookup =
@@ -114889,12 +114889,12 @@ Next ai_getAttackDuration(void) {
 /* ── ai_getAttackInitTierPair_8106B58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8106B58(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
-/* Two results from sub_800FE28, one for each of the two per-tier byte lists
+/* Two results from ai_getTableByteByDifficultyTier_800FE28, one for each of the two per-tier byte lists
  * in the table at byte_8106B74 (starting at entry 0 and entry 4). */
 
 /* Byte offset from the first tier entry to the second one in the table. */
@@ -114936,8 +114936,8 @@ static Next L_sub_8106B7C(void) {
     }
     /* 08106B7E: ldr r0, off_8106B88 // =dword_8106B8C */
     r0 = A_dword_8106B8C;
-    /* 08106B80: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8106B84 | 1u; CALL_LEAF(sub_800FE28, 0x8106B84);  r0 = R0; lr = LR; RET_ASSERT(0x8106B84); }
+    /* 08106B80: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8106B84 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8106B84);  r0 = R0; lr = LR; RET_ASSERT(0x8106B84); }
     /* 08106B84: pop {pc} */
     { u32 a = SP;
       u32 t = LD32(a);
@@ -114989,8 +114989,8 @@ static Next L_aiAttack_rollAttackBoost2(void) {
     }
     /* 08106B92: ldr r0, off_8106B9C // =dword_8106BA0 */
     r0 = A_dword_8106BA0;
-    /* 08106B94: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8106B98 | 1u; CALL_LEAF(sub_800FE28, 0x8106B98);  r0 = R0; lr = LR; RET_ASSERT(0x8106B98); }
+    /* 08106B94: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8106B98 | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8106B98);  r0 = R0; lr = LR; RET_ASSERT(0x8106B98); }
     /* 08106B98: pop {pc} */
     { u32 a = SP;
       u32 t = LD32(a);
@@ -115041,8 +115041,8 @@ static Next L_sub_8106BA4(void) {
     }
     /* 08106BA6: ldr r0, off_8106BB0 // =byte_8106BB4 */
     r0 = A_byte_8106BB4;
-    /* 08106BA8: bl sub_800FE28 */
-    { R0 = r0;  LR = (u32)0x8106BAC | 1u; CALL_LEAF(sub_800FE28, 0x8106BAC);  r0 = R0; lr = LR; RET_ASSERT(0x8106BAC); }
+    /* 08106BA8: bl ai_getTableByteByDifficultyTier_800FE28 */
+    { R0 = r0;  LR = (u32)0x8106BAC | 1u; CALL_LEAF(ai_getTableByteByDifficultyTier_800FE28, 0x8106BAC);  r0 = R0; lr = LR; RET_ASSERT(0x8106BAC); }
     /* 08106BAC: pop {pc} */
     { u32 a = SP;
       u32 t = LD32(a);
@@ -121197,7 +121197,7 @@ Next loc_8107E74(void) {
 /* ── ai_pickAttackValue ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_pickAttackValue(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -121241,7 +121241,7 @@ Next ai_pickAttackValue(void) {
 /* ── ai_getAttack0DurationFromData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttack0DurationFromData(const u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte((u8 *)valuesByTier, tier_source);
 }
@@ -121263,7 +121263,7 @@ Next ai_getAttack0DurationFromData(void) {
 /* ── battle_aiLoadAttack0Data ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiLoadAttack0Data(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -121280,7 +121280,7 @@ Next battle_aiLoadAttack0Data(void) {
 /* ── ai_pickAttackDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_pickAttackDuration(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -121298,7 +121298,7 @@ Next ai_pickAttackDuration(void) {
 /* ── ai_getAttackBoostValue ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttackBoostValue(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -121323,7 +121323,7 @@ Next ai_getAttackBoostValue(void) {
 /* ── sub_8107F48 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8107F48(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -121340,7 +121340,7 @@ Next sub_8107F48(void) {
 /* ── sub_8107F5C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8107F5C(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -121365,7 +121365,7 @@ Next sub_8107F5C(void) {
 /* ── ai_getAttackDurationByTier ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers).
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers).
  * The table is passed as its ROM address and converted to a pointer here. */
 static inline u32 call_sub_800FE28_ai_getAttackDurationByTier(u8 *tierTableAddress, u32 tier_source) {
     return read_ai_tier_byte((const u8 *)tierTableAddress, tier_source);
@@ -121386,7 +121386,7 @@ Next ai_getAttackDurationByTier(void) {
 /* ── sub_8107F94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8107F94(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -121410,7 +121410,7 @@ Next sub_8107F94(void) {
 /* ── sub_8107FB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8107FB8(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
@@ -121430,13 +121430,13 @@ Next sub_8107FB8(void) {
 /* ── sub_8107FCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8107FCC(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }
 
 /* Passes the fill pattern 0x14141414 (via its address in ROM) and the caller's r5 to
- * sub_800FE28, and returns whatever sub_800FE28 returns in r0. The original saves lr,
+ * ai_getTableByteByDifficultyTier_800FE28, and returns whatever ai_getTableByteByDifficultyTier_800FE28 returns in r0. The original saves lr,
  * makes the call, and restores pc, so this is a plain pass-through. */
 u32 dispatch_fill_pattern(u32 arg) {
     return call_sub_800FE28_sub_8107FCC(dword_8107FDC, arg);
@@ -121451,7 +121451,7 @@ Next sub_8107FCC(void) {
 /* ── ai_rollAttackTimer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
-/* generated wrapper: sub_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
+/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_rollAttackTimer(u8 *valuesByTier, u32 tier_source) {
     return read_ai_tier_byte(valuesByTier, tier_source);
 }

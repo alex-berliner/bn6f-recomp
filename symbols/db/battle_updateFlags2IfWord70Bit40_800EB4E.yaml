@@ -1,0 +1,64 @@
+name: battle_updateFlags2IfWord70Bit40_800EB4E
+address: '0x0800EB4E'
+kind: function
+status: probable
+summary: 'Proposed name: battle_updateFlags2IfWord70Bit40_800EB4E. If bit 0x40 is set in the word at +0x70
+  of the structure at r5+0x54, writes 0x12 to its byte at +0x11, sets flags 2 bits 0x4000 and clears flags
+  2 mask 0x6. Otherwise it does nothing.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function tests bit 0x40 in the word at offset 0x70 of the object's collision data. When
+    it is set, it writes 0x12 to offset 0x11, calls object_setFlag2 with 0x4000, then calls object_clearFlag2
+    with 6. Otherwise it returns without change.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_800EB4E and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EB4E|battleObject_resetStateWhenFlag40Set_800EB4E'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/object.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r0, [r4,#0x70], tst r0 with 0x40, then beq to the return when the bit is clear. mov r1,
+    #0x12 then strb r1, [r4,#0x11] writes the byte. object_setFlag2 is called with r0 = 0x4000, then object_clearFlag2
+    with r0 = 6. The 6 is a bit mask (0x2 and 0x4), not bit number 6.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r4 is loaded from r5+0x54. tst of [r4,#0x70] against 0x40 with beq skips everything when the
+    bit is clear.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EB4E' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When the bit is set, it stores 0x12 at [r4,#0x11], calls object_setFlag2 with 0x4000, then calls
+    object_clearFlag2 with 6.
+open_questions:
+- The context does not show what the word at +0x70, the byte value 0x12 or these flag bits stand for.
+  No caller is known.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_800EB4E -> battle_updateFlags2IfWord70Bit40_800EB4E
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: If a battle object has flag 0x40 set, sets
+  its byte at offset 0x11 to 0x12, sets flag 0x4000, and clears flag bit 6.'
+previous_names:
+- sub_800EB4E

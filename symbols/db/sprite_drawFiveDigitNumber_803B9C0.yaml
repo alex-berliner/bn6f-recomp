@@ -1,0 +1,66 @@
+name: sprite_drawFiveDigitNumber_803B9C0
+address: '0x0803B9C0'
+kind: function
+status: probable
+summary: 'Proposed name: sprite_drawFiveDigitNumber_803B9C0. Converts r3 to packed BCD and queues OAM
+  entries for its low five digits, leading zeros included, at x = r0 + 28, 21, 14, 7, 0 from the lowest
+  digit up. The y word is r1 + 0x1000 and the tile attribute is (0x414 | r2 << 12) + digit.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers rfu_drawConnectedPlayerEntries and rfu_drawJoinCodeHeader both draw RFU wireless
+    join-code text, and sprite_queueOamEntryAt uses its output for placement, so it draws numbers in the
+    RFU screen.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803B9C0|rfu_drawNumberDigitsOam_803B9C0'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls memory_bcdConvert on the input, then loops over eight 4-bit nibbles from 0x1C down
+    in steps of 7. Each digit is queued through sprite_queueOamEntryThunk_802FE28 with a tile index of
+    digit plus 0x414.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 = (r0<<16 | r1) + 0x1000, and each pass adds r7<<16 to it. r7 starts at 0x1c and drops by
+    7 while it stays >= 0, which gives five passes. memory_bcdConvert(r3) goes to r6. Each pass adds r6
+    & 0xF to r5 = 0x414 | r2<<12, then shifts r6 right by 4. Each pass calls sprite_queueOamEntryThunk_802FE28
+    with r2 = 2 and r3 = 7.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r7 starts at 0x1C and drops by 7 while it stays non-negative, so the loop runs five times. Each
+    pass takes r6 & 0xF and then shifts r6 right by 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803B9C0' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is shifted into the high half and merged with r1, then 0x1000 is added to the low half. r7
+    << 16 offsets x for each digit.
+open_questions:
+- The meaning of the added 0x1000 and of the queue arguments 2 and 7 is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803B9C0 -> sprite_drawFiveDigitNumber_803B9C0
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Converts a value to packed BCD and draws
+  its eight digits as OAM sprites.'
+previous_names:
+- sub_803B9C0

@@ -1,0 +1,86 @@
+name: link_checkSlotDataAndAdvance_803E428
+address: '0x0803E428'
+kind: function
+status: probable
+summary: 'Proposed name: link_checkSlotDataAndAdvance_803E428. Returns 1 unless timer flags 0 to r7-1
+  are all nonzero with exactly two equal to 1, and each enabled slot in the r5 buffer has 0x60 in row
+  0 and rows 2-3 equal to the word at r6+0x1C. Returns 2 if row 1 differs from the halfword at r6+0xA.
+  Otherwise it stores words from rows 4-5 and 6-7 (via sub_803E8B4) to r6+0x20 and +0x40, adds 4 to byte
+  r6+1, copies it to r6+0, sets halfword r6+0xE to 2, clears halfword r6+0x1C and word r6+0x30, and returns
+  0. A 0x62 in row 0 instead writes 8 to r6+0, calls link_resetStateAndInit_803E89C and jumps into the
+  row 1 check loop.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first loop calls battle_getTimerEnableFlag for each index and counts the flags equal to
+    1. The function only goes on to the matching loops when that count equals 2, and otherwise returns
+    1 or 2 as a failure code.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Later loops compare halfword values from the input block against constants 0x60 and 0x62, and
+    against a 32-bit value in the state struct at offset 0x1c. On success it writes new values into the
+    state struct and sets the step byte, returning 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_803E548 calls this function through a one-entry handler table indexed by a byte from eStruct200F360,
+    so it is a state step in a link battle state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E428|battle_linkTimerPairCheckStep_803E428'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The first loop calls battle_getTimerEnableFlag for indexes below the incoming r7, counts results
+    equal to 1, exits with 1 on a zero, then requires the count to be 2. Slot entries are halfwords 2
+    bytes apart and rows are 8 bytes apart. Row checks only cover slots where link_isSlotTimerEnabled_803E78C
+    gives a nonzero result. loc_803E52A stores 8 to [r6], calls link_resetStateAndInit_803E89C and branches
+    to loc_803E4C0. On success, sub_803E8B4(r5) returns a pointer. Halfwords at +32 and +40 form the word
+    stored at r6+0x20, and +48 and +56 form the word at r6+0x40. It also sets halfword +0xE to 2, halfword
+    +0x1C to 0 and word +0x30 to 0.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first loop returns 1 on any zero flag and counts flags equal to 1. The count must then be
+    exactly 2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E428' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Three per-slot loops, gated by link_isSlotTimerEnabled_803E78C, check row 0 for 0x60 or 0x62,
+    rows 2-3 against r6+0x1C, and row 1 against r6+0xA. Rows are 8 bytes apart.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The success path stores to r6+0x20 and r6+0x40, adds 4 to r6+1, writes r6+0, r6+0xE, r6+0x1C
+    and r6+0x30, and returns 0.
+open_questions:
+- What the buffer at r5 and the struct at r6 are, what the values 0x60 and 0x62 mean, and what sub_803E8B4
+  returns are not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2535ce16
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803E428 -> link_checkSlotDataAndAdvance_803E428
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Counts the enabled link timers, and when
+  exactly two are enabled it checks the stored pattern values and advances the state.'
+previous_names:
+- sub_803E428

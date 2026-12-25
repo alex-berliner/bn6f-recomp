@@ -1,0 +1,70 @@
+name: battle_queuePacketFirstByteRising_804C7C8
+address: '0x0804C7C8'
+kind: function
+status: probable
+summary: 'Proposed name: battle_queuePacketFirstByteRising_804C7C8. Calls e_queuePacketEntry with a one-entry
+  pointer table to 8 byte pairs, from (2,14) to (16,0), where the first byte rises and each pair sums
+  to 16.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is battleObject_initBattleFieldTilesAndSfxTimer_804C770, which sets up the per-frame
+    battlefield background and dispatches the stage tile layout. This function is a small wrapper that
+    hands a fixed table to e_queuePacketEntry.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C7C8|battleBg_queueTilePacket_804C7C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a pointer to a 13-byte table and calls e_queuePacketEntry with it, with no
+    branching and no other side effects.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =off_804C7D8, then bl e_queuePacketEntry, with no other work. off_804C7D8 holds the
+    single word byte_804C7DC. byte_804C7DC is 02 0E, 04 0C, 06 0A, 08 08, 0A 06, 0C 04, 0E 02, 10 00.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads off_804C7D8, whose single word points to byte_804C7DC, calls e_queuePacketEntry
+    and returns. It does nothing else.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C7C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The bytes are (2,14), (4,12), (6,10), (8,8), (10,6), (12,4), (14,2), (16,0).
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The packet behaviour comes from e_queuePacketEntry, which is only probable. Its summary mentions
+    64 records, but this table holds 8 pairs, and the context does not explain the difference.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The battlefield setup function refers to this routine. Nothing shown says what the byte pairs
+    control.
+open_questions:
+- The code here does not show what the two bytes of each pair control, or how the callee picks the pair.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_804C7C8 -> battle_queuePacketFirstByteRising_804C7C8
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Queues the battlefield background tile packet
+  from a fixed byte table by calling the packet emitter.'
+previous_names:
+- sub_804C7C8

@@ -7741,7 +7741,7 @@ Next object_setCounterTime(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800E9FA ── */
+/* ── object_clearCollisionFlags2AndHalfwords80_800E9FA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 /* generated wrapper: object_clearFlag2 calls its typed function clear_object_flags2 directly (C values, no guest registers) */
@@ -7768,8 +7768,8 @@ void reset_collision_state_sub_800E9FA(BattleObject *obj) {
     call_ZeroFillByHalfword((uintptr_t)collision_data + COLLISION_CLEAR_OFFSET, COLLISION_CLEAR_SIZE);
 }
 
-/* sub_800E9FA(r5 = battle object); r3 is left as ZeroFillByHalfword leaves it */
-Next sub_800E9FA(void) {
+/* object_clearCollisionFlags2AndHalfwords80_800E9FA(r5 = battle object); r3 is left as ZeroFillByHalfword leaves it */
+Next object_clearCollisionFlags2AndHalfwords80_800E9FA(void) {
     reset_collision_state_sub_800E9FA(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -8193,7 +8193,7 @@ Next battle_applyFlattenHitStatus_800EB26(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800EB4E ── */
+/* ── battle_updateFlags2IfWord70Bit40_800EB4E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject);
 /* generated wrapper: object_setFlag2 calls its typed function object_setFlag2_update directly (C values, no guest registers) */
@@ -8225,8 +8225,8 @@ static void update_object_when_flagged(BattleObject *object) {
     call_object_clearFlag2_sub_800EB4E(TRIGGERED_CLEAR_FLAGS2, object);
 }
 
-/* sub_800EB4E(r5 = object) -> no outputs */
-Next sub_800EB4E(void) {
+/* battle_updateFlags2IfWord70Bit40_800EB4E(r5 = object) -> no outputs */
+Next battle_updateFlags2IfWord70Bit40_800EB4E(void) {
     update_object_when_flagged(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }

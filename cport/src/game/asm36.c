@@ -1608,7 +1608,7 @@ Next npc_verifyCodePuzzleEntry(void) {
 /* ── folderHasFlaggedChip ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60_folderHasFlaggedChip(void) {
     return check_mode_or_link_state().is_set;
 }
@@ -1634,7 +1634,7 @@ enum {
 
 
 /* Look for a chip with flag 0x10 set in its chip data among the folder's chips.
- * sub_803DD60 picks which of the two folder buffers is searched. */
+ * link_checkModeByteOrStateBits_803DD60 picks which of the two folder buffers is searched. */
 FlaggedChipSearch find_flagged_chip_in_folder(void) {
     FlaggedChipSearch result;
     u32 folder = A_unk_202714C;
@@ -2799,7 +2799,7 @@ static inline call_sub_81323B0_result_sub_8130BC8 call_sub_81323B0_sub_8130BC8(u
 }
 
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60_sub_8130BC8(void) {
     return check_mode_or_link_state().is_set;
 }
@@ -2911,7 +2911,7 @@ static void chatbox_update_frame(SubMenu *chatbox, u32 r3, u32 r4, u32 r6,
 
     if (found != LINK_NOT_FOUND_sub_8130BC8 && link_pair_matches(found, G(Rec_link_pair_matches_link_state, link_state))) {
         u32 second = call_sub_803DD60_sub_8130BC8();
-        /* Use the second record of the pair when sub_803DD60 says so. */
+        /* Use the second record of the pair when link_checkModeByteOrStateBits_803DD60 says so. */
         u32 target_entry = (second != 0) ? found + 0x10 : found;
         if (LD16(target_entry + 0xA) == CHATBOX_NO_TARGET) {
             chatbox->JumpOffset02 = 4;
@@ -4139,7 +4139,7 @@ static inline call_sub_81323B0_result_camera_checkLinkEndSync call_sub_81323B0_c
 }
 
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60_camera_checkLinkEndSync(void) {
     return check_mode_or_link_state().is_set;
 }
@@ -4492,7 +4492,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result call_c
 }
 
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60(void) {
     return check_mode_or_link_state().is_set;
 }
@@ -4567,7 +4567,7 @@ void chatbox_threeChoiceMenuUpdate_impl(Rec_step_link_match_states *entryBase, R
         return;
     }
 
-    /* sub_803DD60 selects the second entry (+0x10) when it returns non-zero. */
+    /* link_checkModeByteOrStateBits_803DD60 selects the second entry (+0x10) when it returns non-zero. */
     Rec_step_link_match_states *entry = entryBase;
     u32 dd = call_sub_803DD60();
     if (dd != 0)
@@ -6927,7 +6927,7 @@ static inline bool call_rfu_checkLinkCancelPressed_803C330_rfu_initOrRestartSess
 }
 
 void rfu_set_flag_08(void);
-/* generated wrapper: sub_803C2A0 calls its typed function rfu_set_flag_08 directly (C values, no guest registers) */
+/* generated wrapper: rfu_setFlag8_803C2A0 calls its typed function rfu_set_flag_08 directly (C values, no guest registers) */
 static inline void call_sub_803C2A0_rfu_initOrRestartSession(void) {
     rfu_set_flag_08();
 }
@@ -7764,9 +7764,9 @@ Next sub_81323B0(void) {
 /* ── e_compareLinkStates ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r7; } call_sub_803DD60_result_e_compareLinkStates;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
+/* register form: generated wrapper: link_checkModeByteOrStateBits_803DD60 has no typed C interface yet */
 static inline call_sub_803DD60_result_e_compareLinkStates call_sub_803DD60_e_compareLinkStates(void) {
-    GUEST_CALL(sub_803DD60);
+    GUEST_CALL(link_checkModeByteOrStateBits_803DD60);
     return (call_sub_803DD60_result_e_compareLinkStates){ R0, R1, R7 };
 }
 
@@ -7825,7 +7825,7 @@ LinkCompareResult compare_link_states(u32 list, u32 entry_r7) {
     state_a = LD16(list + LINK_ENTRY_STATE);
     state_b = LD16(list + LINK_ENTRY_SIZE + LINK_ENTRY_STATE);
 
-    /* register form: the original sets r7 = 0xFF right before `bl sub_803DD60`, and
+    /* register form: the original sets r7 = 0xFF right before `bl link_checkModeByteOrStateBits_803DD60`, and
      * the callee sees that r7 (its lifted contract lists no inputs). The generated
      * wrapper has no parameter for r7, so the value is written here before the call. */
     R7 = LINK_NO_RESULT;
@@ -7853,7 +7853,7 @@ Next e_compareLinkStates(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ModeCheckResult check_mode_or_link_state(void);
 typedef struct { u32 is_set; u32 decided_by; } call_sub_803DD60_result_sub_81324A8;
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline call_sub_803DD60_result_sub_81324A8 call_sub_803DD60_sub_81324A8(void) {
     ModeCheckResult result = check_mode_or_link_state();
     return (call_sub_803DD60_result_sub_81324A8){ result.is_set, result.decided_by };
@@ -7940,15 +7940,15 @@ Next sub_81324A8(void) {
 /* ── sub_8132538 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r7; } call_sub_803DD60_result_sub_8132538;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
+/* register form: generated wrapper: link_checkModeByteOrStateBits_803DD60 has no typed C interface yet */
 static inline call_sub_803DD60_result_sub_8132538 call_sub_803DD60_sub_8132538(void) {
-    GUEST_CALL(sub_803DD60);
+    GUEST_CALL(link_checkModeByteOrStateBits_803DD60);
     return (call_sub_803DD60_result_sub_8132538){ R0, R1, R7 };
 }
 
 /* sub_8132538: scans the two 0x10-byte entries at r0 and r0+0x10.
  * Each entry whose state halfword (+8) is above 2 is counted (returned in r3).
- * If the count is 0, returns 0xFF. Otherwise sub_803DD60 decides which entry is
+ * If the count is 0, returns 0xFF. Otherwise link_checkModeByteOrStateBits_803DD60 decides which entry is
  * checked first, and the result (r0) comes from the pair of states.
  * r4-r7 are restored by the original's pop, so they are left untouched. */
 #define ENTRY_STRIDE        0x10
@@ -8005,7 +8005,7 @@ ScanResult scan_entry_pair(Rec_scan_entry_pair_base *base) {
 }
 
 Next sub_8132538(void) {
-    /* register form: sub_803DD60 can read guest r7 on entry, and the original sets
+    /* register form: link_checkModeByteOrStateBits_803DD60 can read guest r7 on entry, and the original sets
      * r7 = 0xFF before the call. The original's pop also restores the caller's r7. */
     u32 caller_r7 = R7;
     R7 = 0xFF;

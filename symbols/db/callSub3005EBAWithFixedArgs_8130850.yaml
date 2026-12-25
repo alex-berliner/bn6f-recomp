@@ -2,58 +2,57 @@ name: callSub3005EBAWithFixedArgs_8130850
 address: '0x08130850'
 kind: function
 status: confirmed
-summary: 'Proposed name: callSub3005EBAWithFixedArgs_8130850. Calls sub_3005EBA (through call_sub_3005EBA)
-  with fixed arguments r0=8, r1=6, r2=2, r3=0, r4=0xF, r5=2, and restores r4-r7 before returning.'
-details: 'Earlier reading by a model, judged not quite right: Draws a fixed-size box of background tiles
-  by calling the BG tile routine with preset size, position and palette values.'
+summary: 'Proposed name: callSub3005EBAWithFixedArgs_8130850. Calls sub_3005EBA (through call_sub_3005EBA) with
+  fixed arguments r0=8, r1=6, r2=2, r3=0, r4=0xF, r5=2, and restores r4-r7 before returning.'
+details: 'Earlier reading by a model, judged not quite right: Draws a fixed-size box of background tiles by calling
+  the BG tile routine with preset size, position and palette values.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads fixed values into r0 to r5 (8, 6, 2, 0, 0xF, 2) and calls call_sub_3005EBA. It takes
-    no inputs and does nothing else.
+  detail: It loads fixed values into r0 to r5 (8, 6, 2, 0, 0xF, 2) and calls call_sub_3005EBA. It takes no inputs
+    and does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_drawPlayerBox stamps HP and emotion box tiles into BG block 2, and the callee note says many
-    BG tile drawing routines use call_sub_3005EBA. Both fit a routine that draws a fixed UI box.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130850|battle_drawFixedBgTileBox_8130850'
-    bn6f | grep -v '// symdb:'
+  detail: t4_drawPlayerBox stamps HP and emotion box tiles into BG block 2, and the callee note says many BG tile
+    drawing routines use call_sub_3005EBA. Both fit a routine that draws a fixed UI box.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130850|battle_drawFixedBgTileBox_8130850' bn6f |
+    grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#8; mov r1,#6; mov r2,#2; mov r3,#0; mov r4,#0xf; mov r5,#2; bl call_sub_3005EBA. push
-    {r4-r7,lr} and pop {r4-r7,pc} surround the call.
+  detail: mov r0,#8; mov r1,#6; mov r2,#2; mov r3,#0; mov r4,#0xf; mov r5,#2; bl call_sub_3005EBA. push {r4-r7,lr}
+    and pop {r4-r7,pc} surround the call.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads exactly these six constants, calls call_sub_3005EBA, and returns through
-    pop {r4-r7,pc}.
+  detail: The assembly loads exactly these six constants, calls call_sub_3005EBA, and returns through pop {r4-r7,pc}.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130850' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: call_sub_3005EBA passes the registers on unchanged. The context does not show what sub_3005EBA
-    draws, so the meaning stays at the level of the call.
+  detail: call_sub_3005EBA passes the registers on unchanged. The context does not show what sub_3005EBA draws,
+    so the meaning stays at the level of the call.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8130850
-  result: 4 predictions held on every call that met their condition (7 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (7 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: link_folder.a 0 2 3 4 5 6 7
   predictions:
   - when: '1'
     then: calls(call_sub_3005EBA) == 1
     round: 1
   - when: '1'
-    then: arg(call_sub_3005EBA, 0) == 8 and arg(call_sub_3005EBA, 1) == 6 and arg(call_sub_3005EBA, 2)
-      == 2 and arg(call_sub_3005EBA, 3) == 0
+    then: arg(call_sub_3005EBA, 0) == 8 and arg(call_sub_3005EBA, 1) == 6 and arg(call_sub_3005EBA, 2) == 2 and
+      arg(call_sub_3005EBA, 3) == 0
     round: 1
   - when: '1'
     then: arg(call_sub_3005EBA, 4) == 0xF and arg(call_sub_3005EBA, 5) == 2
@@ -62,8 +61,8 @@ evidence:
     then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
     round: 1
 open_questions:
-- The context does not show what sub_3005EBA does with these six values, so their roles as position, size
-  or palette are not established.
+- The context does not show what sub_3005EBA does with these six values, so their roles as position, size or palette
+  are not established.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -95,5 +94,9 @@ changes:
   what: rename sub_8130850 -> callSub3005EBAWithFixedArgs_8130850
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2535ce16
+  tool: tools/symdoc.py
 previous_names:
 - sub_8130850

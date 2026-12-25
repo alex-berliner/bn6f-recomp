@@ -1,0 +1,72 @@
+name: list_applyTableOpToIndexedEntry_803BFA0
+address: '0x0803BFA0'
+kind: function
+status: probable
+summary: 'Proposed name: list_applyTableOpToIndexedEntry_803BFA0. Picks the 2-byte entry at r5+r1 indexed
+  by byte [r5+r2] (stepping back one entry, once, if its first byte is 0, 0xE5 or 0xE6), runs dispatchTableOp
+  on its address with table 0 or 1 chosen by r0, and returns not-equal flags only if the entry''s halfword
+  changed (equal if the step back goes below index 0).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a halfword entry from a list, moves back one slot if the entry is an end
+    marker (0xE5, 0xE6 or 0), and calls dispatchTableOp with an operation table. It then compares the
+    entry after the operation with the value saved before it, and returns that comparison in the flags.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_tryJackIn and battle_tryConfirmAction both use it as a try step. On success they set
+    a state and play a sound, and on failure they play a denied buzz, so the return value is a success
+    check.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BFA0|menu_tryApplyOpToListEntry_803BFA0'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: add r1,r1,r5; ldrb r0,[r5,r2]; lsl r0,#1; add r0,r0,r1 forms the entry address. A first byte
+    of 0xE5, 0 or 0xE6 goes to sub r0,#1, and blt returns with mov r0,#0. ldr r1,[off_803BFE0,r0*4] picks
+    byte_803C228 or byte_803C238. ldrh r4,[r7] before bl dispatchTableOp, then ldrh r0,[r7] and cmp r0,r4
+    after it.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The address is r5+r1+2*[r5+r2]. A first byte of 0xE5, 0 or 0xE6 leads to index minus 1 with
+    no second check of that entry, and r0*4 selects one of two table pointers from off_803BFE0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BFA0' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The halfword is saved in r4 before the call and compared after it. On the negative index path,
+    the Thumb mov r0, #0 sets Z, so the result reads as equal.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 holds the entry address at the call, not the halfword value. The short description of dispatchTableOp
+    says halfword in r0, so that wording is worth a check.
+open_questions:
+- What the two tables do to the entry is not shown. The previous entry is not rechecked after the step
+  back.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803BFA0 -> list_applyTableOpToIndexedEntry_803BFA0
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Steps back to a valid list entry, applies
+  a table-driven operation to it, and reports whether the entry value changed.'
+previous_names:
+- sub_803BFA0

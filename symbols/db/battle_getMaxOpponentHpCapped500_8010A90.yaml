@@ -1,0 +1,79 @@
+name: battle_getMaxOpponentHpCapped500_8010A90
+address: '0x08010A90'
+kind: function
+status: probable
+summary: 'Proposed name: battle_getMaxOpponentHpCapped500_8010A90. Returns the highest HP, capped at 500,
+  among the first 3 (r1=0) or first 1 (r1=1) non-null pointers in BattleState AliveOpponentActors. If
+  battle effect bit 0x8 is set, it returns the capped HP of the player of alliance r1 xor 1 instead.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the battle effects bitmask and tests bit 8. If the bit is clear, it scans the alive
+    opponent actor list for the largest HP value; if set, it calls battle_findPlayer on the other side
+    and takes that player's HP.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: In both paths the result is clamped to 0xFA doubled (500), so the value is a capped HP figure
+    used as a scaling input.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_chipEffectDispatcher_80109A4 is the only caller listed, which dispatches chip use handlers,
+    so the value likely feeds a chip effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010A90|battle_getMaxOpponentHpCapped_8010A90'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bl GetBattleEffects; mov r1, #8; tst r0, r1; bne loc_8010ACE` selects the player path. The
+    loop count is `neg r1, r4; add r1, r1, r1; add r1, #3`, so 3 - 2*r4. The start address does not depend
+    on r4. Both paths build 500 as 0xfa+0xfa and clamp the HP to it. The flag path does `eor r0, r4` with
+    r0=1, calls battle_findPlayer and reads oBattleObject_HP without a null check.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop count is 3 - 2*r1. It starts from a maximum of 0, skips null pointers, keeps the largest
+    HP and then caps it at 500 (0xFA + 0xFA).
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010A90' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When GetBattleEffects has bit 0x8 set, it calls battle_findPlayer with r1 xor 1 and returns
+    that HP capped at 500. There is no null check on the result.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The 'opponent' wording for the list path rests on the field label AliveOpponentActors. The array
+    start does not change with r1.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer, battle_chipEffectDispatcher_80109A4, does not show how the result is used.
+    Its description calls r1 a target struct, but this code uses r1 as a small number.
+open_questions:
+- The meaning of effect bit 0x8 and the reason for the shorter scan when r1=1 are not shown. The context
+  also does not show what uses the returned value.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8010A90 -> battle_getMaxOpponentHpCapped500_8010A90
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Returns the highest HP among the opposing
+  side''s actors, capped at 500, or the HP of the opposing player when a certain battle effect flag is
+  set.'
+previous_names:
+- sub_8010A90

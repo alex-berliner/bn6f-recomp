@@ -1,0 +1,71 @@
+name: battle_bPwrAtk_setupParams3E_8011C38
+address: '0x08011C38'
+kind: function
+status: probable
+summary: 'Proposed name: battle_bPwrAtk_setupParams3E_8011C38. B+power attack table handler: sets Damage
+  from battle_beastPwrAtk_addScaledBase_8012642(0x28, 0x14), AttackBoost 0, ExtraDamage 0x94, InitFlag
+  3 and AttackBoost2 0x10F00, then returns 0x3E.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler selects this as a per-step handler for the B+power attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011C38|battle_beastPwrAtk_applyStepDamageA_8011C38'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_beastPwrAtk_addScaledBase_8012642 with base 0x28 and 0x14, stores the result
+    as damage, and sets extra damage to 0x94, the init flag to 3, and the attack boost fields. It returns
+    0x3e as the next step value.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`mov r0, #0x28; mov r1, #0x14; bl battle_beastPwrAtk_addScaledBase_8012642; strh r0, [r7,#oAIAttackVars_Damage]`.
+    Stores 0 to AttackBoost, 0x94 to ExtraDamage and 3 to InitFlag. r0 = ((1 << 8) + 0xf) << 8 = 0x10F00
+    is stored to AttackBoost2. `mov r0, #0x3e; pop {pc}`. battle_dispatchBPwrAtkHandler refers to this
+    function from its jump table.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly calls the helper with r0 0x28 and r1 0x14 and stores the result in Damage. It then
+    writes 0 to AttackBoost, 0x94 to ExtraDamage and 3 to InitFlag.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011C38' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The shifts and add build 0x10F00 for AttackBoost2, and r0 is 0x3E on return. The only referrer
+    is battle_dispatchBPwrAtkHandler.
+  refs:
+  - cport/src/game/asm00_2.c
+open_questions:
+- The context does not show which attack uses this handler, what the values 0x94, 3 and 0x10F00 select,
+  or how the caller uses the returned 0x3E.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8011C38 -> battle_bPwrAtk_setupParams3E_8011C38
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets the damage and extra damage values
+  for one B+power attack step using the scaled base damage helper'
+previous_names:
+- sub_8011C38

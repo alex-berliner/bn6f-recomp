@@ -1,0 +1,71 @@
+name: battle_findFirstValidAdjacentPanel_800F998
+address: '0x0800F998'
+kind: function
+status: probable
+summary: 'Proposed name: battle_findFirstValidAdjacentPanel_800F998. Unless object flag 0x1000 is set,
+  tries 4 directions from table row r2, adjusted by alliance, as offsets from panel (r0, r1). Returns
+  the first panel that passes the move validity check in r0 and r1, otherwise r0 = 0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_getTargetPanelByMode resolves a target panel by selector mode, and battleObject_aiAttackStepMoveTowardTarget_80EB088
+    picks a destination panel. Both fit a helper that searches for a usable panel near a base position.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F998|battle_findNearbyValidPanel_800F998'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loops over four entries of a direction table, converts each through dirOffsetFromAlliance_800F9DE,
+    adds the result to the base coordinates, and calls playerObjectMovingToPanelValidityRelated_800E618.
+    It returns the first coordinate pair that passes, or zero if none does.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: An early check on an object flag (bit 0x1000 from object_getFlag) exits with zero before the
+    loop starts, so the search is skipped for objects with that flag.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`lsl r2, r2, #2` then `ldr r2, [r3,r2]` with r3 = byte_800FA00 copies 4 bytes to the stack.
+    r0 and r1 are kept in r6 and r7. `object_getFlag` followed by `tst r0, r1` with r1 = 0x1000 goes straight
+    to `mov r0, #0`. The loop runs r4 from 0 to 3, calls dirOffsetFromAlliance_800F9DE, adds r6 and r7,
+    calls playerObjectMovingToPanelValidityRelated_800E618, and on `bne` returns the coordinates reloaded
+    from sp+4 and sp+8.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The word at byte_800FA00 + r2*4 is copied to the stack and read as four direction bytes. A set
+    flag 0x1000 branches straight to the r0 = 0 exit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F998' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Each offset is added to the base panel and checked. A non-zero result returns that pair, and
+    the ldr instructions before the bne leave the flags unchanged. After four failures r0 is 0.
+open_questions:
+- The contents of the byte_800FA00 rows and the meaning of object flag 0x1000 are not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_800F998 -> battle_findFirstValidAdjacentPanel_800F998
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Tries up to four directions from a base
+  panel, offsets each by the actor''s alliance, and returns the first neighbouring panel that passes the
+  move validity check.'
+previous_names:
+- sub_800F998

@@ -1,0 +1,75 @@
+name: battle_applyNaviStatsToObject_801393A
+address: '0x0801393A'
+kind: function
+status: probable
+summary: 'Proposed name: battle_applyNaviStatsToObject_801393A. Applies the alliance''s NaviStats to the
+  object: if byte 0x2C is 0, copies bytes 5 and 7 to AIData BPwrAtk and BLeftAbility; sets or clears ObjectFlags1
+  0x20, 0x10, 0x40000 and 0x20000 by bytes 0x1B, 0x1C, 0x1D and 0x23; always sets 0x2000000; and updates
+  collision data with r1 = 0x10 or 1 by byte 0x1B.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_initNaviFromStats sets up a navi battle actor from its stats, and battleObject_applyStatusEffectOnTurnEnd_80139F6
+    applies per-turn effects to the same kind of object, so this function is the shared step that maps
+    stats onto the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801393A|battle_syncNaviStatsToObjectFlags_801393A'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It fetches the alliance stats via GetBattleNaviStatsAddr, then repeatedly branches on stat bytes
+    to call object_setFlag1 or object_clearFlag, and calls object_updateCollisionData with flag values.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'GetBattleNaviStatsAddr is called with oBattleObject_Alliance and the result is kept in r6.
+    When [r6,#0x2c] is 0, [r6,#5] goes to oAIData_BPwrAtk and [r6,#7] to oAIData_BLeftAbility. When [r6,#0x1b]
+    is nonzero: object_setFlag1(0x20), then object_updateCollisionData with r1 = 0x10, r2 = 2. Otherwise
+    object_clearFlag(0x20), then the update with r1 = 1, r2 = 2. In both paths r0 is the result of battle_IsNoCustomPlusActive_80107C0.
+    [r6,#0x1c] controls 0x10, [r6,#0x1d] controls 1<<0x12 and [r6,#0x23] controls 1<<0x11. Nonzero sets
+    the bit and zero clears it. object_setFlag1 is called unconditionally with the literal timer_2000000,
+    read here as the value 0x2000000.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: GetBattleNaviStatsAddr is called with the object's Alliance. The byte at 0x2C gates the two
+    copies from stats bytes 5 and 7 into AIData.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801393A' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Each of the four stats bytes selects object_setFlag1 or object_clearFlag for its bit, and the
+    constant labelled timer_2000000 is always set. Both paths for byte 0x1B call object_updateCollisionData
+    with r2 = 2 and r0 taken from battle_IsNoCustomPlusActive_80107C0.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_initNaviFromStats and battleObject_applyStatusEffectOnTurnEnd_80139F6 both call it.
+open_questions:
+- The context does not show what the NaviStats bytes, the flag bits or the collision update arguments
+  mean in game terms.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_801393A -> battle_applyNaviStatsToObject_801393A
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Reads the alliance navi stats and sets or
+  clears the object flag bits and collision settings that match them, and copies two attack values into
+  the AI data when a stats flag is zero.'
+previous_names:
+- sub_801393A

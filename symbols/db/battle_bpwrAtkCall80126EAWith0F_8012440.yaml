@@ -1,0 +1,66 @@
+name: battle_bpwrAtkCall80126EAWith0F_8012440
+address: '0x08012440'
+kind: function
+status: probable
+summary: 'Proposed name: battle_bpwrAtkCall80126EAWith0F_8012440. Sets r0 to 0x0F, calls loc_80126EA and
+  returns. It is referenced by battle_dispatchBPwrAtkHandler. What loc_80126EA does with 0x0F is not shown.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler runs per-step B plus power attack handlers chosen by the attack
+    step id, and this function is one of them.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012440|battle_bpwrAtkRunStepCode0F_8012440'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the constant 0xF into r0, calls loc_80126EA, and returns, matching the other
+    wrappers in this group.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is push {lr}, mov r0, #0xf, bl loc_80126EA, pop {pc}. battle_dispatchBPwrAtkHandler
+    refers to it. The readable C header says it is marked unreachable.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is push {lr}, mov r0, #0xf, bl loc_80126EA, pop {pc}. The C does the same.'
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012440' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed dispatcher refers to it. loc_80126EA has no description, so calling 0x0F an attack
+    step code is not supported. The C header marks this function as unreachable dead code.
+  refs:
+  - cport/src/game/asm00_2.c
+open_questions:
+- loc_80126EA has no description, so what code 0x0F selects or does is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8012440 -> battle_bpwrAtkCall80126EAWith0F_8012440
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs the B plus power attack step with code
+  0x0F by passing that code to the shared step routine.'
+previous_names:
+- sub_8012440

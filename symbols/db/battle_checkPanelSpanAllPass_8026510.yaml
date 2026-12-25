@@ -1,0 +1,73 @@
+name: battle_checkPanelSpanAllPass_8026510
+address: '0x08026510'
+kind: function
+status: probable
+summary: 'Proposed name: battle_checkPanelSpanAllPass_8026510. Checks panels starting at (r0, r1), stepping
+  r0 by the object''s front direction until it equals r2 (exclusive). Returns 0 at the first panel that
+  fails the alliance-dependent panel check, else 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function gets the object's front direction multiplier, then walks the offset steps. For
+    each step it fetches alliance-dependent panel parameters and calls object_checkPanelParameters. It
+    adds the multiplied offset to a running value and returns 1 when that value reaches the target, otherwise
+    0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, battle_scanPanelOffsetPattern, scans a signed offset table mirrored by the
+    object's facing and uses this routine as the per-offset test. The callee object_checkPanelParameters
+    checks panel flags, which fits a panel condition test.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026510|battle_checkOffsetPanelMatch_8026510'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r6 = r2 and r4 = object_getFrontDirection. After a passing check, `add r0, r0, r4`, `cmp r0,
+    r6` and `bne loc_8026520` continue the loop, and reaching r6 sets r0 = 1. `cmp r0, #0` then `beq loc_802653C`
+    returns 0 as soon as object_checkPanelParameters fails. Each pass loads r3 = byte_8026544 and calls
+    GetAllianceDependentPanelParamArgs before the check. The starting panel is checked before any comparison
+    with r6.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r4 holds the front direction and is added to r0 after each passing check. The loop ends with
+    1 when r0 equals r6, the saved r2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026510' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A zero result from object_checkPanelParameters branches to the path that returns 0. The parameters
+    come from byte_8026544 through GetAllianceDependentPanelParamArgs.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first panel is checked before any comparison with r2. This is therefore an all-pass test
+    over a span, not an any-match test.
+open_questions:
+- Which panel states the masks in byte_8026544 require or forbid is not shown. r3 is saved in r7 on entry,
+  and no use of r7 is visible here.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8026510 -> battle_checkPanelSpanAllPass_8026510
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Tests whether any panel reached by a facing-mirrored
+  offset list matches a required panel state, returning 1 on the first match.'
+previous_names:
+- sub_8026510

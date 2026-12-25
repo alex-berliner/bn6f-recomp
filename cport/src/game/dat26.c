@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_8092E44 ── */
+/* ── cutscene_passExcessOver0x96ToFieldC_8092E44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_minigame_flag_word(void);
 /* generated wrapper: sub_8143F72 calls its typed function get_minigame_flag_word directly (C values, no guest registers) */
@@ -58,8 +58,8 @@ static u32 update_drain_phase(CutsceneDrainState *step) {
     return 0;
 }
 
-/* sub_8092E44(r5 = cutscene state) -> r0, flags */
-Next sub_8092E44(void) {
+/* cutscene_passExcessOver0x96ToFieldC_8092E44(r5 = cutscene state) -> r0, flags */
+Next cutscene_passExcessOver0x96ToFieldC_8092E44(void) {
     R0 = update_drain_phase(G(CutsceneDrainState, R5));
     SET_FLAGS_ADD(R0, 0);   /* mov r0, r4 clears C and V */
     SET_FLAGS_NZ(R0);       /* tst r0, r0 */
@@ -308,7 +308,7 @@ static inline call_PlaySoundEffect_result_sub_8092F76 call_PlaySoundEffect_sub_8
 }
 
 u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
-/* generated wrapper: sub_80931FA calls its typed function setMinigameCountdown directly (C values, no guest registers) */
+/* generated wrapper: minigame_setCountdown_80931FA calls its typed function setMinigameCountdown directly (C values, no guest registers) */
 static inline void call_sub_80931FA_sub_8092F76(u32 value, Rec_handle_confirm_cancel_input_state *state) {
     setMinigameCountdown(state, value);
 }
@@ -397,7 +397,7 @@ Next sub_8092FBE(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8092FD2 ── */
+/* ── groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n, c, v; } call_e_countdownExpired_result_sub_8092FD2;
 /* register form: generated wrapper: e_countdownExpired has no typed C interface yet */
@@ -443,11 +443,11 @@ static inline call_sub_809323A_result_sub_8092FD2 call_sub_809323A_sub_8092FD2(u
     return (call_sub_809323A_result_sub_8092FD2){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_80931FA has no typed C interface yet */
+/* register form: generated wrapper: minigame_setCountdown_80931FA has no typed C interface yet */
 static inline void call_sub_80931FA_sub_8092FD2(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_80931FA);
+    GUEST_CALL(minigame_setCountdown_80931FA);
 }
 
 typedef struct { u32 r1, r2, r3; Rec_sub_8144010_result_r5 *r5; } call_sub_8144010_result;
@@ -478,7 +478,7 @@ static u32 groundman_done(void) {
     return 1;
 }
 
-/* Body of sub_8092FD2. Does nothing once the countdown has expired. Otherwise it clears
+/* Body of groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2. Does nothing once the countdown has expired. Otherwise it clears
  * the minigame entries and updates the grid and map positions. */
 static GroundmanRoutineResult groundman_update(u32 r4, u32 r5, u32 r6, u32 r7) {
     GroundmanRoutineResult result;
@@ -519,9 +519,9 @@ static GroundmanRoutineResult groundman_update(u32 r4, u32 r5, u32 r6, u32 r7) {
     return result;
 }
 
-/* sub_8092FD2: entered with its frame pushed by the head, so the exit restores r4-r7 from
+/* groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2: entered with its frame pushed by the head, so the exit restores r4-r7 from
  * the caller's values. */
-Next sub_8092FD2(void) {
+Next groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2(void) {
     GroundmanRoutineResult result = groundman_update(R4, R5, R6, R7);
     R0 = result.r0;
     R4 = result.r4;
@@ -539,7 +539,7 @@ Next loc_809300E(void) {
     RETURN_POP_FRAME(0xF0);
 }
 
-/* ── sub_8093012 ── */
+/* ── owPlayer_shiftByOffsetThenSetState1C_8093012 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_8093258_result_sub_8093012;
 /* register form: generated wrapper: sub_8093258 has no typed C interface yet */
@@ -556,7 +556,7 @@ static inline bool call_e_countdownExpired_sub_8093012(u32 r5) {
     return result.result == 0;
 }
 
-/* sub_8093012: if the countdown has not expired, write 0x1C to the byte at the
+/* owPlayer_shiftByOffsetThenSetState1C_8093012: if the countdown has not expired, write 0x1C to the byte at the
  * pointer that sub_8093258 leaves in r5. The pointer is the post-call r5, which
  * the original passes to e_countdownExpired and then stores through. */
 static void mark_countdown_if_running(u32 r7_value) {
@@ -565,14 +565,14 @@ static void mark_countdown_if_running(u32 r7_value) {
         ST8(slot, 0x1C);
 }
 
-/* sub_8093012: r0 = 1 on return, always. */
-Next sub_8093012(void) {
+/* owPlayer_shiftByOffsetThenSetState1C_8093012: r0 = 1 on return, always. */
+Next owPlayer_shiftByOffsetThenSetState1C_8093012(void) {
     mark_countdown_if_running(R7);
     R0 = 1;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8093026 ── */
+/* ── owPlayer_setFacingAnimOnTimerThenSetState20_8093026 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 /* generated wrapper: e_countdownExpired calls its typed function tick_countdown_e_countdownExpired directly (C values, no guest registers) */
@@ -594,7 +594,7 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80
 }
 
 u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
-/* generated wrapper: sub_80931FA calls its typed function setMinigameCountdown directly (C values, no guest registers) */
+/* generated wrapper: minigame_setCountdown_80931FA calls its typed function setMinigameCountdown directly (C values, no guest registers) */
 static inline void call_sub_80931FA_sub_8093026(u32 value, Rec_handle_confirm_cancel_input_state *state) {
     setMinigameCountdown(state, value);
 }
@@ -618,13 +618,13 @@ static u32 start_facing_animation(Rec_handle_confirm_cancel_input_state *state_a
     return 1;
 }
 
-/* sub_8093026(r5 = state address) -> r0 = 1 */
-Next sub_8093026(void) {
+/* owPlayer_setFacingAnimOnTimerThenSetState20_8093026(r5 = state address) -> r0 = 1 */
+Next owPlayer_setFacingAnimOnTimerThenSetState20_8093026(void) {
     R0 = start_facing_animation(G(Rec_handle_confirm_cancel_input_state, R5));
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8093054 ── */
+/* ── owPlayer_startMoveToTileAheadOnTimer_8093054 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 /* generated wrapper: e_countdownExpired calls its typed function tick_countdown_e_countdownExpired directly (C values, no guest registers) */
@@ -674,8 +674,8 @@ static u32 advance_state_after_countdown(CutsceneState *state, u32 r7) {
     return 1;
 }
 
-/* sub_8093054(r5 = state pointer, r7) -> r0 = 1; r1-r3 and r10 are as the callees leave them */
-Next sub_8093054(void) {
+/* owPlayer_startMoveToTileAheadOnTimer_8093054(r5 = state pointer, r7) -> r0 = 1; r1-r3 and r10 are as the callees leave them */
+Next owPlayer_startMoveToTileAheadOnTimer_8093054(void) {
     CutsceneState *entry_r5 = G(CutsceneState, R5);
     u32 entry_r7 = R7;
     R0 = advance_state_after_countdown(entry_r5, entry_r7);
@@ -850,11 +850,11 @@ static inline call_sub_809323A_result_sub_80930A4 call_sub_809323A_sub_80930A4(u
     return (call_sub_809323A_result_sub_80930A4){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_80931FA has no typed C interface yet */
+/* register form: generated wrapper: minigame_setCountdown_80931FA has no typed C interface yet */
 static inline u32 call_sub_80931FA_sub_80930A4(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_80931FA);
+    GUEST_CALL(minigame_setCountdown_80931FA);
     return R0;
 }
 
@@ -1101,7 +1101,7 @@ Next sub_809319C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80931CA ── */
+/* ── ow_player_shiftUntilCountdownExpires_80931CA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_8093258_result_sub_80931CA;
 /* register form: generated wrapper: sub_8093258 has no typed C interface yet */
@@ -1157,8 +1157,8 @@ static u32 owPlayer_updateCountdownAndFacing(u32 r7) {
     return 0;
 }
 
-/* sub_80931CA(r7) -> r0: r0 is 1 when the countdown had expired, else 0 */
-Next sub_80931CA(void) {
+/* ow_player_shiftUntilCountdownExpires_80931CA(r7) -> r0: r0 is 1 when the countdown had expired, else 0 */
+Next ow_player_shiftUntilCountdownExpires_80931CA(void) {
     R0 = owPlayer_updateCountdownAndFacing(R7);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1187,9 +1187,9 @@ Next chatbox_runScriptByGlobalIndex(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80931FA ── */
-/* sub_80931FA: 080931FA-08093202 THUMB, bn6f dat26.s:1496
- * Head (sub_80931FA): store r0 as a halfword into the minigame state at +0x18 and return r0 unchanged.
+/* ── minigame_setCountdown_80931FA ── */
+/* minigame_setCountdown_80931FA: 080931FA-08093202 THUMB, bn6f dat26.s:1496
+ * Head (minigame_setCountdown_80931FA): store r0 as a halfword into the minigame state at +0x18 and return r0 unchanged.
  * Entry minigameCountdownExpired_80931FE: load that halfword and return it.
  * This code only reads and writes the counter. It does not decrement it. */
 
@@ -1207,8 +1207,8 @@ u32 getMinigameCountdown(Rec_getMinigameCountdown_state *state) {
     return state->unk_18;
 }
 
-/* sub_80931FA(r0 = countdown value, r5 = minigame state) -> r0 */
-Next sub_80931FA(void) {
+/* minigame_setCountdown_80931FA(r0 = countdown value, r5 = minigame state) -> r0 */
+Next minigame_setCountdown_80931FA(void) {
     R0 = setMinigameCountdown(G(Rec_handle_confirm_cancel_input_state, R5), R0);
     RETURN_TO_CALLER();
 }
@@ -1315,11 +1315,11 @@ Next battle_clearGroundmanMinigameEntries3and4(void) {
 
 /* ── sub_809323A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_80931FA has no typed C interface yet */
+/* register form: generated wrapper: minigame_setCountdown_80931FA has no typed C interface yet */
 static inline void call_sub_80931FA(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_80931FA);
+    GUEST_CALL(minigame_setCountdown_80931FA);
 }
 
 /* BIOS Div (svc 6): returns num / den, leaving the remainder in r1 and |quotient| in r3.
@@ -1333,7 +1333,7 @@ static u32 bios_div(u32 num, u32 den, u32 r2) { /* register form: a BIOS call (s
 }
 
 /* Set the X/Y velocity that moves from the start point to the target in `steps` steps,
- * then hand the step count to sub_80931FA. */
+ * then hand the step count to minigame_setCountdown_80931FA. */
 void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y,
                                 u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion) {
     u32 velocity_x = bios_div(target_x - start_x, steps, start_x);
@@ -1346,9 +1346,9 @@ void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y,
 }
 
 /* sub_809323A(r0 = target X, r1 = target Y, r2 = start X, r3 = start Y,
- *             r4 = step count, r5 = passed to sub_80931FA, r7 = motion data) */
+ *             r4 = step count, r5 = passed to minigame_setCountdown_80931FA, r7 = motion data) */
 Next sub_809323A(void) {
-    SET_FLAGS_ADD(R4, 0);   /* C = V = 0, unless sub_80931FA changes them */
+    SET_FLAGS_ADD(R4, 0);   /* C = V = 0, unless minigame_setCountdown_80931FA changes them */
     setup_linear_motion(R0, R1, R2, R3, R4, R5, G(Rec_offset_ow_player_coords_params, R7));
     RETURN_TO_CALLER();
 }
@@ -1379,7 +1379,7 @@ Next sub_8093258(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809332C ── */
+/* ── ow_spawnMapObjectAbovePlayer_809332C ── */
 PlayerPos read_player_position(void);
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -1415,9 +1415,9 @@ static SpawnAtPlayerResult spawn_object_at_player(void) {
     return (SpawnAtPlayerResult){ 0, x, y, z, soundFlags };
 }
 
-/* sub_809332C() -> r0 = 0, N/Z from it; C and V are left as the sound call set them;
+/* ow_spawnMapObjectAbovePlayer_809332C() -> r0 = 0, N/Z from it; C and V are left as the sound call set them;
  * r1-r3 = the spawn position */
-Next sub_809332C(void) {
+Next ow_spawnMapObjectAbovePlayer_809332C(void) {
     SpawnAtPlayerResult result = spawn_object_at_player();
     R0 = result.status;
     R1 = result.x;

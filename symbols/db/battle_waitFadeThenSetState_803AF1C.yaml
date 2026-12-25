@@ -1,0 +1,68 @@
+name: battle_waitFadeThenSetState_803AF1C
+address: '0x0803AF1C'
+kind: function
+status: probable
+summary: 'Proposed name: battle_waitFadeThenSetState_803AF1C. Once the screen fade check returns Z clear,
+  calls sub_803BA28, sets byte r5+0 to 8 if the result flag byte is nonzero (else 4) and clears byte r5+1;
+  on every path it then calls battle_moduleInit_803A820.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_803A690, which is a state-machine step, so this is likely a timed transition
+    step within that flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AF1C|chipSelect_waitFadeThenAdvanceState_803AF1C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks IsScreenFadeActive first, and the path that skips the state write leads straight to
+    battle_moduleInit_803A820. The state write chooses between values 8 and 4 after sub_803C3E0 returns
+    a flag.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bl IsScreenFadeActive; beq loc_803AF40` skips the sub_803BA28 call and both state writes.
+    After `bl submenu_readResultFlagByte_803C3E0`, one branch stores 8 and the other 4 to [r5]. Both store
+    0 to [r5,#1]. loc_803AF40 is reached by the skip and by both branches, so `bl battle_moduleInit_803A820`
+    runs on every call, including during the fade.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: beq after IsScreenFadeActive jumps straight to loc_803AF40, skipping the list load and both
+    state writes. The callee description (active flag compared with 1) indicates this is the fade still
+    running case.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AF1C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After sub_803BA28, a nonzero result from submenu_readResultFlagByte_803C3E0 stores 8 to r5+0
+    and zero stores 4. Both paths store 0 to r5+1 and fall into the call to battle_moduleInit_803A820.
+open_questions:
+- The context does not show what state values 4 and 8 at r5+0 select, or what the result byte at 0x2006772
+  stands for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803AF1C -> battle_waitFadeThenSetState_803AF1C
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: While the screen fade is running it does
+  nothing. When the fade ends it sets the state byte to 8 or 4 based on a check, clears the byte at r5+1,
+  and then runs the module init.'
+previous_names:
+- sub_803AF1C

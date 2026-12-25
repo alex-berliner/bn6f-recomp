@@ -62,5 +62,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2535ce16
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Sets the attack element, starts an animation, runs
   a helper and plays a sound effect on the first tick, then after a countdown of 60 frames sets the hit element.'

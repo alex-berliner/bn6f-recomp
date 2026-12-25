@@ -375,14 +375,14 @@ static inline u32 call_battle_networkInvert_battle_applyEnemyChipDeduction(u32 v
 }
 
 typedef struct { u32 r2; BattleObject *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_sub_801E2BA_result;
-/* register form: generated wrapper: sub_801E2BA has no typed C interface yet */
+/* register form: generated wrapper: battle_showTextWithValue_801E2BA has no typed C interface yet */
 static inline call_sub_801E2BA_result call_sub_801E2BA(u32 r0, u32 r4, BattleObject *r5, u32 r6, u32 r7) {
     R0 = r0;
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_801E2BA);
+    GUEST_CALL(battle_showTextWithValue_801E2BA);
     return (call_sub_801E2BA_result){ R2, G(BattleObject, R5), R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -463,7 +463,7 @@ Next battle_applyEnemyChipDeduction(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800EF02 ── */
+/* ── battle_getChipUseParams_800EF02 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
 /* generated wrapper: unpackVerActorTyAndAIIdx_800F29C calls its typed function unpack_ver_actor_type_and_ai_index directly (C values, no guest registers) */
@@ -545,8 +545,8 @@ ActorChipInfo get_actor_chip_info(u32 chipId, BattleObject *object) {
     return info;
 }
 
-/* sub_800EF02(r0 = chip ID, r5 = battle object) -> r0, r1, r2, r3, flags */
-Next sub_800EF02(void) {
+/* battle_getChipUseParams_800EF02(r0 = chip ID, r5 = battle object) -> r0, r1, r2, r3, flags */
+Next battle_getChipUseParams_800EF02(void) {
     ActorChipInfo info = get_actor_chip_info(R0, G(BattleObject, R5));
     R0 = info.r0;
     R1 = info.r1;
@@ -1942,7 +1942,7 @@ Next battle_isPanelFlag10Set(void) {
     return DONE;
 }
 
-/* ── sub_800F50C ── */
+/* ── object_checkMovePanel_800F50C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n, c, v; } call_object_isValidPanel_result_sub_800F50C;
 /* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
@@ -1964,7 +1964,7 @@ static inline call_object_checkPanelParameters_result_sub_800F50C call_object_ch
     return (call_object_checkPanelParameters_result_sub_800F50C){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_800F50C: 0800F50C-0800F534 THUMB, bn6f asm00_2.s:1298. Otherwise checks the panel parameters
+/* object_checkMovePanel_800F50C: 0800F50C-0800F534 THUMB, bn6f asm00_2.s:1298. Otherwise checks the panel parameters
  * with the fixed arguments 0x10 and 0xF880080 and returns the checker's r1 and its N/Z flags. */
 
 #define PANEL_CHECK_ARG2 0x10u
@@ -1994,8 +1994,8 @@ panel_check_result check_panel_parameters_sub_800F50C(u32 panel_id, u32 panel_ar
     return out;
 }
 
-/* sub_800F50C(r0 = panel id, r1 = panel arg) -> r1 */
-Next sub_800F50C(void) {
+/* object_checkMovePanel_800F50C(r0 = panel id, r1 = panel arg) -> r1 */
+Next object_checkMovePanel_800F50C(void) {
     panel_check_result res = check_panel_parameters_sub_800F50C(R0, R1);
     R1 = res.r1;
     SET_FLAGS_NZ(res.flags_value);
@@ -2400,9 +2400,9 @@ Next battle_objectTimerCountdown(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800F6AC ── */
+/* ── object_setFields1CAnd2CWithFlag2_800F6AC ── */
 /*
- * sub_800F6AC: Proposed name: object_configureCollisionFlags_800F6AC. Stores three state bytes and one word on
+ * object_setFields1CAnd2CWithFlag2_800F6AC: Proposed name: object_configureCollisionFlags_800F6AC. Stores three state bytes and one word on
  * a battle object, then sets one of two collision flag bits chosen by a parameter.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -2410,7 +2410,7 @@ Next battle_objectTimerCountdown(void) {
  * THUMB, bn6f asm00_2.s:1564). Contract: inputs r0 r1 r2 r3 r4 r6 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_800F6AC_typed) */
-static Next L_sub_800F6AC(void) {
+static Next L_object_setFields1CAnd2CWithFlag2_800F6AC(void) {
 #define SAVE do { R0 = r0; R5 = r5; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; lr = LR; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, lr = LR, c = cpu.c, v = cpu.v;
@@ -2462,22 +2462,22 @@ static void sub_800F6AC_typed(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a6) {
     R4 = a4;
     R6 = a6;
     u32 return_address = LR;
-    run(L_sub_800F6AC);
+    run(L_object_setFields1CAnd2CWithFlag2_800F6AC);
     LR = return_address;
 }
 
 /*
- * sub_800F6AC(r0 = a0, r1 = a1, r2 = a2, r3 = a3, r4 = a4, r6 = a6) -> nothing. The lifted body has set
+ * object_setFields1CAnd2CWithFlag2_800F6AC(r0 = a0, r1 = a1, r2 = a2, r3 = a3, r4 = a4, r6 = a6) -> nothing. The lifted body has set
  * cpu.ret, so the adapter returns DONE.
  */
-Next sub_800F6AC(void) {
+Next object_setFields1CAnd2CWithFlag2_800F6AC(void) {
     sub_800F6AC_typed(R0, R1, R2, R3, R4, R6);
     return DONE;
 }
 
-/* ── sub_800F6C6 ── */
+/* ── battle_pickRandomPanelWithFallback_800F6C6 ── */
 /*
- * sub_800F6C6: Proposed name: battleObject_pickRandomFilteredPanel_800F6C6. Picks a random battle panel for an
+ * battle_pickRandomPanelWithFallback_800F6C6: Proposed name: battleObject_pickRandomFilteredPanel_800F6C6. Picks a random battle panel for an
  * object, preferring panels that match a filter table, skipping the object's own panel, and falling back to any
  * panel.
  *
@@ -2486,7 +2486,7 @@ Next sub_800F6AC(void) {
  * (0800F6C6-0800F768 THUMB, bn6f asm00_2.s:1583). Contract: inputs r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_800F6C6_typed) */
-static Next L_sub_800F6C6(void) {
+static Next L_battle_pickRandomPanelWithFallback_800F6C6(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; R7 = r7; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
@@ -2652,14 +2652,14 @@ L_0800F720:;
 static void sub_800F6C6_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_800F6C6);
+    run(L_battle_pickRandomPanelWithFallback_800F6C6);
     LR = return_address;
 }
 
 /*
- * sub_800F6C6(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_pickRandomPanelWithFallback_800F6C6(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_800F6C6(void) {
+Next battle_pickRandomPanelWithFallback_800F6C6(void) {
     sub_800F6C6_typed(R5);
     return DONE;
 }
@@ -3213,7 +3213,7 @@ Next battleObject_tryGetNextPanelInFacingDirection_800F964(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800F998 ── */
+/* ── battle_findFirstValidAdjacentPanel_800F998 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 object_read_flags(BattleObject *object);
 /* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
@@ -3294,8 +3294,8 @@ PanelSearchResult_sub_800F998 find_reachable_panel(u32 x, u32 y, u32 pattern_ind
     return out;
 }
 
-/* sub_800F998(r0 = x, r1 = y, r2 = pattern index, r5 = object) -> r0 r1 r2 r3 */
-Next sub_800F998(void) {
+/* battle_findFirstValidAdjacentPanel_800F998(r0 = x, r1 = y, r2 = pattern index, r5 = object) -> r0 r1 r2 r3 */
+Next battle_findFirstValidAdjacentPanel_800F998(void) {
     PanelSearchResult_sub_800F998 result = find_reachable_panel(R0, R1, R2, G(BattleObject, R5));
     R0 = result.r0;
     R1 = result.r1;
@@ -4262,9 +4262,9 @@ Next battle_aiActorKind_getBeastOutCostBase_800FD0A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800FD44 ── */
+/* ── battle_getNaviStat29TableValue_800FD44 ── */
 /*
- * sub_800FD44: Proposed name: battle_getSideMappedNaviStat_800FD44. Reads a NaviStats byte for the battle
+ * battle_getNaviStat29TableValue_800FD44: Proposed name: battle_getSideMappedNaviStat_800FD44. Reads a NaviStats byte for the battle
  * object's own side and maps it through a small lookup table.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -4272,7 +4272,7 @@ Next battle_aiActorKind_getBeastOutCostBase_800FD0A(void) {
  * (0800FD44-0800FD64 THUMB, bn6f asm00_2.s:2517). Contract: inputs r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_800FD44_typed) */
-static Next L_sub_800FD44(void) {
+static Next L_battle_getNaviStat29TableValue_800FD44(void) {
 #define SAVE do { R0 = r0; R1 = r1; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
@@ -4309,21 +4309,21 @@ static Next L_sub_800FD44(void) {
 static void sub_800FD44_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_800FD44);
+    run(L_battle_getNaviStat29TableValue_800FD44);
     LR = return_address;
 }
 
 /*
- * sub_800FD44(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_getNaviStat29TableValue_800FD44(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_800FD44(void) {
+Next battle_getNaviStat29TableValue_800FD44(void) {
     sub_800FD44_typed(R5);
     return DONE;
 }
 
-/* ── sub_800FD64 ── */
+/* ── battle_getSignedPairByNaviStat29_800FD64 ── */
 /*
- * sub_800FD64: Proposed name: battle_loadSideSignedOffsetPair_800FD64. Looks up a pair of signed offset values
+ * battle_getSignedPairByNaviStat29_800FD64: Proposed name: battle_loadSideSignedOffsetPair_800FD64. Looks up a pair of signed offset values
  * from a table, indexed by a NaviStats value for the side in the current battle state.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -4331,7 +4331,7 @@ Next sub_800FD44(void) {
  * (0800FD64-0800FDA0 THUMB, bn6f asm00_2.s:2538). Contract: inputs r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_800FD64_typed) */
-static Next L_sub_800FD64(void) {
+static Next L_battle_getSignedPairByNaviStat29_800FD64(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r10 = R10; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r10 = R10, lr = LR;
@@ -4379,14 +4379,14 @@ static Next L_sub_800FD64(void) {
  */
 static void sub_800FD64_typed(void) {
     u32 return_address = LR;
-    run(L_sub_800FD64);
+    run(L_battle_getSignedPairByNaviStat29_800FD64);
     LR = return_address;
 }
 
 /*
- * sub_800FD64() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_getSignedPairByNaviStat29_800FD64() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_800FD64(void) {
+Next battle_getSignedPairByNaviStat29_800FD64(void) {
     sub_800FD64_typed();
     return DONE;
 }
@@ -4599,7 +4599,7 @@ Next battle_aiGetVersionedTableEntry_800FE12(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800FE28 ── */
+/* ── ai_getTableByteByDifficultyTier_800FE28 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier, scratch; bool z, n, c, v; } call_battle_getAiDifficultyTier_800FE36_result;
 /* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
@@ -4616,9 +4616,9 @@ u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source) {
     return valuesByTier[difficulty.tier];
 }
 
-/* sub_800FE28(r0 = per-tier byte table, r5 = tier source) -> r0 = table byte, r1 = table.
+/* ai_getTableByteByDifficultyTier_800FE28(r0 = per-tier byte table, r5 = tier source) -> r0 = table byte, r1 = table.
  * Flags, r2 and lr come from the callee, as in the original. */
-Next sub_800FE28(void) {
+Next ai_getTableByteByDifficultyTier_800FE28(void) {
     u32 table = R0;
     R0 = read_ai_tier_byte(G(u8, table), R5);
     R1 = table;
@@ -4971,16 +4971,16 @@ Next ClearAIData_Unk_44_Flag(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800FFF8 ── */
+/* ── getWord44ViaR5Ptr58_800FFF8 ── */
 /*
- * sub_800FFF8: Routine entry at the start of a routine; no meaning recorded yet.
+ * getWord44ViaR5Ptr58_800FFF8: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0800FFF8-0800FFFE
  * THUMB, bn6f asm00_2.s:2962). Contract: inputs r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_800FFF8_typed) */
-static Next L_sub_800FFF8(void) {
+static Next L_getWord44ViaR5Ptr58_800FFF8(void) {
 #define SAVE do { R0 = r0; R3 = r3; } while (0)
 #define LOAD do { r0 = R0; r3 = R3; r5 = R5; lr = LR; } while (0)
     u32 r0 = R0, r3 = R3, r5 = R5, lr = LR;
@@ -5001,14 +5001,14 @@ static Next L_sub_800FFF8(void) {
 static void sub_800FFF8_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_800FFF8);
+    run(L_getWord44ViaR5Ptr58_800FFF8);
     LR = return_address;
 }
 
 /*
- * sub_800FFF8(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * getWord44ViaR5Ptr58_800FFF8(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_800FFF8(void) {
+Next getWord44ViaR5Ptr58_800FFF8(void) {
     sub_800FFF8_typed(R5);
     return DONE;
 }
@@ -5267,9 +5267,9 @@ Next battle_refreshNaviSpritePaletteFromForm_80100EC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801010C ── */
+/* ── battle_object_copyPlayerField58_801010C ── */
 /*
- * sub_801010C: Proposed name: battleObject_linkToPlayerByAlliance_801010C. Finds the player actor on this
+ * battle_object_copyPlayerField58_801010C: Proposed name: battleObject_linkToPlayerByAlliance_801010C. Finds the player actor on this
  * object's alliance side and stores that player's 0x58 link in this object's own 0x58 field.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -5277,7 +5277,7 @@ Next battle_refreshNaviSpritePaletteFromForm_80100EC(void) {
  * THUMB, bn6f asm00_2.s:3121). Contract: inputs r5 r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801010C_typed) */
-static Next L_sub_801010C(void) {
+static Next L_battle_object_copyPlayerField58_801010C(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; r5 = R5; lr = LR; } while (0)
     u32 r0 = R0, r5 = R5, lr = LR;
@@ -5310,14 +5310,14 @@ static Next L_sub_801010C(void) {
 static void sub_801010C_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_801010C);
+    run(L_battle_object_copyPlayerField58_801010C);
     LR = return_address;
 }
 
 /*
- * sub_801010C(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_object_copyPlayerField58_801010C(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_801010C(void) {
+Next battle_object_copyPlayerField58_801010C(void) {
     sub_801010C_typed(R5);
     return DONE;
 }
@@ -5658,7 +5658,7 @@ Next battle_resetCollisionState_80101C4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80101D4 ── */
+/* ── battle_object_setRelated2AnimByNaviStat2C_80101D4 ── */
 u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
 
 enum {
@@ -5697,8 +5697,8 @@ u32 set_anim_if_alliance_matches(u32 anim, BattleObject *battleObject) {
     return BATTLE_OBJ_ANIM_NONE;
 }
 
-/* sub_80101D4(r0 = anim, r5 = battle object) -> r1 */
-Next sub_80101D4(void) {
+/* battle_object_setRelated2AnimByNaviStat2C_80101D4(r0 = anim, r5 = battle object) -> r1 */
+Next battle_object_setRelated2AnimByNaviStat2C_80101D4(void) {
     R1 = set_anim_if_alliance_matches(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -6073,16 +6073,16 @@ Next ClearAIDataUnk0x48Flag(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8010326 ── */
+/* ── battle_object_setPtr58Word48_8010326 ── */
 /*
- * sub_8010326: Routine entry at the start of a routine; no meaning recorded yet.
+ * battle_object_setPtr58Word48_8010326: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (08010326-0801032C
  * THUMB, bn6f asm00_2.s:3487). Contract: inputs r0 r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8010326_typed) */
-static Next L_sub_8010326(void) {
+static Next L_battle_object_setPtr58Word48_8010326(void) {
 #define SAVE do { R3 = r3; } while (0)
 #define LOAD do { r0 = R0; r3 = R3; r5 = R5; lr = LR; } while (0)
     u32 r0 = R0, r3 = R3, r5 = R5, lr = LR;
@@ -6104,14 +6104,14 @@ static void sub_8010326_typed(u32 a0, u32 a5) {
     R0 = a0;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_8010326);
+    run(L_battle_object_setPtr58Word48_8010326);
     LR = return_address;
 }
 
 /*
- * sub_8010326(r0 = a0, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_object_setPtr58Word48_8010326(r0 = a0, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8010326(void) {
+Next battle_object_setPtr58Word48_8010326(void) {
     sub_8010326_typed(R0, R5);
     return DONE;
 }
@@ -6767,10 +6767,10 @@ static inline call_dispatch_801DACC_result call_dispatch_801DACC(u32 r0) {
     return (call_dispatch_801DACC_result){ R3, R4, G(BattleObject, R5), R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_800E9FA has no typed C interface yet */
+/* register form: generated wrapper: object_clearCollisionFlags2AndHalfwords80_800E9FA has no typed C interface yet */
 static inline void call_sub_800E9FA(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_800E9FA);
+    GUEST_CALL(object_clearCollisionFlags2AndHalfwords80_800E9FA);
 }
 
 typedef struct { u32 r0, r1, r2, r3; } call_getTable2036720EntryFields_802CE78_result;
@@ -6964,7 +6964,7 @@ static inline void call_dispatch_801DACC_ai_beginAttack(u32 requested) {
 }
 
 void reset_collision_state_sub_800E9FA(BattleObject *obj);
-/* generated wrapper: sub_800E9FA calls its typed function reset_collision_state_sub_800E9FA directly (C values, no guest registers) */
+/* generated wrapper: object_clearCollisionFlags2AndHalfwords80_800E9FA calls its typed function reset_collision_state_sub_800E9FA directly (C values, no guest registers) */
 static inline void call_sub_800E9FA_ai_beginAttack(BattleObject *obj) {
     reset_collision_state_sub_800E9FA(obj);
 }
@@ -7899,7 +7899,7 @@ Next battle_chipEffectDispatcher_80109A4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8010A90 ── */
+/* ── battle_getMaxOpponentHpCapped500_8010A90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
@@ -7961,8 +7961,8 @@ OpposingHpResult get_opposing_hp(u32 alliance, u32 r3) {
     return out;
 }
 
-/* sub_8010A90(r1 = alliance) -> r0 = opposing side's HP, capped */
-Next sub_8010A90(void) {
+/* battle_getMaxOpponentHpCapped500_8010A90(r1 = alliance) -> r0 = opposing side's HP, capped */
+Next battle_getMaxOpponentHpCapped500_8010A90(void) {
     OpposingHpResult result = get_opposing_hp(R1, R3);
     R0 = result.hp;
     R3 = result.r3;
@@ -8480,16 +8480,16 @@ Next battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8010D18 ── */
+/* ── getWordFrom203CDF0ByIndex_8010D18 ── */
 /*
- * sub_8010D18: Routine entry at the start of a routine; no meaning recorded yet.
+ * getWordFrom203CDF0ByIndex_8010D18: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (08010D18-08010D20
  * THUMB, bn6f asm00_2.s:4909). Contract: inputs r0 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8010D18_typed) */
-static Next L_sub_8010D18(void) {
+static Next L_getWordFrom203CDF0ByIndex_8010D18(void) {
 #define SAVE do { R0 = r0; R1 = r1; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
@@ -8512,14 +8512,14 @@ static Next L_sub_8010D18(void) {
 static void sub_8010D18_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_8010D18);
+    run(L_getWordFrom203CDF0ByIndex_8010D18);
     LR = return_address;
 }
 
 /*
- * sub_8010D18(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * getWordFrom203CDF0ByIndex_8010D18(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8010D18(void) {
+Next getWordFrom203CDF0ByIndex_8010D18(void) {
     sub_8010D18_typed(R0);
     return DONE;
 }
@@ -8664,21 +8664,21 @@ Next sub_8010DA2(void) {
 /* ── sub_8010DAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_800EF02_result_sub_8010DAC;
-/* register form: generated wrapper: sub_800EF02 has no typed C interface yet */
+/* register form: generated wrapper: battle_getChipUseParams_800EF02 has no typed C interface yet */
 static inline call_sub_800EF02_result_sub_8010DAC call_sub_800EF02_sub_8010DAC(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800EF02);
+    GUEST_CALL(battle_getChipUseParams_800EF02);
     return (call_sub_800EF02_result_sub_8010DAC){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Forwards to sub_800EF02 with r0 = 0x9A. The callee leaves its results in the
+/* Forwards to battle_getChipUseParams_800EF02 with r0 = 0x9A. The callee leaves its results in the
  * guest registers and flags, so nothing needs to be returned here. */
 static void call_sub_800EF02_with_9A(u32 r5) {
     call_sub_800EF02_sub_8010DAC(0x9A, r5);
 }
 
-/* sub_8010DAC: push {lr}; mov r0, #0x9A; bl sub_800EF02; pop {pc} */
+/* sub_8010DAC: push {lr}; mov r0, #0x9A; bl battle_getChipUseParams_800EF02; pop {pc} */
 Next sub_8010DAC(void) {
     /* Saved return address: the original's pop {pc} returns to it. */
     u32 return_addr = LR;
@@ -8687,30 +8687,30 @@ Next sub_8010DAC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8010DB6 ── */
+/* ── battle_getChipUseParamsForChipB1_8010DB6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_800EF02_result_sub_8010DB6;
-/* register form: generated wrapper: sub_800EF02 has no typed C interface yet */
+/* register form: generated wrapper: battle_getChipUseParams_800EF02 has no typed C interface yet */
 static inline call_sub_800EF02_result_sub_8010DB6 call_sub_800EF02_sub_8010DB6(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_800EF02);
+    GUEST_CALL(battle_getChipUseParams_800EF02);
     return (call_sub_800EF02_result_sub_8010DB6){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Calls sub_800EF02 with r0 = 0xB1 and passes the caller's r5 through.
+/* Calls battle_getChipUseParams_800EF02 with r0 = 0xB1 and passes the caller's r5 through.
  * The callee's results (r0-r12, flags) stay in the guest registers as it left them. */
 static void call_sub_800EF02_with_b1(u32 r5) {
     call_sub_800EF02_sub_8010DB6(0xB1, r5);
 }
 
-/* sub_8010DB6: a tail-style wrapper around sub_800EF02 with argument 0xB1. */
-Next sub_8010DB6(void) {
+/* battle_getChipUseParamsForChipB1_8010DB6: a tail-style wrapper around battle_getChipUseParams_800EF02 with argument 0xB1. */
+Next battle_getChipUseParamsForChipB1_8010DB6(void) {
     call_sub_800EF02_with_b1(R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8010DC0 ── */
+/* ── battle_getChipUseParamsForChipC0_8010DC0 ── */
 ActorChipInfo get_actor_chip_info(u32 chipId, BattleObject *object);
 
 enum {
@@ -8722,7 +8722,7 @@ static ActorChipInfo get_fixed_chip_use_params(BattleObject *object) {
     return get_actor_chip_info(USE_PARAMS_CHIP_ID, object);
 }
 
-Next sub_8010DC0(void) {
+Next battle_getChipUseParamsForChipC0_8010DC0(void) {
     u32 return_address = LR;      /* saved by the original's push {lr} */
     ActorChipInfo info = get_fixed_chip_use_params(G(BattleObject, R5));
     R0 = info.r0;
@@ -9680,7 +9680,7 @@ Next battle_spawnObj56From10a(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80112FE ── */
+/* ── battle_spawnObj56WithArg10C_80112FE ── */
 void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 enum {
@@ -9693,15 +9693,15 @@ static void spawn_related_object56(u32 param1, u32 param2, u32 param3, BattleObj
     store_related_object2(OBJECT56_SPAWN_ARG, param1, param2, param3, owner);
 }
 
-/* sub_80112FE(r1, r2, r3, r5): r0-r3 and flags are as the spawn leaves them */
-Next sub_80112FE(void) {
+/* battle_spawnObj56WithArg10C_80112FE(r1, r2, r3, r5): r0-r3 and flags are as the spawn leaves them */
+Next battle_spawnObj56WithArg10C_80112FE(void) {
     u32 saved_r4 = R4;
     spawn_related_object56(R1, R2, R3, G(BattleObject, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8011308 ── */
+/* ── battle_spawnObj56Param111_8011308 ── */
 void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 enum {
@@ -9715,9 +9715,9 @@ static void spawn_related_object2_sub_8011308(u32 spawn_arg1, u32 high_arg, u32 
     store_related_object2(RELATED_OBJECT2_SPAWN_ARG, spawn_arg1, high_arg, spawn_arg3, owner);
 }
 
-/* sub_8011308(r1, r2, r3 = spawn arguments, r5 = owner): whatever the spawn
+/* battle_spawnObj56Param111_8011308(r1, r2, r3 = spawn arguments, r5 = owner): whatever the spawn
  * leaves in the other registers and flags is the result. */
-Next sub_8011308(void) {
+Next battle_spawnObj56Param111_8011308(void) {
     u32 saved_r4 = R4;
     spawn_related_object2_sub_8011308(R1, R2, R3, G(BattleObject, R5));
     R4 = saved_r4;
@@ -9769,7 +9769,7 @@ Next battle_spawnObj56Variant109_801131C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8011326 ── */
+/* ── battle_spawnObj56Param10D_8011326 ── */
 void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 /* Spawn parameter word this function always passes to the object spawner. */
@@ -9781,8 +9781,8 @@ static void spawn_related_object_10d(u32 x, u32 y, u32 z, BattleObject *owner) {
     store_related_object2(RELATED_OBJECT_SPAWN_PARAM, x, y, z, owner);
 }
 
-/* sub_8011326(r1 = x, r2 = y, r3 = z, r5 = owner object); r4-r7 are preserved */
-Next sub_8011326(void) {
+/* battle_spawnObj56Param10D_8011326(r1 = x, r2 = y, r3 = z, r5 = owner object); r4-r7 are preserved */
+Next battle_spawnObj56Param10D_8011326(void) {
     u32 saved_r4 = R4;
     spawn_related_object_10d(R1, R2, R3, G(BattleObject, R5));
     R4 = saved_r4;
@@ -11915,9 +11915,9 @@ Next battle_setupAIAttackVars_8011AF2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8011B4A ── */
+/* ── battle_bPwrAtk_setupVarsWithCappedDamage_8011B4A ── */
 /*
- * sub_8011B4A: Proposed name: aiAttack_initAttackVarsOnEntry_8011B4A. Resets the AI attack variables of a
+ * battle_bPwrAtk_setupVarsWithCappedDamage_8011B4A: Proposed name: aiAttack_initAttackVarsOnEntry_8011B4A. Resets the AI attack variables of a
  * battle object when its attack step starts and sets the first step timer.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
@@ -11925,7 +11925,7 @@ Next battle_setupAIAttackVars_8011AF2(void) {
  * THUMB, bn6f asm00_2.s:6916). Contract: inputs r5 r7 r10 lr; outputs nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8011B4A_typed) */
-static Next L_sub_8011B4A(void) {
+static Next L_battle_bPwrAtk_setupVarsWithCappedDamage_8011B4A(void) {
 #define SAVE do { R0 = r0; R1 = r1; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r5 = R5; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r5 = R5, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -12030,17 +12030,17 @@ static u32 sub_8011B4A_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8011B4A);
+    run(L_battle_bPwrAtk_setupVarsWithCappedDamage_8011B4A);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8011B4A(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 lr)
+ * battle_bPwrAtk_setupVarsWithCappedDamage_8011B4A(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 lr)
  * stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter
  * returns DONE.
  */
-Next sub_8011B4A(void) {
+Next battle_bPwrAtk_setupVarsWithCappedDamage_8011B4A(void) {
     R0 = sub_8011B4A_typed(R5, R7);
     return DONE;
 }
@@ -12349,9 +12349,9 @@ Next battle_beastPwrAtkInitAttackVars(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8011C38 ── */
+/* ── battle_bPwrAtk_setupParams3E_8011C38 ── */
 /*
- * sub_8011C38: Proposed name: battle_beastPwrAtk_applyStepDamageA_8011C38. Sets the damage and extra damage
+ * battle_bPwrAtk_setupParams3E_8011C38: Proposed name: battle_beastPwrAtk_applyStepDamageA_8011C38. Sets the damage and extra damage
  * values for one B+power attack step using the scaled base damage helper
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
@@ -12359,7 +12359,7 @@ Next battle_beastPwrAtkInitAttackVars(void) {
  * THUMB, bn6f asm00_2.s:7073). Contract: inputs r5 r7 r10 lr; outputs nz c v r0 r1 r2 r3 r4 r5 r6 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8011C38_typed) */
-static Next L_sub_8011C38(void) {
+static Next L_battle_bPwrAtk_setupParams3E_8011C38(void) {
 #define SAVE do { R0 = r0; R1 = r1; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -12419,17 +12419,17 @@ static u32 sub_8011C38_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8011C38);
+    run(L_battle_bPwrAtk_setupParams3E_8011C38);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8011C38(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 lr) stay
+ * battle_bPwrAtk_setupParams3E_8011C38(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 lr) stay
  * in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter
  * returns DONE.
  */
-Next sub_8011C38(void) {
+Next battle_bPwrAtk_setupParams3E_8011C38(void) {
     R0 = sub_8011C38_typed(R5, R7);
     return DONE;
 }
@@ -12789,9 +12789,9 @@ Next battle_aiInitBeastPwrAttackVars(void) {
     return DONE;
 }
 
-/* ── sub_8011D20 ── */
+/* ── battle_bPwrAtk_setupParams46_8011D20 ── */
 /*
- * sub_8011D20: Proposed name: battle_beastPwrAtk_applyStepDamageB_8011D20. Sets the damage and extra damage
+ * battle_bPwrAtk_setupParams46_8011D20: Proposed name: battle_beastPwrAtk_applyStepDamageB_8011D20. Sets the damage and extra damage
  * values for a second B+power attack step using the scaled base damage helper
  *
  * Dead code: symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it and only its interface
@@ -12799,7 +12799,7 @@ Next battle_aiInitBeastPwrAttackVars(void) {
  * THUMB, bn6f asm00_2.s:7235). Contract: inputs r5 r7 r10 lr; outputs nz c v r0 r1 r2 r3 r4 r5 r6 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8011D20_typed) */
-static Next L_sub_8011D20(void) {
+static Next L_battle_bPwrAtk_setupParams46_8011D20(void) {
 #define SAVE do { R0 = r0; R1 = r1; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r7 = R7; lr = LR; nz = cpu.nz; } while (0)
     u32 r0 = R0, r1 = R1, r7 = R7, lr = LR, nz = cpu.nz;
@@ -12845,17 +12845,17 @@ static u32 sub_8011D20_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8011D20);
+    run(L_battle_bPwrAtk_setupParams46_8011D20);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8011D20(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 lr) stay
+ * battle_bPwrAtk_setupParams46_8011D20(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 lr) stay
  * in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter
  * returns DONE.
  */
-Next sub_8011D20(void) {
+Next battle_bPwrAtk_setupParams46_8011D20(void) {
     R0 = sub_8011D20_typed(R5, R7);
     return DONE;
 }
@@ -14070,9 +14070,9 @@ Next sub_80120A6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80120CC ── */
+/* ── battle_callBPwrAtk80126EAWith2B_80120CC ── */
 /*
- * sub_80120CC: Proposed name: aiAttack_requestBPwrAtkStep2b_80120CC. Hands the B+power attack flow to a shared
+ * battle_callBPwrAtk80126EAWith2B_80120CC: Proposed name: aiAttack_requestBPwrAtkStep2b_80120CC. Hands the B+power attack flow to a shared
  * helper with step id 0x2b
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -14081,7 +14081,7 @@ Next sub_80120A6(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80120CC_typed) */
-static Next L_sub_80120CC(void) {
+static Next L_battle_callBPwrAtk80126EAWith2B_80120CC(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -14112,24 +14112,24 @@ static u32 sub_80120CC_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80120CC);
+    run(L_battle_callBPwrAtk80126EAWith2B_80120CC);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80120CC(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_callBPwrAtk80126EAWith2B_80120CC(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80120CC(void) {
+Next battle_callBPwrAtk80126EAWith2B_80120CC(void) {
     R0 = sub_80120CC_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_80120D6 ── */
+/* ── battle_initBPwrAtkVarsTier1_ret13_80120D6 ── */
 /*
- * sub_80120D6: Proposed name: battle_beastPwrAtk_initScaledDamageVars_80120D6. Resets the B+power attack AI
+ * battle_initBPwrAtkVarsTier1_ret13_80120D6: Proposed name: battle_beastPwrAtk_initScaledDamageVars_80120D6. Resets the B+power attack AI
  * variables for difficulty tier 1 and sets its damage from a scaled base value.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -14138,7 +14138,7 @@ Next sub_80120CC(void) {
  * r5 r6 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80120D6_typed) */
-static Next L_sub_80120D6(void) {
+static Next L_battle_initBPwrAtkVarsTier1_ret13_80120D6(void) {
 #define SAVE do { R0 = r0; R1 = r1; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r7 = R7; lr = LR; nz = cpu.nz; } while (0)
     u32 r0 = R0, r1 = R1, r7 = R7, lr = LR, nz = cpu.nz;
@@ -14200,24 +14200,24 @@ static u32 sub_80120D6_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80120D6);
+    run(L_battle_initBPwrAtkVarsTier1_ret13_80120D6);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80120D6(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 lr) stay
+ * battle_initBPwrAtkVarsTier1_ret13_80120D6(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 lr) stay
  * in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter
  * returns DONE.
  */
-Next sub_80120D6(void) {
+Next battle_initBPwrAtkVarsTier1_ret13_80120D6(void) {
     R0 = sub_80120D6_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_80120FE ── */
+/* ── battle_bPwrAtk_setVarsDamage50Ret2B_80120FE ── */
 /*
- * sub_80120FE: Proposed name: battle_beastPwrAtk_initFixedDamageVars_80120FE. Resets the B+power attack AI
+ * battle_bPwrAtk_setVarsDamage50Ret2B_80120FE: Proposed name: battle_beastPwrAtk_initFixedDamageVars_80120FE. Resets the B+power attack AI
  * variables for difficulty tier 4 and sets a fixed damage value of 0x32.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -14225,7 +14225,7 @@ Next sub_80120D6(void) {
  * (080120FE-08012124 THUMB, bn6f asm00_2.s:7899). Contract: inputs r7 lr; outputs nz r0.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80120FE_typed) */
-static Next L_sub_80120FE(void) {
+static Next L_battle_bPwrAtk_setVarsDamage50Ret2B_80120FE(void) {
 #define SAVE do { R0 = r0; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r7 = R7; lr = LR; nz = cpu.nz; } while (0)
     u32 r0 = R0, r7 = R7, lr = LR, nz = cpu.nz;
@@ -14274,16 +14274,16 @@ L_080120FE:;
 static u32 sub_80120FE_typed(u32 a7) {
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80120FE);
+    run(L_battle_bPwrAtk_setVarsDamage50Ret2B_80120FE);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80120FE(r7 = a7) -> r0. The other results its contract lists (nz) stay in the guest registers as the
+ * battle_bPwrAtk_setVarsDamage50Ret2B_80120FE(r7 = a7) -> r0. The other results its contract lists (nz) stay in the guest registers as the
  * lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80120FE(void) {
+Next battle_bPwrAtk_setVarsDamage50Ret2B_80120FE(void) {
     R0 = sub_80120FE_typed(R7);
     return DONE;
 }
@@ -14492,9 +14492,9 @@ Next aiAttack_resetAttackVarsTier3_801216E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8012194 ── */
+/* ── battle_bPwrAtk_setVarsDamage50Ret2B_8012194 ── */
 /*
- * sub_8012194: Proposed name: battle_beastPwrAtk_initFixedDamageVars_8012194. Resets the B+power attack AI
+ * battle_bPwrAtk_setVarsDamage50Ret2B_8012194: Proposed name: battle_beastPwrAtk_initFixedDamageVars_8012194. Resets the B+power attack AI
  * variables for difficulty tier 4 and sets a fixed damage value of 0x32.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -14502,7 +14502,7 @@ Next aiAttack_resetAttackVarsTier3_801216E(void) {
  * (08012194-080121BC THUMB, bn6f asm00_2.s:8000). Contract: inputs r7 lr; outputs nz r0.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012194_typed) */
-static Next L_sub_8012194(void) {
+static Next L_battle_bPwrAtk_setVarsDamage50Ret2B_8012194(void) {
 #define SAVE do { R0 = r0; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r7 = R7; lr = LR; nz = cpu.nz; } while (0)
     u32 r0 = R0, r7 = R7, lr = LR, nz = cpu.nz;
@@ -14553,16 +14553,16 @@ L_08012194:;
 static u32 sub_8012194_typed(u32 a7) {
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012194);
+    run(L_battle_bPwrAtk_setVarsDamage50Ret2B_8012194);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012194(r7 = a7) -> r0. The other results its contract lists (nz) stay in the guest registers as the
+ * battle_bPwrAtk_setVarsDamage50Ret2B_8012194(r7 = a7) -> r0. The other results its contract lists (nz) stay in the guest registers as the
  * lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8012194(void) {
+Next battle_bPwrAtk_setVarsDamage50Ret2B_8012194(void) {
     R0 = sub_8012194_typed(R7);
     return DONE;
 }
@@ -15274,9 +15274,9 @@ Next writeChipParams3(void) {
     return DONE;
 }
 
-/* ── sub_8012346 ── */
+/* ── battle_bPwrAtk_call80126EAWith17C_8012346 ── */
 /*
- * sub_8012346: Proposed name: battle_bPwrAtk_runDelayedStep17c_8012346. Runs a B+power attack step by passing
+ * battle_bPwrAtk_call80126EAWith17C_8012346: Proposed name: battle_bPwrAtk_runDelayedStep17c_8012346. Runs a B+power attack step by passing
  * the fixed value 0x17C to a shared helper.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -15285,7 +15285,7 @@ Next writeChipParams3(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012346_typed) */
-static Next L_sub_8012346(void) {
+static Next L_battle_bPwrAtk_call80126EAWith17C_8012346(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -15316,24 +15316,24 @@ static u32 sub_8012346_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012346);
+    run(L_battle_bPwrAtk_call80126EAWith17C_8012346);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012346(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtk_call80126EAWith17C_8012346(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012346(void) {
+Next battle_bPwrAtk_call80126EAWith17C_8012346(void) {
     R0 = sub_8012346_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_8012350 ── */
+/* ── battle_bpwrAtkCall80126EAWith44_8012350 ── */
 /*
- * sub_8012350: Proposed name: battle_bpwrAtkRunStep44_8012350. Runs the shared B+power attack step routine with
+ * battle_bpwrAtkCall80126EAWith44_8012350: Proposed name: battle_bpwrAtkRunStep44_8012350. Runs the shared B+power attack step routine with
  * step code 0x44 for a battle object.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -15342,7 +15342,7 @@ Next sub_8012346(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012350_typed) */
-static Next L_sub_8012350(void) {
+static Next L_battle_bpwrAtkCall80126EAWith44_8012350(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -15373,17 +15373,17 @@ static u32 sub_8012350_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012350);
+    run(L_battle_bpwrAtkCall80126EAWith44_8012350);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012350(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith44_8012350(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012350(void) {
+Next battle_bpwrAtkCall80126EAWith44_8012350(void) {
     R0 = sub_8012350_typed(R5, R7);
     return DONE;
 }
@@ -15445,9 +15445,9 @@ Next start_writeChipParamsA2(void) {
     return DONE;
 }
 
-/* ── sub_8012364 ── */
+/* ── battle_bpwrAtkCall80126EAWith39_8012364 ── */
 /*
- * sub_8012364: Proposed name: battle_bpwrAtkRunStep39_8012364. Runs the shared B+power attack step routine with
+ * battle_bpwrAtkCall80126EAWith39_8012364: Proposed name: battle_bpwrAtkRunStep39_8012364. Runs the shared B+power attack step routine with
  * step code 0x39 for a battle object.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -15456,7 +15456,7 @@ Next start_writeChipParamsA2(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012364_typed) */
-static Next L_sub_8012364(void) {
+static Next L_battle_bpwrAtkCall80126EAWith39_8012364(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -15487,24 +15487,24 @@ static u32 sub_8012364_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012364);
+    run(L_battle_bpwrAtkCall80126EAWith39_8012364);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012364(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith39_8012364(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012364(void) {
+Next battle_bpwrAtkCall80126EAWith39_8012364(void) {
     R0 = sub_8012364_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_801236E ── */
+/* ── battle_bpwrAtkCall80126EAWith1F_801236E ── */
 /*
- * sub_801236E: Proposed name: battle_bpwrAtkRunStep1F_801236E. Runs the shared B+power attack step routine with
+ * battle_bpwrAtkCall80126EAWith1F_801236E: Proposed name: battle_bpwrAtkRunStep1F_801236E. Runs the shared B+power attack step routine with
  * step code 0x1F for a battle object.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -15513,7 +15513,7 @@ Next sub_8012364(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801236E_typed) */
-static Next L_sub_801236E(void) {
+static Next L_battle_bpwrAtkCall80126EAWith1F_801236E(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -15544,17 +15544,17 @@ static u32 sub_801236E_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_801236E);
+    run(L_battle_bpwrAtkCall80126EAWith1F_801236E);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801236E(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith1F_801236E(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_801236E(void) {
+Next battle_bpwrAtkCall80126EAWith1F_801236E(void) {
     R0 = sub_801236E_typed(R5, R7);
     return DONE;
 }
@@ -15616,9 +15616,9 @@ Next initChipParams09(void) {
     return DONE;
 }
 
-/* ── sub_8012382 ── */
+/* ── battle_bPwrAtkCall80126EAWith45_8012382 ── */
 /*
- * sub_8012382: Proposed name: battle_bpwrAtkRunStep_8012382. Runs one step of the B+power attack by passing a
+ * battle_bPwrAtkCall80126EAWith45_8012382: Proposed name: battle_bpwrAtkRunStep_8012382. Runs one step of the B+power attack by passing a
  * fixed step code (0x45) to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -15627,7 +15627,7 @@ Next initChipParams09(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012382_typed) */
-static Next L_sub_8012382(void) {
+static Next L_battle_bPwrAtkCall80126EAWith45_8012382(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -15658,24 +15658,24 @@ static u32 sub_8012382_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012382);
+    run(L_battle_bPwrAtkCall80126EAWith45_8012382);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012382(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith45_8012382(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012382(void) {
+Next battle_bPwrAtkCall80126EAWith45_8012382(void) {
     R0 = sub_8012382_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_801238C ── */
+/* ── battle_bPwrAtkCall80126EAWith51_801238C ── */
 /*
- * sub_801238C: Proposed name: battle_bpwrAtkRunStep_801238C. Runs one step of the B+power attack by passing a
+ * battle_bPwrAtkCall80126EAWith51_801238C: Proposed name: battle_bpwrAtkRunStep_801238C. Runs one step of the B+power attack by passing a
  * fixed step code (0x51) to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -15684,7 +15684,7 @@ Next sub_8012382(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801238C_typed) */
-static Next L_sub_801238C(void) {
+static Next L_battle_bPwrAtkCall80126EAWith51_801238C(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -15715,17 +15715,17 @@ static u32 sub_801238C_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_801238C);
+    run(L_battle_bPwrAtkCall80126EAWith51_801238C);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801238C(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith51_801238C(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_801238C(void) {
+Next battle_bPwrAtkCall80126EAWith51_801238C(void) {
     R0 = sub_801238C_typed(R5, R7);
     return DONE;
 }
@@ -15787,9 +15787,9 @@ Next battleInitChip199(void) {
     return DONE;
 }
 
-/* ── sub_80123A0 ── */
+/* ── battle_bPwrAtkCall80126EAWith90_80123A0 ── */
 /*
- * sub_80123A0: Proposed name: battle_bpwrAtkRunStep_80123A0. Runs one step of the B+power attack by passing a
+ * battle_bPwrAtkCall80126EAWith90_80123A0: Proposed name: battle_bpwrAtkRunStep_80123A0. Runs one step of the B+power attack by passing a
  * fixed step code (0x90) to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -15798,7 +15798,7 @@ Next battleInitChip199(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80123A0_typed) */
-static Next L_sub_80123A0(void) {
+static Next L_battle_bPwrAtkCall80126EAWith90_80123A0(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -15829,17 +15829,17 @@ static u32 sub_80123A0_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80123A0);
+    run(L_battle_bPwrAtkCall80126EAWith90_80123A0);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80123A0(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith90_80123A0(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80123A0(void) {
+Next battle_bPwrAtkCall80126EAWith90_80123A0(void) {
     R0 = sub_80123A0_typed(R5, R7);
     return DONE;
 }
@@ -15917,9 +15917,9 @@ Next bubbleSpreadBPwrAtk_init_80123AA(void) {
     return DONE;
 }
 
-/* ── sub_80123C8 ── */
+/* ── battle_bpwrAtkCall80126EAWith77_80123C8 ── */
 /*
- * sub_80123C8: Proposed name: battle_bpwrAtkStepWithArg77_80123C8. Runs one B+power attack step by passing the
+ * battle_bpwrAtkCall80126EAWith77_80123C8: Proposed name: battle_bpwrAtkStepWithArg77_80123C8. Runs one B+power attack step by passing the
  * fixed value 0x77 to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -15928,7 +15928,7 @@ Next bubbleSpreadBPwrAtk_init_80123AA(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80123C8_typed) */
-static Next L_sub_80123C8(void) {
+static Next L_battle_bpwrAtkCall80126EAWith77_80123C8(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -15959,24 +15959,24 @@ static u32 sub_80123C8_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80123C8);
+    run(L_battle_bpwrAtkCall80126EAWith77_80123C8);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80123C8(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith77_80123C8(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80123C8(void) {
+Next battle_bpwrAtkCall80126EAWith77_80123C8(void) {
     R0 = sub_80123C8_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_80123D2 ── */
+/* ── battle_bpwrAtkCall80126EAWith1_80123D2 ── */
 /*
- * sub_80123D2: Proposed name: battle_bpwrAtkStepWithArg1_80123D2. Runs one B+power attack step by passing the
+ * battle_bpwrAtkCall80126EAWith1_80123D2: Proposed name: battle_bpwrAtkStepWithArg1_80123D2. Runs one B+power attack step by passing the
  * fixed value 1 to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -15985,7 +15985,7 @@ Next sub_80123C8(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80123D2_typed) */
-static Next L_sub_80123D2(void) {
+static Next L_battle_bpwrAtkCall80126EAWith1_80123D2(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -16016,24 +16016,24 @@ static u32 sub_80123D2_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80123D2);
+    run(L_battle_bpwrAtkCall80126EAWith1_80123D2);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80123D2(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith1_80123D2(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80123D2(void) {
+Next battle_bpwrAtkCall80126EAWith1_80123D2(void) {
     R0 = sub_80123D2_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_80123DC ── */
+/* ── battle_bpwrAtkCall80126EAWith40_80123DC ── */
 /*
- * sub_80123DC: Proposed name: battle_bpwrAtkStepWithArg40_80123DC. Runs one B+power attack step by passing the
+ * battle_bpwrAtkCall80126EAWith40_80123DC: Proposed name: battle_bpwrAtkStepWithArg40_80123DC. Runs one B+power attack step by passing the
  * fixed value 0x40 to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -16042,7 +16042,7 @@ Next sub_80123D2(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80123DC_typed) */
-static Next L_sub_80123DC(void) {
+static Next L_battle_bpwrAtkCall80126EAWith40_80123DC(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -16073,24 +16073,24 @@ static u32 sub_80123DC_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80123DC);
+    run(L_battle_bpwrAtkCall80126EAWith40_80123DC);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80123DC(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith40_80123DC(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80123DC(void) {
+Next battle_bpwrAtkCall80126EAWith40_80123DC(void) {
     R0 = sub_80123DC_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_80123E6 ── */
+/* ── battle_bPwrAtkCall80126EAWith65_80123E6 ── */
 /*
- * sub_80123E6: Proposed name: battle_bPwrAtkRunFixedStep_80123E6. Runs the shared B+power attack step routine
+ * battle_bPwrAtkCall80126EAWith65_80123E6: Proposed name: battle_bPwrAtkRunFixedStep_80123E6. Runs the shared B+power attack step routine
  * with the fixed step id 0x65.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -16099,7 +16099,7 @@ Next sub_80123DC(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80123E6_typed) */
-static Next L_sub_80123E6(void) {
+static Next L_battle_bPwrAtkCall80126EAWith65_80123E6(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -16130,17 +16130,17 @@ static u32 sub_80123E6_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80123E6);
+    run(L_battle_bPwrAtkCall80126EAWith65_80123E6);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80123E6(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith65_80123E6(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80123E6(void) {
+Next battle_bPwrAtkCall80126EAWith65_80123E6(void) {
     R0 = sub_80123E6_typed(R5, R7);
     return DONE;
 }
@@ -16258,9 +16258,9 @@ Next battle_writeChipParams202(void) {
     return DONE;
 }
 
-/* ── sub_8012404 ── */
+/* ── battle_bPwrAtkCall80126EAWith7_8012404 ── */
 /*
- * sub_8012404: Proposed name: battle_bPwrAtkRunFixedStep_8012404. Runs the shared B+power attack step routine
+ * battle_bPwrAtkCall80126EAWith7_8012404: Proposed name: battle_bPwrAtkRunFixedStep_8012404. Runs the shared B+power attack step routine
  * with the fixed step id 7.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -16269,7 +16269,7 @@ Next battle_writeChipParams202(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012404_typed) */
-static Next L_sub_8012404(void) {
+static Next L_battle_bPwrAtkCall80126EAWith7_8012404(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -16300,24 +16300,24 @@ static u32 sub_8012404_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012404);
+    run(L_battle_bPwrAtkCall80126EAWith7_8012404);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012404(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith7_8012404(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012404(void) {
+Next battle_bPwrAtkCall80126EAWith7_8012404(void) {
     R0 = sub_8012404_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_801240E ── */
+/* ── battle_bPwrAtkCall80126EAWith96_801240E ── */
 /*
- * sub_801240E: Proposed name: battle_bPwrAtkRunFixedStep_801240E. Runs the shared B+power attack step routine
+ * battle_bPwrAtkCall80126EAWith96_801240E: Proposed name: battle_bPwrAtkRunFixedStep_801240E. Runs the shared B+power attack step routine
  * with the fixed step id 0x96.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -16326,7 +16326,7 @@ Next sub_8012404(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801240E_typed) */
-static Next L_sub_801240E(void) {
+static Next L_battle_bPwrAtkCall80126EAWith96_801240E(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -16357,17 +16357,17 @@ static u32 sub_801240E_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_801240E);
+    run(L_battle_bPwrAtkCall80126EAWith96_801240E);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801240E(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith96_801240E(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_801240E(void) {
+Next battle_bPwrAtkCall80126EAWith96_801240E(void) {
     R0 = sub_801240E_typed(R5, R7);
     return DONE;
 }
@@ -16428,9 +16428,9 @@ Next init_chipParams4f(void) {
     return DONE;
 }
 
-/* ── sub_8012422 ── */
+/* ── battle_bpwrAtkCall80126EAWith50_8012422 ── */
 /*
- * sub_8012422: Proposed name: battle_bpwrAtkRunStepCode50_8012422. Runs the B plus power attack step with code
+ * battle_bpwrAtkCall80126EAWith50_8012422: Proposed name: battle_bpwrAtkRunStepCode50_8012422. Runs the B plus power attack step with code
  * 0x50 by passing that code to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -16439,7 +16439,7 @@ Next init_chipParams4f(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012422_typed) */
-static Next L_sub_8012422(void) {
+static Next L_battle_bpwrAtkCall80126EAWith50_8012422(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -16470,17 +16470,17 @@ static u32 sub_8012422_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012422);
+    run(L_battle_bpwrAtkCall80126EAWith50_8012422);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012422(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith50_8012422(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012422(void) {
+Next battle_bpwrAtkCall80126EAWith50_8012422(void) {
     R0 = sub_8012422_typed(R5, R7);
     return DONE;
 }
@@ -16541,9 +16541,9 @@ Next init_writeChipParamsA4(void) {
     return DONE;
 }
 
-/* ── sub_8012436 ── */
+/* ── battle_bpwrAtkCall80126EAWith08_8012436 ── */
 /*
- * sub_8012436: Proposed name: battle_bpwrAtkRunStepCode08_8012436. Runs the B plus power attack step with code
+ * battle_bpwrAtkCall80126EAWith08_8012436: Proposed name: battle_bpwrAtkRunStepCode08_8012436. Runs the B plus power attack step with code
  * 0x08 by passing that code to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -16552,7 +16552,7 @@ Next init_writeChipParamsA4(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012436_typed) */
-static Next L_sub_8012436(void) {
+static Next L_battle_bpwrAtkCall80126EAWith08_8012436(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -16583,24 +16583,24 @@ static u32 sub_8012436_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012436);
+    run(L_battle_bpwrAtkCall80126EAWith08_8012436);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012436(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith08_8012436(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012436(void) {
+Next battle_bpwrAtkCall80126EAWith08_8012436(void) {
     R0 = sub_8012436_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_8012440 ── */
+/* ── battle_bpwrAtkCall80126EAWith0F_8012440 ── */
 /*
- * sub_8012440: Proposed name: battle_bpwrAtkRunStepCode0F_8012440. Runs the B plus power attack step with code
+ * battle_bpwrAtkCall80126EAWith0F_8012440: Proposed name: battle_bpwrAtkRunStepCode0F_8012440. Runs the B plus power attack step with code
  * 0x0F by passing that code to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -16609,7 +16609,7 @@ Next sub_8012436(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012440_typed) */
-static Next L_sub_8012440(void) {
+static Next L_battle_bpwrAtkCall80126EAWith0F_8012440(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -16640,17 +16640,17 @@ static u32 sub_8012440_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012440);
+    run(L_battle_bpwrAtkCall80126EAWith0F_8012440);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012440(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith0F_8012440(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012440(void) {
+Next battle_bpwrAtkCall80126EAWith0F_8012440(void) {
     R0 = sub_8012440_typed(R5, R7);
     return DONE;
 }
@@ -16712,9 +16712,9 @@ Next ai_setAttackVars(void) {
     return DONE;
 }
 
-/* ── sub_801245A ── */
+/* ── battle_bPwrAtkCall80126EAWith17d_801245A ── */
 /*
- * sub_801245A: Proposed name: battle_bpwrAtkForwardStepId_801245A. Forwards a fixed attack step id (0x17d) to
+ * battle_bPwrAtkCall80126EAWith17d_801245A: Proposed name: battle_bpwrAtkForwardStepId_801245A. Forwards a fixed attack step id (0x17d) to
  * the shared B+power attack routine for a battle object.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -16723,7 +16723,7 @@ Next ai_setAttackVars(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801245A_typed) */
-static Next L_sub_801245A(void) {
+static Next L_battle_bPwrAtkCall80126EAWith17d_801245A(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -16754,17 +16754,17 @@ static u32 sub_801245A_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_801245A);
+    run(L_battle_bPwrAtkCall80126EAWith17d_801245A);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801245A(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith17d_801245A(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_801245A(void) {
+Next battle_bPwrAtkCall80126EAWith17d_801245A(void) {
     R0 = sub_801245A_typed(R5, R7);
     return DONE;
 }
@@ -16851,9 +16851,9 @@ Next ai_bossAttemptChipSteal(void) {
     return DONE;
 }
 
-/* ── sub_8012484 ── */
+/* ── battle_bPwrAtkCall80126EAWith49_8012484 ── */
 /*
- * sub_8012484: Proposed name: battle_bpwrAtkForwardStepId_8012484. Forwards a fixed attack step id (0x49) to
+ * battle_bPwrAtkCall80126EAWith49_8012484: Proposed name: battle_bpwrAtkForwardStepId_8012484. Forwards a fixed attack step id (0x49) to
  * the shared B+power attack routine for a battle object.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -16862,7 +16862,7 @@ Next ai_bossAttemptChipSteal(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012484_typed) */
-static Next L_sub_8012484(void) {
+static Next L_battle_bPwrAtkCall80126EAWith49_8012484(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -16893,17 +16893,17 @@ static u32 sub_8012484_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012484);
+    run(L_battle_bPwrAtkCall80126EAWith49_8012484);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012484(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith49_8012484(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012484(void) {
+Next battle_bPwrAtkCall80126EAWith49_8012484(void) {
     R0 = sub_8012484_typed(R5, R7);
     return DONE;
 }
@@ -16964,9 +16964,9 @@ Next init_chipParams30(void) {
     return DONE;
 }
 
-/* ── sub_8012498 ── */
+/* ── battle_bPwrAtkSetVarsDamage40Ret25_8012498 ── */
 /*
- * sub_8012498: Proposed name: battle_bpwrAtkInitAttackVars_8012498. Sets up the default damage, extra damage,
+ * battle_bPwrAtkSetVarsDamage40Ret25_8012498: Proposed name: battle_bpwrAtkInitAttackVars_8012498. Sets up the default damage, extra damage,
  * difficulty tier and attack boost values for the B+power attack, then returns the next step id 0x25.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -16974,7 +16974,7 @@ Next init_chipParams30(void) {
  * (08012498-080124B8 THUMB, bn6f asm00_2.s:8654). Contract: inputs r7 lr; outputs nz r0.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012498_typed) */
-static Next L_sub_8012498(void) {
+static Next L_battle_bPwrAtkSetVarsDamage40Ret25_8012498(void) {
 #define SAVE do { R0 = r0; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r7 = R7; lr = LR; nz = cpu.nz; } while (0)
     u32 r0 = R0, r7 = R7, lr = LR, nz = cpu.nz;
@@ -17023,23 +17023,23 @@ L_08012498:;
 static u32 sub_8012498_typed(u32 a7) {
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012498);
+    run(L_battle_bPwrAtkSetVarsDamage40Ret25_8012498);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012498(r7 = a7) -> r0. The other results its contract lists (nz) stay in the guest registers as the
+ * battle_bPwrAtkSetVarsDamage40Ret25_8012498(r7 = a7) -> r0. The other results its contract lists (nz) stay in the guest registers as the
  * lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8012498(void) {
+Next battle_bPwrAtkSetVarsDamage40Ret25_8012498(void) {
     R0 = sub_8012498_typed(R7);
     return DONE;
 }
 
-/* ── sub_80124B8 ── */
+/* ── battle_bPwrAtkHandlerArg13_80124B8 ── */
 /*
- * sub_80124B8: Proposed name: battle_runBPwrAtkStep13_80124B8. Runs the B+power attack step with id 0x13
+ * battle_bPwrAtkHandlerArg13_80124B8: Proposed name: battle_runBPwrAtkStep13_80124B8. Runs the B+power attack step with id 0x13
  * through the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17048,7 +17048,7 @@ Next sub_8012498(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80124B8_typed) */
-static Next L_sub_80124B8(void) {
+static Next L_battle_bPwrAtkHandlerArg13_80124B8(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -17079,17 +17079,17 @@ static u32 sub_80124B8_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80124B8);
+    run(L_battle_bPwrAtkHandlerArg13_80124B8);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80124B8(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkHandlerArg13_80124B8(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80124B8(void) {
+Next battle_bPwrAtkHandlerArg13_80124B8(void) {
     R0 = sub_80124B8_typed(R5, R7);
     return DONE;
 }
@@ -17150,9 +17150,9 @@ Next something_writeChipParams83(void) {
     return DONE;
 }
 
-/* ── sub_80124CC ── */
+/* ── battle_bPwrAtkHandlerArg14_80124CC ── */
 /*
- * sub_80124CC: Proposed name: battle_runBPwrAtkStep14_80124CC. Runs the B+power attack step with id 0x14
+ * battle_bPwrAtkHandlerArg14_80124CC: Proposed name: battle_runBPwrAtkStep14_80124CC. Runs the B+power attack step with id 0x14
  * through the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17161,7 +17161,7 @@ Next something_writeChipParams83(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80124CC_typed) */
-static Next L_sub_80124CC(void) {
+static Next L_battle_bPwrAtkHandlerArg14_80124CC(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -17192,24 +17192,24 @@ static u32 sub_80124CC_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80124CC);
+    run(L_battle_bPwrAtkHandlerArg14_80124CC);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80124CC(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkHandlerArg14_80124CC(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80124CC(void) {
+Next battle_bPwrAtkHandlerArg14_80124CC(void) {
     R0 = sub_80124CC_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_80124D6 ── */
+/* ── battle_bPwrAtkHandlerArg22_80124D6 ── */
 /*
- * sub_80124D6: Proposed name: battle_runBPwrAtkStep22_80124D6. Runs the B+power attack step with id 0x22
+ * battle_bPwrAtkHandlerArg22_80124D6: Proposed name: battle_runBPwrAtkStep22_80124D6. Runs the B+power attack step with id 0x22
  * through the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17218,7 +17218,7 @@ Next sub_80124CC(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80124D6_typed) */
-static Next L_sub_80124D6(void) {
+static Next L_battle_bPwrAtkHandlerArg22_80124D6(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -17249,24 +17249,24 @@ static u32 sub_80124D6_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80124D6);
+    run(L_battle_bPwrAtkHandlerArg22_80124D6);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80124D6(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkHandlerArg22_80124D6(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80124D6(void) {
+Next battle_bPwrAtkHandlerArg22_80124D6(void) {
     R0 = sub_80124D6_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_80124E0 ── */
+/* ── battle_bPwrAtkCall80126EAWith48_80124E0 ── */
 /*
- * sub_80124E0: Proposed name: battle_bPwrAtkRunStep_80124E0. Runs one fixed B+power attack step (step id 0x48)
+ * battle_bPwrAtkCall80126EAWith48_80124E0: Proposed name: battle_bPwrAtkRunStep_80124E0. Runs one fixed B+power attack step (step id 0x48)
  * by passing that id to the shared step helper.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17275,7 +17275,7 @@ Next sub_80124D6(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80124E0_typed) */
-static Next L_sub_80124E0(void) {
+static Next L_battle_bPwrAtkCall80126EAWith48_80124E0(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -17306,24 +17306,24 @@ static u32 sub_80124E0_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80124E0);
+    run(L_battle_bPwrAtkCall80126EAWith48_80124E0);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80124E0(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith48_80124E0(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80124E0(void) {
+Next battle_bPwrAtkCall80126EAWith48_80124E0(void) {
     R0 = sub_80124E0_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_80124EA ── */
+/* ── battle_bPwrAtkCall80126EAWith36_80124EA ── */
 /*
- * sub_80124EA: Proposed name: battle_bPwrAtkRunStep_80124EA. Runs one fixed B+power attack step (step id 0x36)
+ * battle_bPwrAtkCall80126EAWith36_80124EA: Proposed name: battle_bPwrAtkRunStep_80124EA. Runs one fixed B+power attack step (step id 0x36)
  * by passing that id to the shared step helper.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17332,7 +17332,7 @@ Next sub_80124E0(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80124EA_typed) */
-static Next L_sub_80124EA(void) {
+static Next L_battle_bPwrAtkCall80126EAWith36_80124EA(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -17363,24 +17363,24 @@ static u32 sub_80124EA_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80124EA);
+    run(L_battle_bPwrAtkCall80126EAWith36_80124EA);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80124EA(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith36_80124EA(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80124EA(void) {
+Next battle_bPwrAtkCall80126EAWith36_80124EA(void) {
     R0 = sub_80124EA_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_80124F4 ── */
+/* ── battle_bPwrAtkCall80126EAWith34_80124F4 ── */
 /*
- * sub_80124F4: Proposed name: battle_bPwrAtkRunStep_80124F4. Runs one fixed B+power attack step (step id 0x34)
+ * battle_bPwrAtkCall80126EAWith34_80124F4: Proposed name: battle_bPwrAtkRunStep_80124F4. Runs one fixed B+power attack step (step id 0x34)
  * by passing that id to the shared step helper.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17389,7 +17389,7 @@ Next sub_80124EA(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80124F4_typed) */
-static Next L_sub_80124F4(void) {
+static Next L_battle_bPwrAtkCall80126EAWith34_80124F4(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -17420,17 +17420,17 @@ static u32 sub_80124F4_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80124F4);
+    run(L_battle_bPwrAtkCall80126EAWith34_80124F4);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80124F4(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith34_80124F4(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80124F4(void) {
+Next battle_bPwrAtkCall80126EAWith34_80124F4(void) {
     R0 = sub_80124F4_typed(R5, R7);
     return DONE;
 }
@@ -17508,9 +17508,9 @@ Next ai_initAttackVarsId37(void) {
     return DONE;
 }
 
-/* ── sub_801251C ── */
+/* ── battle_bPwrAtkCall80126EAWith59_801251C ── */
 /*
- * sub_801251C: Proposed name: battle_bPwrAtkRunStep59_801251C. Runs one B plus power attack step by passing its
+ * battle_bPwrAtkCall80126EAWith59_801251C: Proposed name: battle_bPwrAtkRunStep59_801251C. Runs one B plus power attack step by passing its
  * step id 0x59 to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17519,7 +17519,7 @@ Next ai_initAttackVarsId37(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801251C_typed) */
-static Next L_sub_801251C(void) {
+static Next L_battle_bPwrAtkCall80126EAWith59_801251C(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -17550,17 +17550,17 @@ static u32 sub_801251C_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_801251C);
+    run(L_battle_bPwrAtkCall80126EAWith59_801251C);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801251C(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith59_801251C(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_801251C(void) {
+Next battle_bPwrAtkCall80126EAWith59_801251C(void) {
     R0 = sub_801251C_typed(R5, R7);
     return DONE;
 }
@@ -17622,9 +17622,9 @@ Next ai_attackResetVars(void) {
     return DONE;
 }
 
-/* ── sub_8012536 ── */
+/* ── battle_bPwrAtkCall80126EAWith8E_8012536 ── */
 /*
- * sub_8012536: Proposed name: battle_bPwrAtkRunStep8e_8012536. Runs one B plus power attack step by passing its
+ * battle_bPwrAtkCall80126EAWith8E_8012536: Proposed name: battle_bPwrAtkRunStep8e_8012536. Runs one B plus power attack step by passing its
  * step id 0x8e to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17633,7 +17633,7 @@ Next ai_attackResetVars(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012536_typed) */
-static Next L_sub_8012536(void) {
+static Next L_battle_bPwrAtkCall80126EAWith8E_8012536(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -17664,17 +17664,17 @@ static u32 sub_8012536_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012536);
+    run(L_battle_bPwrAtkCall80126EAWith8E_8012536);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012536(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith8E_8012536(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012536(void) {
+Next battle_bPwrAtkCall80126EAWith8E_8012536(void) {
     R0 = sub_8012536_typed(R5, R7);
     return DONE;
 }
@@ -17783,9 +17783,9 @@ Next ai_setDifficultyTier20(void) {
     return DONE;
 }
 
-/* ── sub_8012552 ── */
+/* ── battle_bPwrAtkCall80126EAWith3C_8012552 ── */
 /*
- * sub_8012552: Proposed name: battle_bPwrAtkRunStep3c_8012552. Runs one B plus power attack step by passing its
+ * battle_bPwrAtkCall80126EAWith3C_8012552: Proposed name: battle_bPwrAtkRunStep3c_8012552. Runs one B plus power attack step by passing its
  * step id 0x3c to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17794,7 +17794,7 @@ Next ai_setDifficultyTier20(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012552_typed) */
-static Next L_sub_8012552(void) {
+static Next L_battle_bPwrAtkCall80126EAWith3C_8012552(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -17825,17 +17825,17 @@ static u32 sub_8012552_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012552);
+    run(L_battle_bPwrAtkCall80126EAWith3C_8012552);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012552(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith3C_8012552(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012552(void) {
+Next battle_bPwrAtkCall80126EAWith3C_8012552(void) {
     R0 = sub_8012552_typed(R5, R7);
     return DONE;
 }
@@ -17910,9 +17910,9 @@ Next ai_scheduleChipAttack(void) {
     return DONE;
 }
 
-/* ── sub_8012572 ── */
+/* ── battle_bPwrAtkCall80126EAWith56_8012572 ── */
 /*
- * sub_8012572: Proposed name: aiAttack_runBPwrStepCode56_8012572. Runs the B+power attack step with code 0x56
+ * battle_bPwrAtkCall80126EAWith56_8012572: Proposed name: aiAttack_runBPwrStepCode56_8012572. Runs the B+power attack step with code 0x56
  * by passing that constant to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17921,7 +17921,7 @@ Next ai_scheduleChipAttack(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012572_typed) */
-static Next L_sub_8012572(void) {
+static Next L_battle_bPwrAtkCall80126EAWith56_8012572(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -17952,24 +17952,24 @@ static u32 sub_8012572_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012572);
+    run(L_battle_bPwrAtkCall80126EAWith56_8012572);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012572(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith56_8012572(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012572(void) {
+Next battle_bPwrAtkCall80126EAWith56_8012572(void) {
     R0 = sub_8012572_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_801257C ── */
+/* ── battle_bPwrAtkCall80126EAWith11E_801257C ── */
 /*
- * sub_801257C: Proposed name: aiAttack_runBPwrStepCode11e_801257C. Runs the B+power attack step with code 0x11e
+ * battle_bPwrAtkCall80126EAWith11E_801257C: Proposed name: aiAttack_runBPwrStepCode11e_801257C. Runs the B+power attack step with code 0x11e
  * by passing that constant to the shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -17978,7 +17978,7 @@ Next sub_8012572(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801257C_typed) */
-static Next L_sub_801257C(void) {
+static Next L_battle_bPwrAtkCall80126EAWith11E_801257C(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -18009,17 +18009,17 @@ static u32 sub_801257C_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_801257C);
+    run(L_battle_bPwrAtkCall80126EAWith11E_801257C);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801257C(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bPwrAtkCall80126EAWith11E_801257C(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_801257C(void) {
+Next battle_bPwrAtkCall80126EAWith11E_801257C(void) {
     R0 = sub_801257C_typed(R5, R7);
     return DONE;
 }
@@ -18060,9 +18060,9 @@ Next battle_aiAttackVarsInitDefaults_8012586(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80125AC ── */
+/* ── battle_setBPwrAtkVars214_80125AC ── */
 /*
- * sub_80125AC: Proposed name: aiAttack_resetAttackVars_80125AC. Resets the AI attack state variables to their
+ * battle_setBPwrAtkVars214_80125AC: Proposed name: aiAttack_resetAttackVars_80125AC. Resets the AI attack state variables to their
  * starting values, such as clearing the init flag, damage and boost fields and setting the chip use delay.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -18070,7 +18070,7 @@ Next battle_aiAttackVarsInitDefaults_8012586(void) {
  * (080125AC-080125D0 THUMB, bn6f asm00_2.s:8898). Contract: inputs r7 lr; outputs nz r0.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80125AC_typed) */
-static Next L_sub_80125AC(void) {
+static Next L_battle_setBPwrAtkVars214_80125AC(void) {
 #define SAVE do { R0 = r0; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r7 = R7; lr = LR; nz = cpu.nz; } while (0)
     u32 r0 = R0, r7 = R7, lr = LR, nz = cpu.nz;
@@ -18119,16 +18119,16 @@ L_080125AC:;
 static u32 sub_80125AC_typed(u32 a7) {
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80125AC);
+    run(L_battle_setBPwrAtkVars214_80125AC);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80125AC(r7 = a7) -> r0. The other results its contract lists (nz) stay in the guest registers as the
+ * battle_setBPwrAtkVars214_80125AC(r7 = a7) -> r0. The other results its contract lists (nz) stay in the guest registers as the
  * lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80125AC(void) {
+Next battle_setBPwrAtkVars214_80125AC(void) {
     R0 = sub_80125AC_typed(R7);
     return DONE;
 }
@@ -18236,9 +18236,9 @@ Next aiAttack_initBPwrAttackVars_80125D0(void) {
     return DONE;
 }
 
-/* ── sub_8012608 ── */
+/* ── battle_bpwrAtkCall80126EAWith47_8012608 ── */
 /*
- * sub_8012608: Proposed name: battle_bpwrAtkForwardStepId_8012608. Forwards a fixed attack step id (0x47) to
+ * battle_bpwrAtkCall80126EAWith47_8012608: Proposed name: battle_bpwrAtkForwardStepId_8012608. Forwards a fixed attack step id (0x47) to
  * the shared B+power attack routine for a battle object.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -18247,7 +18247,7 @@ Next aiAttack_initBPwrAttackVars_80125D0(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012608_typed) */
-static Next L_sub_8012608(void) {
+static Next L_battle_bpwrAtkCall80126EAWith47_8012608(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -18278,17 +18278,17 @@ static u32 sub_8012608_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012608);
+    run(L_battle_bpwrAtkCall80126EAWith47_8012608);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012608(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith47_8012608(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012608(void) {
+Next battle_bpwrAtkCall80126EAWith47_8012608(void) {
     R0 = sub_8012608_typed(R5, R7);
     return DONE;
 }
@@ -18353,9 +18353,9 @@ Next ai_chargeShotInitTier1(void) {
     return DONE;
 }
 
-/* ── sub_801261E ── */
+/* ── battle_bpwrAtkCall80126EAWith74_801261E ── */
 /*
- * sub_801261E: Proposed name: battle_runBPwrAttackStep74_801261E. Runs the B+power attack step with id 0x74 by
+ * battle_bpwrAtkCall80126EAWith74_801261E: Proposed name: battle_runBPwrAttackStep74_801261E. Runs the B+power attack step with id 0x74 by
  * passing that id to a shared step routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -18364,7 +18364,7 @@ Next ai_chargeShotInitTier1(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801261E_typed) */
-static Next L_sub_801261E(void) {
+static Next L_battle_bpwrAtkCall80126EAWith74_801261E(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -18395,24 +18395,24 @@ static u32 sub_801261E_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_801261E);
+    run(L_battle_bpwrAtkCall80126EAWith74_801261E);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801261E(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith74_801261E(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_801261E(void) {
+Next battle_bpwrAtkCall80126EAWith74_801261E(void) {
     R0 = sub_801261E_typed(R5, R7);
     return DONE;
 }
 
-/* ── sub_8012628 ── */
+/* ── battle_bpwrAtkCall80126EAWith17_8012628 ── */
 /*
- * sub_8012628: Proposed name: battle_bpwrStepRunSubAttack_8012628. Runs one step of the B+power attack by
+ * battle_bpwrAtkCall80126EAWith17_8012628: Proposed name: battle_bpwrStepRunSubAttack_8012628. Runs one step of the B+power attack by
  * passing a fixed code to a shared helper.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -18421,7 +18421,7 @@ Next sub_801261E(void) {
  * r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012628_typed) */
-static Next L_sub_8012628(void) {
+static Next L_battle_bpwrAtkCall80126EAWith17_8012628(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -18452,17 +18452,17 @@ static u32 sub_8012628_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012628);
+    run(L_battle_bpwrAtkCall80126EAWith17_8012628);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8012628(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
+ * battle_bpwrAtkCall80126EAWith17_8012628(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9
  * r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8012628(void) {
+Next battle_bpwrAtkCall80126EAWith17_8012628(void) {
     R0 = sub_8012628_typed(R5, R7);
     return DONE;
 }
@@ -18522,9 +18522,9 @@ Next battle_bpwrStepInitAttackVars_8012632(void) {
     return DONE;
 }
 
-/* ── sub_801263A ── */
+/* ── battle_bpwrSetupAiAttackVarsStep_801263A ── */
 /*
- * sub_801263A: Proposed name: battle_bpwrStepSetupAttackVars_801263A. Sets up the AI attack variables for one
+ * battle_bpwrSetupAiAttackVarsStep_801263A: Proposed name: battle_bpwrStepSetupAttackVars_801263A. Sets up the AI attack variables for one
  * step of the B+power attack.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -18532,7 +18532,7 @@ Next battle_bpwrStepInitAttackVars_8012632(void) {
  * (0801263A-08012642 THUMB, bn6f asm00_2.s:9006). Contract: inputs r5 r7 lr; outputs nz c v r0 r1 r6 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801263A_typed) */
-static Next L_sub_801263A(void) {
+static Next L_battle_bpwrSetupAiAttackVarsStep_801263A(void) {
 #define SAVE do {  } while (0)
 #define LOAD do { lr = LR; } while (0)
     u32 lr = LR;
@@ -18561,16 +18561,16 @@ static u32 sub_801263A_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_801263A);
+    run(L_battle_bpwrSetupAiAttackVarsStep_801263A);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801263A(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r6 lr) stay in the guest
+ * battle_bpwrSetupAiAttackVarsStep_801263A(r5 = a5, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r6 lr) stay in the guest
  * registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_801263A(void) {
+Next battle_bpwrSetupAiAttackVarsStep_801263A(void) {
     R0 = sub_801263A_typed(R5, R7);
     return DONE;
 }
@@ -19577,9 +19577,9 @@ Next battle_clearSixteenByteBlock_801299C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80129A6 ── */
+/* ── chip_copyDataFieldsToR7Block_80129A6 ── */
 /*
- * sub_80129A6: Proposed name: chip_unpackDataRecord_80129A6. Looks up a chip's database record by chip ID and
+ * chip_copyDataFieldsToR7Block_80129A6: Proposed name: chip_unpackDataRecord_80129A6. Looks up a chip's database record by chip ID and
  * copies several of its fields into a small local struct, returning one field.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -19587,7 +19587,7 @@ Next battle_clearSixteenByteBlock_801299C(void) {
  * (080129A6-080129F4 THUMB, bn6f asm00_2.s:9500). Contract: inputs r0 r7 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80129A6_typed) */
-static Next L_sub_80129A6(void) {
+static Next L_chip_copyDataFieldsToR7Block_80129A6(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R7 = r7; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r7 = R7; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r7 = R7, lr = LR;
@@ -19659,21 +19659,21 @@ static void sub_80129A6_typed(u32 a0, u32 a7) {
     R0 = a0;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80129A6);
+    run(L_chip_copyDataFieldsToR7Block_80129A6);
     LR = return_address;
 }
 
 /*
- * sub_80129A6(r0 = a0, r7 = a7) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * chip_copyDataFieldsToR7Block_80129A6(r0 = a0, r7 = a7) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80129A6(void) {
+Next chip_copyDataFieldsToR7Block_80129A6(void) {
     sub_80129A6_typed(R0, R7);
     return DONE;
 }
 
-/* ── sub_80129F4 ── */
+/* ── battle_pickRandomFilteredPanelByObjByte16_80129F4 ── */
 /*
- * sub_80129F4: Proposed name: battleObject_pickRandomFilteredPanel_80129F4. Picks one random battle panel that
+ * battle_pickRandomFilteredPanelByObjByte16_80129F4: Proposed name: battleObject_pickRandomFilteredPanel_80129F4. Picks one random battle panel that
  * matches a filter chosen from the object's type byte and returns its row and column packed in a byte.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -19681,7 +19681,7 @@ Next sub_80129A6(void) {
  * (080129F4-08012A38 THUMB, bn6f asm00_2.s:9538). Contract: inputs r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80129F4_typed) */
-static Next L_sub_80129F4(void) {
+static Next L_battle_pickRandomFilteredPanelByObjByte16_80129F4(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R7 = r7; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r5 = R5; r7 = R7; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r5 = R5, r7 = R7, lr = LR;
@@ -19749,14 +19749,14 @@ L_08012A20:;
 static void sub_80129F4_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80129F4);
+    run(L_battle_pickRandomFilteredPanelByObjByte16_80129F4);
     LR = return_address;
 }
 
 /*
- * sub_80129F4(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_pickRandomFilteredPanelByObjByte16_80129F4(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80129F4(void) {
+Next battle_pickRandomFilteredPanelByObjByte16_80129F4(void) {
     sub_80129F4_typed(R5);
     return DONE;
 }

@@ -837,7 +837,7 @@ Next e_playPetEffectStoreBugFragsAndSetFlag(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A02C ── */
+/* ── screen_loadInitGraphicsSetField74_809A02C ── */
 /* The word of the cutscene state that lies in a gap of CutsceneState; layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x74];
@@ -859,8 +859,8 @@ static CopyListResult load_graphics_and_init_cutscene(CutsceneState *cutscene) {
     return loaded;
 }
 
-/* sub_809A02C(r5 = cutscene state) -> nz */
-Next sub_809A02C(void) {
+/* screen_loadInitGraphicsSetField74_809A02C(r5 = cutscene state) -> nz */
+Next screen_loadInitGraphicsSetField74_809A02C(void) {
     CopyListResult loaded = load_graphics_and_init_cutscene(G(CutsceneState, R5));
     R1 = loaded.r1;
     R3 = loaded.r3;
@@ -1729,7 +1729,7 @@ Next sub_809A3BC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A3CC ── */
+/* ── chipTrader_stepValue74Down_809A3CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_menu_drawTraderTilesAndText_809A80C_result_sub_809A3CC;
 /* register form: generated wrapper: menu_drawTraderTilesAndText_809A80C has no typed C interface yet */
@@ -1758,8 +1758,8 @@ static u32 advance_trader_scroll(u32 menu) {
     return 0;
 }
 
-/* sub_809A3CC(r5 = menu) -> r0 (0 or 1), flags from the r0 result */
-Next sub_809A3CC(void) {
+/* chipTrader_stepValue74Down_809A3CC(r5 = menu) -> r0 (0 or 1), flags from the r0 result */
+Next chipTrader_stepValue74Down_809A3CC(void) {
     R0 = advance_trader_scroll(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1803,7 +1803,7 @@ Next sub_809A3EC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A404 ── */
+/* ── chipTrader_waitFlag8ThenRunScript33_809A404 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_menu_drawTraderTilesAndText_809A80C_result_sub_809A404;
 /* register form: generated wrapper: menu_drawTraderTilesAndText_809A80C has no typed C interface yet */
@@ -1870,8 +1870,8 @@ static u32 trader_chip_tick(u32 obj) {
     return 0;
 }
 
-/* sub_809A404(r5 = trader object) -> r0 = 1 when done, 0 while still running */
-Next sub_809A404(void) {
+/* chipTrader_waitFlag8ThenRunScript33_809A404(r5 = trader object) -> r0 = 1 when done, 0 while still running */
+Next chipTrader_waitFlag8ThenRunScript33_809A404(void) {
     R0 = trader_chip_tick(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2196,13 +2196,13 @@ static inline call_sub_803F798_result_sub_809A520 call_sub_803F798_sub_809A520(u
 }
 
 typedef struct { u32 r1, r2, r3, r5, r8, r9, r10, r11, r12; } call_sub_803F9E4_result_sub_809A520;
-/* register form: generated wrapper: sub_803F9E4 has no typed C interface yet */
+/* register form: generated wrapper: save_writeInfoTextBlock_803F9E4 has no typed C interface yet */
 static inline call_sub_803F9E4_result_sub_809A520 call_sub_803F9E4_sub_809A520(u32 r8, u32 r9, u32 r11, u32 r12) {
     R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803F9E4);
+    GUEST_CALL(save_writeInfoTextBlock_803F9E4);
     return (call_sub_803F9E4_result_sub_809A520){ R1, R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 

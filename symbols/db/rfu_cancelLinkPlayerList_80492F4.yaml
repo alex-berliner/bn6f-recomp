@@ -1,0 +1,63 @@
+name: rfu_cancelLinkPlayerList_80492F4
+address: '0x080492F4'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_cancelLinkPlayerList_80492F4. B button handler of the link player list: if
+  RFU status flag 2 is clear, ends the link state with sound 0x83 and sets the state byte to 0x5C; always
+  returns 0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Only reached through the jump table in sub_8049290, which dispatches it as a connect step. That
+    makes it one state of the link sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80492F4|rfu_waitLinkStatusStep_80492F4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It tests status flag 2 with rfu_testStatusFlags. If the flag is clear, it calls sub_803C28A
+    with 0x83 and sets the state byte to 0x5C, then returns 0 either way.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It is entry 1 of the table dword_80492E4 in sub_8049290, indexed by the sub_803A5F4 result,
+    where 1 means B. rfu_testStatusFlags(2); bne skips the call with r0=0x83 and the strb of 0x5C to [r5,#1].
+    mov r0,#0 comes before the return.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code tests status flag 2 and skips on nonzero. Otherwise it calls object_endLinkStateAndPlaySfx_803C28A
+    with 0x83 and stores 0x5C to r5+1, then returns r0 = 0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80492F4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It is entry 1 of the jump table in sub_8049290, indexed by the sub_803A5F4 result, which is
+    1 for B according to that callee's entry.
+open_questions:
+- What status flag 2 and state 0x5C stand for is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80492F4 -> rfu_cancelLinkPlayerList_80492F4
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: One step of the link-connect sequence that
+  waits for the wireless status flag, then queues a network script and moves the state byte on.'
+previous_names:
+- sub_80492F4

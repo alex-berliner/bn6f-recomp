@@ -374,13 +374,13 @@ static inline call_owPlayer_stepTowardTarget_result call_owPlayer_stepTowardTarg
 }
 
 typedef struct { u32 r4, r5; } call_sub_808FA84_result;
-/* register form: generated wrapper: sub_808FA84 has no typed C interface yet */
+/* register form: generated wrapper: ow_player_loadPlacementFromTable1_808FA84 has no typed C interface yet */
 static inline call_sub_808FA84_result call_sub_808FA84(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_808FA84);
+    GUEST_CALL(ow_player_loadPlacementFromTable1_808FA84);
     return (call_sub_808FA84_result){ R4, R5 };
 }
 
@@ -880,7 +880,7 @@ Next thunk_tailLoc808FA90_r0eq0_808FA7C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808FA84 ── */
+/* ── ow_player_loadPlacementFromTable1_808FA84 ── */
 /* register form: loc_808FA90 is the shared body of this routine. It takes this function's live
  * r4-r7 and ends by popping the {r4-r7,lr} frame built here, so the frame has to be on the guest
  * stack and the registers have to pass straight through. r4 and r5 results are left by the body.
@@ -904,7 +904,7 @@ u32 run_shared_body(u32 variant, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 e
 }
 
 /* Entry point that runs the shared routine at loc_808FA90 with variant 1. */
-Next sub_808FA84(void) {
+Next ow_player_loadPlacementFromTable1_808FA84(void) {
     R4 = run_shared_body(1, R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }

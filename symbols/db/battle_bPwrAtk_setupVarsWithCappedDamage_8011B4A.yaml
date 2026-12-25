@@ -1,0 +1,88 @@
+name: battle_bPwrAtk_setupVarsWithCappedDamage_8011B4A
+address: '0x08011B4A'
+kind: function
+status: probable
+summary: 'Proposed name: battle_bPwrAtk_setupVarsWithCappedDamage_8011B4A. B+power attack table handler:
+  stores computeBeastDamageCap_801265A (capped at 5) as Damage, resets several AI attack variables, copies
+  navi stat byte 0x4D to AttackBoost2, clears TempAttackObjectPtr and returns 0x1D. It sets SubStepIndex
+  1 and timer 8 if flag 0x40 is set and the alliance entry status is 0xD, or if navi stat byte 0x2C is
+  0x17; otherwise it sets timer 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function clamps the damage value to 5 using computeBeastDamageCap, then zeroes the extra
+    damage, init flag, charge flag, attack boost, chip use delay, difficulty tier and scratch variable,
+    and clears the temp attack object pointer.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Under certain alliance and flag conditions it sets SubStepIndex to 1, and it always stores a
+    timer or cycle count (8 or a value read from the navi stats), then returns 0x1D.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_dispatchBPwrAtkHandler calls it as the per-step handler for a B+power attack step, which
+    fits an entry or setup routine for an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011B4A|aiAttack_initAttackVarsOnEntry_8011B4A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bl computeBeastDamageCap_801265A; cmp r0, #5; ble; mov r0, #5; strh r0, [r7,#oAIAttackVars_Damage]`.
+    It then zeroes ExtraDamage, InitFlag, ChargeReadyFlag, AttackBoost, ChipUseDelay, AiDifficultyTier
+    and ScratchVar. `battle_testFlag0x40_800A8F8; beq loc_8011B84`, then `cmp r0, #0xd; beq loc_8011B90`.
+    At loc_8011B84, stat 0x2C is compared with 0x17. loc_8011B90 stores 1 to SubStepIndex and sets r1
+    to 8, and r1 is stored to TimerOrCycles. `str r1, [r0,#oAIData_TempAttackObjectPtr]` with r1 = 0,
+    then `mov r0, #0x1d; pop {pc}`. battle_dispatchBPwrAtkHandler refers to this function from its jump
+    table.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The result of computeBeastDamageCap_801265A is limited to 5 and stored in Damage. ExtraDamage,
+    InitFlag, ChargeReadyFlag, AttackBoost, ChipUseDelay, AiDifficultyTier and ScratchVar are zeroed,
+    and stat 0x4D goes to AttackBoost2.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011B4A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both the status 0xD path and the stat 0x2C equal to 0x17 path reach loc_8011B90, which writes
+    SubStepIndex 1 and timer 8. The other path writes timer 0 and leaves SubStepIndex unwritten.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer is battle_dispatchBPwrAtkHandler. The function ends by clearing AIData TempAttackObjectPtr
+    and returning 0x1D.
+  refs:
+  - cport/src/game/asm00_2.c
+open_questions:
+- The context does not show which attack uses this handler, what stat bytes 0x2C and 0x4D or status 0xD
+  stand for, or how the caller uses the returned 0x1D.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8011B4A -> battle_bPwrAtk_setupVarsWithCappedDamage_8011B4A
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Resets the AI attack variables of a battle
+  object when its attack step starts and sets the first step timer.'
+previous_names:
+- sub_8011B4A

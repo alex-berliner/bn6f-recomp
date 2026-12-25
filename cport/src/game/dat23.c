@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_8089E28 ── */
+/* ── ow_restorePlayerAndClearEvent701_8089E28 ── */
 void ow_restore_player_sprite_after_beast_out(void);
 void reset_struct2000aa0_state(void);
 BbsClearResult bbs_clear_request_flag(void);
@@ -36,8 +36,8 @@ static BeastOutTeardown finish_beast_out(void) {
     return (BeastOutTeardown){ 0, flag.mask, flag.address };
 }
 
-/* sub_8089E28(r10) -> r0 = 0, r1/r3 as left by the flag clear; Z set, N, C and V clear */
-Next sub_8089E28(void) {
+/* ow_restorePlayerAndClearEvent701_8089E28(r10) -> r0 = 0, r1/r3 as left by the flag clear; Z set, N, C and V clear */
+Next ow_restorePlayerAndClearEvent701_8089E28(void) {
     u32 object = R5;
     BeastOutTeardown result = finish_beast_out();
     R5 = object;
@@ -559,7 +559,7 @@ Next owPlayer_orbitAroundAnchor_808A0BE(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808A174 ── */
+/* ── cutscene_loadField18BytesSetEvent702_808A174 ── */
 u8 *eStruct2001010_field18_address(void);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
@@ -596,10 +596,10 @@ static LinkField18Result link_field18_and_set_event702(CutsceneState *cutscene) 
     return (LinkField18Result){ game_state, flag.mask, flag.address };
 }
 
-/* sub_808A174(r5 = cutscene state) -> r0 = 0. Also leaves the game state in r2
+/* cutscene_loadField18BytesSetEvent702_808A174(r5 = cutscene state) -> r0 = 0. Also leaves the game state in r2
  * and the event flag's mask and byte address in r1 and r3. C and V end clear,
  * as the flag setter leaves them for this flag. */
-Next sub_808A174(void) {
+Next cutscene_loadField18BytesSetEvent702_808A174(void) {
     LinkField18Result result = link_field18_and_set_event702(G(CutsceneState, R5));
     R0 = 0;
     R1 = result.flag_mask;
@@ -610,7 +610,7 @@ Next sub_808A174(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808A19C ── */
+/* ── battle_clearEnemyEventFlags_808A19C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_enemy_flag_range(void);
 /* generated wrapper: battle_clearEnemyFlagRange_8142102 calls its typed function clear_enemy_flag_range directly (C values, no guest registers) */
@@ -657,9 +657,9 @@ static u32 clear_enemy_event_flags(void) {
     return 0;
 }
 
-/* sub_808A19C: clears the enemy event flags. Returns r0 = 0; the original's final
+/* battle_clearEnemyEventFlags_808A19C: clears the enemy event flags. Returns r0 = 0; the original's final
  * flag-setting instruction is `mov r0, #0`, so N and Z come from that result. */
-Next sub_808A19C(void) {
+Next battle_clearEnemyEventFlags_808A19C(void) {
     R0 = clear_enemy_event_flags();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

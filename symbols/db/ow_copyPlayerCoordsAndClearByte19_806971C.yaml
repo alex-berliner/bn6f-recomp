@@ -1,0 +1,63 @@
+name: ow_copyPlayerCoordsAndClearByte19_806971C
+address: '0x0806971C'
+kind: function
+status: probable
+summary: 'Proposed name: ow_copyPlayerCoordsAndClearByte19_806971C. Copies the overworld player''s X,
+  Y and Z to +0x24, +0x28 and +0x2C of the object in r5, then calls sub_809F904 to clear the byte at +0x19
+  of that object.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The body is the same as sub_8069634: a call to ReadOWPlayerObjectCoords, three stores to r5
+    at offsets 0x24 to 0x2c, and a call to sub_809F904.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed referrer is sub_8069634, which suggests it is a second copy of the same helper,
+    possibly in a different map file.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806971C|ow_copyPlayerCoordsToObject_806971C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/maps/JudgeTreeComp/data.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'After bl ReadOWPlayerObjectCoords: str r0, [r5,#0x24]; str r1, [r5,#0x28]; str r2, [r5,#0x2c].
+    bl sub_809F904 follows. Its known meaning is that it clears the byte at +0x19 of the object in r5
+    and returns 0.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After bl ReadOWPlayerObjectCoords, r0, r1 and r2 are stored at r5+0x24, r5+0x28 and r5+0x2C.
+    The callee is confirmed to load the player's X, Y and Z.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806971C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/maps/JudgeTreeComp/data.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The function then calls sub_809F904 with r5 unchanged in this code. That callee (probable) clears
+    the byte at +0x19.
+open_questions:
+- The context does not show what kind of object r5 is or what the byte at +0x19 is for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_806971C -> ow_copyPlayerCoordsAndClearByte19_806971C
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Copies the overworld player''s X, Y and
+  Z position into the current object''s fields and clears a flag byte. Duplicate of the routine at sub_8069634.'
+previous_names:
+- sub_806971C

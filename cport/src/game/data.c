@@ -533,7 +533,7 @@ Next sub_80652B8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806957C ── */
+/* ── ow_copyPlayerCoordsAndClearByte19_806957C ── */
 OWPlayerCoords read_ow_player_coords(void);
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 
@@ -567,8 +567,8 @@ static PlayerCoordsStoreResult store_player_coords_and_update(OverworldNPCObject
     return out;
 }
 
-/* sub_806957C(r5 = object) -> r0, r1, r2, r3, nz */
-Next sub_806957C(void) {
+/* ow_copyPlayerCoordsAndClearByte19_806957C(r5 = object) -> r0, r1, r2, r3, nz */
+Next ow_copyPlayerCoordsAndClearByte19_806957C(void) {
     PlayerCoordsStoreResult res = store_player_coords_and_update(G(OverworldNPCObject, R5));
     R0 = res.result;
     R1 = res.playerY;
@@ -578,7 +578,7 @@ Next sub_806957C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8069634 ── */
+/* ── ow_copyPlayerCoordsAndClearByte19_8069634 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_sub_8069634;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
@@ -608,13 +608,13 @@ static u32 store_player_coords_and_update_sub_8069634(u32 object) {
     return call_sub_809F904_sub_8069634(object).r0;
 }
 
-/* sub_8069634(r5 = object) -> r0; flags and r1-r3 are left by the callees. */
-Next sub_8069634(void) {
+/* ow_copyPlayerCoordsAndClearByte19_8069634(r5 = object) -> r0; flags and r1-r3 are left by the callees. */
+Next ow_copyPlayerCoordsAndClearByte19_8069634(void) {
     R0 = store_player_coords_and_update_sub_8069634(R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806971C ── */
+/* ── ow_copyPlayerCoordsAndClearByte19_806971C ── */
 OWPlayerCoords read_ow_player_coords(void);
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 
@@ -642,8 +642,8 @@ static CopyPlayerCoordsResult copy_player_coords_to_npc(OverworldNPCObject *npc)
     return result;
 }
 
-/* sub_806971C(r5 = object) -> r0, r1, r2, r3, nz */
-Next sub_806971C(void) {
+/* ow_copyPlayerCoordsAndClearByte19_806971C(r5 = object) -> r0, r1, r2, r3, nz */
+Next ow_copyPlayerCoordsAndClearByte19_806971C(void) {
     CopyPlayerCoordsResult result = copy_player_coords_to_npc(G(OverworldNPCObject, R5));
     R0 = result.status;
     R1 = result.player_y;

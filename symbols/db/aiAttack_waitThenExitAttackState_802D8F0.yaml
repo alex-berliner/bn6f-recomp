@@ -1,0 +1,66 @@
+name: aiAttack_waitThenExitAttackState_802D8F0
+address: '0x0802D8F0'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_waitThenExitAttackState_802D8F0. Timed AI attack exit: on first entry
+  (AttackElement byte is 0) sets StepTimer to 20 and that byte to 4. Each call decrements the timer, and
+  once it goes negative it calls sub_801E0D0(0), sets 0x4000 and clears 0x1800 in the AI data word at
+  0x48, clears 0x8600 in the word at 0x44, and exits the attack state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first entry (AttackElement 0) it loads a step timer of 0x14, sets AttackElement to 4,
+    then decrements the timer each call. When the timer goes negative it sets and clears several AI flag
+    masks and calls object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of the per-element handlers reached from battle_applyHitElementEffect, which dispatches
+    on the objects HitElement. Its callee object_exitAttackState ends the attack, which fits a closing
+    or cooldown step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D8F0|aiAttack_waitThenExitAttackState_802D8F0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb AttackElement; tst; bne skips the setup. Otherwise StepTimer = 0x14 and AttackElement
+    = 4. ldrh StepTimer; sub #1; strh; bge returns. Past that it calls sub_801E0D0 with 0, SetAIDataUnk0x48Flag(0x4000),
+    ClearAIDataUnk0x48Flag(0x1800), ClearAIData_Unk_44_Flag(0x8600) and object_exitAttackState.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A zero AttackElement stores 0x14 in StepTimer and 4 in AttackElement, so the byte works as a
+    first-entry marker. StepTimer is then decremented, and bge returns while the result is not negative.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D8F0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On expiry the code calls sub_801E0D0 with 0, then the set and clear flag helpers with 0x4000,
+    0x1800 and 0x8600, then object_exitAttackState.
+open_questions:
+- The context does not show what the flag bits mean or what the value passed to sub_801E0D0 controls.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_802D8F0 -> aiAttack_waitThenExitAttackState_802D8F0
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Counts down a short wait timer after an
+  element step, then clears the attack flags and ends the current AI attack state.'
+previous_names:
+- sub_802D8F0

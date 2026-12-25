@@ -1,0 +1,86 @@
+name: battle_pickRandomPanelWithFallback_800F6C6
+address: '0x0800F6C6'
+kind: function
+status: probable
+summary: 'Proposed name: battle_pickRandomPanelWithFallback_800F6C6. Picks a random panel using filters
+  chosen by byte +0x16 of the r5 object. It tries a filtered list, then a second filter that leaves out
+  the object''s own panel, then all panels. It returns the low 3 bits of the panel byte in r0 and the
+  upper 4 bits in r1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It first calls object_getPanelsFiltered with a mask taken from a table indexed by the object's
+    byte at offset 0x16. If that finds nothing, it tries object_getPanelsExceptCurrentFiltered, which
+    excludes the object's own panel. If that also finds nothing, it calls object_getPanelsFiltered with
+    zero masks to take any panel.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: After each lookup it draws a value from GetPositiveSignedRNG, reduces it by the candidate count
+    with a division SWI, and returns the chosen panel byte, with the row in the high nibble and the column
+    in the low three bits.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_800F6C6 and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F6C6|battleObject_pickRandomFilteredPanel_800F6C6'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#0x16]; lsl r0,#3 indexes off_800F748, which gives r2/r3 = 0x04000000/0 or 0x08000000/0
+    for object_getPanelsFiltered. If that count is 0, byte_800F758 gives r2/r3 = 0x20/0 or 0/0x20 for
+    object_getPanelsExceptCurrentFiltered. If that count is also 0, object_getPanelsFiltered runs with
+    r2 = r3 = 0. GetPositiveSignedRNG, then svc 6 takes the remainder by the count. ldrb r0,[r7,r1] reads
+    the pick, then lsr r1,r0,#4 and r0 = r0 & 7.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Byte +0x16 of r5, times 8, selects a pair of mask words for each of the two filtered calls.
+    A zero count falls through to the next step, and the last step calls object_getPanelsFiltered with
+    both masks zero.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F6C6' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After GetPositiveSignedRNG, svc 6 divides by the count and the remainder in r1 indexes the list
+    on the stack. The chosen byte is split into r1 = byte >> 4 and r0 = byte & 7.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers are in the context, so what the panel is used for is not shown. The word the listing
+    names LCDControl is used here as a filter mask value, not as a hardware register.
+  refs:
+  - cport/src/game/asm00_2.c
+open_questions:
+- No caller is found. The context does not show what byte +0x16 or the filter bits stand for.
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_800F6C6 -> battle_pickRandomPanelWithFallback_800F6C6
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Picks a random battle panel for an object,
+  preferring panels that match a filter table, skipping the object''s own panel, and falling back to any
+  panel.'
+previous_names:
+- sub_800F6C6

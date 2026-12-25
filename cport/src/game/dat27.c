@@ -36,7 +36,7 @@ Next sub_80950B8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80950C8 ── */
+/* ── cutscene_copyRow2To2001130_80950C8 ── */
 void copy_oam_template(u32 index);
 
 enum {
@@ -50,8 +50,8 @@ static u32 load_cutscene_oam_template(void) {
     return 0;
 }
 
-/* sub_80950C8(lr) -> r0 = 0; flags nz from r0 */
-Next sub_80950C8(void) {
+/* cutscene_copyRow2To2001130_80950C8(lr) -> r0 = 0; flags nz from r0 */
+Next cutscene_copyRow2To2001130_80950C8(void) {
     R0 = load_cutscene_oam_template();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -329,7 +329,7 @@ Next cutscene_resetGameStateForScene_8097580(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8097654 ── */
+/* ── cutscene_resetGameStateReturnZero_8097654 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 out1, out2, out3, out4, out5, out7, out8, out9, out10, out11, out12; } call_init_resetGameState_result;
 /* register form: generated wrapper: init_resetGameState has no typed C interface yet */
@@ -353,15 +353,15 @@ static u32 reset_game_state_and_return_zero(u32 init_arg_a, u32 init_arg_b, u32 
     return 0;
 }
 
-/* sub_8097654(r4, r6, r7, r9, r11, r12 passed on to init_resetGameState) -> Z set */
-Next sub_8097654(void) {
+/* cutscene_resetGameStateReturnZero_8097654(r4, r6, r7, r9, r11, r12 passed on to init_resetGameState) -> Z set */
+Next cutscene_resetGameStateReturnZero_8097654(void) {
     u32 result = reset_game_state_and_return_zero(R4, R6, R7, R9, R11, R12);
     R0 = result;
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8097660 ── */
+/* ── cutscene_runSoundCalls_8097660 ── */
 PlayBgmResult play_bgm(u32 song_id, u32 channel_arg, u32 channel_index);
 void play_sound_table_entry(u32 index, u32 arg1, u32 arg2);
 SoundQueueFlags sound_8000672_impl(u32 sound_index, u32 param1, u32 param2);
@@ -399,9 +399,9 @@ static SmashSoundResult smash_sound_setup(void) {
     return result;
 }
 
-/* sub_8097660() -> r0 = 0. Z is set from the zero result; C and V are those of the
+/* cutscene_runSoundCalls_8097660() -> r0 = 0. Z is set from the zero result; C and V are those of the
  * last sound dispatch, which also leaves the toolkit address in r3. */
-Next sub_8097660(void) {
+Next cutscene_runSoundCalls_8097660(void) {
     SmashSoundResult result = smash_sound_setup();
     R0 = result.value;
     R1 = result.param1;

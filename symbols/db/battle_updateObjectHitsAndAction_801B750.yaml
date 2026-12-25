@@ -1,0 +1,91 @@
+name: battle_updateObjectHitsAndAction_801B750
+address: '0x0801B750'
+kind: function
+status: probable
+summary: 'Proposed name: battle_updateObjectHitsAndAction_801B750. Battle object update: applies pending
+  damage with white flash and sound, flags zero HP or forced defeat cases in flags2 bit 0 (which leads
+  to action 2 and invulnerability), then either only runs or steps animation or shakes the object, or
+  picks the current action (sometimes forcing 5) and calls its handler from the table passed in r0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objectFrameUpdate calls this once per frame for each battle object. It is part of the
+    per-frame update, not a one-off setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801B750|battleObject_tickHitReactionState_801B750'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When a hit flag is set, it calls sprite_forceWhitePalette and PlaySoundEffect, then object_subtractHP.
+    If the object's HP reaches zero or a flag is set, it calls object_setFlag2 with 1. It then sets invulnerability
+    through object_setFlag1, changes CurAction, and finally calls a state handler from a jump table indexed
+    by CurAction.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine has several branches for animation, time stop, and blind effects, which points to
+    a general object tick rather than one narrow effect.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: A nonzero halfword at collision data +0x80 calls sprite_forceWhitePalette, plays SOUND_UNK_85
+    and calls object_subtractHP with that value. flags2 bit 0 is set if subtractHP leaves r1 zero, if
+    collision flags & 0x0C800002 (which also zeroes HP), if flags2 & 0x8000, or if HP is zero. Unless
+    object flag 0x100 is set, flags2 bit 0 is consumed to set the invulnerable flag and CurAction 2. flags2
+    bit 0x100 gives CurAction 5 and saves the pending state action if it is empty, and object flag 0x100000
+    also gives CurAction 5. flags2 0xC00 or object flag 0x04000000 runs battle_runAnimHandler, flags2
+    0x3000 or object flag 0x30000000 runs object_stepAnim, and time stop runs battle_shakeRenderCoords.
+    These paths skip the handler call. The dispatch path calls sprite_zeroColorShader and hideSummonsWhenBlind,
+    then branches to the word at table[CurAction].
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero halfword at collision data +0x80 triggers the white palette, a sound and object_subtractHP.
+    Flags 0xC800002 zero the HP, and flags2 0x8000 or zero HP also set flags2 bit 0.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801B750' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Unless object flag 0x100 skips to dispatch, flags2 bit 0 is cleared, the invulnerable flag is
+    set and CurAction becomes 2. Other flag tests exit early through battle_runAnimHandler, object_stepAnim
+    or, in time stop, battle_shakeRenderCoords.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The dispatch path loads the table saved from r0, indexes it by CurAction and calls the entry.
+    Flags2 0x100 or object flag 0x100000 force CurAction to 5.
+  refs:
+  - cport/src/game/asm00_2_801728E.c
+open_questions:
+- The context does not show what actions 2 and 5 do, what r1 from object_subtractHP holds, or what most
+  of the tested flag bits mean.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_801B750 -> battle_updateObjectHitsAndAction_801B750
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame handler that applies hit damage
+  and white flash, sets invulnerability or defeat flags, then runs the animation or state action for the
+  object.'
+previous_names:
+- sub_801B750

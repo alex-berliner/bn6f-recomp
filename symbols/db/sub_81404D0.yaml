@@ -77,6 +77,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2535ce16
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Draws a BG tile block using fixed parameters by forwarding
   a set of constant values to the tile drawing routine.
 

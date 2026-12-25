@@ -12459,7 +12459,7 @@ static inline call_TakeNaviCustPrograms_result call_TakeNaviCustPrograms(u32 r0,
 }
 
 typedef struct { u32 r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_sub_803D118_result;
-/* register form: generated wrapper: sub_803D118 has no typed C interface yet */
+/* register form: generated wrapper: keyItems_removeAndGiveByAllianceSlot_803D118 has no typed C interface yet */
 static inline call_sub_803D118_result call_sub_803D118(u32 r0, u32 r1, u32 r2, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
@@ -12469,7 +12469,7 @@ static inline call_sub_803D118_result call_sub_803D118(u32 r0, u32 r1, u32 r2, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803D118);
+    GUEST_CALL(keyItems_removeAndGiveByAllianceSlot_803D118);
     return (call_sub_803D118_result){ R2, R3, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -12496,7 +12496,7 @@ static inline call_chatbox_config_80408D0_result_chatbox_8043A5C call_chatbox_co
  * The command byte at script[1] selects:
  *   0x1B: give navi-cust programs (plays a sound first), 5-byte command
  *   0x1C: take navi-cust programs, 5-byte command
- *   0x1D: sub_803D118 on navi-cust programs (plays a sound first), 5-byte command
+ *   0x1D: keyItems_removeAndGiveByAllianceSlot_803D118 on navi-cust programs (plays a sound first), 5-byte command
  *   else: compare a key item count against script[3] and jump to one of
  *         three script IDs (equal / greater / less), or skip 8 bytes
  *         if the chosen target is 0xFF. */

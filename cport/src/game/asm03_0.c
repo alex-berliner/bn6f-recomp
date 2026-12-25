@@ -115,14 +115,14 @@ static inline u32 call_object_checkEnemyOrAllyPanel_800E680_battle_scanPanelOffs
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_sub_8026510_result;
-/* register form: generated wrapper: sub_8026510 has no typed C interface yet */
+/* register form: generated wrapper: battle_checkPanelSpanAllPass_8026510 has no typed C interface yet */
 static inline call_sub_8026510_result call_sub_8026510(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R5 = r5;
-    GUEST_CALL(sub_8026510);
+    GUEST_CALL(battle_checkPanelSpanAllPass_8026510);
     return (call_sub_8026510_result){ R0, R2, R3, R4, R5, R6 };
 }
 
@@ -182,7 +182,7 @@ Next battle_scanPanelOffsetPattern(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8026510 ── */
+/* ── battle_checkPanelSpanAllPass_8026510 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FrontDirection front_direction_of(BattleObject *obj);
 /* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
@@ -224,9 +224,9 @@ bool all_panels_ahead_pass(u32 x, u32 y, u32 end_x, BattleObject *object) {
     return true;
 }
 
-/* sub_8026510(r0 = panel x, r1 = panel y, r2 = end panel x, r5 = battle object) -> r0
+/* battle_checkPanelSpanAllPass_8026510(r0 = panel x, r1 = panel y, r2 = end panel x, r5 = battle object) -> r0
  * r1 (panel y) is returned unchanged. */
-Next sub_8026510(void) {
+Next battle_checkPanelSpanAllPass_8026510(void) {
     u32 panel_y = R1;
     R0 = all_panels_ahead_pass(R0, panel_y, R2, G(BattleObject, R5));
     R1 = panel_y; /* the panel check overwrites r1; the original restores it */
@@ -708,7 +708,7 @@ Next battle_runFixedFacingOffsetCheck_8026694(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802669E ── */
+/* ── battle_checkFacingOffsets8026794AndAlliance_802669E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 found_panel, found_row, aux_2, aux_3, aux_4, aux_5, aux_6, aux_7; } call_battle_checkFacingOffsets_result_sub_802669E;
 /* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
@@ -742,8 +742,8 @@ static void check_facing_offsets_and_apply_sub_802669E(u32 target, u32 object, u
     call_sub_80265FE_sub_802669E(found.found_panel, found.found_row, object);
 }
 
-/* sub_802669E(r4, r5 = battle object, r6, r7) -> r0-r3 and flags from battle_validateFacingPanelAlliance_80265FE */
-Next sub_802669E(void) {
+/* battle_checkFacingOffsets8026794AndAlliance_802669E(r4, r5 = battle object, r6, r7) -> r0-r3 and flags from battle_validateFacingPanelAlliance_80265FE */
+Next battle_checkFacingOffsets8026794AndAlliance_802669E(void) {
     check_facing_offsets_and_apply_sub_802669E(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -1575,7 +1575,7 @@ Next object_runFrameUpdate_8026A6C(void) {
 
 /* register form: calls the custom-menu state handlers (battle_custMenuAnimateCursorToOK_8026B04,
  * custMenuUpdateWaitSelectionState_8026CCC, scrollStrip_update_8026BF4, battleObject_chipSelectOverlayTick,
- * sub_8026DB0, battle_endChipSelectionBeginTurn_8026DC4, chatbox_stateMaybeFinishText_8026E4C,
+ * custMenu_runStateMachineThenSetState14_8026DB0, battle_endChipSelectionBeginTurn_8026DC4, chatbox_stateMaybeFinishText_8026E4C,
  * battle_updateObjectByKind_8026E98, battle_runTutorialDialog_8026FC0, battleObject_chipSelectStateTick, customScreen_runShuffleFrameStep_80271F8,
  * chatbox_dispatchStateHandler_802728C, battleObject_dispatchModeHandler_80273A4, chatbox_resetTextStateIfHidden_80273EC,
  * customScreen_chipSelectTick_8027406, sub_802753E, battleObject_chipSelectUpdate, battleObjectStep, battleObject_chipSelectAnimTick_802770C,
@@ -1596,7 +1596,7 @@ static void run_state_handler(u32 state_offset, S20364C0 *self) {
     case 0x04: GUEST_CALL(custMenuUpdateWaitSelectionState_8026CCC); break;
     case 0x08: GUEST_CALL(scrollStrip_update_8026BF4); break;
     case 0x0C: GUEST_CALL(battleObject_chipSelectOverlayTick); break;
-    case 0x10: GUEST_CALL(sub_8026DB0); break;
+    case 0x10: GUEST_CALL(custMenu_runStateMachineThenSetState14_8026DB0); break;
     case 0x14: GUEST_CALL(battle_endChipSelectionBeginTurn_8026DC4); break;
     case 0x18: GUEST_CALL(chatbox_stateMaybeFinishText_8026E4C); break;
     case 0x1C: GUEST_CALL(battle_updateObjectByKind_8026E98); break;
@@ -2299,7 +2299,7 @@ Next battleObject_chipSelectOverlayTick(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8026DB0 ── */
+/* ── custMenu_runStateMachineThenSetState14_8026DB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4; Rec_enter_state_14_if_ready_self *r5; u32 r6, r8, r9, r10, r11, r12; } call_sub_802B734_result;
 /* register form: generated wrapper: stateMachine_updateAndDispatch_802B734 has no typed C interface yet */
@@ -2332,9 +2332,9 @@ void enter_state_14_if_ready(u32 r2, u32 r4, u32 r6, u32 r7) {
     }
 }
 
-/* sub_8026DB0(r2, r4, r6, r7 passed on to stateMachine_updateAndDispatch_802B734; r5 = object).
+/* custMenu_runStateMachineThenSetState14_8026DB0(r2, r4, r6, r7 passed on to stateMachine_updateAndDispatch_802B734; r5 = object).
  * The output registers are those stateMachine_updateAndDispatch_802B734 leaves behind. */
-Next sub_8026DB0(void) {
+Next custMenu_runStateMachineThenSetState14_8026DB0(void) {
     enter_state_14_if_ready(R2, R4, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -3019,7 +3019,7 @@ Next battle_queueActiveChipGfx(void) {
 /* ── sub_80270D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void push_object_record(S20364C0 *object);
-/* generated wrapper: sub_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
+/* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
 static inline void call_sub_80298D8_sub_80270D0(S20364C0 *object) {
     push_object_record(object);
 }
@@ -3071,7 +3071,7 @@ static inline call_PlaySoundEffect_result_object_timerFadeStateTick call_PlaySou
 }
 
 void push_object_record(S20364C0 *object);
-/* generated wrapper: sub_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
+/* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
 static inline void call_sub_80298D8_object_timerFadeStateTick(S20364C0 *object) {
     push_object_record(object);
 }
@@ -3135,7 +3135,7 @@ static inline call_SetScreenFade_result_battleObject_chipSelectWaitFadeThenAdvan
 }
 
 void push_object_record(S20364C0 *object);
-/* generated wrapper: sub_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
+/* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
 static inline void call_sub_80298D8(S20364C0 *object) {
     push_object_record(object);
 }
@@ -3178,7 +3178,7 @@ static inline call_SetScreenFade_result_triggerScreenFadeOut call_SetScreenFade_
 }
 
 void push_object_record(S20364C0 *object);
-/* generated wrapper: sub_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
+/* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
 static inline void call_sub_80298D8_triggerScreenFadeOut(S20364C0 *object) {
     push_object_record(object);
 }
@@ -3189,7 +3189,7 @@ static inline void call_sub_80298D8_triggerScreenFadeOut(S20364C0 *object) {
 #define FADE_OUT_MODE           4
 #define FADE_OUT_PARAM          0x20
 
-/* Start a fade-out if no fade is running, then run the per-frame update (sub_80298D8)
+/* Start a fade-out if no fade is running, then run the per-frame update (battle_pushFifoRecordD796_80298D8)
  * on the object. SetScreenFade returns the object pointer in r5, and the original
  * writes the fade state through that returned value, so use it.
  * Returns the object pointer (r5) as it stands after the call. */
@@ -3263,7 +3263,7 @@ static inline call_PlaySoundEffect_result_submenu_shiftChipSelectUp call_PlaySou
 }
 
 void push_object_record(S20364C0 *object);
-/* generated wrapper: sub_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
+/* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
 static inline void call_sub_80298D8_submenu_shiftChipSelectUp(S20364C0 *object) {
     push_object_record(object);
 }
@@ -3320,7 +3320,7 @@ Next submenu_shiftChipSelectUp(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80271C2 ── */
+/* ── custMenu_waitFadeThenCheckTutorial_80271C2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_sub_80271C2;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
@@ -3374,7 +3374,7 @@ u32 start_first_battle_tutorial(Rec_start_first_battle_tutorial_battle_obj *batt
     return r2_after_chatbox;
 }
 
-Next sub_80271C2(void) {
+Next custMenu_waitFadeThenCheckTutorial_80271C2(void) {
     R2 = start_first_battle_tutorial(G(Rec_start_first_battle_tutorial_battle_obj, R5), R2);
     RETURN_TO_CALLER();
 }
@@ -3435,7 +3435,7 @@ Next customScreen_runShuffleFrameStep_80271F8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802721C ── */
+/* ── customScreen_startShuffle_802721C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void rebuild_and_shuffle_chip_list(S20364C0 *deck);
 /* generated wrapper: customScreen_buildShuffledChipList_8029788 calls its typed function rebuild_and_shuffle_chip_list directly (C values, no guest registers) */
@@ -3482,7 +3482,7 @@ u32 begin_custom_screen_exit(S20364C0 *state) {
     return step;
 }
 
-Next sub_802721C(void) {
+Next customScreen_startShuffle_802721C(void) {
     begin_custom_screen_exit(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
@@ -4532,7 +4532,7 @@ Next startFadeStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802759E ── */
+/* ── battle_chipSelectMarkSlotAndStartFade_802759E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_sub_802759E;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
@@ -4597,8 +4597,8 @@ void start_fade_for_object(u32 obj) {
     sound.r5->unk_02 = 0xC;
 }
 
-/* sub_802759E(r5 = object) */
-Next sub_802759E(void) {
+/* battle_chipSelectMarkSlotAndStartFade_802759E(r5 = object) */
+Next battle_chipSelectMarkSlotAndStartFade_802759E(void) {
     start_fade_for_object(R5);
     RETURN_TO_CALLER();
 }
@@ -7697,7 +7697,7 @@ Next battle_queueGfxVariant(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80282C2 ── */
+/* ── battle_queueGfx86E79CCOffset200_80282C2 ── */
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
 /* Queue a 0x100-byte GFX transfer from byte_86E79CC + 0x200 into dest,
@@ -7709,8 +7709,8 @@ GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_gfx_transfer_sub_80282C2(u
     return queue_eight_word_transfer(GFX_TRANSFER_SRC, dest, GFX_TRANSFER_SIZE);
 }
 
-/* sub_80282C2(r1 = dest) -> r3 as the queueing call leaves it */
-Next sub_80282C2(void) {
+/* battle_queueGfx86E79CCOffset200_80282C2(r1 = dest) -> r3 as the queueing call leaves it */
+Next battle_queueGfx86E79CCOffset200_80282C2(void) {
     R3 = queue_gfx_transfer_sub_80282C2(R1).r3;
     RETURN_TO_CALLER();
 }
@@ -9640,11 +9640,11 @@ static inline call_battle_queueEmotionSpriteRequestBit_802937A_result call_battl
 }
 
 typedef struct { u32 r1, r2, r3, r4; } call_sub_80293B0_result;
-/* register form: generated wrapper: sub_80293B0 has no typed C interface yet */
+/* register form: generated wrapper: custMenu_storeRequestFromCursorPhase_80293B0 has no typed C interface yet */
 static inline call_sub_80293B0_result call_sub_80293B0(u32 r3, u32 r5) {
     R3 = r3;
     R5 = r5;
-    GUEST_CALL(sub_80293B0);
+    GUEST_CALL(custMenu_storeRequestFromCursorPhase_80293B0);
     return (call_sub_80293B0_result){ R1, R2, R3, R4 };
 }
 
@@ -10326,9 +10326,9 @@ Next battle_updateExtraSlotChipKeepFlag_8028F84(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8028FC0 ── */
+/* ── battle_updateActiveChipEntry8And9Byte7_8028FC0 ── */
 /*
- * sub_8028FC0: Proposed name: battle_refreshActiveChipStatusFlags_8028FC0. Updates per-chip status bytes in the
+ * battle_updateActiveChipEntry8And9Byte7_8028FC0: Proposed name: battle_refreshActiveChipStatusFlags_8028FC0. Updates per-chip status bytes in the
  * active chip entry based on whether a chip has a specific data flag set.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -10336,7 +10336,7 @@ Next battle_updateExtraSlotChipKeepFlag_8028F84(void) {
  * (08028FC0-08029032 THUMB, bn6f asm03_0.s:6495). Contract: inputs r5 r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8028FC0_typed) */
-static Next L_sub_8028FC0(void) {
+static Next L_battle_updateActiveChipEntry8And9Byte7_8028FC0(void) {
 #define SAVE do { R0 = r0; R1 = r1; R4 = r4; R6 = r6; R7 = r7; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
@@ -10464,14 +10464,14 @@ L_08029030:;
 static void sub_8028FC0_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_8028FC0);
+    run(L_battle_updateActiveChipEntry8And9Byte7_8028FC0);
     LR = return_address;
 }
 
 /*
- * sub_8028FC0(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_updateActiveChipEntry8And9Byte7_8028FC0(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8028FC0(void) {
+Next battle_updateActiveChipEntry8And9Byte7_8028FC0(void) {
     sub_8028FC0_typed(R5);
     return DONE;
 }
@@ -11206,7 +11206,7 @@ Next battle_queueEmotionSpriteRequestBit_802937A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80293B0 ── */
+/* ── custMenu_storeRequestFromCursorPhase_80293B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void store_request_bytes(u32 value0, u32 value1, u32 value2);
 /* generated wrapper: storeRequestBytes_8015952 calls its typed function store_request_bytes directly (C values, no guest registers) */
@@ -11229,10 +11229,10 @@ void advance_cursor_anim(S20364C0 *anim, CursorRequestRecord *state) {
     state->RequestCount++;
 }
 
-/* sub_80293B0(r3 = state object, r5 = animation object). The original's
+/* custMenu_storeRequestFromCursorPhase_80293B0(r3 = state object, r5 = animation object). The original's
  * push/pop restores r0-r4 to their entry values, so the call's argument
  * registers r0-r2 are saved here and written back before returning. */
-Next sub_80293B0(void) {
+Next custMenu_storeRequestFromCursorPhase_80293B0(void) {
     u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2;
     advance_cursor_anim(G(S20364C0, R5), G(CursorRequestRecord, R3));
     R0 = saved_r0;
@@ -12235,7 +12235,7 @@ Next customScreen_refillFolderFromShuffle_802983C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80298D8 ── */
+/* ── battle_pushFifoRecordD796_80298D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r6, r7; bool z, n, c, v; } call_fifo_pushRecord16_8009FF8_result;
 /* register form: generated wrapper: fifo_pushRecord16_8009FF8 has no typed C interface yet */
@@ -12260,8 +12260,8 @@ void push_object_record(S20364C0 *object) {
     call_fifo_pushRecord16_8009FF8_sub_80298D8(record_address, RECORD_TAG_D796, 1, 0);
 }
 
-/* sub_80298D8(r5 = object) -> r2 r3 r4 r6 r7 lr (the callee's results) */
-Next sub_80298D8(void) {
+/* battle_pushFifoRecordD796_80298D8(r5 = object) -> r2 r3 r4 r6 r7 lr (the callee's results) */
+Next battle_pushFifoRecordD796_80298D8(void) {
     push_object_record(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }

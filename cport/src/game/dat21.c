@@ -1274,7 +1274,7 @@ Next struct_copy_8084120(void) {
 /* ── ow_pickNonRepeatingRandomChoice_8084180 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 lookup_object_table_byte(Rec_lookup_object_table_byte_object *object);
-/* generated wrapper: sub_80841B0 calls its typed function lookup_object_table_byte directly (C values, no guest registers) */
+/* generated wrapper: ow_getTableByteByMapNumber_80841B0 calls its typed function lookup_object_table_byte directly (C values, no guest registers) */
 static inline u32 call_sub_80841B0(Rec_lookup_object_table_byte_object *object) {
     return lookup_object_table_byte(object);
 }
@@ -1298,7 +1298,7 @@ static inline bool call_TestEventFlagFromImmediate_sub_8084180(u32 high, u32 low
 #define BBS_LAST_CHOICE 3
 
 /* Pick the choice byte at +5 of the caller's state.
- * It takes the value from reqBBS, but if that matches what sub_80841B0 returns,
+ * It takes the value from reqBBS, but if that matches what ow_getTableByteByMapNumber_80841B0 returns,
  * it steps to the next one (wrapping) so the same choice is not repeated.
  * Event flag 0x4DF forces choice 1. */
 void pick_bbs_choice(Rec_lookup_object_table_byte_object *state) {
@@ -1323,7 +1323,7 @@ Next ow_pickNonRepeatingRandomChoice_8084180(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80841B0 ── */
+/* ── ow_getTableByteByMapNumber_80841B0 ── */
 /* Byte of the overworld object used to index the chosen table (no known struct field name). */
 #define OBJECT_TABLE_INDEX  4
 
@@ -1344,8 +1344,8 @@ u8 lookup_object_table_byte(Rec_lookup_object_table_byte_object *object) {
     return table[object->unk_04];
 }
 
-/* sub_80841B0(r5 = object) -> r0 = table byte */
-Next sub_80841B0(void) {
+/* ow_getTableByteByMapNumber_80841B0(r5 = object) -> r0 = table byte */
+Next ow_getTableByteByMapNumber_80841B0(void) {
     R0 = lookup_object_table_byte(G(Rec_lookup_object_table_byte_object, R5));
     RETURN_TO_CALLER();
 }
@@ -1654,7 +1654,7 @@ Next battleObject_setupFromSetupTableEntry_8086600(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086854 ── */
+/* ── cutscene_tickRepeatingSfxWhileFlag80_8086854 ── */
 u32 chatbox_mask_eFlags(u32 flag_mask);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
@@ -1706,8 +1706,8 @@ static ChatboxBeepResult tick_chatbox_beep(u32 sound_param, u32 *state_addr, boo
     return result;
 }
 
-/* sub_8086854(r2) -> r0, r3, nz, c, v */
-Next sub_8086854(void) {
+/* cutscene_tickRepeatingSfxWhileFlag80_8086854(r2) -> r0, r3, nz, c, v */
+Next cutscene_tickRepeatingSfxWhileFlag80_8086854(void) {
     u32 state_addr = R3;
     ChatboxBeepResult result = tick_chatbox_beep(R2, &state_addr, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.active;
@@ -2092,7 +2092,7 @@ Next sub_8086DE8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086DF8 ── */
+/* ── ow_initAreaState_8086DF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool c, v; } call_ZeroFillByWord_result_sub_8086DF8;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
@@ -2225,8 +2225,8 @@ static void setup_area_objects(void) {
     call_spawn_spawnObjectSwarm();
 }
 
-/* sub_8086DF8() -> nz; r1-r4 and r7 are left as the callees leave them, r5 is restored */
-Next sub_8086DF8(void) {
+/* ow_initAreaState_8086DF8() -> nz; r1-r4 and r7 are left as the callees leave them, r5 is restored */
+Next ow_initAreaState_8086DF8(void) {
     u32 caller_r5 = R5;
     setup_area_objects();
     R5 = caller_r5;

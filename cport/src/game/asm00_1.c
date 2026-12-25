@@ -4565,9 +4565,9 @@ Next bgmap_drawTilesFromStream(void) {
     return DONE;
 }
 
-/* ── sub_8004B72 ── */
+/* ── text_formatSignedDecimal_8004B72 ── */
 /*
- * sub_8004B72: Proposed name: text_formatSignedDecimalToTiles_8004B72. Writes a signed 32-bit integer as
+ * text_formatSignedDecimal_8004B72: Proposed name: text_formatSignedDecimalToTiles_8004B72. Writes a signed 32-bit integer as
  * decimal digit tiles, emitting a leading sign tile when the value is negative.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -4576,7 +4576,7 @@ Next bgmap_drawTilesFromStream(void) {
  * r3 r4 r5 r6 r7 r8 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8004B72_typed) */
-static Next L_sub_8004B72(void) {
+static Next L_text_formatSignedDecimal_8004B72(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -4624,8 +4624,8 @@ L_08004B8E:;
     r0 = A_byte_8004BA0;
     /* 08004B90: mov r6, #0xa */
     r6 = 0xA;
-    /* 08004B92: bl sub_8004BFC */
-    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R6 = r6; SYNC_SNAP(R5) LR = (u32)0x8004B96 | 1u; CALL_LEAF(sub_8004BFC, 0x8004B96); SYNC_CHECK(0x8004B96, R5); r1 = R1; r2 = R2; r3 = R3; lr = LR; c = cpu.c; v = cpu.v; RET_ASSERT(0x8004B96); }
+    /* 08004B92: bl text_formatNumberDigits_8004BFC */
+    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R6 = r6; SYNC_SNAP(R5) LR = (u32)0x8004B96 | 1u; CALL_LEAF(text_formatNumberDigits_8004BFC, 0x8004B96); SYNC_CHECK(0x8004B96, R5); r1 = R1; r2 = R2; r3 = R3; lr = LR; c = cpu.c; v = cpu.v; RET_ASSERT(0x8004B96); }
 L_08004B96:;
     /* 08004B96: mov r4, #1 */
     r4 = 1;
@@ -4655,24 +4655,24 @@ static u32 sub_8004B72_typed(u32 a1, u32 a2, u32 a3, u32 a5, u32 a8) {
     R5 = a5;
     R8 = a8;
     u32 return_address = LR;
-    run(L_sub_8004B72);
+    run(L_text_formatSignedDecimal_8004B72);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8004B72(r1 = a1, r2 = a2, r3 = a3, r5 = a5, r8 = a8) -> r0. The other results its contract lists (nz c v
+ * text_formatSignedDecimal_8004B72(r1 = a1, r2 = a2, r3 = a3, r5 = a5, r8 = a8) -> r0. The other results its contract lists (nz c v
  * r1 r2 r3 r4 r5 r6 r7 r8 lr) stay in the guest registers as the lifted body leaves them. The lifted body has
  * set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8004B72(void) {
+Next text_formatSignedDecimal_8004B72(void) {
     R0 = sub_8004B72_typed(R1, R2, R3, R5, R8);
     return DONE;
 }
 
-/* ── sub_8004BC8 ── */
+/* ── text_formatHex_8004BC8 ── */
 /*
- * sub_8004BC8: Proposed name: text_formatHex8DigitsToTiles_8004BC8. Writes a 32-bit value as eight hexadecimal
+ * text_formatHex_8004BC8: Proposed name: text_formatHex8DigitsToTiles_8004BC8. Writes a 32-bit value as eight hexadecimal
  * digit tiles.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -4681,7 +4681,7 @@ Next sub_8004B72(void) {
  * r3 r4 r5 r6 r7 r8 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8004BC8_typed) */
-static Next L_sub_8004BC8(void) {
+static Next L_text_formatHex_8004BC8(void) {
 #define SAVE do { R0 = r0; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; } while (0)
     u32 r0 = R0, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz;
@@ -4700,8 +4700,8 @@ L_08004BC8:;
     r0 = A_dword_8004BDC;
     /* 08004BCE: mov r6, #8 */
     r6 = 8;
-    /* 08004BD0: bl sub_8004BFC */
-    { R0 = r0; R3 = r3; R6 = r6; SYNC_SNAP(R5) LR = (u32)0x8004BD4 | 1u; CALL_LEAF(sub_8004BFC, 0x8004BD4); SYNC_CHECK(0x8004BD4, R5); r3 = R3; lr = LR; RET_ASSERT(0x8004BD4); }
+    /* 08004BD0: bl text_formatNumberDigits_8004BFC */
+    { R0 = r0; R3 = r3; R6 = r6; SYNC_SNAP(R5) LR = (u32)0x8004BD4 | 1u; CALL_LEAF(text_formatNumberDigits_8004BFC, 0x8004BD4); SYNC_CHECK(0x8004BD4, R5); r3 = R3; lr = LR; RET_ASSERT(0x8004BD4); }
     /* 08004BD4: mov r4, #1 */
     r4 = 1;
     nz = r4;
@@ -4730,24 +4730,24 @@ static u32 sub_8004BC8_typed(u32 a1, u32 a2, u32 a3, u32 a5, u32 a8) {
     R5 = a5;
     R8 = a8;
     u32 return_address = LR;
-    run(L_sub_8004BC8);
+    run(L_text_formatHex_8004BC8);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8004BC8(r1 = a1, r2 = a2, r3 = a3, r5 = a5, r8 = a8) -> r0. The other results its contract lists (nz c v
+ * text_formatHex_8004BC8(r1 = a1, r2 = a2, r3 = a3, r5 = a5, r8 = a8) -> r0. The other results its contract lists (nz c v
  * r1 r2 r3 r4 r5 r6 r7 r8 lr) stay in the guest registers as the lifted body leaves them. The lifted body has
  * set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8004BC8(void) {
+Next text_formatHex_8004BC8(void) {
     R0 = sub_8004BC8_typed(R1, R2, R3, R5, R8);
     return DONE;
 }
 
-/* ── sub_8004BFC ── */
+/* ── text_formatNumberDigits_8004BFC ── */
 /*
- * sub_8004BFC: Proposed name: text_formatNumberDigits_8004BFC. Splits a value into decimal digits by repeated
+ * text_formatNumberDigits_8004BFC: Proposed name: text_formatNumberDigits_8004BFC. Splits a value into decimal digits by repeated
  * subtraction and writes each digit as a glyph halfword into an output buffer, with width padding.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -4756,7 +4756,7 @@ Next sub_8004BC8(void) {
  * r3 r8.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8004BFC_typed) */
-static Next L_sub_8004BFC(void) {
+static Next L_text_formatNumberDigits_8004BFC(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; R7 = r7; R8 = r8; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; r8 = R8; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, r8 = R8, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -4881,16 +4881,16 @@ static void sub_8004BFC_typed(u32 a0, u32 a1, u32 a2, u32 a3, u32 a5, u32 a6, u3
     R6 = a6;
     R8 = a8;
     u32 return_address = LR;
-    run(L_sub_8004BFC);
+    run(L_text_formatNumberDigits_8004BFC);
     LR = return_address;
 }
 
 /*
- * sub_8004BFC(r0 = a0, r1 = a1, r2 = a2, r3 = a3, r5 = a5, r6 = a6, r8 = a8) -> nothing. The other results its
+ * text_formatNumberDigits_8004BFC(r0 = a0, r1 = a1, r2 = a2, r3 = a3, r5 = a5, r6 = a6, r8 = a8) -> nothing. The other results its
  * contract lists (c v r1 r2 r3 r8) stay in the guest registers as the lifted body leaves them. The lifted body
  * has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8004BFC(void) {
+Next text_formatNumberDigits_8004BFC(void) {
     sub_8004BFC_typed(R0, R1, R2, R3, R5, R6, R8);
     return DONE;
 }
@@ -5002,9 +5002,9 @@ Next copyStringToFontTiles(void) {
     return DONE;
 }
 
-/* ── sub_8004CBE ── */
+/* ── text_writeBinary32_8004CBE ── */
 /*
- * sub_8004CBE: Proposed name: text_writeDigitsSpacePadded_8004CBE. Writes a number's digits into the text
+ * text_writeBinary32_8004CBE: Proposed name: text_writeDigitsSpacePadded_8004CBE. Writes a number's digits into the text
  * buffer, using a space glyph in place of leading zeros.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -5013,7 +5013,7 @@ Next copyStringToFontTiles(void) {
  * r3 r4 r5 r6 r7 r8 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8004CBE_typed) */
-static Next L_sub_8004CBE(void) {
+static Next L_text_writeBinary32_8004CBE(void) {
 #define SAVE do { R0 = r0; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; } while (0)
     u32 r0 = R0, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz;
@@ -5060,17 +5060,17 @@ static u32 sub_8004CBE_typed(u32 a1, u32 a2, u32 a3, u32 a5, u32 a8) {
     R5 = a5;
     R8 = a8;
     u32 return_address = LR;
-    run(L_sub_8004CBE);
+    run(L_text_writeBinary32_8004CBE);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8004CBE(r1 = a1, r2 = a2, r3 = a3, r5 = a5, r8 = a8) -> r0. The other results its contract lists (nz c v
+ * text_writeBinary32_8004CBE(r1 = a1, r2 = a2, r3 = a3, r5 = a5, r8 = a8) -> r0. The other results its contract lists (nz c v
  * r1 r2 r3 r4 r5 r6 r7 r8 lr) stay in the guest registers as the lifted body leaves them. The lifted body has
  * set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8004CBE(void) {
+Next text_writeBinary32_8004CBE(void) {
     R0 = sub_8004CBE_typed(R1, R2, R3, R5, R8);
     return DONE;
 }

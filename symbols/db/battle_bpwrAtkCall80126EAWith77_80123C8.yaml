@@ -1,0 +1,69 @@
+name: battle_bpwrAtkCall80126EAWith77_80123C8
+address: '0x080123C8'
+kind: function
+status: probable
+summary: 'Proposed name: battle_bpwrAtkCall80126EAWith77_80123C8. Sets r0 to 0x77, calls loc_80126EA and
+  returns. It is referred to by battle_dispatchBPwrAtkHandler. What loc_80126EA does with the value is
+  not shown.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only loads the constant 0x77 into r0 and tail-calls loc_80126EA through a bl, then
+    returns. It holds no logic of its own.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler selects it from a jump table keyed by the attack step id, so it
+    is one of the per-step entries of the B+power attack dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80123C8|battle_bpwrAtkStepWithArg77_80123C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The assembly is push {lr}; mov r0, #0x77; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler,
+    the B+power attack handler dispatcher, is listed as referring to it.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is push lr, mov r0 #0x77, bl loc_80126EA, pop pc, which matches the summary exactly.'
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80123C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed dispatcher battle_dispatchBPwrAtkHandler refers to it. loc_80126EA has no entry,
+    so calling it a step routine is not established. The readable C marks this function as unreachable
+    dead code.
+  refs:
+  - cport/src/game/asm00_2.c
+open_questions:
+- loc_80126EA has no description, so what 0x77 selects is not shown. The C comment says the function is
+  marked unreachable.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80123C8 -> battle_bpwrAtkCall80126EAWith77_80123C8
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs one B+power attack step by passing
+  the fixed value 0x77 to the shared step routine.'
+previous_names:
+- sub_80123C8

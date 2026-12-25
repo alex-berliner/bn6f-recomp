@@ -76,6 +76,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2535ce16
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
   recorded yet.
 

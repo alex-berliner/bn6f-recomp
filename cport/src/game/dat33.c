@@ -421,9 +421,9 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
 }
 
 typedef struct { u32 r0, r7; } call_sub_803DD60_result_sub_812C3BC;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
+/* register form: generated wrapper: link_checkModeByteOrStateBits_803DD60 has no typed C interface yet */
 static inline call_sub_803DD60_result_sub_812C3BC call_sub_803DD60_sub_812C3BC(void) {
-    GUEST_CALL(sub_803DD60);
+    GUEST_CALL(link_checkModeByteOrStateBits_803DD60);
     return (call_sub_803DD60_result_sub_812C3BC){ R0, R7 };
 }
 
@@ -1452,7 +1452,7 @@ static inline u32 call_e_compareLinkStates_sub_812C7B4(u32 list) {
 }
 
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60_sub_812C7B4(void) {
     return check_mode_or_link_state().is_set;
 }
@@ -2231,7 +2231,7 @@ static inline call_sub_81323B0_result_sub_812CA84 call_sub_81323B0_sub_812CA84(u
 }
 
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60_sub_812CA84(void) {
     return check_mode_or_link_state().is_set;
 }
@@ -2523,7 +2523,7 @@ static inline call_sub_81323B0_result_sub_812CB74 call_sub_81323B0_sub_812CB74(u
 }
 
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60_sub_812CB74(void) {
     return check_mode_or_link_state().is_set;
 }
@@ -3821,9 +3821,9 @@ static inline call_sub_81323B0_result_sub_812CFD4 call_sub_81323B0_sub_812CFD4(u
 }
 
 typedef struct { u32 r0, r7; } call_sub_803DD60_result_sub_812CFD4;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
+/* register form: generated wrapper: link_checkModeByteOrStateBits_803DD60 has no typed C interface yet */
 static inline call_sub_803DD60_result_sub_812CFD4 call_sub_803DD60_sub_812CFD4(void) {
-    GUEST_CALL(sub_803DD60);
+    GUEST_CALL(link_checkModeByteOrStateBits_803DD60);
     return (call_sub_803DD60_result_sub_812CFD4){ R0, R7 };
 }
 
@@ -4460,9 +4460,9 @@ Next sub_812D164(void) {
 /* ── sub_812D204 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r7; } call_sub_803DD60_result;
-/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
+/* register form: generated wrapper: link_checkModeByteOrStateBits_803DD60 has no typed C interface yet */
 static inline call_sub_803DD60_result call_sub_803DD60(void) {
-    GUEST_CALL(sub_803DD60);
+    GUEST_CALL(link_checkModeByteOrStateBits_803DD60);
     return (call_sub_803DD60_result){ R0, R1, R7 };
 }
 
@@ -4539,7 +4539,7 @@ static SetupResult setup_camera_move(Rec_setup_camera_move_records *records, Sub
     u32 first = records->unk_0A;
     u32 second = records->unk_1A;
 
-    /* sub_803DD60 decides which record is the start and which is the end */
+    /* link_checkModeByteOrStateBits_803DD60 decides which record is the start and which is the end */
     if (call_sub_803DD60().r0 != 0) {
         me->ListRow = second;
         me->PieceY = first;

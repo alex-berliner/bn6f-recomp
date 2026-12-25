@@ -1,0 +1,74 @@
+name: save_writeInfoTextBlock_803F9E4
+address: '0x0803F9E4'
+kind: function
+status: probable
+summary: 'Proposed name: save_writeInfoTextBlock_803F9E4. Copies the info text timestamp to 0x2006750,
+  stores a byte-sum checksum of the 0x78-byte block at 0x2006740 at 0x2006744, and writes the block to
+  Game Pak 0x0E007E80 with up to 3 verified tries. Success sets EVENT_1737 and returns 0, and failure
+  clears it and returns 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Copies 20 bytes into byte_2006750, sums the 0x78 bytes at dword_2006740 into dword_2006744,
+    then loops calling libSave_CopyToGamePak to write that block to 0xE007E80.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After each write it calls sub_814D9C4, which the context names as a compare routine. It retries
+    up to three times and clears EVENT_1737 on a match, or sets it and returns 0 after failing.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Listed callers sub_8039ECC, battle_waitFadeThenInit and sub_809A520 are all named as calling
+    this routine, which fits a save step run from a module or menu flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F9E4|save_writeVerifiedInfoText_803F9E4'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm28_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: CopyBytes moves 0x14 bytes from EXE6_InfoText_timestamp to byte_2006750. The word at dword_2006744
+    is zeroed, 0x78 bytes from dword_2006740 are summed, and the sum is stored back to dword_2006744.
+    loc_803FA08 calls libSave_CopyToGamePak and then save_runCompareRoutineFromStack_814D9C4, retrying
+    while the result is nonzero and r7 is below 3. loc_803FA36 calls SetEventFlagFromImmediate for EVENT_1737
+    and returns 0. The fall-through after 3 failures calls ClearEventFlagFromImmediate and returns 1.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: CopyBytes moves 0x14 bytes of EXE6_InfoText_timestamp to 0x2006750. The checksum word at 0x2006744
+    is zeroed, then receives the sum of the 0x78 bytes at 0x2006740.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F9E4' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Each try calls libSave_CopyToGamePak and then the compare routine with the same source, destination
+    and length. A zero result branches to loc_803FA36, which sets EVENT_1737 and returns 0.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After three nonzero compare results, EVENT_1737 is cleared and the function returns 1.
+open_questions:
+- The context does not show what reads EVENT_1737 or whether callers use the return value.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803F9E4 -> save_writeInfoTextBlock_803F9E4
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Copies the info text timestamp, computes
+  a checksum over a 0x78-byte block, and writes that block to the Game Pak up to three times, checking
+  each copy and setting EVENT_1737 on failure.'
+previous_names:
+- sub_803F9E4

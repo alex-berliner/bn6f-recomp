@@ -1,0 +1,68 @@
+name: submenu_updateFadeWaitState_803A79A
+address: '0x0803A79A'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_updateFadeWaitState_803A79A. When IsScreenFadeActive returns not-equal
+  (read as the fade no longer running), runs network script 0x14, sets the use counter at r5+0x28 to 15
+  and the state byte r5+1 to 8. It always calls battle_moduleInit_803A820.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls IsScreenFadeActive and branches past the fade block when no fade is active.
+    When a fade is active, it calls chatbox_dispatchNetworkScript_803BB2C with 0x14, calls sub_803BB7C
+    with 0x0F, and stores 8 into the byte at offset 1 of r5.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Both paths end by calling battle_moduleInit_803A820, so the module init runs regardless of the
+    fade state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_803A690 refers to this function, so it is one step in a larger battle setup or transition
+    sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A79A|battle_checkFadeAndInitModule_803A79A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl IsScreenFadeActive; beq loc_803A7B2 skips the block when Z is set, which per that callee
+    means its flag equals 1. mov r0,#0xf; bl battleObject_setUseCounter_803BB7C, which stores r0 at r5+0x28.
+    Then strb 8 to [r5,#1]. It is entry 1 of the table used by sub_803A690. State 8 selects entry 2, sub_803A9CC.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: beq skips the three updates, so they run only on not-equal. IsScreenFadeActive compares the
+    slot's active flag with 1, so not-equal means the fade is not active.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A79A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The call to battle_moduleInit_803A820 sits at the branch target, so both paths reach it. The
+    function is an entry in the state table used by sub_803A690.
+open_questions:
+- The text shown by script argument 0x14 is not in the context.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803A79A -> submenu_updateFadeWaitState_803A79A
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: If a screen fade is running, shows a network
+  message and sets a state byte, then always runs the battle module setup.'
+previous_names:
+- sub_803A79A

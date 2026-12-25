@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_808BEFC ── */
+/* ── scene_resetAllStateAndReturnZero_808BEFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: scene_resetAllStateForNewScene_8005D88 has no typed C interface yet */
 static inline void call_scene_resetAllStateForNewScene_8005D88_sub_808BEFC(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
@@ -21,14 +21,14 @@ static inline void call_scene_resetAllStateForNewScene_8005D88_sub_808BEFC(u32 r
     GUEST_CALL(scene_resetAllStateForNewScene_8005D88);
 }
 
-/* sub_808BEFC (0808BEFC): reset all scene state before entering a new scene.
+/* scene_resetAllStateAndReturnZero_808BEFC (0808BEFC): reset all scene state before entering a new scene.
  * The original's only other effect is r0 = 0, and r0 is a free clobber, so nothing is returned. */
 static void reset_all_state_for_new_scene(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     call_scene_resetAllStateForNewScene_8005D88_sub_808BEFC(r4, r6, r7, r9, r11, r12);
 }
 
-/* sub_808BEFC(r4, r6, r7, r9, r11, r12 passed through) -> - */
-Next sub_808BEFC(void) {
+/* scene_resetAllStateAndReturnZero_808BEFC(r4, r6, r7, r9, r11, r12 passed through) -> - */
+Next scene_resetAllStateAndReturnZero_808BEFC(void) {
     reset_all_state_for_new_scene(R4, R6, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }

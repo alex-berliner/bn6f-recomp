@@ -72,5 +72,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2535ce16
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Looks up a table byte from the object''s +0xF field
   and makes a fixed sub-call, as part of the Beast Out timer teardown path'

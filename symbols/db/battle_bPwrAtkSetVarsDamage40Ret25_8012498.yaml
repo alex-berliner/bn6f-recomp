@@ -1,0 +1,69 @@
+name: battle_bPwrAtkSetVarsDamage40Ret25_8012498
+address: '0x08012498'
+kind: function
+status: probable
+summary: 'Proposed name: battle_bPwrAtkSetVarsDamage40Ret25_8012498. Writes fixed values to the AI attack
+  vars at r7 (Damage 40, ExtraDamage 10, AiDifficultyTier 1, AttackBoost2 8, InitFlag 1) and returns 0x25.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It stores 0x28 to oAIAttackVars_Damage, 0xa to oAIAttackVars_ExtraDamage, 1 to oAIAttackVars_AttackVariant,
+    8 to oAIAttackVars_AttackBoost2, and 1 to oAIAttackVars_HitElementFlags through r7. This is a one-time
+    setup of attack parameters.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler calls it as the step that begins the B+power attack sequence,
+    and the returned value 0x25 looks like the next step id.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012498|battle_bpwrAtkInitAttackVars_8012498'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'strh 0x28 to Damage and strh 0xA to ExtraDamage, both at r7. strb 1 to AiDifficultyTier, str
+    8 to AttackBoost2, strb 1 to InitFlag. mov r0, #0x25 comes just before pop {pc}. battle_dispatchBPwrAtkHandler
+    refers to this function. The readable C comment says symbols/coverage-exclude.tsv marks it unreachable.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly stores 0x28, 0xA, 1, 8 and 1 into the named r7 fields, then sets r0 = 0x25 before
+    returning. It makes no calls.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012498' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_dispatchBPwrAtkHandler refers to this function. The code does not show what 0x25 means
+    to the caller.
+  refs:
+  - cport/src/game/asm00_2.c
+open_questions:
+- How the returned 0x25 is used is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8012498 -> battle_bPwrAtkSetVarsDamage40Ret25_8012498
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets up the default damage, extra damage,
+  difficulty tier and attack boost values for the B+power attack, then returns the next step id 0x25.'
+previous_names:
+- sub_8012498

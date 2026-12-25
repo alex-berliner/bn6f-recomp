@@ -22,7 +22,7 @@ loc_800D6C2   # the value is inside musicWave_8184CC4+0x1224; 32 bytes of sub_80
 object_getEnemyByNameRange.notFound   # the value is inside musicWave_8159F0C+0x8ec; 20 bytes of object_getEnemyByNameRange's frame are on the stack here, so nothing outside can enter it
 loc_800F090   # the value is inside CompText87BF570+0x13c; 20 bytes of battle_chipElementWeaknessBonus_800EF34's frame are on the stack here, so nothing outside can enter it
 loc_8010006   # the value is inside EnemyVerActorTyAndAIIdxTable+0x380, mugshotSprite_0A_84E4AAC+0x4ac, mugshotMrFamous+0x52c and 10 more; 4 bytes of getCurChipInBattleHand_8010004's frame are on the stack here, so nothing outside can enter it
-loc_80101EE   # the value is inside sprite_8379D44+0x39d8, sprite_8379D44+0x3a00, sprite_8379D44+0x3a28; 8 bytes of sub_80101D4's frame are on the stack here, so nothing outside can enter it
+loc_80101EE   # the value is inside sprite_8379D44+0x39d8, sprite_8379D44+0x3a00, sprite_8379D44+0x3a28; 8 bytes of battle_object_setRelated2AnimByNaviStat2C_80101D4's frame are on the stack here, so nothing outside can enter it
 loc_801029A   # the value is inside skyTownBgTileset_8564358+0x20f0; 8 bytes of battleObject_processPoisonTick_801026A's frame are on the stack here, so nothing outside can enter it
 loc_801083E   # the value is inside byte_805894E+0xe, byte_806704F+0xd, byte_8067127+0xd and 7 more; 8 bytes of battle_addNaviStatByteAndSpawnArmEffect's frame are on the stack here, so nothing outside can enter it
 loc_8013308   # the value is inside byte_804D93C+0x34, byte_804DDD0+0x28, byte_8054B24+0x80 and 1 more; 20 bytes of ai_tryUseChipFromHand_8013236's frame are on the stack here, so nothing outside can enter it

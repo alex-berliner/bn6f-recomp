@@ -25288,14 +25288,14 @@ Next battle_spawnPanelLinkedChildObject_80E61D2(void) {
 /* ── sub_80E61F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PanelList collect_object_panels(u32 list, u8 *out);
-/* generated wrapper: sub_801632C calls its typed function collect_object_panels directly (C values, no guest registers) */
+/* generated wrapper: battle_listObjectPanels_801632C calls its typed function collect_object_panels directly (C values, no guest registers) */
 static inline u32 call_sub_801632C(u32 list, u8 *out) {
     return collect_object_panels(list, out).count;
 }
 
-/* Query sub_801632C for a battle object's opposing alliance.
+/* Query battle_listObjectPanels_801632C for a battle object's opposing alliance.
  * Passes the flipped alliance and the object's ExtraVars block (guest address).
- * Returns the result sub_801632C gives back; its other fields are left by the call. */
+ * Returns the result battle_listObjectPanels_801632C gives back; its other fields are left by the call. */
 u32 query_opposing_alliance(BattleObject *object, u8 *extra_vars_addr) {
     u32 opposing_alliance = object->Alliance ^ 1;
     return call_sub_801632C(opposing_alliance, extra_vars_addr);
@@ -40857,8 +40857,8 @@ L_080E8E34:;
     r3 = 0x6C;
     /* 080E8E5E: add r3, r3, r5 */
     r3 = r3 + r5;
-    /* 080E8E60: bl sub_802B6EC */
-    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; cpu.nz = nz; cpu.c = c; cpu.v = v;  LR = (u32)0x80E8E64 | 1u; CALL_DIRECT(sub_802B6EC);  r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; if (__builtin_expect(cpu.ret != (u32)0x80E8E64, 0)) {  RET_MISMATCH(0x80E8E64); } }
+    /* 080E8E60: bl sub_802B6ECEnterWithR6Set_802B6EC */
+    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; cpu.nz = nz; cpu.c = c; cpu.v = v;  LR = (u32)0x80E8E64 | 1u; CALL_DIRECT(sub_802B6ECEnterWithR6Set_802B6EC);  r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; if (__builtin_expect(cpu.ret != (u32)0x80E8E64, 0)) {  RET_MISMATCH(0x80E8E64); } }
     /* 080E8E64: b locret_80E8E80 */
     goto L_080E8E80;
 L_080E8E66:;
@@ -48862,13 +48862,13 @@ static inline call_battleObject_tryGetNextPanelInFacingDirection_800F964_result 
 }
 
 typedef struct { u32 panel_x, panel_y, aux_2, aux_3, aux_4, object, aux_6, aux_7; } call_sub_800F998_result;
-/* register form: generated wrapper: sub_800F998 has no typed C interface yet */
+/* register form: generated wrapper: battle_findFirstValidAdjacentPanel_800F998 has no typed C interface yet */
 static inline call_sub_800F998_result call_sub_800F998(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_800F998);
+    GUEST_CALL(battle_findFirstValidAdjacentPanel_800F998);
     return (call_sub_800F998_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
@@ -48978,7 +48978,7 @@ typedef struct {
 
 /* Pick the step target by AI difficulty tier:
  *   0: next panel in the facing direction
- *   1: panel toward the target (sub_800F998)
+ *   1: panel toward the target (battle_findFirstValidAdjacentPanel_800F998)
  *   2: the stored target panel
  *   3: panel in the alliance direction
  * Any other tier yields no target.
@@ -50339,8 +50339,8 @@ L_080EB40E:;
     r0 = LD8(r5 + 0x12);
     /* 080EB416: ldrb r1, [r5,#0x13] */
     r1 = LD8(r5 + 0x13);
-    /* 080EB418: bl sub_800F998 */
-    { R0 = r0; R1 = r1; R2 = r2; SYNC_SNAP(R5, R7) LR = (u32)0x80EB41C | 1u; CALL_LEAF(sub_800F998, 0x80EB41C); SYNC_CHECK(0x80EB41C, R5, R7); r0 = R0; r1 = R1; r2 = R2; lr = LR; RET_ASSERT(0x80EB41C); }
+    /* 080EB418: bl battle_findFirstValidAdjacentPanel_800F998 */
+    { R0 = r0; R1 = r1; R2 = r2; SYNC_SNAP(R5, R7) LR = (u32)0x80EB41C | 1u; CALL_LEAF(battle_findFirstValidAdjacentPanel_800F998, 0x80EB41C); SYNC_CHECK(0x80EB41C, R5, R7); r0 = R0; r1 = R1; r2 = R2; lr = LR; RET_ASSERT(0x80EB41C); }
     /* 080EB41C: b locret_80EB430 */
     goto L_080EB430;
 L_080EB41E:;

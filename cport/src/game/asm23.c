@@ -1676,7 +1676,7 @@ Next battle_chipLockoutExpire(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808997E ── */
+/* ── cutscene_startFade0AndSetState50AfterFadeCheck_808997E ── */
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
 static inline void call_ai_setAIDataUnk18_8089CB0_sub_808997E(u32 value, CutsceneState *aiData) {
@@ -1719,8 +1719,8 @@ static FinishScreenFadeResult finish_screen_fade(CutsceneState *cutscene, u32 cu
     return result;
 }
 
-/* sub_808997E(r5 = cutscene state) -> r0 = 1 */
-Next sub_808997E(void) {
+/* cutscene_startFade0AndSetState50AfterFadeCheck_808997E(r5 = cutscene state) -> r0 = 1 */
+Next cutscene_startFade0AndSetState50AfterFadeCheck_808997E(void) {
     FinishScreenFadeResult result = finish_screen_fade(G(CutsceneState, R5), R5, R2);
     R0 = result.value;
     R1 = result.fade.r1;
@@ -1731,7 +1731,7 @@ Next sub_808997E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808999C ── */
+/* ── battleObject_applyQueuedDamageAfterLockout_808999C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_sub_808999C;
 /* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
@@ -1825,8 +1825,8 @@ static u32 run_scenario_effect(u32 status_ptr) {
     return 1;
 }
 
-/* sub_808999C(r5 = status pointer) -> r0 = 1 */
-Next sub_808999C(void) {
+/* battleObject_applyQueuedDamageAfterLockout_808999C(r5 = status pointer) -> r0 = 1 */
+Next battleObject_applyQueuedDamageAfterLockout_808999C(void) {
     R0 = run_scenario_effect(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2530,7 +2530,7 @@ Next sub_8089B7E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8089B94 ── */
+/* ── chatbox_checkFlag80ElseSetByte8_8089B94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -2550,8 +2550,8 @@ static u32 arm_chatbox_if_flag_clear(u32 object) {
     return 0;
 }
 
-/* sub_8089B94(r5 = object, lr = return address) -> r0 (flags from r0) */
-Next sub_8089B94(void) {
+/* chatbox_checkFlag80ElseSetByte8_8089B94(r5 = object, lr = return address) -> r0 (flags from r0) */
+Next chatbox_checkFlag80ElseSetByte8_8089B94(void) {
     R0 = arm_chatbox_if_flag_clear(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

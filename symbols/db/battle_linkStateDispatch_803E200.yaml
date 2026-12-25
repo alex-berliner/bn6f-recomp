@@ -1,0 +1,79 @@
+name: battle_linkStateDispatch_803E200
+address: '0x0803E200'
+kind: function
+status: probable
+summary: 'Proposed name: battle_linkStateDispatch_803E200. Writes 1 to eLinkState+0x5, then calls one
+  of four handlers from off_803E21C, using the byte at eLinkState+0x1 as a byte offset (0, 4, 8, 12),
+  with r5 = unk_2009480 and r6 = eLinkState.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updateLinkState_803DEB4 updates the link-battle state and returns a code for the current
+    link phase, and it calls this routine to run the phase logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E200|battle_linkState_dispatchPhaseTick_803E200'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets the byte at eLinkState+5 to 1, reads the phase byte at eLinkState+1, and calls one of
+    four handlers (sub_803E234, sub_803E564, sub_803E6F8, sub_803E740) through a table indexed by that
+    phase.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #1; strb r0, [r6,#0x5], where r6 = eLinkState. ldrb r0, [r6,#0x1]; ldr r0, [r1,r0]
+    indexes off_803E21C with no shift. The table holds sub_803E234, sub_803E564, sub_803E6F8 and sub_803E740.
+    r0 is not changed after bx r0 returns, so the handler''s r0 passes to the caller. The listed caller
+    is battle_updateLinkState_803DEB4.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly stores 1 with strb at [r6,#5], reads the byte at [r6,#1] and does ldr r0,[r1,r0]
+    with no scaling. It then calls the loaded handler.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E200' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: off_803E21C lists sub_803E234, sub_803E564, sub_803E6F8 and sub_803E740. r5 and r6 are loaded
+    with unk_2009480 and eLinkState before the call.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed caller is battle_updateLinkState_803DEB4 (probable), which supports the link
+    state reading. The code does not show what the byte at +0x5 means, so calling it an active flag is
+    not established.
+  refs:
+  - cport/src/game/asm03_1_1.c
+open_questions:
+- The context does not show what the byte at +0x5 is used for, or what the four values of the byte at
+  +0x1 stand for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803E200 -> battle_linkStateDispatch_803E200
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Marks the link state as active, then calls
+  the tick handler for the current link phase from a jump table.'
+previous_names:
+- sub_803E200

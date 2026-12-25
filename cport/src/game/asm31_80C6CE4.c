@@ -30551,7 +30551,7 @@ static inline call_battle_objectTimerCountdown_result_battle_objectFrameUpdate c
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_801B750_result;
-/* register form: generated wrapper: sub_801B750 has no typed C interface yet */
+/* register form: generated wrapper: battle_updateObjectHitsAndAction_801B750 has no typed C interface yet */
 static inline call_sub_801B750_result call_sub_801B750(u32 r0, u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R2 = r2;
@@ -30562,7 +30562,7 @@ static inline call_sub_801B750_result call_sub_801B750(u32 r0, u32 r2, u32 r3, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_801B750);
+    GUEST_CALL(battle_updateObjectHitsAndAction_801B750);
     return (call_sub_801B750_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 

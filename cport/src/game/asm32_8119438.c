@@ -5724,7 +5724,7 @@ Next object_stepSpriteResource8(void) {
 /* ── submenu_renderFolderName ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60(void) {
     return check_mode_or_link_state().is_set;
 }

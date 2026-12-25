@@ -1,0 +1,69 @@
+name: battle_bPwrAtkCall80126EAWith36_80124EA
+address: '0x080124EA'
+kind: function
+status: probable
+summary: 'Proposed name: battle_bPwrAtkCall80126EAWith36_80124EA. Entry referred to by the B+power attack
+  dispatcher: sets r0 to 0x36, calls loc_80126EA and returns.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler is the per-step B+power attack dispatcher and calls this function
+    for a particular step id, so this is one of its step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80124EA|battle_bPwrAtkRunStep_80124EA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only loads the constant 0x36 into r0 and tail-calls loc_80126EA, so it is a thin
+    wrapper that selects one step id for a shared routine.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The assembly is push {lr}; mov r0, #0x36; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler
+    is listed as its only referrer.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is only push lr, mov r0 #0x36, bl loc_80126EA, pop pc. The confirmed dispatcher
+    refers to this function.'
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80124EA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: loc_80126EA has no description, so nothing shows that 0x36 is a step id. The readable C comment
+    still says step id and RunStep, which claims more than the code shows. That comment also marks the
+    function as unreachable dead code.
+  refs:
+  - cport/src/game/asm00_2.c
+open_questions:
+- loc_80126EA has no description, so what 0x36 selects or controls is not shown. The dispatcher index
+  that leads here is not shown. The C comment says this code is marked unreachable.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80124EA -> battle_bPwrAtkCall80126EAWith36_80124EA
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs one fixed B+power attack step (step
+  id 0x36) by passing that id to the shared step helper.'
+previous_names:
+- sub_80124EA

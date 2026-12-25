@@ -2539,8 +2539,8 @@ L_0801C368:;
     r1 = A_byte_3001670;
     /* 0801C380: mov r2, #0 */
     r2 = 0;
-    /* 0801C382: bl sub_801C3EE */
-    { R0 = r0; R1 = r1; R2 = r2; SYNC_SNAP(R10) LR = (u32)0x801C386 | 1u; CALL_LEAF(sub_801C3EE, 0x801C386); SYNC_CHECK(0x801C386, R10); r2 = R2; lr = LR; RET_ASSERT(0x801C386); }
+    /* 0801C382: bl battle_queueGfxByThreshold_801C3EE */
+    { R0 = r0; R1 = r1; R2 = r2; SYNC_SNAP(R10) LR = (u32)0x801C386 | 1u; CALL_LEAF(battle_queueGfxByThreshold_801C3EE, 0x801C386); SYNC_CHECK(0x801C386, R10); r2 = R2; lr = LR; RET_ASSERT(0x801C386); }
     /* 0801C386: mov r0, r10 */
     r0 = r10;
     /* 0801C388: ldr r0, [r0,#oToolkit_BattleStatePtr] */
@@ -2566,8 +2566,8 @@ L_0801C368:;
     r1 = A_word_3001684;
     /* 0801C39C: mov r2, #1 */
     r2 = 1;
-    /* 0801C39E: bl sub_801C3EE */
-    { R0 = r0; R1 = r1; R2 = r2; SYNC_SNAP(R10) LR = (u32)0x801C3A2 | 1u; CALL_LEAF(sub_801C3EE, 0x801C3A2); SYNC_CHECK(0x801C3A2, R10); r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x801C3A2); }
+    /* 0801C39E: bl battle_queueGfxByThreshold_801C3EE */
+    { R0 = r0; R1 = r1; R2 = r2; SYNC_SNAP(R10) LR = (u32)0x801C3A2 | 1u; CALL_LEAF(battle_queueGfxByThreshold_801C3EE, 0x801C3A2); SYNC_CHECK(0x801C3A2, R10); r0 = R0; r2 = R2; lr = LR; RET_ASSERT(0x801C3A2); }
     /* 0801C3A2: pop {pc} */
     { u32 a = SP;
       u32 t = LD32(a);
@@ -2723,9 +2723,9 @@ Next sprite_drawRightAligned3DigitNumber(void) {
     return DONE;
 }
 
-/* ── sub_801C3EE ── */
+/* ── battle_queueGfxByThreshold_801C3EE ── */
 /*
- * sub_801C3EE: Proposed name: battle_queueCounterDigitGfxTransfer_801C3EE. Picks a counter digit tile graphic
+ * battle_queueGfxByThreshold_801C3EE: Proposed name: battle_queueCounterDigitGfxTransfer_801C3EE. Picks a counter digit tile graphic
  * from a table by value and queues its word-aligned VRAM transfer.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -2734,7 +2734,7 @@ Next sprite_drawRightAligned3DigitNumber(void) {
  * r6 r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801C3EE_typed) */
-static Next L_sub_801C3EE(void) {
+static Next L_battle_queueGfxByThreshold_801C3EE(void) {
 #define SAVE do { R0 = r0; R2 = r2; R3 = r3; R4 = r4; R6 = r6; R7 = r7; } while (0)
 #define LOAD do { r0 = R0; r2 = R2; r3 = R3; r4 = R4; r6 = R6; r7 = R7; lr = LR; } while (0)
     u32 r0 = R0, r2 = R2, r3 = R3, r4 = R4, r6 = R6, r7 = R7, lr = LR;
@@ -2800,17 +2800,17 @@ static u32 sub_801C3EE_typed(u32 a0, u32 a1, u32 a2) {
     R1 = a1;
     R2 = a2;
     u32 return_address = LR;
-    run(L_sub_801C3EE);
+    run(L_battle_queueGfxByThreshold_801C3EE);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801C3EE(r0 = a0, r1 = a1, r2 = a2) -> r0. The other results its contract lists (nz c v r2 r3 r4 r5 r6 r7
+ * battle_queueGfxByThreshold_801C3EE(r0 = a0, r1 = a1, r2 = a2) -> r0. The other results its contract lists (nz c v r2 r3 r4 r5 r6 r7
  * lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret, so the
  * adapter returns DONE.
  */
-Next sub_801C3EE(void) {
+Next battle_queueGfxByThreshold_801C3EE(void) {
     R0 = sub_801C3EE_typed(R0, R1, R2);
     return DONE;
 }
@@ -3939,7 +3939,7 @@ Next object_countdownTimer_801CA0C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801CA28 ── */
+/* ── battle_advanceCounterMod64_801CA28 ── */
 /* Mask that wraps the counter back to 0 after 63: the original keeps the value in 6 bits. */
 #define COUNTER_WRAP_MASK 0x3F
 
@@ -3950,12 +3950,12 @@ static u32 advance_wrapping_counter(u8 *counter) {
     return next;
 }
 
-/* sub_801CA28(r5 = counter address, lr = return address)
+/* battle_advanceCounterMod64_801CA28(r5 = counter address, lr = return address)
  * Outputs: r0 = new counter value, r1 = wrap mask, flags from the masked result.
  * The carry and overflow flags come from the original ADDS of a byte plus 1,
  * which can never carry or overflow, so both are clear. SET_FLAGS_ADD(x, 0)
  * sets N and Z from x and clears C and V, matching that. */
-Next sub_801CA28(void) {
+Next battle_advanceCounterMod64_801CA28(void) {
     R0 = advance_wrapping_counter(G(u8, R5));
     R1 = COUNTER_WRAP_MASK;
     SET_FLAGS_ADD(R0, 0);
@@ -5333,9 +5333,9 @@ Next sub_801D1F6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801D2A0 ── */
+/* ── battle_noopFlaggedUpdate_801D2A0 ── */
 /*
- * sub_801D2A0: Proposed name: battle_skipFlaggedUpdate_801D2A0. Does nothing and returns at once. It acts as an
+ * battle_noopFlaggedUpdate_801D2A0: Proposed name: battle_skipFlaggedUpdate_801D2A0. Does nothing and returns at once. It acts as an
  * empty slot in the battle flagged update dispatch.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -5343,7 +5343,7 @@ Next sub_801D1F6(void) {
  * (0801D2A0-0801D2A4 THUMB, bn6f asm00_2.s:31173). Contract: inputs lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801D2A0_typed) */
-static Next L_sub_801D2A0(void) {
+static Next L_battle_noopFlaggedUpdate_801D2A0(void) {
 #define SAVE do {  } while (0)
 #define LOAD do { lr = LR; } while (0)
     u32 lr = LR;
@@ -5368,14 +5368,14 @@ L_0801D2A0:;
  */
 static void sub_801D2A0_typed(void) {
     u32 return_address = LR;
-    run(L_sub_801D2A0);
+    run(L_battle_noopFlaggedUpdate_801D2A0);
     LR = return_address;
 }
 
 /*
- * sub_801D2A0() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_noopFlaggedUpdate_801D2A0() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_801D2A0(void) {
+Next battle_noopFlaggedUpdate_801D2A0(void) {
     sub_801D2A0_typed();
     return DONE;
 }
@@ -5957,7 +5957,7 @@ Next battle_drawPlayerSideSpriteSet(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801D514 ── */
+/* ── battle_tickBlinkTimer_801D514 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result_sub_801D514;
 /* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
@@ -6019,7 +6019,7 @@ static u32 update_timed_effect(u32 object) {
     return hidden.r0;
 }
 
-Next sub_801D514(void) {
+Next battle_tickBlinkTimer_801D514(void) {
     R0 = update_timed_effect(R5);
     RETURN_TO_CALLER();
 }
@@ -7725,9 +7725,9 @@ Next battle_statusListReleaseSlot_801DD34(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801DD60 ── */
+/* ── battle_clearFlag8AndCall3005EBA_801DD60 ── */
 /*
- * sub_801DD60: Proposed name: battle_clearFlagAndDrawBgTiles_801DD60. Clears one battle flag bit and then draws
+ * battle_clearFlag8AndCall3005EBA_801DD60: Proposed name: battle_clearFlagAndDrawBgTiles_801DD60. Clears one battle flag bit and then draws
  * a block of background tiles through the shared BG tile routine.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -7736,7 +7736,7 @@ Next battle_statusListReleaseSlot_801DD34(void) {
  * r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801DD60_typed) */
-static Next L_sub_801DD60(void) {
+static Next L_battle_clearFlag8AndCall3005EBA_801DD60(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; cpu.c = c; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; lr = LR; c = cpu.c; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, lr = LR, c = cpu.c;
@@ -7785,16 +7785,16 @@ L_0801DD60:;
  */
 static u32 sub_801DD60_typed(void) {
     u32 return_address = LR;
-    run(L_sub_801DD60);
+    run(L_battle_clearFlag8AndCall3005EBA_801DD60);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801DD60() -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 lr) stay in the guest
+ * battle_clearFlag8AndCall3005EBA_801DD60() -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 lr) stay in the guest
  * registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_801DD60(void) {
+Next battle_clearFlag8AndCall3005EBA_801DD60(void) {
     R0 = sub_801DD60_typed();
     return DONE;
 }
@@ -8875,7 +8875,7 @@ Next setStruct2035280Field26_801E0C8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E0D0 ── */
+/* ── battle_setByte203529C_801E0D0 ── */
 /* eStruct2035280, layout as this function uses it (padding in the shared header). */
 typedef struct {
     u8 pad_00[0x1C];
@@ -8887,7 +8887,7 @@ void set_struct2035280_byte_1c(u8 value) {
     ((Struct2035280Byte1C *)&eStruct2035280)->unk_1C = value;
 }
 
-Next sub_801E0D0(void) {
+Next battle_setByte203529C_801E0D0(void) {
     set_struct2035280_byte_1c((u8)R0);
     RETURN_TO_CALLER();
 }
@@ -9424,7 +9424,7 @@ Next window_updatePanelTimerAndText_801E270(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E2BA ── */
+/* ── battle_showTextWithValue_801E2BA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 /* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
@@ -9487,7 +9487,7 @@ void show_timed_message(u32 value) {
     call_dispatch_801DA48_sub_801E2BA(request);
 }
 
-Next sub_801E2BA(void) {
+Next battle_showTextWithValue_801E2BA(void) {
     u32 value = R0, saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     show_timed_message(value);
     R0 = value;
@@ -9498,7 +9498,7 @@ Next sub_801E2BA(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E35A ── */
+/* ── battle_bgTileCallThenClearFlag800_801E35A ── */
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
 
@@ -9520,7 +9520,7 @@ static FlagsClearResult erase_hud_rect(void) {
     return flags_clear_bits_eStruct2035280(HUD_RECT_SHOWN_FLAG);
 }
 
-Next sub_801E35A(void) {
+Next battle_bgTileCallThenClearFlag800_801E35A(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
     FlagsClearResult cleared = erase_hud_rect();
     R0 = HUD_RECT_SHOWN_FLAG;
@@ -9615,7 +9615,7 @@ Next req_sendTextScriptGfx800(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E3C4 ── */
+/* ── battle_bgTileCallThenClearFlag100000_801E3C4 ── */
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 u32 clear_flag_bits(u32 clear_mask);
 
@@ -9643,7 +9643,7 @@ static ClearRegionResult clear_battle_display_region(void) {
     return (ClearRegionResult){ REGION_SHOWN_FLAG, flag_result, REGION_TILE };
 }
 
-Next sub_801E3C4(void) {
+Next battle_bgTileCallThenClearFlag100000_801E3C4(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
     ClearRegionResult result = clear_battle_display_region();
     R0 = result.cleared_mask;
@@ -9747,7 +9747,7 @@ Next battle_hudDrawTextScript(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E44C ── */
+/* ── battle_call3005EBAAndClearFlag1000_801E44C ── */
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 u32 clear_flag_bits(u32 clear_mask);
 
@@ -9770,8 +9770,8 @@ static u32 refresh_block_and_clear_flag(void) {
     return clear_flag_bits(SUB_801E44C_FLAG);
 }
 
-/* sub_801E44C() */
-Next sub_801E44C(void) {
+/* battle_call3005EBAAndClearFlag1000_801E44C() */
+Next battle_call3005EBAAndClearFlag1000_801E44C(void) {
     /* The caller's r4 and r5 must survive the calls. */
     u32 saved_r4 = R4, saved_r5 = R5;
     R2 = refresh_block_and_clear_flag();
@@ -9783,7 +9783,7 @@ Next sub_801E44C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E468 ── */
+/* ── battle_setFlag1000_801E468 ── */
 u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
 /* flagSetBits_eStruct2035280_801BEB8 takes a bit mask; this is bit 12. */
@@ -9794,8 +9794,8 @@ static u32 set_struct2035280_flag_bit12(void) {
     return set_status_bits_flagSetBits_eStruct2035280_801BEB8(STRUCT2035280_FLAG_BIT12);
 }
 
-/* sub_801E468() -> r0 = the mask, r1 = eStruct2035280, r2 = the updated flag word */
-Next sub_801E468(void) {
+/* battle_setFlag1000_801E468() -> r0 = the mask, r1 = eStruct2035280, r2 = the updated flag word */
+Next battle_setFlag1000_801E468(void) {
     R2 = set_struct2035280_flag_bit12();
     R0 = STRUCT2035280_FLAG_BIT12;
     R1 = A_eStruct2035280;
@@ -11350,7 +11350,7 @@ Next sub_801EAEC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801EB00 ── */
+/* ── battle_clearFlagBit16_801EB00 ── */
 u32 clear_flag_bits(u32 clear_mask);
 
 /* Event-flag style bit mask: bit 16 is the one this function clears. */
@@ -11361,8 +11361,8 @@ static u32 clear_flag_bit16(void) {
     return clear_flag_bits(CLEARED_FLAG_BIT);
 }
 
-/* sub_801EB00() -> r0 = cleared mask, r1 = eStruct2035280, r2 = result of the clear */
-Next sub_801EB00(void) {
+/* battle_clearFlagBit16_801EB00() -> r0 = cleared mask, r1 = eStruct2035280, r2 = result of the clear */
+Next battle_clearFlagBit16_801EB00(void) {
     R2 = clear_flag_bit16();
     R0 = CLEARED_FLAG_BIT;
     R1 = A_eStruct2035280;
@@ -11613,9 +11613,9 @@ Next ow_patchBackgroundStrip(void) {
     return DONE;
 }
 
-/* ── sub_801EB9C ── */
+/* ── battle_queueGfxRunSetupBit18_801EB9C ── */
 /*
- * sub_801EB9C: Proposed name: battle_loadPaletteAndDispatchSetup_801EB9C. Copies 32 bytes of graphics into a
+ * battle_queueGfxRunSetupBit18_801EB9C: Proposed name: battle_loadPaletteAndDispatchSetup_801EB9C. Copies 32 bytes of graphics into a
  * work buffer, sets the 0x40000 request bit, runs its battle setup routine, and resets a state byte.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -11623,7 +11623,7 @@ Next ow_patchBackgroundStrip(void) {
  * THUMB, bn6f asm00_2.s:34923). Contract: inputs r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801EB9C_typed) */
-static Next L_sub_801EB9C(void) {
+static Next L_battle_queueGfxRunSetupBit18_801EB9C(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; R7 = r7; cpu.c = c; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; r6 = R6; r7 = R7; lr = LR; c = cpu.c; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, r6 = R6, r7 = R7, lr = LR, c = cpu.c;
@@ -11679,28 +11679,28 @@ static Next L_sub_801EB9C(void) {
  */
 static void sub_801EB9C_typed(void) {
     u32 return_address = LR;
-    run(L_sub_801EB9C);
+    run(L_battle_queueGfxRunSetupBit18_801EB9C);
     LR = return_address;
 }
 
 /*
- * sub_801EB9C() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_queueGfxRunSetupBit18_801EB9C() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_801EB9C(void) {
+Next battle_queueGfxRunSetupBit18_801EB9C(void) {
     sub_801EB9C_typed();
     return DONE;
 }
 
-/* ── sub_801EBC8 ── */
+/* ── battle_setByte1AClearHalf30_801EBC8 ── */
 /*
- * sub_801EBC8: Routine entry at the start of a routine; no meaning recorded yet.
+ * battle_setByte1AClearHalf30_801EBC8: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0801EBC8-0801EBD2
  * THUMB, bn6f asm00_2.s:34949). Contract: inputs r0 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801EBC8_typed) */
-static Next L_sub_801EBC8(void) {
+static Next L_battle_setByte1AClearHalf30_801EBC8(void) {
 #define SAVE do { R0 = r0; R1 = r1; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
@@ -11725,19 +11725,19 @@ static Next L_sub_801EBC8(void) {
 static void sub_801EBC8_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_801EBC8);
+    run(L_battle_setByte1AClearHalf30_801EBC8);
     LR = return_address;
 }
 
 /*
- * sub_801EBC8(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_setByte1AClearHalf30_801EBC8(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_801EBC8(void) {
+Next battle_setByte1AClearHalf30_801EBC8(void) {
     sub_801EBC8_typed(R0);
     return DONE;
 }
 
-/* ── sub_801EBD2 ── */
+/* ── battle_clearFlagBit19_801EBD2 ── */
 u32 clear_flag_bits(u32 clear_mask);
 
 enum {
@@ -11749,14 +11749,14 @@ static u32 clear_battle_flag_19(void) {
     return clear_flag_bits(BATTLE_FLAG_19_MASK);
 }
 
-Next sub_801EBD2(void) {
+Next battle_clearFlagBit19_801EBD2(void) {
     R2 = clear_battle_flag_19();
     R0 = BATTLE_FLAG_19_MASK;
     R1 = A_eStruct2035280;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801EBDE ── */
+/* ── battle_queueGfxAndSetFlagBit19_801EBDE ── */
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
@@ -11782,7 +11782,7 @@ static QueueSpriteGraphicsResult queue_sprite_graphics(void) {
     return result;
 }
 
-Next sub_801EBDE(void) {
+Next battle_queueGfxAndSetFlagBit19_801EBDE(void) {
     QueueSpriteGraphicsResult result = queue_sprite_graphics();
     R0 = result.flag_bit;
     R1 = A_eStruct2035280;
@@ -11791,7 +11791,7 @@ Next sub_801EBDE(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801EC2C ── */
+/* ── battle_clearFlagBit21_801EC2C ── */
 u32 clear_flag_bits(u32 clear_mask);
 
 #define FLAG_BIT_21 (1u << 21)
@@ -11802,8 +11802,8 @@ static u32 clear_flag_bit_21(void) {
     return clear_flag_bits(FLAG_BIT_21);
 }
 
-/* sub_801EC2C() -> r0, r1, r2 as left by the flag-clearing call */
-Next sub_801EC2C(void) {
+/* battle_clearFlagBit21_801EC2C() -> r0, r1, r2 as left by the flag-clearing call */
+Next battle_clearFlagBit21_801EC2C(void) {
     R2 = clear_flag_bit_21();
     R0 = FLAG_BIT_21;
     R1 = A_eStruct2035280;
@@ -11875,9 +11875,9 @@ Next battle_hudQueueGfxLoadAndStartTimer(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801EC84 ── */
+/* ── battle_clearFlagBit22_801EC84 ── */
 /*
- * sub_801EC84: Proposed name: battle_hudClearRefreshFlagBit22_801EC84. Clears battle flag bit 22 so the HUD
+ * battle_clearFlagBit22_801EC84: Proposed name: battle_hudClearRefreshFlagBit22_801EC84. Clears battle flag bit 22 so the HUD
  * refresh request it stands for is marked as done.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -11885,7 +11885,7 @@ Next battle_hudQueueGfxLoadAndStartTimer(void) {
  * (0801EC84-0801EC90 THUMB, bn6f asm00_2.s:35070). Contract: inputs lr; outputs nz c r0 r1 r2 r4 r5 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801EC84_typed) */
-static Next L_sub_801EC84(void) {
+static Next L_battle_clearFlagBit22_801EC84(void) {
 #define SAVE do { R0 = r0; R4 = r4; R5 = r5; cpu.c = c; } while (0)
 #define LOAD do { r0 = R0; r4 = R4; r5 = R5; lr = LR; c = cpu.c; } while (0)
     u32 r0 = R0, r4 = R4, r5 = R5, lr = LR, c = cpu.c;
@@ -11920,16 +11920,16 @@ L_0801EC84:;
  */
 static u32 sub_801EC84_typed(void) {
     u32 return_address = LR;
-    run(L_sub_801EC84);
+    run(L_battle_clearFlagBit22_801EC84);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801EC84() -> r0. The other results its contract lists (nz c r1 r2 r4 r5 lr) stay in the guest registers
+ * battle_clearFlagBit22_801EC84() -> r0. The other results its contract lists (nz c r1 r2 r4 r5 lr) stay in the guest registers
  * as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_801EC84(void) {
+Next battle_clearFlagBit22_801EC84(void) {
     R0 = sub_801EC84_typed();
     return DONE;
 }

@@ -435,7 +435,7 @@ static inline call_PlayMusic_result_battle_runVictorySequence_80081A4 call_PlayM
 
 navi_table_result read_navi_table_entry(void);
 typedef struct { u32 value; u32 value2; } call_sub_800A8D4_result;
-/* generated wrapper: sub_800A8D4 calls its typed function read_navi_table_entry directly (C values, no guest registers) */
+/* generated wrapper: battle_getNaviStat29TableByte_800A8D4 calls its typed function read_navi_table_entry directly (C values, no guest registers) */
 static inline call_sub_800A8D4_result call_sub_800A8D4(void) {
     navi_table_result result = read_navi_table_entry();
     return (call_sub_800A8D4_result){ result.r0, result.r1 };
@@ -3440,7 +3440,7 @@ Next battle_updateLoseSequence(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8008BF0 ── */
+/* ── battle_postMoveStartEffectAndRoute_8008BF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4; Rec_winner_countdown_obj *r5; u32 r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_sub_8008BF0;
 /* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
@@ -3571,8 +3571,8 @@ static BattleEndResult battle_end_tick(Rec_battle_end_tick_obj *obj) {
     return (BattleEndResult){ END_STATE_OTHER, phase.r1, 3, 0 };
 }
 
-/* sub_8008BF0(r5 = battle object) -> r0, r1, flags */
-Next sub_8008BF0(void) {
+/* battle_postMoveStartEffectAndRoute_8008BF0(r5 = battle object) -> r0, r1, flags */
+Next battle_postMoveStartEffectAndRoute_8008BF0(void) {
     BattleEndResult res = battle_end_tick(G(Rec_battle_end_tick_obj, R5));
     R0 = res.r0;
     R1 = res.r1;
@@ -3786,7 +3786,7 @@ Next battle_effectWaitCrossNetReady(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8008CEE ── */
+/* ── battle_effectWait30ThenSetEndSubState7_8008CEE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 store_ow_player_object_end_unk02(u8 value);
 /* generated wrapper: eStruct200A008_setUnk02 calls its typed function store_ow_player_object_end_unk02 directly (C values, no guest registers) */
@@ -3825,12 +3825,12 @@ void battle_end_countdown_sub_8008CEE(Rec_battle_end_countdown_sub_8008CEE_obj *
     call_eStruct200A008_setUnk02_sub_8008CEE(1);
 }
 
-Next sub_8008CEE(void) {
+Next battle_effectWait30ThenSetEndSubState7_8008CEE(void) {
     battle_end_countdown_sub_8008CEE(G(Rec_battle_end_countdown_sub_8008CEE_obj, R5));
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8008D18 ── */
+/* ── battle_setStateWord4OnRecordFlagBit3_8008D18 ── */
 RecordFlagRead read_record_flag(u32 index);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
@@ -3869,7 +3869,7 @@ static void play_record_flag_sound(Rec_play_record_flag_sound_record *record,
     call_dispatch_801DACC_sub_8008D18(RECORD_FLAG_UPDATE_MASK);
 }
 
-Next sub_8008D18(void) {
+Next battle_setStateWord4OnRecordFlagBit3_8008D18(void) {
     play_record_flag_sound(G(Rec_play_record_flag_sound_record, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
@@ -4815,7 +4815,7 @@ Next battle_dispatchMainStateHandler_8009058(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800907C ── */
+/* ── battle_startEffect54ThenWaitCrossNetCheckZero_800907C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4; Rec_winner_countdown_obj *r5; u32 r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_sub_800907C;
 /* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
@@ -4889,7 +4889,7 @@ void setup_and_wait_cross_net(Rec_setup_and_wait_cross_net_state *state) {
     }
 }
 
-Next sub_800907C(void) {
+Next battle_startEffect54ThenWaitCrossNetCheckZero_800907C(void) {
     setup_and_wait_cross_net(G(Rec_setup_and_wait_cross_net_state, R5));
     RETURN_TO_CALLER();
 }
@@ -6495,7 +6495,7 @@ Next battle_stateNaviCommErrorMsg(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800961C ── */
+/* ── battle_runStateHandler_800961C ── */
 /* Call a battle state handler through its code address. As in the original, the handler
  * also finds the state index in r0 and its own address in r1. */
 static void call_battle_state_handler(u32 handler, u32 stateIndex) { /* register form: calls through a guest code address (noted by the tool) */
@@ -6514,8 +6514,8 @@ static void run_battle_state(BattleState *battleState) {
     call_battle_state_handler(handler, stateIndex);
 }
 
-/* sub_800961C(r5 = battle state); registers and flags are left as the handler sets them */
-Next sub_800961C(void) {
+/* battle_runStateHandler_800961C(r5 = battle state); registers and flags are left as the handler sets them */
+Next battle_runStateHandler_800961C(void) {
     run_battle_state(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
@@ -8254,7 +8254,7 @@ Next battle_runBattleStep_8009B20(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8009BAC ── */
+/* ── battle_runResultPhaseHandler_8009BAC ── */
 WaitSyncResult battle_wait_link_sync_tick(Rec_battle_wait_link_sync_tick_battle *battle);
 void run_result_screen_state(Rec_run_result_screen_state_state *state, u32 r4, u32 r6, u32 r7);
 
@@ -8282,9 +8282,9 @@ static void run_state_phase_handler_sub_8009BAC(Rec_run_state_phase_handler_sub_
     }
 }
 
-/* sub_8009BAC: runs the state phase handler for the battle state, then returns
+/* battle_runResultPhaseHandler_8009BAC: runs the state phase handler for the battle state, then returns
  * to the caller. */
-Next sub_8009BAC(void) {
+Next battle_runResultPhaseHandler_8009BAC(void) {
     run_state_phase_handler_sub_8009BAC(G(Rec_run_state_phase_handler_sub_8009BAC_battleState, R5), R4, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -11558,16 +11558,16 @@ Next battle_getStateUnk40_800A704(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800A714 ── */
+/* ── battle_clearStateHalfword38_800A714 ── */
 /*
- * sub_800A714: Routine entry at the start of a routine; no meaning recorded yet.
+ * battle_clearStateHalfword38_800A714: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0800A714-0800A71E
  * THUMB, bn6f asm00_1.s:17337). Contract: inputs r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_800A714_typed) */
-static Next L_sub_800A714(void) {
+static Next L_battle_clearStateHalfword38_800A714(void) {
 #define SAVE do { R0 = r0; R1 = r1; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r10 = R10; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r10 = R10, lr = LR;
@@ -11591,14 +11591,14 @@ static Next L_sub_800A714(void) {
  */
 static void sub_800A714_typed(void) {
     u32 return_address = LR;
-    run(L_sub_800A714);
+    run(L_battle_clearStateHalfword38_800A714);
     LR = return_address;
 }
 
 /*
- * sub_800A714() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_clearStateHalfword38_800A714() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_800A714(void) {
+Next battle_clearStateHalfword38_800A714(void) {
     sub_800A714_typed();
     return DONE;
 }
@@ -11910,9 +11910,9 @@ Next encryption_decryptPackTable30_800a7ea(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800A80C ── */
+/* ── chip_listHasDataByte7Equal2_800A80C ── */
 /*
- * sub_800A80C: Proposed name: battle_scanChipIdsForClassTwo_800A80C. Checks up to ten chip IDs in a list and
+ * chip_listHasDataByte7Equal2_800A80C: Proposed name: battle_scanChipIdsForClassTwo_800A80C. Checks up to ten chip IDs in a list and
  * returns 1 if any chip has class byte value 2, otherwise 0.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -11920,7 +11920,7 @@ Next encryption_decryptPackTable30_800a7ea(void) {
  * THUMB, bn6f asm00_1.s:17553). Contract: inputs r0 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_800A80C_typed) */
-static Next L_sub_800A80C(void) {
+static Next L_chip_listHasDataByte7Equal2_800A80C(void) {
 #define SAVE do { R0 = r0; R4 = r4; R5 = r5; } while (0)
 #define LOAD do { r0 = R0; r4 = R4; r5 = R5; lr = LR; } while (0)
     u32 r0 = R0, r4 = R4, r5 = R5, lr = LR;
@@ -11987,14 +11987,14 @@ L_0800A82E:;
 static void sub_800A80C_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_800A80C);
+    run(L_chip_listHasDataByte7Equal2_800A80C);
     LR = return_address;
 }
 
 /*
- * sub_800A80C(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * chip_listHasDataByte7Equal2_800A80C(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_800A80C(void) {
+Next chip_listHasDataByte7Equal2_800A80C(void) {
     sub_800A80C_typed(R0);
     return DONE;
 }
@@ -12243,7 +12243,7 @@ Next battle_getLoserEffectTimer(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800A8D4 ── */
+/* ── battle_getNaviStat29TableByte_800A8D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battle_player_side(void);
 /* generated wrapper: battle_getStateByte0d_800A7E2 calls its typed function battle_player_side directly (C values, no guest registers) */
@@ -12270,8 +12270,8 @@ navi_table_result read_navi_table_entry(void) {
     return (navi_table_result){ table[index], (uintptr_t)table };
 }
 
-/* sub_800A8D4: returns r0 = table entry, r1 = table base. */
-Next sub_800A8D4(void) {
+/* battle_getNaviStat29TableByte_800A8D4: returns r0 = table entry, r1 = table base. */
+Next battle_getNaviStat29TableByte_800A8D4(void) {
     navi_table_result result = read_navi_table_entry();
     R0 = result.r0;
     R1 = result.r1;
@@ -14792,14 +14792,14 @@ static Next L_battle_initLoopbackLinkPackets(void) {
     r0 = 0;
     /* 0800B4A2: ldr r1, off_800B678 // =byte_203F4A4 */
     r1 = A_byte_203F4A4;
-    /* 0800B4A4: bl sub_802E45E */
-    { R0 = r0; R1 = r1; SYNC_SNAP(R6, R7) LR = (u32)0x800B4A8 | 1u; CALL_LEAF(sub_802E45E, 0x800B4A8); SYNC_CHECK(0x800B4A8, R6, R7); lr = LR; RET_ASSERT(0x800B4A8); }
+    /* 0800B4A4: bl battle_copyIntoRecordByIndex_802E45E */
+    { R0 = r0; R1 = r1; SYNC_SNAP(R6, R7) LR = (u32)0x800B4A8 | 1u; CALL_LEAF(battle_copyIntoRecordByIndex_802E45E, 0x800B4A8); SYNC_CHECK(0x800B4A8, R6, R7); lr = LR; RET_ASSERT(0x800B4A8); }
     /* 0800B4A8: mov r0, #1 */
     r0 = 1;
     /* 0800B4AA: ldr r1, off_800B67C // =eBattleLinkPacketEnemy */
     r1 = A_eBattleLinkPacketEnemy;
-    /* 0800B4AC: bl sub_802E45E */
-    { R0 = r0; R1 = r1; SYNC_SNAP(R6, R7) LR = (u32)0x800B4B0 | 1u; CALL_LEAF(sub_802E45E, 0x800B4B0); SYNC_CHECK(0x800B4B0, R6, R7); lr = LR; RET_ASSERT(0x800B4B0); }
+    /* 0800B4AC: bl battle_copyIntoRecordByIndex_802E45E */
+    { R0 = r0; R1 = r1; SYNC_SNAP(R6, R7) LR = (u32)0x800B4B0 | 1u; CALL_LEAF(battle_copyIntoRecordByIndex_802E45E, 0x800B4B0); SYNC_CHECK(0x800B4B0, R6, R7); lr = LR; RET_ASSERT(0x800B4B0); }
     /* 0800B4B0: pop {r6,r7,pc} */
     { u32 a = SP;
       r6 = LD32(a);
@@ -15177,16 +15177,16 @@ Next sub_800B548(void) {
     return DONE;
 }
 
-/* ── sub_800B694 ── */
+/* ── clearEOWPlayerObjectEndFields_800B694 ── */
 /*
- * sub_800B694: Routine entry at the start of a routine; no meaning recorded yet.
+ * clearEOWPlayerObjectEndFields_800B694: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0800B694-0800B6AA
  * THUMB, bn6f asm00_1.s:19892). Contract: inputs lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_800B694_typed) */
-static Next L_sub_800B694(void) {
+static Next L_clearEOWPlayerObjectEndFields_800B694(void) {
 #define SAVE do { R0 = r0; R3 = r3; } while (0)
 #define LOAD do { r0 = R0; r3 = R3; lr = LR; } while (0)
     u32 r0 = R0, r3 = R3, lr = LR;
@@ -15222,14 +15222,14 @@ static Next L_sub_800B694(void) {
  */
 static void sub_800B694_typed(void) {
     u32 return_address = LR;
-    run(L_sub_800B694);
+    run(L_clearEOWPlayerObjectEndFields_800B694);
     LR = return_address;
 }
 
 /*
- * sub_800B694() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * clearEOWPlayerObjectEndFields_800B694() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_800B694(void) {
+Next clearEOWPlayerObjectEndFields_800B694(void) {
     sub_800B694_typed();
     return DONE;
 }

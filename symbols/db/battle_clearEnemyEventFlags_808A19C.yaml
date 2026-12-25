@@ -1,0 +1,65 @@
+name: battle_clearEnemyEventFlags_808A19C
+address: '0x0808A19C'
+kind: function
+status: probable
+summary: 'Proposed name: battle_clearEnemyEventFlags_808A19C. Clears the enemy flag range, then the event
+  flag taken from byte_808A1D0 by the MapGroup-based enemy index, then EVENT_677 and EVENT_678, calls
+  sub_814189A and returns 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_808A19C sits at 0x0808A19C in bn6f/data/dat23.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -B3 -A6 -E '^sub_808A19C::?' bn6f/data/dat23.s
+  result: 'definition and lines around it: thumb_func_end sub_808A174 /  / thumb_local_start / sub_808A19C:
+    / push {r4-r7, lr} / bl sub_8142102'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from beastSpEvolveCutscene_808A128.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A19C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The index from battle_getEnemyIndexFromMapGroup_8142080 is doubled with lsl #1 and used in
+    ldrh from byte_808A1D0. The result goes to ClearEventFlag. movflag EVENT_677 and EVENT_678 are each
+    followed by ClearEventFlagFromImmediate. After bl sub_814189A, mov r0, #0 sets the return value.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly calls battle_clearEnemyFlagRange_8142102, then uses the enemy index times 2 to
+    load a halfword from byte_808A1D0 and passes it to ClearEventFlag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A19C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then clears EVENT_677 and EVENT_678, calls sub_814189A and sets r0 to 0. There is no check
+    for the 0xff not-found index. What sub_814189A does is still only a hypothesis.
+open_questions:
+- The context does not show what the cleared flags stand for or what the 0xff not-found index would read
+  from the table. It also does not show how beastSpEvolveCutscene_808A128 uses this routine.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_808A19C -> battle_clearEnemyEventFlags_808A19C
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_808A19C

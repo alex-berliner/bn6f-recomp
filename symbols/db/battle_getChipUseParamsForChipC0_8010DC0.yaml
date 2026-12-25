@@ -1,0 +1,63 @@
+name: battle_getChipUseParamsForChipC0_8010DC0
+address: '0x08010DC0'
+kind: function
+status: probable
+summary: 'Proposed name: battle_getChipUseParamsForChipC0_8010DC0. Calls sub_800EF02 with the fixed chip
+  id 0xC0 in r0 and returns that call''s results unchanged.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads the constant 0xC0 into r0 and tail-calls sub_800EF02, so it is a thin wrapper
+    that fixes one argument of the chip resolver.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: dispatchHandlerById_8010D58 dispatches a handler table by id, so this function is probably one
+    of the table entries, and the proposed name of sub_800EF02 is battle_resolveChipUseForObject.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010DC0|battle_resolveFixedChipUse_8010DC0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is `mov r0, #0xc0`, `bl sub_800EF02`, `pop {pc}`. Nothing touches the registers after
+    the call. The known meaning of sub_800EF02 says it takes a chip id in r0 and returns values for it,
+    including r0 = that id. dispatchHandlerById_8010D58 refers to this function.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads 0xC0 into r0, calls sub_800EF02, and returns with pop {pc} without changing
+    any result register. The 0xFFFF word after it is data that the function does not read.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010DC0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_800EF02 (probable) is described as taking a chip id in r0 when the first value unpacked
+    from the NameID is 2. dispatchHandlerById_8010D58 refers to this function.
+open_questions:
+- The context does not show which chip 0xC0 is or which handler id selects this function. The callee's
+  description is cut off, so its full set of return values is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030225)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8010DC0 -> battle_getChipUseParamsForChipC0_8010DC0
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs the chip use resolver for a battle
+  object with the fixed chip id 0xC0.'
+previous_names:
+- sub_8010DC0

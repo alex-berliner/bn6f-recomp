@@ -1,0 +1,63 @@
+name: chipTrader_stepValue74Down_809A3CC
+address: '0x0809A3CC'
+kind: function
+status: probable
+summary: 'Proposed name: chipTrader_stepValue74Down_809A3CC. Lowers the word at r5+0x74 by 2 with a floor
+  of 0x15 and redraws the chip trader tiles and text with that value in r0. Returns 0 once the result
+  is 0x15 or less, else 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function subtracts 2 from a counter stored at [r5,#0x74], returns 1 while the counter is
+    above 0x15, and otherwise clamps it to 0x15 and returns 0. That is a countdown wait step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: mysteryData_gatherForNavi runs this as a prerequisite step, and it is one of three sibling steps
+    that all call sub_809A80C, so it is a step in a sequenced routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A3CC|mysteryData_stepDelayCountdown_809A3CC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0,[r5,#0x74]; sub r0,#2; str; cmp r0,#0x15; bgt. The other path stores 0x15 back. Both
+    paths call menu_drawTraderTilesAndText_809A80C with the new value still in r0. The clamp path returns
+    0 and the bgt path returns 1.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads [r5,#0x74], subtracts 2 and stores it. If the result is not greater than
+    0x15, it stores 0x15, redraws and returns 0, else it redraws and returns 1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A3CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only real callee is the chip trader redraw, which supports the chip trader context. The
+    listed referrer mysteryData_gatherForNavi does not show what the value at 0x74 stands for.
+open_questions:
+- What the value at r5+0x74 stands for on screen (for example a position or a timer) is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_809A3CC -> chipTrader_stepValue74Down_809A3CC
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Counts a delay timer down by 2 each frame,
+  clamping it at a floor value, and reports whether the wait is still running.'
+previous_names:
+- sub_809A3CC

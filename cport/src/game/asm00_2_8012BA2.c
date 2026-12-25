@@ -491,9 +491,9 @@ Next battle_sortPanelCoords(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8012D64 ── */
+/* ── object_transferPanelReserveSlot0To1_8012D64 ── */
 /*
- * sub_8012D64: Proposed name: battle_transferPanelReserveSlot0To1_8012D64. Moves the panel reservation held in
+ * object_transferPanelReserveSlot0To1_8012D64: Proposed name: battle_transferPanelReserveSlot0To1_8012D64. Moves the panel reservation held in
  * slot 0 over to slot 1 by calling the transfer routine with fixed arguments.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -501,7 +501,7 @@ Next battle_sortPanelCoords(void) {
  * THUMB, bn6f asm00_2.s:10078). Contract: inputs r5 r7 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8012D64_typed) */
-static Next L_sub_8012D64(void) {
+static Next L_object_transferPanelReserveSlot0To1_8012D64(void) {
 #define SAVE do { R0 = r0; R1 = r1; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
@@ -533,14 +533,14 @@ static void sub_8012D64_typed(u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_8012D64);
+    run(L_object_transferPanelReserveSlot0To1_8012D64);
     LR = return_address;
 }
 
 /*
- * sub_8012D64(r5 = a5, r7 = a7) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * object_transferPanelReserveSlot0To1_8012D64(r5 = a5, r7 = a7) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8012D64(void) {
+Next object_transferPanelReserveSlot0To1_8012D64(void) {
     sub_8012D64_typed(R5, R7);
     return DONE;
 }
@@ -3286,7 +3286,7 @@ Next loc_8013918(void) {
     RETURN_POP_FRAME(1u << 6 | 1u << 7);
 }
 
-/* ── sub_801393A ── */
+/* ── battle_applyNaviStatsToObject_801393A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { Rec_apply_navi_flags_navi *r0; } call_GetBattleNaviStatsAddr_result;
 /* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
@@ -3332,7 +3332,7 @@ static inline call_object_clearFlag_result_sub_801393A call_object_clearFlag_sub
     return (call_object_clearFlag_result_sub_801393A){ R2 };
 }
 
-/* Battle-object flags driven by the NaviStats bytes. Shared tail of sub_801393A,
+/* Battle-object flags driven by the NaviStats bytes. Shared tail of battle_applyNaviStatsToObject_801393A,
  * entered directly at loc_8013956. object = battle object (r5), navi = NaviStats (r6). */
 static void apply_navi_flags(u32 object, Rec_apply_navi_flags_navi *navi) {
     /* Byte 0x1B: flag 0x20 and the collision update. Both branches pass the
@@ -3369,7 +3369,7 @@ static void apply_navi_flags(u32 object, Rec_apply_navi_flags_navi *navi) {
         call_object_clearFlag_sub_801393A(1u << 17, object);
 }
 
-/* Head of sub_801393A: copy the AI's attack and ability from NaviStats when the
+/* Head of battle_applyNaviStatsToObject_801393A: copy the AI's attack and ability from NaviStats when the
  * NaviStats byte 0x2C is zero, then apply the flags. The original's push/pop of
  * {r6,r7,lr} is not reproduced here. */
 void navi_stats_setup(BattleObject *object) {
@@ -3383,8 +3383,8 @@ void navi_stats_setup(BattleObject *object) {
     apply_navi_flags((uintptr_t)object, G(Rec_apply_navi_flags_navi, navi));
 }
 
-/* sub_801393A: full routine from the top. */
-Next sub_801393A(void) {
+/* battle_applyNaviStatsToObject_801393A: full routine from the top. */
+Next battle_applyNaviStatsToObject_801393A(void) {
     navi_stats_setup(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -3487,7 +3487,7 @@ static inline call_battle_resetNaviBattleState_result call_battle_resetNaviBattl
 }
 
 typedef struct { BattleObject *r5; u32 r7, r8, r9, r10, r11, r12; } call_sub_80140EE_result;
-/* register form: generated wrapper: sub_80140EE has no typed C interface yet */
+/* register form: generated wrapper: battle_clearNaviFlagsAndStats_80140EE has no typed C interface yet */
 static inline call_sub_80140EE_result call_sub_80140EE(u32 r4, u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R5 = r5;
@@ -3496,7 +3496,7 @@ static inline call_sub_80140EE_result call_sub_80140EE(u32 r4, u32 r5, u32 r7, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_80140EE);
+    GUEST_CALL(battle_clearNaviFlagsAndStats_80140EE);
     return (call_sub_80140EE_result){ G(BattleObject, R5), R7, R8, R9, R10, R11, R12 };
 }
 
@@ -3522,17 +3522,17 @@ static inline call_PlaySoundEffect_result_battleObject_applyStatusEffectOnTurnEn
 }
 
 typedef struct { u32 r2, r3, r4, r6, r7; } call_sub_801393A_result;
-/* register form: generated wrapper: sub_801393A has no typed C interface yet */
+/* register form: generated wrapper: battle_applyNaviStatsToObject_801393A has no typed C interface yet */
 static inline call_sub_801393A_result call_sub_801393A(u32 r5, u32 r6, u32 r7) {
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_801393A);
+    GUEST_CALL(battle_applyNaviStatsToObject_801393A);
     return (call_sub_801393A_result){ R2, R3, R4, R6, R7 };
 }
 
 typedef struct { BattleObject *r5; u32 r7, r8, r9, r10, r11, r12; } call_sub_801469C_result;
-/* register form: generated wrapper: sub_801469C has no typed C interface yet */
+/* register form: generated wrapper: battle_runTransformationHandler_801469C has no typed C interface yet */
 static inline call_sub_801469C_result call_sub_801469C(u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -3543,7 +3543,7 @@ static inline call_sub_801469C_result call_sub_801469C(u32 r2, u32 r3, u32 r4, B
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_801469C);
+    GUEST_CALL(battle_runTransformationHandler_801469C);
     return (call_sub_801469C_result){ G(BattleObject, R5), R7, R8, R9, R10, R11, R12 };
 }
 
@@ -5261,7 +5261,7 @@ Next battle_resetNaviBattleState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80140EE ── */
+/* ── battle_clearNaviFlagsAndStats_80140EE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_80140EE;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
@@ -5306,7 +5306,7 @@ static inline call_object_updateCollisionData_result_sub_80140EE call_object_upd
 }
 
 typedef struct { BattleObject *r5; u32 r7, r8, r9, r10, r11, r12; } call_sub_801469C_result_sub_80140EE;
-/* register form: generated wrapper: sub_801469C has no typed C interface yet */
+/* register form: generated wrapper: battle_runTransformationHandler_801469C has no typed C interface yet */
 static inline call_sub_801469C_result_sub_80140EE call_sub_801469C_sub_80140EE(u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -5317,17 +5317,17 @@ static inline call_sub_801469C_result_sub_80140EE call_sub_801469C_sub_80140EE(u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_801469C);
+    GUEST_CALL(battle_runTransformationHandler_801469C);
     return (call_sub_801469C_result_sub_80140EE){ G(BattleObject, R5), R7, R8, R9, R10, R11, R12 };
 }
 
 /* Registers the typed body returns to the adapter. r10 is not included: it is the
- * toolkit, always A_eToolkit here, and sub_801469C leaves it as it found it. */
+ * toolkit, always A_eToolkit here, and battle_runTransformationHandler_801469C leaves it as it found it. */
 
-/* Port of sub_80140EE. If the battle object's stat 0x29 is nonzero, nothing happens and
+/* Port of battle_clearNaviFlagsAndStats_80140EE. If the battle object's stat 0x29 is nonzero, nothing happens and
  * the registers pass through unchanged. Otherwise the object's flags and stat bytes are
  * reset, its collision data is updated, and if stat 0x2C is zero the AI's left ability
- * is set to 0xFF. Finally sub_801469C runs.
+ * is set to 0xFF. Finally battle_runTransformationHandler_801469C runs.
  *
  * Register note: the wrappers' declared outputs are the only registers each callee
  * writes, so r2, r3 and r4 at the final call are the values left by the last callee
@@ -5369,9 +5369,9 @@ BattleObjectRegs finish_battle_object(BattleObject *r5, u32 r7, u32 r8, u32 r9, 
     return out;
 }
 
-/* sub_80140EE(r5, r7, r8, r9, r11, r12 as inputs) -> r5 r7 r8 r9 r11 r12.
- * R10 is not written: it is always A_eToolkit, which sub_801469C returns unchanged. */
-Next sub_80140EE(void) {
+/* battle_clearNaviFlagsAndStats_80140EE(r5, r7, r8, r9, r11, r12 as inputs) -> r5 r7 r8 r9 r11 r12.
+ * R10 is not written: it is always A_eToolkit, which battle_runTransformationHandler_801469C returns unchanged. */
+Next battle_clearNaviFlagsAndStats_80140EE(void) {
     BattleObjectRegs out = finish_battle_object(G(BattleObject, R5), R7, R8, R9, R11, R12);
     R5 = (u32)(uintptr_t)out.r5;
     R7 = out.r7;
@@ -5793,9 +5793,9 @@ Next battle_beginTurnOpenEntry(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80142A4 ── */
+/* ── battle_setAiDataFlag20_80142A4 ── */
 /*
- * sub_80142A4: Proposed name: ai_setDataFlagBit20_80142A4. Sets bit 0x20 in the AI data flag word of a battle
+ * battle_setAiDataFlag20_80142A4: Proposed name: ai_setDataFlagBit20_80142A4. Sets bit 0x20 in the AI data flag word of a battle
  * object.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -5803,7 +5803,7 @@ Next battle_beginTurnOpenEntry(void) {
  * THUMB, bn6f asm00_2.s:13393). Contract: inputs r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80142A4_typed) */
-static Next L_sub_80142A4(void) {
+static Next L_battle_setAiDataFlag20_80142A4(void) {
 #define SAVE do { R0 = r0; } while (0)
 #define LOAD do { r0 = R0; lr = LR; } while (0)
     u32 r0 = R0, lr = LR;
@@ -5832,14 +5832,14 @@ static Next L_sub_80142A4(void) {
 static void sub_80142A4_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80142A4);
+    run(L_battle_setAiDataFlag20_80142A4);
     LR = return_address;
 }
 
 /*
- * sub_80142A4(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_setAiDataFlag20_80142A4(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80142A4(void) {
+Next battle_setAiDataFlag20_80142A4(void) {
     sub_80142A4_typed(R5);
     return DONE;
 }
@@ -6427,9 +6427,9 @@ Next ai_clearCounterHitChain(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801444E ── */
+/* ── battle_clearPlayerHalfword32_801444E ── */
 /*
- * sub_801444E: Proposed name: battle_clearPlayerCounter32_801444E. Finds the player actor on the given side and
+ * battle_clearPlayerHalfword32_801444E: Proposed name: battle_clearPlayerCounter32_801444E. Finds the player actor on the given side and
  * zeroes a halfword counter at offset 0x32 of its linked data block.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -6437,7 +6437,7 @@ Next ai_clearCounterHitChain(void) {
  * THUMB, bn6f asm00_2.s:13707). Contract: inputs r0 r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801444E_typed) */
-static Next L_sub_801444E(void) {
+static Next L_battle_clearPlayerHalfword32_801444E(void) {
 #define SAVE do { R0 = r0; R3 = r3; } while (0)
 #define LOAD do { r0 = R0; r3 = R3; lr = LR; } while (0)
     u32 r0 = R0, r3 = R3, lr = LR;
@@ -6470,14 +6470,14 @@ static Next L_sub_801444E(void) {
 static void sub_801444E_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_801444E);
+    run(L_battle_clearPlayerHalfword32_801444E);
     LR = return_address;
 }
 
 /*
- * sub_801444E(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_clearPlayerHalfword32_801444E(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_801444E(void) {
+Next battle_clearPlayerHalfword32_801444E(void) {
     sub_801444E_typed(R0);
     return DONE;
 }
@@ -6539,16 +6539,16 @@ Next battle_setPoisonDamagePerTick(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8014478 ── */
+/* ── battle_clearHalfword36_8014478 ── */
 /*
- * sub_8014478: Routine entry at the start of a routine; no meaning recorded yet.
+ * battle_clearHalfword36_8014478: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (08014478-08014482
  * THUMB, bn6f asm00_2.s:13754). Contract: inputs r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8014478_typed) */
-static Next L_sub_8014478(void) {
+static Next L_battle_clearHalfword36_8014478(void) {
 #define SAVE do { R0 = r0; R3 = r3; } while (0)
 #define LOAD do { r0 = R0; r3 = R3; r5 = R5; lr = LR; } while (0)
     u32 r0 = R0, r3 = R3, r5 = R5, lr = LR;
@@ -6579,21 +6579,21 @@ static Next L_sub_8014478(void) {
 static void sub_8014478_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_8014478);
+    run(L_battle_clearHalfword36_8014478);
     LR = return_address;
 }
 
 /*
- * sub_8014478(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_clearHalfword36_8014478(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8014478(void) {
+Next battle_clearHalfword36_8014478(void) {
     sub_8014478_typed(R5);
     return DONE;
 }
 
-/* ── sub_8014482 ── */
+/* ── battle_clearPlayerHalfword36_8014482 ── */
 /*
- * sub_8014482: Proposed name: battle_clearPlayerStateField_8014482. Finds the player actor on the given side
+ * battle_clearPlayerHalfword36_8014482: Proposed name: battle_clearPlayerStateField_8014482. Finds the player actor on the given side
  * and clears a halfword in its sub-struct.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -6601,7 +6601,7 @@ Next sub_8014478(void) {
  * THUMB, bn6f asm00_2.s:13765). Contract: inputs r0 r10 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8014482_typed) */
-static Next L_sub_8014482(void) {
+static Next L_battle_clearPlayerHalfword36_8014482(void) {
 #define SAVE do { R0 = r0; R3 = r3; } while (0)
 #define LOAD do { r0 = R0; r3 = R3; lr = LR; } while (0)
     u32 r0 = R0, r3 = R3, lr = LR;
@@ -6634,14 +6634,14 @@ static Next L_sub_8014482(void) {
 static void sub_8014482_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_8014482);
+    run(L_battle_clearPlayerHalfword36_8014482);
     LR = return_address;
 }
 
 /*
- * sub_8014482(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_clearPlayerHalfword36_8014482(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8014482(void) {
+Next battle_clearPlayerHalfword36_8014482(void) {
     sub_8014482_typed(R0);
     return DONE;
 }
@@ -7764,7 +7764,7 @@ Next battle_initObjectCollisionAndLink_8014674(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801469C ── */
+/* ── battle_runTransformationHandler_801469C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r6; bool v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_801469C;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
@@ -7803,8 +7803,8 @@ static void run_transformation_handler(BattleObject *battle_object, u32 entry_r2
     call_transformation_handler(handler_addr);
 }
 
-/* sub_801469C(r5 = battle object) -> none; registers pass through to the handler. */
-Next sub_801469C(void) {
+/* battle_runTransformationHandler_801469C(r5 = battle object) -> none; registers pass through to the handler. */
+Next battle_runTransformationHandler_801469C(void) {
     run_transformation_handler(G(BattleObject, R5), R2, R3, R4, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
@@ -13716,7 +13716,7 @@ Next battleObject_bumpNaviStatCounter_8015A80(void) {
     return DONE;
 }
 
-/* ── sub_8015AA6 ── */
+/* ── battle_spawnType3OnMatchingPanelsAhead_8015AA6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getFrontDirection_result_sub_8015AA6;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
@@ -13790,10 +13790,10 @@ static SweepExit sweep_panels_for_alliance(u32 x, u32 y, u32 r4, BattleObject *r
     }
 }
 
-/* sub_8015AA6(r0 = x, r1 = y, r4, r5 = battle object, r6) -> r0, r1, r6
+/* battle_spawnType3OnMatchingPanelsAhead_8015AA6(r0 = x, r1 = y, r4, r5 = battle object, r6) -> r0, r1, r6
  * The flags are left by the last callee (object_isValidPanel on exit), so the
  * adapter does not set them. r6 is restored to its entry value. */
-Next sub_8015AA6(void) {
+Next battle_spawnType3OnMatchingPanelsAhead_8015AA6(void) {
     SweepExit exit = sweep_panels_for_alliance(R0, R1, R4, G(BattleObject, R5), R6);
     R0 = exit.r0;
     R1 = exit.r1;
@@ -15074,7 +15074,7 @@ Next ai_pickRandomPanelInNearestColumn(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PanelList collect_object_panels(u32 list, u8 *out);
 typedef struct { u32 count; u32 slotsSeen; u32 lastPanelY; } call_sub_801632C_result;
-/* generated wrapper: sub_801632C calls its typed function collect_object_panels directly (C values, no guest registers) */
+/* generated wrapper: battle_listObjectPanels_801632C calls its typed function collect_object_panels directly (C values, no guest registers) */
 static inline call_sub_801632C_result call_sub_801632C(u32 list, u8 *out) {
     PanelList result = collect_object_panels(list, out);
     return (call_sub_801632C_result){ result.count, result.slotsSeen, result.lastPanelY };
@@ -15100,7 +15100,7 @@ typedef struct {
     u32 notPast;/* 1 if the object's column is >= the chosen column */
 } RandomPanel;
 
-/* Pick a random panel from the list sub_801632C builds for the opposing alliance.
+/* Pick a random panel from the list battle_listObjectPanels_801632C builds for the opposing alliance.
  * Each list byte is a packed panel: column in bits 0-2, row in the high nibble.
  * With an empty list, x is 0 and y/side are whatever the list builder left behind.
  * Other files call this directly, so it is not static. */
@@ -15128,7 +15128,7 @@ RandomPanel pick_random_panel(BattleObject *obj, u8 *listAddr, u32 notPastIn) {
 
 /* battle_pickRandomOpposingPanel_8016004(r5 = battle object) -> r0 = panel x (0 if none), r1 = panel y, r2, r3 */
 /* register form: the panel list is a stack buffer whose guest address is passed to
- * sub_801632C, and r7 (used to pass it) must be restored. */
+ * battle_listObjectPanels_801632C, and r7 (used to pass it) must be restored. */
 Next battle_pickRandomOpposingPanel_8016004(void) {
     AIAttackVars *savedR7 = G(AIAttackVars, R7);
     u32 savedSp = SP;
@@ -15223,7 +15223,7 @@ Next battle_scanForwardForFlaggedPanel(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801632C ── */
+/* ── battle_listObjectPanels_801632C ── */
 enum { OBJECT_LIST_SLOTS = 4 };
 
 
@@ -15258,8 +15258,8 @@ PanelList collect_object_panels(u32 list, u8 *out) {
     return result;
 }
 
-/* sub_801632C(r0 = list index, r7 = output buffer, r10 = toolkit) -> r0 = count */
-Next sub_801632C(void) {
+/* battle_listObjectPanels_801632C(r0 = list index, r7 = output buffer, r10 = toolkit) -> r0 = count */
+Next battle_listObjectPanels_801632C(void) {
     PanelList panels = collect_object_panels(R0, G(u8, R7));
     R0 = panels.count;
     R1 = panels.slotsSeen;
@@ -16368,7 +16368,7 @@ Next battle_fadeOutAndDespawnSelfActor_801664E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80166AE ── */
+/* ── battle_runAiDispatch_80166AE ── */
 void dispatch_by_type_and_index(u32 arg_r4, u32 arg_r5, u32 arg_r7, u32 arg_r8);
 
 /* Run the AI routine that matches the battle object's actor type and AI index. */
@@ -16376,8 +16376,8 @@ static void dispatch_ai_by_type_and_index(u32 ai_data, u32 battle_object, u32 at
     dispatch_by_type_and_index(ai_data, battle_object, attack_vars, collision_data);
 }
 
-/* sub_80166AE(r4, r5, r7, r8, r10, lr): forwards everything to the AI dispatcher. */
-Next sub_80166AE(void) {
+/* battle_runAiDispatch_80166AE(r4, r5, r7, r8, r10, lr): forwards everything to the AI dispatcher. */
+Next battle_runAiDispatch_80166AE(void) {
     dispatch_ai_by_type_and_index(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }

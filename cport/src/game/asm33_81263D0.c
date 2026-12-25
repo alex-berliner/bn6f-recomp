@@ -13062,7 +13062,7 @@ static inline void call_setByte_200AD04_803F4EC(u32 value) {
 }
 
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60_link_beastGateStepTick_812A8EC(void) {
     return check_mode_or_link_state().is_set;
 }
@@ -13602,7 +13602,7 @@ static inline call_eStruct200BC30_getJumpOffset00_result_link_stepCommState call
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; bool c, v; } call_sub_803C612_result_link_stepCommState;
-/* register form: generated wrapper: sub_803C612 has no typed C interface yet */
+/* register form: generated wrapper: battle_stepFrameWithS200A290_803C612 has no typed C interface yet */
 static inline call_sub_803C612_result_link_stepCommState call_sub_803C612_link_stepCommState(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -13613,7 +13613,7 @@ static inline call_sub_803C612_result_link_stepCommState call_sub_803C612_link_s
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803C612);
+    GUEST_CALL(battle_stepFrameWithS200A290_803C612);
     return (call_sub_803C612_result_link_stepCommState){ R2, R3, R4, R5, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -13833,7 +13833,7 @@ static inline call_sub_8132614_result_sub_812AC80 call_sub_8132614_sub_812AC80(u
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_803C612_result_sub_812AC80;
-/* register form: generated wrapper: sub_803C612 has no typed C interface yet */
+/* register form: generated wrapper: battle_stepFrameWithS200A290_803C612 has no typed C interface yet */
 static inline call_sub_803C612_result_sub_812AC80 call_sub_803C612_sub_812AC80(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -13844,7 +13844,7 @@ static inline call_sub_803C612_result_sub_812AC80 call_sub_803C612_sub_812AC80(u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803C612);
+    GUEST_CALL(battle_stepFrameWithS200A290_803C612);
     return (call_sub_803C612_result_sub_812AC80){ R0, R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -13927,7 +13927,7 @@ static inline call_eStruct200BC30_getJumpOffset00_result_battle_runSceneInitStep
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_803C612_result_battle_runSceneInitStep_812ACF0;
-/* register form: generated wrapper: sub_803C612 has no typed C interface yet */
+/* register form: generated wrapper: battle_stepFrameWithS200A290_803C612 has no typed C interface yet */
 static inline call_sub_803C612_result_battle_runSceneInitStep_812ACF0 call_sub_803C612_battle_runSceneInitStep_812ACF0(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -13938,7 +13938,7 @@ static inline call_sub_803C612_result_battle_runSceneInitStep_812ACF0 call_sub_8
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803C612);
+    GUEST_CALL(battle_stepFrameWithS200A290_803C612);
     return (call_sub_803C612_result_battle_runSceneInitStep_812ACF0){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -14006,7 +14006,7 @@ static inline call_sub_81323B0_result_sub_812AD04 call_sub_81323B0_sub_812AD04(u
 }
 
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60_sub_812AD04(void) {
     return check_mode_or_link_state().is_set;
 }
@@ -14035,7 +14035,7 @@ static inline u32 call_eStruct200BC30_getJumpOffset00_sub_812AD04(void) {
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_803C612_result_sub_812AD04;
-/* register form: generated wrapper: sub_803C612 has no typed C interface yet */
+/* register form: generated wrapper: battle_stepFrameWithS200A290_803C612 has no typed C interface yet */
 static inline call_sub_803C612_result_sub_812AD04 call_sub_803C612_sub_812AD04(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -14046,7 +14046,7 @@ static inline call_sub_803C612_result_sub_812AD04 call_sub_803C612_sub_812AD04(u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803C612);
+    GUEST_CALL(battle_stepFrameWithS200A290_803C612);
     return (call_sub_803C612_result_sub_812AD04){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -14151,7 +14151,7 @@ static inline call_eStruct200BC30_getJumpOffset00_result_commMenu_runStateHandle
 }
 
 typedef struct { u32 r2, r3, r4; SubMenu *r5; u32 r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_803C612_result;
-/* register form: generated wrapper: sub_803C612 has no typed C interface yet */
+/* register form: generated wrapper: battle_stepFrameWithS200A290_803C612 has no typed C interface yet */
 static inline call_sub_803C612_result call_sub_803C612(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -14162,7 +14162,7 @@ static inline call_sub_803C612_result call_sub_803C612(u32 r2, u32 r3, u32 r4, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803C612);
+    GUEST_CALL(battle_stepFrameWithS200A290_803C612);
     return (call_sub_803C612_result){ R2, R3, R4, G(SubMenu, R5), R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -14185,7 +14185,7 @@ static inline call_sprite_drawIfFlagSet_812B504_result_commMenu_runStateHandlerA
 
 /* Byte at +2 of the menu struct: current state, as a byte offset into the handler table. */
 #define COMM_MENU_STATE_OFFSET 2
-/* eStruct200BC30 jump offset at which sub_803C612 also runs (once the menu has left state 0). */
+/* eStruct200BC30 jump offset at which battle_stepFrameWithS200A290_803C612 also runs (once the menu has left state 0). */
 #define JUMP_OFFSET_8 8
 
 /* r5 and r6 as the state handler leaves them. */
@@ -16989,7 +16989,7 @@ static inline call_sub_81323B0_result call_sub_81323B0(u32 r0, u32 r5) {
 }
 
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60(void) {
     return check_mode_or_link_state().is_set;
 }
@@ -17391,7 +17391,7 @@ static inline call_sub_81323B0_result_camera_checkLinkConnectionType call_sub_81
 }
 
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60_camera_checkLinkConnectionType(void) {
     return check_mode_or_link_state().is_set;
 }

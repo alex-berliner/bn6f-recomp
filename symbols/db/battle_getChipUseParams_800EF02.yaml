@@ -1,0 +1,68 @@
+name: battle_getChipUseParams_800EF02
+address: '0x0800EF02'
+kind: function
+status: probable
+summary: 'Proposed name: battle_getChipUseParams_800EF02. If the first value unpacked from the object''s
+  NameID is 2, takes a chip id in r0 and returns r0 = that id, r1 = the chip effect dispatcher result
+  (called with the object''s alliance), and r2, r3 = the element weakness bonus results. Otherwise returns
+  the object''s Chip, 0, 0 and ChipsHeld.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the object's NameID and unpacks it, then branches on the result. When the
+    value equals 2 it calls the elemental weakness bonus and the chip effect dispatcher. Otherwise it
+    loads the object's chip and ChipsHeld fields directly.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called by five neighbouring functions at 0x8010D98 to 0x8010DC0, which look like a table
+    of per-action handlers, so it is a shared chip lookup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EF02|battle_resolveChipUseForObject_800EF02'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrh NameID, bl unpackVerActorTyAndAIIdx_800F29C, cmp r0, #2, bne loc_800EF2A. battle_chipElementWeaknessBonus_800EF34
+    is called with (r6, 0) and its r0, r1 are pushed. battle_chipEffectDispatcher_80109A4 is called with
+    (r6, Alliance). Then mov r1, r0, pop {r2,r3}, mov r0, r6. loc_800EF2A loads r0 = Chip, r1 = 0, r2
+    = 0, r3 = ChipsHeld. The callers are described as passing fixed ids such as 0xB1 and 0xC0.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The compare with 2 picks the path. That path calls the bonus routine with r1 = 0 and saves r0
+    and r1, calls the dispatcher with r1 = Alliance, then returns the chip id, the dispatcher result and
+    the two saved values.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EF02' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The other path ignores the input r0 and loads Chip into r0, 0 into r1 and r2, and ChipsHeld
+    into r3.
+open_questions:
+- Which field of the unpacked NameID record r0 holds, what the value 2 stands for, and how callers use
+  the four returned registers.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_800EF02 -> battle_getChipUseParams_800EF02
+  where: bn6f 03e3bab7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Works out the chip a battle object uses
+  and its effect parameters, either the elemental chip bonus and dispatch or the plain held chip data.'
+previous_names:
+- sub_800EF02
