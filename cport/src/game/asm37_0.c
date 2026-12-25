@@ -4329,7 +4329,7 @@ Next pet_setCurNaviStatsByte63(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813CD66 ── */
+/* ── pet_callCurNaviStatByte63RoutineWith3_813CD66 ── */
 NaviStatsSlot clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 value);
 
 /* Level argument that pet_clearCurNaviStatsByte63 takes for this stat clear. */
@@ -4341,14 +4341,14 @@ static NaviStatsSlot clear_cur_navi_stats_byte63(void) {
 }
 
 /* pet_clearNaviStatByte63AtLevel3: the level and the stats record address are left for the caller */
-Next sub_813CD66(void) {
+Next pet_callCurNaviStatByte63RoutineWith3_813CD66(void) {
     NaviStatsSlot slot = clear_cur_navi_stats_byte63();
     R2 = NAVI_STAT_BYTE63_CLEAR_LEVEL;
     R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813CD70 ── */
+/* ── pet_callCurNaviStatByte63RoutineWith2_813CD70 ── */
 NaviStatsSlot clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 value);
 
 /* Argument this caller hands to the byte 0x63 clearing routine. */
@@ -4365,8 +4365,8 @@ static ClearByte63Result clear_cur_navi_stats_byte63_sub_813CD70(void) {
     return (ClearByte63Result){ CLEAR_BYTE63_CALLER_ARG, slot.entry };
 }
 
-/* sub_813CD70() -> r2 = argument passed on, r3 = current navi's stats record */
-Next sub_813CD70(void) {
+/* pet_callCurNaviStatByte63RoutineWith2_813CD70() -> r2 = argument passed on, r3 = current navi's stats record */
+Next pet_callCurNaviStatByte63RoutineWith2_813CD70(void) {
     ClearByte63Result result = clear_cur_navi_stats_byte63_sub_813CD70();
     R2 = result.arg;
     R3 = (u32)(uintptr_t)result.entry;
@@ -4601,7 +4601,7 @@ Next pet_writeNaviStatPair6And1_813CDB4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813CDC0 ── */
+/* ── pet_writeNaviStatPair10And2_813CDC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 value_a, value_b, result, value_c; bool zero, negative, carry, overflow; } call_sub_813CDD8_result;
 /* register form: generated wrapper: pet_writeNaviStatPair_813CDD8 has no typed C interface yet */
@@ -4618,7 +4618,7 @@ enum {
     FIXED_NAVI_STAT_B = 2,
 };
 
-/* sub_813CDC0: fixed-argument front end for pet_writeNaviStatPair_813CDD8.
+/* pet_writeNaviStatPair10And2_813CDC0: fixed-argument front end for pet_writeNaviStatPair_813CDD8.
  * It calls pet_writeNaviStatPair_813CDD8 with the fixed stat values, passes its result
  * through, and preserves the caller's two saved values: the original pushes them around
  * the call and pops them afterwards, so the caller's values survive the callee. */
@@ -4641,8 +4641,8 @@ static Sub813CDC0Result sub_813CDC0_body(u32 caller_a, u32 caller_b) {
     return out;
 }
 
-/* sub_813CDC0(inputs: lr; outputs: result and the saved values; preserved: the saved values) */
-Next sub_813CDC0(void) {
+/* pet_writeNaviStatPair10And2_813CDC0(inputs: lr; outputs: result and the saved values; preserved: the saved values) */
+Next pet_writeNaviStatPair10And2_813CDC0(void) {
     Sub813CDC0Result out = sub_813CDC0_body(R4, R6);
     R2 = out.callee_result;
     R4 = out.caller_a;
@@ -5091,9 +5091,9 @@ Next pet_call813CE6AWithR2Is2_813CE56(void) {
     return DONE;
 }
 
-/* ── sub_813CE60 ── */
+/* ── pet_setCurNaviStatByte62To1_813CE60 ── */
 /*
- * sub_813CE60: Proposed name: pet_applyBugCountTier1_813CE60. Applies the first-tier bug count effect for a
+ * pet_setCurNaviStatByte62To1_813CE60: Proposed name: pet_applyBugCountTier1_813CE60. Applies the first-tier bug count effect for a
  * NaviCust bug category by calling the shared bug handler with level 1
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -5101,7 +5101,7 @@ Next pet_call813CE6AWithR2Is2_813CE56(void) {
  * (0813CE60-0813CE6A THUMB, bn6f asm37_0.s:3571). Contract: inputs r10 lr; outputs nz c v r0 r1 r2 r3 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813CE60_typed) */
-static Next L_sub_813CE60(void) {
+static Next L_pet_setCurNaviStatByte62To1_813CE60(void) {
 #define SAVE do { R2 = r2; } while (0)
 #define LOAD do { r2 = R2; lr = LR; } while (0)
     u32 r2 = R2, lr = LR;
@@ -5130,16 +5130,16 @@ L_0813CE60:;
  */
 static u32 sub_813CE60_typed(void) {
     u32 return_address = LR;
-    run(L_sub_813CE60);
+    run(L_pet_setCurNaviStatByte62To1_813CE60);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_813CE60() -> r0. The other results its contract lists (nz c v r1 r2 r3 lr) stay in the guest registers as
+ * pet_setCurNaviStatByte62To1_813CE60() -> r0. The other results its contract lists (nz c v r1 r2 r3 lr) stay in the guest registers as
  * the lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_813CE60(void) {
+Next pet_setCurNaviStatByte62To1_813CE60(void) {
     R0 = sub_813CE60_typed();
     return DONE;
 }
@@ -5246,7 +5246,7 @@ Next pet_bugHandlerNoOp_813CE78(void) {
     return DONE;
 }
 
-/* ── sub_813CE7C ── */
+/* ── pet_setCurNaviStatsByte1aTo9_813CE7C ── */
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* The byte of the current navi's NaviStats record that this function sets,
@@ -5262,8 +5262,8 @@ static u32 set_cur_navi_stat_1a(void) {
     return PATCHED_NAVI_STAT_VALUE;
 }
 
-/* sub_813CE7C() -> r2 (the value written to the stats byte) */
-Next sub_813CE7C(void) {
+/* pet_setCurNaviStatsByte1aTo9_813CE7C() -> r2 (the value written to the stats byte) */
+Next pet_setCurNaviStatsByte1aTo9_813CE7C(void) {
     R2 = set_cur_navi_stat_1a();
     RETURN_TO_CALLER();
 }
@@ -6053,8 +6053,8 @@ L_0813D4A4:;
     /* 0813D4A6: mov r0, r2 */
     r0 = ADDS(r2, 0);
     nz = r0;
-    /* 0813D4A8: bl sub_802D158 */
-    { R0 = r0; SYNC_SNAP(R2, R3, R4, R5, R6, R7) LR = (u32)0x813D4AC | 1u; CALL_LEAF(sub_802D158, 0x813D4AC); SYNC_CHECK(0x813D4AC, R2, R3, R4, R5, R6, R7); lr = LR; RET_ASSERT(0x813D4AC); }
+    /* 0813D4A8: bl setWord2006740_802D158 */
+    { R0 = r0; SYNC_SNAP(R2, R3, R4, R5, R6, R7) LR = (u32)0x813D4AC | 1u; CALL_LEAF(setWord2006740_802D158, 0x813D4AC); SYNC_CHECK(0x813D4AC, R2, R3, R4, R5, R6, R7); lr = LR; RET_ASSERT(0x813D4AC); }
     /* 0813D4AC: pop {r0} */
     { u32 a = SP;
       r0 = LD32(a);
@@ -6608,8 +6608,8 @@ static Next L_dead_813D658(void) {
       ST32(a, r4);
       ST32(a + 4, lr);
     }
-    /* 0813D65A: bl sub_8146E78 */
-    {   LR = (u32)0x813D65E | 1u; CALL_LEAF(sub_8146E78, 0x813D65E);  r4 = R4; lr = LR; if (__builtin_expect(cpu.ret != (u32)0x813D65E, 0)) {  RET_MISMATCH(0x813D65E); } }
+    /* 0813D65A: bl rfu_callSub8146F90WithFixedArgs_8146E78 */
+    {   LR = (u32)0x813D65E | 1u; CALL_LEAF(rfu_callSub8146F90WithFixedArgs_8146E78, 0x813D65E);  r4 = R4; lr = LR; if (__builtin_expect(cpu.ret != (u32)0x813D65E, 0)) {  RET_MISMATCH(0x813D65E); } }
     /* 0813D65E: pop {r4, pc} */
     { u32 a = SP;
       r4 = LD32(a);
@@ -7188,9 +7188,9 @@ Next link_tickStateMachineAndLatchKeys_813D9DC(void) {
     return DONE;
 }
 
-/* ── sub_813D9E8 ── */
+/* ── link_stepRfuAndCopyJoypad_813D9E8 ── */
 /*
- * sub_813D9E8: Proposed name: link_tickShutdownAndLatchInput_813D9E8. Runs one step of the link shutdown state
+ * link_stepRfuAndCopyJoypad_813D9E8: Proposed name: link_tickShutdownAndLatchInput_813D9E8. Runs one step of the link shutdown state
  * machine and then latches the joypad keys.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -7199,7 +7199,7 @@ Next link_tickStateMachineAndLatchKeys_813D9DC(void) {
  * c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_813D9E8_typed) */
-static Next L_sub_813D9E8(void) {
+static Next L_link_stepRfuAndCopyJoypad_813D9E8(void) {
 #define SAVE do {  } while (0)
 #define LOAD do { lr = LR; } while (0)
     u32 lr = LR;
@@ -7236,17 +7236,17 @@ static u32 sub_813D9E8_typed(u32 a4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u32
     R11 = a11;
     R12 = a12;
     u32 return_address = LR;
-    run(L_sub_813D9E8);
+    run(L_link_stepRfuAndCopyJoypad_813D9E8);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_813D9E8(r4 = a4, r5 = a5, r6 = a6, r7 = a7, r8 = a8, r9 = a9, r11 = a11, r12 = a12) -> r0. The other
+ * link_stepRfuAndCopyJoypad_813D9E8(r4 = a4, r5 = a5, r6 = a6, r7 = a7, r8 = a8, r9 = a9, r11 = a11, r12 = a12) -> r0. The other
  * results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr) stay in the guest registers as
  * the lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_813D9E8(void) {
+Next link_stepRfuAndCopyJoypad_813D9E8(void) {
     R0 = sub_813D9E8_typed(R4, R5, R6, R7, R8, R9, R11, R12);
     return DONE;
 }
@@ -7683,7 +7683,7 @@ Next e_pickBre5TagBlock(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813DBC0 ── */
+/* ── battle_writeTagBlock200B1B0_813DBC0 ── */
 enum {
     TAG_BLOCK_SIGNATURE = 0x42523545,
     TAG_BLOCK_TIMER_FRAMES = 60
@@ -7698,7 +7698,7 @@ void init_record(u16 value8, u16 value6, u16 type_param) {
     dword_200B1B0.unk_0A = TAG_BLOCK_TIMER_FRAMES;
 }
 
-Next sub_813DBC0(void) {
+Next battle_writeTagBlock200B1B0_813DBC0(void) {
     init_record(R0, R1, R2);
     RETURN_TO_CALLER();
 }

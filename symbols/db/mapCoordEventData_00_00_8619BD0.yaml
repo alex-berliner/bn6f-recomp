@@ -1,0 +1,73 @@
+name: mapCoordEventData_00_00_8619BD0
+address: '0x08619BD0'
+kind: data
+status: confirmed
+summary: 'Proposed name: mapCoordEventData_00_00_8619BD0. Coordinate event data of map 0x00:0x00: four
+  table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8619BD0 sits at 0x08619BD0 in bn6f/data/dat38_60.s, 4532 bytes up to byte_861AD84; 325
+    x .byte. Neighbours: byte_8619B90 before, byte_861AD84 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_8619BD0::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_8619BD0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x94, 0x8, 0x0, 0x0,
+    0x98, 0x8, 0x / .byte 0x90, 0x12, 0x0, 0x0 /  / // compressed data:'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from off_80335A8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8619BD0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'decompressCoordEventData_8030aa4 reads it. Role: coordinate event data. The walk of the coord_events
+    format gets here from the pointer at 0x080335A8 in off_80335A8. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8619BD0
+  result: explained by the coord_events walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route title_mash_a replayed with every value traced back to the ROM byte
+    it came from: unpacked on map 00:00 to DecompBuf_2027A00 after its four offsets are read; the coordinate
+    checks read the result.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run title_mash_a && python3 tools/confirm_data.py check --route
+    title_mash_a byte_8619BD0
+  result: 'confirmed by the rule for: coordinate event data'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_8619BD0 -> mapCoordEventData_00_00_8619BD0
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+previous_names:
+- byte_8619BD0

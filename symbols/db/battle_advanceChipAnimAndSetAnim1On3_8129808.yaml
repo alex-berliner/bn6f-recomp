@@ -1,0 +1,241 @@
+name: battle_advanceChipAnimAndSetAnim1On3_8129808
+address: '0x08129808'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_advanceChipAnimAndSetAnim1On3_8129808. Phase handler: advances the chip
+  animation frames using the byte at r5+0x1D and calls sub_812B218 if the returned r1 is nonzero. If the
+  first call returned 3 in r2, it sets the phase byte r5+3 to 4 and calls sprite_setEntityAnimation(1,
+  0).'
+interface: void sub_8129808(struct BattleObject* obj /* r5 */);  /* clobbers r0-r3, lr, N Z C V; preserves
+  r4-r7 */
+details: "Called from outside (the save comment in the C is misleading; the actual callee is sub_812B318,\n\
+  not sub_812B318).\n- Reads byte at r5+0x1D (\"state index\") and passes it in r0 to sub_812B318.\n-\
+  \ sub_812B318 returns a result in r2 (cached in r4) and a flag in r1; if r1 != 0,\n  sub_812B218 is\
+  \ invoked (presumably a paired cleanup/finalizer keyed off the same index).\n- When the r4-cached result\
+  \ equals 3, the object's byte at +3 is overwritten with 4 (next\n  animation/state step) and sub_811A610\
+  \ is called with (1, 0) — likely a sound/SFX trigger\n  (\"play SFX 1, channel 0\" or similar battle\
+  \ notifier).\n- The +0x1D index and +3 state fields, together with sub_812B318 and sub_812B218, identify\n\
+  \  this as a battle-object animation/state tick function (e.g. chip/attack frame advance).\n- Returns\
+  \ silently (pops {r4,pc}) after either branch; caller-supplied r4-r7 are preserved.\n\nRegister form,\
+  \ old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).\n\
+  Earlier reading by a model, judged not quite right: Battle object hook that reads the +0x1D state index,\
+  \ queries sub_812B318 (with an optional sub_812B318-cleanup call when sub_812B318 returns non-zero in\
+  \ r1), and when the cached r2 result equals 3 sets the object's +3 state byte to 4 and invokes sub_811A610(1,\
+  \ 0).\nEarlier reading by a model, judged not quite right: Calls battleObject_advanceChipAnimFrames_812B318\
+  \ with the byte at r5+0x1D, also calls sub_812B218 if it returns nonzero r1, and if its r2 result was\
+  \ 3, sets the byte at r5+3 to 4 and calls sprite_setEntityAnimation with r0 = 1, r1 = 0."
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file
+    inbox_farm_old_5.c sub_8129808
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8129808
+
+    ./wf verify --function sub_8129808 --snapshots build-snapshots'
+  result: 'captured calls: 23 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    296 out of domain (verify run convert-20261011-053938-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8129808
+
+    ./wf verify --function sub_8129808 --snapshots build-snapshots'
+  result: 6 compared, 0 differed, 18 out of domain (verify run convert-20261011-053938-verify-3)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8129808
+
+    ./wf verify --function sub_8129808 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-053938-verify-3)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^08129808 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Reads the byte at obj+0x1D and passes it to battleObject_advanceChipAnimFrames_812B318. If the
+    returned state equals 3, it writes 4 to the object's +3 state byte and calls sprite_setEntityAnimation(1,
+    0).
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee name battleObject_advanceChipAnimFrames_812B318 describes a per-object frame advance,
+    and sub_81297DC dispatches to this function from the same state byte, which fits a per-frame chip
+    animation tick.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129808|battleObject_tickChipAnimState_8129808'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 8815; null deterministic): return:0:
+    oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x756, sound_io@8816 x148, screen@50
+    x59; return:1: oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x756, sound_io@8816
+    x148, screen@50 x59; skip: oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x912,
+    sound_io@8816 x174, screen@50 x59. Screenshots: NetBattle menu. Baseline shows the SnglBatt, TrplBatt
+    and RandBatt buttons; patched frames show those buttons missing or garbled, with a red block where
+    they were. Verdict hypothesis: The change is on the network menu buttons, not on battle objects, so
+    it does not fit a battle object state hook. The visible change has no clear relation to the proposed
+    meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8129808 --intervention skip --route menus3 --frames 120
+  result: 'skip: oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x912, sound_io@8816
+    x174, screen@50 x59'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#0x1d]; bl battleObject_advanceChipAnimFrames_812B318; mov r4,r2; tst r1,r1; beq
+    skips bl sub_812B218. cmp r4,#3; then strb 4 to [r5,#3] and bl sprite_setEntityAnimation with r0=1,
+    r1=0. The only referrer, battleState_dispatchPhaseHandler_81297DC, selects a handler by the byte at
+    r5+3.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r5,#0x1d]; bl battleObject_advanceChipAnimFrames_812B318; mov r4, r2; tst r1, r1;
+    beq skips the call to sub_812B218. cmp r4, #3; bne exits. Otherwise strb 4 to [r5,#3], then sprite_setEntityAnimation
+    with r0=1, r1=0. push {r4,lr} and pop {r4,pc} preserve r4.'
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly keeps r2 in r4, calls sub_812B218 only when r1 is nonzero, then compares r4 with
+    3 before storing 4 at r5+3 and calling sprite_setEntityAnimation with 1 and 0.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129808' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The dispatcher reads the byte at r5+3 to pick a handler, so writing 4 there changes the phase.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8129808
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: menus3 1 2 3 4 8 13
+  predictions:
+  - when: '1'
+    then: arg(battleObject_advanceChipAnimFrames_812B318, 0) == u8(r5 + 0x1d)
+    round: 1
+  - when: '1'
+    then: (calls(sub_812B218) > 0) == (result(battleObject_advanceChipAnimFrames_812B318, 1) != 0)
+    round: 1
+  - when: result(battleObject_advanceChipAnimFrames_812B318, 2) == 3
+    then: after(u8(r5 + 3)) == 4
+    round: 1
+  - when: result(battleObject_advanceChipAnimFrames_812B318, 2) == 3
+    then: arg(sprite_setEntityAnimation, 0) == 1 and arg(sprite_setEntityAnimation, 1) == 0
+    round: 1
+  - when: result(battleObject_advanceChipAnimFrames_812B318, 2) != 3
+    then: calls(sprite_setEntityAnimation) == 0
+    round: 1
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm33_81263D0.c
+  where: recomp 2a51d63
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-10-14'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7db59311
+  tool: tools/symdoc.py
+- date: '2026-10-18'
+  what: doc comment (symdb block) at the definition
+  where: bn6f f1247f4d
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8129808 -> battle_advanceChipAnimAndSetAnim1On3_8129808
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm33_81263D0.c
+coverage:
+- menus3
+open_questions:
+- The context does not show what the returned r2 value 3 stands for, or what the states at r5+3 mean.
+sources:
+- tools/wf run convert-20261011-053938
+- recomp 2a51d63
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
+signature:
+  c: void sub_8129808(SubMenu *r5)
+  params:
+  - reg: r5
+    type: SubMenu *
+    name: r5
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r5; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
+  - 'r5: captures: 23 calls, struct sSubmenu'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:6e4fd98ac083c1a5
+  range: 0x08129808-0x0812982C
+  contract: r5 lr -> r4 r5 r6; clobbers nz c v r0 r1 r2 r3 lr
+  callees:
+    sub_812B318: r0 r1 r2 r3 r4 r5 r6 r7 lr
+    sub_812B218: r0 r1 r2 r3 r4 r5 r6 r7 lr
+    sub_811A610: v r2 r4 r5 lr
+  headers: 88d11ef26149
+  lifter: 70c8d832ffcf
+  prompt: unknown
+  model: unknown
+  run: unknown
+  body: ff9e4c048442acba
+  installed: 2a51d63
+  stamped: '2026-10-12'
+previous_names:
+- sub_8129808

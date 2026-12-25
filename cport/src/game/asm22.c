@@ -119,7 +119,7 @@ Next spawn_spawnObjectSwarm(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086FA4 ── */
+/* ── ow_testTableEventFlag_8086FA4 ── */
 EventFlagByte story_flag_test(u32 flag);
 
 enum {
@@ -148,8 +148,8 @@ SlotFlagTest battle_slot_flag_is_set(void) {
     return result;
 }
 
-/* sub_8086FA4() -> r0 = 1 if the slot's event flag is set, else 0; r1 and r3 as the flag test leaves them. */
-Next sub_8086FA4(void) {
+/* ow_testTableEventFlag_8086FA4() -> r0 = 1 if the slot's event flag is set, else 0; r1 and r3 as the flag test leaves them. */
+Next ow_testTableEventFlag_8086FA4(void) {
     SlotFlagTest result = battle_slot_flag_is_set();
     R0 = result.is_set;
     R1 = result.flag_mask;

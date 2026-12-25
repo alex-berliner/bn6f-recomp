@@ -171,7 +171,7 @@ static void gen_state_handler_81179AE(Cpu *in, u32 (*rnd)(void)) {
 /* Functions that jump through a table on a selector byte at [rB + OFF] (tools/abi/jump_tables.py writes
  * the list): the game only stores selectors the table has; a random byte indexes past it, where the
  * original jumps through whatever word follows (now and then code, so it returns: 0x6C sends
- * submenu_runModeHandler_811BD64 to sub_811BDEC) and readable C that switches on the table's values does
+ * submenu_runModeHandler_811BD64 to sprite_callAdjustByOffset_811BDEC) and readable C that switches on the table's values does
  * nothing. Give rB a work area in EWRAM and the selector a value the table has. */
 typedef struct { const char *name; u8 base, off, entries; } JumpTableInput;
 static const JumpTableInput kJumpTables[] = {

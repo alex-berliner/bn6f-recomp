@@ -90,6 +90,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Writes 0x13 to r5+0x10, runs the link mode handler
   (4: calls sub_812ED58; 1: returns), otherwise may copy r5+0x26 and r5+0x2A (bit 15 cleared) into a link state
   record, then either calls sub_812F000(8) or sets r5+3 to 8 when two 0x10-byte records both match the link state

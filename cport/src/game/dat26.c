@@ -107,7 +107,7 @@ Next ow_player_dispatchStateHandler_8092E78(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8092EC4 ── */
+/* ── groundmanMinigame_startCenterOnCell_8092EC4 ── */
 u32 pick_tile_toward_object(void);
 OWPlayerCoords read_ow_player_coords(void);
 u32 groundman_player_grid_index(void);
@@ -160,8 +160,8 @@ static u32 groundman_minigame_center_player_on_panel(u8 *state, u32 state_addres
     return angle.first_hi;
 }
 
-/* sub_8092EC4() -> r0 = 1 (r1-r3 are left as the last callees set them; r4-r7 are preserved) */
-Next sub_8092EC4(void) {
+/* groundmanMinigame_startCenterOnCell_8092EC4() -> r0 = 1 (r1-r3 are left as the last callees set them; r4-r7 are preserved) */
+Next groundmanMinigame_startCenterOnCell_8092EC4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     R2 = groundman_minigame_center_player_on_panel(G(u8, R5), R5, G(u32, R7));
     R0 = 1;

@@ -6474,7 +6474,7 @@ static inline call_CopyByEightWords_result_copy_8002668 call_CopyByEightWords_co
 
 /* Copy the chatbox tile-row source into its scratch buffer (32 words). */
 static void copy_chatbox_scratch(void) {
-    call_CopyByEightWords_copy_8002668(A_dword_86A5500, A_chatboxTileRowScratchBuf, 0x20);
+    call_CopyByEightWords_copy_8002668(A_copiedData_86A5500, A_chatboxTileRowScratchBuf, 0x20);
 }
 
 /* Copy the second source block into its work buffer (32 words). Shared by both entries. */

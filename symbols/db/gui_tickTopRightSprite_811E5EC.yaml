@@ -2,34 +2,32 @@ name: gui_tickTopRightSprite_811E5EC
 address: '0x0811E5EC'
 kind: function
 status: probable
-summary: 'Proposed name: gui_tickTopRightSprite_811E5EC. Per-frame tick for the top-right GUI sprite:
-  calls sub_811E600 to refresh the flag mask, then runs sprite_update on the object''s sprite.'
+summary: 'Proposed name: gui_tickTopRightSprite_811E5EC. Per-frame tick for the top-right GUI sprite: calls sub_811E600
+  to refresh the flag mask, then runs sprite_update on the object''s sprite.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initGuiTopRightSprite creates the fixed top-right GUI sprite and calls this function, which
-    fits a per-frame update routine for that sprite.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E5EC|gui_tickTopRightSprite_811E5EC'
-    bn6f | grep -v '// symdb:'
+  detail: initGuiTopRightSprite creates the fixed top-right GUI sprite and calls this function, which fits a per-frame
+    update routine for that sprite.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E5EC|gui_tickTopRightSprite_811E5EC' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_811E600 to refresh a value in the sprite struct and then calls sprite_update,
-    so it is a tick that refreshes state and then advances the sprite.
+  detail: The function calls sub_811E600 to refresh a value in the sprite struct and then calls sprite_update, so
+    it is a tick that refreshes state and then advances the sprite.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The assembly is a plain sequence: push lr, bl sub_811E600, bl sprite_update, pop pc. It does
-    nothing else, so the summary of refreshing a value and then running the sprite update matches.'
+  detail: 'The assembly is a plain sequence: push lr, bl sub_811E600, bl sprite_update, pop pc. It does nothing
+    else, so the summary of refreshing a value and then running the sprite update matches.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E5EC' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The top-right naming comes from initGuiTopRightSprite, which the context lists as the caller
-    that builds this object. That caller is only probable, so the top-right part is supported but not
-    confirmed.
+  detail: The top-right naming comes from initGuiTopRightSprite, which the context lists as the caller that builds
+    this object. That caller is only probable, so the top-right part is supported but not confirmed.
 open_questions:
-- The exact meaning of the refreshed value and whether sub_811E57C is the true per-frame caller is not
-  shown.
+- The exact meaning of the refreshed value and whether sub_811E57C is the true per-frame caller is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -50,5 +48,9 @@ changes:
   what: rename sub_811E5EC -> gui_tickTopRightSprite_811E5EC
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 previous_names:
 - sub_811E5EC

@@ -314,7 +314,7 @@ Next battle_initObjectSpriteAndStartAnimation_811CC0C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811CC26 ── */
+/* ── battleObject_setVisibleAndAdd2ToCounter0C_811CC26 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void add_to_counter_at_0C(u32 amount, S2008450 *object);
 /* generated wrapper: counter_addU32_r5Plus0C_811CC60 calls its typed function add_to_counter_at_0C directly (C values, no guest registers) */
@@ -336,8 +336,8 @@ u32 set_status_bit1_and_add_counter(BattleObject *object, S2008450 *objectAddr) 
     return (uintptr_t)objectAddr;
 }
 
-/* sub_811CC26(r5 = object) -> r5 = object, r0 = 1, flags from that result */
-Next sub_811CC26(void) {
+/* battleObject_setVisibleAndAdd2ToCounter0C_811CC26(r5 = object) -> r5 = object, r0 = 1, flags from that result */
+Next battleObject_setVisibleAndAdd2ToCounter0C_811CC26(void) {
     R5 = set_status_bit1_and_add_counter(G(BattleObject, R5), G(S2008450, R5));
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
@@ -422,7 +422,7 @@ Next battleObject_getUnk_0cPtr_811CC68(void) {
 
 /* ── object_dispatchByStateByte08_811CC74 ── */
 /* Handler table at A_off_811CC88, indexed by the state byte at object+8:
- *   +0 object_initVariant, +4 object_runStateHandler, +8 sub_811D2E0 (Thumb addresses). */
+ *   +0 object_initVariant, +4 object_runStateHandler, +8 sprite_clearScaleAndMakeUnscalable_811D2E0 (Thumb addresses). */
 
 /* Calls a guest handler through its address with r0 = handler and r1 = state index,
  * as the original does, and returns the handler's r0. */
@@ -1651,7 +1651,7 @@ Next sub_811D120(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811D124 ── */
+/* ── object_dispatchByState_811D124 ── */
 /* the handlers of off_811D138 (typed functions, called directly) */
 u32 reset_object_state_sub_811D148(Rec_reset_object_state_obj *obj);
 SpriteTimerTick sprite_timer_tick(S2008450 *sprite_addr);
@@ -1690,8 +1690,8 @@ static void run_object_state_handler_sub_811D124(Rec_run_object_state_handler_su
     }
 }
 
-/* sub_811D124(r5 = object) -> whatever the state handler returns */
-Next sub_811D124(void) {
+/* object_dispatchByState_811D124(r5 = object) -> whatever the state handler returns */
+Next object_dispatchByState_811D124(void) {
     run_object_state_handler_sub_811D124(G(Rec_run_object_state_handler_sub_811D124_object, R5), G(Rec_reset_object_state_obj, R5), G(S2008450, R5), G(Rec_tick_countdown_timer_obj_2, R5));
     RETURN_TO_CALLER();
 }
@@ -2123,7 +2123,7 @@ Next object_waitTimerGotoState23(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811D2E0 ── */
+/* ── sprite_clearScaleAndMakeUnscalable_811D2E0 ── */
 void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
 
 /* Zero the sprite's scale counter and rebuild the sprite as unscalable. */
@@ -2131,8 +2131,8 @@ static void clear_scale_counter_and_unscalable(u32 sprite_addr) {
     clear_scale_counter_and_make_unscalable(sprite_addr);
 }
 
-/* sub_811D2E0(r5 = sprite, lr = return address) */
-Next sub_811D2E0(void) {
+/* sprite_clearScaleAndMakeUnscalable_811D2E0(r5 = sprite, lr = return address) */
+Next sprite_clearScaleAndMakeUnscalable_811D2E0(void) {
     u32 return_addr = LR;                     /* keep the caller's return address across the call */
     clear_scale_counter_and_unscalable(R5);
     LR = return_addr;
@@ -4177,7 +4177,7 @@ static void call_state_handler_sub_811DC34(u32 handler, u32 state) { /* register
 /* Run the handler for the object's current state:
  *   0: sprite_initStateAndCoordinates_811DC54
  *   4: sprite_updateIfFlagSet
- *   8: sub_811DC80
+ *   8: sprite_clearScaleState_811DC80
  * Whatever the handler leaves in the registers and flags is the result. */
 static void run_object_state(Rec_run_object_state_object_4 *object) {
     u32 state = object->unk_08;
@@ -4253,7 +4253,7 @@ Next sprite_updateIfFlagSet(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811DC80 ── */
+/* ── sprite_clearScaleState_811DC80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
@@ -4267,9 +4267,9 @@ void tail_clear_scale_counter_and_make_unscalable_sub_811DC80(S2008450 *sprite_a
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811DC80(sprite_arg);
 }
 
-/* sub_811DC80(r5 = sprite) -> r0-r7, flags. The original saves lr, calls the helper and
+/* sprite_clearScaleState_811DC80(r5 = sprite) -> r0-r7, flags. The original saves lr, calls the helper and
  * returns to the saved lr, so lr comes back unchanged. */
-Next sub_811DC80(void) {
+Next sprite_clearScaleState_811DC80(void) {
     u32 return_addr = LR;
     tail_clear_scale_counter_and_make_unscalable_sub_811DC80(G(S2008450, R5));
     LR = return_addr;
@@ -12790,7 +12790,7 @@ Next pack_reAddChipsFromFolders(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81207C4 ── */
+/* ── packRecordFieldsToHalfwords_81207C4 ── */
 /* Each 0x20-byte row record holds a packed word at +0x1C:
  *   bits 7..15  9-bit upper field  (the row is skipped when this is zero)
  *   bits 0..6   7-bit lower field
@@ -12829,9 +12829,9 @@ void pack_row_entries(PackedRowRecord *rows, u16 *out) {
     } while (row < rows_end);
 }
 
-/* sub_81207C4(r0 = rows base, r1 = output pointer) -> nothing.
+/* packRecordFieldsToHalfwords_81207C4(r0 = rows base, r1 = output pointer) -> nothing.
  * r4..r7 are restored by the original's pop, so the adapter leaves them alone. */
-Next sub_81207C4(void) {
+Next packRecordFieldsToHalfwords_81207C4(void) {
     pack_row_entries(G(PackedRowRecord, R0), G(u16, R1));
     RETURN_TO_CALLER();
 }

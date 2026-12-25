@@ -101,6 +101,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Link-wait step: stores the flagged folder cursor index
   in r5+0x2a, sends it with r5+0x26 in the link entry, and once both received entries match the link state, compares
   them and either starts a wait timer (with script 0x40 unless r0 is 2) or, if the chosen entry''s +0xA is not 0xDC,

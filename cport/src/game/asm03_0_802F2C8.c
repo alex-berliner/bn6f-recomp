@@ -5251,7 +5251,7 @@ Next sub_80312D0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8031302 ── */
+/* ── camera_moveByHalfScrollDelta_8031302 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sub_8031122 has no typed C interface yet */
 static inline u32 call_sub_8031122_sub_8031302(u32 r0, u32 r5) {
@@ -5303,9 +5303,9 @@ static u32 camera_follow_scroll_step(u32 r0_in, u32 r5_in, u32 r12_in) {
     return r12_in | 3u;
 }
 
-/* sub_8031302: the original pops r0-r2 and r5 back to their entry values, so the adapter
+/* camera_moveByHalfScrollDelta_8031302: the original pops r0-r2 and r5 back to their entry values, so the adapter
  * saves them at entry and writes them back before returning. */
-Next sub_8031302(void) {
+Next camera_moveByHalfScrollDelta_8031302(void) {
     u32 in_r0 = R0, in_r1 = R1, in_r2 = R2, in_r5 = R5;
     R12 = camera_follow_scroll_step(in_r0, in_r5, R12);
     R0 = in_r0;

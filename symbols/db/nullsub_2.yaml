@@ -41,6 +41,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_2 does; its entry would settle this label.
 sources:

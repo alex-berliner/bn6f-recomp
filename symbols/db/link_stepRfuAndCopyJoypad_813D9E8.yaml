@@ -1,0 +1,86 @@
+name: link_stepRfuAndCopyJoypad_813D9E8
+address: '0x0813D9E8'
+kind: function
+status: probable
+summary: 'Proposed name: link_stepRfuAndCopyJoypad_813D9E8. Runs one RFU link connection step (sub_8148FC0),
+  then copies the current joypad halfword to +0x0 and +0xA of eStruct2036780 (sub_813DAF4).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: 'The body is two calls in sequence: sub_8148FC0 first, then sub_813DAF4. Nothing else happens
+    in the function.'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_8148FC0 is described as one step of the link shutdown or teardown state machine. sub_813DAF4
+    copies the joypad state into an input struct. e_stepState dispatches to this function through its
+    handler table, so it is one per-step handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D9E8|link_tickShutdownAndLatchInput_813D9E8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is push {lr}; bl sub_8148FC0; bl sub_813DAF4; pop {pc}. e_stepState refers to it, and
+    that function dispatches through a 2-entry handler table indexed by the byte at eS200BC50+1.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is push {lr}, bl sub_8148FC0, bl sub_813DAF4, pop {pc}. It has no tests or writes of
+    its own apart from the stack. The callee entries describe sub_8148FC0 as running one RFU connection
+    step and sub_813DAF4 as copying the joypad halfword into eStruct2036780.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is two calls in order, sub_8148FC0 then sub_813DAF4, with no other logic.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D9E8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee entries (both probable) describe an RFU connection step and a joypad halfword copy.
+    Nothing shown supports the 'shutdown' wording in the readable C comment.
+  refs:
+  - cport/src/game/asm37_0.c
+open_questions:
+- The code does not show that this is a shutdown step. The C comment marks the function as unreachable
+  dead code. The listed referrer e_stepState does not show how it reaches this function.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_813D9E8 -> link_stepRfuAndCopyJoypad_813D9E8
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs one step of the link shutdown state
+  machine and then latches the joypad keys.
+
+  Earlier reading by a model, judged not quite right: Runs one step of the link shutdown state machine
+  (sub_8148FC0), then calls sub_813DAF4, which copies the current joypad keys into a fixed struct.'
+previous_names:
+- sub_813D9E8

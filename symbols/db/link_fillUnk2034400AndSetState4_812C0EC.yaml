@@ -2,48 +2,46 @@ name: link_fillUnk2034400AndSetState4_812C0EC
 address: '0x0812C0EC'
 kind: function
 status: probable
-summary: 'Proposed name: link_fillUnk2034400AndSetState4_812C0EC. Calls camera_copyLinkStateToEnd, fills
-  unk_2034400 with sub_812C21C (byte r5+0x12 nonzero) or event_mergeFlagRegions (zero), stores 0x30 or
-  0x48 at +8 and 0x4321 at +0xA of the returned pointer, sets state byte r5+3 to 4, clears word r5+0x40
-  and returns 0.'
+summary: 'Proposed name: link_fillUnk2034400AndSetState4_812C0EC. Calls camera_copyLinkStateToEnd, fills unk_2034400
+  with sub_812C21C (byte r5+0x12 nonzero) or event_mergeFlagRegions (zero), stores 0x30 or 0x48 at +8 and 0x4321
+  at +0xA of the returned pointer, sets state byte r5+3 to 4, clears word r5+0x40 and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls camera_copyLinkStateToEnd, then picks 0x30 or 0x48 by the flag at r5+0x12. It writes 0x4321
-    to the second halfword of the end struct, sets r5+3 to 4 and clears r5+0x40.
+  detail: Calls camera_copyLinkStateToEnd, then picks 0x30 or 0x48 by the flag at r5+0x12. It writes 0x4321 to the
+    second halfword of the end struct, sets r5+3 to 4 and clears r5+0x40.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_812C0CC, which dispatches it. The state write to 4 matches the next step
-    in the dispatch sequence.
+  detail: Its only caller is sub_812C0CC, which dispatches it. The state write to 4 matches the next step in the
+    dispatch sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C0EC|camera_prepareEndStateAndAdvance_812C0EC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r7, r0 keeps the result of camera_copyLinkStateToEnd. strh r1, [r7,#8] and strh 0x4321,
-    [r7,#0xa] write through it. ldrb r1, [r5,#0x12] and beq choose sub_812C21C with 0x30 or event_mergeFlagRegions
-    with 0x48. Both calls get r0 = unk_2034400. strb 4 to [r5,#3], then str 0 to [r5,#0x40]. r0 is still
-    0 at return.
+  detail: mov r7, r0 keeps the result of camera_copyLinkStateToEnd. strh r1, [r7,#8] and strh 0x4321, [r7,#0xa]
+    write through it. ldrb r1, [r5,#0x12] and beq choose sub_812C21C with 0x30 or event_mergeFlagRegions with 0x48.
+    Both calls get r0 = unk_2034400. strb 4 to [r5,#3], then str 0 to [r5,#0x40]. r0 is still 0 at return.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly keeps the first call's r0 in r7, branches on byte r5+0x12 to one of two fill routines
-    on unk_2034400, then does the two halfword stores through r7.
+  detail: The assembly keeps the first call's r0 in r7, branches on byte r5+0x12 to one of two fill routines on
+    unk_2034400, then does the two halfword stores through r7.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C0EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It ends with strb 4 to r5+3, which is the state byte the dispatcher uses, then stores 0 to r5+0x40
-    and leaves r0 as 0.
+  detail: It ends with strb 4 to r5+3, which is the state byte the dispatcher uses, then stores 0 to r5+0x40 and
+    leaves r0 as 0.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The context does not show what pointer camera_copyLinkStateToEnd returns, so the record written
-    at +8 and +0xA is not identified.
+  detail: The context does not show what pointer camera_copyLinkStateToEnd returns, so the record written at +8
+    and +0xA is not identified.
   refs:
   - cport/src/game/asm33_81263D0.c
 open_questions:
@@ -71,7 +69,11 @@ changes:
   what: rename sub_812C0EC -> link_fillUnk2034400AndSetState4_812C0EC
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Copies link state into the end camera, fills
-  in the end-camera values and event flag data, then moves the state machine on.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Copies link state into the end camera, fills in the
+  end-camera values and event flag data, then moves the state machine on.'
 previous_names:
 - sub_812C0EC

@@ -1,0 +1,79 @@
+name: cutsceneWarp_8084B10
+address: '0x08084B10'
+kind: data
+status: confirmed
+summary: 'Proposed name: cutsceneWarp_8084B10. Warp record, the warp destination record of a warp in cutscenescript_8084ACC.'
+details: 'Earlier reading by a model, not checked: Four-word warp parameter block passed to a warp command,
+  likely giving the destination and target values.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8084ACC passes this label as ptr3 to cs_warp_cmd_8038040_2, so it is the warp
+    data for that call.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8084B10|cutsceneWarpDestination_8084B10'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8084ACC; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is four words (0x05000003, 0x01460000, 0x001C0000, 0x00400000), which look like packed
+    warp fields such as map, position, or flags.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8084B10|cutsceneWarpDestination_8084B10)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8084B10:: / .word 0x05000003, 0x01460000, 0x001C0000, 0x00400000
+    /  / ccs_8084B20: / ccs_set_camera_pos hword1=0x0940 hword3=0x0900 hword5=0xFE00'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets
+    here from the pointer at 0x08084AFC in cutscenescript_8084ACC. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8084B10
+  result: explained by the scripts walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: copied to the warp state at 0x02011BB0; map_triggerEnterMapOnWarp_8005C04 and EnterMap
+    take the new map from it.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 byte_8084B10
+  result: 'confirmed by the rule for: warp record'
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_8084B10 -> cutsceneWarp_8084B10
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8084B10

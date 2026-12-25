@@ -1,0 +1,65 @@
+name: battle_setEntryField44_802EFF8
+address: '0x0802EFF8'
+kind: function
+status: probable
+summary: 'Proposed name: battle_setEntryField44_802EFF8. Stores r1 into the word at +0x44 of entry number
+  r0 in the 0x1D0-byte entry array at unk_2036120.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It saves r1, calls getEntryPtr_2036120_1D0_802E070 with the index in r0 to get a record address,
+    then writes the saved r1 to [r0,#0x44].
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_802EF74 is described as picking the frontmost linked battle object from alliance slots and
+    storing it, which fits a store of a target value into a slot field. That description is itself only
+    a proposal.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EFF8|battle_setSlotFrontTargetField_802EFF8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The callee getEntryPtr_2036120_1D0_802E070 indexes a fixed-stride 0x1D0 record array, so the
+    store lands in one slot record.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r1 is saved around bl getEntryPtr_2036120_1D0_802E070, then str r1, [r0,#0x44]. The only caller,
+    sub_802EF74, passes its argument XOR 1 and the pointer chosen by battle_pickMoreFrontObject.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code saves r1, calls getEntryPtr_2036120_1D0_802E070 with r0 as the index, restores r1 and
+    does str r1, [r0,#0x44].
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EFF8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed caller, sub_802EF74, is described as working with the +0x44 word of these entries.
+open_questions:
+- The context does not show what the +0x44 field is used for.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_802EFF8 -> battle_setEntryField44_802EFF8
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Fetches one alliance slot record by index
+  and stores a value into its field at offset 0x44.'
+previous_names:
+- sub_802EFF8

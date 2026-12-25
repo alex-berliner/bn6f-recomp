@@ -339,7 +339,7 @@ Next sub_812C320(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812C3BC ── */
+/* ── submenu_linkSelectionStep_812C3BC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: submenu_getRotatedEntryHalfword_812D854 has no typed C interface yet */
 static inline u32 call_sub_812D854(void) {
@@ -583,7 +583,7 @@ static void update_link_screen(u32 dispatchArg, u32 context, SubMenu *screen,
     call_submenu_drawScreenElement_sub_812C3BC();
 }
 
-Next sub_812C3BC(void) {
+Next submenu_linkSelectionStep_812C3BC(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     update_link_screen(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R4 = saved4;
@@ -593,7 +593,7 @@ Next sub_812C3BC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812C4E8 ── */
+/* ── submenu_runStateHandler_812C4E8 ── */
 /* register form: the handler is reached through a jump table, and the original
  * saves r4-r7 around it, so whatever a handler does to them must be undone. */
 static void call_state_handler(u32 handler, u32 state_offset) {
@@ -621,8 +621,8 @@ static void dispatch_state_handler(Rec_dispatch_state_handler_object_2 *object) 
     call_state_handler(handler, state_offset);
 }
 
-/* sub_812C4E8(r5 = object); registers and flags are returned as the handler leaves them */
-Next sub_812C4E8(void) {
+/* submenu_runStateHandler_812C4E8(r5 = object); registers and flags are returned as the handler leaves them */
+Next submenu_runStateHandler_812C4E8(void) {
     dispatch_state_handler(G(Rec_dispatch_state_handler_object_2, R5));
     RETURN_TO_CALLER();
 }
@@ -1489,7 +1489,7 @@ static inline call_sub_812D528_result call_sub_812D528(u32 r4, u32 r5, u32 r6, u
 }
 
 void load_background_tile_blocks(void);
-/* generated wrapper: sub_812D378 calls its typed function load_background_tile_blocks directly (C values, no guest registers) */
+/* generated wrapper: bg_copyTwoRegionsToTileBlock1_812D378 calls its typed function load_background_tile_blocks directly (C values, no guest registers) */
 static inline void call_sub_812D378(void) {
     load_background_tile_blocks();
 }
@@ -2280,7 +2280,7 @@ static inline call_sub_812D528_result_sub_812CA84 call_sub_812D528_sub_812CA84(u
 }
 
 void load_background_tile_blocks(void);
-/* generated wrapper: sub_812D378 calls its typed function load_background_tile_blocks directly (C values, no guest registers) */
+/* generated wrapper: bg_copyTwoRegionsToTileBlock1_812D378 calls its typed function load_background_tile_blocks directly (C values, no guest registers) */
 static inline void call_sub_812D378_sub_812CA84(void) {
     load_background_tile_blocks();
 }
@@ -3062,7 +3062,7 @@ static inline call_pack_addAllFolderChipsToPack_result_sub_812CDAC call_pack_add
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_803F798_result;
-/* register form: generated wrapper: sub_803F798 has no typed C interface yet */
+/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
 static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
@@ -3075,7 +3075,7 @@ static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803F798);
+    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
     return (call_sub_803F798_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -4670,7 +4670,7 @@ static inline void call_sub_812D310(void) {
 }
 
 void load_background_tile_blocks(void);
-/* generated wrapper: sub_812D378 calls its typed function load_background_tile_blocks directly (C values, no guest registers) */
+/* generated wrapper: bg_copyTwoRegionsToTileBlock1_812D378 calls its typed function load_background_tile_blocks directly (C values, no guest registers) */
 static inline void call_sub_812D378_sub_812D298(void) {
     load_background_tile_blocks();
 }

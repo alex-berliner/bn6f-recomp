@@ -1,0 +1,93 @@
+name: pet_setCurNaviStatByte62To1_813CE60
+address: '0x0813CE60'
+kind: function
+status: probable
+summary: 'Proposed name: pet_setCurNaviStatByte62To1_813CE60. Sets r2 to 1 and calls sub_813CE6A, which
+  writes it to byte 0x62 of the current PET navi''s NaviStats.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller pet_processPETNaviStatSlots_813CBCC uses 4 * min(count, 3) to index a table, which
+    implies counts starting at 1. This wrapper passes 1 to the shared handler sub_813CE6A, which fits
+    the lowest tier.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE60|pet_applyBugCountTier1_813CE60'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function saves lr, loads 1 into r2, calls sub_813CE6A, and returns. It is a thin wrapper
+    that selects a fixed level for the shared handler.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The assembly is `mov r2, #1` then `bl sub_813CE6A`, and nothing else besides saving and restoring
+    lr. sub_813CE6A leaves r2 unchanged, sets r0 = 0 and r1 = 0x62, and calls SetCurPETNaviStatsByte.
+    pet_processPETNaviStatSlots_813CBCC refers to it, and that function''s entry describes a NaviCust
+    bug dispatch through byte_813CC18.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The assembly is push {lr}; mov r2, #1; bl sub_813CE6A; pop {pc}. The known meaning of sub_813CE6A
+    is that it writes the caller''s r2 into NaviStats byte 0x62 of the current PET navi. pet_processPETNaviStatSlots_813CBCC
+    refers to this function. The C comment says symbols/coverage-exclude.tsv marks it unreachable.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is push, mov r2 #1, bl sub_813CE6A and pop.'
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE60' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee (probable) is described as writing the caller's r2 into NaviStats byte 0x62 of the
+    current PET navi.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A comment in the C says the project marks this function as unreachable dead code. This does
+    not change what the code does.
+  refs:
+  - cport/src/game/asm37_0.c
+open_questions:
+- The context does not show what NaviStats byte 0x62 controls in the game.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_813CE60 -> pet_setCurNaviStatByte62To1_813CE60
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Applies the first-tier bug count effect
+  for a NaviCust bug category by calling the shared bug handler with level 1
+
+  Earlier reading by a model, judged not quite right: Sets r2 to 1 and calls sub_813CE6A, which passes
+  it on to write NaviStats byte 0x62 of the current PET navi.'
+previous_names:
+- sub_813CE60

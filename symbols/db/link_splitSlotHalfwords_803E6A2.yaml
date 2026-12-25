@@ -1,0 +1,69 @@
+name: link_splitSlotHalfwords_803E6A2
+address: '0x0803E6A2'
+kind: function
+status: probable
+summary: 'Proposed name: link_splitSlotHalfwords_803E6A2. Checks slots 1 to 4 for an enabled timer, then
+  copies r6+0x20 bytes of halfwords (source stride 8 from r5) for the first enabled slot into the buffer
+  at r6+0x38 and for the last other enabled slot into r6+0x3C, and returns 0; a slot offset that is not
+  found stays 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A loop steps an index from 0 to 6 in steps of 2 and calls sub_803E78C on each. The first passing
+    index is stored to a stack slot used for the first copy and the second passing index to a second slot.
+    Then a loop copies halfwords from the source table at r5 into the buffers at r3 and r4, advancing
+    the source by 8 bytes and the destinations by 2 each pass, for a count taken from r6+0x20.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_803E564 refers to it, and the routine's pairing of two destination pointers at
+    r6+0x38 and r6+0x3c suggests a pair of parallel output buffers, but the caller's own purpose is not
+    given.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E6A2|battle_copyMatchedColourPairs_803E6A2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The loop calls link_isSlotTimerEnabled_803E78C with 1 to 4. The first hit stores its byte offset
+    at sp+4, and every later hit overwrites sp+8. loc_803E6DC loads halfwords at r5+[sp+4] and r5+[sp+8],
+    stores them through r6+0x38 and r6+0x3C pointers, adds 8 to r5, and counts r6+0x20 down by 2. The
+    routine ends with mov r0,#0 before the pop.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first enabled slot stores its offset (0, 2, 4 or 6) at sp+4. Each later enabled slot overwrites
+    sp+8, and both start at zero.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E6A2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The copy loop reads r5 plus each offset, writes to the two buffers, advances r5 by 8, and counts
+    r6+0x20 down by 2.
+open_questions:
+- The code does not show what the halfwords represent.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803E6A2 -> link_splitSlotHalfwords_803E6A2
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Scans four index slots with a test routine,
+  keeps the first two indices that pass, and copies their 16-bit values from a source table into two destination
+  buffers.'
+previous_names:
+- sub_803E6A2

@@ -1,0 +1,101 @@
+name: chatbox_initTextWindowGfx_804C348
+address: '0x0804C348'
+kind: function
+status: probable
+summary: 'Proposed name: chatbox_initTextWindowGfx_804C348. State 0 handler of the sub_804C30C dispatcher:
+  queues 0x320 bytes to 0x600CA00 and 0x20 bytes to byte_3001B00, sets RenderInfo and Unk2009740 fields,
+  writes 2 to [r5+0x13], calls sub_3005EBA and t3_loadTextWindowTiles, writes 4 to [r5+0x10], then redraws
+  the text window.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_804C348 sits at 0x0804C348 in bn6f/asm/asm03_2.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm03_2.s
+  reproduce: grep -n -B3 -A6 -E '^sub_804C348::?' bn6f/asm/asm03_2.s
+  result: 'definition and lines around it: thumb_func_end sub_804C328 /  / thumb_local_start / sub_804C348:
+    / push {r4-r7,lr} / ldr r0, off_804C3A0 // =byte_86A10D0'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from sub_804C30C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C348' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'Two QueueEightWordAlignedGFXTransfer calls: byte_86A10D0 to 0x600CA00 size 0x320, and battleScreenFlashPalette_86A10B0
+    to byte_3001B00 size 0x20. strh 0x1F09 to RenderInfo+0xA and 0 to +0x1A and +0x18; strb 0x48, 0x37,
+    8, 0x10 to offsets 0 to 3 of the Unk2009740 pointer. Stores 2 at r5+0x13, calls call_sub_3005EBA with
+    r0=0, r1=0, r2=3, r3=0, r4=0x20, r5=0x20, then t3_loadTextWindowTiles and chatbox_redrawTextWindow.
+    Before the last call it stores 4 at r5+0x10. r5 was loaded with 0x20 for the earlier call, and the
+    disassembly comment reads the target as address 0x30.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Two QueueEightWordAlignedGFXTransfer calls copy from byte_86A10D0 and battleScreenFlashPalette_86A10B0.
+    RenderInfo+0xA gets 0x1F09, and +0x18 and +0x1A get 0. Unk2009740 bytes 0 to 3 get 0x48, 0x37, 8,
+    0x10. `strb r0, [r5,#0x13]` stores 2. call_sub_3005EBA then gets r0=0, r1=0, r2=3, r3=0, r4=0x20,
+    r5=0x20. After t3_loadTextWindowTiles, `strb r0, [r5,#0x10]` stores 4 and chatbox_redrawTextWindow
+    is called. The caller sub_804C30C dispatches on the byte at [r5+0x10]. Value 0 runs this function.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly queues both copies, writes 0x1F09 to RenderInfo+0xA, zeroes +0x18 and +0x1A, and
+    stores 0x48, 0x37, 8, 0x10 in Unk2009740 bytes 0 to 3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C348' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The dispatcher runs this routine when [r5+0x10] is 0, and the routine later stores 4 at offset
+    0x10, then calls the redraw.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'Caution: r5 is loaded with 0x20 before call_sub_3005EBA and is not saved by this routine before
+    that load. The disassembly note suggests the store of 4 may not reach the dispatcher''s state byte;
+    the context does not settle this.'
+open_questions:
+- r5 is loaded with 0x20 before call_sub_3005EBA. The context does not show whether the callees restore
+  the original r5, so the target of the 4 written at +0x10 is not certain.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2535ce16
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_804C348 -> chatbox_initTextWindowGfx_804C348
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Queues a 0x320-byte graphics copy to 0x0600CA00
+  and a 0x20-byte palette copy to byte_3001B00, sets RenderInfo+0xA to 0x1F09 and zeroes +0x18 and +0x1A,
+  writes 0x48, 0x37, 8, 0x10 to the Unk2009740 bytes 0 to 3, then calls sub_3005EBA and draws the chatbox
+  text window.'
+previous_names:
+- sub_804C348

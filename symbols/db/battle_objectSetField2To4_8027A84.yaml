@@ -1,0 +1,156 @@
+name: battle_objectSetField2To4_8027A84
+address: '0x08027A84'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_objectSetField2To4_8027A84. Clears the word at r5+0x40 and sets the halfword
+  at r5+2 to 4 on the battle object in r5.'
+interface: void sub_8027A84(void)  /* r5 = actor struct pointer; no return value, flags clobbered */
+details: 'Trivial two-store routine taking the actor/entity struct in r5 (not on the stack, so it is effectively
+  a caller-arranged "this" pointer). It stores 0 as a word at r5+0x40 — most likely a countdown/timer
+  or repeated-action counter used by the battle actor''s logic — and stores the halfword value 4 at r5+2,
+  which in the battle entity layout is typically a state/phase or step field; 4 therefore advances (or
+  resets) the actor into a specific phase. No other fields are touched and nothing is returned; callers
+  only need r5 preserved, and nz flags plus r0 are clobbered. The function immediately returns to the
+  caller''s saved lr.
+
+  Earlier reading by a model, judged not quite right: Resets a battle-actor work counter to 0 and writes
+  4 into its halfword field at +2, likely a phase/state marker.'
+evidence:
+- method: readable-c
+  date: '2026-10-20'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-133908);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c
+    sub_8027A84
+- method: difftest
+  date: '2026-10-20'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8027A84
+
+    ./wf verify --function sub_8027A84 --snapshots build-snapshots'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    177 out of domain (verify run convert-20261020-133908-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-20'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8027A84
+
+    ./wf verify --function sub_8027A84 --snapshots build-snapshots'
+  result: 49 compared, 0 differed, 47 out of domain (verify run convert-20261020-133908-verify-1)
+- method: lockstep
+  date: '2026-10-20'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8027A84
+
+    ./wf verify --function sub_8027A84 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261020-133908-verify-1)
+- method: coverage
+  date: '2026-10-20'
+  detail: 'Executed by: beastsp.'
+  reproduce: grep -l '^08027a84 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleObject_tickPhaseDispatch_8027A58 is the per-frame dispatcher for the same custom-screen
+    battle object, so this routine is a phase transition helper called from it.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027A84|battleObject_resetTimerAndSetPhase4_8027A84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It stores 0 at +0x40 (the frame timer used by sub_802794A) and writes 4 as a halfword at +2
+    (the phase byte checked by sub_802794A and sub_8027834).
+  refs:
+  - cport/src/game/asm03_0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: str of 0 to [r5,#0x40] and strh of 4 to [r5,#2]. The C writes XVelocity = 0 and a u16 over the
+    Type byte and the byte after it. The only referrer is battleObject_tickPhaseDispatch_8027A58, which
+    selects phase handlers for a custom-screen battle object.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is two stores: a word 0 at r5+0x40 and a halfword 4 at r5+2. The readable C does
+    the same and nothing else.'
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027A84' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer is the phase dispatcher for the custom-screen battle object, so r5 is that
+    object. The context does not show what phase 4 does.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8027A84
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; scn_r4_boss1 1; scn_r4_boss4 1; scn_w4b_bxa_dustf3
+    1
+  predictions:
+  - when: '1'
+    then: after(u32(r5 + 0x40)) == 0
+    round: 1
+  - when: '1'
+    then: after(u16(r5 + 2)) == 4
+    round: 1
+  - when: '1'
+    then: stores() <= 6
+    round: 1
+changes:
+- date: '2026-10-20'
+  what: readable C replacement in cport/src/game/asm03_0.c
+  where: recomp 54e8932
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-20'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd28ecf3
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8027A84 -> battle_objectSetField2To4_8027A84
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_0.c
+coverage:
+- beastsp
+open_questions:
+- The context does not show what the word at +0x40 means for this object or what value 4 at +2 selects.
+  The C comment calls +0x40 a work counter, but this code only clears it.
+sources:
+- tools/wf run convert-20261020-133908
+- recomp 54e8932
+previous_names:
+- sub_8027A84

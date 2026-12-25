@@ -984,7 +984,7 @@ static inline call_TakeBugfrags_result call_TakeBugfrags(u32 r0) {
 }
 
 typedef struct { u32 r4; Rec_sub_803F798_result_r5 *r5; Rec_sub_803F798_result_r7 *r7; u32 r8, r9, r10, r11, r12; } call_sub_803F798_result;
-/* register form: generated wrapper: sub_803F798 has no typed C interface yet */
+/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
 static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
@@ -997,7 +997,7 @@ static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803F798);
+    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
     return (call_sub_803F798_result){ R4, G(Rec_sub_803F798_result_r5, R5), G(Rec_sub_803F798_result_r7, R7), R8, R9, R10, R11, R12 };
 }
 
@@ -1877,7 +1877,7 @@ Next chipTrader_waitFlag8ThenRunScript33_809A404(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A44C ── */
+/* ── chipTrader_waitChatboxFlagOrBCancel_809A44C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_menu_drawTraderTilesAndText_809A80C_result_sub_809A44C;
 /* register form: generated wrapper: menu_drawTraderTilesAndText_809A80C has no typed C interface yet */
@@ -1936,7 +1936,7 @@ static inline call_chatbox_runScript_result_sub_809A44C call_chatbox_runScript_s
     return (call_chatbox_runScript_result_sub_809A44C){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Chip trader menu step (sub_809A44C).
+/* Chip trader menu step (chipTrader_waitChatboxFlagOrBCancel_809A44C).
  * Returns 0 when the menu consumed the frame (B pressed, or the chatbox
  * dialogue was started), 1 when the trader is idle and nothing was shown. */
 #define EVENT_1725_FLAG_ARG0 0x17   /* movflag EVENT_1725: r0 */
@@ -1985,8 +1985,8 @@ static u32 chip_trader_menu_step(Rec_chip_trader_menu_step_traderObj *traderObj)
     return 0;
 }
 
-/* sub_809A44C: r5 = trader object. Returns r0 = 0 or 1 with flags set from it. */
-Next sub_809A44C(void) {
+/* chipTrader_waitChatboxFlagOrBCancel_809A44C: r5 = trader object. Returns r0 = 0 or 1 with flags set from it. */
+Next chipTrader_waitChatboxFlagOrBCancel_809A44C(void) {
     R0 = chip_trader_menu_step(G(Rec_chip_trader_menu_step_traderObj, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2178,7 +2178,7 @@ static inline call_GiveBugfrags_result_sub_809A520 call_GiveBugfrags_sub_809A520
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_803F798_result_sub_809A520;
-/* register form: generated wrapper: sub_803F798 has no typed C interface yet */
+/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
 static inline call_sub_803F798_result_sub_809A520 call_sub_803F798_sub_809A520(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
@@ -2191,7 +2191,7 @@ static inline call_sub_803F798_result_sub_809A520 call_sub_803F798_sub_809A520(u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803F798);
+    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
     return (call_sub_803F798_result_sub_809A520){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 

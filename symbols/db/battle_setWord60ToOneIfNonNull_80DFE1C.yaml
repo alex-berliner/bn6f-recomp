@@ -1,0 +1,113 @@
+name: battle_setWord60ToOneIfNonNull_80DFE1C
+address: '0x080DFE1C'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_setWord60ToOneIfNonNull_80DFE1C. When r0 is not 0, writes 1 to the word
+  at r0+0x60.'
+details: 'Earlier reading by a model, judged not quite right: Sets the charge attack stage field to 1
+  on a non-null battle object.
+
+  Earlier reading by a model, judged not quite right: If the pointer in r0 is not 0, writes 1 to the word
+  at r0+0x60; if it is 0, does nothing.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: If r0 is 0, does nothing.
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_chargeAttackUpdate is a charge attack state handler that counts down a charge timer and then
+    waits for input. It calls this routine, which suggests the routine moves the charge attack into an
+    earlier stage.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DFE1C|ai_chargeAttackSetStage1_80DFE1C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine writes the constant 1 to offset 0x60 of the object when the pointer is not null.
+    Its sibling sub_80DFE28 writes 2 to the same offset, so the value looks like a stage index.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`tst r0, r0` then `beq locret_80DFE26` skips the store for a null pointer. `mov r1, #1` and
+    `str r1, [r0,#0x60]` are the only write. There are no calls.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: tst r0,r0; beq skips the store; otherwise mov r1,#1; str r1,[r0,#0x60].
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly tests r0, and when it is nonzero stores the word 1 at [r0+0x60]. The push and pop
+    of r4-r7 have no other effect.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DFE1C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both callers are attack routines, but the context does not show what the field means. The readable
+    C calls it a charge attack stage while writing a member named SubordinateObjectPtr, so neither reading
+    is established.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80DFE1C
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: r0 != 0
+    then: after(u32(r0 + 0x60)) == 1
+    round: 1
+  - when: r0 != 0
+    then: stores() <= 4
+    round: 1
+open_questions:
+- The structure r0 points to and the meaning of +0x60 are not shown. The C names the field SubordinateObjectPtr
+  but calls it a charge attack stage in its comment.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_setWord60ToOneIfNonNull_80DFE1C. If r0 is not 0, writes 1 to the
+    word at r0+0x60. If r0 is 0, does nothing.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80DFE1C -> battle_setWord60ToOneIfNonNull_80DFE1C
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80DFE1C

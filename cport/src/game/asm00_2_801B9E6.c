@@ -5241,7 +5241,7 @@ Next req_countdownDispatch(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801D1F6 ── */
+/* ── sprite_queueSegmentedStrip_801D1F6 ── */
 void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 /* OAM attr0 | attr1 << 16 fields */
@@ -5319,10 +5319,10 @@ static GaugeDrawResult draw_gauge(u32 *nextAttr01) {
     return (GaugeDrawResult){ GAUGE_CAP_ATTR2, false };
 }
 
-/* sub_801D1F6() -> r0, r1, r2 = layer, r3 = list position, flags.
+/* sprite_queueSegmentedStrip_801D1F6() -> r0, r1, r2 = layer, r3 = list position, flags.
  * An early stop gives the flags of comparing an empty count with 0; after the cap,
  * the flags stay as queuing it left them. */
-Next sub_801D1F6(void) {
+Next sprite_queueSegmentedStrip_801D1F6(void) {
     GaugeDrawResult result = draw_gauge(&R0);
     R1 = result.lastValue;
     R2 = GAUGE_LAYER;
@@ -7914,7 +7914,7 @@ Next sprite_queueGfxBatchAndDispatch(void) {
     return DONE;
 }
 
-/* ── sub_801DDD8 ── */
+/* ── battle_call3005EBAAndClearFlag10_801DDD8 ── */
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 u32 clear_flag_bits(u32 clear_mask);
 
@@ -7942,9 +7942,9 @@ static AreaClearResult fill_area_and_clear_flag(void) {
     return (AreaClearResult){ flag_mask, clear_result, AREA_FILL_TILE };
 }
 
-/* sub_801DDD8: besides the mask, leaves behind the flag struct's address, the flag clear's result
+/* battle_call3005EBAAndClearFlag10_801DDD8: besides the mask, leaves behind the flag struct's address, the flag clear's result
  * and the fill tile, as the original's calls do. */
-Next sub_801DDD8(void) {
+Next battle_call3005EBAAndClearFlag10_801DDD8(void) {
     AreaClearResult result = fill_area_and_clear_flag();
     R0 = result.flag_mask;
     R1 = A_eStruct2035280;
@@ -11055,7 +11055,7 @@ Next sub_801E8FA(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E914 ── */
+/* ── digits_storePairInByte2036840_801E914 ── */
 void store_bcd_fields(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_entry *display);
 
 /* Store a pair of numbers (the first as BCD) in the digit buffer at byte_2036840. */
@@ -11063,7 +11063,7 @@ void update_shared_field(u32 first, u32 second) {
     store_bcd_fields(first, second, (Rec_prepare_and_queue_score_tiles_entry *)&byte_2036840);
 }
 
-Next sub_801E914(void) {
+Next digits_storePairInByte2036840_801E914(void) {
     u32 saved_r5 = R5;
     R2 = R1; /* the second number is left here unless the callee overwrites it */
     update_shared_field(R0, R1);
@@ -11454,9 +11454,9 @@ Next submenu_refreshChipListLine(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801EB50 ── */
+/* ── battle_drawTilesTwiceAndClearFlag40000_801EB50 ── */
 /*
- * sub_801EB50: Proposed name: battle_clearBgTileRegionAndFlag_801EB50. Clears a background tile region twice
+ * battle_drawTilesTwiceAndClearFlag40000_801EB50: Proposed name: battle_clearBgTileRegionAndFlag_801EB50. Clears a background tile region twice
  * with the tile drawing routine, then clears the 0x40000 redraw flag bit.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -11465,7 +11465,7 @@ Next submenu_refreshChipListLine(void) {
  * r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_801EB50_typed) */
-static Next L_sub_801EB50(void) {
+static Next L_battle_drawTilesTwiceAndClearFlag40000_801EB50(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; cpu.c = c; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; lr = LR; c = cpu.c; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, lr = LR, c = cpu.c;
@@ -11528,16 +11528,16 @@ L_0801EB50:;
  */
 static u32 sub_801EB50_typed(void) {
     u32 return_address = LR;
-    run(L_sub_801EB50);
+    run(L_battle_drawTilesTwiceAndClearFlag40000_801EB50);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_801EB50() -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 lr) stay in the guest
+ * battle_drawTilesTwiceAndClearFlag40000_801EB50() -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 lr) stay in the guest
  * registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_801EB50(void) {
+Next battle_drawTilesTwiceAndClearFlag40000_801EB50(void) {
     R0 = sub_801EB50_typed();
     return DONE;
 }

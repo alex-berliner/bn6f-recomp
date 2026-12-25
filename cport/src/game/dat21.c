@@ -2144,9 +2144,9 @@ static inline call_init_copyPlayerTrailFromSave_result call_init_copyPlayerTrail
 }
 
 typedef struct { u32 r0, r1, r3, r4; } call_sub_8086FA4_result;
-/* register form: generated wrapper: sub_8086FA4 has no typed C interface yet */
+/* register form: generated wrapper: ow_testTableEventFlag_8086FA4 has no typed C interface yet */
 static inline call_sub_8086FA4_result call_sub_8086FA4(void) {
-    GUEST_CALL(sub_8086FA4);
+    GUEST_CALL(ow_testTableEventFlag_8086FA4);
     return (call_sub_8086FA4_result){ R0, R1, R3, R4 };
 }
 

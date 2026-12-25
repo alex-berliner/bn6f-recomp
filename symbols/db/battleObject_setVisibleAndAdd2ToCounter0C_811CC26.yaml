@@ -1,0 +1,200 @@
+name: battleObject_setVisibleAndAdd2ToCounter0C_811CC26
+address: '0x0811CC26'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_setVisibleAndAdd2ToCounter0C_811CC26. Sets bit 0x02 (visible) in
+  the flags byte of the object at r5, adds 2 to the word at r5+0xC, and returns 1.'
+interface: int sub_811CC26(void *statusByte /* r5 */); // returns 1 always, r1 and flags clobbered
+details: 'Reads the byte at [r5], ORs in 0x02 (bit 1, likely an "active"/"processed" marker), and stores
+  it back. It then invokes sub_811CC60 with r0 = 2, which presumably propagates the same state value (2)
+  to some shared subsystem — possibly registering/enabling a handler, spawning an effect, or advancing
+  a state machine tied to this object. Always returns 1 to its caller, so callers likely use the return
+  value as a success/completion flag. Touches only the single status byte at r5 and the helper; no other
+  memory is written.
+
+  Earlier reading by a model, judged not quite right: Sets bit 1 (0x02) on the status byte pointed to
+  by r5 and calls the sub_811CC60 helper with argument 2, then returns 1.
+
+  Earlier reading by a model, judged not quite right: Sets bit 0x02 (the visible flag) in the object''s
+  byte at r5+0, adds 2 to the word at r5+0xC, and returns 1.'
+evidence:
+- method: readable-c
+  date: '2026-10-08'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
+    sub_811CC26
+- method: difftest
+  date: '2026-10-08'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_811CC26
+
+    ./wf verify --function sub_811CC26 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    174 out of domain (verify run convert-20261008-230952-verify-9)'
+- method: cpu-oracle
+  date: '2026-10-08'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_811CC26
+
+    ./wf verify --function sub_811CC26 --snapshots build-snapshots'
+  result: 12 compared, 0 differed, 12 out of domain (verify run convert-20261008-230952-verify-9)
+- method: lockstep
+  date: '2026-10-08'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_811CC26
+
+    ./wf verify --function sub_811CC26 --snapshots build-snapshots'
+  result: 8/8 routes identical (verify run convert-20261008-230952-verify-9)
+- method: coverage
+  date: '2026-10-08'
+  detail: 'Executed by: maps, menus2, story1, story2.'
+  reproduce: grep -l '^0811cc26 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function ORs 0x02 into the byte at [r5], calls counter_addU32_r5Plus0C_811CC60 with r0 =
+    2, and returns 1 in r0.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_811CA94 lists this routine as the fifth entry of its seven-entry state handler table, and
+    the handler returns 1, which ends the loop in sub_811CA94.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC26|battleObject_setStatusBit1AndCount_811CC26'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 12707; null deterministic):
+    return:0: oam@12709 x118, palette@12729 x98, display_io@12708 x852, sound_io@12708 x142, screen@44
+    x57; return:1: display_io@12708 x12, sound_io@12708 x2, screen@40 x59 HUNG; skip: display_io@12708
+    x12, sound_io@12708 x2, screen@40 x59 HUNG. Screenshots: return:0 changes only the sprite set of a
+    battle intro burst (white rectangles differ in count and position); return:1 and skip both leave the
+    screen blank white or red and hang the game (HUNG). Verdict hypothesis: The proposed status-bit set
+    on a battle object has no visible effect in the intro burst, and two of the three patches hang the
+    game, which the packet treats as no usable evidence.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_811CC26 --intervention return:0 --route scn_battles1_virus
+    --frames 120
+  result: 'return:0: oam@12709 x118, palette@12729 x98, display_io@12708 x852, sound_io@12708 x142, screen@44
+    x57'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0,[r5]; orr with #2; strb r0,[r5]. The readable C names this bit OBJECT_FLAG_VISIBLE.
+    mov r0,#2; bl counter_addU32_r5Plus0C_811CC60 adds r0 to the word at r5+0xC. Then mov r0,#1 sets the
+    return value.'
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5]; mov r1,#2; orr r0,r1; strb r0,[r5]. The readable C names this bit OBJECT_FLAG_VISIBLE.
+    mov r0,#2; bl counter_addU32_r5Plus0C_811CC60, which adds r0 to the 32-bit field at r5+0xC. Then mov
+    r0,#1 sets the return value.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does ldrb [r5], orr with 2, strb [r5]. The readable C names this bit OBJECT_FLAG_VISIBLE.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC26' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It sets r0 to 2 and calls the confirmed counter_addU32_r5Plus0C_811CC60, which adds r0 to the
+    word at r5+0xC. It then sets r0 to 1 before returning.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+changes:
+- date: '2026-10-08'
+  what: readable C replacement in cport/src/game/leaves_farm_3.c
+  where: recomp e9cb27b
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-08'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 3d824122
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_811CAEC.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_811CC26 -> battleObject_setVisibleAndAdd2ToCounter0C_811CC26
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm32_811CAEC.c
+coverage:
+- maps
+- menus2
+- story1
+- story2
+related:
+- counter_addU32_r5Plus0C_811CC60
+open_questions:
+- What the word at +0xC counts, and what the return value 1 tells the state machine that refers to this
+  function.
+sources:
+- tools/wf run convert-20261008-230952
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
+signature:
+  c: bool sub_811CC26(u8 *r5)
+  params:
+  - reg: r5
+    type: u8 *
+    name: r5
+  ret:
+    reg: flag:z
+    type: bool
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r5; result flag:z'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
+  - 'r5: captures: 40 calls, ram eStructArr2008450, eStructArr2008450+0xb0, eStructArr2008450+0x108, eStructArr2008450+0x1b8
+    (stride 0x58)'
+  - 'result: contract: callers test flag:z'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:bf8a19941716f33d
+  range: 0x0811CC26-0x0811CC3A
+  contract: r5 lr -> nz; clobbers c v r0 r1 lr
+  callees:
+    counter_addU32_r5Plus0C_811CC60: '-'
+  headers: 36cdf264ffd0
+  lifter: 70c8d832ffcf
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: convert-20261008-230952
+  body: c7a397f00c219d5b
+  installed: e9cb27b
+  stamped: '2026-10-12'
+previous_names:
+- sub_811CC26

@@ -45,7 +45,7 @@ enum {
     EFFECTS_OVERLAY_ID = 0x10,       /* battle-effects overlay number */
     EFFECTS_LAYOUT_RECORD = 2,       /* layout record passed to the camera setup; meaning not yet known */
     EFFECT_BIT_RECONFIGURE = 8,      /* battle effect bit: reconfigure without a link reset */
-    EFFECTS_MODE_START = 5,          /* sub_803DCE8 mode: fresh start after a link reset */
+    EFFECTS_MODE_START = 5,          /* link_initStateFromRecord_803DCE8 mode: fresh start after a link reset */
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
@@ -69,13 +69,13 @@ static inline void call_eLinkState_ResetForNewUse_803DE88(u32 value) {
 }
 
 typedef struct { u32 camera_state, buffer_a, buffer_b; } call_sub_803DCE8_result;
-/* register form: generated wrapper: sub_803DCE8 has no typed C interface yet */
+/* register form: generated wrapper: link_initStateFromRecord_803DCE8 has no typed C interface yet */
 static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
-    GUEST_CALL(sub_803DCE8);
+    GUEST_CALL(link_initStateFromRecord_803DCE8);
     return (call_sub_803DCE8_result){ R5, R6, R7 };
 }
 

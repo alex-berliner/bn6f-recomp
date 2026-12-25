@@ -2,26 +2,24 @@ name: link_tickStateMachineAndLatchKeys_813D9DC
 address: '0x0813D9DC'
 kind: function
 status: probable
-summary: 'Proposed name: link_tickStateMachineAndLatchKeys_813D9DC. Runs one tick of the wireless link
-  state machine, then calls sub_813DAF4, which copies the first joypad halfword (the keys) into a fixed
-  struct.'
+summary: 'Proposed name: link_tickStateMachineAndLatchKeys_813D9DC. Runs one tick of the wireless link state machine,
+  then calls sub_813DAF4, which copies the first joypad halfword (the keys) into a fixed struct.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function pushes lr, calls sub_8148884, then calls sub_813DAF4, then pops pc. It is a plain
-    two-call wrapper with no logic of its own.
+  detail: The function pushes lr, calls sub_8148884, then calls sub_813DAF4, then pops pc. It is a plain two-call
+    wrapper with no logic of its own.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: e_stepState references this function, and e_stepState uses the eS200BC50 state index to pick
-    handlers, which fits a per-step call sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D9DC|e_runTwoStepCallbacks_813D9DC'
-    bn6f | grep -v '// symdb:'
+  detail: e_stepState references this function, and e_stepState uses the eS200BC50 state index to pick handlers,
+    which fits a per-step call sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D9DC|e_runTwoStepCallbacks_813D9DC' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is push {lr}; bl rfu_linkStateMachineTick_8148884; bl sub_813DAF4; pop {pc}. e_stepState
-    refers to it, and that function dispatches through a 2-entry handler table indexed by the byte at
-    eS200BC50+1.
+  detail: The body is push {lr}; bl rfu_linkStateMachineTick_8148884; bl sub_813DAF4; pop {pc}. e_stepState refers
+    to it, and that function dispatches through a 2-entry handler table indexed by the byte at eS200BC50+1.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
@@ -33,8 +31,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: e_stepState refers to it through a handler table indexed by eS200BC50+1. The joypad copy rests
-    on the description of sub_813DAF4, which is still a hypothesis.
+  detail: e_stepState refers to it through a handler table indexed by eS200BC50+1. The joypad copy rests on the
+    description of sub_813DAF4, which is still a hypothesis.
   refs:
   - cport/src/game/asm37_0.c
 open_questions:
@@ -62,7 +60,11 @@ changes:
   what: rename sub_813D9DC -> link_tickStateMachineAndLatchKeys_813D9DC
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs two step helpers in sequence as one
-  wrapper call for the e step state machine.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs two step helpers in sequence as one wrapper call
+  for the e step state machine.'
 previous_names:
 - sub_813D9DC

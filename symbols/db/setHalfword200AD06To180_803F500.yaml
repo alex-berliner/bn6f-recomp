@@ -1,0 +1,180 @@
+name: setHalfword200AD06To180_803F500
+address: '0x0803F500'
+kind: function
+status: probable
+summary: 'Proposed name: setHalfword200AD06To180_803F500. Stores 180 (0xB4) in the halfword at 0x200AD06
+  (word_200AD04+2) and returns. What the value is used for is not shown.'
+interface: void setTimerTo180Frames(void)
+details: 'A tiny leaf helper: it stores the immediate 0xB4 (180) as a 16-bit value into word_200AD06 (the
+  halfword at word_200AD04+2) and returns. No other state is touched and no value is returned; r0, r1
+  and the NZ flags are clobbered. 180 is a very frame-timer-looking constant (3 seconds at 60 fps), so
+  word_200AD06 is most plausibly a countdown/timer field in some global work area based at word_200AD04,
+  and this function primes or resets it. Without caller context the exact subsystem (screen fade, text
+  delay, battle timeout, etc.) cannot be pinned down.
+
+  Earlier reading by a model, judged not quite right: Writes the constant 0xB4 (180, likely a frame count
+  of 3 seconds) into the halfword at 0x200AD06, probably (re)starting or resetting a global timer.
+
+  Earlier reading by a model, judged not quite right: Stores 180 (0xB4) in the halfword at 0x200AD06;
+  called by EnterMap.'
+evidence:
+- method: readable-c
+  date: '2026-10-08'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
+    sub_803F500
+- method: difftest
+  date: '2026-10-08'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_803F500
+
+    ./wf verify --function sub_803F500 --snapshots build-snapshots'
+  result: 'captured calls: 25 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-230952-verify-9)'
+- method: cpu-oracle
+  date: '2026-10-08'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_803F500
+
+    ./wf verify --function sub_803F500 --snapshots build-snapshots'
+  result: 24 compared, 0 differed, 0 out of domain (verify run convert-20261008-230952-verify-9)
+- method: lockstep
+  date: '2026-10-08'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_803F500
+
+    ./wf verify --function sub_803F500 --snapshots build-snapshots'
+  result: 8/8 routes identical (verify run convert-20261008-230952-verify-9)
+- method: coverage
+  date: '2026-10-08'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3,
+    wander.'
+  reproduce: grep -l '^0803f500 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: EnterMap, the map-entry routine that prepares the overworld, is the only listed caller, so this
+    helper runs as part of map setup and resets a timer for that stage.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F500|map_setTimerTo180Frames_803F500'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function is a leaf that stores the immediate 0xB4 (180) with strh into the halfword at word_200AD06
+    and returns. It touches no other state. The earlier description reads the value as 180 frames at 60
+    fps.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r1, =word_200AD04; mov r0, #0xb4; strh r0, [r1,#0x2]. The only listed caller is EnterMap,
+    the map-entry routine.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r1, =word_200AD04; mov r0, #0xb4; strh r0, [r1,#0x2]. The only listed caller is EnterMap.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads word_200AD04, moves 0xB4 into r0, stores it as a halfword at offset 2, and
+    returns. There are no other writes.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F500' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: EnterMap is the only listed caller. Its description does not say what this halfword is, so reading
+    it as a 3 second timer is a guess.
+  refs:
+  - cport/src/game/asm03_1_1.c
+changes:
+- date: '2026-10-08'
+  what: readable C replacement in cport/src/game/leaves_farm_3.c
+  where: recomp e9cb27b
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-08'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 3d824122
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the
+    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803F500 -> setHalfword200AD06To180_803F500
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_1_1.c
+coverage:
+- battle
+- battles1
+- battlesweep
+- chips
+- fuzz
+- maps
+- menus2
+- story1
+- story2
+- story3
+- wander
+open_questions:
+- What the halfword is used for. No reader is shown, so it is not established that 180 is a frame timer.
+sources:
+- tools/wf run convert-20261008-230952
+signature:
+  c: void sub_803F500(void)
+  params: []
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:6860252ccd0acc98
+  range: 0x0803F500-0x0803F50C
+  contract: lr -> -; clobbers nz r0 r1
+  callees: {}
+  headers: eab563d1eeb4
+  lifter: 70c8d832ffcf
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: convert-20261008-230952
+  body: 4319938bc0e8e5da
+  installed: e9cb27b
+  stamped: '2026-10-12'
+previous_names:
+- sub_803F500

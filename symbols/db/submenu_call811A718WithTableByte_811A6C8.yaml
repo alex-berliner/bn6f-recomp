@@ -1,0 +1,237 @@
+name: submenu_call811A718WithTableByte_811A6C8
+address: '0x0811A6C8'
+kind: function
+status: confirmed
+summary: 'Proposed name: submenu_call811A718WithTableByte_811A6C8. Loads byte r1 of the table at dword_811A6D8
+  (0x1D, 0x1E, 0x1F) into r0 and calls sub_811A718 with that byte and the unchanged index in r1.'
+interface: void sub_811A6C8(uint32_t r1_index); // preserves r5-r9; clobbers r0,r2-r4,r12,lr,NZCV
+details: 'Loads the address of the 3-byte constant dword_811A6D8 (=0x1F1E1D, little-endian
+
+  bytes 0x1D, 0x1E, 0x1F) into r4 via off_811A6D4, then byte-loads r0 from
+
+  [r4 + r1] so r1 selects one of the three bytes. sub_811A718 is invoked with
+
+  that selected value in r0; the function ends with `pop {pc}`, making it a
+
+  tail call to sub_811A718. The only inputs from callers per the contract are
+
+  r1 and r10; r10 is forwarded to sub_811A718, which returns into r11.
+
+
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
+
+  Earlier reading by a model, judged not quite right: Reads one of three packed bytes at 0x0811A6D8 (values
+  0x1D, 0x1E, 0x1F) indexed by r1, then tail-calls sub_811A718 with that byte.
+
+  Earlier reading by a model, judged not quite right: Reads the byte at index r1 of the table at dword_811A6D8
+  (0x1D, 0x1E, 0x1F) and calls sub_811A718 with that byte in r0 and r1 unchanged.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: with no bounds check.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205827);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 15' --file inbox_farm_old_15.c
+    sub_811A6C8
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_811A6C8
+
+    ./wf verify --function sub_811A6C8 --snapshots build-snapshots'
+  result: 'captured calls: 12 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-205827-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_811A6C8
+
+    ./wf verify --function sub_811A6C8 --snapshots build-snapshots'
+  result: 0 compared, 0 differed, 0 out of domain (verify run convert-20261011-205827-verify-3)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_811A6C8
+
+    ./wf verify --function sub_811A6C8 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-205827-verify-3)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^0811a6c8 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Byte-loads from the constant 0x1F1E1D indexed by r1, then tail-calls sub_811A718 with that byte,
+    the same shape as the other two wrappers.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_811A640 dispatches to this handler by menu selection, alongside sub_811A6A0 and sub_811A6B4.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6C8|chapterBlurb_showEntryC_811A6C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 9983; null deterministic): return:0:
+    vram_bg@9985 x103, vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180, screen@66 x50; return:1:
+    vram_bg@9985 x103, vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180, screen@66 x50; skip:
+    vram_bg@9985 x103, vram_obj@9985 x103, display_io@9984 x852, sound_io@9984 x142, screen@66 x50. Screenshots:
+    Baseline shows the NETWORK trade menu (frames 66, 76, 96, 126) with the same navigator text as the
+    patched run. Patched frames show different menu labels (for example NetBattle, Compare, Trade instead
+    of BattleChip, Program, Folder) while the navigator text is unchanged. Verdict hypothesis: The chapter
+    blurb text in the navigator box does not change, and the visible change is in menu labels, which the
+    meaning does not predict.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_811A6C8 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: vram_bg@9985 x103, vram_obj@9985 x103, display_io@9984 x1080, sound_io@9984 x180,
+    screen@66 x50'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r4, =dword_811A6D8; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not written before the call.
+    The table word is 0x1F1E1D, so its first three bytes are 0x1D, 0x1E and 0x1F. submenu_dispatchInputAction_811A640
+    refers to this function.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r4,=dword_811A6D8; ldrb r0,[r4,r1]; bl sub_811A718. The word at the table is 0x1F1E1D. The
+    only referrer is submenu_dispatchInputAction_811A640. The callee is proposed as a chapter blurb text
+    renderer.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does ldrb r0, [r4,r1] with r4 = dword_811A6D8, then bl sub_811A718 and pop {pc}.
+    No compare on r1 is present.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The word 0x1F1E1D gives bytes 0x1D, 0x1E, 0x1F, followed by a zero byte. submenu_dispatchInputAction_811A640
+    refers to this function.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_811A6C8
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1 2
+  predictions:
+  - when: '1'
+    then: calls(sub_811A718) == 1
+    round: 1
+  - when: '1'
+    then: arg(sub_811A718, 0) == u8(dword_811A6D8 + r1)
+    round: 1
+  - when: r1 < 3
+    then: arg(sub_811A718, 0) == 0x1D + r1
+    round: 1
+  - when: '1'
+    then: arg(sub_811A718, 1) == r1
+    round: 1
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm32_8119438.c
+  where: recomp d77f7f1
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: submenu_call811A718WithTableByte_811A6C8. Loads byte r1 of the table at
+    dword_811A6D8 (0x1D, 0x1E, 0x1F) into r0 and calls sub_811A718 with that byte and the unchanged index
+    in r1, with no bounds check.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_811A6C8 -> submenu_call811A718WithTableByte_811A6C8
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm32_8119438.c
+coverage:
+- menus3
+open_questions:
+- What the codes 0x1D to 0x1F select inside sub_811A718.
+sources:
+- tools/wf run convert-20261011-205827
+- recomp d77f7f1
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
+signature:
+  c: void sub_811A6C8(u8 r1)
+  params:
+  - reg: r1
+    type: u8
+    name: r1
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r1; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r1'
+  - 'r1: captures: 12 calls, int 0x0, 0x1, 0x2'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:0e2ec0a04bd22faf
+  range: 0x0811A6C8-0x0811A6DC
+  contract: r1 r10 lr -> r10 r11; clobbers nz c v r0 r1 r2 r3 r4 r12 lr
+  callees:
+    sub_811A718: r10 r11
+  headers: cc5d82072e83
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3
+  run: convert-20261011-205827
+  body: 92ad80461bbe4f4d
+  installed: d77f7f1
+  stamped: '2026-10-12'
+previous_names:
+- sub_811A6C8

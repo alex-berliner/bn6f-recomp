@@ -1,0 +1,131 @@
+name: battleObject_spawnDimmingRegionThenDestroy_80DC588
+address: '0x080DC588'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_spawnDimmingRegionThenDestroy_80DC588. Battle object update: when
+  CurPhase is 0, sets it to 4, spawns a dimming collision region on the object''s panel, plays sound 0x181
+  and sets Timer to 30; later calls decrement Timer and, once it reaches 0, set the destroy state.'
+details: 'Earlier reading by a model, judged not quite right: Runs a short exit sequence: plays a sound
+  effect once, waits about 30 frames, then switches the object to its destroy state.
+
+  Earlier reading by a model, judged not quite right: Battle object update: on the first call it spawns
+  a dimming collision region on the object''s panel, plays sound 0x181 and sets a 30 frame timer; later
+  calls count the timer down and set the destroy state when it runs out.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call (phase 0) it sets the phase to 4, calls sub_80DC5DA, plays sound effect 0x182
+    through PlaySoundEffect, and sets the timer to 0x1E.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On later calls it decrements the timer and, once it is no longer positive, writes CUR_STATE_DESTROY
+    to the current state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_battleSpawnState is the per-object state machine that calls this function, which fits
+    a timed exit before destruction.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC588|battleObject_playExitSoundAndDestroy_80DC588'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When CurPhase is 0: CurPhase = 4, bl battleObject_spawnDimmingRegionOnPanel_80DC5DA, PlaySoundEffect(0x82
+    + 0xFF), Timer = 0x1E. Otherwise Timer is decremented, and at 0 or below CUR_STATE_DESTROY is written
+    to CurStateActionPhaseAndPhaseInitialized.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: When CurPhase is 0 it stores 4, calls battleObject_spawnDimmingRegionOnPanel_80DC5DA, calls
+    PlaySoundEffect with 0x82+0xff = 0x181, and stores 0x1e in Timer. Otherwise it does sub r0,#1 on Timer
+    and stores it. If the result is not greater than 0, it writes CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The CurPhase = 0 path stores 4, calls battleObject_spawnDimmingRegionOnPanel_80DC5DA (status
+    probable), plays sound 0x82 + 0xff = 0x181 and stores 30 in Timer.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC588' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The other path subtracts 1 from Timer and writes CUR_STATE_DESTROY to the state word when the
+    result is not greater than 0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80DC588
+  result: 8 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_x_r11_2 1 2 3 31
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 1
+  - when: '1'
+    then: calls(object_spawnDimmingCollisionRegion) == (BattleObject(r5).CurPhase == 0)
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: any_arg(PlaySoundEffect,0,0x181)
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) == 30
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer > 1
+    then: unchanged(BattleObject(r5).CurState)
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: arg(object_spawnDimmingCollisionRegion, 0) & 0xFF == BattleObject(r5).PanelX and arg(object_spawnDimmingCollisionRegion,
+      1) & 0xFF == BattleObject(r5).PanelY
+    round: 1
+open_questions:
+- The context does not show which game object uses this update or what the dimming region does in play.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80DC588 -> battleObject_spawnDimmingRegionThenDestroy_80DC588
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80DC588

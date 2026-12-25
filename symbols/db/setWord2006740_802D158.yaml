@@ -1,0 +1,70 @@
+name: setWord2006740_802D158
+address: '0x0802D158'
+kind: function
+status: probable
+summary: 'Proposed name: setWord2006740_802D158. Stores r0 in the word at 0x2006740 (dword_2006740) and
+  returns.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function writes its argument r0 into the global at dword_2006740 and does nothing else.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Two callers use it: the Bug Frag trader routine sub_813D48C and the chatbox script handler
+    chatbox_8043A5C. Both act on NaviCust or trade data, so the stored pointer is probably a current entry
+    or target for later use.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D158|battle_setPendingResultEntryPtr_802D158'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm37_0.s, bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r1, =dword_2006740; str r0, [r1]; mov pc, lr. There is nothing else in the body. The Bug
+    Frag trader code sub_813D48C is listed as calling it, and chatbox_8043A5C as referring to it.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is ldr r1, =dword_2006740, then str r0, [r1], then mov pc, lr.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The body is ldr r1 = dword_2006740, str r0, [r1], then return. It does nothing else.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D158' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm37_0.s, bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_813D48C calls it and chatbox_8043A5C refers to it. The context does not show what the stored
+    word represents.
+open_questions:
+- The code here does not show what the word holds or what its readers use it for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_802D158 -> setWord2006740_802D158
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Stores a pointer in a global battle variable,
+  used by the trader and chatbox code paths.
+
+  Earlier reading by a model, judged not quite right: Stores r0 in the word at 0x2006740 (dword_2006740)
+  and returns.'
+previous_names:
+- sub_802D158

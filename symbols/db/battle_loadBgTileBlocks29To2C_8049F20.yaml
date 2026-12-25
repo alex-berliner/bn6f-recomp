@@ -1,0 +1,196 @@
+name: battle_loadBgTileBlocks29To2C_8049F20
+address: '0x08049F20'
+kind: function
+status: probable
+summary: 'Proposed name: battle_loadBgTileBlocks29To2C_8049F20. Loads background tile blocks 0x29, 0x2A,
+  0x2B and 0x2C, in that order, by calling battle_loadBackgroundTileBlockByIndex_803B674 once for each.'
+interface: 'void sub_8049F20(void) /* in: r10, lr (unused); out: r5 (forwarded from sub_803B674); clobbers
+  N Z C V, r0-r3, lr; preserves r4-r7 */'
+details: 'A trivial for-loop that drives r0 through 0x29, 0x2A, 0x2B, 0x2C (inclusive) and
+
+  tail-calls sub_803B674 each iteration. r4 holds the index and is compared as signed
+
+  (BLE, so 0x2C is the final value). No local state besides r4; nothing else is set up
+
+  or torn down. r10 is taken from the caller but never used. The meaningful output is
+
+  whatever sub_803B674 leaves in r5, which the caller of sub_8049F20 observes — the
+
+  function itself does not touch r5, it merely propagates the last call''s value via
+
+  the preserved-register convention. The three consecutive indices immediately before
+
+  the loop''s stop value (0x29-0x2C) and the use of sub_803B674 (which takes a slot id
+
+  in r0) suggest this is "do something to a contiguous block of four slot ids starting
+
+  at 0x29"; whether that is object init, refresh, or clear depends on what sub_803B674
+
+  does and is not resolvable from this function alone.
+
+
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
+
+  Earlier reading by a model, judged not quite right: Loops indices 0x29..0x2C into sub_803B674, presumably
+  initializing/tearing down a small set of slot-like objects.
+
+  Earlier reading by a model, judged not quite right: Calls battle_loadBackgroundTileBlockByIndex_803B674
+  four times, with indices 0x29, 0x2A, 0x2B and 0x2C in that order.'
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
+    sub_8049F20
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8049F20
+
+    ./wf verify --function sub_8049F20 --snapshots build-snapshots'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-203740-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8049F20
+
+    ./wf verify --function sub_8049F20 --snapshots build-snapshots'
+  result: 96 compared, 0 differed, 0 out of domain (verify run convert-20261011-203740-verify-1)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8049F20
+
+    ./wf verify --function sub_8049F20 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-203740-verify-1)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: battles2, maps.'
+  reproduce: grep -l '^08049f20 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_initOverlayScene_8049EBC calls this function while it sets up the battle overlay scene,
+    so it runs as part of scene initialization.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F20|battle_loadBgTileBlockRange_8049F20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop calls sub_803B674 once for each index from 0x29 to 0x2C, and sub_803B674 is described
+    as loading a 32x32 background tile block by index from a ROM table.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 starts at 0x29, is passed in r0 to the callee, is incremented, and the loop repeats while
+    r4 <= 0x2C (ble), so 0x2C is included. The only listed caller is battle_initOverlayScene_8049EBC.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 starts at 0x29, is passed in r0, is incremented, and the loop repeats while r4 <= 0x2C (ble),
+    giving four calls. The only listed caller is battle_initOverlayScene_8049EBC.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r4 starts at 0x29, is passed in r0, and the loop repeats while r4 <= 0x2C (signed), so there
+    are four calls. The confirmed callee loads a background tile block by index, and the only listed caller
+    is the overlay scene init.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F20' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Side notes in the entry and C comment need fixing. The comment omits 0x2C, the call is a normal
+    bl and not a tail call, and pop {r4-r7,pc} restores r5, so r5 is not an output.
+  refs:
+  - cport/src/game/asm03_2.c
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm03_2.c
+  where: recomp d9d3211
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bfc4d430
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8049F20 -> battle_loadBgTileBlocks29To2C_8049F20
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_2.c
+coverage:
+- battles2
+- maps
+related:
+- sub_8049EBC
+open_questions:
+- The context does not show what the four blocks depict.
+sources:
+- tools/wf run convert-20261011-203740
+- recomp d9d3211
+signature:
+  c: void sub_8049F20(void)
+  params: []
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:94df14085658615f
+  range: 0x08049F20-0x08049F32
+  contract: r10 lr -> r5; clobbers nz c v r0 r1 r2 r3 lr
+  callees:
+    sub_803B674: r0 r1 r2 r3 r4 r5 lr
+  headers: 48e76cb80d54
+  lifter: 5faf6f159ab6
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3
+  run: convert-20261011-203740
+  body: e62e7aa8f95b23ef
+  installed: d9d3211
+  stamped: '2026-10-12'
+previous_names:
+- sub_8049F20

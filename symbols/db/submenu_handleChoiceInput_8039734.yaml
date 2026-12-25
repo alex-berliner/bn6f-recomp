@@ -1,0 +1,85 @@
+name: submenu_handleChoiceInput_8039734
+address: '0x08039734'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_handleChoiceInput_8039734. Submenu frame step: when no screen fade is
+  active, B (result 1) sets state byte r5+1 to 0x18, and A or Start (2 or 3) sets it to 0x10, 0x14 or
+  0xC for cursor r5+4 of 1, 2 or other, each with a sound and a fade; it then draws the numbers and cursor
+  and runs the network chatbox script if the cursor changed.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is called from battle_dispatchModeAndRunUpdates, a per-frame mode dispatcher, so it runs
+    as one state of a frame-driven menu or battle mode.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039734|menu_tickChoiceResultAndFade_8039734'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It returns early while a screen fade is active. It then calls sub_803995C, which moves a menu
+    cursor and returns a result code. Code 1 plays an unselect sound and fades out with state 0x18. Codes
+    2 and 3 play a select sound, fade, and pick one of three next states. Otherwise it draws the menu
+    and forwards a changed selection to chatbox_dispatchNetworkScript_803BB2C.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: IsScreenFadeActive then beq loc_80397A8 skips the input handling. sub_803995C results 1, 2 and
+    3 are the only ones that branch to an action. Each action calls SetScreenFade(0xC, 0x10) and stores
+    0x18, 0x10, 0x14 or 0xC to [r5,#1]. The cases where r5+4 is 1 or 2 play SOUND_SELECT_67 a second time.
+    At loc_80397A8 it calls submenu_drawNumbersAndCursor, then compares [r5,#4] with [r5,#6] and calls
+    chatbox_dispatchNetworkScript_803BB2C when they differ.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: beq loc_80397A8 after IsScreenFadeActive skips sub_803995C and goes straight to drawing. Result
+    1 plays SOUND_UNSELECT_68, calls SetScreenFade(0xC, 0x10) and stores 0x18 at r5+1. Results 2 and 3
+    play SOUND_SELECT_67 and branch on r5+4 to store 0x10, 0x14 or 0xC after the same fade. The 1 and
+    2 paths call the select sound a second time. After submenu_drawNumbersAndCursor, cmp of r5+4 with
+    r5+6 skips chatbox_dispatchNetworkScript_803BB2C when they are equal.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Result 1 plays SOUND_UNSELECT_68, calls SetScreenFade with 0xC and 0x10, and stores 0x18 at
+    r5+1. Results 2 and 3 play SOUND_SELECT_67 and store 0x10, 0x14 or 0xC according to r5+4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039734' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: All paths reach submenu_drawNumbersAndCursor. The chatbox script runs only when r5+4 differs
+    from r5+6, where sub_803995C saves the previous cursor.
+open_questions:
+- The context does not show which submenu this is or what the states 0xC, 0x10, 0x14 and 0x18 do.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8039734 -> submenu_handleChoiceInput_8039734
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Handles the result of a menu choice: plays
+  a select or cancel sound, starts a screen fade, and sets the next menu state.
+
+  Earlier reading by a model, judged not quite right: Unless the screen fade check reports active, acts
+  on sub_803995C''s result: 1 plays the unselect sound and sets byte r5+1 to 0x18, while 2 or 3 plays
+  the select sound and sets it to 0x10, 0x14 or 0xC when byte r5+4 is 1, 2 or another value, each starting
+  fade 0xC; it then always draws the submenu numbers and cursor and calls chatbox_dispatchNetworkScript_803BB2C
+  with r5+4 if it differs from r5+6.'
+previous_names:
+- sub_8039734

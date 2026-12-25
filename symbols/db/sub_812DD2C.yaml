@@ -64,6 +64,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Sets byte r5+0x10 to 0x13 and polls the link handler;
   on result 4, or later when the screen fade test passes with r5+3 not 4, it restores the map background, sets r5+3
   to 4 and starts a screen fade (8, 0x10), and when r5+3 is 4 it instead sets r5+3 to 8 and r5+0x26 to 4.'

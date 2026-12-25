@@ -76,5 +76,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 2535ce16
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Calls the handler in off_812E668 selected by the byte
   offset at r5+0xC (sub_812AC14, sub_812E678, sub_812E6CC or sub_812E714), then calls sub_812EFE4.'

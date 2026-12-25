@@ -2904,14 +2904,14 @@ Next submenu_updateChipPreviewSprite_811A1B0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811A1E8 ── */
-/* sub_811A1E8: "push {lr}; pop {pc}" is a bare return to the caller.
+/* ── object_noOp_811A1E8 ── */
+/* object_noOp_811A1E8: "push {lr}; pop {pc}" is a bare return to the caller.
  * Nothing is computed and no register is written, so the typed part is empty. */
 static void return_to_caller_only(void) {
 }
 
 /* Thin adapter: the original only returns, leaving every register as it was. */
-Next sub_811A1E8(void) {
+Next object_noOp_811A1E8(void) {
     return_to_caller_only();
     RETURN_TO_CALLER();
 }
@@ -3747,7 +3747,7 @@ static void call_state_handler_sub_811A4DC(u32 handler, u32 table_offset) { /* r
 }
 
 /* Run the object's handler for its current state (table off_811A4F4:
- * sub_811A4FC, object_dispatchUpdate_811A500), then update its sprite. */
+ * submenu_noOp_811A4FC, object_dispatchUpdate_811A500), then update its sprite. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void update_object_by_state(u32 object) {
     /* the guest calls below take these registers from here */
@@ -3768,15 +3768,15 @@ Next sub_811A4DC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811A4FC ── */
-/* sub_811A4FC: a bare return stub. The original pushes LR and pops it straight
+/* ── submenu_noOp_811A4FC ── */
+/* submenu_noOp_811A4FC: a bare return stub. The original pushes LR and pops it straight
  * into PC, so it does no work and returns to the caller with SP unchanged. */
 static void return_to_caller_stub(void) {
     /* Nothing to do: the saved return address is passed through unchanged. */
 }
 
-/* sub_811A4FC (inputs: lr, outputs: none) */
-Next sub_811A4FC(void) {
+/* submenu_noOp_811A4FC (inputs: lr, outputs: none) */
+Next submenu_noOp_811A4FC(void) {
     return_to_caller_stub();
     RETURN_TO_CALLER();
 }
@@ -4124,7 +4124,7 @@ Next submenu_dispatchInputAction_811A640(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811A68C ── */
+/* ── submenu_renderTextByIndex_811A68C ── */
 void render_text_bank(u16 *script, u32 entry_index, u32 bank);
 
 /* Look up the chapter blurb's text script entry by blurb index in the small ROM byte table,
@@ -4134,8 +4134,8 @@ static void render_blurb_by_index(u16 *script, u32 index) {
     render_text_bank(script, blurb_id, index);
 }
 
-/* sub_811A68C(r1 = index) */
-Next sub_811A68C(void) {
+/* submenu_renderTextByIndex_811A68C(r1 = index) */
+Next submenu_renderTextByIndex_811A68C(void) {
     u32 kept5 = R5, kept6 = R6, kept7 = R7;
     render_blurb_by_index(G(u16, A_eTextScript201BA20), R1);
     R5 = kept5;
@@ -4165,7 +4165,7 @@ Next sub_811A6A0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811A6B4 ── */
+/* ── submenu_renderTextByIndex_811A6B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r10, r11; } call_sub_811A718_result_sub_811A6B4;
 /* register form: generated wrapper: sub_811A718 has no typed C interface yet */
@@ -4184,15 +4184,15 @@ static call_sub_811A718_result_sub_811A6B4 call_with_table_byte(u32 index) {
     return call_sub_811A718_sub_811A6B4(tableByte, index);
 }
 
-/* sub_811A6B4(r1 = index, r10 preserved into the callee) -> r10, r11 */
-Next sub_811A6B4(void) {
+/* submenu_renderTextByIndex_811A6B4(r1 = index, r10 preserved into the callee) -> r10, r11 */
+Next submenu_renderTextByIndex_811A6B4(void) {
     call_sub_811A718_result_sub_811A6B4 result = call_with_table_byte(R1);
     R10 = result.r10;
     R11 = result.r11;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811A6C8 ── */
+/* ── submenu_call811A718WithTableByte_811A6C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r10, r11; } call_sub_811A718_result_sub_811A6C8;
 /* register form: generated wrapper: sub_811A718 has no typed C interface yet */
@@ -4211,15 +4211,15 @@ static call_sub_811A718_result_sub_811A6C8 call_table_entry(u32 index) {
     return call_sub_811A718_sub_811A6C8(code, index);
 }
 
-/* sub_811A6C8(r1 = index) -> r10, r11 (from sub_811A718) */
-Next sub_811A6C8(void) {
+/* submenu_call811A718WithTableByte_811A6C8(r1 = index) -> r10, r11 (from sub_811A718) */
+Next submenu_call811A718WithTableByte_811A6C8(void) {
     call_sub_811A718_result_sub_811A6C8 res = call_table_entry(R1);
     R10 = res.r10;
     R11 = res.r11;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811A6DC ── */
+/* ── submenu_call811A718WithTableByte_811A6DC ── */
 void render_text_bank(u16 *script, u32 entry_index, u32 bank);
 
 enum {
@@ -4245,8 +4245,8 @@ static void render_table_entry(u16 *script, u32 index, SubMenu *menu) {
     render_text_bank(script, entry, index);
 }
 
-/* sub_811A6DC(r1 = index, r7 = submenu) -> r10, r11 (as the text rendering leaves them) */
-Next sub_811A6DC(void) {
+/* submenu_call811A718WithTableByte_811A6DC(r1 = index, r7 = submenu) -> r10, r11 (as the text rendering leaves them) */
+Next submenu_call811A718WithTableByte_811A6DC(void) {
     u32 kept5 = R5, kept6 = R6, kept7 = R7;
     render_table_entry(G(u16, A_eTextScript201BA20), R1, G(SubMenu, R7));
     R5 = kept5;
@@ -4926,7 +4926,7 @@ Next gui_syncFlagBitFromEvent_811A8D0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811A8EC ── */
+/* ── sprite_makeUnscalableState_811A8EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
@@ -4942,8 +4942,8 @@ static u32 clear_sprite_scale_and_forward_return(S2008450 *sprite, u32 return_ad
     return return_addr;
 }
 
-/* sub_811A8EC(r5 = sprite, lr = return address) */
-Next sub_811A8EC(void) {
+/* sprite_makeUnscalableState_811A8EC(r5 = sprite, lr = return address) */
+Next sprite_makeUnscalableState_811A8EC(void) {
     LR = clear_sprite_scale_and_forward_return(G(S2008450, R5), LR);
     RETURN_TO_CALLER();
 }
@@ -5482,7 +5482,7 @@ Next sprite_queuePlayerTextStrip_811AAB8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811AB0C ── */
+/* ── sprite_callClearScaleAndMakeUnscalable_811AB0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
@@ -5496,9 +5496,9 @@ static void sprite_make_unscalable(S2008450 *sprite) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811AB0C(sprite);
 }
 
-/* sub_811AB0C(r5 = sprite) -> returns to the caller, as the original's push/pop pc does.
+/* sprite_callClearScaleAndMakeUnscalable_811AB0C(r5 = sprite) -> returns to the caller, as the original's push/pop pc does.
  * The caller's return address is saved before the call and restored before returning. */
-Next sub_811AB0C(void) {
+Next sprite_callClearScaleAndMakeUnscalable_811AB0C(void) {
     u32 return_address = LR;
     sprite_make_unscalable(G(S2008450, R5));
     LR = return_address;
@@ -5869,7 +5869,7 @@ Next sprite_queueHorizontalStrip(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811ACFC ── */
+/* ── sprite_callClearScaleAndMakeUnscalable_811ACFC ── */
 void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
 
 /* Clear the sprite's scale counter and rebuild the sprite as unscalable. */
@@ -5877,8 +5877,8 @@ static void sprite_clear_scale_and_return(u32 scale_counter_addr) {
     clear_scale_counter_and_make_unscalable(scale_counter_addr);
 }
 
-/* sub_811ACFC(r5 = sprite, lr = return address) */
-Next sub_811ACFC(void) {
+/* sprite_callClearScaleAndMakeUnscalable_811ACFC(r5 = sprite, lr = return address) */
+Next sprite_callClearScaleAndMakeUnscalable_811ACFC(void) {
     /* The callee may overwrite LR, so save the return address first. */
     u32 return_addr = LR;
     sprite_clear_scale_and_return(R5);
@@ -7253,7 +7253,7 @@ Next sprite_applyStateSpriteTransformThunk(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811B5FC ── */
+/* ── battle_easeObjectField14Toward16_811B5FC ── */
 u32 ease_toward(u32 current, u32 target);
 
 enum {
@@ -7277,7 +7277,7 @@ static void ease_actor_toward_target(S2008450 *actor) {
     actor->StepTimer = ARRIVED_STEP_TIMER;
 }
 
-Next sub_811B5FC(void) {
+Next battle_easeObjectField14Toward16_811B5FC(void) {
     ease_actor_toward_target(G(S2008450, R5));
     /* The original leaves the offsets of the target and current values behind. */
     R4 = 0x16;
@@ -7669,7 +7669,7 @@ Next battle_initQueuedTextObject_811B6B8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811B6D8 ── */
+/* ── sprite_makeObjectUnscalable_811B6D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
@@ -7683,8 +7683,8 @@ static void forward_to_sprite_clear(S2008450 *sprite) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811B6D8(sprite);
 }
 
-/* sub_811B6D8(r5 = sprite object, lr = return address) -> r0-r7, flags as left by the callee */
-Next sub_811B6D8(void) {
+/* sprite_makeObjectUnscalable_811B6D8(r5 = sprite object, lr = return address) -> r0-r7, flags as left by the callee */
+Next sprite_makeObjectUnscalable_811B6D8(void) {
     u32 caller_return = LR;     /* saved like the original's push {lr} */
     forward_to_sprite_clear(G(S2008450, R5));
     LR = caller_return;         /* pop {pc}: return to the caller */
@@ -9437,7 +9437,7 @@ Next sprite_dispatchObjectUpdate_811BDCC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811BDEC ── */
+/* ── sprite_callAdjustByOffset_811BDEC ── */
 u32 adjust_sprite_offset(S2008450 *obj);
 
 /* Repositions the object's sprite by its per-type offset and returns the callee's result. */
@@ -9445,8 +9445,8 @@ u32 forward_adjust_sprite_offset(S2008450 *obj) {
     return adjust_sprite_offset(obj);
 }
 
-/* sub_811BDEC(r5) -> r3 */
-Next sub_811BDEC(void) {
+/* sprite_callAdjustByOffset_811BDEC(r5) -> r3 */
+Next sprite_callAdjustByOffset_811BDEC(void) {
     R3 = forward_adjust_sprite_offset(G(S2008450, R5));
     RETURN_TO_CALLER();
 }

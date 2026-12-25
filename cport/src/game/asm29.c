@@ -858,11 +858,11 @@ static u32 call_sub_80A5268(void) {
     return R0;
 }
 
-/* register form: calls sub_80A5350 outside this file, which has no typed C interface yet */
-/* leftover unused: sub_80A5350's r0 (it becomes mapEntry_update_80A51F8's r0 and flags, which its callers
+/* register form: calls overworld_freeMapObjectWrapper_80A5350 outside this file, which has no typed C interface yet */
+/* leftover unused: overworld_freeMapObjectWrapper_80A5350's r0 (it becomes mapEntry_update_80A51F8's r0 and flags, which its callers
  * do not read) */
 static u32 call_sub_80A5350(void) {
-    GUEST_CALL(sub_80A5350);
+    GUEST_CALL(overworld_freeMapObjectWrapper_80A5350);
     return R0;
 }
 
@@ -870,7 +870,7 @@ static u32 call_sub_80A5350(void) {
 
 /* Entry-controller update. If the entry's trigger flag is set, load the sprite for it,
  * clear its two associated flags, and call mapEntry_onUpdate_80A5268. Otherwise set those flags,
- * mark the entry hidden, and call sub_80A5350.
+ * mark the entry hidden, and call overworld_freeMapObjectWrapper_80A5350.
  * The output r0/flags come from whichever tail subroutine was called. */
 static u32 update_entry(OverworldMapObject *ctrl_addr, Rec_update_entry_entry_addr *entry_addr) {
     u16 trigger   = entry_addr->unk_00;
@@ -1150,8 +1150,8 @@ Next object_beastRoarCutsceneTick(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A5350 ── */
-/* sub_80A5350: thin wrapper that calls FreeOverworldMapObject and pops PC.
+/* ── overworld_freeMapObjectWrapper_80A5350 ── */
+/* overworld_freeMapObjectWrapper_80A5350: thin wrapper that calls FreeOverworldMapObject and pops PC.
  * Register contract:
  *   inputs:  r5 lr
  *   outputs: nz c v r0 r1 r2 r3 r5 lr
@@ -1169,7 +1169,7 @@ static void call_FreeOverworldMapObject(void) {
     GUEST_CALL(FreeOverworldMapObject);
 }
 
-Next sub_80A5350(void) {
+Next overworld_freeMapObjectWrapper_80A5350(void) {
     call_FreeOverworldMapObject();
     RETURN_TO_CALLER();
 }
@@ -6687,7 +6687,7 @@ static inline bool call_TestEventFlagFromImmediate_battleObject_beastOutSpawn_80
 }
 
 u32 refresh_battle_object_sprite(OverworldMapObject *obj);
-/* generated wrapper: sub_80A76E8 calls its typed function refresh_battle_object_sprite directly (C values, no guest registers) */
+/* generated wrapper: battleObject_loadFieldsFrom2000EC0_80A76E8 calls its typed function refresh_battle_object_sprite directly (C values, no guest registers) */
 static inline void call_sub_80A76E8(OverworldMapObject *obj) {
     refresh_battle_object_sprite(obj);
 }
@@ -7664,7 +7664,7 @@ Next object_playDelayedSfx(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A76E8 ── */
+/* ── battleObject_loadFieldsFrom2000EC0_80A76E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void copy_map_group_extents(u32 obj);
 /* generated wrapper: battleObject_loadMapGroupExtents_80A7514 calls its typed function copy_map_group_extents directly (C values, no guest registers) */
@@ -7762,8 +7762,8 @@ u32 refresh_battle_object_sprite(OverworldMapObject *obj) {
     return (uintptr_t)obj;
 }
 
-/* sub_80A76E8(r5 = battle object) -> r5 (r6 is untouched) */
-Next sub_80A76E8(void) {
+/* battleObject_loadFieldsFrom2000EC0_80A76E8(r5 = battle object) -> r5 (r6 is untouched) */
+Next battleObject_loadFieldsFrom2000EC0_80A76E8(void) {
     R5 = refresh_battle_object_sprite(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }

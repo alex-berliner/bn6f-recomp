@@ -63,6 +63,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Re-arms a wireless data receive by calling the receive
   routine, used as a link callback.
 

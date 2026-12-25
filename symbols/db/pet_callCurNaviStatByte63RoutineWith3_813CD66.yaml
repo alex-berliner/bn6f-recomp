@@ -1,0 +1,88 @@
+name: pet_callCurNaviStatByte63RoutineWith3_813CD66
+address: '0x0813CD66'
+kind: function
+status: probable
+summary: 'Proposed name: pet_callCurNaviStatByte63RoutineWith3_813CD66. Sets r2 to 3 and calls pet_clearCurNaviStatsByte63,
+  which zeroes byte 0x63 of the current PET navi''s NaviStats.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads 3 into r2 and then calls pet_clearCurNaviStatsByte63, so it is a fixed-argument
+    wrapper around that callee.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: pet_processPETNaviStatSlots_813CBCC dispatches bug categories using min(count, 3), so the value
+    3 probably selects the highest count tier.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD66|pet_clearNaviStatByte63AtLevel3_813CD66'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`mov r2, #3` then `bl pet_clearCurNaviStatsByte63`, between `push {lr}` and `pop {pc}`. The
+    callee''s known meaning is that it zeroes the byte at offset 0x63 of the current navi''s NaviStats
+    record.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The assembly is push {lr}; mov r2, #3; bl pet_clearCurNaviStatsByte63; pop {pc}. The callee''s
+    known meaning ties it to byte 0x63 of the currently selected PET navi''s NaviStats. pet_processPETNaviStatSlots_813CBCC
+    refers to this function; its entry describes a NaviCust bug dispatch table.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The body is only mov r2, #3, a call to pet_clearCurNaviStatsByte63, and a return.'
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD66' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee is described as zeroing byte 0x63. The context does not show whether it reads r2.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: pet_processPETNaviStatSlots_813CBCC refers to this function, and it is described as a NaviCust
+    bug dispatch through a table.
+  refs:
+  - cport/src/game/asm37_0.c
+open_questions:
+- The callee's body is not shown. Its known meaning says it zeroes the byte, but this caller passes 3
+  in r2, and the sibling sub_813CE6A stores r2 into byte 0x62. Check whether the callee really stores
+  r2, which would make this write 3 to byte 0x63.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_813CD66 -> pet_callCurNaviStatByte63RoutineWith3_813CD66
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Clears the stat byte at offset 0x63 of the
+  current PET navi''s stats, using the level 3 argument.
+
+  Earlier reading by a model, judged not quite right: Sets r2 to 3 and calls pet_clearCurNaviStatsByte63,
+  described as zeroing byte 0x63 of the currently selected PET navi''s NaviStats, then returns.'
+previous_names:
+- sub_813CD66

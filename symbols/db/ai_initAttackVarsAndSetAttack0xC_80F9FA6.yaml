@@ -1,0 +1,95 @@
+name: ai_initAttackVarsAndSetAttack0xC_80F9FA6
+address: '0x080F9FA6'
+kind: function
+status: probable
+summary: 'Proposed name: ai_initAttackVarsAndSetAttack0xC_80F9FA6. Fills the AI attack vars (difficulty
+  tier, InitFlag 0, pattern 2 damage, duration, boost, timer and substep, scratch value, panel-choose
+  callback, opposing side''s player as target), then calls object_setAttack0 with 0xC.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attackCycleTick calls it as part of its cycle, so it is a per-cycle setup step rather than
+    an action itself.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9FA6|aiAttack_initVarsAndTargetOpponent_80F9FA6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It writes the difficulty tier, init flag, attack duration, boost, timing, substep index, scratch
+    var and panel-choose callback into the AI attack vars, then looks up the player on the opposite alliance
+    (alliance XOR 1) as the target before calling object_setAttack0 with 0xC.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sub_80F9FEC with pattern index 2 and sub_80FA01A with index 3, so it prepares several
+    attack patterns' parameters at once.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: battle_getAiDifficultyTier_800FE36 is stored to AiDifficultyTier and 0 to InitFlag. sub_80F9FEC
+    is called with 2. The results of the next helpers go to AttackDuration, AttackBoost2, TimerOrCycles,
+    SubStepIndex and, from sub_80FA01A(3), ScratchVar. PanelChooseCallback is set to object_pickFilteredPanelFacingOrRandom+1.
+    TargetObjectPtr is battle_findPlayer(Alliance eor 1). The last call is object_setAttack0 with r0=0xC.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It stores the battle_getAiDifficultyTier_800FE36 result to AiDifficultyTier and 0 to InitFlag,
+    then calls sub_80F9FEC with r0=2. That callee's known meaning is loading a pattern's damage value
+    into the attack vars. It stores call results to AttackDuration, AttackBoost2, TimerOrCycles, SubStepIndex
+    and ScratchVar (sub_80FA01A with r0=3), and object_pickFilteredPanelFacingOrRandom+1 to PanelChooseCallback.
+    It calls battle_findPlayer with the object's Alliance eor 1, stores the result in TargetObjectPtr,
+    then calls object_setAttack0 with r0=0xC.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly stores each callee result into the r7 AI attack vars: tier, InitFlag 0, AttackDuration,
+    AttackBoost2, TimerOrCycles, SubStepIndex and ScratchVar. sub_80F9FEC is called with 2 and, by its
+    confirmed meaning, stores the damage value itself.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9FA6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It stores object_pickFilteredPanelFacingOrRandom as the panel callback, finds the player for
+    alliance XOR 1 as the target, and ends with object_setAttack0(0xC).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The context does not show which attack action 0xC is.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80F9FA6 -> ai_initAttackVarsAndSetAttack0xC_80F9FA6
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets up the enemy AI attack state for a
+  new cycle: difficulty tier, timing, damage-free attack vars, panel callback, and the opposing player
+  as target, then arms attack 0xC.
+
+  Earlier reading by a model, judged not quite right: Fills the enemy AI attack vars (difficulty tier,
+  InitFlag 0, duration, boost, timing and substep, a scratch value, panel-choose callback, the opposing
+  side''s player as target), then calls object_setAttack0 with 0xC.'
+previous_names:
+- sub_80F9FA6

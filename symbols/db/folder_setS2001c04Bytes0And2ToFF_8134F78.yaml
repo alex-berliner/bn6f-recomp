@@ -1,0 +1,219 @@
+name: folder_setS2001c04Bytes0And2ToFF_8134F78
+address: '0x08134F78'
+kind: function
+status: confirmed
+summary: 'Proposed name: folder_setS2001c04Bytes0And2ToFF_8134F78. Writes 0xFF to byte 0 and byte 2 of
+  the block at the toolkit''s S2001c04 pointer and leaves byte 1 unchanged.'
+interface: 'void s2001c04_markResultNone(void); /* in: r10 = toolkit; out: r1 = 0xFF; clobbers r0, NZ
+  flags */'
+details: 'Loads the S2001c04 pointer from the toolkit struct (oToolkit_S2001c04_Ptr at +offset from r10),
+  then stores 0xFF to byte 0 and byte 2 of that buffer, leaving bytes 1 and 3+ untouched. Sets r1 = 0xFF
+  as its return value, which is also the value just written, so the caller can test the same "none/terminated"
+  sentinel directly. The buffer at S2001c04 is a small result/continuation record (at least 3 bytes);
+  0xFF at offset 0 plausibly marks an end-of-list / no-selection / finished state, with offset 2 carrying
+  a matching status byte. The function is a trivial tail-like helper (push {lr} ... pop {pc}) whose only
+  observable effects are the two byte stores and the fixed r1 return.
+
+  Earlier reading by a model, judged not quite right: Writes 0xFF into bytes 0 and 2 of the toolkit''s
+  S2001c04 work buffer and returns 0xFF, apparently flagging a "no result / done" state for whatever subsystem
+  reads that buffer.
+
+  Earlier reading by a model, judged not quite right: Writes 0xFF to bytes 0 and 2 of the block that the
+  toolkit''s S2001c04 pointer points to.'
+evidence:
+- method: readable-c
+  date: '2026-10-08'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
+    scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_8134F78
+- method: difftest
+  date: '2026-10-08'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8134F78
+
+    ./wf verify --function sub_8134F78 --snapshots build-snapshots'
+  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    298 out of domain (verify run convert-20261008-220911-verify-6)'
+- method: cpu-oracle
+  date: '2026-10-08'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8134F78
+
+    ./wf verify --function sub_8134F78 --snapshots build-snapshots'
+  result: 24 compared, 0 differed, 0 out of domain (verify run convert-20261008-220911-verify-6)
+- method: lockstep
+  date: '2026-10-08'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8134F78
+
+    ./wf verify --function sub_8134F78 --snapshots build-snapshots'
+  result: 8/8 routes identical (verify run convert-20261008-220911-verify-6)
+- method: coverage
+  date: '2026-10-08'
+  detail: 'Executed by: battles1.'
+  reproduce: grep -l '^08134f78 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'Both callers are folder UI code: sub_8134ADC works on the folder edit menu, and folder_moveChipEntry
+    handles chip moves between or within folders. The function is called in that same flow.'
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134F78|folder_markMoveResultNone_8134F78'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads the S2001c04 buffer pointer from the toolkit struct, stores 0xFF to bytes 0 and 2,
+    and returns 0xFF in r1. This is a marker-style write with no other logic.
+  refs:
+  - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 2313; null deterministic): return:0:
+    display_io@2314 x840, sound_io@2314 x140; return:1: display_io@2314 x840, sound_io@2314 x140; skip:
+    no difference. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io differ
+    in the return runs, and skip shows no difference, so nothing visible ties to a ''no result'' work
+    buffer.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-151505 (spare)
+  reproduce: ./wf intervene --function sub_8134F78 --intervention return:0 --route menus3 --frames 120
+  result: 'return:0: display_io@2314 x840, sound_io@2314 x140'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It loads oToolkit_S2001c04_Ptr through r10, then does strb of 0xFF at offsets 0 and 2. r1 is
+    left as 0xFF. Both listed callers are folder chip-move functions.
+  refs:
+  - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, r10; ldr r0, [r0,#oToolkit_S2001c04_Ptr]; mov r1, #0xff; strb r1, [r0]; strb r1, [r0,#2].
+    Both listed callers are folder chip-move functions: folder_moveSelectedChip_8134ADC and folder_moveChipEntry.'
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads oToolkit_S2001c04_Ptr through r10 and does strb 0xFF at offsets 0 and 2 only.
+    Both callers are folder chip-move functions.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134F78' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code does not show what 0xFF means, such as done or no selection. It also does not show
+    that r1 is used as a return value, as the interface and details suggest.
+  refs:
+  - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8134F78
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; story8 1
+  predictions:
+  - when: '1'
+    then: after(u8(u32(r10 + 0x40))) == 0xFF
+    round: 1
+  - when: '1'
+    then: after(u8(u32(r10 + 0x40) + 2)) == 0xFF
+    round: 1
+  - when: '1'
+    then: unchanged(u8(u32(r10 + 0x40) + 1))
+    round: 1
+  - when: '1'
+    then: stores() <= 2
+    round: 1
+  - when: '1'
+    then: out(r1) == 0xFF
+    round: 1
+changes:
+- date: '2026-10-08'
+  what: readable C replacement in cport/src/game/leaves_farm_1.c
+  where: recomp dedad43
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-08'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 93f7a6ff
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm36.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8134F78 -> folder_setS2001c04Bytes0And2ToFF_8134F78
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm36.c
+coverage:
+- battles1
+open_questions:
+- The context does not show what bytes 0 and 2 of this block hold or what 0xFF means there.
+sources:
+- tools/wf run convert-20261008-220911
+- tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
+signature:
+  c: void sub_8134F78(void)
+  params: []
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:874397f9e57aa579
+  range: 0x08134F78-0x08134F88
+  contract: r10 lr -> -; clobbers nz r0 r1
+  callees: {}
+  headers: 98789432105e
+  lifter: 70c8d832ffcf
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: convert-20261008-220911
+  body: a4189842f9c9f085
+  installed: dedad43
+  stamped: '2026-10-12'
+previous_names:
+- sub_8134F78

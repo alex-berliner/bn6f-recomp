@@ -2,49 +2,48 @@ name: sprite_runPhaseHandlerAndCopyHalf14_811B5C0
 address: '0x0811B5C0'
 kind: function
 status: probable
-summary: 'Proposed name: sprite_runPhaseHandlerAndCopyHalf14_811B5C0. Calls the handler in jt_811B5DC
-  selected by the byte offset at r5+0xA, then calls sub_811B984 and stores the halfword at r5+0x14 at
-  +0xE of the address it returns.'
+summary: 'Proposed name: sprite_runPhaseHandlerAndCopyHalf14_811B5C0. Calls the handler in jt_811B5DC selected by
+  the byte offset at r5+0xA, then calls sub_811B984 and stores the halfword at r5+0x14 at +0xE of the address it
+  returns.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_updateStateDispatch calls this as one of its two state handlers, which fits a per-frame
-    sprite update.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B5C0|sprite_dispatchSubStateAndSync_811B5C0'
-    bn6f | grep -v '// symdb:'
+  detail: sprite_updateStateDispatch calls this as one of its two state handlers, which fits a per-frame sprite
+    update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B5C0|sprite_dispatchSubStateAndSync_811B5C0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function dispatches through a jump table indexed by the byte at [r5+0xa], calls sub_811B984
-    to get a pointer, and stores the halfword at [r5+0x14] into offset 0xe of that pointer.
+  detail: The function dispatches through a jump table indexed by the byte at [r5+0xa], calls sub_811B984 to get
+    a pointer, and stores the halfword at [r5+0x14] into offset 0xe of that pointer.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Callees include sprite_applyStateSpriteTransformThunk and object_scaleGrowStep, which are sprite
-    and scale state handlers, so the table likely holds such handlers.
+  detail: Callees include sprite_applyStateSpriteTransformThunk and object_scaleGrowStep, which are sprite and scale
+    state handlers, so the table likely holds such handlers.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r1, [r5,#0xa]; ldr r0, [r0,r1] with r0 = jt_811B5DC; mov lr, pc; bx r0. bl sub_811B984;
-    mov r2, #0x14; ldrsh r1, [r5,r2]; strh r1, [r0,#0xe]. sprite_updateStateDispatch is the listed referrer.'
+  detail: 'ldrb r1, [r5,#0xa]; ldr r0, [r0,r1] with r0 = jt_811B5DC; mov lr, pc; bx r0. bl sub_811B984; mov r2,
+    #0x14; ldrsh r1, [r5,r2]; strh r1, [r0,#0xe]. sprite_updateStateDispatch is the listed referrer.'
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly indexes jt_811B5DC with the byte at [r5,#0xa] and calls the entry. It then calls
-    sub_811B984, reads a halfword at r5+0x14 and stores it at [r0,#0xe].
+  detail: The assembly indexes jt_811B5DC with the byte at [r5,#0xa] and calls the entry. It then calls sub_811B984,
+    reads a halfword at r5+0x14 and stores it at [r0,#0xe].
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B5C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_811B984 is described, as a hypothesis, as returning r5 plus the high nibble of the byte
-    at r5+2. The reading of that record as sprite data rests on that neighbour and is not shown by this
-    function alone.
+  detail: sub_811B984 is described, as a hypothesis, as returning r5 plus the high nibble of the byte at r5+2. The
+    reading of that record as sprite data rests on that neighbour and is not shown by this function alone.
   refs:
   - cport/src/game/asm32_8119438.c
 open_questions:
-- The table contents are not shown. The meaning of the halfword at r5+0x14 and of offset +0xE in the returned
-  record is not established here.
+- The table contents are not shown. The meaning of the halfword at r5+0x14 and of offset +0xE in the returned record
+  is not established here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -68,7 +67,11 @@ changes:
   what: rename sub_811B5C0 -> sprite_runPhaseHandlerAndCopyHalf14_811B5C0
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs the object''s sub-state handler from
-  a jump table, then copies a stored halfword offset into the sprite record.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the object''s sub-state handler from a jump table,
+  then copies a stored halfword offset into the sprite record.'
 previous_names:
 - sub_811B5C0

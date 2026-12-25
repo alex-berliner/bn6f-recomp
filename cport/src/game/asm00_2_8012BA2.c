@@ -3067,7 +3067,7 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_80
 }
 
 u32 get_constant_0x80(void);
-/* generated wrapper: sub_8015C2C calls its typed function get_constant_0x80 directly (C values, no guest registers) */
+/* generated wrapper: battle_getConstant0x80_8015C2C calls its typed function get_constant_0x80 directly (C values, no guest registers) */
 static inline u32 call_sub_8015C2C(void) {
     return get_constant_0x80();
 }
@@ -14212,19 +14212,19 @@ Next navi_DecreaseMood_8015C12(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8015C2C ── */
+/* ── battle_getConstant0x80_8015C2C ── */
 /* Value the stub returns. Its meaning in the game is not known yet; the symbols database
  * only records that the routine always returns 128. */
 #define STUB_RETURN_VALUE 0x80
 
-/* sub_8015C2C: returns a fixed value to its caller.
+/* battle_getConstant0x80_8015C2C: returns a fixed value to its caller.
  * The original's push {lr} / pop {pc} is only the return mechanism, so it is not reproduced. */
 u32 get_constant_0x80(void) {
     return STUB_RETURN_VALUE;
 }
 
-/* sub_8015C2C(-> r0 = 0x80) */
-Next sub_8015C2C(void) {
+/* battle_getConstant0x80_8015C2C(-> r0 = 0x80) */
+Next battle_getConstant0x80_8015C2C(void) {
     R0 = get_constant_0x80();
     RETURN_TO_CALLER();
 }

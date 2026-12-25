@@ -284,7 +284,7 @@ Next bg_copyTilePatchBlock2_81264E4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81264F4 ── */
+/* ── battle_queueFixedAnimatedOam_81264F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 entry_index, entry_extra; } call_battle_queueAnimatedOamEntry_result_sub_81264F4;
 /* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
@@ -338,8 +338,8 @@ queue_fixed_oam_result queue_fixed_animated_oam(u32 element_buffer, u32 extra_ar
     return out;
 }
 
-/* sub_81264F4(r5, r7, r4, r6) -> r2, r5, r7; r4 and r6 are preserved */
-Next sub_81264F4(void) {
+/* battle_queueFixedAnimatedOam_81264F4(r5, r7, r4, r6) -> r2, r5, r7; r4 and r6 are preserved */
+Next battle_queueFixedAnimatedOam_81264F4(void) {
     /* The original pops r4 and r6 back from its stack save, so keep their entry values. */
     u32 entry_r4 = R4, entry_r6 = R6;
     queue_fixed_oam_result res = queue_fixed_animated_oam(R5, R7);
@@ -386,7 +386,7 @@ Next wrapper_sub8126570_fixedArgs_812650C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8126524 ── */
+/* ── battle_queueFixedAnimOamEntry28_8126524 ── */
 AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offset, u32 slot_off, u32 extra_a, u32 table, u32 extra_b);
 
 /* Fixed arguments of the overlay's animated OAM entry. */
@@ -405,8 +405,8 @@ AnimOamResult queue_fixed_anim_entry(u32 anim_buffer) {
                                     A_byte_8124A84, anim_buffer, OVERLAY_ANIM_FLAGS);
 }
 
-/* sub_8126524(r5 = animation buffer) -> r2 from the queued entry; r4-r7 preserved */
-Next sub_8126524(void) {
+/* battle_queueFixedAnimOamEntry28_8126524(r5 = animation buffer) -> r2 from the queued entry; r4-r7 preserved */
+Next battle_queueFixedAnimOamEntry28_8126524(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_lr = LR;
     /* The callee still takes its animation data from registers, including one with no C parameter. */
     R4 = A_byte_8124A84, R6 = OVERLAY_ANIM_FLAGS, R7 = A_dword_8124A94;
@@ -458,7 +458,7 @@ Next battle_transitionAnimQueueOam(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8126554 ── */
+/* ── battle_queueFixedAnimOamEntry3C_8126554 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
     u32 anim_state;      /* battle_queueAnimatedOamEntry r1 */
@@ -481,7 +481,7 @@ static inline call_battle_queueAnimatedOamEntry_result_sub_8126554 call_battle_q
     return (call_battle_queueAnimatedOamEntry_result_sub_8126554){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Fixed arguments of the animated OAM entry queued by sub_8126554. */
+/* Fixed arguments of the animated OAM entry queued by battle_queueFixedAnimOamEntry3C_8126554. */
 enum {
     FIXED_ANIM_ATTR01 = 0x5A,          /* first OAM attribute argument */
     FIXED_ANIM_ATTR2 = 0x20,           /* second OAM attribute argument */
@@ -490,7 +490,7 @@ enum {
     FIXED_ANIM_FLAG_WORD = 0x40000000, /* flag word for the queued entry */
 };
 
-/* sub_8126554: queue the battle animated OAM entry with fixed arguments.
+/* battle_queueFixedAnimOamEntry3C_8126554: queue the battle animated OAM entry with fixed arguments.
  * Returns the OAM entry index reported by the callee; the animation element
  * is passed through unchanged. */
 u32 queue_battle_animated_oam(SubMenu *anim_element) {
@@ -502,8 +502,8 @@ u32 queue_battle_animated_oam(SubMenu *anim_element) {
     return res.oam_entry_index;
 }
 
-/* sub_8126554(r5, r10, lr) -> r2 r5 r7 */
-Next sub_8126554(void) {
+/* battle_queueFixedAnimOamEntry3C_8126554(r5, r10, lr) -> r2 r5 r7 */
+Next battle_queueFixedAnimOamEntry3C_8126554(void) {
     /* register form: the wrapper's call sets r4, r6 and r7 to its fixed arguments,
      * but the original's pop restores their entry values, so they are saved before
      * the call and written back after it. */
@@ -668,11 +668,11 @@ static u32 get_sprite_struct(u32 slot, u32 kind) {
     return R1;
 }
 
-/* register form: calls sub_8046696 outside this file, which has no typed C interface yet */
+/* register form: calls sprite_clearSlotByte0AndMakeUnscalable_8046696 outside this file, which has no typed C interface yet */
 static void warn_unexpected(u32 code, u32 kind) {
     R0 = code;
     R4 = kind;
-    GUEST_CALL(sub_8046696);
+    GUEST_CALL(sprite_clearSlotByte0AndMakeUnscalable_8046696);
 }
 
 /* register form: calls battle_spawnEStructRecordsFromTable_80465A0 outside this file, which has no typed C interface yet */
@@ -4611,10 +4611,10 @@ static inline call_fieldEntityTileAnimTick_8127F54_result call_fieldEntityTileAn
 }
 
 typedef struct { u32 r5; } call_sub_8127FE4_result;
-/* register form: generated wrapper: sub_8127FE4 has no typed C interface yet */
+/* register form: generated wrapper: sprite_queueOamFromHalfwords1E24_8127FE4 has no typed C interface yet */
 static inline call_sub_8127FE4_result call_sub_8127FE4(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8127FE4);
+    GUEST_CALL(sprite_queueOamFromHalfwords1E24_8127FE4);
     return (call_sub_8127FE4_result){ R5 };
 }
 
@@ -4642,7 +4642,7 @@ static inline call_battle_updateEStructSprites_80465F8_result_emailMenu_runSubSt
 
 /* emailMenu_runSubStateTick_8127ACC: entity update pipeline.
  * Runs the state handler selected by the entity's state byte (entity + 2),
- * then battleObject_drawIconSprites_81281E0, the tile-animation tick, sub_8127FE4, the sub-flag check,
+ * then battleObject_drawIconSprites_81281E0, the tile-animation tick, sprite_queueOamFromHalfwords1E24_8127FE4, the sub-flag check,
  * the update handlers, and the sprite update, in that order.
  * Outputs r8-r12 are left by battle_updateEStructSprites_80465F8. */
 
@@ -5390,7 +5390,7 @@ Next battleObject_animateAndQueueOam(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8127FE4 ── */
+/* ── sprite_queueOamFromHalfwords1E24_8127FE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 compute_and_queue_oam_entry(u32 attr01, u32 packed, u32 layer, u32 scale, u32 origin, u32 attr2Base, u32 numerator);
 /* generated wrapper: object_computeAndQueueOamEntry_811FA98 calls its typed function compute_and_queue_oam_entry directly (C values, no guest registers) */
@@ -5414,8 +5414,8 @@ void queue_object_oam_entry_sub_8127FE4(u32 object) {
                                                 SUB_8127FE4_R4, SUB_8127FE4_R6, SUB_8127FE4_R7);
 }
 
-/* sub_8127FE4(r5 = object); r5 is left unchanged */
-Next sub_8127FE4(void) {
+/* sprite_queueOamFromHalfwords1E24_8127FE4(r5 = object); r5 is left unchanged */
+Next sprite_queueOamFromHalfwords1E24_8127FE4(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* the original pushes and pops r4, r6, r7 */
     queue_object_oam_entry_sub_8127FE4(R5);
     R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
@@ -7783,7 +7783,7 @@ Next subMenu_loadFirstEnemySpriteState_8128DF4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8128E2C ── */
+/* ── subMenu_updateListCursor_8128E2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; bool c, v; } call_menu_adjustCursorOrValue_811F7F8_result_sub_8128E2C;
 /* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
@@ -7948,9 +7948,9 @@ void chip_select_update_sub_8128E2C(SubMenu *menu) {
     call_sub_812907C_sub_8128E2C(menu);   /* its flags are the last ones set on every path */
 }
 
-/* sub_8128E2C: chip-select screen update. r5 = screen state.
+/* subMenu_updateListCursor_8128E2C: chip-select screen update. r5 = screen state.
  * Outputs come from the last callee, so the adapter writes no registers. */
-Next sub_8128E2C(void) {
+Next subMenu_updateListCursor_8128E2C(void) {
     chip_select_update_sub_8128E2C(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
@@ -9808,7 +9808,7 @@ static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129758
 }
 
 SlotInitResult init_next_emotion_slot(SubMenu *menu, u32 entry_flags, u32 initialized);
-/* generated wrapper: sub_812B218 calls its typed function init_next_emotion_slot directly (C values, no guest registers) */
+/* generated wrapper: battle_fillNextTableSlot_812B218 calls its typed function init_next_emotion_slot directly (C values, no guest registers) */
 static inline void call_sub_812B218_sub_8129758(u32 menu) {
     init_next_emotion_slot(G(SubMenu, menu), 0, 0);
 }
@@ -10009,7 +10009,7 @@ Next battleState_dispatchPhaseHandler_81297DC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8129808 ── */
+/* ── battle_advanceChipAnimAndSetAnim1On3_8129808 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, u32 r3_in);
 typedef struct { u32 needs_cleanup; u32 anim_state; u32 object; } call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129808;
@@ -10046,8 +10046,8 @@ static void advance_chip_animation(SubMenu *menu, u32 menu_address) {
     }
 }
 
-/* sub_8129808(r5 = submenu) -> r4, r5, r6 preserved */
-Next sub_8129808(void) {
+/* battle_advanceChipAnimAndSetAnim1On3_8129808(r5 = submenu) -> r4, r5, r6 preserved */
+Next battle_advanceChipAnimAndSetAnim1On3_8129808(void) {
     u32 entry_r4 = R4;
     u32 menu_address = R5;
     advance_chip_animation(G(SubMenu, R5), R5);
@@ -10362,7 +10362,7 @@ Next battle_dispatchTextBoxCommand_8129918(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8129948 ── */
+/* ── battle_advanceChipAnimAndSetAnim3On3_8129948 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, u32 r3_in);
 typedef struct { u32 value; u32 value2; u32 entity_base; } call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129948;
@@ -10373,10 +10373,10 @@ static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129948
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_812B218_result_sub_8129948;
-/* register form: generated wrapper: sub_812B218 has no typed C interface yet */
+/* register form: generated wrapper: battle_fillNextTableSlot_812B218 has no typed C interface yet */
 static inline call_sub_812B218_result_sub_8129948 call_sub_812B218_sub_8129948(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_812B218);
+    GUEST_CALL(battle_fillNextTableSlot_812B218);
     return (call_sub_812B218_result_sub_8129948){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
@@ -10406,7 +10406,7 @@ static u32 chip_anim_step(SubMenu *obj) {
 
     /* The second step runs only when the first one left a nonzero r1. */
     if (frames.value != 0) {
-        /* register form: sub_812B218 works on the state the caller left in r4 and
+        /* register form: battle_fillNextTableSlot_812B218 works on the state the caller left in r4 and
          * returns it there; its generated wrapper takes no r4 argument, so r4 must
          * hold the state when the call is made. */
         R4 = state;
@@ -10426,8 +10426,8 @@ static u32 chip_anim_step(SubMenu *obj) {
     return state;
 }
 
-/* sub_8129948(r5 = battle object) -> r4 (r5 and r6 are left by the callees) */
-Next sub_8129948(void) {
+/* battle_advanceChipAnimAndSetAnim3On3_8129948(r5 = battle object) -> r4 (r5 and r6 are left by the callees) */
+Next battle_advanceChipAnimAndSetAnim3On3_8129948(void) {
     R4 = chip_anim_step(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
@@ -10611,7 +10611,7 @@ Next battleObject_handleSubMenuInput_81299B0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8129A20 ── */
+/* ── battle_callSub81298F8_8129A20 ── */
 /* Typed function for sub_81298F8 (battleObject_resetPoseAfterChipAnim_81298F8). */
 void finish_chip_anim_and_reset_state(SubMenu *battleObject);
 
@@ -10624,7 +10624,7 @@ static u32 forward_reset_pose_after_chip_anim(SubMenu *battleObject) {
 
 /* battleObject_forwardSetAttackPose_8129A20: takes the battle object, returns it
  * in the same register. The callee's other outputs are left as they were on entry. */
-Next sub_8129A20(void) {
+Next battle_callSub81298F8_8129A20(void) {
     R5 = forward_reset_pose_after_chip_anim(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
@@ -10641,10 +10641,10 @@ static inline call_battleObject_advanceChipAnimFrames_812B318_result_battle_deal
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_812B218_result_battle_dealChipsOnFadeIn;
-/* register form: generated wrapper: sub_812B218 has no typed C interface yet */
+/* register form: generated wrapper: battle_fillNextTableSlot_812B218 has no typed C interface yet */
 static inline call_sub_812B218_result_battle_dealChipsOnFadeIn call_sub_812B218_battle_dealChipsOnFadeIn(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_812B218);
+    GUEST_CALL(battle_fillNextTableSlot_812B218);
     return (call_sub_812B218_result_battle_dealChipsOnFadeIn){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
@@ -10917,10 +10917,10 @@ static inline call_battleObject_advanceChipAnimFrames_812B318_result_decideBattl
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_sub_812B218_result;
-/* register form: generated wrapper: sub_812B218 has no typed C interface yet */
+/* register form: generated wrapper: battle_fillNextTableSlot_812B218 has no typed C interface yet */
 static inline call_sub_812B218_result call_sub_812B218(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_812B218);
+    GUEST_CALL(battle_fillNextTableSlot_812B218);
     return (call_sub_812B218_result){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
@@ -11204,10 +11204,10 @@ Next chipSelectInit_8129B90(void) {
 /* ── battle_setStep14AndStartFade_8129BB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_812B218_result_sub_8129BB0;
-/* register form: generated wrapper: sub_812B218 has no typed C interface yet */
+/* register form: generated wrapper: battle_fillNextTableSlot_812B218 has no typed C interface yet */
 static inline call_sub_812B218_result_sub_8129BB0 call_sub_812B218_sub_8129BB0(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_812B218);
+    GUEST_CALL(battle_fillNextTableSlot_812B218);
     return (call_sub_812B218_result_sub_8129BB0){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
@@ -11229,7 +11229,7 @@ static inline call_SetScreenFade_result_sub_8129BB0 call_SetScreenFade_sub_8129B
     return (call_SetScreenFade_result_sub_8129BB0){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Entrance sequence for a battle entity: run sub_812B218 twice, then set the
+/* Entrance sequence for a battle entity: run battle_fillNextTableSlot_812B218 twice, then set the
  * entity state, set status bit 0x10, play animation 2 and start a screen fade. */
 void begin_entity_entrance(SubMenu *entity) {
     /* The original's loop counter starts at 2 and runs the body twice. */
@@ -11437,10 +11437,10 @@ static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129C74
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_sub_812B218_result_sub_8129C74;
-/* register form: generated wrapper: sub_812B218 has no typed C interface yet */
+/* register form: generated wrapper: battle_fillNextTableSlot_812B218 has no typed C interface yet */
 static inline call_sub_812B218_result_sub_8129C74 call_sub_812B218_sub_8129C74(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_812B218);
+    GUEST_CALL(battle_fillNextTableSlot_812B218);
     return (call_sub_812B218_result_sub_8129C74){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
@@ -11714,10 +11714,10 @@ Next battleObject_stepChipAnimAndReset_8129D58(void) {
 /* ── object_allocResourcesStepStateFade ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_812B218_result_object_allocResourcesStepStateFade;
-/* register form: generated wrapper: sub_812B218 has no typed C interface yet */
+/* register form: generated wrapper: battle_fillNextTableSlot_812B218 has no typed C interface yet */
 static inline call_sub_812B218_result_object_allocResourcesStepStateFade call_sub_812B218_object_allocResourcesStepStateFade(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_812B218);
+    GUEST_CALL(battle_fillNextTableSlot_812B218);
     return (call_sub_812B218_result_object_allocResourcesStepStateFade){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
@@ -12280,20 +12280,20 @@ static inline void call_eLinkState_ResetForNewUse_803DE88_sub_8129F48(u32 value)
 }
 
 typedef struct { u32 run_word0, run_word1, run_word2, run_word3; } call_sub_803DEAC_result;
-/* register form: generated wrapper: sub_803DEAC has no typed C interface yet */
+/* register form: generated wrapper: link_initAndResetKeepRegs_803DEAC has no typed C interface yet */
 static inline call_sub_803DEAC_result call_sub_803DEAC(void) {
-    GUEST_CALL(sub_803DEAC);
+    GUEST_CALL(link_initAndResetKeepRegs_803DEAC);
     return (call_sub_803DEAC_result){ R4, R5, R6, R7 };
 }
 
 void camera_init_sub_803DCE8(u32 ptr, u32 layout_ix, u32 r2, u32 r3);
-/* generated wrapper: sub_803DCE8 calls its typed function camera_init_sub_803DCE8 directly (C values, no guest registers) */
+/* generated wrapper: link_initStateFromRecord_803DCE8 calls its typed function camera_init_sub_803DCE8 directly (C values, no guest registers) */
 static inline void call_sub_803DCE8(u32 ptr, u32 layout_ix, u32 r2, u32 r3) {
     camera_init_sub_803DCE8(ptr, layout_ix, r2, r3);
 }
 
 void zero_fill_after_setup(void);
-/* generated wrapper: sub_803EF60 calls its typed function zero_fill_after_setup directly (C values, no guest registers) */
+/* generated wrapper: link_clearBuffer_803EF60 calls its typed function zero_fill_after_setup directly (C values, no guest registers) */
 static inline void call_sub_803EF60(void) {
     zero_fill_after_setup();
 }
@@ -13000,7 +13000,7 @@ static inline call_link_dispatchModeHandler_803EAE4_result_link_beastGateStepTic
 }
 
 u32 read_link_state_word_34(void);
-/* generated wrapper: sub_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
+/* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
 static inline u32 call_sub_803EF7C_link_beastGateStepTick_812A8EC(void) {
     return read_link_state_word_34();
 }
@@ -13770,7 +13770,7 @@ Next loc_812AC2A(void) {
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
-/* ── sub_812AC80 ── */
+/* ── link_stepRunScriptWaitButton_812AC80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result_sub_812AC80;
 /* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
@@ -13894,7 +13894,7 @@ static void update_link_message(SubMenu *screen) {
         call_sub_803C612_sub_812AC80(R2, R3, R4, R6, R7, R8, R9, R11, R12);
 }
 
-Next sub_812AC80(void) {
+Next link_stepRunScriptWaitButton_812AC80(void) {
     u32 savedR4 = R4;
     u32 savedLR = LR;
     update_link_message(G(SubMenu, R5));
@@ -13962,7 +13962,7 @@ Next battle_runSceneInitStep_812ACF0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812AD04 ── */
+/* ── link_commMenuStepMatchPeerRecords_812AD04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812AD04;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -14136,7 +14136,7 @@ static void update_link_wait_state(u32 modeArg, u32 context, u32 linkContext,
     }
 }
 
-Next sub_812AD04(void) {
+Next link_commMenuStepMatchPeerRecords_812AD04(void) {
     update_link_wait_state(R3, R4, R6, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
@@ -14948,7 +14948,7 @@ Next loadEntryPairTable_812B1DC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812B218 ── */
+/* ── battle_fillNextTableSlot_812B218 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
 /* generated wrapper: battle_initEmotionTableEntry_8046670 calls its typed function init_emotion_table_entry directly (C values, no guest registers) */
@@ -14982,7 +14982,7 @@ SlotInitResult init_next_emotion_slot(SubMenu *menu, u32 entry_flags, u32 initia
     return (SlotInitResult){ entry_flags, 1 };
 }
 
-Next sub_812B218(void) {
+Next battle_fillNextTableSlot_812B218(void) {
     SlotInitResult result = init_next_emotion_slot(G(SubMenu, R5), R2, R3);
     R2 = result.entry_flags;
     R3 = result.initialized;
@@ -16105,7 +16105,7 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_803F798_result_e_endBeastLinkGateSequence;
-/* register form: generated wrapper: sub_803F798 has no typed C interface yet */
+/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
 static inline call_sub_803F798_result_e_endBeastLinkGateSequence call_sub_803F798_e_endBeastLinkGateSequence(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
@@ -16118,7 +16118,7 @@ static inline call_sub_803F798_result_e_endBeastLinkGateSequence call_sub_803F79
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803F798);
+    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
     return (call_sub_803F798_result_e_endBeastLinkGateSequence){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -16177,7 +16177,7 @@ u32 end_beast_link_gate_sequence(u32 in_r2, u32 in_r4, SubMenu *battle_obj,
         call_sub_803F798_e_endBeastLinkGateSequence(ev.r1, music.r2, ev.r3, music.r4, music.r5, music.r6, music.r7,
                          navi.r8, navi.r9, navi.r11, navi.r12);
 
-    /* Normal exit: encode sub_803F798's N and Z so the adapter can set them. */
+    /* Normal exit: encode enterLoc803F7A2WithR4Zero_803F798's N and Z so the adapter can set them. */
     if (gate.n)
         return 0x80000000u;
     return gate.z ? 0u : 1u;
@@ -17685,7 +17685,7 @@ static inline call_encryption_80070bc_result call_encryption_80070bc(void) {
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_803F798_result_submenu_chipLibraryMergeNewFlags;
-/* register form: generated wrapper: sub_803F798 has no typed C interface yet */
+/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
 static inline call_sub_803F798_result_submenu_chipLibraryMergeNewFlags call_sub_803F798_submenu_chipLibraryMergeNewFlags(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
@@ -17698,12 +17698,12 @@ static inline call_sub_803F798_result_submenu_chipLibraryMergeNewFlags call_sub_
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803F798);
+    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
     return (call_sub_803F798_result_submenu_chipLibraryMergeNewFlags){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* submenu_chipLibraryMergeNewFlags: 0812BC38-0812BD34 THUMB, bn6f asm33.s:18719. Merges the "newly
- * seen" chip flags into the library's flag block, then marks the menu state. Tail-calls sub_803F798
+ * seen" chip flags into the library's flag block, then marks the menu state. Tail-calls enterLoc803F7A2WithR4Zero_803F798
  * when a chip was found. */
 
 /* Result the adapter applies. r4..r7 are restored to their saved values, as the original's pop does. */
@@ -18062,7 +18062,7 @@ static inline u32 call_SetEventFlag_e_checkCountersSetFlags(u32 flag) {
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_803F798_result;
-/* register form: generated wrapper: sub_803F798 has no typed C interface yet */
+/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
 static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
@@ -18075,7 +18075,7 @@ static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803F798);
+    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
     return (call_sub_803F798_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -18084,7 +18084,7 @@ static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u
  * A_unk_20018C0. Where the live value is lower than the saved one, the saved copy
  * is overwritten and the counter's two event flags are raised (when the first
  * flag id is nonzero). The object at r5 then gets a state byte (0x12 if any flag
- * was raised, else 0x11), a field of 8, and a 0x96 delay. sub_803F798 runs only
+ * was raised, else 0x11), a field of 8, and a 0x96 delay. enterLoc803F7A2WithR4Zero_803F798 runs only
  * if the state is not 0x11. The saved r4, r6 and r7 are restored on return.
  */
 
@@ -18099,10 +18099,10 @@ static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u
 
 typedef struct {
     u32 status;   /* state byte written to the object; also the NZCV compare operand */
-    u32 r0;       /* the state, or sub_803F798's r0 when it ran */
-    u32 r1;       /* loop leftover, or sub_803F798's r1 */
-    u32 r2;       /* loop leftover, or sub_803F798's r2 */
-    u32 r3;       /* loop end value, or sub_803F798's r3 */
+    u32 r0;       /* the state, or enterLoc803F7A2WithR4Zero_803F798's r0 when it ran */
+    u32 r1;       /* loop leftover, or enterLoc803F7A2WithR4Zero_803F798's r1 */
+    u32 r2;       /* loop leftover, or enterLoc803F7A2WithR4Zero_803F798's r2 */
+    u32 r3;       /* loop end value, or enterLoc803F7A2WithR4Zero_803F798's r3 */
     u32 r4;       /* entry value, restored */
     u32 r5;       /* the object, restored */
     u32 r6;       /* entry value, restored */
@@ -18167,16 +18167,16 @@ static CounterCheckResult check_counters_set_flags(SubMenu *obj, u32 r2_in,
     return res;
 }
 
-/* Entry: r5 = object, r2/r8/r9/r11/r12 pass through to sub_803F798,
+/* Entry: r5 = object, r2/r8/r9/r11/r12 pass through to enterLoc803F7A2WithR4Zero_803F798,
  * r4/r6/r7 are restored because the wrappers overwrite them.
  * The statements are comma-chained to stay within the adapter's statement budget. */
 Next e_checkCountersSetFlags(void) {
     CounterCheckResult res = check_counters_set_flags(G(SubMenu, R5), R2, R4, R6, R7, R8, R9, R11, R12);
     R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3;
     R4 = res.r4, R5 = res.r5, R6 = res.r6, R7 = res.r7;
-    /* Known gap: the flags are only reproduced on the path with no sub_803F798
+    /* Known gap: the flags are only reproduced on the path with no enterLoc803F7A2WithR4Zero_803F798
      * call (status 0x11, which compares equal). On the call path the original
-     * leaves sub_803F798's flags, and SET_FLAGS_CMP cannot produce every NZCV
+     * leaves enterLoc803F7A2WithR4Zero_803F798's flags, and SET_FLAGS_CMP cannot produce every NZCV
      * combination. */
     SET_FLAGS_CMP(res.status, COUNTER_STATE_STABLE);
     RETURN_TO_CALLER();
@@ -18957,10 +18957,10 @@ Next camera_initEndFromLinkState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812C140 ── */
+/* ── link_writeChunkToBuffer_812C140 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_link_state_word_34(void);
-/* generated wrapper: sub_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
+/* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
 static inline u32 call_sub_803EF7C(void) {
     return read_link_state_word_34();
 }
@@ -18976,7 +18976,7 @@ static inline call_CopyWords_result_sub_812C140 call_CopyWords_sub_812C140(u32 r
 }
 
 /* Stores a 16-bit value (0x8888 plus a field of the entity) at +2 of the block returned by
- * sub_803EF7C, then copies 8 words from unk_2034400 (offset by another entity field) to the
+ * link_getBufferPtr_803EF7C, then copies 8 words from unk_2034400 (offset by another entity field) to the
  * block at +4. The field reads happen after the first call, as in the original.
  * entity: the object pointer the caller passes in r5. */
 void copy_entity_block(SubMenu *entity) {
@@ -18985,9 +18985,9 @@ void copy_entity_block(SubMenu *entity) {
     call_CopyWords_sub_812C140(A_unk_2034400 + entity->TransferPosition, block + 4, 8);
 }
 
-/* sub_812C140: r5 = entity. r0-r3, lr and the flags are left by the calls, as the original
+/* link_writeChunkToBuffer_812C140: r5 = entity. r0-r3, lr and the flags are left by the calls, as the original
  * leaves them, so the adapter writes nothing else. */
-Next sub_812C140(void) {
+Next link_writeChunkToBuffer_812C140(void) {
     copy_entity_block(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }

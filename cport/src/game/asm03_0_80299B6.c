@@ -1257,7 +1257,7 @@ Next customScreen_checkSpecialIdMatch_802A00C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802A034 ── */
+/* ── customScreen_getConstant13F_802A034 ── */
 /* The fixed result of the getter. Its game meaning is not known yet. */
 enum { SUB_802A034_FIXED_RESULT = 0x13F };
 
@@ -1266,8 +1266,8 @@ u32 get_fixed_result(void) {
     return SUB_802A034_FIXED_RESULT;
 }
 
-/* sub_802A034() -> r0 = fixed result, all other registers preserved */
-Next sub_802A034(void) {
+/* customScreen_getConstant13F_802A034() -> r0 = fixed result, all other registers preserved */
+Next customScreen_getConstant13F_802A034(void) {
     R0 = get_fixed_result();
     RETURN_TO_CALLER();
 }
@@ -1398,7 +1398,7 @@ Next battle_loadPlayerEmotionStatusGfx_802A088(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802A0C8 ── */
+/* ── battle_storeEmotionAdjustedValue_802A0C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3, r5, r6; } call_battle_getEmotionAdjustedBaseValue_801E660_result;
 /* register form: generated wrapper: battle_getEmotionAdjustedBaseValue_801E660 has no typed C interface yet */
@@ -1430,8 +1430,8 @@ EmotionStoreRegs store_emotion_value(u32 index, u32 callerR5) {
     return regs;
 }
 
-/* sub_802A0C8(r0 = index, r10 = toolkit, lr) -> r2 r3 r5 r6 */
-Next sub_802A0C8(void) {
+/* battle_storeEmotionAdjustedValue_802A0C8(r0 = index, r10 = toolkit, lr) -> r2 r3 r5 r6 */
+Next battle_storeEmotionAdjustedValue_802A0C8(void) {
     EmotionStoreRegs regs = store_emotion_value(R0, R5);
     R2 = regs.r2;
     R3 = regs.r3;
@@ -6143,7 +6143,7 @@ Next battle_initChipSelect_802BD60(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802BDB4 ── */
+/* ── battle_checkTimerWindowThenSetState4_802BDB4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void check_timer_window(S20364C0 *battle_state);
 /* generated wrapper: battle_checkTimerWindowSubstate_802C97E calls its typed function check_timer_window directly (C values, no guest registers) */
@@ -6167,8 +6167,8 @@ static S20364C0 *finish_timer_window_step(S20364C0 *window) {
     return checked;
 }
 
-/* sub_802BDB4(r5 = window ptr) -> r5 */
-Next sub_802BDB4(void) {
+/* battle_checkTimerWindowThenSetState4_802BDB4(r5 = window ptr) -> r5 */
+Next battle_checkTimerWindowThenSetState4_802BDB4(void) {
     R5 = (u32)(uintptr_t)finish_timer_window_step(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
@@ -9183,7 +9183,7 @@ Next sub_802CC10(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802CC1A ── */
+/* ── digits_tickRandomPair_802CC1A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -9193,17 +9193,17 @@ static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG_sub_802
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; bool z, n, c, v; } call_sub_801E914_result;
-/* register form: generated wrapper: sub_801E914 has no typed C interface yet */
+/* register form: generated wrapper: digits_storePairInByte2036840_801E914 has no typed C interface yet */
 static inline call_sub_801E914_result call_sub_801E914(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_801E914);
+    GUEST_CALL(digits_storePairInByte2036840_801E914);
     return (call_sub_801E914_result){ R0, R1, R2, R3, R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_802CC1A: count down the timer at +5. On expiry, reset the field at +2 to 8.
+/* digits_tickRandomPair_802CC1A: count down the timer at +5. On expiry, reset the field at +2 to 8.
  * Otherwise, pick two random offsets modulo 9998 for +0xC and +0xE, and keep the
- * raw RNG value in r4. Either way, pass the two stored offsets to sub_801E914.
+ * raw RNG value in r4. Either way, pass the two stored offsets to digits_storePairInByte2036840_801E914.
  * r4 is returned unchanged on the expiry path. */
 #define RNG_MODULUS 0x270E
 
@@ -9224,8 +9224,8 @@ u32 update_random_offsets(u32 obj, u32 r4) {
     return r4;
 }
 
-/* sub_802CC1A(r5 = object pointer, r4 = entry value) -> r4 */
-Next sub_802CC1A(void) {
+/* digits_tickRandomPair_802CC1A(r5 = object pointer, r4 = entry value) -> r4 */
+Next digits_tickRandomPair_802CC1A(void) {
     R4 = update_random_offsets(R5, R4);
     RETURN_TO_CALLER();
 }
@@ -9233,11 +9233,11 @@ Next sub_802CC1A(void) {
 /* ── sub_802CC50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; bool z, n, c, v; } call_sub_801E914_result_sub_802CC50;
-/* register form: generated wrapper: sub_801E914 has no typed C interface yet */
+/* register form: generated wrapper: digits_storePairInByte2036840_801E914 has no typed C interface yet */
 static inline call_sub_801E914_result_sub_802CC50 call_sub_801E914_sub_802CC50(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_801E914);
+    GUEST_CALL(digits_storePairInByte2036840_801E914);
     return (call_sub_801E914_result_sub_802CC50){ R0, R1, R2, R3, R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -10280,20 +10280,20 @@ Next clearTableEntryByte8_802D144(void) {
     return DONE;
 }
 
-/* ── sub_802D150 ── */
+/* ── clearWord2006740_802D150 ── */
 /* Zero the 32-bit word at dword_2006740. */
 void clear_dword_2006740(void) {
     /* The header declares no global for this counter word */
     dword_2006740.unk_00 = 0;
 }
 
-/* sub_802D150: no arguments; r0 and r1 are clobbered, so no outputs are written. */
-Next sub_802D150(void) {
+/* clearWord2006740_802D150: no arguments; r0 and r1 are clobbered, so no outputs are written. */
+Next clearWord2006740_802D150(void) {
     clear_dword_2006740();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802D158 ── */
+/* ── setWord2006740_802D158 ── */
 /* Store r0 into the 32-bit word at dword_2006740. Returns that address, which the
  * original leaves in r1 (the ldr loads it before the store). */
 static u32 store_to_dword_2006740(u32 value) {
@@ -10301,8 +10301,8 @@ static u32 store_to_dword_2006740(u32 value) {
     return A_dword_2006740;
 }
 
-/* sub_802D158(r0 = value) -> r1 = &dword_2006740 */
-Next sub_802D158(void) {
+/* setWord2006740_802D158(r0 = value) -> r1 = &dword_2006740 */
+Next setWord2006740_802D158(void) {
     R1 = store_to_dword_2006740(R0);
     RETURN_TO_CALLER();
 }
@@ -18846,9 +18846,9 @@ Next battle_addCounterAmount(void) {
     return DONE;
 }
 
-/* ── sub_802EEC4 ── */
+/* ── battle_getPanelBehindSideObject_802EEC4 ── */
 /*
- * sub_802EEC4: Proposed name: battle_findTargetPanelForObject_802EEC4. Finds a target panel coordinate for a
+ * battle_getPanelBehindSideObject_802EEC4: Proposed name: battle_findTargetPanelForObject_802EEC4. Finds a target panel coordinate for a
  * battle object, preferring a panel of the matching type and otherwise the closest panel in a row.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -18856,7 +18856,7 @@ Next battle_addCounterAmount(void) {
  * (0802EEC4-0802EF5C THUMB, bn6f asm03_0.s:19873). Contract: inputs r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802EEC4_typed) */
-static Next L_sub_802EEC4(void) {
+static Next L_battle_getPanelBehindSideObject_802EEC4(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R7 = r7; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -19004,14 +19004,14 @@ L_0802EF44:;
 static void sub_802EEC4_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_802EEC4);
+    run(L_battle_getPanelBehindSideObject_802EEC4);
     LR = return_address;
 }
 
 /*
- * sub_802EEC4(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_getPanelBehindSideObject_802EEC4(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802EEC4(void) {
+Next battle_getPanelBehindSideObject_802EEC4(void) {
     sub_802EEC4_typed(R5);
     return DONE;
 }
@@ -19098,11 +19098,11 @@ static inline call_battle_pickMoreFrontObject_result call_battle_pickMoreFrontOb
 }
 
 typedef struct { u32 r1; } call_sub_802EFF8_result;
-/* register form: generated wrapper: sub_802EFF8 has no typed C interface yet */
+/* register form: generated wrapper: battle_setEntryField44_802EFF8 has no typed C interface yet */
 static inline call_sub_802EFF8_result call_sub_802EFF8(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_802EFF8);
+    GUEST_CALL(battle_setEntryField44_802EFF8);
     return (call_sub_802EFF8_result){ R1 };
 }
 
@@ -19272,7 +19272,7 @@ Next getBattleObjectEntryField44(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802EFF8 ── */
+/* ── battle_setEntryField44_802EFF8 ── */
 /* One entry of the array based at unk_2036120 (layout as this function uses it). */
 typedef struct {
     u8 pad_00[0x44];
@@ -19296,8 +19296,8 @@ void store_value_into_entry(u32 key, u32 value) {
     entries[key].unk_44 = value;
 }
 
-/* sub_802EFF8(r0 = key, r1 = value); r1 and lr are preserved, r0 is clobbered. */
-Next sub_802EFF8(void) {
+/* battle_setEntryField44_802EFF8(r0 = key, r1 = value); r1 and lr are preserved, r0 is clobbered. */
+Next battle_setEntryField44_802EFF8(void) {
     u32 value = R1;          /* the original pushes r1 and pops it after the call */
     u32 return_addr = LR;    /* the original returns through its saved lr */
     store_value_into_entry(R0, value);

@@ -1,0 +1,215 @@
+name: link_initAndResetKeepRegs_803DEAC
+address: '0x0803DEAC'
+kind: function
+status: confirmed
+summary: 'Proposed name: link_initAndResetKeepRegs_803DEAC. Calls link_initAndReset_8144240 and returns
+  to the caller with r4-r7 restored to their values from before the call.'
+interface: Next sub_803DEAC(void) — entry with lr as return address; r4-r7 are passed through and preserved
+  by the callee; flags (nz c v) clobbered by the callee.
+details: 'The routine pushes r4-r7 and lr, then tail-calls sub_8144240 (the push/pop exist only to satisfy
+  the ABI; the call is effectively a jump with the original lr restored implicitly by the callee''s contract).
+  It holds no state of its own and touches no memory, structures, or game fields. Its purpose is entirely
+  determined by sub_8144240, which is not identified here; the wrapper''s existence suggests sub_8144240
+  was reached via a pointer table or cross-region call where a distinct entry point (or a future hook)
+  was desired. Register contract confirms callers pass values in r4-r7 expecting them preserved across
+  the call, matching sub_8144240''s own contract.
+
+  Earlier reading by a model, judged not quite right: Trivial tail-call wrapper that immediately invokes
+  sub_8144240 and returns its result to the caller.
+
+  Earlier reading by a model, judged not quite right: Calls link_initAndReset_8144240 and keeps r4-r7
+  unchanged across the call.'
+evidence:
+- method: readable-c
+  date: '2026-10-08'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
+    sub_803DEAC
+- method: difftest
+  date: '2026-10-08'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_803DEAC
+
+    ./wf verify --function sub_803DEAC --snapshots build-snapshots'
+  result: 'captured calls: 26 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-230952-verify-9)'
+- method: cpu-oracle
+  date: '2026-10-08'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_803DEAC
+
+    ./wf verify --function sub_803DEAC --snapshots build-snapshots'
+  result: 24 compared, 0 differed, 0 out of domain (verify run convert-20261008-230952-verify-9)
+- method: lockstep
+  date: '2026-10-08'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_803DEAC
+
+    ./wf verify --function sub_803DEAC --snapshots build-snapshots'
+  result: 8/8 routes identical (verify run convert-20261008-230952-verify-9)
+- method: coverage
+  date: '2026-10-08'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3,
+    wander.'
+  reproduce: grep -l '^0803deac ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine only saves r4-r7 and lr, calls link_initAndReset_8144240, and restores the registers,
+    so it adds no logic of its own.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both callers, battle_resetStateForNewBattle_803F6B0 and sub_8129F48, are reset or initialization
+    routines, which fits a wrapper that resets link state.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DEAC|link_runInitAndReset_803DEAC' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: push {r4-r7,lr}; bl link_initAndReset_8144240; pop {r4-r7,pc}. This is the whole function. It
+    is called by battle_resetStateForNewBattle_803F6B0 and eLink_initSessionForNewUse_8129F48.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is push {r4-r7,lr}, bl link_initAndReset_8144240, pop {r4-r7,pc}. It is called by battle_resetStateForNewBattle_803F6B0
+    and eLink_initSessionForNewUse_8129F48.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is push {r4-r7,lr}, bl link_initAndReset_8144240, pop {r4-r7,pc}. The readable
+    C saves and restores r4-r7 around the same call.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DEAC' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee is described as a link initializer (probable). The callers reset battle and eLink
+    state (probable) and start an e-Link session (confirmed), which is consistent with a link reset.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_803DEAC
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: calls(link_initAndReset_8144240) == 1
+    round: 1
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 1
+changes:
+- date: '2026-10-08'
+  what: readable C replacement in cport/src/game/leaves_farm_3.c
+  where: recomp e9cb27b
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-08'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 3d824122
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the
+    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-10-14'
+  what: doc comment (symdb block) at the definition
+  where: bn6f ae9cb8d5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803DEAC -> link_initAndResetKeepRegs_803DEAC
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_1_1.c
+coverage:
+- battle
+- battles1
+- battlesweep
+- chips
+- fuzz
+- maps
+- menus2
+- story1
+- story2
+- story3
+- wander
+related:
+- sub_8144240
+open_questions:
+- The context does not show why r4-r7 are saved around this call.
+sources:
+- tools/wf run convert-20261008-230952
+signature:
+  c: void sub_803DEAC(void)
+  params: []
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result none'
+  - 'liveness: nothing, but through a callee it could not narrow'
+  - 'model minimax/MiniMax-M3: No registers from the upper bound are read as arguments; r10 is the implicit
+    Toolkit *.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:8f31269e8ed924df
+  range: 0x0803DEAC-0x0803DEB4
+  contract: lr -> r4 r5 r6 r7; clobbers nz c v r0 r1 r2 r3 lr
+  callees:
+    sub_8144240: r4 r5 r6 r7
+  headers: 4a4ac7712e91
+  lifter: b9983df4534b
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: convert-20261008-230952
+  body: 111bbab6fb0896d1
+  installed: e9cb27b
+  stamped: '2026-10-10'
+previous_names:
+- sub_803DEAC

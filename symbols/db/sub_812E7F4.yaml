@@ -88,6 +88,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Link step: sets r5+0x10 to 0x13 and, if two 0x10-byte
   records match the link state and the flag test for 8 passes, calls chatbox_8040818, starts a screen fade, sets
   r5+2 to 0x14, clears r5+3, r5+0x14 and r5+0x26, and sets r5+0x2A to 0xDC.'

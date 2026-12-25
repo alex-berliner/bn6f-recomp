@@ -3016,7 +3016,7 @@ Next battle_queueActiveChipGfx(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80270D0 ── */
+/* ── battleObject_chipSelectWait16ThenState8_80270D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void push_object_record(S20364C0 *object);
 /* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
@@ -3044,8 +3044,8 @@ void advance_cycle_timer(S20364C0 *object) {
     object->StateHandledAndCustMenuStep = CYCLE_STATE_VALUE;
 }
 
-/* sub_80270D0(r5 = object) */
-Next sub_80270D0(void) {
+/* battleObject_chipSelectWait16ThenState8_80270D0(r5 = object) */
+Next battleObject_chipSelectWait16ThenState8_80270D0(void) {
     advance_cycle_timer(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
@@ -4551,10 +4551,10 @@ static inline call_SetScreenFade_result_sub_802759E call_SetScreenFade_sub_80275
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6; } call_sub_802A0C8_result;
-/* register form: generated wrapper: sub_802A0C8 has no typed C interface yet */
+/* register form: generated wrapper: battle_storeEmotionAdjustedValue_802A0C8 has no typed C interface yet */
 static inline call_sub_802A0C8_result call_sub_802A0C8(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_802A0C8);
+    GUEST_CALL(battle_storeEmotionAdjustedValue_802A0C8);
     return (call_sub_802A0C8_result){ R1, R2, R3, R5, R6 };
 }
 
@@ -4589,7 +4589,7 @@ void start_fade_for_object(u32 obj) {
     u32 bit = (shift < 32) ? (1u << shift) : 0;
     word_20349AE[0] = (u16)(word_20349AE[0] | bit);
 
-    /* sub_802A0C8 returns r2, which the original passes on as PlaySoundEffect's r2. */
+    /* battle_storeEmotionAdjustedValue_802A0C8 returns r2, which the original passes on as PlaySoundEffect's r2. */
     call_sub_802A0C8_result queued = call_sub_802A0C8(state);
     call_PlaySoundEffect_result_sub_802759E sound = call_PlaySoundEffect_sub_802759E(0x92, queued.r2);
 
@@ -5185,7 +5185,7 @@ static inline void call_sprite_CopyObjTilesToVramSlot_80281D4(u32 source, u32 sl
 }
 
 u32 get_fixed_result(void);
-/* generated wrapper: sub_802A034 calls its typed function get_fixed_result directly (C values, no guest registers) */
+/* generated wrapper: customScreen_getConstant13F_802A034 calls its typed function get_fixed_result directly (C values, no guest registers) */
 static inline u32 call_sub_802A034(void) {
     return get_fixed_result();
 }
@@ -5930,7 +5930,7 @@ Next battleObject_tickPhaseDispatch_8027A58(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8027A84 ── */
+/* ── battle_objectSetField2To4_8027A84 ── */
 /* Value of the phase marker written when the work counter is restarted. */
 enum { RESET_TIMER_PHASE_MARKER = 4 };
 
@@ -5942,8 +5942,8 @@ void reset_actor_fields(BattleObject *actor) {
     *(u16 *)&actor->Type = RESET_TIMER_PHASE_MARKER;
 }
 
-/* sub_8027A84(r5 = actor) -> nothing */
-Next sub_8027A84(void) {
+/* battle_objectSetField2To4_8027A84(r5 = actor) -> nothing */
+Next battle_objectSetField2To4_8027A84(void) {
     reset_actor_fields(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -6802,17 +6802,17 @@ static inline call_battle_updateActiveChipSlotId_8027F84_result call_battle_upda
 }
 
 typedef struct { u32 r6; } call_sub_8027FDC_result;
-/* register form: generated wrapper: sub_8027FDC has no typed C interface yet */
+/* register form: generated wrapper: battle_replaceSpecialChipSelection_8027FDC has no typed C interface yet */
 static inline call_sub_8027FDC_result call_sub_8027FDC(u32 r6, u32 r7) {
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_8027FDC);
+    GUEST_CALL(battle_replaceSpecialChipSelection_8027FDC);
     return (call_sub_8027FDC_result){ R6 };
 }
 
 /* Walks the active-chip slots from 11 down to 0. Entries whose chip type is 0x0A
  * or 0x0B are skipped. Every other entry is cleared if it is Mega/Giga, has its
- * slot id updated, and is then passed to sub_8027FDC. */
+ * slot id updated, and is then passed to battle_replaceSpecialChipSelection_8027FDC. */
 void init_active_chip_entries(void) {
     u32 slot = 11;
     do {
@@ -6926,7 +6926,7 @@ Next battle_updateActiveChipSlotId_8027F84(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8027FDC ── */
+/* ── battle_replaceSpecialChipSelection_8027FDC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u8 *r0; } call_getLocOfActiveChips_8027E1C_result_sub_8027FDC;
 /* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
@@ -6966,7 +6966,7 @@ void update_regular_chip_slot(u32 slot, Rec_update_regular_chip_slot_selection *
     selection->unk_03 = regularSlot;
 }
 
-Next sub_8027FDC(void) {
+Next battle_replaceSpecialChipSelection_8027FDC(void) {
     update_regular_chip_slot(R6, G(Rec_update_regular_chip_slot_selection, R7));
     RETURN_TO_CALLER();
 }
@@ -9709,9 +9709,9 @@ Next custMenuPressOK_8028D3A(void) {
 /* ── customScreen_confirmChipSelect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; Rec_sub_802A034_result_customScreen_confirmChipSelect_r5 *r5; u32 r6; } call_sub_802A034_result_customScreen_confirmChipSelect;
-/* register form: generated wrapper: sub_802A034 has no typed C interface yet */
+/* register form: generated wrapper: customScreen_getConstant13F_802A034 has no typed C interface yet */
 static inline call_sub_802A034_result_customScreen_confirmChipSelect call_sub_802A034_customScreen_confirmChipSelect(void) {
-    GUEST_CALL(sub_802A034);
+    GUEST_CALL(customScreen_getConstant13F_802A034);
     return (call_sub_802A034_result_customScreen_confirmChipSelect){ R0, G(Rec_sub_802A034_result_customScreen_confirmChipSelect_r5, R5), R6 };
 }
 

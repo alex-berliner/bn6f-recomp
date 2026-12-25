@@ -2,41 +2,40 @@ name: rfu_linkStepInitBlock_803C9DC
 address: '0x0803C9DC'
 kind: function
 status: probable
-summary: 'Proposed name: rfu_linkStepInitBlock_803C9DC. If rfu_testStatusFlags(8) gives a non-zero result,
-  zeroes 16 bytes at 0x02010144, sets its first byte to 1, writes 4 to 0x0200AF90 and the block''s address
-  to 0x0200AF88, calls sub_8146D20, and sets the byte at r7+3 to 4.'
+summary: 'Proposed name: rfu_linkStepInitBlock_803C9DC. If rfu_testStatusFlags(8) gives a non-zero result, zeroes
+  16 bytes at 0x02010144, sets its first byte to 1, writes 4 to 0x0200AF90 and the block''s address to 0x0200AF88,
+  calls sub_8146D20, and sets the byte at r7+3 to 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the step 0 entry in the table dispatched by sub_803C9BE, so it runs as one stage of the
-    wireless link state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C9DC|rfu_linkStepInitSession_803C9DC'
-    bn6f | grep -v '// symdb:'
+  detail: It is the step 0 entry in the table dispatched by sub_803C9BE, so it runs as one stage of the wireless
+    link state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C9DC|rfu_linkStepInitSession_803C9DC' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It tests flag 8 with rfu_testStatusFlags and returns early if the flag is clear. If set, it
-    zero-fills 16 bytes with ZeroFillByWord, writes 1 to the first byte, stores a pointer to the buffer
-    in the shared block at offset 8, calls sub_8146D20, and writes step value 4 into state offset 3.
+  detail: It tests flag 8 with rfu_testStatusFlags and returns early if the flag is clear. If set, it zero-fills
+    16 bytes with ZeroFillByWord, writes 1 to the first byte, stores a pointer to the buffer in the shared block
+    at offset 8, calls sub_8146D20, and writes step value 4 into state offset 3.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #8, bl rfu_testStatusFlags, beq locret_803CA04: everything else is skipped when Z is
-    set. ZeroFillByWord(byte_2010144, 0x10), then strb 1 to [r4], strb 4 to byte_200AF80+0x10 and str
-    r4 to byte_200AF80+0x8. After bl sub_8146D20, strb 4 to [r7,#3]. In sub_803C9BE, offset 4 selects
-    sub_803CA10.'
+  detail: 'mov r0, #8, bl rfu_testStatusFlags, beq locret_803CA04: everything else is skipped when Z is set. ZeroFillByWord(byte_2010144,
+    0x10), then strb 1 to [r4], strb 4 to byte_200AF80+0x10 and str r4 to byte_200AF80+0x8. After bl sub_8146D20,
+    strb 4 to [r7,#3]. In sub_803C9BE, offset 4 selects sub_803CA10.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: beq skips the whole body when the flag test sets Z. Otherwise ZeroFillByWord clears 0x10 bytes
-    at byte_2010144, and strb stores 1 in its first byte.
+  detail: beq skips the whole body when the flag test sets Z. Otherwise ZeroFillByWord clears 0x10 bytes at byte_2010144,
+    and strb stores 1 in its first byte.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C9DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Relative to byte_200AF80, 4 is stored at +0x10 and the block pointer at +8. Then sub_8146D20
-    is called, its result is not used, and 4 is stored at r7+3.
+  detail: Relative to byte_200AF80, 4 is stored at +0x10 and the block pointer at +8. Then sub_8146D20 is called,
+    its result is not used, and 4 is stored at r7+3.
 open_questions:
-- The context does not show what status flag 8, the 16-byte block or the value 4 at 0x200AF90 stand for.
-  The result of sub_8146D20 is not used here.
+- The context does not show what status flag 8, the 16-byte block or the value 4 at 0x200AF90 stand for. The result
+  of sub_8146D20 is not used here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -60,8 +59,11 @@ changes:
   what: rename sub_803C9DC -> rfu_linkStepInitBlock_803C9DC
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Starts a link session when status flag 8
-  is set: clears a 16-byte block, marks it active, stores a pointer to it, runs a setup call, and moves
-  the link step to 4.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Starts a link session when status flag 8 is set: clears
+  a 16-byte block, marks it active, stores a pointer to it, runs a setup call, and moves the link step to 4.'
 previous_names:
 - sub_803C9DC

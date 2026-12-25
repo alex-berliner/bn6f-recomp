@@ -63,6 +63,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Writes 0x16 to r5+0x10 and runs the link handler;
   when both 16-byte link records match this side and both have 0xFED8 at +0xA, it calls battle_packChipEntryRecord,
   sets r5+2 to 0x34 and runs chatbox script 0x41.'

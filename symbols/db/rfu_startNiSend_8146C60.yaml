@@ -1,0 +1,69 @@
+name: rfu_startNiSend_8146C60
+address: '0x08146C60'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_startNiSend_8146C60. Calls rfu_NI_setSendData with slot bit 1 << rfuSlotId,
+  the low byte of size + 2, buffer 0x0200DD10 and size (word at +0x10), then sets the state byte at +0
+  to 2 if the low 16 bits of the result are zero, else to 4.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the slot id from rfuSlotId, builds a slot mask, and passes a data buffer
+    at byte_200DD10 and a length to rfu_NI_setSendData. A nonzero return writes 4 to the state byte, and
+    a zero return writes 2.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8146C20 calls this function as the send step of the link state machine. The callee rfu_NI_setSendData
+    is described as queuing outgoing data for one link slot, which matches the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146C60|rfu_queueLinkSendData_8146C60'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r0 is (0x01000000 << rfuSlotId) >> 24, r1 is (word [r4,#0x10] + 2) truncated to 8 bits, r2
+    is byte_200DD10 and r3 is word [r4,#0x10]. lsl r0,#0x10 then cmp #0: beq goes to loc_8146C90, which
+    gives 2. The nonzero path gives 4. Both are stored with strb r0,[r4].'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 0x80 << 0x11 shifted left by rfuSlotId and then right by 24 gives the slot bit. r1 is the low
+    byte of the word at +0x10 plus 2, r2 is byte_200DD10 and r3 is that word.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146C60' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The result is shifted left by 16 and compared with 0. Zero stores 2 at +0 and nonzero stores
+    4.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller sub_8146C20 steps a state byte at +0 of an RFU work block, which matches the state
+    written here.
+open_questions:
+- The code here does not show what states 2 and 4 stand for. The dispatcher sub_8146C20 has no case for
+  4.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8146C60 -> rfu_startNiSend_8146C60
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Queues a data packet for the current wireless
+  link slot and sets the state byte to 4 on success or 2 on failure.'
+previous_names:
+- sub_8146C60

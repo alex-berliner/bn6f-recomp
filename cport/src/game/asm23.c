@@ -108,7 +108,7 @@ Next sub_8089160(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808917C ── */
+/* ── camera_scrollWithDpadUntilLPress_808917C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2; } call_GetCameraXYZ_result;
 /* register form: generated wrapper: GetCameraXYZ has no typed C interface yet */
@@ -242,8 +242,8 @@ static u32 update_camera_scroll(u32 soundArg, u32 state) {
     return 1;
 }
 
-/* sub_808917C(r2 = passed to PlaySoundEffect, r5 = state address) -> r0 = 1 */
-Next sub_808917C(void) {
+/* camera_scrollWithDpadUntilLPress_808917C(r2 = passed to PlaySoundEffect, r5 = state address) -> r0 = 1 */
+Next camera_scrollWithDpadUntilLPress_808917C(void) {
     R0 = update_camera_scroll(R2, R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -605,7 +605,7 @@ Next owPlayer_beastOutFacingStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80896B0 ── */
+/* ── ow_stateAllocMapObjectsIfByte13Zero_80896B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5; } call_sub_8089CF8_result;
 /* register form: generated wrapper: ow_allocateThreeMapObjects_8089CF8 has no typed C interface yet */
@@ -641,8 +641,8 @@ static RegTriple update_object_if_idle(u32 r1, u32 r2, u32 r3, CutsceneState *ob
     return out;
 }
 
-/* sub_80896B0(r1, r2, r3, r5, r7) -> r0 = 1, r1..r3 as described above */
-Next sub_80896B0(void) {
+/* ow_stateAllocMapObjectsIfByte13Zero_80896B0(r1, r2, r3, r5, r7) -> r0 = 1, r1..r3 as described above */
+Next ow_stateAllocMapObjectsIfByte13Zero_80896B0(void) {
     RegTriple out = update_object_if_idle(R1, R2, R3, G(CutsceneState, R5), R7);
     R1 = out.r1;
     R2 = out.r2;

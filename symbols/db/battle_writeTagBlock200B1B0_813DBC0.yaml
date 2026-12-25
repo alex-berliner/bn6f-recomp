@@ -1,0 +1,235 @@
+name: battle_writeTagBlock200B1B0_813DBC0
+address: '0x0813DBC0'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_writeTagBlock200B1B0_813DBC0. Writes the tag block at 0x200B1B0: word
+  0x42523545 at +0x0, then r2, r1, r0 and 0x3C as halfwords at +0x4, +0x6, +0x8 and +0xA, and returns
+  with 0x3C in r0.'
+interface: void initEre5bBlock_813DBC0(u16 arg0, u16 arg1, u16 arg2, u16 unused_lr)
+details: "Writes a fixed buffer at dword_200B1B0 used as an in-RAM marker block:\n  +0x0 = 0x42523545\
+  \ (ASCII \"BRE5\", stored little-endian as 'E','5','R','B')\n  +0x4 = arg2 (u16)\n  +0x6 = arg1 (u16)\n\
+  \  +0x8 = arg0 (u16)\n  +0xA = 0x003C\nR0 is left holding 0x3C after the last write, which sets NZ flags.\
+  \ No return\nvalue is produced for the caller (preserved r4, lr popped directly to pc).\nLikely pairs\
+  \ with a \"BRE5\" block reader elsewhere that walks this structure by\ndetecting the magic dword at\
+  \ +0x0 and using the 0x3C field as a size/count.\n\nRegister form, old prompt; queued for retype (the\
+  \ farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).\nEarlier reading\
+  \ by a model, judged not quite right: Initialize the \"BRE5\" magic tag block at 0x200B1B0 with three\
+  \ u16 args and a 0x3C terminator\nEarlier reading by a model, judged not quite right: Fills the block\
+  \ at 0x200B1B0 with the word 0x42523545 at +0x0, r2 at +0x4, r1 at +0x6, r0 at +0x8 and 0x3C at +0xA\
+  \ (the last four as halfwords), and leaves 0x3C in r0."
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
+    sub_813DBC0
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_813DBC0
+
+    ./wf verify --function sub_813DBC0 --snapshots build-snapshots'
+  result: 'captured calls: 11 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261011-205830-verify-2)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_813DBC0
+
+    ./wf verify --function sub_813DBC0 --snapshots build-snapshots'
+  result: 96 compared, 0 differed, 0 out of domain (verify run convert-20261011-205830-verify-2)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_813DBC0
+
+    ./wf verify --function sub_813DBC0 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-205830-verify-2)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander.'
+  reproduce: grep -l '^0813dbc0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function stores the BRE5 magic dword at offset 0, three halfword arguments at offsets 4,
+    6 and 8, and 0x3C at offset 0xA, which is the layout of a tag block.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_resetStateForNewBattle_803F6B0 resets eLink and battle state blocks and calls this function,
+    and e_pickBre5TagBlock reads the same BRE5 tag blocks, so the e_ prefix fits.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813DBC0|e_writeBre5TagBlock_813DBC0' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'strh r0, [r4,#8]; strh r1, [r4,#6]; strh r2, [r4,#4] store the three arguments into dword_200B1B0.
+    str of 0x42523545 at +0 puts the bytes 45 35 52 42 (ASCII E5RB) in memory. mov r0, #0x3c; strh r0,
+    [r4,#0xa] writes the last field, and r0 is not changed again before the pop.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'strh r0, [r4, #8], strh r1, [r4, #6] and strh r2, [r4, #4] with r4 = dword_200B1B0. str of
+    0x42523545 at [r4, #0], then mov r0, #0x3c and strh r0, [r4, #0xa]. The callers are battle_resetStateForNewBattle_803F6B0
+    and sub_803F6F4, a state reset routine.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The stores match the offsets and registers exactly: r0 to +0x8, r1 to +0x6, r2 to +0x4, the
+    constant word to +0x0 and 0x3C to +0xA.'
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813DBC0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both callers are reset routines (battle and link state), which fits initialising a block.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly makes no call, so the listed callee e_pickBre5TagBlock is not called here. At most
+    it is a related reader of the same kind of tag.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_813DBC0
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: after(u32(0x200B1B0)) == 0x42523545
+    round: 1
+  - when: '1'
+    then: after(u16(0x200B1B4)) == (r2 & 0xFFFF) and after(u16(0x200B1B6)) == (r1 & 0xFFFF) and after(u16(0x200B1B8))
+      == (r0 & 0xFFFF)
+    round: 1
+  - when: '1'
+    then: after(u16(0x200B1BA)) == 0x3C
+    round: 1
+  - when: '1'
+    then: out(r0) == 0x3C
+    round: 1
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm37_0.c
+  where: recomp 1b62f8a
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_813DBC0 -> battle_writeTagBlock200B1B0_813DBC0
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm37_0.c
+coverage:
+- battle
+- battles1
+- battles2
+- battlesweep
+- chips
+- fuzz
+- maps
+- menus2
+- menus3
+- story1
+- story2
+- story3
+- story4
+- story5
+- story6
+- story7
+- story8
+- story9
+- wander
+open_questions:
+- The code does not show what reads the block or what the fields mean. The context lists e_pickBre5TagBlock
+  as a callee, but the assembly shown makes no call.
+sources:
+- tools/wf run convert-20261011-205830
+- recomp 1b62f8a
+signature:
+  c: void sub_813DBC0(u32 r0, u32 r1, u16 r2)
+  params:
+  - reg: r0
+    type: u32
+    name: r0
+  - reg: r1
+    type: u32
+    name: r1
+  - reg: r2
+    type: u16
+    name: r2
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r0 r1 r2; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2'
+  - 'r0: captures: 11 calls, int 0x0'
+  - 'r1: captures: 11 calls, int 0x0'
+  - 'r2: captures: 11 calls, int 0x4000'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:db24e1cbb02e995c
+  range: 0x0813DBC0-0x0813E07C
+  contract: r0 r1 r2 lr -> -; clobbers nz r0
+  callees: {}
+  headers: 624be07ff830
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3
+  run: convert-20261011-205830
+  body: 716c8d0a46f0877a
+  installed: 1b62f8a
+  stamped: '2026-10-12'
+previous_names:
+- sub_813DBC0

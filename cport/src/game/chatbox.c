@@ -8686,7 +8686,7 @@ typedef struct {
     u32 toolkit, savedContextE, savedContextF;
 } call_sub_803F798_result;
 
-/* register form: generated wrapper: sub_803F798 has no typed C interface yet */
+/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
 static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
@@ -8699,7 +8699,7 @@ static inline call_sub_803F798_result call_sub_803F798(u32 r1, u32 r2, u32 r3, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803F798);
+    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
     return (call_sub_803F798_result){ R0, R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -9827,7 +9827,7 @@ Next chatbox_centerTextX(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80429D8 ── */
+/* ── chatbox_addHalfRemainderOffset_80429D8 ── */
 /* Script command read by the text-advance step: a 3-byte header whose last byte
  * is the column count. */
 enum {
@@ -9862,9 +9862,9 @@ ChatboxStep advance_chatbox_text(const u8 *script, Chatbox *chatbox) {
     return step;
 }
 
-/* sub_80429D8(r4 = script pointer, r5 = chatbox) -> r0 = 1, r2, r3, r4, r8.
+/* chatbox_addHalfRemainderOffset_80429D8(r4 = script pointer, r5 = chatbox) -> r0 = 1, r2, r3, r4, r8.
  * r6/r7 are pushed and popped by the original, so they are left untouched. */
-Next sub_80429D8(void) {
+Next chatbox_addHalfRemainderOffset_80429D8(void) {
     ChatboxStep step = advance_chatbox_text(G(u8, R4), G(Chatbox, R5));
     R0 = 1;
     R2 = step.accum_step;

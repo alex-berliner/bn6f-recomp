@@ -1,0 +1,73 @@
+name: battle_writeBcdTimeTiles_8137F08
+address: '0x08137F08'
+kind: function
+status: probable
+summary: 'Proposed name: battle_writeBcdTimeTiles_8137F08. Writes a 7-cell time as tile halfword pairs
+  (r0+2*n to the r1 array, r0+2*n+1 to the r2 array). Cells 1 and 4 use n = 0x9B. The other five cells
+  use n = digit+1 from the five BCD digits of r3, or n = 0x98 if r3 is above 0x95999.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop runs seven times, shifting a 4-bit nibble out of the input value each step (lsr by
+    r0, then and 0xF). For each digit it writes a tile base plus digit offset to one array and that value
+    plus one to the second array. Digits 1 and 4 use a fixed tile 0x9b, and values above 0x95999 use a
+    fixed tile 0x98.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The context lists battle_renderTimeBcdDigits as the caller, and its description says it renders
+    seven BCD time digits into per-digit slots with two position/attr words each. This matches the output
+    layout of this function.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137F08|battle_packBcdDigitTileWords_8137F08'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r7 counts 0 to 6; r7 == 1 or r7 == 4 sets r1 = 0x9B without consuming a digit. Other cells use
+    (value >> r0) & 0xF, plus 1, with r0 starting at 0x10 and dropping by 4. If value > 0x95999 (signed
+    compare) they use 0x98 instead. r1 = r1*2 + r6 is stored with strh to the first output, then that
+    value plus 1 to the second. Both pointers advance by 2.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop runs r7 from 0 to 6 and picks 0x9B when r7 is 1 or 4. Otherwise it compares r3 with
+    0x95999 and picks 0x98, or takes (r3 >> shift) & 0xF plus 1, with the shift starting at 16 and dropping
+    by 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137F08' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Each cell doubles n, adds r0, stores that halfword through the original r1 and that value plus
+    1 through the original r2, then advances both pointers by 2.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller sub_8137DE4 is described as getting a BCD time from battleBestTimes, which supports
+    reading r3 as a time.
+open_questions:
+- The graphics of tiles 0x9B and 0x98 are not shown, so their appearance as separator or placeholder is
+  not confirmed.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8137F08 -> battle_writeBcdTimeTiles_8137F08
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Splits a packed BCD value into seven digits
+  and writes a pair of tile index halfwords per digit into two output arrays.'
+previous_names:
+- sub_8137F08

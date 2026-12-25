@@ -82,6 +82,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: First handler in off_812DB10: runs the link mode handler
   and, when its result and two 0x10-byte records pass several checks against the link state and IsScreenFadeActive
   allows it, sets the state byte at r5+2 to 4 and loads the selected submenu entry.'

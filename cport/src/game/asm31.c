@@ -23369,7 +23369,7 @@ Next battleObject_tickPhaseAndStateUpdate_80BD89C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80BD8BC ── */
+/* ── battleObject_panelAttackPhase_80BD8BC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80BD8BC;
 /* register form: generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 has no typed C interface yet */
@@ -23535,8 +23535,8 @@ static AttackUpdateResult update_panel_attack(BattleObject *obj, u32 r1, u32 r2,
     return attack_update_result(0x1E, 0x1E, extra.c, extra.v);
 }
 
-/* sub_80BD8BC(r1, r2, r3, r5 = battle object) -> r0, flags; r4 is preserved */
-Next sub_80BD8BC(void) {
+/* battleObject_panelAttackPhase_80BD8BC(r1, r2, r3, r5 = battle object) -> r0, flags; r4 is preserved */
+Next battleObject_panelAttackPhase_80BD8BC(void) {
     u32 saved_r4 = R4;
     AttackUpdateResult result = update_panel_attack(G(BattleObject, R5), R1, R2, R3);
     R0 = result.r0;
@@ -36829,9 +36829,9 @@ Next battle_applyOrbitOffset(void) {
     return DONE;
 }
 
-/* ── sub_80C0790 ── */
+/* ── battle_spawnType1Obj2BLinked_80C0790 ── */
 /*
- * sub_80C0790: Proposed name: battleObject_spawnLinkedChild_80C0790. Spawns a type 0x2b child object and links
+ * battle_spawnType1Obj2BLinked_80C0790: Proposed name: battleObject_spawnLinkedChild_80C0790. Spawns a type 0x2b child object and links
  * it back to the calling battle object, copying one 16-bit field across.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -36839,7 +36839,7 @@ Next battle_applyOrbitOffset(void) {
  * THUMB, bn6f asm31.s:20292). Contract: inputs r1 r2 r3 r4 r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80C0790_typed) */
-static Next L_sub_80C0790(void) {
+static Next L_battle_spawnType1Obj2BLinked_80C0790(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R5 = r5; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r5 = R5; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r5 = R5, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -36901,15 +36901,15 @@ static void sub_80C0790_typed(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5) {
     R4 = a4;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80C0790);
+    run(L_battle_spawnType1Obj2BLinked_80C0790);
     LR = return_address;
 }
 
 /*
- * sub_80C0790(r1 = a1, r2 = a2, r3 = a3, r4 = a4, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the
+ * battle_spawnType1Obj2BLinked_80C0790(r1 = a1, r2 = a2, r3 = a3, r4 = a4, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the
  * adapter returns DONE.
  */
-Next sub_80C0790(void) {
+Next battle_spawnType1Obj2BLinked_80C0790(void) {
     sub_80C0790_typed(R1, R2, R3, R4, R5);
     return DONE;
 }
@@ -39947,7 +39947,7 @@ Next battle_linkedDefeatCountdownStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C12A6 ── */
+/* ── battleObject_moveYUntilTargetRow_80C12A6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; BattleObject *r5; } call_battle_spawnOnLinkedObjectDefeat_result_sub_80C12A6;
 /* register form: generated wrapper: battle_spawnOnLinkedObjectDefeat has no typed C interface yet */
@@ -40056,8 +40056,8 @@ u32 object_stepVerticalMove(u32 r1, u32 r2, u32 r3, BattleObject *obj) {
     return (uintptr_t)obj;
 }
 
-/* sub_80C12A6(r1, r2, r3, r5 = object) -> r5 */
-Next sub_80C12A6(void) {
+/* battleObject_moveYUntilTargetRow_80C12A6(r1, r2, r3, r5 = object) -> r5 */
+Next battleObject_moveYUntilTargetRow_80C12A6(void) {
     R5 = object_stepVerticalMove(R1, R2, R3, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -41612,7 +41612,7 @@ Next object_spawnDimmingCollisionRegionInFront(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C18B0 ── */
+/* ── battle_pickPanelAheadOfListedObject_80C18B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ArmPositionValues lookup_arm_position(u32 arm_id, u32 unchanged_unk_04);
 typedef struct { u32 x; u32 y; u32 unk_02; u32 unk_03; } call_enemy_getArmPosition_800F26C_result_sub_80C18B0;
@@ -41774,8 +41774,8 @@ struct target_result find_target_panel(BattleObject *self, u32 *battle_state_slo
     return result;
 }
 
-/* sub_80C18B0(r5 = battle object, r10 = toolkit) -> r0 = panel X, r1 = panel Y */
-Next sub_80C18B0(void) {
+/* battle_pickPanelAheadOfListedObject_80C18B0(r5 = battle object, r10 = toolkit) -> r0 = panel X, r1 = panel Y */
+Next battle_pickPanelAheadOfListedObject_80C18B0(void) {
     u32 saved_r4 = R4, self = R5;   /* the calls below overwrite both */
     struct target_result result = find_target_panel(G(BattleObject, self), G(u32, R10 + oToolkit_BattleStatePtr));
     R0 = result.x, R1 = result.y;
@@ -47331,7 +47331,7 @@ Next battleObject_waitThenSpawnTempAttack_80C3100(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C314E ── */
+/* ── battleObject_repeatSpawnObject91Ahead_80C314E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FrontDirection front_direction_of(BattleObject *obj);
 /* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
@@ -47353,7 +47353,7 @@ static inline call_battle_spawnObjectId91_result call_battle_spawnObjectId91(u32
     return (call_battle_spawnObjectId91_result){ R1, R2, R3, R5 };
 }
 
-/* What sub_80C314E leaves behind for its callers. */
+/* What battleObject_repeatSpawnObject91Ahead_80C314E leaves behind for its callers. */
 
 /* Start one shot of the volley: hide the linked sprites and spawn the attack
  * on the panel in front of this object. */
@@ -47402,7 +47402,7 @@ void update_volley(BattleObject *obj) {
     }
 }
 
-Next sub_80C314E(void) {
+Next battleObject_repeatSpawnObject91Ahead_80C314E(void) {
     u32 savedR4 = R4, savedR6 = R6; /* the spawn call uses these for arguments */
     update_volley(G(BattleObject, R5));
     R4 = savedR4;

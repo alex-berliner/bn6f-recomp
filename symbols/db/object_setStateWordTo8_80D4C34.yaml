@@ -1,0 +1,109 @@
+name: object_setStateWordTo8_80D4C34
+address: '0x080D4C34'
+kind: function
+status: confirmed
+summary: 'Proposed name: object_setStateWordTo8_80D4C34. Writes the word 8 at +0x08 of the object in r0,
+  which sets CurState to 8 and zeroes CurAction, CurPhase and PhaseInitialized. Leaves 8 in r1.'
+details: 'Earlier reading by a model, judged not quite right: Writes the value 8 into a field at offset
+  8 of the attacking object, probably a phase or timer reset for an attack.
+
+  Earlier reading by a model, judged not quite right: Writes the word 8 at +0x08 of the object in r0,
+  which sets its CurState byte to 8 and zeroes CurAction, CurPhase and PhaseInitialized. Leaves 8 in r1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers include ai_attackChargeFrontPanel, a wind-up phase that sets attack fields and a
+    step timer, so this small setter is likely part of the same attack-state setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C34|aiAttack_setPhaseTimerEight_80D4C34'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only stores the constant 8 at offset 8 of r0 and returns, with no other work.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r1, #8; str r1, [r0,#8] is a full word store. The readable C names the field at +0x08 CurStateActionPhaseAndPhaseInitialized.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r1, #8; str r1, [r0,#8]; mov pc, lr. The function has no other effect on memory. The readable
+    C writes the field CurStateActionPhaseAndPhaseInitialized, a word that covers the four state bytes.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is mov r1, #8 then str r1, [r0,#8]. A little endian word store puts 8 in the byte
+    at +0x08 and 0 in the bytes at +0x09 to +0x0B.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C34' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callers are attack routines. Their descriptions as given do not show which object is passed
+    or what state 8 does.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80D4C34
+  result: 4 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_aib 2; scn_w4b_r9_c121 1 2; scn_w4b_r9_c122 1 2
+  predictions:
+  - when: '1'
+    then: after(u32(r0 + 8)) == 8
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r0).CurState) == 8 and after(BattleObject(r0).CurAction) == 0 and after(BattleObject(r0).CurPhase)
+      == 0 and after(BattleObject(r0).PhaseInitialized) == 0
+    round: 1
+  - when: '1'
+    then: only(BattleObject(r0), CurState, CurAction, CurPhase, PhaseInitialized) and stores() <= 4
+    round: 1
+  - when: '1'
+    then: out(r1) == 8
+    round: 1
+open_questions:
+- The context does not show what state 8 means, or which object the two callers pass in r0.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D4C34 -> object_setStateWordTo8_80D4C34
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D4C34

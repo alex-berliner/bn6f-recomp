@@ -1225,16 +1225,16 @@ Next t3_fillTextWindowTilemap(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812EFD4 ── */
-/* sub_812EFD4: a bare register save/restore and return. The original pushes r4-r7 and lr,
+/* ── nullsub_812EFD4 ── */
+/* nullsub_812EFD4: a bare register save/restore and return. The original pushes r4-r7 and lr,
  * then pops r4-r7 and returns to lr, so all four registers come back unchanged.
  * Nothing is computed, so there is nothing to write back to the outputs. */
 void restore_saved_registers_and_return(void) {
     /* The saved registers are already preserved; the caller's return address is in LR. */
 }
 
-/* sub_812EFD4(lr) -> r4 r5 r6 r7 (unchanged) */
-Next sub_812EFD4(void) {
+/* nullsub_812EFD4(lr) -> r4 r5 r6 r7 (unchanged) */
+Next nullsub_812EFD4(void) {
     restore_saved_registers_and_return();
     RETURN_TO_CALLER();
 }

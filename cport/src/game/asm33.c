@@ -1366,11 +1366,11 @@ static void play_sound_sub_812368C(u32 sound) {
     GUEST_CALL(PlaySoundEffect);
 }
 
-/* register form: calls sub_8119118 outside this file, which has no typed C interface yet;
+/* register form: calls struct2008450_setByte8To8IfInUse_8119118 outside this file, which has no typed C interface yet;
  * leaves r0-r2 and nz/c/v for the caller */
 static void call_8119118(u32 a0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
     R0 = a0; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; R10 = r10;
-    GUEST_CALL(sub_8119118);
+    GUEST_CALL(struct2008450_setByte8To8IfInUse_8119118);
 }
 
 /* register form: calls battle_isObjectSlotFlag20Set_8123E08 outside this file, which has no typed C interface yet;
@@ -5040,10 +5040,10 @@ static inline call_battle_drawCustFolderSlots_8125D10_result call_battle_drawCus
 }
 
 typedef struct { u32 r5, r7; } call_sub_81264F4_result;
-/* register form: generated wrapper: sub_81264F4 has no typed C interface yet */
+/* register form: generated wrapper: battle_queueFixedAnimatedOam_81264F4 has no typed C interface yet */
 static inline call_sub_81264F4_result call_sub_81264F4_sub_8124C94(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_81264F4);
+    GUEST_CALL(battle_queueFixedAnimatedOam_81264F4);
     return (call_sub_81264F4_result){ R5, R7 };
 }
 
@@ -5737,10 +5737,10 @@ static inline call_bg_drawArenaTiles_8125E78_result call_bg_drawArenaTiles_8125E
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_8126524_result;
-/* register form: generated wrapper: sub_8126524 has no typed C interface yet */
+/* register form: generated wrapper: battle_queueFixedAnimOamEntry28_8126524 has no typed C interface yet */
 static inline call_sub_8126524_result call_sub_8126524(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8126524);
+    GUEST_CALL(battle_queueFixedAnimOamEntry28_8126524);
     return (call_sub_8126524_result){ R4, R5, R6, R7 };
 }
 
@@ -6368,9 +6368,9 @@ static void sub_8126114_reg(void) {
     GUEST_CALL(battle_drawChipSlotStripsTick_8126114);
 }
 
-/* register form: calls sub_8126554 outside this file, which has no typed C interface yet */
+/* register form: calls battle_queueFixedAnimOamEntry3C_8126554 outside this file, which has no typed C interface yet */
 static void sub_8126554_reg(void) {
-    GUEST_CALL(sub_8126554);
+    GUEST_CALL(battle_queueFixedAnimOamEntry3C_8126554);
 }
 
 /* register form: calls battle_queueIntroRevealOamEntries_812674C outside this file, which has no typed C interface yet */
@@ -6449,9 +6449,9 @@ static void call_battle_drawCustFolderSlots_8125D10_battle_runUpdatesAndCheckFad
     GUEST_CALL(battle_drawCustFolderSlots_8125D10);
 }
 
-/* register form: calls sub_81264F4 outside this file, which has no typed C interface yet */
+/* register form: calls battle_queueFixedAnimatedOam_81264F4 outside this file, which has no typed C interface yet */
 static void call_sub_81264F4(void) {
-    GUEST_CALL(sub_81264F4);
+    GUEST_CALL(battle_queueFixedAnimatedOam_81264F4);
 }
 
 /* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
@@ -6608,10 +6608,10 @@ static inline call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene call_b
 }
 
 typedef struct { u32 scratch2, scratch4, scratch5, scratch6, scratch7; } call_sub_8126524_result_battle_drawIntroScene;
-/* register form: generated wrapper: sub_8126524 has no typed C interface yet */
+/* register form: generated wrapper: battle_queueFixedAnimOamEntry28_8126524 has no typed C interface yet */
 static inline call_sub_8126524_result_battle_drawIntroScene call_sub_8126524_battle_drawIntroScene(ObjectHeader *r5) {
     R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_8126524);
+    GUEST_CALL(battle_queueFixedAnimOamEntry28_8126524);
     return (call_sub_8126524_result_battle_drawIntroScene){ R2, R4, R5, R6, R7 };
 }
 
@@ -6719,9 +6719,9 @@ static void call_8126114(void) {
     GUEST_CALL(battle_drawChipSlotStripsTick_8126114);
 }
 
-/* register form: calls sub_8126554 outside this file, which has no typed C interface yet */
+/* register form: calls battle_queueFixedAnimOamEntry3C_8126554 outside this file, which has no typed C interface yet */
 static void call_8126554(void) {
-    GUEST_CALL(sub_8126554);
+    GUEST_CALL(battle_queueFixedAnimOamEntry3C_8126554);
 }
 
 /* register form: calls battle_queueFixedOverlayOam outside this file, which has no typed C interface yet */

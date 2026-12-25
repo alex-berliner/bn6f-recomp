@@ -448,7 +448,7 @@ static inline void call_submenu_loadSelectedEntry_sub_812DBE0(void) {
 }
 
 void restore_saved_registers_and_return(void);
-/* generated wrapper: sub_812EFD4 calls its typed function restore_saved_registers_and_return directly (C values, no guest registers) */
+/* generated wrapper: nullsub_812EFD4 calls its typed function restore_saved_registers_and_return directly (C values, no guest registers) */
 static inline void call_sub_812EFD4(void) {
     restore_saved_registers_and_return();
 }
@@ -3031,7 +3031,7 @@ Next sub_812E440(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E584 ── */
+/* ── dispatchStateByte0C_812E584 ── */
 /* Object state byte at +0xC selects one of four handlers. The table is indexed
  * by the raw byte value, so each entry is read at offset `state`, not `state * 4`. */
 #define OBJECT_STATE_OFFSET 0xC
@@ -3052,8 +3052,8 @@ static u32 dispatch_object_state(Rec_dispatch_object_state_object_6 *object) {
     return call_state_handler(handler, state_index);
 }
 
-/* sub_812E584(r5 = object) -> r0..r12, lr as the handler left them */
-Next sub_812E584(void) {
+/* dispatchStateByte0C_812E584(r5 = object) -> r0..r12, lr as the handler left them */
+Next dispatchStateByte0C_812E584(void) {
     R0 = dispatch_object_state(G(Rec_dispatch_object_state_object_6, R5));
     RETURN_TO_CALLER();
 }
@@ -3094,7 +3094,7 @@ static inline call_GiveNaviCustPrograms_result call_GiveNaviCustPrograms(u32 r0,
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_803F798_result_sub_812E5A8;
-/* register form: generated wrapper: sub_803F798 has no typed C interface yet */
+/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
 static inline call_sub_803F798_result_sub_812E5A8 call_sub_803F798_sub_812E5A8(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
@@ -3107,7 +3107,7 @@ static inline call_sub_803F798_result_sub_812E5A8 call_sub_803F798_sub_812E5A8(u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803F798);
+    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
     return (call_sub_803F798_result_sub_812E5A8){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -3220,7 +3220,7 @@ Next naviCustTrade_exchangePrograms_812E5A8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E61C ── */
+/* ── clearStruct200BC30AndFadeOnFlag8_812E61C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_812E61C;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
@@ -3288,7 +3288,7 @@ static void reset_link_and_fade(Rec_reset_link_and_fade_ctx *ctx) {
 
 /* Thin adapter. Flags and r0..r3 are left by the last wrapper call that ran
  * (chatbox_mask on the early exit, SetScreenFade otherwise). */
-Next sub_812E61C(void) {
+Next clearStruct200BC30AndFadeOnFlag8_812E61C(void) {
     reset_link_and_fade(G(Rec_reset_link_and_fade_ctx, R5));
     RETURN_TO_CALLER();
 }
@@ -4067,7 +4067,7 @@ static inline call_submenu_loadSelectedEntry_result_sub_812E898 call_submenu_loa
 }
 
 void restore_saved_registers_and_return(void);
-/* generated wrapper: sub_812EFD4 calls its typed function restore_saved_registers_and_return directly (C values, no guest registers) */
+/* generated wrapper: nullsub_812EFD4 calls its typed function restore_saved_registers_and_return directly (C values, no guest registers) */
 static inline void call_sub_812EFD4_sub_812E898(void) {
     restore_saved_registers_and_return();
 }
@@ -4220,10 +4220,10 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8046696_result;
-/* register form: generated wrapper: sub_8046696 has no typed C interface yet */
+/* register form: generated wrapper: sprite_clearSlotByte0AndMakeUnscalable_8046696 has no typed C interface yet */
 static inline call_sub_8046696_result call_sub_8046696(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8046696);
+    GUEST_CALL(sprite_clearSlotByte0AndMakeUnscalable_8046696);
     return (call_sub_8046696_result){ R2, R3, R4, R5, R6, R7 };
 }
 
@@ -4527,15 +4527,15 @@ static inline void call_decompAndCopyData_sub_812EA44(u32 entry) {
 
 /* Load the GUI sprite graphics: build the init-reference tables, load the
  * decompressed assets, init the sprite refs, then decompress and copy the
- * GUI sprite data using the init-reference list at off_812EA60. The original
+ * GUI sprite data using the init-reference list at gfxTransferList_812EA60. The original
  * loads that address through the literal word at off_812EA5C, which holds
- * &off_812EA60, so the list address is passed directly. Results in r4-r7 are
+ * &gfxTransferList_812EA60, so the list address is passed directly. Results in r4-r7 are
  * whatever the last callee leaves, so nothing is set here. */
 void load_gui_sprite_graphics(void) {
     call_decomp_buildInitRefTable_812AF3C_sub_812EA44();
     call_loadDecompressedAsset_812AF78_sub_812EA44();
     call_sprite_decompInitRefs_812AF98();
-    call_decompAndCopyData_sub_812EA44(A_off_812EA60);
+    call_decompAndCopyData_sub_812EA44(A_gfxTransferList_812EA60);
 }
 
 /* submenu_loadScreenAssets_812EA44: no arguments, no flags; r4-r7 are left as the last callee leaves them. */

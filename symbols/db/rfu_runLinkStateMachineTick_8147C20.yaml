@@ -1,0 +1,92 @@
+name: rfu_runLinkStateMachineTick_8147C20
+address: '0x08147C20'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_runLinkStateMachineTick_8147C20. One wireless link step: sets link command
+  0xF if byte 0x0200AF81 is 2 or byte 0x0200AF80 is 4, runs the connection, send and slot state routines,
+  then acts on halfword 0x0200BC58. 9: rfu_updateConnState(1), set 0xA. 0xB: eStruct200FE00_setUnk04To15h,
+  set 0xC. 0x10: if byte 0x0200FE02 is 0, disconnect and wait. 0x33: if byte 2 or 3 of the struct pointed
+  to by dword_2010CC0 is nonzero, set 0x10 and poll link loss, else set 5. 0x34: clear all slots and the
+  connection flag.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a link state byte and a state word at eS200BC50+8, then runs a 55-entry jump
+    table on that state. Its branches call rfu_updateConnState, rfu_REQ_disconnect, rfu_waitREQComplete,
+    rfu_pollLinkLossState, rfu_clearAllSlot and rfu_clearConnFlag, which together describe a connect,
+    disconnect and reset cycle.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It also calls rfu_setLinkCommand with command 0xF when the link is in a certain mode, and it
+    calls sub_8147DE0 once per tick to handle slot status. This matches a per-frame link driver.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8147B3C, which passes it two buffers and a length. The wrapper's
+    role is consistent with this tick being the main step of the link.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147C20|rfu_runLinkStateMachineTick_8147C20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It calls rfu_stepConnectionStateMachine_81453F0 with the halfword at Timer2Counter_Reload, then
+    sub_8147F50(byte_200AF80, arg0, arg2) and sub_8147DE0(byte_200AF80, arg1). The switch takes the halfword
+    at eS200BC50+8 minus 9. The non-default table entries are at indexes 0, 2, 7, 42 and 43, which are
+    values 9, 0xB, 0x10, 0x33 and 0x34. loc_8147D88 calls rfu_REQ_disconnect with the OR of bytes +2 and
+    +3 of the struct at dword_2010CC0, then rfu_waitREQComplete.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It calls rfu_stepConnectionStateMachine_81453F0 with the halfword at Timer2Counter_Reload, then
+    sub_8147F50(0x0200AF80, arg0, arg2) and sub_8147DE0(0x0200AF80, arg1). The switch subtracts 9. The
+    non-default table entries are at indexes 0, 2, 7, 42 and 43, which are values 9, 0xB, 0x10, 0x33 and
+    0x34. loc_8147D88 passes the OR of bytes +2 and +3 to rfu_REQ_disconnect, then calls rfu_waitREQComplete.
+    loc_8147DD0 calls rfu_clearAllSlot and rfu_clearConnFlag.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The checks on byte_200AF80 offsets 1 and 0 lead to rfu_setLinkCommand(0xF). Then the connection
+    step, sub_8147F50 and sub_8147DE0 are called in order.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147C20' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The jump table is indexed by the state minus 9. Its non-default targets are states 9, 0xB, 0x10,
+    0x33 and 0x34, and their bodies match the cases listed. The existing summary is cut off at case 0x33,
+    so the meaning line gives the full cases.
+open_questions:
+- What each value of the halfword at 0x0200BC58 means, and what the three arguments point to.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8147C20 -> rfu_runLinkStateMachineTick_8147C20
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Advances the wireless link state machine
+  by one step, dispatching on the current link state to connect, disconnect, or reset the link.
+
+  Earlier reading by a model, judged not quite right: Runs one wireless link step: sets link command 0xF
+  if byte_200AF81 is 2 or byte_200AF80 is 4, steps the connection, send and slot-status routines, then
+  on word_200BC58: 9 calls rfu_updateConnState(1) and sets 10; 0xB calls eStruct200FE00_setUnk04To15h
+  and sets 12; 0x10 disconnects and waits if byte_200FE02 is 0; 0x33 sets 0x10 and polls link loss if
+  byte +2 or +3 of *dword_2010CC0 is nonzero, else sets 5; 0x34 clears all slots and the connection flag.'
+previous_names:
+- sub_8147C20

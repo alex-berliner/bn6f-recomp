@@ -1,0 +1,65 @@
+name: sprite_animateQueueOamIfBelowLimit_81380B0
+address: '0x081380B0'
+kind: function
+status: probable
+summary: 'Proposed name: sprite_animateQueueOamIfBelowLimit_81380B0. If the halfword at r5+0x24 plus 7
+  is less than the halfword at r5+0x1E, calls battleObject_animateStepQueueOam with r0=0x80, r1=0x90,
+  r2=0, r3=0xE, r4=byte_81378AC, r6=0x20000000 and r7=dword_81378A0. Otherwise does nothing.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller sub_81380E0 is described as running one frame of the extra summon effect by queuing
+    the extra summon entry and stepping its animation. This function is the first of those two steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81380B0|sprite_stepExtraSummonEntryOam_81380B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It compares a halfword at r5+0x24, offset by 7, against a halfword at r5+0x1e and returns early
+    when the result is not below it. Otherwise it sets up OAM parameters (0x80, 0x90, VRAM base 0x20000000,
+    table byte_81378AC) and calls battleObject_animateStepQueueOam through loc_81380C8.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #7; ldrh r1, [r5,#0x24]; add; ldrh r1, [r5,#0x1e]; cmp r0, r1; bge skips to the return.
+    The only real call is bl battleObject_animateStepQueueOam, with the constants and data pointers loaded
+    just before it. The loc_ label listed as a callee is inside this function.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It adds 7 to the halfword at r5+0x24, compares with the halfword at r5+0x1E, and branches to
+    the return on bge.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81380B0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On the other path it loads exactly these constants and pointers and calls battleObject_animateStepQueueOam.
+    off_813816C holds dword_81378A0.
+open_questions:
+- The code does not show what the fields at r5+0x24 and r5+0x1E count, or what graphic the data at byte_81378AC
+  draws.
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81380B0 -> sprite_animateQueueOamIfBelowLimit_81380B0
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Queues the extra summon entry OAM and advances
+  its animation step when the frame counter is in range.'
+previous_names:
+- sub_81380B0

@@ -2659,9 +2659,9 @@ Next battle_resetSpritePaletteCount_8003C70(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8003C7A ── */
+/* ── ow_playerObjectClearWordB4_8003C7A ── */
 /*
- * sub_8003C7A: Proposed name: ow_playerObject_clearSlotField_8003C7A. Clears a word field at offset 0xB4 in the
+ * ow_playerObjectClearWordB4_8003C7A: Proposed name: ow_playerObject_clearSlotField_8003C7A. Clears a word field at offset 0xB4 in the
  * overworld player object slot array.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -2669,7 +2669,7 @@ Next battle_resetSpritePaletteCount_8003C70(void) {
  * (08003C7A-08003E18 THUMB, bn6f asm00_1.s:2086). Contract: inputs lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8003C7A_typed) */
-static Next L_sub_8003C7A(void) {
+static Next L_ow_playerObjectClearWordB4_8003C7A(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, lr = LR;
@@ -2705,14 +2705,14 @@ L_08003C7E:;
  */
 static void sub_8003C7A_typed(void) {
     u32 return_address = LR;
-    run(L_sub_8003C7A);
+    run(L_ow_playerObjectClearWordB4_8003C7A);
     LR = return_address;
 }
 
 /*
- * sub_8003C7A() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * ow_playerObjectClearWordB4_8003C7A() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8003C7A(void) {
+Next ow_playerObjectClearWordB4_8003C7A(void) {
     sub_8003C7A_typed();
     return DONE;
 }
@@ -5463,8 +5463,8 @@ static void call_clear_work_2000dc0(void) { GUEST_CALL(clearWorkBuffer_2000DC0_8
 /* register form: calls initGameProgressBuffer_803532c outside this file, which has no typed C interface yet */
 static void call_init_progress_buf(void) { GUEST_CALL(initGameProgressBuffer_803532c); }
 
-/* register form: calls sub_8021D36 outside this file, which has no typed C interface yet */
-static void call_sub_8021D36(void) { GUEST_CALL(sub_8021D36); }
+/* register form: calls initRamBuffers_8021D36 outside this file, which has no typed C interface yet */
+static void call_sub_8021D36(void) { GUEST_CALL(initRamBuffers_8021D36); }
 
 /* register form: calls zeroFill_e2002230 outside this file, which has no typed C interface yet */
 static void call_zero_fill_e2002230(void) { GUEST_CALL(zeroFill_e2002230); }
@@ -5932,9 +5932,9 @@ static void call_sub_803F6B0(u32 arg) {
     GUEST_CALL(battle_resetStateForNewBattle_803F6B0);
 }
 
-/* register form: calls sub_803F500 outside this file, which has no typed C interface yet */
+/* register form: calls setHalfword200AD06To180_803F500 outside this file, which has no typed C interface yet */
 static void call_sub_803F500(void) {
-    GUEST_CALL(sub_803F500);
+    GUEST_CALL(setHalfword200AD06To180_803F500);
 }
 
 /* register form: calls RandomizeExtraToolkitPointers outside this file, which has no typed C interface yet */

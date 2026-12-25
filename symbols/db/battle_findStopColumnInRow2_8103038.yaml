@@ -1,0 +1,98 @@
+name: battle_findStopColumnInRow2_8103038
+address: '0x08103038'
+kind: function
+status: probable
+summary: 'Proposed name: battle_findStopColumnInRow2_8103038. Walks row 2 from column 6 (alliance 0) or
+  1 (alliance 1), against the object''s front direction, until the panel is invalid or the adjacent-panel
+  count for alliance XOR 1 is nonzero; returns that column in r0 if it passes the alliance''s panel parameter
+  check, else 0, with 2 in r1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_chooseActionScript is an enemy AI decision routine that picks movement and action scripts,
+    so this search likely chooses where the enemy moves.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103038|ai_findFrontmostPanelNotNextToEnemy_8103038'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop checks object_isValidPanel, then counts adjacent panels of the other alliance and stops
+    when any exist. After the loop it runs object_checkPanelParameters on the final panel and returns
+    0 if the check fails.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r7 is the negated result of object_getFrontDirection, and r4 starts at 6 - Alliance * 5. r4
+    += r7 on each pass. The loop exits when object_isValidPanel(r4, 2) returns 0, or when battle_countAdjacentPanelsOfOtherAlliance_800D5F0(r4,
+    Alliance ^ 1) returns nonzero. object_checkPanelParameters(r4, 2, r2, r3) takes r2 and r3 from byte_810308C
+    + Alliance * 8. pop {r0,r1} restores column and row, and mov r0, #0 runs only if the check returned
+    0.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r7 = -object_getFrontDirection; r4 = 6 - Alliance*5 is the start column and r4 += r7 is the
+    step. The loop exits when object_isValidPanel(r4, 2) is 0 or battle_countAdjacentPanelsOfOtherAlliance_800D5F0(r4,
+    Alliance^1) is nonzero. r4 is not stepped back. object_checkPanelParameters(r4, 2, two words from
+    byte_810308C + Alliance*8); pop {r0,r1} restores column and 2, and r0 is set to 0 if the check failed.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The step is the negated front direction and the start column is 6 - 5 * alliance. The loop stops
+    on an invalid panel or a nonzero count, without stepping back.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103038' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: object_checkPanelParameters gets the column, row 2 and two words from byte_810308C indexed by
+    alliance. The pop keeps the flags, so r0 is the column on a nonzero result and 0 otherwise, and r1
+    is 2.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C comment says the walk steps toward the object's front, but the neg instruction shows it
+    steps the opposite way.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The context does not show what the caller uses the column for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8103038 -> battle_findStopColumnInRow2_8103038
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Walks forward along a row while panels are
+  valid and not next to the other alliance, then returns the last usable panel column that passes a parameter
+  check, or 0.
+
+  Earlier reading by a model, judged not quite right: Scans row 2 from column 6 (alliance 0) or 1 (alliance
+  1), stepping opposite to the front direction, until the panel is invalid or the adjacent other-alliance
+  count is nonzero; returns that column in r0 (0 if it fails the alliance''s panel parameter check) and
+  2 in r1.'
+previous_names:
+- sub_8103038

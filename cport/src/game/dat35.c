@@ -19,7 +19,7 @@ static inline call_getStructFrom2008450_result_sub_812EFE4 call_getStructFrom200
 }
 
 void restore_saved_registers_and_return(void);
-/* generated wrapper: sub_812EFD4 calls its typed function restore_saved_registers_and_return directly (C values, no guest registers) */
+/* generated wrapper: nullsub_812EFD4 calls its typed function restore_saved_registers_and_return directly (C values, no guest registers) */
 static inline void call_sub_812EFD4_sub_812EFE4(void) {
     restore_saved_registers_and_return();
 }
@@ -31,7 +31,7 @@ enum {
 };
 
 /* Looks up entry 6 of the 2008450 structs. If the lookup succeeds (Z set),
- * runs sub_812EFD4 unless the entry's state byte (offset 1) is 0x1E.
+ * runs nullsub_812EFD4 unless the entry's state byte (offset 1) is 0x1E.
  * Returns the lookup's r0 on failure, else the state byte. */
 /* register form: the exit flags are either the lookup's own (left untouched on
  * failure) or those of the state compare, so they must be set here, on that path only */
@@ -2398,11 +2398,11 @@ static inline call_camera_copyLinkStateToEnd_result_sub_812F858 call_camera_copy
 }
 
 typedef struct { u32 r3, r5; } call_sub_81306F0_result;
-/* register form: generated wrapper: sub_81306F0 has no typed C interface yet */
+/* register form: generated wrapper: writeTableHalfwordOrZero_81306F0 has no typed C interface yet */
 static inline call_sub_81306F0_result call_sub_81306F0(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_81306F0);
+    GUEST_CALL(writeTableHalfwordOrZero_81306F0);
     return (call_sub_81306F0_result){ R3, R5 };
 }
 
@@ -3161,7 +3161,7 @@ Next link_checkRecordsOnFolderScreen_812FA0C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812FC2C ── */
+/* ── subMenu_dispatchSubState_812FC2C ── */
 /* Byte at this object offset selects the handler. It is already a byte offset
  * into the table of code pointers (0, 4, 8 or 12). */
 #define OBJECT_SUBTYPE_OFFSET 0x0C
@@ -3183,8 +3183,8 @@ static void dispatch_by_subtype(SubMenu *object) {
     call_subtype_handler(handler, subtype);
 }
 
-/* sub_812FC2C(r5 = object); all results are whatever the handler leaves. */
-Next sub_812FC2C(void) {
+/* subMenu_dispatchSubState_812FC2C(r5 = object); all results are whatever the handler leaves. */
+Next subMenu_dispatchSubState_812FC2C(void) {
     dispatch_by_subtype(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
@@ -3253,7 +3253,7 @@ static inline call_GiveChips_result_sub_812FC50 call_GiveChips_sub_812FC50(u32 r
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_803F798_result_sub_812FC50;
-/* register form: generated wrapper: sub_803F798 has no typed C interface yet */
+/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
 static inline call_sub_803F798_result_sub_812FC50 call_sub_803F798_sub_812FC50(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R1 = r1;
     R2 = r2;
@@ -3266,7 +3266,7 @@ static inline call_sub_803F798_result_sub_812FC50 call_sub_803F798_sub_812FC50(u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_803F798);
+    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
     return (call_sub_803F798_result_sub_812FC50){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -3332,7 +3332,7 @@ static call_GiveChips_result_sub_812FC50 give_chips_in_slot(u32 slotBase) {
     return last;
 }
 
-/* Shared ending: sub_803F798 (called with r1..r12 as the original leaves them), the sound,
+/* Shared ending: enterLoc803F7A2WithR4Zero_803F798 (called with r1..r12 as the original leaves them), the sound,
  * then the chat box script. The state byte is written through the r5 the script call returns,
  * as the original does. */
 static u32 finish_chip_update(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
@@ -4285,10 +4285,10 @@ static inline void call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812F
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8046696_result_sub_812FFA0;
-/* register form: generated wrapper: sub_8046696 has no typed C interface yet */
+/* register form: generated wrapper: sprite_clearSlotByte0AndMakeUnscalable_8046696 has no typed C interface yet */
 static inline call_sub_8046696_result_sub_812FFA0 call_sub_8046696_sub_812FFA0(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8046696);
+    GUEST_CALL(sprite_clearSlotByte0AndMakeUnscalable_8046696);
     return (call_sub_8046696_result_sub_812FFA0){ R2, R3, R4, R5, R6, R7 };
 }
 

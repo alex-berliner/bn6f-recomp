@@ -1,0 +1,66 @@
+name: gfxData_86C16A0
+address: '0x086C16A0'
+kind: data
+status: probable
+summary: 'Proposed name: gfxData_86C16A0. 0x80 bytes that sub_811AE7C copies, picked from the table off_811AF08
+  by index with QueueEightWordAlignedGFXTransfer.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86C16A0 sits at 0x086C16A0 in bn6f/data/dat38_60.s, 128 bytes up to byte_86C1720; 12 x
+    .byte. Neighbours: byte_86C1620 before, byte_86C1720 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_86C16A0::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C16A0:: / .byte 0x0, 0x50, 0x0, 0x50, 0x0, 0xA5, 0x5, 0xA5,
+    0x0, 0xA5, / .byte 0xFA, 0x50, 0xAA, 0xAA, 0xAA, 0x50, 0xBA, 0xAA, 0xFA,  / .byte 0xFB, 0xFA, 0xF5,
+    0xBA, 0xBC, 0xFF, 0x55, 0xFA, 0xBB,  / .byte 0x0, 0x5, 0x0, 0x5A, 0x50, 0x5A, 0x0, 0xAF, 0xF5, 0x5A'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from sub_811AE7C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C16A0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_811AE7C lists this label followed by realWorldNaviIconTiles_86C1BA0 in one .word table,
+    so this block sits at the edge of a run of tile blocks that ends in the real world navi icon graphics.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 128 bytes are nibble-packed pixel values with dense non-zero data, consistent with 4bpp
+    tile graphics.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueEightWordAlignedGFXTransfer, sub_811AE7C read it. Role: graphics source. The walk of the
+    code_loads format gets here from the pointer at 0x0811AF18 in off_811AF08. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_86C16A0
+  result: explained by the code_loads walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_86C16A0 -> gfxData_86C16A0
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_86C16A0

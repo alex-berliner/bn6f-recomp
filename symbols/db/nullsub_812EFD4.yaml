@@ -1,0 +1,84 @@
+name: nullsub_812EFD4
+address: '0x0812EFD4'
+kind: function
+status: probable
+summary: 'Proposed name: nullsub_812EFD4. Empty function: pushes r4-r7 and lr, pops them at once and returns.
+  It does nothing else.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_812EFD4 sits at 0x0812EFD4 in bn6f/asm/asm35.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm35.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812EFD4::?' bn6f/asm/asm35.s
+  result: 'definition and lines around it: thumb_func_end t3_fillTextWindowTilemap /  / thumb_func_start
+    sub_812EFD4 / sub_812EFD4: / push {r4-r7,lr} / // <endpool> <endfile>'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 4 reference lines name it, from loc_812DCEE, loc_812E8F4, loc_812EFF8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EFD4' bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm35.s, bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}, with no instruction between them.
+  refs:
+  - cport/src/game/asm35.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is `push {r4-r7,lr}` followed by `pop {r4-r7,pc}`. The readable C computes nothing
+    and leaves r4-r7 unchanged.
+  refs:
+  - cport/src/game/asm35.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The body is only push {r4-r7,lr} followed by pop {r4-r7,pc}, with no calls, loads or stores
+    of other data.
+  refs:
+  - cport/src/game/asm35.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EFD4' bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm35.s, bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The readable C likewise computes nothing and returns to the caller. Three code labels are listed
+    as calling it.
+  refs:
+  - cport/src/game/asm35.c
+open_questions:
+- The listed callers are unnamed code labels in dat34.s and dat35.s. The context does not show whether
+  these are real calls or why an empty routine is called.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812EFD4 -> nullsub_812EFD4
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Does nothing: pushes r4-r7 and lr, then pops them
+  straight back and returns.'
+previous_names:
+- sub_812EFD4

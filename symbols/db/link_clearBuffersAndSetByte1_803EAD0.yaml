@@ -1,0 +1,75 @@
+name: link_clearBuffersAndSetByte1_803EAD0
+address: '0x0803EAD0'
+kind: function
+status: probable
+summary: 'Proposed name: link_clearBuffersAndSetByte1_803EAD0. Zeros the 24-byte block at 0x0200AF80 and
+  four scratch buffers, then stores 1 in byte 1 of eStruct200BC30.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The instruction sequence is identical to sub_803EABC: call sub_8146CFC, call battle_clearScratchBuffers_803EFCC,
+    set byte 1 to 1 through eStruct200BC30_setByte01, then return.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: link_dispatchModeHandlerByByte_803EA78 also dispatches to this function, so it is a parallel
+    mode handler with the same behaviour.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EAD0|link_clearScratchAndSetFlag_803EAD0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'It calls mem_fillZeroSharedStateBlock_8146CFC, then battle_clearScratchBuffers_803EFCC. `mov
+    r0, #1` then `bl eStruct200BC30_setByte01` stores 1 at offset 1 of the struct. link_dispatchModeHandlerByByte_803EA78
+    refers to it.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl mem_fillZeroSharedStateBlock_8146CFC, then bl battle_clearScratchBuffers_803EFCC, whose
+    known meanings are the two zero fills. mov r0, #1 followed by bl eStruct200BC30_setByte01 stores 1
+    at offset 1 of eStruct200BC30. The only listed referrer is link_dispatchModeHandlerByByte_803EA78,
+    which is the basis for the link prefix.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly makes two clearing calls in order, then moves 1 into r0 and calls eStruct200BC30_setByte01.
+    It does nothing else.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EAD0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee meanings give the 24-byte block at 0x0200AF80 and the four buffers. The only referrer
+    is a link mode dispatcher, which supports the link_ prefix.
+open_questions:
+- What byte 1 of eStruct200BC30 means is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803EAD0 -> link_clearBuffersAndSetByte1_803EAD0
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Clears the battle scratch buffers and sets
+  the link state flag at byte 1 of the engine struct to 1.
+
+  Earlier reading by a model, judged not quite right: Zeros the 24-byte block at 0x0200AF80 and the four
+  battle scratch buffers, then stores 1 in byte 1 of eStruct200BC30. Its code does the same as sub_803EABC.'
+previous_names:
+- sub_803EAD0

@@ -1,0 +1,198 @@
+name: navicust_call8001048WithTableWord_81375F4
+address: '0x081375F4'
+kind: function
+status: confirmed
+summary: 'Proposed name: navicust_call8001048WithTableWord_81375F4. Calls loc_8001048 with r0 and r1 passed
+  through, r2 taken from a table selected by entry r2 (0 gives 0x40000000), r3 = 0x2E40, r4 = 1 and r5
+  = 2, then restores the caller''s r4 and r5.'
+interface: void dispatchSelectedParam_81375F4(u32 arg0, u32 arg1, u32 tableIndex /*0|1*/); /* r0,r1 passed
+  through to callee; r10 preserved */
+details: 'r2 is used as a 0-based index into a 2-entry u32 array at byte_813760C
+
+  (entry 0 = 0x40000000, entry 1 = 0x50000000). The selected value becomes
+
+  the new r2 for the callee. r3 is set to 0x2E40, r4 to 1, r5 to 2 before
+
+  branching to loc_8001048 (a generic parameterized routine with no
+
+  generated wrapper). r4/r5 are saved and restored around the call so the
+
+  original caller''s values are unchanged. r0, r1, r10 are transparently
+
+  passed through. The nzcv/v flags are clobbered by the callee.
+
+  Earlier reading by a model, judged not quite right: Selects one of two u32 values (0x40000000 or 0x50000000)
+  by index and passes them, plus fixed constants 0x2E40/1/2, to the common handler at loc_8001048.
+
+  Earlier reading by a model, judged not quite right: Calls loc_8001048 with r0 and r1 unchanged, r2 =
+  0x40000000 (input r2 = 0) or 0x50000000 (input r2 = 1), r3 = 0x2E40, r4 = 1 and r5 = 2, then restores
+  r4 and r5.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: table entry 1 gives r2 = 0x50000000.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-20'
+  detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c
+    sub_81375F4
+- method: difftest
+  date: '2026-10-20'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_81375F4
+
+    ./wf verify --function sub_81375F4 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261020-180724-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-20'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_81375F4
+
+    ./wf verify --function sub_81375F4 --snapshots build-snapshots'
+  result: 57 compared, 0 differed, 35 out of domain (verify run convert-20261020-180724-verify-3)
+- method: lockstep
+  date: '2026-10-20'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_81375F4
+
+    ./wf verify --function sub_81375F4 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261020-180724-verify-3)
+- method: coverage
+  date: '2026-10-20'
+  detail: 'Executed by: beastsp.'
+  reproduce: grep -l '^081375f4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function shifts r2 left by 2, loads a word from the table at byte_813760C (0x40000000 or
+    0x50000000), and sets r3 to 0x2E40, r4 to 1, and r5 to 2. It then branches to loc_8001048 and restores
+    r4 and r5 on return.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its callers are the NaviCust dialog routines navicust_advanceBeastEventDialog, navicust_runOnceDialog,
+    and navicust_queueBeastOutDialog, so it serves as a thin dialog-side wrapper that selects one parameter
+    set.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375F4|dispatchSelectedParam_81375F4'
+    bn6f | grep -v '// symdb:'
+  result: '9 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'lsl r2, r2, #2 then ldr r2, [r3,r2] with r3 = byte_813760C, whose two words are 0x40000000
+    and 0x50000000. There is no bounds check. ldr r3 = 0x2E40, mov r4, #1, mov r5, #2, bl loc_8001048,
+    between push {r4,r5,lr} and pop {r4,r5,pc}.'
+  refs:
+  - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'lsl r2, r2, #2 then ldr r2, [r3,r2] with r3 = byte_813760C, whose bytes are the words 0x40000000
+    and 0x50000000. ldr r3 loads 0x2E40, mov r4, #1 and mov r5, #2 come before bl loc_8001048, inside
+    push {r4,r5,lr} / pop {r4,r5,pc}. The listed callers are NaviCust and Beast Out dialog routines, which
+    supports the navicust prefix.'
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r2 is shifted left by 2 and used to load from byte_813760C, whose bytes are the words 0x40000000
+    and 0x50000000. r3, r4 and r5 are set to constants before the bl, and r4 and r5 are pushed and popped.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375F4' bn6f | grep -v '// symdb:'
+  result: '9 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callers are NaviCust and Beast Out dialog handlers, and some pass index 0 or 1. The context
+    does not describe what loc_8001048 does.
+  refs:
+  - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81375F4
+  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2
+  predictions:
+  - when: '1'
+    then: calls(loc_8001048) == 1 and arg(loc_8001048, 0) == r0 and arg(loc_8001048, 1) == r1
+    round: 1
+  - when: r2 == 0
+    then: arg(loc_8001048, 2) == 0x40000000
+    round: 1
+  - when: '1'
+    then: arg(loc_8001048, 3) == 0x2e40
+    round: 1
+  - when: '1'
+    then: arg(loc_8001048, 4) == 1
+    round: 1
+  - when: '1'
+    then: arg(loc_8001048, 5) == 2
+    round: 1
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5
+    round: 1
+changes:
+- date: '2026-10-20'
+  what: readable C replacement in cport/src/game/asm36.c
+  where: recomp 2971caf
+  tool: tools/wf convert (hyper/qwen3.8-flash)
+- date: '2026-10-20'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 487cf9c6
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: navicust_call8001048WithTableWord_81375F4. Calls loc_8001048 with r0 and
+    r1 passed through, r2 set to entry r2 of a two-word table (0 gives 0x40000000, 1 gives 0x50000000),
+    r3 = 0x2E40, r4 = 1 and r5 = 2, then restores the caller''s r4 and r5.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81375F4 -> navicust_call8001048WithTableWord_81375F4
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm36.c
+coverage:
+- beastsp
+open_questions:
+- loc_8001048 has no description, so what it does with these arguments is not shown. The code does not
+  bounds-check the table index.
+sources:
+- tools/wf run convert-20261020-180724
+- recomp 2971caf
+previous_names:
+- sub_81375F4

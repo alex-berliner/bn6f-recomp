@@ -2,42 +2,41 @@ name: battleObject_initGuiSpriteAtPos_81168B4
 address: '0x081168B4'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_initGuiSpriteAtPos_81168B4. Sets up the object''s GUI sprite (sprite
-  data 0x3e), sets animation 0, no shadow, palette bank and palette 0, priority 3, a fixed coordinate
-  of (0xc8, 7), stores halfword 0x390 in a slot, sets the object''s state byte to 0x23, advances the sub-state
-  byte at offset 8 to 4, and then calls sub_8116904.'
+summary: 'Proposed name: battleObject_initGuiSpriteAtPos_81168B4. Sets up the object''s GUI sprite (sprite data
+  0x3e), sets animation 0, no shadow, palette bank and palette 0, priority 3, a fixed coordinate of (0xc8, 7), stores
+  halfword 0x390 in a slot, sets the object''s state byte to 0x23, advances the sub-state byte at offset 8 to 4,
+  and then calls sub_8116904.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls initGuiSprite_8002770 with sprite 0x3e, then sprite_setAnimation, sprite_loadAnimationData,
-    sprite_noShadow, sprite_setPalette and sprite_setPriority_8002E14. This is the standard sprite setup
-    sequence.
+  detail: It calls initGuiSprite_8002770 with sprite 0x3e, then sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow,
+    sprite_setPalette and sprite_setPriority_8002E14. This is the standard sprite setup sequence.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets the object state byte to 0x23, sets sub-state byte at offset 8 to 4, sets coordinates
-    to (0xc8, 7), and then calls sub_8116904 to continue.
+  detail: It sets the object state byte to 0x23, sets sub-state byte at offset 8 to 4, sets coordinates to (0xc8,
+    7), and then calls sub_8116904 to continue.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the first entry of the three-entry table in sub_8116894, so it is the initial sub-state
-    handler that runs when the sub-state is first selected.
+  detail: It is the first entry of the three-entry table in sub_8116894, so it is the initial sub-state handler
+    that runs when the sub-state is first selected.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81168B4|battleObject_initGuiSpriteAtPos_81168B4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly calls initGuiSprite_8002770 with 0x3e, then sprite_setAnimation with 0, sprite_loadAnimationData,
-    sprite_noShadow, palette and priority setters, and finally sprite_setCoordinates with r0=0xc8 and
-    r1=7. This matches the summary's setup and fixed-position claims.
+    sprite_noShadow, palette and priority setters, and finally sprite_setCoordinates with r0=0xc8 and r1=7. This
+    matches the summary's setup and fixed-position claims.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81168B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The instruction strb r0, [r5,#8] with r0=4 writes a new sub-state value, which matches the claim
-    that the function moves the object to the next sub-state.
+  detail: The instruction strb r0, [r5,#8] with r0=4 writes a new sub-state value, which matches the claim that
+    the function moves the object to the next sub-state.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sub_8116894 is a sub-state dispatcher that selects a handler by the byte at offset
-    8, so this function is one of the states it can run.
+  detail: The caller sub_8116894 is a sub-state dispatcher that selects a handler by the byte at offset 8, so this
+    function is one of the states it can run.
 open_questions:
 - The identity of GUI sprite 0x3e and the purpose of the 0x390 slot value are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -60,5 +59,9 @@ changes:
   what: rename sub_81168B4 -> battleObject_initGuiSpriteAtPos_81168B4
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 previous_names:
 - sub_81168B4

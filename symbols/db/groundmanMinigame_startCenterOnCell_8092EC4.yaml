@@ -1,0 +1,122 @@
+name: groundmanMinigame_startCenterOnCell_8092EC4
+address: '0x08092EC4'
+kind: function
+status: probable
+summary: 'Proposed name: groundmanMinigame_startCenterOnCell_8092EC4. GroundMan minigame step: stores
+  the faced grid cell at [r7], sets up a 16-step motion between the overworld player''s position and the
+  map coords of the player''s current grid cell, selects a fixed animation from 8 to 15 by the angle toward
+  that cell, plays SOUND_MENU_SELECT, sets the state byte at [r5] to 4 and returns 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_8092EC4 sits at 0x08092EC4 in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -B3 -A6 -E '^sub_8092EC4::?' bn6f/data/dat26.s
+  result: 'definition and lines around it: thumb_func_end sub_8092E78 /  / thumb_local_start / sub_8092EC4::
+    / push {r4-r7,lr} / bl sub_8143DEA'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 reference lines name it, from off_8092E90, sub_8092E78, groundman_minigame_act_on_player_panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092EC4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee sub_8143DEA is described as returning the GroundMan grid cell the player is facing,
+    so the routine works on the facing panel.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092EC4|groundmanMinigame_faceTowardPlayerPanel_8092EC4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It converts the player grid index to map coordinates, calls sub_809323A with a fixed offset
+    of 0x10, computes an angle with calcAngle_800117C, quantizes it to 8 directions, and passes the result
+    to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
+  refs:
+  - cport/src/game/dat26.c
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It plays SOUND_MENU_SELECT and writes 4 to the state byte at [r5], then returns 1, which suggests
+    a menu-style step that ends a state.
+  refs:
+  - cport/src/game/dat26.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bl ow_groundmanMinigameGetFacingGridCell_8143DEA; str r0, [r7]` saves the faced cell. The
+    player grid index is converted to map coordinates and passed with the player X and Y to sub_809323A
+    with r4 = 0x10. calcAngle_800117C gets (cellX - playerX, playerY - cellY). The result is rounded to
+    eighths, reduced by 1, masked with 7 and increased by 8, then passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
+    It ends with PlaySoundEffect(SOUND_MENU_SELECT), `mov r0, #4; strb r0, [r5]` and `mov r0, #1`. off_8092E90
+    refers to it.'
+  refs:
+  - cport/src/game/dat26.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: str r0,[r7] follows ow_groundmanMinigameGetFacingGridCell_8143DEA. sub_809323A gets the current
+    cell's map coords in r0,r1, the player's coords in r2,r3 and r4 = 0x10. calcAngle_800117C takes cellX-playerX
+    and playerY-cellY. The result is rounded, reduced to 0..7, offset by 8 and passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
+    PlaySoundEffect(SOUND_MENU_SELECT), strb 4 to [r5], mov r0,#1.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The result of the facing cell call is stored at [r7]. The player coords and the current cell's
+    map coords are then passed to sub_809323A with r4 = 0x10.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092EC4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The difference between the cell and player coords goes to calcAngle_800117C. The result is rounded,
+    reduced to 0 to 7 and offset by 8 to pick the animation.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The function ends by playing SOUND_MENU_SELECT, storing 4 at [r5] and returning 1.
+  refs:
+  - cport/src/game/dat26.c
+open_questions:
+- The context does not show which code applies the motion to the player, or what the faced cell stored
+  at [r7] is used for in this step.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8092EC4 -> groundmanMinigame_startCenterOnCell_8092EC4
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: GroundMan minigame step: stores the faced
+  grid cell at [r7], sets up a 16-step move of the overworld player toward the centre of its current cell,
+  picks an animation id from 8 to 15 by that direction, plays the menu select sound, sets [r5] to 4 and
+  returns 1.'
+previous_names:
+- sub_8092EC4

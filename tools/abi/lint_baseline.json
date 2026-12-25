@@ -52,6 +52,6 @@
   "sprite_projectAndCull": {"regs": 2, "return": 1},
   "sprite_queueFramePieces": {"regs": 3, "return": 2},
   "sprite_queueOamEntry": {"flags": 4, "regs": 7, "return": 1},
-  "sub_8049F20": {"guest_call": 1, "regs": 1, "return": 1}
+  "battle_loadBgTileBlocks29To2C_8049F20": {"guest_call": 1, "regs": 1, "return": 1}
  }
 }

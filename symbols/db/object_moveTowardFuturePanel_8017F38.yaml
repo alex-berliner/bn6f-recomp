@@ -1,0 +1,102 @@
+name: object_moveTowardFuturePanel_8017F38
+address: '0x08017F38'
+kind: function
+status: probable
+summary: 'Proposed name: object_moveTowardFuturePanel_8017F38. Moves the object by XVelocity, and by YVelocity
+  if X has not crossed the FuturePanel. On arrival it unreserves that panel and lowers the count in PhaseInitialized
+  (panel type 7 first adds one unless the element is 2). If the count is still positive and the next panel
+  (offsets at +0x1C/+0x1D) passes the check, that becomes the FuturePanel. Otherwise it snaps to the reached
+  panel and sets CurPhase to 0x14 and MoveSubState to 8.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: It is reached through ai_dispatchMoveSubState, which dispatches on oBattleObject_MoveSubState,
+    so it is one per-frame sub-state handler of the move logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8017F38|battleObject_moveTowardFuturePanelTick_8017F38'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Each frame it adds the X and Y velocities to the object position and tests them against the
+    future panel's screen coordinates with IsR2BetweenR0AndR1. When the object reaches the target it calls
+    object_removePanelReserve on the future panel.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: On arrival it either retargets to the next panel in the facing direction (checked with object_isPanelStandable
+    or ai_checkPanelForDirection) or copies the future panel into the current panel, sets CurPhase to
+    0x14 and MoveSubState to 8, and refreshes collision panels.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: object_getCoordinatesForPanels on FuturePanelX/Y gives the target. IsR2BetweenR0AndR1 tests
+    it against the old and new X, then Y. If neither passes, the code calls object_setPanelsFromCoordinates
+    and object_updateCollisionPanels and returns. On arrival it calls object_removePanelReserve. If PrimaryElement
+    is not 2 and the FuturePanel type is 7, PhaseInitialized is raised by 1. It is then lowered by 1,
+    and a result of 0 or less goes to the settle path. The next panel is FuturePanel plus the signed bytes
+    at +0x1C and +0x1D. It is checked with object_isPanelStandable when DirectionAngle is 0, else ai_checkPanelForDirection,
+    and stored in FuturePanelX/Y if the check passes. The settle path copies FuturePanelXY to PanelXY,
+    calls object_setCoordinatesFromPanels and object_updateCollisionPanels, and writes 0x14 to CurPhase
+    and 8 to MoveSubState.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: IsR2BetweenR0AndR1 tests the panel coordinate against the new and old X. Y is added and tested
+    only if the X test returns 0. If both fail, it calls object_setPanelsFromCoordinates and object_updateCollisionPanels
+    and returns. On arrival it calls object_removePanelReserve. If PrimaryElement is not 2 and the panel
+    type is 7, PhaseInitialized gets +1. It is then decremented, and ble ends the movement. The next panel
+    is checked with object_isPanelStandable if DirectionAngle is 0, else ai_checkPanelForDirection. On
+    success only FuturePanelX and FuturePanelY are updated. loc_8017FC6 copies FuturePanelXY to PanelXY,
+    sets coordinates from the panel, updates collision panels, and writes CurPhase 0x14 and MoveSubState
+    8.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It gets the FuturePanel coordinates, adds the velocity, and uses IsR2BetweenR0AndR1 to test
+    whether the target was reached or passed. If not, it updates the panels from the coordinates and the
+    collision panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8017F38' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On arrival it calls object_removePanelReserve, adjusts the count, and checks the next panel
+    with object_isPanelStandable when DirectionAngle is 0, or ai_checkPanelForDirection otherwise.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When the count runs out or the check fails, loc_8017FC6 copies FuturePanelXY to PanelXY, resets
+    the coordinates and collision panels, and stores 0x14 in CurPhase and 8 in MoveSubState.
+open_questions:
+- The context does not name panel type 7 or element 2.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8017F38 -> object_moveTowardFuturePanel_8017F38
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Advances a battle object one frame toward
+  its reserved future panel, and on arrival releases the reservation and either chains to the next panel
+  or settles onto the target.
+
+  Earlier reading by a model, judged not quite right: Adds XVelocity (and YVelocity if X has not reached
+  the target) to move toward the FuturePanel; on reaching it, releases its reservation, then either picks
+  the next panel by the signed offsets at +0x1C/+0x1D while the count at PhaseInitialized lasts and the
+  panel passes its check, or snaps onto the panel and sets CurPhase 0x14 and MoveSubState 8.'
+previous_names:
+- sub_8017F38

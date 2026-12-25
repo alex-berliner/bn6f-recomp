@@ -2,6 +2,6 @@
 function	lint_keys	prompt_hash	model	install_run	install_commit	why
 ReadMapScriptWord	ReadMapScriptWord	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-053933	c87843cb78	register form, old prompt; queued for retype
 battle_initOverlayScene_8049EBC	battle_initOverlayScene_8049EBC	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-203740	d9d3211484	register form, old prompt; queued for retype
-sub_8049F20	sub_8049F20	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-203740	d9d3211484	register form, old prompt; queued for retype
+battle_loadBgTileBlocks29To2C_8049F20	battle_loadBgTileBlocks29To2C_8049F20	6505961c4798	minimax/MiniMax-M3+old	convert-20261011-203740	d9d3211484	register form, old prompt; queued for retype
 sub_811A4DC	sub_811A4DC	6505961c4798	hyper/glm-5.3-flash+old	convert-20261011-232534	0ac624b7a5	register form, old prompt; queued for retype
 battle_main_8007800	battle_main_8007800	6505961c4798	hyper/qwen3.8-flash+old	convert-20261012-122106	abdf9f114f	register form, old prompt; queued for retype

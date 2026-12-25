@@ -1,0 +1,225 @@
+name: copyTwoS200A290BlocksTo2001808_8049D4A
+address: '0x08049D4A'
+kind: function
+status: confirmed
+summary: 'Proposed name: copyTwoS200A290BlocksTo2001808_8049D4A. Copies two 0x20-byte blocks with CopyBytes:
+  eS200A290+0x70 to 0x2001808, then eS200A290+0xD0 to 0x2001828.'
+interface: 'void sub_8049D4A(void);  // inputs: lr; outputs: r2 r3 r4 r5 r6 r7; clobbers nz c v r0 r1
+  lr; preserved: r4 r5 r6 r7'
+details: "Two back-to-back CopyBytes calls each move 0x20 (=32) bytes:\n  src = eS200A290 + 0x70  -> dst\
+  \ = word_2001800 + 0x08\n  src = eS200A290 + 0xD0  -> dst = word_2001800 + 0x28\nThe source symbol eS200A290\
+  \ and destination word_2001800 (and the 0x20-byte\nblock size) suggest a tile/bitmap loader: word_2001800\
+  \ is the destination\ntile buffer (4bpp, 8x8 tiles → 32 bytes per tile), so this loads exactly\ntwo\
+  \ graphics tiles into an animation/animation-state structure.\nRegisters r4-r7 are pushed/popped around\
+  \ the body purely to satisfy a\ncallee-preserves convention; no register holds data across the calls.\n\
+  \nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed;\
+  \ tools/abi/retype_queue.tsv).\nEarlier reading by a model, judged not quite right: Copies two 0x20-byte\
+  \ tile blocks from the compressed animation source (eS200A290) into the animation tile buffer at word_2001800.\n\
+  Earlier reading by a model, judged not quite right: Uses CopyBytes to copy two 0x20-byte blocks into\
+  \ the buffer at 0x2001800: eS200A290+0x70 to +0x08, then eS200A290+0xD0 to +0x28."
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053933);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file
+    inbox_farm_old_4.c sub_8049D4A
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8049D4A
+
+    ./wf verify --function sub_8049D4A --snapshots build-snapshots'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261011-053933-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8049D4A
+
+    ./wf verify --function sub_8049D4A --snapshots build-snapshots'
+  result: 24 compared, 0 differed, 0 out of domain (verify run convert-20261011-053933-verify-3)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8049D4A
+
+    ./wf verify --function sub_8049D4A --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-053933-verify-3)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^08049d4a ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Makes two CopyBytes calls with a count of 0x20 each. The sources are eS200A290 + 0x70 and +
+    0xD0, and the destinations are word_2001800 + 0x08 and + 0x28.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its listed caller is chatbox_closeFadeHandler_80499CE, which resets the chatbox graphics state.
+    Refilling the buffer fits that reset.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D4A|chatbox_copyGraphicSlicesToBuffer_8049D4A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on menus3 (first executed at game frame 11161; null deterministic): return:0:
+    display_io@11162 x936, sound_io@11162 x156; return:1: display_io@11162 x936, sound_io@11162 x156;
+    skip: display_io@11162 x1188, sound_io@11162 x198. Screenshots: no screenshots Verdict hypothesis:
+    Only display_io and sound_io registers differ and no screen anchor is listed, so the visible result
+    does not support the tile copy meaning.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_8049D4A --intervention skip --route menus3 --frames 120
+  result: 'skip: display_io@11162 x1188, sound_io@11162 x198'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'First call: r0 = eS200A290 + 0x70, r1 = word_2001800 + 8, r2 = 0x20, then bl CopyBytes (src,
+    dest, byteCount). Second call: r0 = eS200A290 + 0xD0, r1 = word_2001800 + 0x28, r2 = 0x20, then bl
+    CopyBytes. The only listed caller is chatbox_closeFadeHandler_80499CE.'
+  refs:
+  - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 = eS200A290+0x70, r1 = word_2001800+8, r2 = 0x20, then bl CopyBytes, whose arguments are
+    (src, dest, byteCount). The second call uses r0 = eS200A290+0xD0, r1 = word_2001800+0x28 and r2 =
+    0x20.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly makes two CopyBytes calls with r2 = 0x20. The sources are eS200A290+0x70 and +0xD0,
+    and the destinations are word_2001800+8 and +0x28.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D4A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Nothing shown supports the old reading of these blocks as tiles, or the readable C's reading
+    of them as palettes from a compressed table. sub_8049DA0 reads the same two destinations as halfword
+    input to sub_803C1BC, which suggests character codes, but that callee is only a hypothesis.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8049D4A
+  result: 6 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1; scn_w4m_comm 1
+  predictions:
+  - when: '1'
+    then: calls(CopyBytes) == 2
+    round: 1
+  - when: '1'
+    then: arg(CopyBytes, 0) == eS200A290 + 0x70 and arg(CopyBytes, 1) == 0x2001808 and arg(CopyBytes,
+      2) == 0x20
+    round: 1
+  - when: '1'
+    then: after(u32(0x2001808)) == u32(eS200A290 + 0x70) and after(u32(0x2001824)) == u32(eS200A290 +
+      0x8C)
+    round: 1
+  - when: '1'
+    then: any_arg(CopyBytes, 0, eS200A290 + 0xD0) and any_arg(CopyBytes, 1, 0x2001828)
+    round: 1
+  - when: '1'
+    then: after(u32(0x2001828)) == u32(eS200A290 + 0xD0) and after(u32(0x2001844)) == u32(eS200A290 +
+      0xEC)
+    round: 1
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 1
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm03_2.c
+  where: recomp c87843c
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8049D4A -> copyTwoS200A290BlocksTo2001808_8049D4A
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_2.c
+coverage:
+- menus3
+related:
+- sub_80499CE
+open_questions:
+- The context does not show what the two blocks hold. The only listed caller is chatbox_closeFadeHandler_80499CE.
+sources:
+- tools/wf run convert-20261011-053933
+- recomp c87843c
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
+signature:
+  c: void sub_8049D4A(void)
+  params: []
+  ret:
+    reg: none
+    type: void
+  keep:
+  - r2
+  - r3
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:15da9745c79e7421
+  range: 0x08049D4A-0x08049D70
+  contract: lr -> r2 r3 r4 r5 r6 r7; clobbers nz c v r0 r1 lr
+  callees:
+    CopyBytes: nz c v r2 r3
+  headers: 68bd8b96dc39
+  lifter: 5faf6f159ab6
+  prompt: unknown
+  model: unknown
+  run: unknown
+  body: bc228bd943044e73
+  installed: c87843c
+  stamped: '2026-10-11'
+previous_names:
+- sub_8049D4A

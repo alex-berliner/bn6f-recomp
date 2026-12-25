@@ -1,0 +1,88 @@
+name: gfxData_857CC88
+address: '0x0857CC88'
+kind: data
+status: confirmed
+summary: 'Proposed name: gfxData_857CC88. Graphics data: 0x40 bytes copied to BG palette 13 of the palette
+  buffer, by entry 3 of the transfer list initRefs_80946D4 of cutscene_loadInitGraphics_80946C4.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_857CC88 sits at 0x0857CC88 in bn6f/data/dat38_59.s, 64 bytes up to comp_857CCC8; 8 x .byte,
+    1 x macro /*For. Neighbours: byte_857B788 before, comp_857CCC8 after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_857CC88::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_857CC88:: / .byte 0x1F, 0x7C, 0xA5, 0x14, 0xD1, 0x1, 0x97,
+    0x16, 0xF9 / .byte 0x36, 0x7C, 0x4B, 0xFF, 0x67, 0xE5, 0x3, 0x4D, 0x5A / .byte 0x10, 0x67, 0x99, 0x77,
+    0x3C, 0x11, 0x5D, 0x16, 0x24 / .byte 0x13, 0x4B, 0x3, 0x64, 0x12, 0x1F, 0x7C, 0x65, 0x20'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from sub_80946C4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_857CC88' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm27.s, bn6f/data/dat38_59.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 'sub_80946C4 loads this label as the third word of a five word argument block: 0x0, unk_2026400,
+    byte_857CC88, byte_3001B00, 0x40, which looks like a source, destination and size copy call.'
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 64 bytes hold 16-bit values in BGR555 style, which suggests 32 colour entries, but the copy
+    routine's purpose is not shown in the context.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
+    from the pointer at 0x080946F8 in initRefs_80946D4. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_857CC88
+  result: explained by the code_loads walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
+    it came from: all 0x40 bytes copied to BG palette 13 of the palette buffer.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
+    beastsp_r2b byte_857CC88
+  result: 'confirmed by the rule for: graphics source'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_857CC88 -> gfxData_857CC88
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_857CC88

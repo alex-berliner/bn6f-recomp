@@ -1,0 +1,156 @@
+name: battle_rewriteByteAtR5_81375CC
+address: '0x081375CC'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_rewriteByteAtR5_81375CC. Loads the byte at the address in r5 into r0,
+  leaving the byte in memory unchanged.'
+interface: void sub_81375CC(void)  /* r5 = pointer to a byte; returns nothing (r0 and flags clobbered)
+  */
+details: 'Takes an address in r5, loads the byte there with ldrb, performs an add r0,#0 (which sets flags
+  but never changes the value), then stores the same byte back to [r5]. Net effect on game state: none
+  — the byte is round-tripped through the CPU. The flags set by the add #0 are discarded on return, and
+  no caller reads them. Since the call has no observable effect, it is most plausibly a hook/patch site
+  that was neutralized (e.g. a debug breakpoint or a removed cheat/feature stub), or a deliberate compiler-emitted
+  read-modify-write of a volatile byte (which would refresh an mmapped/I/O register read side effect,
+  though no such region is identifiable from the callers seen so far). Uses r5 as its only input; clobbers
+  r0 and the nzcv flags.
+
+  Earlier reading by a model, judged not quite right: No-op stub that reads the byte at r5 and writes
+  it back unchanged, most likely a leftover patch/breakpoint site.
+
+  Earlier reading by a model, judged not quite right: Loads the byte at r5, adds 0 and stores it back,
+  so the byte is left unchanged.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: adds 0 and stores it back.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-20'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-154316);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 101' --file leaves_farm_101.c
+    sub_81375CC
+- method: difftest
+  date: '2026-10-20'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_81375CC
+
+    ./wf verify --function sub_81375CC --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    187 out of domain (verify run convert-20261020-154316-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-20'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_81375CC
+
+    ./wf verify --function sub_81375CC --snapshots build-snapshots'
+  result: 51 compared, 0 differed, 45 out of domain (verify run convert-20261020-154316-verify-1)
+- method: lockstep
+  date: '2026-10-20'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_81375CC
+
+    ./wf verify --function sub_81375CC --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261020-154316-verify-1)
+- method: coverage
+  date: '2026-10-20'
+  detail: 'Executed by: beastsp.'
+  reproduce: grep -l '^081375cc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r5]; add r0, #0; strb r0, [r5]; then return. There are no calls or other writes to
+    memory besides the stack push. The only listed referrer is battleObject_runBeastSpFunction_8136DE0,
+    the Beast SP state machine.'
+  refs:
+  - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r5]; add r0, #0; strb r0, [r5]; no other instruction changes r0 before pop {pc}.
+    battleObject_runBeastSpFunction_8136DE0 refers to this function.'
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only ldrb r0,[r5], add r0,#0, strb r0,[r5], then return. No other state is written.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer listed is the Beast SP state machine. The context does not show why the byte
+    is rewritten.
+  refs:
+  - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81375CC
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(r5)) == u8(r5)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: out(r0) == u8(r5)
+    round: 1
+changes:
+- date: '2026-10-20'
+  what: readable C replacement in cport/src/game/asm36.c
+  where: recomp 78cacb4
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-20'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d8f3bb10
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_rewriteByteAtR5_81375CC. Loads the byte at the address in r5, adds
+    0 and stores it back, so the byte keeps its value and is left in r0.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81375CC -> battle_rewriteByteAtR5_81375CC
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm36.c
+coverage:
+- beastsp
+open_questions:
+- The context does not show why the byte is rewritten unchanged, or what r5 points to.
+sources:
+- tools/wf run convert-20261020-154316
+- recomp 78cacb4
+previous_names:
+- sub_81375CC

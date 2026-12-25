@@ -20113,7 +20113,7 @@ Next ai_attackHitTarget(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8113984 ── */
+/* ── aiAttack_stepGlideToStoredPanel_8113984 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3; } call_sprite_getFrameParameters_result_sub_8113984;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
@@ -20254,8 +20254,8 @@ static void advance_attack(BattleObject *object, AIAttackVars *attackVars) {
     call_object_updateCollisionPanels_sub_8113984((u32)(uintptr_t)object);
 }
 
-/* sub_8113984(r5 = battle object, r7 = AI attack vars) */
-Next sub_8113984(void) {
+/* aiAttack_stepGlideToStoredPanel_8113984(r5 = battle object, r7 = AI attack vars) */
+Next aiAttack_stepGlideToStoredPanel_8113984(void) {
     advance_attack(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
@@ -25049,12 +25049,12 @@ Next snakearmAI_8115074(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8115098 ── */
+/* ── nullsub_8115098 ── */
 /* Empty callback. The original returns immediately. */
 void noop_8115098(void) {
 }
 
-Next sub_8115098(void) {
+Next nullsub_8115098(void) {
     noop_8115098();
     RETURN_TO_CALLER();
 }
@@ -29573,7 +29573,7 @@ static void call_state_handler_sub_8116894(u32 handler, u32 state) {
 }
 
 /* Run the handler for the object's current state:
- * battleObject_initGuiSpriteAtPos_81168B4, reqBBS_runRoutineAndUpdateSprite_8116904 or sub_811691C. */
+ * battleObject_initGuiSpriteAtPos_81168B4, reqBBS_runRoutineAndUpdateSprite_8116904 or sprite_clearScaleStep_811691C. */
 static void run_object_state(Rec_run_object_state_object_3 *object) {
     u32 state = object->unk_08;
     u32 handler = off_81168A8[state / sizeof(*off_81168A8)];
@@ -29669,7 +29669,7 @@ Next reqBBS_runRoutineAndUpdateSprite_8116904(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811691C ── */
+/* ── sprite_clearScaleStep_811691C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
@@ -29683,8 +29683,8 @@ void clear_scale_and_return(S2008450 *sprite) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811691C(sprite);
 }
 
-/* sub_811691C: the callee's results are left as they are. */
-Next sub_811691C(void) {
+/* sprite_clearScaleStep_811691C: the callee's results are left as they are. */
+Next sprite_clearScaleStep_811691C(void) {
     clear_scale_and_return(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
@@ -32793,8 +32793,8 @@ static void set_sprite_priority(u32 prio)        { R0 = prio;              GUEST
 /* register form: calls sprite_refreshAnimationAndPosition_811794C outside this file, which has no typed C interface yet */
 /* leftover unused: sprite_refreshAnimationAndPosition_811794C's r0 (sprite_slotInitKind23_81178FC's callers read neither r0 nor the flags) */
 static u32 call_sub_811794C(void)                {                         GUEST_CALL(sprite_refreshAnimationAndPosition_811794C); return R0; }
-/* register form: calls sub_8117998 outside this file, which has no typed C interface yet */
-static u8   call_sub_8117998(void)               {                         GUEST_CALL(sub_8117998); return (u8)R0; }
+/* register form: calls battle_getCursorCellPairIndex_8117998 outside this file, which has no typed C interface yet */
+static u8   call_sub_8117998(void)               {                         GUEST_CALL(battle_getCursorCellPairIndex_8117998); return (u8)R0; }
 /* register form: calls loc_8002774 outside this file, which has no typed C interface yet */
 static void run_byte_script(u32 a1, u32 a2)      { R0 = a1; R1 = a2;       GUEST_CALL(loc_8002774); }
 
@@ -32912,7 +32912,7 @@ Next object_makeSpriteUnscalable_8117990(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8117998 ── */
+/* ── battle_getCursorCellPairIndex_8117998 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { Rec_byte_2019A00 *r0; u32 r5; } call_battle_getCursorCellAddress_8047D84_result;
 /* register form: generated wrapper: battle_getCursorCellAddress_8047D84 has no typed C interface yet */
@@ -32936,8 +32936,8 @@ u32 compute_table_offset(void) {
     return scaled + extra;
 }
 
-/* sub_8117998(r5 = object) -> r0 = table offset; r5 and r7 are left as on entry */
-Next sub_8117998(void) {
+/* battle_getCursorCellPairIndex_8117998(r5 = object) -> r0 = table offset; r5 and r7 are left as on entry */
+Next battle_getCursorCellPairIndex_8117998(void) {
     R0 = compute_table_offset();
     RETURN_TO_CALLER();
 }
@@ -33129,7 +33129,7 @@ Next folder_DrawSelectedChipCodeCounts_8117A14(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8117A84 ── */
+/* ── folder_copy64ByteEntryAndAdvance_8117A84 ── */
 /* Copies record `slot_index` (64 bytes) of the record table to `cursor` when the index
  * is in range, then advances the cursor by one record whether or not it copied. */
 #define RECORD_SIZE 0x40        /* bytes per record */
@@ -33149,8 +33149,8 @@ u32 copy_slot_and_advance(s32 slot_index, u32 cursor, u32 carried_word) {
     return cursor + RECORD_SIZE;
 }
 
-/* sub_8117A84(r0 = slot index, r6 = cursor) -> r6 */
-Next sub_8117A84(void) {
+/* folder_copy64ByteEntryAndAdvance_8117A84(r0 = slot index, r6 = cursor) -> r6 */
+Next folder_copy64ByteEntryAndAdvance_8117A84(void) {
     u32 preserved = R3;
     R6 = copy_slot_and_advance((s32)R0, R6, preserved);
     R3 = preserved;
@@ -33207,7 +33207,7 @@ Next folder_CountChipsOfCodeOrSkipEntry_8117AA0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8117AB4 ── */
+/* ── gfx_buildFourEntryColoursAndTiles_8117AB4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_entry_pair(Rec_init_entry_pair_entries *entries);
 /* generated wrapper: sub_8117B5C calls its typed function init_entry_pair directly (C values, no guest registers) */
@@ -33286,7 +33286,7 @@ static void update_battle_object_graphics(Rec_update_battle_object_graphics_stat
     call_QueueEightWordAlignedGFXTransfer(gfxBuffer, 0x06013C40, gfxSize);
 }
 
-Next sub_8117AB4(void) {
+Next gfx_buildFourEntryColoursAndTiles_8117AB4(void) {
     u32 savedR6 = R6;
     update_battle_object_graphics(G(Rec_update_battle_object_graphics_state, R4));
     R6 = savedR6;
@@ -37349,7 +37349,7 @@ Next battleObject_clearSpriteScaleState_8118CEC(void) {
 /* ── submenu_setSpriteXYFromCursorCell_8118CF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 object_record_by_high_nibble(S2008450 *object);
-/* generated wrapper: sub_8118D54 calls its typed function object_record_by_high_nibble directly (C values, no guest registers) */
+/* generated wrapper: submenu_getPtrByHighNibbleOfByte2_8118D54 calls its typed function object_record_by_high_nibble directly (C values, no guest registers) */
 static inline Rec_set_sprite_xy_from_cursor_cell_sprite *call_sub_8118D54(S2008450 *object) {
     return G(Rec_set_sprite_xy_from_cursor_cell_sprite, object_record_by_high_nibble(object));
 }
@@ -37400,7 +37400,7 @@ Next submenu_setSpriteXYFromCursorCell_8118CF4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8118D54 ── */
+/* ── submenu_getPtrByHighNibbleOfByte2_8118D54 ── */
 enum {
     SPRITE_OFFSET_HIGH_NIBBLE_MASK = 0xF0
 };
@@ -37411,8 +37411,8 @@ u32 object_record_by_high_nibble(S2008450 *object) {
     return (uintptr_t)object + offset;
 }
 
-/* sub_8118D54(r5 = object) -> r0 = record address */
-Next sub_8118D54(void) {
+/* submenu_getPtrByHighNibbleOfByte2_8118D54(r5 = object) -> r0 = record address */
+Next submenu_getPtrByHighNibbleOfByte2_8118D54(void) {
     R0 = object_record_by_high_nibble(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
@@ -38373,7 +38373,7 @@ Next sprite_testFrameParamsMaskC0_81190F8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8119118 ── */
+/* ── struct2008450_setByte8To8IfInUse_8119118 ── */
 enum {
     /* written to the byte at +8 of every entry that is in use */
     ENTRY_PRESENT_STATE = 8
@@ -38396,7 +38396,7 @@ void update_entry_if_present(u32 entryId) {
         entry.address->unk_08 = ENTRY_PRESENT_STATE;
 }
 
-Next sub_8119118(void) {
+Next struct2008450_setByte8To8IfInUse_8119118(void) {
     update_entry_if_present(R0);
     RETURN_TO_CALLER();
 }

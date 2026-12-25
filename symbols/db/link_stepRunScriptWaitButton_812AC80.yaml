@@ -1,0 +1,88 @@
+name: link_stepRunScriptWaitButton_812AC80
+address: '0x0812AC80'
+kind: function
+status: probable
+summary: 'Proposed name: link_stepRunScriptWaitButton_812AC80. Link step: if [r5+2] is not 8, runs text
+  script 0x24 and sets [r5+2]=8, first stopping the wireless adapter if the first byte of eStruct200BC30
+  is nonzero (script 0x30 instead if its +0xE is then 2). If +0xE is not 2 and A or B is newly pressed,
+  it sets [r5+2]=0xC, [r5+3]=0 and starts screen fade 0xC when that first byte is nonzero, else calls
+  sub_8132614. It ends by calling sub_803C612 if the first byte is 8.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_stepDispatchByEntityArg2 calls it as one of its per-entity handlers selected by the byte
+    at [r5,#2].
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AC80|link_stepHandleCancelDisconnect_812AC80'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls rfu_REQ_stopMode and rfu_waitREQComplete, runs a chatbox script (0x24 or 0x30), and
+    checks the JOYPAD_B and JOYPAD_A buttons before starting a SetScreenFade.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 = 0x24. A nonzero eStruct200BC30_getJumpOffset00 leads to rfu_REQ_stopMode and rfu_waitREQComplete,
+    and r4 = 0x30 if byte +0xE is 2. r4 is passed to chatbox_runScript_803FD9C_on_eTextScript201BA20,
+    then 8 is stored at [r5,#2]. At loc_812ACB0, IsButtonPressed(JOYPAD_B | JOYPAD_A) gates either the
+    writes of 0xC and 0 with SetScreenFade(0xC, 0x10), or the call to sub_8132614. At loc_812ACE0, sub_803C612
+    is called only when eStruct200BC30_getJumpOffset00 returns 8.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: cmp r0,#0 after eStruct200BC30_getJumpOffset00 skips rfu_REQ_stopMode, rfu_waitREQComplete and
+    the +0xE test when the first byte is zero. The script index stays 0x24 then. After IsButtonPressed
+    with JOYPAD_B | JOYPAD_A, a nonzero first byte stores 0xC to [r5,#2] and calls SetScreenFade(0xC,
+    0x10). Zero calls sub_8132614. loc_812ACE0 compares the first byte with 8 and calls sub_803C612.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly compares [r5,#2] with 8. It loads r4 with 0x24, or 0x30 after stopMode and waitREQComplete
+    when +0xE is 2, then runs that script and stores 8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AC80' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It tests +0xE against 2, then JOYPAD_B | JOYPAD_A, then the first byte, which picks between
+    the 0xC state with SetScreenFade(0xC, 0x10) and sub_8132614. The tail calls sub_803C612 only when
+    the first byte equals 8.
+open_questions:
+- The text of scripts 0x24 and 0x30 is not shown, nor what the value 2 at +0xE means.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812AC80 -> link_stepRunScriptWaitButton_812AC80
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame link step that shows a disconnect
+  message, stops the wireless adapter when needed, and starts a screen fade when the player presses B
+  or A.
+
+  Earlier reading by a model, judged not quite right: Step that first (if [r5+2] is not 8) runs text script
+  0x24, or 0x30 after stopping the wireless adapter when eStruct200BC30 +0xE is 2, and sets [r5+2]=8;
+  then if +0xE is not 2, an A or B press sets [r5+2]=0xC, [r5+3]=0 and starts screen fade 0xC when the
+  record''s first byte is nonzero (else calls sub_8132614), and it calls sub_803C612 if that byte is 8.'
+previous_names:
+- sub_812AC80

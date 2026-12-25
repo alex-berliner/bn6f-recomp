@@ -855,7 +855,7 @@ Next object_initSniperAttack(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810C776 ── */
+/* ── battle_useChipOrSetupAttack0A_810C776 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_useSelectedChip_result;
 /* register form: generated wrapper: battle_useSelectedChip has no typed C interface yet */
@@ -910,7 +910,7 @@ void setup_sniper_attack(Rec_setup_sniper_attack_ai_data *ai_data, BattleObject 
     *ai_state = AI_SCRIPT_ATTACK;
 }
 
-Next sub_810C776(void) {
+Next battle_useChipOrSetupAttack0A_810C776(void) {
     setup_sniper_attack(G(Rec_setup_sniper_attack_ai_data, R4), G(BattleObject, R5), G(u8, R6), G(Rec_setup_sniper_attack_attack_vars, R7));
     RETURN_TO_CALLER();
 }
@@ -1225,7 +1225,7 @@ Next battle_chooseFrontOrBackPanel_810C850(void) {
 
 /* ── aiAttack_runCurrentStepHandler_810C9B8 ── */
 /* Step handlers of this AI attack, indexed by the byte offset stored in
- * the attack vars (sub_810C9F4, ai_stepTargetPanelChoose, ..., object_releasePanelAndEffect,
+ * the attack vars (battle_initAttackStepOrExit_810C9F4, ai_stepTargetPanelChoose, ..., object_releasePanelAndEffect,
  * genericAI_exitAttackStateAfterDelay_81097BA). */
 #define AI_ATTACK_STEP_TABLE A_off_810C9CC
 
@@ -1256,7 +1256,7 @@ Next aiAttack_runCurrentStepHandler_810C9B8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810C9F4 ── */
+/* ── battle_initAttackStepOrExit_810C9F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 bool object_can_move(BattleObject *object);
 /* generated wrapper: object_canMove calls its typed function object_can_move directly (C values, no guest registers) */
@@ -1314,7 +1314,7 @@ static inline call_battle_statusListReleaseSlot_801DD34_result call_battle_statu
     return (call_battle_statusListReleaseSlot_801DD34_result){ 1, remaining };
 }
 
-/* sub_810C9F4 outputs: the registers the caller reads after the routine. */
+/* battle_initAttackStepOrExit_810C9F4 outputs: the registers the caller reads after the routine. */
 typedef struct {
     u32 r1;
     u32 r3;
@@ -1380,8 +1380,8 @@ static AttackPathResult run_attack_or_exit(BattleObject *object, u32 r6, AIAttac
     return start_attack(object, attackVars);
 }
 
-/* sub_810C9F4(r5 = object, r6, r7 = attack vars) -> r1, r3, r5 */
-Next sub_810C9F4(void) {
+/* battle_initAttackStepOrExit_810C9F4(r5 = object, r6, r7 = attack vars) -> r1, r3, r5 */
+Next battle_initAttackStepOrExit_810C9F4(void) {
     AttackPathResult out = run_attack_or_exit(G(BattleObject, R5), R6, G(AIAttackVars, R7));
     R1 = out.r1;
     R3 = out.r3;
@@ -3391,7 +3391,7 @@ Next sub_810D414(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810D41E ── */
+/* ── battle_tickChargeCyclesWithShake_810D41E ── */
 u32 camera_initShakeEffect(u16 magnitude, u16 duration);
 void spawn_battle_target_region(u32 param, u32 r3, BattleObject *object);
 
@@ -3420,8 +3420,8 @@ static void advance_charge_cycle(Rec_advance_charge_cycle_attack_vars *attack_va
     spawn_battle_target_region(CHARGE_REGION_PARAM, region_arg, object);
 }
 
-/* sub_810D41E(r3, r5 = object, r7 = attack vars) -> r0-r3 and flags as left by the region spawn */
-Next sub_810D41E(void) {
+/* battle_tickChargeCyclesWithShake_810D41E(r3, r5 = object, r7 = attack vars) -> r0-r3 and flags as left by the region spawn */
+Next battle_tickChargeCyclesWithShake_810D41E(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7, savedLR = LR;
     advance_charge_cycle(G(Rec_advance_charge_cycle_attack_vars, R7), R3, G(BattleObject, R5));
     R4 = savedR4;

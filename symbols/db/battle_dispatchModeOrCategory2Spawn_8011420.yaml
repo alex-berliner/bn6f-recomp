@@ -2,21 +2,19 @@ name: battle_dispatchModeOrCategory2Spawn_8011420
 address: '0x08011420'
 kind: function
 status: probable
-summary: 'Proposed name: battle_dispatchModeOrCategory2Spawn_8011420. If r0 is 0, calls dispatchMode_8011268
-  with r1 as the mode index. Otherwise calls battle_dispatchSpawnHelperByKind_8010DF6 with category 2
-  and the old r0 as the subtype.'
+summary: 'Proposed name: battle_dispatchModeOrCategory2Spawn_8011420. If r0 is 0, calls dispatchMode_8011268 with
+  r1 as the mode index. Otherwise calls battle_dispatchSpawnHelperByKind_8010DF6 with category 2 and the old r0
+  as the subtype.'
 interface: void sub_8011420(u32 r0, u32 r1); // no return; clobbers r0-r4, flags
-details: 'Two-way branch on the first argument. The zero case looks like a "no selection / close" path
-  that just passes the second argument through to sub_8011268. The non-zero case rewrites r0 to the constant
-  2 and uses the caller''s r0 as the sub_8010DF6 argument, suggesting sub_8010DF6 is a handler that interprets
-  its first argument as an opcode/selector (here forced to 2, e.g. "confirm/execute") and its second as
-  the item id.
+details: 'Two-way branch on the first argument. The zero case looks like a "no selection / close" path that just
+  passes the second argument through to sub_8011268. The non-zero case rewrites r0 to the constant 2 and uses the
+  caller''s r0 as the sub_8010DF6 argument, suggesting sub_8010DF6 is a handler that interprets its first argument
+  as an opcode/selector (here forced to 2, e.g. "confirm/execute") and its second as the item id.
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Dispatches a menu/UI control value: if r0 is 0,
-  forwards r1 to sub_8011268; otherwise forwards r0 to sub_8010DF6 with selector 2.'
+  Earlier reading by a model, judged not quite right: Dispatches a menu/UI control value: if r0 is 0, forwards r1
+  to sub_8011268; otherwise forwards r0 to sub_8010DF6 with selector 2.'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -32,8 +30,8 @@ evidence:
   reproduce: './wf capture --function sub_8011420
 
     ./wf verify --function sub_8011420 --snapshots build-snapshots'
-  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    265 out of domain (verify run convert-20261012-115919-verify-2)'
+  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 265 out of
+    domain (verify run convert-20261012-115919-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,41 +52,41 @@ evidence:
   reproduce: grep -l '^08011420 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If r0 is zero, the function passes r1 to sub_8011268. Otherwise it sets r0 to 2, moves the original
-    r0 into r1, and calls sub_8010DF6. This is a two-way branch on the selector.
+  detail: If r0 is zero, the function passes r1 to sub_8011268. Otherwise it sets r0 to 2, moves the original r0
+    into r1, and calls sub_8010DF6. This is a two-way branch on the selector.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_spawnOrUpdateFromRelated_80C0E24 and sub_80E121C both call this function, which
-    suggests it is a general battle UI or object step dispatcher.
+  detail: battleObject_spawnOrUpdateFromRelated_80C0E24 and sub_80E121C both call this function, which suggests
+    it is a general battle UI or object step dispatcher.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011420|battle_dispatchSelectorOrMode_8011420'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011420|battle_dispatchSelectorOrMode_8011420' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: sub_8011268 is the mode dispatcher that takes a mode index in r0, which fits the zero-selector
-    branch passing a mode along.
+  detail: sub_8011268 is the mode dispatcher that takes a mode index in r0, which fits the zero-selector branch
+    passing a mode along.
   refs:
   - cport/src/game/asm00_2.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story9 (first executed at game frame 1899; null deterministic): return:0:
-    display_io@1900 x888, sound_io@1900 x148; return:1: display_io@1900 x888, sound_io@1900 x148; skip:
-    no difference. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers
-    differ in the return:0, return:1 and no-screen-change cases, and the packet lists no screen change,
-    so the effects do not show the proposed menu dispatch.'
+  detail: 'interventions on story9 (first executed at game frame 1899; null deterministic): return:0: display_io@1900
+    x888, sound_io@1900 x148; return:1: display_io@1900 x888, sound_io@1900 x148; skip: no difference. Screenshots:
+    no screenshots Verdict hypothesis: Only display_io and sound_io registers differ in the return:0, return:1 and
+    no-screen-change cases, and the packet lists no screen change, so the effects do not show the proposed menu
+    dispatch.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_8011420 --intervention return:0 --route story9 --frames 120
   result: 'return:0: display_io@1900 x888, sound_io@1900 x148'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'cmp r0, #0. On the zero path: mov r0, r1, then bl dispatchMode_8011268. On the nonzero path:
-    mov r1, r0, then mov r0, #2, then bl battle_dispatchSpawnHelperByKind_8010DF6. The callee''s known
-    meaning says r0 selects a category table and r1 selects a subtype entry.'
+  detail: 'cmp r0, #0. On the zero path: mov r0, r1, then bl dispatchMode_8011268. On the nonzero path: mov r1,
+    r0, then mov r0, #2, then bl battle_dispatchSpawnHelperByKind_8010DF6. The callee''s known meaning says r0 selects
+    a category table and r1 selects a subtype entry.'
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
@@ -100,15 +98,14 @@ evidence:
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The other path does mov r1, r0 then mov r0, #2 before the spawn helper call, so the caller''s
-    r1 is overwritten there. The old entry''s details that call the second argument an item id are not
-    supported.'
+  detail: 'The other path does mov r1, r0 then mov r0, #2 before the spawn helper call, so the caller''s r1 is overwritten
+    there. The old entry''s details that call the second argument an item id are not supported.'
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The readable C comment calls this a menu/UI dispatch. Nothing in the code or the listed neighbours
-    shows that.
+  detail: The readable C comment calls this a menu/UI dispatch. Nothing in the code or the listed neighbours shows
+    that.
   refs:
   - cport/src/game/asm00_2.c
 changes:
@@ -148,6 +145,10 @@ changes:
   what: rename sub_8011420 -> battle_dispatchModeOrCategory2Spawn_8011420
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2.c
 coverage:
 - story9
@@ -197,13 +198,13 @@ signature:
   - 'r9: captures: 4 calls, ram sub_3005FFA+0x1'
   - 'r11: captures: 4 calls, int 0x0'
   - 'r12: captures: 4 calls, int 0x1084'
-  - 'model minimax/MiniMax-M3: Drops r2-r12: only r0 and r1 are read by the function''s own code (branch
-    + tail call to sub_8011268/sub_8010DF6); the rest of the upper bound comes from the callers'' state
-    and isn''t consumed here.'
+  - 'model minimax/MiniMax-M3: Drops r2-r12: only r0 and r1 are read by the function''s own code (branch + tail
+    call to sub_8011268/sub_8010DF6); the rest of the upper bound comes from the callers'' state and isn''t consumed
+    here.'
   - 'disagreement: drops r3, which it passes unchanged to sub_8011268 (an argument there)'
   - 'disagreement: drops r5, which it passes unchanged to sub_8011268 (an argument there)'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:8e88ffbb5c3e57c0

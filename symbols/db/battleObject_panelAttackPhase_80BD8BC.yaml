@@ -1,0 +1,172 @@
+name: battleObject_panelAttackPhase_80BD8BC
+address: '0x080BD8BC'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_panelAttackPhase_80BD8BC. Panel attack phase: once Param3 is 0xC,
+  sets anim 5, spawns a temp attack object, two dimming collision regions at a panel ahead of the object
+  and effects 0x36 and 0x37, plays sound 0xC7 and shakes the camera. It then counts down 30 frames and
+  sets the phase to 4.'
+details: 'Earlier reading by a model, judged not quite right: Starts a panel attack impact: spawns the
+  attack object and dimming regions on the target panels, plays impact effects and sound, shakes the camera,
+  and sets a 30 frame timer before the next phase.
+
+  Earlier reading by a model, judged not quite right: Once Param3 is 0xC: sets anim 5, spawns a temp attack
+  object, two dimming collision regions at a panel found forward and two effects there, plays sound 0xC7,
+  shakes the camera and spawns an extra-vars object; 30-frame timer, then phase 4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: effects 0x36 and 0x37 are
+  spawned at that panel (''there''); the panel is found by searching; spawns an extra-vars object.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BD8BC(' -- cport/src/game
+  result: 524760e34
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first call it sets PhaseInitialized to 4 and CurAnim to 5, then spawns an attack object
+    and finds a matching panel forward. It spawns two dimming collision regions and two effect objects
+    at panel coordinates, plays sound 0xC7, and starts a camera shake with magnitude 3 and duration 0x23.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On later calls it counts Timer down and moves CurPhase to 4 when the timer expires, which matches
+    a short delayed phase after the initial burst.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80BD89C, whose description says only that results come from the
+    callees, so the wider role is not clear from the context.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD8BC|battleObject_startPanelAttackImpact_80BD8BC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: With PhaseInitialized 0 it returns unless Param3 is 0xC, then stores 4 to PhaseInitialized and
+    5 to CurAnim and calls spawn_t1_0x5_tempAttackObject_80B8E30. The r0,r1 from battle_findMatchingPanelForward
+    feed two object_spawnDimmingCollisionRegion calls and, through object_getCoordinatesForPanels, two
+    spawn_t1_0x0_EffectObject calls with low bytes 0x36 and 0x37. It then calls PlaySoundEffect(0xC7),
+    camera_initShakeEffect_80302a8(3, 0x23) and battle_spawnExtraVarsObject, and sets Timer to 0x1E. When
+    the count reaches 0 or below it stores halfword 4 to CurPhaseAndPhaseInitialized.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: While PhaseInitialized is 0, it returns unless Param3 is 0xC. It then writes 4 to PhaseInitialized
+    and 5 to CurAnim. The r0,r1 from battle_findMatchingPanelForward feed two object_spawnDimmingCollisionRegion
+    calls and, through object_getCoordinatesForPanels, two spawn_t1_0x0_EffectObject calls with Alliance
+    in bits 8 and up of r4. It sets Timer to 0x1E. Later calls decrement Timer and, once it is 0 or less,
+    store halfword 4 to CurPhaseAndPhaseInitialized.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: While PhaseInitialized is 0 it returns until Param3 equals 0xC. It then sets PhaseInitialized
+    to 4 and anim to 5, makes the spawn, sound and shake calls, and sets Timer to 30.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD8BC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On later calls it decrements Timer. When the result is no longer positive, it writes the halfword
+    4 to CurPhaseAndPhaseInitialized.
+  refs:
+  - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80BD8BC
+  result: 10 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 60 61 62 90; scn_w4b_r9_c111 1 2 78 79 80 108
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param3 == 0xC
+    then: after(BattleObject(r5).CurAnim) == 5
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param3 == 0xC
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param3 == 0xC
+    then: calls(object_spawnDimmingCollisionRegion) == 2
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param3 == 0xC
+    then: any_arg(spawn_t1_0x0_EffectObject, 4, 0x36) and any_arg(spawn_t1_0x0_EffectObject, 4, 0x37)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param3 == 0xC
+    then: any_arg(PlaySoundEffect, 0, 0xC7)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param3 == 0xC
+    then: calls(camera_initShakeEffect_80302a8) == 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param3 == 0xC
+    then: after(BattleObject(r5).Timer) in [30, 29]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param3 != 0xC
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 0 and calls(object_spawnDimmingCollisionRegion)
+      == 0 and calls(PlaySoundEffect) == 0 and unchanged(BattleObject(r5).CurAnim)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param3 == 0xC
+    then: calls(object_getFrontDirection) >= 1 and arg(object_spawnDimmingCollisionRegion, 1) == BattleObject(r5).PanelY
+      and (arg(object_spawnDimmingCollisionRegion, 0) - BattleObject(r5).PanelX) * (1 - 2 * (BattleObject(r5).Alliance
+      ^ BattleObject(r5).DirectionFlip)) > 0
+    round: 1
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The context does not show which attack or chip this belongs to.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_panelAttackPhase_80BD8BC. Panel attack phase: once Param3
+    is 0xC, sets anim 5, spawns a temp attack object, two dimming collision regions at a panel searched
+    forward and effects 0x36 and 0x37 there, plays sound 0xC7, shakes the camera and spawns an extra-vars
+    object. It then counts down 30 frames and sets the phase to 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80BD8BC -> battleObject_panelAttackPhase_80BD8BC
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BD8BC

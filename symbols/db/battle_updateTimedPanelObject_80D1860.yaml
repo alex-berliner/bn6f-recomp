@@ -1,0 +1,99 @@
+name: battle_updateTimedPanelObject_80D1860
+address: '0x080D1860'
+kind: function
+status: probable
+summary: 'Proposed name: battle_updateTimedPanelObject_80D1860. Timed panel object step. It removes collision
+  data, spawns the collision effect and clears the collision region if FlagsFromCollision is nonzero.
+  While RelatedObject1''s action is 0x0B it counts down Timer and highlights its panel (both skipped in
+  time stop), then presents collision data. If battle_isBattleOver returns nonzero, the action differs
+  or Timer runs out, it clears the collision region and enters the destroy state.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Called from t3_0x68_80D17A4, a per-frame state dispatcher for battle objects, so it is one state's
+    handler in that loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1860|battleObject_tickHitCollisionState_80D1860'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It spawns a collision hit effect, and if battle_isBattleOver is nonzero it clears the collision
+    region and sets the state to CUR_STATE_DESTROY. Otherwise, when the related object's CurAction is
+    0xB and time is not stopped, it decrements Timer and highlights the panel while the timer stays positive.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The function starts with `bl object_removeCollisionData` and `bl object_spawnCollisionEffect`.
+    If CollisionData FlagsFromCollision is nonzero it calls object_clearCollisionRegion and carries on
+    to the CurAction test. When not time stopped it does `Timer - 1`, `strh`, `ble loc_80D18A4`, else
+    `object_highlightPanel(PanelX, PanelY)`. loc_80D189E calls object_presentCollisionData. loc_80D18A4
+    calls object_clearCollisionRegion and writes the word CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`tst r0, r0; beq loc_80D187E` on FlagsFromCollision: a nonzero value calls object_clearCollisionRegion
+    and then falls through to the action check. `cmp r0, #0xb; bne loc_80D18A4`. When not time stopped,
+    Timer is decremented, `ble loc_80D18A4` exits to destroy, and otherwise object_highlightPanel is called
+    with PanelX/Y. loc_80D18A4 calls object_clearCollisionRegion and stores CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero result from battle_isBattleOver, a CurAction other than 0x0B, or Timer at or below
+    0 after the decrement all branch to loc_80D18A4.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1860' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: In time stop the code jumps straight to object_presentCollisionData, skipping the countdown
+    and the highlight.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee note for battle_isBattleOver says 0 means the battle should end. This code destroys
+    on nonzero, so that note looks inverted and should be checked.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- What the object is and what action 0x0B of RelatedObject1 means. The known description of battle_isBattleOver
+  says 0 means the battle should end, but this code destroys the object on a nonzero return.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D1860 -> battle_updateTimedPanelObject_80D1860
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame tick of a battle object''s hit
+  state: clears collision and destroys it when the battle is over, otherwise counts down a timer, highlights
+  its panel, and refreshes its collision.
+
+  Earlier reading by a model, judged not quite right: Removes collision data and calls the collision-effect
+  spawner, then, while battle_isBattleOver returns 0 and the related object''s CurAction is 0x0B, counts
+  down Timer and highlights its panel (both skipped in time stop) and presents collision data; on a failed
+  test or expired Timer it clears the collision region and sets the state to destroy.'
+previous_names:
+- sub_80D1860

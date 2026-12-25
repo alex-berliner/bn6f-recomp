@@ -2,20 +2,18 @@ name: cutscene_passExcessOver0x96ToFieldC_8092E44
 address: '0x08092E44'
 kind: function
 status: probable
-summary: 'Proposed name: cutscene_passExcessOver0x96ToFieldC_8092E44. Cutscene step that acts only when
-  [r5+0xA] is 0x80. If sub_8143F72''s result is above 0x96, it passes the excess to e_setFieldC and counts
-  in [r5+0xB], else it passes 0. On a count of 3 or on the 0 path it writes 0x81 to [r5+0xA] and returns
-  0, otherwise it returns 1.'
+summary: 'Proposed name: cutscene_passExcessOver0x96ToFieldC_8092E44. Cutscene step that acts only when [r5+0xA]
+  is 0x80. If sub_8143F72''s result is above 0x96, it passes the excess to e_setFieldC and counts in [r5+0xB], else
+  it passes 0. On a count of 3 or on the 0 path it writes 0x81 to [r5+0xA] and returns 0, otherwise it returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8092E44 sits at 0x08092E44 in bn6f/data/dat26.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8092E44 sits at 0x08092E44 in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_8092E44::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: cs_cutscene_end /  / thumb_local_start / sub_8092E44:: / push
-    {r4-r7,lr} / mov r4, #1'
+  result: 'definition and lines around it: cs_cutscene_end /  / thumb_local_start / sub_8092E44:: / push {r4-r7,lr}
+    / mov r4, #1'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from cutscenescript_8092E02, loc_8092E72.
@@ -23,29 +21,28 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`cmp r0, #0x80; bne loc_8092E72` skips everything with r4 = 1. After `bl sub_8143F72`, `sub
-    r0, #0x96; ble loc_8092E66` picks between passing the difference and passing 0 to e_setFieldC. On
-    the positive path [r5+0xB] is incremented and compared with 3. loc_8092E6C sets r4 = 0 and stores
-    0x81 at [r5+0xA]. The end does `mov r0, r4; tst r0, r0`. cutscenescript_8092E02 refers to this routine.'
+  detail: '`cmp r0, #0x80; bne loc_8092E72` skips everything with r4 = 1. After `bl sub_8143F72`, `sub r0, #0x96;
+    ble loc_8092E66` picks between passing the difference and passing 0 to e_setFieldC. On the positive path [r5+0xB]
+    is incremented and compared with 3. loc_8092E6C sets r4 = 0 and stores 0x81 at [r5+0xA]. The end does `mov r0,
+    r4; tst r0, r0`. cutscenescript_8092E02 refers to this routine.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The assembly checks [r5+0xA] for 0x80, then does sub r0, #0x96 with ble. The greater path calls
-    e_setFieldC with the difference and increments [r5+0xB] up to the compare with 3.'
+  detail: 'The assembly checks [r5+0xA] for 0x80, then does sub r0, #0x96 with ble. The greater path calls e_setFieldC
+    with the difference and increments [r5+0xB] up to the compare with 3.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092E44' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The ble path calls e_setFieldC with 0. It and the count of 3 path reach loc_8092E6C, which clears
-    r4 and stores 0x81. All other paths return r4 = 1.
+  detail: The ble path calls e_setFieldC with 0. It and the count of 3 path reach loc_8092E6C, which clears r4 and
+    stores 0x81. All other paths return r4 = 1.
 - method: caller-analysis
   date: '2026-12-22'
   detail: The callee notes do not fit this use well. sub_8143F72 is described as a nonzero test and e_setFieldC
-    as storing 0 or 1, yet the code compares against 0x96 and passes the excess. Those two entries are
-    worth rechecking.
+    as storing 0 or 1, yet the code compares against 0x96 and passes the excess. Those two entries are worth rechecking.
 open_questions:
-- What value sub_8143F72 returns here is not shown; its existing note describes a zero or nonzero flag
-  test, which does not obviously fit the subtraction of 0x96. What e_setFieldC's field does with the difference
-  is also not shown.
+- What value sub_8143F72 returns here is not shown; its existing note describes a zero or nonzero flag test, which
+  does not obviously fit the subtraction of 0x96. What e_setFieldC's field does with the difference is also not
+  shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -69,5 +66,9 @@ changes:
   what: rename sub_8092E44 -> cutscene_passExcessOver0x96ToFieldC_8092E44
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
 previous_names:
 - sub_8092E44

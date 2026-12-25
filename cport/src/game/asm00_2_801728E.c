@@ -3639,7 +3639,7 @@ Next ai_beginPanelSlideMove(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8017F38 ── */
+/* ── object_moveTowardFuturePanel_8017F38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_sub_8017F38;
 /* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
@@ -3836,9 +3836,9 @@ SlideStepResult_sub_8017F38 slide_step(BattleObject *obj) {
     return slide_result(nextX, nextY, nextY, false, false);
 }
 
-/* sub_8017F38(r5 = battle object) -> r0, r1, flags; other registers are left by the calls
+/* object_moveTowardFuturePanel_8017F38(r5 = battle object) -> r0, r1, flags; other registers are left by the calls
  * (r6/r7 hold the next panel once one has been checked) */
-Next sub_8017F38(void) {
+Next object_moveTowardFuturePanel_8017F38(void) {
     SlideStepResult_sub_8017F38 result = slide_step(G(BattleObject, R5));
     R0 = result.r0;
     R1 = result.r1;

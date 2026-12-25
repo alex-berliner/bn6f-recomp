@@ -1778,7 +1778,7 @@ static void call_setup_enter_map_after_warp(u32 stepByte, u32 gameState, u32 map
     GUEST_CALL(map_setupEnterMapAfterWarp_803423C);
 }
 
-/* register form: calls sub_80342DC outside this file, which has no typed C interface yet */
+/* register form: calls jackIn_setR5ByteTo4_80342DC outside this file, which has no typed C interface yet */
 static void call_sub_80342DC(u32 stepByte, u32 gameState, u32 mapGroup)
 {
     R0 = LD32(A_off_80341E8 + stepByte);
@@ -1786,7 +1786,7 @@ static void call_sub_80342DC(u32 stepByte, u32 gameState, u32 mapGroup)
     R2 = gameState;
     R5 = A_byte_2011A40;
     SET_FLAGS_CMP(mapGroup, INTERNET_MAP_GROUP_START);
-    GUEST_CALL(sub_80342DC);
+    GUEST_CALL(jackIn_setR5ByteTo4_80342DC);
 }
 
 /* register form: calls sub_80342E4 outside this file, which has no typed C interface yet */
@@ -2179,7 +2179,7 @@ Next ow_worldMapTick(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80342DC ── */
+/* ── jackIn_setR5ByteTo4_80342DC ── */
 /* Jack-in state machine values. The name follows the symbol database's proposed
  * "set step phase 4"; what that phase does is not confirmed. */
 enum { JACK_IN_STEP_PHASE_4 = 4 };
@@ -2189,8 +2189,8 @@ void set_jack_in_step_phase(u8 *step_phase) {
     *step_phase = JACK_IN_STEP_PHASE_4;
 }
 
-/* sub_80342DC(r5 = step phase byte). r0 and the NZ flags are free to clobber. */
-Next sub_80342DC(void) {
+/* jackIn_setR5ByteTo4_80342DC(r5 = step phase byte). r0 and the NZ flags are free to clobber. */
+Next jackIn_setR5ByteTo4_80342DC(void) {
     set_jack_in_step_phase(G(u8, R5));
     RETURN_TO_CALLER();
 }

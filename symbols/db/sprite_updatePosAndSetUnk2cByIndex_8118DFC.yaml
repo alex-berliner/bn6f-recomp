@@ -2,50 +2,47 @@ name: sprite_updatePosAndSetUnk2cByIndex_8118DFC
 address: '0x08118DFC'
 kind: function
 status: probable
-summary: 'Proposed name: sprite_updatePosAndSetUnk2cByIndex_8118DFC. Calls sub_8118E24, then passes 0x08000000
-  or 0x10000000, picked by the halfword at r6+0x30 (0 or 1), to sprite_setUnk0x2c.'
+summary: 'Proposed name: sprite_updatePosAndSetUnk2cByIndex_8118DFC. Calls sub_8118E24, then passes 0x08000000 or
+  0x10000000, picked by the halfword at r6+0x30 (0 or 1), to sprite_setUnk0x2c.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: spawn_updateGuiSpriteEntry dispatches per-state handlers for a type-0x23 GUI sprite object,
-    so this function is one of those handlers.
+  detail: spawn_updateGuiSpriteEntry dispatches per-state handlers for a type-0x23 GUI sprite object, so this function
+    is one of those handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118DFC|spawn_setGuiSpriteFieldFromState_8118DFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads a halfword index at r6+0x30, scales it by 4, loads a word from a jump-style table, and
-    passes it to sprite_setUnk0x2c. It first calls sub_8118E24, which is not yet named.
+  detail: Reads a halfword index at r6+0x30, scales it by 4, loads a word from a jump-style table, and passes it
+    to sprite_setUnk0x2c. It first calls sub_8118E24, which is not yet named.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The table holds the values 0x8000000 and 0x10000000 at its entries, which look like per-state
-    sprite parameters.
+  detail: The table holds the values 0x8000000 and 0x10000000 at its entries, which look like per-state sprite parameters.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'bl sub_8118E24, whose entry says it writes the object''s on-screen x and y from a lookup table
-    and grid cell indices. ldrh r1,[r6,#0x30], lsl #2, then ldr from off_8118E14 = {0x08000000, 0x10000000},
-    then bl sprite_setUnk0x2c. No bounds check is made on the index. spawn_updateGuiSpriteEntry refers
-    to this function and dispatches state handlers from a jump table.'
+  detail: 'bl sub_8118E24, whose entry says it writes the object''s on-screen x and y from a lookup table and grid
+    cell indices. ldrh r1,[r6,#0x30], lsl #2, then ldr from off_8118E14 = {0x08000000, 0x10000000}, then bl sprite_setUnk0x2c.
+    No bounds check is made on the index. spawn_updateGuiSpriteEntry refers to this function and dispatches state
+    handlers from a jump table.'
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After bl sub_8118E24, the halfword at r6+0x30 is scaled by 4 and indexes off_8118E14, which
-    holds 0x8000000 and 0x10000000. The loaded word goes to sprite_setUnk0x2c in r0. The code does not
-    bounds check the index.
+  detail: After bl sub_8118E24, the halfword at r6+0x30 is scaled by 4 and indexes off_8118E14, which holds 0x8000000
+    and 0x10000000. The loaded word goes to sprite_setUnk0x2c in r0. The code does not bounds check the index.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118DFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: spawn_updateGuiSpriteEntry refers to this function and is described as dispatching state handlers
-    for a GUI sprite object.
+  detail: spawn_updateGuiSpriteEntry refers to this function and is described as dispatching state handlers for
+    a GUI sprite object.
   refs:
   - cport/src/game/asm32.c
 open_questions:
-- The context does not show what the sprite field at 0x2c controls or what the halfword at r6+0x30 stands
-  for.
+- The context does not show what the sprite field at 0x2c controls or what the halfword at r6+0x30 stands for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -69,7 +66,11 @@ changes:
   what: rename sub_8118DFC -> sprite_updatePosAndSetUnk2cByIndex_8118DFC
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Per-state handler for a GUI sprite object
-  that writes a table value into the sprite''s field 0x2c, chosen by the state index at +0x30.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-state handler for a GUI sprite object that writes
+  a table value into the sprite''s field 0x2c, chosen by the state index at +0x30.'
 previous_names:
 - sub_8118DFC

@@ -1,0 +1,65 @@
+name: rfu_runLinkStepAndSetByte5IfByte2Clear_803CA10
+address: '0x0803CA10'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_runLinkStepAndSetByte5IfByte2Clear_803CA10. Calls sub_8146C20 with the link
+  work block at 0x0200AF80, then sets the block''s byte +5 to 1 if its byte +2 is zero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads the connection work struct at byte_200AF80, calls sub_8146C20 on it, and sets byte +5
+    to 1 only when byte +2 is zero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_803C9BE is in the same RFU area of the disassembly, and the work struct is the
+    one rfu_endLinkConnection resets.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CA10|rfu_markLinkWaitingIfIdle_803CA10'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 = byte_200AF80 is moved to r0 before bl sub_8146C20. After the call, ldrb r0,[r4,#2], tst
+    and bne skip the store. Otherwise strb writes 1 to [r4,#5].
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r4 is loaded with 0x0200AF80 and passed in r0 to sub_8146C20. After the call, byte +2 is tested
+    and 1 is stored to byte +5 only when it is zero.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CA10' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee is described as stepping the state byte of the RFU work block, and the caller sub_803C9BE
+    dispatches here as a link substep. Nothing shown says what byte +5 means.
+open_questions:
+- The context does not show what byte +2 and byte +5 of the block stand for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054508)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803CA10 -> rfu_runLinkStepAndSetByte5IfByte2Clear_803CA10
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Flags the link connection as waiting when
+  its status byte shows it is idle.'
+previous_names:
+- sub_803CA10

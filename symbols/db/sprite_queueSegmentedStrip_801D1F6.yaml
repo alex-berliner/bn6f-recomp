@@ -1,0 +1,148 @@
+name: sprite_queueSegmentedStrip_801D1F6
+address: '0x0801D1F6'
+kind: function
+status: confirmed
+summary: 'Proposed name: sprite_queueSegmentedStrip_801D1F6. Queues a left-to-right sprite strip from
+  unk_2036850 (X at +2, Y at +3): +9 body sprites of 8x16, 8px apart, and, when +0xA is nonzero, a 32x16
+  bar shifted left by (4 - +0xA) * 8 pixels.'
+details: 'Earlier reading by a model, judged not quite right: Queues a group of OAM sprite entries for
+  a battle HUD element, using counts and flags stored in a shared state block.
+
+  Earlier reading by a model, judged not quite right: Queues a left-to-right sprite strip from the state
+  at unk_2036850: +9 body sprites 8px apart; then, only if +0xA is nonzero, a first 32x8 bar showing +0xA
+  8px units, a second one if +0xB is nonzero, and a 16x16 end sprite if +0xC is nonzero.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: Only if +0xA is nonzero; a
+  second such bar if +0xB is nonzero (shifted the same way by +0xB); a 16x16 end sprite if +0xC is nonzero.
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from runFlaggedCallbacks_801BF64, which runs per-bit update callbacks, so it is
+    one of the battle display update routines.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801D1F6|battle_queueHudSpriteGroupOam_801D1F6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads a count byte and several flag bytes from the state at 0x2036850, then calls sprite_queueOamEntryThunk_802FE28
+    in a loop with stepped offsets, and conditionally queues extra sprites and a flagged final entry.
+    This fits drawing a row of HUD sprites with optional parts.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: X comes from +2 and Y from +3. The loop calls sprite_queueOamEntryThunk_802FE28 +9 times with
+    tile attribute from 0xB394 in steps of 2, moving X by 8. Each bar is shifted left by (4 - units)*8
+    before queueing and X then advances 32. The bars use attribute 0xB3A4 and 0xB3AC. beq locret_801D27A
+    on a zero +0xA skips both the second bar and the +0xC end sprite, which uses shape bits 0x40000000
+    and attribute 0xB390.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The start position is X from byte +2 and Y from byte +3. The loop at loc_801D212 queues tall
+    sprites (0x8000) from attr2 0xB394, adding 8 to X and 2 to attr2, and runs at least once. If +0xA
+    is 0 the function returns right after the loop, so +0xB and +0xC are not read. The bars use 0x80004000
+    (wide shape, size 2, which is 32x16) with attr2 0xB3A4 and 0xB3AC. X advances by 32 after each bar,
+    and each bar is first shifted left by (4 - count) * 8. For the end sprite the shape and size bits
+    are cleared with 0xC000C000 and 0x40000000 is set (16x16), with attr2 0xB390. runFlaggedCallbacks_801BF64
+    refers to this function.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop at loc_801D212 runs +9 times with attr0 0x8000 (tall, size 0, so 8x16), adding 8 to
+    X and 2 to the tile number each pass. It is a do-while, so it assumes +9 is at least 1.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801D1F6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A zero at +0xA returns at once, so both bars and the end sprite depend on it. A zero at +0xB
+    skips only the second bar.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 0x80004000 gives a wide, size 2 sprite, which is 32x16, and the bar tiles 0xB3A4 and 0xB3AC
+    are 8 tiles apart. The readable C comment that says 32x8 is wrong.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The end sprite clears the shape and size bits and sets 0x40000000, which is square, size 1 (16x16).
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_801D1F6
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_battle.a 0 1 3 4; link_battle.b 0 1 3 4
+  predictions:
+  - when: u8(0x2036850 + 0xA) != 0 and u8(0x2036850 + 0xB) == 0 and u8(0x2036850 + 0xC) == 0
+    then: calls(sprite_queueOamEntryThunk_802FE28) == u8(0x2036850 + 9) + 1
+    round: 1
+  - when: u8(0x2036859) > 0
+    then: (arg(sprite_queueOamEntryThunk_802FE28, 0) & 0xFF) == u8(0x2036853) and ((arg(sprite_queueOamEntryThunk_802FE28,
+      0) >> 16) & 0x1FF) == u8(0x2036852)
+    round: 1
+  - when: u8(0x2036859) > 0
+    then: (arg(sprite_queueOamEntryThunk_802FE28, 0) & 0xC000) == 0x8000 and (arg(sprite_queueOamEntryThunk_802FE28,
+      0) & 0xC0000000) == 0
+    round: 1
+  - when: u8(0x2036859) >= 2 and u8(0x2036852) + 8 * u8(0x2036859) < 240
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, arg(sprite_queueOamEntryThunk_802FE28, 0) + 0x80000)
+    round: 1
+  - when: u8(0x203685A) != 0
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, u8(0x2036853) | 0x80004000 | (((u8(0x2036852)
+      + 8 * u8(0x2036859) - 8 * (4 - u8(0x203685A))) & 0x1FF) << 16))
+    round: 1
+open_questions:
+- The context does not show which on-screen element this strip is.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: sprite_queueSegmentedStrip_801D1F6. Queues a left-to-right sprite strip
+    from unk_2036850 (X at +2, Y at +3): +9 body sprites of 8x16, 8px apart. Only if +0xA is nonzero,
+    it then queues a 32x16 bar shifted left by (4 - +0xA) * 8 pixels, a second such bar if +0xB is nonzero
+    (shifted the same way by +0xB), and a 16x16 end sprite if +0xC is nonzero.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_801D1F6 -> sprite_queueSegmentedStrip_801D1F6
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_801D1F6

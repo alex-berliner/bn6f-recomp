@@ -1,0 +1,85 @@
+name: battle_spawnA5ThreeColumnsAhead_80D9FA8
+address: '0x080D9FA8'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnA5ThreeColumnsAhead_80D9FA8. Calls battle_spawnA5SetDamageAlliance
+  with the upper half of r4 set to the object''s PanelXY plus 3 times its front direction (three columns
+  ahead). r1 to r3, r5 and r6 pass through and r4 is restored.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_getFrontDirection, multiplies the +1/-1 result by 3, adds it to the object's PanelXY
+    halfword, then passes the shifted position to battle_spawnA5SetDamageAlliance.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, ai_tieredAttackStep, is an enemy attack step that spawns a temporary attack,
+    which fits a damage object placed in front of the attacker.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9FA8|battle_spawnDamageAheadOfObject_80D9FA8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'object_getFrontDirection returns +1 or -1, which `mul r0, r1` multiplies by 3. `ldrh r4, [r5,#oBattleObject_PanelXY]`,
+    `add r4, r4, r0`, `lsl r4, r4, #0x10`, then `bl battle_spawnA5SetDamageAlliance`. r1-r3 are pushed
+    and popped around the direction call. The caller is ai_tieredAttackStep.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'object_getFrontDirection, then mul by 3; ldrh r4, [PanelXY]; add r4, r4, r0; lsl r4, r4, #0x10;
+    bl battle_spawnA5SetDamageAlliance. r1-r3 are pushed and popped around the direction call, and r4
+    is pushed on entry and popped on return.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The front direction is multiplied by 3, added to the PanelXY halfword and shifted left by 16
+    into r4 before the spawn call. r1 to r3 are saved around the direction call, and r4 is pushed and
+    popped.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9FA8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The context does not show how the type 0xA5 object uses r4. 'Three columns ahead' describes
+    the value passed in.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The context does not show what the type 0xA5 object does with r1-r3 and r6.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D9FA8 -> battle_spawnA5ThreeColumnsAhead_80D9FA8
+  where: bn6f 1b2be989
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a damage object three position units
+  ahead of the calling object, in its facing direction, on the object''s panel.
+
+  Earlier reading by a model, judged not quite right: Spawns a type 0xA5 battle object through battle_spawnA5SetDamageAlliance,
+  passing in the upper half of r4 the caller''s PanelXY with 3 times its front direction added (three
+  columns ahead); r1-r3 and r6 pass through and r4 is preserved.'
+previous_names:
+- sub_80D9FA8

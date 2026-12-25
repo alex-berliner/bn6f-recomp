@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_812D378 ── */
+/* ── bg_copyTwoRegionsToTileBlock1_812D378 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
@@ -36,8 +36,8 @@ void load_background_tile_blocks(void) {
                                          LOWER_REGION_WIDTH, LOWER_REGION_HEIGHT);
 }
 
-/* sub_812D378(void): r4-r7 are preserved for the caller; the wrappers clobber them. */
-Next sub_812D378(void) {
+/* bg_copyTwoRegionsToTileBlock1_812D378(void): r4-r7 are preserved for the caller; the wrappers clobber them. */
+Next bg_copyTwoRegionsToTileBlock1_812D378(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     load_background_tile_blocks();
     R4 = saved_r4;
