@@ -1,21 +1,21 @@
 # what tools/lifter writes for these inputs (tools/lifter/golden.py update, 2026-12-25)
-# bn6f	e130869be438	161701d9a2afc4a86ba1a5c40a528f1a9a6e8b5b
+# bn6f	07726bbab3a5	4f8c0139e5f83093e38f9ad0420a656c7e2fd1ea
 # edges	17 files 10d84c9b17c0c41b
 # overrides	13661	golden/overrides.txt
 # sha1	lines	path
 c1f46d0be835050915ddef4102fa9f8b60f2bee4	43402	include/bn6f_equates.h
-5838812cd63725fee0188bb16a55a26343577130	7524	include/bn6f_syms.h
-0089a90bead4cee2c6c6f14800ab744e1ab0a498	13665	include/difftest_pairs.h
-0e4fd855dae98da5fb407dedcf1a593547a55ce1	13901	include/lifted.h
-6d225390dcd3232671ef8a4a8aca6a1eda20c545	13667	include/lifted_originals.h
+2422f608eb43b886397b5dc1d0ba1dd80ae5e731	7524	include/bn6f_syms.h
+a566b8dafce0ea9dd048ced1cc236eb77031486e	13665	include/difftest_pairs.h
+1a4e05d743dd88c80e63dea92af997a99b0ccd5a	13901	include/lifted.h
+33381e9823047fb75853aa586e2fef8829b87eb1	13667	include/lifted_originals.h
 b3c0d8740e2bb4af857f7ebfdbac96c9fca4599e	391	src/lifted/asm00_0.c
-79df08785b782a05910e26683dbbeede441b3275	353	src/lifted/asm00_1_00.c
+1f85f6fa110bb44ad750455df7a7958932ee0818	353	src/lifted/asm00_1_00.c
 18ee4e930c0a6f0c27cf0122e531d96104d85477	24	src/lifted/asm00_1_01.c
 1fe02fc4aec6c11f957a6e6218b7365f11f5c51e	202	src/lifted/asm00_2_00.c
 de465b319b5d29706a336e749f781b2c732edd81	4	src/lifted/asm00_2_01.c
 dd7e82b2d1124d9876bda1b3e8463d020a0333fe	473	src/lifted/asm00_2_02.c
 c66bcdd90a2d230e3e2dfc7e2a354de127cf6e6a	4	src/lifted/asm03_0_00.c
-9cb36186305b441e0c7805587d9f7c882c1b2d37	652	src/lifted/asm03_0_01.c
+4c21d457f748f354f5c175f16a666adf60700e22	652	src/lifted/asm03_0_01.c
 5b91d7c51f5cbf0ffe4bbcc9b804e66b2d0e5e0a	72	src/lifted/asm03_1_1_00.c
 725405d9ae6139aad3496ec485783e159771446c	4	src/lifted/asm03_1_1_01.c
 87ee724e81ef0d78c8df43dec50b3ca0add1227c	50	src/lifted/asm23.c
@@ -40,21 +40,21 @@ a26952b84b9bdf3c9a19016fd4edec4a9bb37c26	128	src/lifted/asm31_04.c
 776f9a4537df828c07aaacedbe676941e355e77c	4	src/lifted/asm31_17.c
 ae38cc428b06e8b766277a2816691e16b47b4613	4	src/lifted/asm32_00.c
 3c3da6bc0c88218656763453434b60bbc586501c	961	src/lifted/asm32_01.c
-431faff70e698dddb702250ec7d2ee1b52c7053e	1024	src/lifted/asm32_02.c
+bc9949b3568fca4a8b4b18f51292dde491ae3186	1024	src/lifted/asm32_02.c
 9f5a6a2baa45c5e4cb59d61fd007eb5ef6bfe7cb	94	src/lifted/asm32_03.c
 cf115a213bd8ad7eec43a77f1390bd285b18bb98	32	src/lifted/asm33_00.c
-b6d7a9de8d0e7375a2293b3a3850a1048f780ecb	1999	src/lifted/asm33_01.c
-9cd466702eaa50b40edb94bebf47bd98e6c0ceb6	262	src/lifted/asm36_00.c
+effb6c1bde9bcb5d710bb3185c5dbac42bad20e7	1999	src/lifted/asm33_01.c
+09be258eb38451685cd7d2cb515a85164e12824c	262	src/lifted/asm36_00.c
 9e882a4e0e8457da5c50927b4a3c98398fcef7ad	4	src/lifted/asm36_01.c
-eb90a7c5900dcf7352f1f82c3d70cff790a3f69d	672	src/lifted/asm37_0.c
+a2818d2db2b53757c278b5364c61e80a845c1082	672	src/lifted/asm37_0.c
 b3cd0dd50254f6a24f617aedaf6f6ad165b4b7fe	128	src/lifted/asm38.c
 2e7ee2da9a06837be3ef51cb49b9ca49fb154866	627	src/lifted/chatbox.c
-f4a39851d66c32aca927211ddb4854c09e908a0b	345	src/lifted/dat35.c
-ac15edc25f311a82917dddaa53fc5d7386e60ed5	117737	src/lifted/difftest_lifted_00.c
-a2ea8aa4568d938a76b7b9a37784d5cd9a30c81c	138853	src/lifted/difftest_lifted_01.c
-6cf622750338331e71f2f645953ea6633c9ba8cf	707286	src/lifted/difftest_lifted_02.c
-d9f9a65792f2f5ec754e84cfbf527864abeb0389	13892	src/lifted/dispatch_table.c
-20b9ea0eb5fa21076383575ce0dc12e3ef986993	601	src/lifted/libs_00.c
+81bcfb171907823abb031e1887406cbf559aabda	345	src/lifted/dat35.c
+e85a954d6ef716254397bf3c6ee9217653120587	117737	src/lifted/difftest_lifted_00.c
+12aac54b9af7f3e0762d54205d03f6c4e069a4e2	138853	src/lifted/difftest_lifted_01.c
+45a3460788359fff93c3c8f10be505ea722f803f	707286	src/lifted/difftest_lifted_02.c
+416d8794e40a704aed542d9eb445e8e9a2d7a767	13892	src/lifted/dispatch_table.c
+c971db85222238f0bf145a50add15d8eb28e08b1	601	src/lifted/libs_00.c
 0afca13973f021106bffff35602ffefc796e6d50	3268	src/lifted/libs_01.c
 5d046d5e82458eb12777d37589a026efa750c8bd	366	src/lifted/libs_02.c
 da1fd5680654b5998b40f1ae9f68e55f5abbe283	103	src/lifted/main.c
