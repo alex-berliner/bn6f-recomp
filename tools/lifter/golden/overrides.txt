@@ -1909,6 +1909,7 @@ ai_initRandomPanelState
 ai_initSpoutManAttack
 ai_initTargetedAttack
 ai_initTargetedPanelAttack_81080A6
+ai_invalidateRelatedObjectAnimCopy
 ai_invokeAttack
 ai_isPosInModeArea
 ai_isTargetWithinTwoPanelsAhead
@@ -10007,6 +10008,7 @@ rfu_isStatus100Set
 rfu_linkDispatch
 rfu_linkMenuStateStep
 rfu_linkSessionStep
+rfu_linkStateMachineTick_8148884
 rfu_lookupSlotDataPointers_803C440
 rfu_maintainLink
 rfu_menuHandleCancelBtn
