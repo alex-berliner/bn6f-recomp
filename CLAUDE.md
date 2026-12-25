@@ -22,9 +22,8 @@ Readable-C port of Mega Man Battle Network 6 Falzar (GBA). The process, decision
   while its meters have room. Use the cheapest rung that fits the task.
 - Each subscription pauses at 80% of its 5-hour window and paces its week late and continuously: under the
   elapsed share of the week by the hour, minus 2 points kept for the user, so it nears 100% only at the reset
-  (user, 2026-12-21; `models.period_budget()`). Exception (user, 2026-12-21): from 2026-12-21
-  16:40, use Claude's week as fast as possible, up to 99% (user, 2026-12-24), until the user applies the free holiday reset (deadline
-  2026-12-25 02:59), then the normal line again (`models.sprint_on()`). The 80% stop per 5-hour window holds in that time too. My own subagents follow the same line:
+  (user, 2026-12-21; `models.period_budget()`). The holiday sprint is over: the user applied the free
+  reset on 2026-12-24 about 20:00, and this line holds again. My own subagents follow the same line:
   `python3 tools/models.py usage`.
 
 ## Machines
