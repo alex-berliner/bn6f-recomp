@@ -1177,6 +1177,12 @@ def apply_renames() -> None:
     for o, n in [(o, n) for o, n in pairs if f"symbols/db/{o}.yaml" in gone]:
         failed.append((o, n, "entry repro names missing paths: " + ", ".join(gone[f"symbols/db/{o}.yaml"])))
     pairs = [(o, n) for o, n in pairs if f"symbols/db/{o}.yaml" not in gone]
+    # rename_symbol.py rewrites the word everywhere, also in the path of an included file, and the build then misses the file
+    in_paths = set(re.findall(r"\w+", " ".join(re.findall(r'(?:incbin|include)\s+"([^"]+)"', "\n".join(
+        p.read_text(errors="replace") for p in (ROOT / "bn6f").rglob("*.s")))))) if pairs else set()
+    for o, n in [(o, n) for o, n in pairs if o in in_paths]:
+        failed.append((o, n, "a file bn6f includes has the label's name: its path would change with the rename"))
+    pairs = [(o, n) for o, n in pairs if o not in in_paths]
     # wf record refuses the whole run when one entry is a hypothesis (hypotheses get comments only, not renames)
     status = {f"symbols/db/{o}.yaml": None for o, _ in pairs}
     for e in es:
