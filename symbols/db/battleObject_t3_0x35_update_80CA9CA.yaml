@@ -1,0 +1,94 @@
+name: battleObject_t3_0x35_update_80CA9CA
+address: '0x080CA9CA'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_t3_0x35_update_80CA9CA. Removes collision data and spawns the collision
+  effect. If battle_isBattleOver returns 0 and the collision flags are 0, it runs the CurAction handler
+  (bomb arc flight or despawn) and presents collision data. Otherwise it clears the collision region and
+  sets the destroy state, first spawning effect 0x14 at the object''s position if battle_isBattleOver
+  returned nonzero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function removes collision data and spawns a collision effect. If the battle is over it
+    spawns an effect with type 0x14. Otherwise, when the collision flags are empty, it jumps through a
+    table to the current action handler.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table entries are battle_bombArcFlightState and object_despawn. The function ends by clearing
+    the collision region and writing the DESTROY state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80CA95C calls this function at the end of its setup, and it is part of the same per-frame
+    state dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA9CA|battleObject_handleCollisionHitAndDestroy_80CA9CA'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It starts with object_removeCollisionData, object_spawnCollisionEffect and battle_isBattleOver,
+    then `tst r0, r0; bne loc_80CA9F4`. With zero FlagsFromCollision it calls off_80CAA24[CurAction],
+    which holds battle_bombArcFlightState and object_despawn, then object_presentCollisionData and returns.
+    loc_80CA9F4 loads r1-r3 from object+0x34, sets r4 = 0x14 and calls spawn_t1_0x0_EffectObject before
+    loc_80CAA14. loc_80CAA02 compares Param1 with 2 but then branches unconditionally to loc_80CAA14,
+    so the effect 0x11 code after it is never reached. loc_80CAA14 calls object_clearCollisionRegion and
+    stores CUR_STATE_DESTROY. t3_0x35_80CA938 dispatches to this function as a state handler.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero battle_isBattleOver result branches to loc_80CA9F4, which loads the position from
+    offset 0x34, spawns effect 0x14 and falls to the destroy code. Nonzero collision flags go to loc_80CAA02.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA9CA' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: At loc_80CAA02 an unconditional branch to loc_80CAA14 skips the effect 0x11 spawn, so the Param1
+    compare has no effect.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table at off_80CAA24 holds battle_bombArcFlightState and object_despawn. t3_0x35_80CA938
+    refers to this function as one of its state handlers.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The description of battle_isBattleOver says 0 means the battle should end, which seems at odds
+    with its name. The meaning here is therefore stated by return value only.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The callee description and the name of battle_isBattleOver leave unclear whether a nonzero return means
+  the battle is over or still running.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80CA9CA -> battleObject_t3_0x35_update_80CA9CA
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Removes a battle object''s collision, spawns
+  a hit effect, runs its action handler when there is no pending collision, and then switches it to the
+  destroy state.'
+previous_names:
+- sub_80CA9CA

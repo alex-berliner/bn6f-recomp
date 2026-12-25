@@ -57,5 +57,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Per-frame link tick like its sibling, but on a partner
   match with the 0xDC value it starts a chatbox script 0x68 and sets a flag bit.'

@@ -79,6 +79,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Stores the halfwords at r4+0xA and r4+0x1A into r5+0x2A
   and r5+0x2C (swapped if sub_803DD60 is nonzero) and sets up state 0x10; if both are 0 it instead ends in state
   0x28, runs chatbox script 0x3C and writes 0xFEDC to r5+0x2A and camera +0xA.'

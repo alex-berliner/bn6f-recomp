@@ -1,0 +1,118 @@
+name: battle_spawnType3Object1_80C5176
+address: '0x080C5176'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_spawnType3Object1_80C5176. Spawns type 3 object number 1 and runs BasicBattleObjectInitialize
+  on it with the caller''s r0, r1, r2 as panel X, panel Y and element, and the caller''s r5 as related
+  object.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: if the spawn succeeds (no
+  failed spawn was recorded).
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_80C5176 sits at 0x080C5176 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_80C5176::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end object_panelSlideStep /  / thumb_local_start
+    / sub_80C5176: / push {lr} / push {r0-r2,r5}'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 7 reference lines name it, from ai_stepMultishotAttack, object_panelSlideStep, spawn_child_object_sub_80C5176,
+    call_object_getFrontDirection_ai_stepMultishotAttack, call_sub_80C5176.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5176' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: push {r0-r2,r5}; mov r0,#1; bl object_spawnType3; mov r0,r5; pop {r1-r3,r5}; beq skips BasicBattleObjectInitialize
+    when the new object pointer is 0. The pop moves the saved r0, r1, r2 into r1, r2, r3, which the typed
+    basic_battle_object_initialize takes as panelX, panelY and element. r5 is restored as relatedObject.
+    The listed caller is ai_stepMultishotAttack.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It saves r0 to r2 and r5, calls object_spawnType3 with r0 = 1, moves the new object from r5
+    to r0, and restores the saved values into r1, r2, r3 and r5.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5176' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It skips BasicBattleObjectInitialize when the zero flag shows that no object was spawned. ai_stepMultishotAttack
+    calls this routine.
+  refs:
+  - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80C5176
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1; scn_c11_3 1; scn_c11_4 1; scn_dc_5 1; scn_w4b_r9_c113 1; scn_w4b_r9_c114 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 1
+    round: 1
+  - when: '1'
+    then: calls(BasicBattleObjectInitialize) == (result(object_spawnType3, 5) != 0)
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).PanelX) == (r0 & 0xff) and after(BattleObject(result(object_spawnType3,
+      5)).PanelY) == (r1 & 0xff)
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).Element) == (r2 & 0xff)
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).RelatedObject1Ptr) == r5
+    round: 1
+open_questions:
+- The context does not show what type 3 object number 1 is.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnType3Object1_80C5176. Spawns type 3 object number 1 and, if
+    the spawn succeeds, runs BasicBattleObjectInitialize on it with the caller''s r0, r1, r2 as panel
+    X, panel Y and element, and the caller''s r5 as related object.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80C5176 -> battle_spawnType3Object1_80C5176
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80C5176

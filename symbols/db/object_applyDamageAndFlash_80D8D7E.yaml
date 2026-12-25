@@ -1,0 +1,77 @@
+name: object_applyDamageAndFlash_80D8D7E
+address: '0x080D8D7E'
+kind: function
+status: probable
+summary: 'Proposed name: object_applyDamageAndFlash_80D8D7E. Gets the object''s final damage (halved,
+  rounding up, on panel type 5) and, if r0 is 0, subtracts it from HP, returning -1 with HP set to 0 when
+  HP falls to 0 or less. Otherwise it clears the sprite''s final palette and, if damage is nonzero, flashes
+  it white and returns 1 when r0 is nonzero, or plays SOUND_UNK_85 and returns 0; with no damage it returns
+  0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the collision damage sum from the object, looks up the panel at its position,
+    and halves the damage on panel type 5. When the flag argument is zero it subtracts the damage from
+    HP, clamps HP at zero and returns -1 if HP is not positive. It then clears and forces the white palette,
+    and plays SOUND_UNK_85 when the flag is zero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_updateFrame calls it during the per-frame update of a battle object, right after the
+    collision data is handled. That matches a hit-resolution step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8D7E|battleObject_applyPanelDamageAndFlash_80D8D7E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 takes the r0 result of the calcFinalDamage routine. When the byte at oPanelData_Type for
+    the object's panel is 5, r4 = (r4+1)>>1. The input r0 is saved at [sp,#8]. Only when it is 0 is the
+    damage subtracted from oBattleObject_HP. If the result is not greater than 0, HP is stored as 0, the
+    return value is -1 and the palette calls are skipped. At loc_80D8DC0 it calls sprite_clearFinalPalette,
+    then for nonzero damage sprite_forceWhitePalette. The result is 1 if the input is nonzero, else PlaySoundEffect(SOUND_UNK_85)
+    runs and the result is 0. The listed caller is object_updateFrame.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly applies (r4+1)>>1 when the panel type is 5, and subtracts from HP only when the
+    saved r0 is zero.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8D7E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The defeat path stores -1 and jumps past the palette and sound code. The other paths clear the
+    palette and flash only when damage is nonzero.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The context does not name panel type 5 or say what a nonzero input r0 stands for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D8D7E -> object_applyDamageAndFlash_80D8D7E
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Computes damage from the object''s panel
+  and collision data, subtracts it from HP, and flashes the object white with a hit sound. It returns
+  -1 when the object is defeated.'
+previous_names:
+- sub_80D8D7E

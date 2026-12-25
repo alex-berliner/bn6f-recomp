@@ -1,0 +1,69 @@
+name: object_emptyHandler_80E7D80
+address: '0x080E7D80'
+kind: function
+status: probable
+summary: 'Proposed name: object_emptyHandler_80E7D80. Empty function: it pushes lr and pops it into pc,
+  so it returns at once and does nothing else.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_80E7D80 sits at 0x080E7D80 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_80E7D80::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end object_runActionHandler /  / thumb_local_start
+    / sub_80E7D80: / push {lr} / pop {pc}'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from object_runActionHandler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7D80' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr} and pop {pc}. object_runActionHandler refers to it.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only push {lr} and pop {pc}, and there are no callees.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7D80' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: object_runActionHandler, which dispatches through a jump table, refers to it. This supports
+    calling it an empty handler.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+open_questions:
+- The context does not show which table slot or action leads to it.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80E7D80 -> object_emptyHandler_80E7D80
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'
+previous_names:
+- sub_80E7D80

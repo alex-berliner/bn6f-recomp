@@ -6527,7 +6527,7 @@ static inline u32 call_object_getEnemyDirection_battle_onHit(u32 object) {
 
 SpawnedBattleObject spawn_type4_object(u32 x, u32 y, u32 z, u32 params);
 typedef struct { u32 value; u32 value2; u32 value3; } call_sub_80E1D7A_result_battle_onHit;
-/* generated wrapper: sub_80E1D7A calls its typed function spawn_type4_object directly (C values, no guest registers) */
+/* generated wrapper: battle_spawnType4Object14_80E1D7A calls its typed function spawn_type4_object directly (C values, no guest registers) */
 static inline call_sub_80E1D7A_result_battle_onHit call_sub_80E1D7A_battle_onHit(u32 x, u32 y, u32 z, u32 params) {
     SpawnedBattleObject result = spawn_type4_object(x, y, z, params);
     return (call_sub_80E1D7A_result_battle_onHit){ result.r1, result.r2, result.r3 };
@@ -6600,13 +6600,13 @@ static inline u32 call_object_getEnemyDirection(BattleObject *object) {
 }
 
 typedef struct { u32 x, y, height, variant, object, scratch, effect; } call_sub_80E1D7A_result;
-/* register form: generated wrapper: sub_80E1D7A has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnType4Object14_80E1D7A has no typed C interface yet */
 static inline call_sub_80E1D7A_result call_sub_80E1D7A(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
-    GUEST_CALL(sub_80E1D7A);
+    GUEST_CALL(battle_spawnType4Object14_80E1D7A);
     return (call_sub_80E1D7A_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 

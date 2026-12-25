@@ -1,0 +1,122 @@
+name: battle_initType3Object97_80D8280
+address: '0x080D8280'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_initType3Object97_80D8280. Init state of a type 3 object: reads its panel''s
+  flags and, with bit 0x10 set, sets position, sprite and collision data and switches to the update state.'
+details: 'Earlier reading by a model, judged not quite right: Sets up a hittable battle object on its
+  panel: places it, loads its sprite and collision data, then switches it to the update state, or frees
+  it if the panel is not valid.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: if the panel lacks flag bit
+  0x10 the object is freed; if no collision data is made the object is freed; clears the word ExtraVars
+  points to and ExtraVars itself; it is object number 0x97.
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0x97_80D825C is the per-frame driver for a battle object that can be hit, and it runs a pre-hit
+    state first. This function looks like the setup that runs before that state machine starts.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8280|battleObject_initHittableObjectOnPanel_80D8280'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If the panel flag 0x10 is missing, the function frees the object. Otherwise it sets pixel coordinates
+    from the panel, loads the sprite and animation, creates collision data, and then writes CUR_STATE_UPDATE
+    into the state field.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: object_getPanelParameters on PanelX and PanelY, then tst with 0x10; bne goes to the setup path.
+    Both free paths store 0 through ExtraVars when it is non-zero, clear ExtraVars, and call object_freeMemory.
+    Setup calls sprite_load(0x80, 0x10, 2), object_createCollisionData and object_setupCollisionData with
+    0xA, 5, 3, then stores CUR_STATE_UPDATE in the state word. It is referred to by t3_0x97_80D825C.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It tests the panel parameters against 0x10. When the bit is clear, it stores 0 through ExtraVars
+    and into ExtraVars, then calls object_freeMemory.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8280' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Otherwise it sets coordinates, loads the sprite and animation and creates collision data. On
+    success it sets up and presents that data and writes CUR_STATE_UPDATE; on failure it takes the same
+    cleanup and free path.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer is t3_0x97_80D825C, the driver of this battle object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80D8280
+  result: 5 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1 2; beastsp_r8 1; beastsp_r9 1
+  predictions:
+  - when: '1'
+    then: calls(object_freeMemory) == 1 or (calls(object_setCoordinatesFromPanels) == 1 and calls(sprite_load)
+      == 1 and calls(object_createCollisionData) == 1 and calls(object_setupCollisionData) == 1)
+    round: 1
+  - when: '1'
+    then: calls(object_freeMemory) == 1 or after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: BattleObject(r5).ExtraWord60 != 0
+    then: calls(object_freeMemory) == 0 or after(u32(BattleObject(r5).ExtraWord60)) == 0
+    round: 1
+  - when: BattleObject(r5).ExtraWord60 != 0
+    then: calls(object_freeMemory) == 0 or after(BattleObject(r5).ExtraWord60) == 0
+    round: 1
+  - when: calls(object_getPanelParameters) > 0 and result(object_getPanelParameters, 0) & 0x10 != 0
+    then: calls(object_createCollisionData) == 1 and calls(sprite_load) == 1
+    round: 1
+open_questions:
+- What panel flag 0x10 means and what the object looks like are not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_initType3Object97_80D8280. Init state of type 3 object 0x97: if
+    its panel''s flags have bit 0x10, it sets position, sprite and collision data and switches to the
+    update state. If not, or if no collision data is made, it clears the word ExtraVars points to and
+    ExtraVars itself (if set) and frees the object.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D8280 -> battle_initType3Object97_80D8280
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D8280

@@ -55,6 +55,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
 open_questions:
 - Whether the block is only a palette or also contains tile graphics, since the HUD code also reads a 0xC0 transfer
   from the same address.

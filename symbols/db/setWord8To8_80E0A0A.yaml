@@ -1,0 +1,71 @@
+name: setWord8To8_80E0A0A
+address: '0x080E0A0A'
+kind: function
+status: probable
+summary: 'Proposed name: setWord8To8_80E0A0A. Stores the word 8 at r0+8 and returns.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_80E0A0A sits at 0x080E0A0A in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_80E0A0A::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end battle_spawnParentLinkedObj6 /  / thumb_local_start
+    / sub_80E0A0A: / mov r1, #8 / str r1, [r0,#8]'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 1 reference lines name it, from .
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0A0A' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`mov r1, #8`, `str r1, [r0,#8]`, then `mov pc, lr`. The bytes after the return are data (off_80E0A10,
+    byte_80E0A14) and are not executed by this routine.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The code is mov r1, #8, then str r1, [r0,#8], then mov pc, lr. The bytes that follow it in
+    the listing are data, not instructions of this function.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0A0A' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C marks it as unreachable and no callers were found, so the type of the object and the role
+    of the field are not shown.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- No caller or referrer was found, and the readable C marks it as unreachable. The type of the object
+  in r0 and the meaning of the field at +8 are not shown.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80E0A0A -> setWord8To8_80E0A0A
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'
+previous_names:
+- sub_80E0A0A

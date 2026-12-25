@@ -1,0 +1,72 @@
+name: battle_spawnType3Object9CWithHp_80D8D5A
+address: '0x080D8D5A'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnType3Object9CWithHp_80D8D5A. Spawns a type 3 battle object with r0=0x9C
+  and, if that succeeds, sets panel X and Y from r1 and r2, HP and max HP from r3, alliance from r4, and
+  ORs 0x14 into its header flags; returns the object pointer or 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType3 with type 0x9c and returns early if the spawn failed. On
+    success it stores PanelX, PanelY, HP, MaxHP and Alliance from its register arguments, then ORs 0x14
+    into the object header flags.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80074DE, which has no description. The callee object_spawnType3
+    is described as a spawner that runs an initializer, which fits a wrapper that adds panel, HP and alliance
+    setup after the spawn.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8D5A|battleObject_spawnAtPanelWithHp_80D8D5A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x9c then bl object_spawnType3. mov r0, r5 sets the zero flag, which survives the
+    pop, and beq skips all the writes when it is 0. Stores r1 to PanelX, r2 to PanelY, r3 to HP and MaxHP,
+    r4 to Alliance, then orr 0x14 into the byte at oObjectHeader_Flags. The readable C notes that this
+    is marked as unreachable dead code. The listed caller is sub_80074DE.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly moves r5 to r0 after object_spawnType3, which sets the zero flag, and skips all
+    writes when it is zero.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8D5A' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The stores go to PanelX, PanelY, HP, MaxHP and Alliance, followed by an OR of 0x14 into the
+    header flags byte. The C comment marks the function as unreachable dead code.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The context does not show what object 0x9C is.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D8D5A -> battle_spawnType3Object9CWithHp_80D8D5A
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 battle object and sets its
+  panel position, HP, max HP and alliance, then marks it with flags 0x14.'
+previous_names:
+- sub_80D8D5A

@@ -1,0 +1,65 @@
+name: battleObject_dispatchPhase_80CBCF4
+address: '0x080CBCF4'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchPhase_80CBCF4. Calls one of two handlers chosen by CurPhase,
+  used as a byte offset into a table: 0 is battle_objectPostMoveUpdate and 4 is sub_80CBD32.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads oBattleObject_CurPhase, indexes a pointer table with it, and calls the chosen handler.
+    Phase 0 is battle_objectPostMoveUpdate and phase 1 is sub_80CBD32, so this is a small phase dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is referenced by sub_80CBC38, which is the only known referrer, so it sits in the same object
+    update chain as the post-move and countdown handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBCF4|battleObject_dispatchPhaseTick_80CBCF4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r5,#CurPhase]; ldr r1, [off_80CBD08,r0]; bx r1. off_80CBD08 holds battle_objectPostMoveUpdate+1
+    and sub_80CBD32+1. sub_80CBC38 lists this function as the last entry of its action table.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ldrb reads CurPhase, ldr r1,[r1,r0] indexes off_80CBD08 with no shift, and bx r1 calls the entry.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBCF4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds exactly battle_objectPostMoveUpdate and sub_80CBD32. sub_80CBCF4 is the ninth
+    entry of the action table in sub_80CBC38.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions: []
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80CBCF4 -> battleObject_dispatchPhase_80CBCF4
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs the per-frame tick for the object''s
+  current phase, picking the handler from a two-entry table indexed by the phase byte.'
+previous_names:
+- sub_80CBCF4

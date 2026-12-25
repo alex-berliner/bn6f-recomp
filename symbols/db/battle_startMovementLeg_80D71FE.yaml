@@ -1,0 +1,78 @@
+name: battle_startMovementLeg_80D71FE
+address: '0x080D71FE'
+kind: function
+status: probable
+summary: 'Proposed name: battle_startMovementLeg_80D71FE. Starts the next movement leg: speed is chosen
+  by Param1, Timer = distance (chosen by ExtraVars+4) / speed, X and Y velocity are a direction pair (chosen
+  by ExtraVars) times speed, with X also times the enemy direction, then ExtraVars goes up by 1. r1 returns
+  the Y velocity.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_moveLinearStepHandler moves the object along its velocity for three steps and then destroys
+    it, so this routine is the setup that gives the object its velocity for that move.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D71FE|battle_initLinearMoveVelocity_80D71FE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine writes a timer from a table, multiplies table-driven X and Y speed values by the
+    result of object_getEnemyDirection, stores them into XVelocity and YVelocity, and bumps ExtraVars
+    as a step counter.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The word from byte_80D7248[Param1] goes to r6. svc 6 divides byte_80D725C[ExtraVars+4] by it,
+    and the result is stored in Timer. Two signed bytes from byte_80D726C + ExtraVars*2 are each multiplied
+    by r6. X is then multiplied by the result of object_getEnemyDirection and stored in XVelocity, and
+    Y is stored in YVelocity. ExtraVars is incremented and stored back. r1 still holds the Y velocity
+    at pop {r6,pc}. The only listed caller is battle_moveLinearStepHandler.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code reads a word speed from byte_80D7248 and a word distance from byte_80D725C, divides
+    them with svc 6, and stores the result to Timer.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D71FE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It reads two signed bytes from byte_80D726C, multiplies both by the speed, mirrors X with object_getEnemyDirection,
+    stores XVelocity and YVelocity, and increments ExtraVars. r1 still holds the Y velocity at return.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller battle_moveLinearStepHandler is described as moving an object along its velocity
+    in steps, which agrees with a per leg setup.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions: []
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D71FE -> battle_startMovementLeg_80D71FE
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets up a linear move for a battle object:
+  it sets the timer, then derives X and Y velocity from lookup tables and the enemy facing direction.'
+previous_names:
+- sub_80D71FE

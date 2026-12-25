@@ -1,0 +1,73 @@
+name: battleObject_t3_0x2_initMovingHitbox_80C51CC
+address: '0x080C51CC'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_t3_0x2_initMovingHitbox_80C51CC. State 0 init of the t3_0x2 object:
+  loads and places its sprite, sets X velocity and collision data from a 3-byte record picked by Param1,
+  plays a sound and moves to the update state (frees the object if no collision data is available).'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The caller t3_0x2_80C51AC uses this routine as the state 0 handler of a per-state dispatcher,
+    so it runs once when the object begins its life cycle.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C51CC|battleObject_initAndLaunchProjectile_80C51CC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The routine loads a sprite, places the object on its panel, and stores a velocity built from
+    the facing direction multiplier and a per-parameter table. It then creates and presents collision
+    data and moves the state to CUR_STATE_UPDATE. That is a spawn-and-launch sequence. The word projectile
+    is a guess from the moving, colliding object.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r2,#3; mul r1,r2; add r7,r7,r1; str r7,[r5,#oBattleObject_ExtraVars] picks the record by
+    Param1 and keeps its address. bl object_getFrontDirection; ldrb r1,[r7]; mul r0,r1; lsl r0,r0,#0x10;
+    str r0,[r5,#oBattleObject_XVelocity]. tst r0,r0 after object_createCollisionData leads to object_freeMemory
+    on zero. [r7,#1] goes to object_setCollisionStatusEffect1 and [r7,#2] to PlaySoundEffect. The caller
+    t3_0x2_80C51AC lists this as its state 0 handler.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The record is at byte_80C51A0 + Param1*3. Byte 0 times the front direction, shifted left 16,
+    becomes XVelocity. Byte 1, if nonzero, is passed to object_setCollisionStatusEffect1, and byte 2 is
+    passed to PlaySoundEffect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C51CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It sets header flag 0x2, calls sprite_load with 0x80 and 0xC, sets animation 0, removes the
+    shadow and places the object from its panel. If object_createCollisionData returns 0 it frees the
+    object and returns. Otherwise it ends by storing CUR_STATE_UPDATE.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The dispatcher t3_0x2_80C51AC refers to it as the state 0 entry of its handler table.
+open_questions:
+- The context does not show what game object or attack this is, or the values in byte_80C51A0.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80C51CC -> battleObject_t3_0x2_initMovingHitbox_80C51CC
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets up a newly spawned battle object as
+  a launched projectile: loads its sprite, sets its velocity from its facing direction, creates its collision
+  data, and plays its launch sound.'
+previous_names:
+- sub_80C51CC

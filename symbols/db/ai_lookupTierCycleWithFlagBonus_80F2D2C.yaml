@@ -2,40 +2,39 @@ name: ai_lookupTierCycleWithFlagBonus_80F2D2C
 address: '0x080F2D2C'
 kind: function
 status: probable
-summary: 'Proposed name: ai_lookupTierCycleWithFlagBonus_80F2D2C. Returns a battle object''s duration
-  in frames: a base value of 40, 30, 24 or 20 from a 4-byte tier table via sub_800FE28, plus 60 if either
-  0xA000 flag bit is set in the object''s flags.'
+summary: 'Proposed name: ai_lookupTierCycleWithFlagBonus_80F2D2C. Returns a battle object''s duration in frames:
+  a base value of 40, 30, 24 or 20 from a 4-byte tier table via sub_800FE28, plus 60 if either 0xA000 flag bit is
+  set in the object''s flags.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls sub_800FE28 with a four-byte table (0x28, 0x1E, 0x18, 0x14), then tests the object flag
-    word against mask 0xA000 and adds 0x3C to the result if any bit is set.
+  detail: Calls sub_800FE28 with a four-byte table (0x28, 0x1E, 0x18, 0x14), then tests the object flag word against
+    mask 0xA000 and adds 0x3C to the result if any bit is set.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_initAttackSelection stores a tier-derived value as the cyc field, and this routine returns
-    a tier-indexed value with a conditional bonus, which fits that use.
+  detail: ai_initAttackSelection stores a tier-derived value as the cyc field, and this routine returns a tier-indexed
+    value with a conditional bonus, which fits that use.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D2C|ai_lookupTierCycleWithFlagBonus_80F2D2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C and assembly both load the table at dword_80F2D4C (bytes 28 1E 18 14, so 40, 30, 24, 20),
-    call sub_800FE28 for the base value, then add 0x3C when object_getFlag ANDed with 0xA000 is nonzero
-    (tst then beq).
+  detail: The C and assembly both load the table at dword_80F2D4C (bytes 28 1E 18 14, so 40, 30, 24, 20), call sub_800FE28
+    for the base value, then add 0x3C when object_getFlag ANDed with 0xA000 is nonzero (tst then beq).
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D2C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C comment states the values are durations in frames, so the 'tier' wording in the existing
-    summary describes the table source rather than the result, which is a frame count.
+  detail: The C comment states the values are durations in frames, so the 'tier' wording in the existing summary
+    describes the table source rather than the result, which is a frame count.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: ai_initAttackSelection is the only caller and stores the result as the cyc value, which fits
-    a cycle or duration name.
+  detail: ai_initAttackSelection is the only caller and stores the result as the cyc value, which fits a cycle or
+    duration name.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -60,5 +59,9 @@ changes:
   what: rename sub_80F2D2C -> ai_lookupTierCycleWithFlagBonus_80F2D2C
   where: bn6f ef32f2a9
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F2D2C

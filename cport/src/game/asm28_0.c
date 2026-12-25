@@ -1154,7 +1154,7 @@ Next ow_bugfragTraderSlideInTick_809A104(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A138 ── */
+/* ── ow_bugfragTraderCountdownStep_809A138 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_sub_809A138;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -1285,8 +1285,8 @@ static u32 update_bugfrag_trader(Rec_update_bugfrag_trader_screen_sub_809A1FC_tr
     return 1;
 }
 
-/* sub_809A138(r5 = trader work area) -> nz */
-Next sub_809A138(void) {
+/* ow_bugfragTraderCountdownStep_809A138(r5 = trader work area) -> nz */
+Next ow_bugfragTraderCountdownStep_809A138(void) {
     R0 = update_bugfrag_trader(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1992,7 +1992,7 @@ Next sub_809A44C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A4B8 ── */
+/* ── chipTrader_raiseDrawValueTo20_809A4B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A4B8;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
@@ -2043,8 +2043,8 @@ static u32 update_trader_menu(u32 menu) {
     return 1;
 }
 
-/* sub_809A4B8(r5 = menu object) -> r0 = 1 while running, 0 when finished */
-Next sub_809A4B8(void) {
+/* chipTrader_raiseDrawValueTo20_809A4B8(r5 = menu object) -> r0 = 1 while running, 0 when finished */
+Next chipTrader_raiseDrawValueTo20_809A4B8(void) {
     R0 = update_trader_menu(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2588,7 +2588,7 @@ Next object_updateChatboxProgressSprites(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A6EC ── */
+/* ── chipTrader_slideSpritesAndRunScript33_809A6EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A6EC;
 /* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
@@ -2709,8 +2709,8 @@ static u32 trader_menu_update(u32 entity) {
     return 0;
 }
 
-/* sub_809A6EC: r5 = entity -> r0 = 1 if idle, else 0; nz set from r0. */
-Next sub_809A6EC(void) {
+/* chipTrader_slideSpritesAndRunScript33_809A6EC: r5 = entity -> r0 = 1 if idle, else 0; nz set from r0. */
+Next chipTrader_slideSpritesAndRunScript33_809A6EC(void) {
     R0 = trader_menu_update(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -5920,7 +5920,7 @@ Next overworldCoordInteractionUpdate_809C968(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809CA40 ── */
+/* ── ow_testMapRecordEventFlag_809CA40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EventFlagByte story_flag_test(u32 flag);
 /* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
@@ -5967,8 +5967,8 @@ MapEntryCheck check_map_entry_flag(u32 index, u32 stride_in) {
     return result;
 }
 
-/* sub_809CA40(r0 = index, r2 = stride) -> r0 = found (0/1), r2 = stride; NZ from r0 */
-Next sub_809CA40(void) {
+/* ow_testMapRecordEventFlag_809CA40(r0 = index, r2 = stride) -> r0 = found (0/1), r2 = stride; NZ from r0 */
+Next ow_testMapRecordEventFlag_809CA40(void) {
     MapEntryCheck check = check_map_entry_flag(R0, R2);
     R0 = check.found;
     R2 = check.stride;
@@ -6469,7 +6469,7 @@ Next ow_endScenarioEffect(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809CD60 ── */
+/* ── battle_pollLinkStateThenRunScript31_809CD60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_clear_e200AD04_result_sub_809CD60;
 /* register form: generated wrapper: clear_e200AD04 has no typed C interface yet */
@@ -6594,8 +6594,8 @@ static LinkExitResult update_link_battle_exit(Rec_battle_waitLink_step_state *st
     return result;
 }
 
-/* sub_809CD60(r5 = state) -> r0 = still busy, r1, flags; r4 and r12 are preserved */
-Next sub_809CD60(void) {
+/* battle_pollLinkStateThenRunScript31_809CD60(r5 = state) -> r0 = still busy, r1, flags; r4 and r12 are preserved */
+Next battle_pollLinkStateThenRunScript31_809CD60(void) {
     u32 savedR4 = R4, savedR12 = R12;
     LinkExitResult result = update_link_battle_exit(G(Rec_battle_waitLink_step_state, R5), R8, R9, R11, R12);
     R0 = result.busy;
@@ -6606,7 +6606,7 @@ Next sub_809CD60(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809CDC4 ── */
+/* ── chatbox_runScript1F_809CDC4 ── */
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
@@ -6619,8 +6619,8 @@ static u32 run_chatbox_script_1f(u16 *archive) {
     return 0;
 }
 
-/* sub_809CDC4(void) -> r0 = 0 */
-Next sub_809CDC4(void) {
+/* chatbox_runScript1F_809CDC4(void) -> r0 = 0 */
+Next chatbox_runScript1F_809CDC4(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     R0 = run_chatbox_script_1f(G(u16, A_eTextScript2033404));
     R4 = saved4;

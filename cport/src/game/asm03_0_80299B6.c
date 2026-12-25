@@ -8613,10 +8613,10 @@ static inline u32 call_GetBattleEffects_battle_syncEffectSlotBetweenBuffers_802C
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_80AABA4_result;
-/* register form: generated wrapper: sub_80AABA4 has no typed C interface yet */
+/* register form: generated wrapper: chip_rollMarkedChipWithCode_80AABA4 has no typed C interface yet */
 static inline call_sub_80AABA4_result call_sub_80AABA4(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80AABA4);
+    GUEST_CALL(chip_rollMarkedChipWithCode_80AABA4);
     return (call_sub_80AABA4_result){ R0, R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -8632,7 +8632,7 @@ static void carry_overflow_operands(bool c, bool v, u32 *a, u32 *b) {
 
 /* If the battle effect bit is set, copy the slot from the source buffer to the
  * destination buffer. If the source slot is empty (0xFFFF), refill the destination
- * slot from sub_80AABA4. Buffers swap by loser side.
+ * slot from chip_rollMarkedChipWithCode_80AABA4. Buffers swap by loser side.
  * On the early return the original keeps C/V as they were, so they are passed in
  * and handed back unchanged. */
 SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, bool c_in, bool v_in) {
@@ -8672,7 +8672,7 @@ SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, bool c_in, bool v_in) {
         return out;
     }
 
-    /* Empty: ask sub_80AABA4 for a replacement. Its leftover r1 and C/V are part
+    /* Empty: ask chip_rollMarkedChipWithCode_80AABA4 for a replacement. Its leftover r1 and C/V are part
      * of the final state; r6 and r7 stay the source and destination buffers. */
     call_sub_80AABA4_result refill = call_sub_80AABA4(LD8(dst + 1));
     out.r1 = refill.r1;

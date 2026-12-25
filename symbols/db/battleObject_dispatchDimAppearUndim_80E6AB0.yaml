@@ -1,0 +1,68 @@
+name: battleObject_dispatchDimAppearUndim_80E6AB0
+address: '0x080E6AB0'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchDimAppearUndim_80E6AB0. Calls object_dimScreen, battle_appearPhaseDispatch
+  or object_undimScreen according to the object''s CurAction byte (table offset 0, 4 or 8), with no range
+  check.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function indexes a three-entry handler table with the object's CurAction byte and calls
+    the selected handler. The handlers are object_dimScreen, battle_appearPhaseDispatch, and object_undimScreen.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t4_0x55_80E6A90 is a time-freeze state dispatcher, and it uses this function as its
+    middle step. The two outer handlers are the dim and undim steps, which fits a fade sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6AB0|battleObject_dispatchScreenFadeAction_80E6AB0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0]; bx r1, through the three-entry table
+    off_80E6AC4. The only referrer is t4_0x55_80E6A90. The C comment says the coverage exclusion list
+    marks this function unreachable.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads CurAction, reads a word from off_80E6AC4 at that byte offset and calls it
+    with mov lr, pc and bx. There is no compare before the load.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6AB0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds exactly those three functions in that order. t4_0x55_80E6A90 refers to this
+    function as its middle step.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+open_questions: []
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80E6AB0 -> battleObject_dispatchDimAppearUndim_80E6AB0
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs the screen fade step that matches the
+  object''s current action: dim, appear phase, or undim.'
+previous_names:
+- sub_80E6AB0

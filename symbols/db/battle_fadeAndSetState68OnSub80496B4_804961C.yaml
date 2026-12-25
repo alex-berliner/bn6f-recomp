@@ -2,37 +2,36 @@ name: battle_fadeAndSetState68OnSub80496B4_804961C
 address: '0x0804961C'
 kind: function
 status: probable
-summary: 'Proposed name: battle_fadeAndSetState68OnSub80496B4_804961C. If sub_80496B4 returns with Z clear,
-  calls SetScreenFade(0xc, 0x10) and sets the byte at r5+1 to 0x68. Calls battle_stepFrame every time.'
+summary: 'Proposed name: battle_fadeAndSetState68OnSub80496B4_804961C. If sub_80496B4 returns with Z clear, calls
+  SetScreenFade(0xc, 0x10) and sets the byte at r5+1 to 0x68. Calls battle_stepFrame every time.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function calls sub_80496B4 and branches on its result. On the non-skip path it calls SetScreenFade
-    with fade id 0xc and parameter 0x10, then writes 0x68 to the state byte at [r5,#1]. It always ends
-    by calling battle_stepFrame.
+    with fade id 0xc and parameter 0x10, then writes 0x68 to the state byte at [r5,#1]. It always ends by calling
+    battle_stepFrame.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8049080, which is a state dispatcher of the same family. The pairing
-    with sub_8049636, which waits on a fade, suggests a fade-start and fade-wait step sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804961C|battle_startScreenFadeStep_804961C'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8049080, which is a state dispatcher of the same family. The pairing with
+    sub_8049636, which waits on a fade, suggests a fade-start and fade-wait step sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804961C|battle_startScreenFadeStep_804961C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl sub_80496B4; beq loc_8049630 skips the fade and the store when Z is set. mov r0,#0xc; mov
-    r1,#0x10; bl SetScreenFade; then mov r0,#0x68; strb r0,[r5,#1]. battle_stepFrame follows at loc_8049630
-    on both paths. The caller entry for sub_8049080 says the byte at offset 1 selects the scene state
-    handler.
+  detail: bl sub_80496B4; beq loc_8049630 skips the fade and the store when Z is set. mov r0,#0xc; mov r1,#0x10;
+    bl SetScreenFade; then mov r0,#0x68; strb r0,[r5,#1]. battle_stepFrame follows at loc_8049630 on both paths.
+    The caller entry for sub_8049080 says the byte at offset 1 selects the scene state handler.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The beq after bl sub_80496B4 skips both the SetScreenFade call with r0=0xc, r1=0x10 and the
-    store of 0x68 to [r5,#1]. Both paths reach bl battle_stepFrame.
+  detail: The beq after bl sub_80496B4 skips both the SetScreenFade call with r0=0xc, r1=0x10 and the store of 0x68
+    to [r5,#1]. Both paths reach bl battle_stepFrame.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804961C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_8049080 dispatches on the byte at r5+1. What sub_80496B4 checks rests on a hypothesis entry,
-    and its proposed name suggests it may also set the state itself.
+  detail: sub_8049080 dispatches on the byte at r5+1. What sub_80496B4 checks rests on a hypothesis entry, and its
+    proposed name suggests it may also set the state itself.
 open_questions:
 - The code here does not show what sub_80496B4 tests, what fade 0xc looks like, or what state 0x68 does.
 sources:
@@ -58,7 +57,11 @@ changes:
   what: rename sub_804961C -> battle_fadeAndSetState68OnSub80496B4_804961C
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Checks a condition, starts a screen fade
-  when it passes and advances the battle state byte, then runs one battle frame.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Checks a condition, starts a screen fade when it passes
+  and advances the battle state byte, then runs one battle frame.'
 previous_names:
 - sub_804961C

@@ -1,0 +1,67 @@
+name: battle_spawnType3Object8BAndSetFlag10_80D6A02
+address: '0x080D6A02'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnType3Object8BAndSetFlag10_80D6A02. Calls sub_80D69E2 to spawn type
+  3 object 0x8B and, if an object is returned, ORs 0x10 into its first (flags) byte. No caller or referrer
+  is known.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function calls sub_80D69E2 and returns early when the result in r0 is null. Otherwise it
+    ORs 0x10 into the byte at [r0], which marks a flag on the returned object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The callee sub_80D69E2 is described in the context as spawning a battle object at a given panel
+    and element and linking it to its parent. That matches the spawn-then-mark pattern here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6A02|battleObject_spawnAtPanelAndMarkFlag_80D6A02'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl sub_80D69E2; cmp r0, #0; beq; ldrb r1, [r0]; mov r2, #0x10; orr r1, r2; strb r1, [r0]. The
+    callers list is empty, and the readable C comment says it is marked unused in symbols/coverage-exclude.tsv.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After bl sub_80D69E2, a nonzero r0 has its byte at offset 0 loaded, ORed with 0x10 and stored
+    back.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6A02' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The context lists no callers, and the C comment says the function is marked unused.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- What flag 0x10 means is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D6A02 -> battle_spawnType3Object8BAndSetFlag10_80D6A02
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a battle object at a panel through
+  its callee, and if the spawn succeeds, sets flag bit 0x10 in the new object''s first byte.'
+previous_names:
+- sub_80D6A02

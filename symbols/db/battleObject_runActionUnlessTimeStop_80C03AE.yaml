@@ -1,0 +1,82 @@
+name: battleObject_runActionUnlessTimeStop_80C03AE
+address: '0x080C03AE'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_runActionUnlessTimeStop_80C03AE. Runs the battle object''s CurAction
+  handler from a two-entry table (offset 0: blink timer tick, offset 4: sub_80C0404), but does nothing
+  if Z velocity is 0 and a time stop is active.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t1_0x29_80C0334 is a per-state dispatcher that runs the object's per-frame logic, and this function
+    is the per-frame step it calls for each object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C03AE|battleObject_dispatchActionUnlessTimeStop_80C03AE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the ZVelocity field and calls battle_isTimeStop. If ZVelocity is zero and time stop
+    is active, it returns without action. Otherwise it indexes a table by oBattleObject_CurAction and
+    calls the handler through a register branch.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The jump table holds battle_objectBlinkTimerTick for action 0 and sub_80C0404 for action 1,
+    so the function is a generic action dispatcher and not tied to one action.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r0, [r5,#oBattleObject_ZVelocity]; cmp r0, #0; bne to the dispatch. Only when it is 0 is
+    battle_isTimeStop called, and bne then goes to the return. The test is on ZVelocity, not on the Z
+    position. ldrb r0 CurAction; ldr r1, [off_80C03CC, r0]; bx r1. The table holds battle_objectBlinkTimerTick
+    and sub_80C0404. t1_0x29_80C0334 refers to this function.'
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero ZVelocity branches straight to the dispatch. Otherwise battle_isTimeStop is called
+    and bne skips to the return.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C03AE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The handler is loaded from off_80C03CC, indexed by the CurAction byte. The table holds battle_objectBlinkTimerTick
+    and sub_80C0404.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C header comment says the object is on the ground, but the code tests ZVelocity, not Z.
+    The C also marks the function as unreachable dead code.
+  refs:
+  - cport/src/game/asm31.c
+open_questions:
+- The coverage notes in the C comment mark it unreachable. The context does not show why a nonzero Z velocity
+  bypasses the time-stop test.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80C03AE -> battleObject_runActionUnlessTimeStop_80C03AE
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs the current action handler of a battle
+  object through a jump table, but skips it when the object is on the ground and a time stop is active.'
+previous_names:
+- sub_80C03AE

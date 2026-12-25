@@ -1,0 +1,121 @@
+name: battleObject_spawnType3Obj84AtPanel_80D5C00
+address: '0x080D5C00'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_spawnType3Obj84AtPanel_80D5C00. Spawns type 3 object 0x84. On success
+  sets its panel X, panel Y and element from the incoming r0, r1 and r2, stores r6 at +0x2C, copies the
+  parent''s (r5) alliance and direction flip, sets flag bit 0x10, and returns the new object in r0.'
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 child object and copies
+  position-related and timing fields from the calling object into it
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: returns 0 when the spawn fails.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType3 with type 0x84, then, if the spawn succeeded, stores three
+    caller-supplied bytes into the new object, stores r6 at offset 0x2c, copies the halfword at offset
+    0x16 from the source object r5, and sets bit 0x10 in the first flag byte.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80FB874, which is not described, so the spawn context is only
+    partly known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5C00|battleObject_spawnLinkedType3Child_80D5C00'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0-r2 and r5 are pushed, r0=0x84 is passed to object_spawnType3, then r0=r5 (the new object)
+    and the saved values are popped into r1-r3 and r5. A zero result skips all writes. strb r1, r2, r3
+    go to +0x12, +0x13 and +0xe, str r6 goes to +0x2c, the halfword at +0x16 is copied from r5, and byte
+    0 is ORed with 0x10.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It saves r0 to r2 and r5, calls object_spawnType3 with r0 = 0x84, moves the returned r5 into
+    r0 and skips all writes if it is zero.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5C00' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On success it writes bytes at +0x12, +0x13 and +0xE, the word r6 at +0x2C, the parent's halfword
+    at +0x16, and ORs 0x10 into the first byte.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller battleObject_spawnChildAtPanelFromParams_80FB874 is described as spawning a child
+    object at the calling object's current panel.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80D5C00
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0x84 and calls(object_spawnType3) == 1
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xff) and after(BattleObject(out(r0)).Element) == (r2 & 0xff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xffff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Flags) & 0x10 == 0x10
+    round: 1
+open_questions:
+- The context does not show what type 3 object 0x84 is or what flag bit 0x10 does.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnType3Obj84AtPanel_80D5C00. Spawns type 3 object 0x84.
+    On success sets its panel X, panel Y and element from the incoming r0, r1 and r2, stores r6 at +0x2C,
+    copies the parent''s (r5) alliance and direction flip, and sets flag bit 0x10. Returns the new object
+    or 0 in r0.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D5C00 -> battleObject_spawnType3Obj84AtPanel_80D5C00
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D5C00

@@ -1,0 +1,75 @@
+name: ow_cybercrowTurnUntilAligned_80A8BBC
+address: '0x080A8BBC'
+kind: function
+status: probable
+summary: 'Proposed name: ow_cybercrowTurnUntilAligned_80A8BBC. Cybercrow behavior: unless updates are
+  blocked, tries the NPC cutscene trigger, turns its angle by at most 0x400, and once the returned |r1|
+  is 4 or less sets behavior byte [r7+1] to 0 and re-arms random timers. It then refreshes priority, animation
+  and interaction area. It always updates the sprite.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_cybercrowDispatchBehavior_80A8B2C selects this function as one of its three Cybercrow behaviors,
+    alongside object_cybercrowOrbitUpdate and sub_80A8C08.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8BBC|ow_cybercrowSteerTowardTarget_80A8BBC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It returns early if ow_cybercrowIsUpdateBlocked_80A8DF0 reports blocked, calls ow_stepAngleTowardTarget
+    with a 0x400 limit, and when the remaining angle delta is at most 0x400 it sets the state byte to
+    0, calls init_setRandomTimer, and calls sub_8143220 for a new countdown.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each frame it also refreshes sprite priority, changes the animation from the facing direction,
+    enqueues an interaction area, and calls sprite_update.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ow_cybercrowIsUpdateBlocked_80A8DF0 followed by bne loc_80A8BFC skips everything except sprite_update.
+    r0 = 0x400 is passed to ow_stepAngleTowardTarget. Then r1 is shifted left by 8, made absolute and
+    compared with 0x400, and bgt skips the re-arm. When not skipped, it stores 0 to [r7,#1] and calls
+    init_setRandomTimer and ow_cybercrowRearmRandomCountdown_8143220, each with the byte at [r5,#4]. ow_cybercrowDispatchBehavior_80A8B2C
+    selects its handler by [r7+1] and lists object_cybercrowOrbitUpdate first.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero result from the blocked check branches straight to loc_80A8BFC, which only calls sprite_update
+    before returning.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8BBC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After ow_stepAngleTowardTarget with r0=0x400, the code takes |r1 << 8| and compares it with
+    0x400, which means |r1| <= 4. Only then does it clear [r7+1] and call the two timer setters with [r5+4].
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both the aligned and unaligned paths reach loc_80A8BEC, which refreshes priority, changes animation
+    by facing direction and enqueues the interaction area.
+open_questions:
+- What ow_stepAngleTowardTarget leaves in r1 is not shown. It is probably the remaining angle difference.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80A8BBC -> ow_cybercrowTurnUntilAligned_80A8BBC
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Turns the Cybercrow toward a target each
+  frame, then re-arms its random countdown once it is roughly lined up.'
+previous_names:
+- sub_80A8BBC

@@ -52,5 +52,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Counts up a 16-frame wait in the chip-select object,
   then moves its state to 8.'

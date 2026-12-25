@@ -85,6 +85,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Polls the link handler and, if both 0x10-byte link
   records match the link state and the pair from camera_readLinkConnectionType fits r5+0x26 (0x10 or 8) and the
   sub_803DD60 result, sets r5+2 to 0x1C and clears r5+3 and r5+0xC.'

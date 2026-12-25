@@ -1,0 +1,73 @@
+name: battle_updateTimedObject_80D4D34
+address: '0x080D4D34'
+kind: function
+status: probable
+summary: 'Proposed name: battle_updateTimedObject_80D4D34. Per-frame update of a battle object: sets header
+  flag 0x2, clears the sprite final palette, runs hit-reaction and timer countdown, dispatches its action
+  through table off_80D4D60, then updates the sprite and presents collision data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller t3_0x7d_80D4C84 is described as a state dispatcher for a battle object with 1 HP
+    and a long timer, with init, middle state, and destruction. This function is the per-frame tick for
+    that middle state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4D34|battleObject_tickTimedStateFrame_80D4D34'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets bit 2 in the object flags, clears the final palette, runs the hit-reaction wind-down,
+    runs battle_objectTimerCountdown, then calls sub_801B4D4 with a state table, and finishes with object_updateSprite
+    and object_presentCollisionData. That is the standard per-frame order for a battle object.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#oObjectHeader_Flags]; orr with 2; strb. Then bl sprite_clearFinalPalette, object_finishCollisionHitReaction_801AD12
+    and battle_objectTimerCountdown. ldr r0, =off_80D4D60; bl battleObject_tickStateAndDispatchAction_801B4D4;
+    bl object_updateSprite; bl object_presentCollisionData. The table has 10 handlers.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly ORs 2 into oObjectHeader_Flags, then calls the palette clear, hit-reaction and
+    timer countdown routines in that order.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4D34' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It passes off_80D4D60 to battleObject_tickStateAndDispatchAction_801B4D4, then calls object_updateSprite
+    and object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The context does not show what header flag 0x2 means, or which object this is beyond the reference from
+  t3_0x7d_80D4C84.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D4D34 -> battle_updateTimedObject_80D4D34
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs one frame of a timed battle object
+  state: sets the no-palette-redraw flag, counts down the lifetime timer, runs the state tick, then updates
+  sprite and collision.'
+previous_names:
+- sub_80D4D34

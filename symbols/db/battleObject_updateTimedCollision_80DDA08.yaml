@@ -1,0 +1,84 @@
+name: battleObject_updateTimedCollision_80DDA08
+address: '0x080DDA08'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_updateTimedCollision_80DDA08. Timed collision object update: removes
+  collision data, spawns any hit effect and clears the region on a hit. It is destroyed if battle_isBattleOver
+  returns nonzero, if Param3 is set and the related object''s action is not 0xA, or when Timer runs out.
+  Otherwise it presents its collision. Param3 objects skip the timer and presentation during time stop.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine removes and respawns collision data each frame, then decrements the Timer field
+    (oBattleObject_Timer) and, when it reaches zero or below, clears the collision region and sets the
+    state to CUR_STATE_DESTROY. Otherwise it calls object_presentCollisionData.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When Param3 is nonzero, the routine skips the timer while time is stopped (battle_isTimeStop)
+    and checks RelatedObject1's CurAction against 0x0A before continuing.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is t3_0xc3_80DD940, the per-frame state handler, which runs the routine for
+    the current state and chooses a sprite update based on Param3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDA08|battleObject_tickCollisionLifetime_80DDA08'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Calls object_removeCollisionData and object_spawnCollisionEffect. If battle_isBattleOver returns
+    nonzero it branches to loc_80DDA50. If FlagsFromCollision is nonzero it clears the collision region
+    and carries on. With Param3 nonzero, RelatedObject1Ptr's CurAction must equal 0xA, else destroy. A
+    nonzero result from battle_isTimeStop returns before the Timer decrement. Timer is decremented and
+    ble goes to the destroy path (clear region, state word = CUR_STATE_DESTROY). Otherwise it calls object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero result from battle_isBattleOver, a related action other than 0xA with Param3 set,
+    or Timer reaching 0 or less all lead to loc_80DDA50. That clears the region and stores CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDA08' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: With Param3 nonzero and time stop active, the code returns before the Timer decrement and object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The battle_isBattleOver description says 0 means the battle should end, but this code destroys
+    on nonzero. That callee description may be inverted and is worth checking.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- What the related object is and what its action 0xA means are not shown. The listed description of battle_isBattleOver's
+  return value seems to conflict with this branch.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80DDA08 -> battleObject_updateTimedCollision_80DDA08
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame update that ticks a collision-bearing
+  battle object down toward destruction, keeping its collision presented until the timer runs out or the
+  battle ends.'
+previous_names:
+- sub_80DDA08

@@ -3,36 +3,36 @@ address: '0x0803AB20'
 kind: function
 status: probable
 summary: 'Proposed name: battleObject_attemptJackIn_803AB20. Attempts a jack-in: if the list helper sub_803BFA0
-  succeeds, it sets [r5+0x13] to 0x20, plays the move sound, and resets the object pose; otherwise it
-  plays the cannot-jack-in sound.'
+  succeeds, it sets [r5+0x13] to 0x20, plays the move sound, and resets the object pose; otherwise it plays the
+  cannot-jack-in sound.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_803BFA0 with arguments 0, 0x30 and 0x10. On success it writes 0x20 to
-    [r5,#0x13], plays SOUND_CUR_MOVE_80 and calls sub_803A85C. On failure it plays SOUND_CANT_JACK_IN.
+  detail: The function calls sub_803BFA0 with arguments 0, 0x30 and 0x10. On success it writes 0x20 to [r5,#0x13],
+    plays SOUND_CUR_MOVE_80 and calls sub_803A85C. On failure it plays SOUND_CANT_JACK_IN.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The sound constant SOUND_CANT_JACK_IN names the failure case as a jack-in refusal, and sub_803A85C
-    is listed as resetting the battle object pose.
+  detail: The sound constant SOUND_CANT_JACK_IN names the failure case as a jack-in refusal, and sub_803A85C is
+    listed as resetting the battle object pose.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObj_dispatchSubstate_803AA40 dispatches to this function by substate byte, which fits
-    a single action in the battle object state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AB20|battleObject_attemptJackIn_803AB20'
-    bn6f | grep -v '// symdb:'
+  detail: battleObj_dispatchSubstate_803AA40 dispatches to this function by substate byte, which fits a single action
+    in the battle object state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AB20|battleObject_attemptJackIn_803AB20' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The branch on the result of sub_803BFA0 (beq to loc_803AB3E) goes to the SOUND_CANT_JACK_IN
-    path. The success path stores 0x20 to [r5+0x13], plays SOUND_CUR_MOVE_80, and calls sub_803A85C, which
-    matches the summary's order exactly.
+  detail: The branch on the result of sub_803BFA0 (beq to loc_803AB3E) goes to the SOUND_CANT_JACK_IN path. The
+    success path stores 0x20 to [r5+0x13], plays SOUND_CUR_MOVE_80, and calls sub_803A85C, which matches the summary's
+    order exactly.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AB20' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The jack-in meaning rests on the sound constant names SOUND_CANT_JACK_IN and SOUND_CUR_MOVE_80.
-    sub_803BFA0 is still only a hypothesis, so the success condition is inferred from its described role
-    of reporting whether an entry changed.
+  detail: The jack-in meaning rests on the sound constant names SOUND_CANT_JACK_IN and SOUND_CUR_MOVE_80. sub_803BFA0
+    is still only a hypothesis, so the success condition is inferred from its described role of reporting whether
+    an entry changed.
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is dispatched from battleObj_dispatchSubstate_803AA40, which is confirmed, so it is a battle-object
@@ -50,9 +50,12 @@ changes:
   what: rename sub_803AB20 -> battleObject_attemptJackIn_803AB20
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
 open_questions:
-- The exact check made by sub_803BFA0 is unknown, so the jack-in condition is inferred from the sound
-  name.
+- The exact check made by sub_803BFA0 is unknown, so the jack-in condition is inferred from the sound name.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

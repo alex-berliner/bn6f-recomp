@@ -6365,7 +6365,7 @@ static inline call_PlaySoundEffect_result_battleObject_applyHPAndHandleSpecial_8
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6; } call_sub_80E37D2_result;
-/* register form: generated wrapper: sub_80E37D2 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnType4Obj2CAtPanel_80E37D2 has no typed C interface yet */
 static inline call_sub_80E37D2_result call_sub_80E37D2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -6375,7 +6375,7 @@ static inline call_sub_80E37D2_result call_sub_80E37D2(u32 r0, u32 r1, u32 r2, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80E37D2);
+    GUEST_CALL(battle_spawnType4Obj2CAtPanel_80E37D2);
     return (call_sub_80E37D2_result){ R0, R3, R4, R5, R6 };
 }
 
@@ -6407,7 +6407,7 @@ static inline call_battle_clearImpactSlot_result call_battle_clearImpactSlot(u32
 
 /* Damage/heal a battle object. If special handling is requested and the opposing
  * side's table entry is 0xBD, the HP change is turned into a special effect
- * request instead of being applied: a value of hp + 0x1E0000 goes to sub_80E37D2,
+ * request instead of being applied: a value of hp + 0x1E0000 goes to battle_spawnType4Obj2CAtPanel_80E37D2,
  * the effect is queued on the object's panel, the panel is processed, and the
  * opponent's impact slot is cleared. Otherwise the HP is applied with a hit spark
  * and sound.
@@ -6486,7 +6486,7 @@ static inline call_spawn_t1_0x0_EffectObject_result_battle_applyHPRecovery call_
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6; } call_sub_80E37D2_result_battle_applyHPRecovery;
-/* register form: generated wrapper: sub_80E37D2 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnType4Obj2CAtPanel_80E37D2 has no typed C interface yet */
 static inline call_sub_80E37D2_result_battle_applyHPRecovery call_sub_80E37D2_battle_applyHPRecovery(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -6496,7 +6496,7 @@ static inline call_sub_80E37D2_result_battle_applyHPRecovery call_sub_80E37D2_ba
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80E37D2);
+    GUEST_CALL(battle_spawnType4Obj2CAtPanel_80E37D2);
     return (call_sub_80E37D2_result_battle_applyHPRecovery){ R0, R3, R4, R5, R6 };
 }
 

@@ -3092,7 +3092,7 @@ static inline call_battle_installBarrier_result call_battle_installBarrier(u32 r
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6; } call_sub_80E0D98_result;
-/* register form: generated wrapper: sub_80E0D98 has no typed C interface yet */
+/* register form: generated wrapper: object_spawnType4Obj7Linked_80E0D98 has no typed C interface yet */
 static inline call_sub_80E0D98_result call_sub_80E0D98(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 *r7) {
     R1 = r1;
     R2 = r2;
@@ -3100,7 +3100,7 @@ static inline call_sub_80E0D98_result call_sub_80E0D98(u32 r1, u32 r2, u32 r3, u
     R4 = r4;
     R5 = r5;
     R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(sub_80E0D98);
+    GUEST_CALL(object_spawnType4Obj7Linked_80E0D98);
     return (call_sub_80E0D98_result){ R2, R3, R4, R5, R6 };
 }
 

@@ -1,0 +1,65 @@
+name: battleObject_freeOverworldMapObject_80A86AC
+address: '0x080A86AC'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_freeOverworldMapObject_80A86AC. Calls FreeOverworldMapObject with
+  the incoming registers unchanged, then returns.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The whole function is a tail-style wrapper that calls FreeOverworldMapObject and returns, with
+    no other logic.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from battleObject_dispatchUpdateByCurAction_80A8654, which jumps through a table
+    keyed on the object's CurAction byte, so this is one of the per-action handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A86AC|battleObject_releaseOverworldMapObject_80A86AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee FreeOverworldMapObject clears the object's allocation bit and marks its slot free,
+    which matches a release action.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The only instruction between push and pop is bl FreeOverworldMapObject. battleObject_dispatchUpdateByCurAction_80A8654
+    refers to it, and that function jumps through a table keyed by CurAction.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The body is a push, one bl FreeOverworldMapObject and a pop. Nothing sets any register before
+    the call.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A86AC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: FreeOverworldMapObject is confirmed as releasing an overworld map object. The referrer is a
+    dispatcher keyed on CurAction, so this is one of its action handlers.
+open_questions:
+- The context does not show which CurAction value selects it.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80A86AC -> battleObject_freeOverworldMapObject_80A86AC
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Releases the overworld map object tied to
+  a battle object when its current action runs.'
+previous_names:
+- sub_80A86AC

@@ -81,6 +81,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Checks the link connection type and mode against the
   comm state, then sets the next comm state bytes and runs the wait-for-state update.
 

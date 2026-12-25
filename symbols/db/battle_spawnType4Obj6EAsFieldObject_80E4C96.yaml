@@ -1,0 +1,81 @@
+name: battle_spawnType4Obj6EAsFieldObject_80E4C96
+address: '0x080E4C96'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnType4Obj6EAsFieldObject_80E4C96. Spawns a type 4 object with index
+  0x6E. If that succeeds, it stores the caller''s r2 byte at +0x0E, copies the caller object''s byte at
+  +0x16, stores r6 at +0x2C, and calls setFieldBattleObject_800F614 with r2 = 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function calls object_spawnType4 with type 0x6e, then copies a byte from the caller's object
+    at offset 0x16 into the new object and stores a register value at offset 0x2c. It returns early if
+    the spawn fails.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It ends by calling setFieldBattleObject_800F614 with a flag of 1, which inserts the new object
+    into the battle states object list keyed by alliance and slot type.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: sub_80E4C96 and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4C96|battleObject_spawnFieldChildObject_80E4C96'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x6e then bl object_spawnType4. mov r0, r5 and beq skip the rest when the new pointer
+    is zero; the pop in between restores the caller''s r2 and r5. strb r2, [r0,#0xe]; ldrb r1, [r5,#0x16]
+    and strb r1, [r0,#0x16]; str r6, [r0,#0x2c]; mov r2, #1; bl setFieldBattleObject_800F614, with r0
+    the new object and r1 the copied byte.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 = 0x6E goes to object_spawnType4. 'mov r0, r5' sets the flags from the returned pointer,
+    and the following pop keeps them, so 'beq' skips all setup when the spawn gives 0.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4C96' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the pop, r2 and r5 are the caller's values again. The code writes r2 to new+0x0E, the
+    caller's +0x16 byte to new+0x16 and r6 to new+0x2C, then calls setFieldBattleObject_800F614 with r2
+    = 1.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers were found, and the C comment marks it as unused. The context does not show what
+    index 0x6E is.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+open_questions:
+- No caller is found, so the meaning of the r2 and r6 inputs and what object 0x6E is are not shown.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80E4C96 -> battle_spawnType4Obj6EAsFieldObject_80E4C96
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a child battle object from the current
+  one, copies its alliance and slot fields, and registers it as a field object.'
+previous_names:
+- sub_80E4C96

@@ -1,0 +1,77 @@
+name: battle_releaseStatusSlotThenDestroyOrRunPhase_80D787C
+address: '0x080D787C'
+kind: function
+status: probable
+summary: 'Proposed name: battle_releaseStatusSlotThenDestroyOrRunPhase_80D787C. Releases the object''s
+  status-list slot, then destroys the object if battle_isBattleOver returns nonzero or ExtraVars+4 is
+  0, and otherwise runs its phase handler.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updateStaticActor is listed as the caller, and it is a per-frame update for a static
+    battle actor, so this function is its per-frame tail step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D787C|battleObject_tickOrDestroyOnBattleEnd_80D787C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls battle_isBattleOver and checks ExtraVars+4. If the battle is over or that
+    value is zero, it calls battle_runObjectDestroy. Otherwise it calls object_runPhaseHandler. It also
+    releases a status list slot first.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl battle_statusListReleaseSlot_801DD34 and bl battle_isBattleOver run unconditionally. tst
+    r0, r0 / bne loc_80D7890 takes the destroy path. ldr r0, [r5,#oBattleObject_ExtraVars+4]; cmp r0,
+    #0; bne loc_80D7896 runs object_runPhaseHandler. A zero value falls through to battle_runObjectDestroy.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly calls battle_statusListReleaseSlot_801DD34 and battle_isBattleOver. A nonzero r0
+    branches to battle_runObjectDestroy.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D787C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When r0 is 0, a zero word at ExtraVars+4 also leads to destroy. A nonzero word leads to object_runPhaseHandler.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The given meaning of battle_isBattleOver says 0 means the battle should end. That reads opposite
+    to its name and to the C comment here, so this entry should state only the return value test and that
+    callee should be rechecked.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- What ExtraVars+4 stands for is not shown. The given description of battle_isBattleOver is unclear about
+  which return value means the battle has ended.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D787C -> battle_releaseStatusSlotThenDestroyOrRunPhase_80D787C
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame tick for a battle object that
+  destroys it once the battle is over or its extra variable is zero, and otherwise runs its phase handler.'
+previous_names:
+- sub_80D787C

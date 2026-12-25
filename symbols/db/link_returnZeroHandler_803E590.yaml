@@ -2,25 +2,23 @@ name: link_returnZeroHandler_803E590
 address: '0x0803E590'
 kind: function
 status: probable
-summary: 'Proposed name: link_returnZeroHandler_803E590. Returns 0 and writes no memory beyond its own
-  stack save; it fills entries 0 and 3 of the handler table used by sub_803E564.'
+summary: 'Proposed name: link_returnZeroHandler_803E590. Returns 0 and writes no memory beyond its own stack save;
+  it fills entries 0 and 3 of the handler table used by sub_803E564.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_803E564 reads a sub state byte and calls a handler from a six-entry table, and this function
-    is one of the referenced handlers. Its body only sets r0 to 0 and returns, which fits an empty table
-    slot.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E590|battle_linkSubStateNoOp_803E590'
-    bn6f | grep -v '// symdb:'
+  detail: sub_803E564 reads a sub state byte and calls a handler from a six-entry table, and this function is one
+    of the referenced handlers. Its body only sets r0 to 0 and returns, which fits an empty table slot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E590|battle_linkSubStateNoOp_803E590' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function pushes registers, sets r0 to 0, and pops them back. It has no memory access and
-    no calls.
+  detail: The function pushes registers, sets r0 to 0, and pops them back. It has no memory access and no calls.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'push {r4-r7,lr}; mov r0, #0; pop {r4-r7,pc}. off_803E578 lists sub_803E590+1 as its first and
-    fourth words.'
+  detail: 'push {r4-r7,lr}; mov r0, #0; pop {r4-r7,pc}. off_803E578 lists sub_803E590+1 as its first and fourth
+    words.'
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
@@ -60,7 +58,11 @@ changes:
   what: rename sub_803E590 -> link_returnZeroHandler_803E590
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Does nothing and returns zero, so it works
-  as an empty handler for one link sub state.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Does nothing and returns zero, so it works as an empty
+  handler for one link sub state.'
 previous_names:
 - sub_803E590

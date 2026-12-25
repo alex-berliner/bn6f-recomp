@@ -732,7 +732,7 @@ Next sub_8093074(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80930A4 ── */
+/* ── groundmanMinigame_updateTileMove_80930A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_8093258_result_sub_80930A4;
 /* register form: generated wrapper: sub_8093258 has no typed C interface yet */
@@ -969,15 +969,15 @@ static u32 update_groundman_minigame_move(Rec_handle_confirm_cancel_input_state 
     return 1;
 }
 
-/* sub_80930A4(r5 = minigame state, r7 = work pointer) -> r0 */
-Next sub_80930A4(void) {
+/* groundmanMinigame_updateTileMove_80930A4(r5 = minigame state, r7 = work pointer) -> r0 */
+Next groundmanMinigame_updateTileMove_80930A4(void) {
     u32 saved_r4 = R4;   /* the calls made along the way overwrite r4 */
     R0 = update_groundman_minigame_move(G(Rec_handle_confirm_cancel_input_state, R5), G(Rec_offset_ow_player_coords_params, R7));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809316C ── */
+/* ── groundmanMinigame_finishAfterMove_809316C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_8093258_result_sub_809316C;
 /* register form: generated wrapper: sub_8093258 has no typed C interface yet */
@@ -1034,8 +1034,8 @@ static u32 owPlayer_countdownFreezeStep(u32 arg) {
     return 0;
 }
 
-/* sub_809316C(r7 = arg) -> r0 (1 if the countdown expired, else 0) */
-Next sub_809316C(void) {
+/* groundmanMinigame_finishAfterMove_809316C(r7 = arg) -> r0 (1 if the countdown expired, else 0) */
+Next groundmanMinigame_finishAfterMove_809316C(void) {
     R0 = owPlayer_countdownFreezeStep(R7);
     RETURN_TO_CALLER();
 }

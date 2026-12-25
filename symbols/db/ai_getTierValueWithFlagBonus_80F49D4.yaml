@@ -2,40 +2,40 @@ name: ai_getTierValueWithFlagBonus_80F49D4
 address: '0x080F49D4'
 kind: function
 status: probable
-summary: 'Proposed name: ai_getTierValueWithFlagBonus_80F49D4. Returns the difficulty tier value for the
-  current AI attack: a value from the tier table via sub_800FE28, plus 30 when the object''s flag word
-  has any of the 0xA000 bits set.'
+summary: 'Proposed name: ai_getTierValueWithFlagBonus_80F49D4. Returns the difficulty tier value for the current
+  AI attack: a value from the tier table via sub_800FE28, plus 30 when the object''s flag word has any of the 0xA000
+  bits set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_startAiAttackA fills the AI attack-vars struct with the current difficulty tier and calls
-    this function during that setup, so the returned value is a tier-based parameter.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F49D4|ai_getTierValueWithFlagBonus_80F49D4'
-    bn6f | grep -v '// symdb:'
+  detail: battle_startAiAttackA fills the AI attack-vars struct with the current difficulty tier and calls this
+    function during that setup, so the returned value is a tier-based parameter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F49D4|ai_getTierValueWithFlagBonus_80F49D4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_800FE28 on a difficulty tier table entry (dword_80F49F4, bytes 0x1E,
-    0x18, 0x1E, 0x1E) to get a base value, calls object_getFlag, tests the result against 0xa000, and
-    adds 0x1E (30) to the base when any of those bits are set.
+  detail: The function calls sub_800FE28 on a difficulty tier table entry (dword_80F49F4, bytes 0x1E, 0x18, 0x1E,
+    0x1E) to get a base value, calls object_getFlag, tests the result against 0xa000, and adds 0x1E (30) to the
+    base when any of those bits are set.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The readable C calls sub_800FE28 with the table at dword_80F49F4 and r5, then calls object_getFlag
-    and tests the result against 0xA000. If any of those bits are set, it adds 0x1E (30).
+  detail: The readable C calls sub_800FE28 with the table at dword_80F49F4 and r5, then calls object_getFlag and
+    tests the result against 0xA000. If any of those bits are set, it adds 0x1E (30).
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F49D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table word 0x12181E1E, read as bytes, gives 1E, 1E, 18, 12, which matches the table values
-    the C comment describes.
+  detail: The table word 0x12181E1E, read as bytes, gives 1E, 1E, 18, 12, which matches the table values the C comment
+    describes.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_startAiAttackA is the probable caller that sets up the AI attack vars with the current
-    difficulty tier, which fits this return value.
+  detail: battle_startAiAttackA is the probable caller that sets up the AI attack vars with the current difficulty
+    tier, which fits this return value.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -60,5 +60,9 @@ changes:
   what: rename sub_80F49D4 -> ai_getTierValueWithFlagBonus_80F49D4
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F49D4

@@ -1,0 +1,76 @@
+name: battleObject_moveThenDrawCardForOpponent_80C35CE
+address: '0x080C35CE'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_moveThenDrawCardForOpponent_80C35CE. Adds X, Y and Z velocity to
+  position and lowers X velocity by 4.0 times the object''s facing step. When the timer reaches 0, it
+  sets animation 2, draws a card for the opposing player if one is found, plays sound 0x126 and sets phase
+  0xC.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each call adds the offset at [r5+0x34] to the velocity-like values at [r5+0x40], stores the
+    result back, and reduces X velocity by a constant times the enemy direction. It then decrements the
+    timer.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer reaches zero, the function sets the animation to 2, finds the player on the opposite
+    alliance, calls battle_drawCardToHand_800FC7C if one is found, plays sound 0x127, and sets phase 0xC.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_runPhase reaches this function through its phase dispatch table, so it is a per-frame
+    phase handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C35CE|battleObject_slideAndDrawCardOnTimerEnd_80C35CE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The words at +0x40, +0x44 and +0x48 are added to those at +0x34, +0x38 and +0x3C. The literal
+    at byte_80C3628 is bytes 00 00 04 00, which is 0x40000. It is multiplied by object_getEnemyDirection
+    and subtracted from XVelocity. When Timer reaches 0, CurAnim = 2. battle_findPlayer(Alliance ^ 1)
+    goes into r5 for battle_drawCardToHand_800FC7C, which is skipped if the result is 0. r0 = 0x27 + 0xff
+    = 0x126 goes to PlaySoundEffect, then 0xC is stored to CurPhaseAndPhaseInitialized.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The words at offsets 0x40 onward are added to those at 0x34 onward. The literal at byte_80C3628
+    is the word 0x00040000 (the =0x0 comment is misleading), which is multiplied by the direction and
+    subtracted from XVelocity.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C35CE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On timer zero, CurAnim is set to 2 and battle_findPlayer is called with Alliance xor 1. If the
+    result is not null, the card draw runs with r5 set to that player.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Sound id is 0x27 + 0xff = 0x126, then 0xC is written to CurPhaseAndPhaseInitialized.
+open_questions:
+- The context does not show what the object looks like or which effect in the game uses it.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80C35CE -> battleObject_moveThenDrawCardForOpponent_80C35CE
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Each frame slides the object by its offset
+  and velocity, and when the timer runs out it draws a card to the opposing side''s hand and ends the
+  phase.'
+previous_names:
+- sub_80C35CE

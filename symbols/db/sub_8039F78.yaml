@@ -99,6 +99,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Runs one frame of the wireless link handshake wait:
   when the link status flags show a connection, it clears link state, starts the battle music and sound, and moves
   the task state on; otherwise it shows a network script and advances the state byte.

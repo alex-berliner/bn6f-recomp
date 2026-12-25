@@ -1,0 +1,63 @@
+name: battleObject_actionSetSpriteAnimPtr_80A6D38
+address: '0x080A6D38'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_actionSetSpriteAnimPtr_80A6D38. Battle object sub-action that calls
+  sprite_setAnimPtrFromId with the registers it was entered with, then returns 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls sprite_setAnimPtrFromId, then sets r0 to 1 and returns. It is a thin wrapper
+    around that call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_runActionSubroutineDispatch_80A6A62 jumps to one of 19 sub-action handlers through
+    a jump table. This function is one of those handlers, and the returned 1 likely signals the step is
+    complete.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6D38|battleObject_setSpriteAnimPtrStep_80A6D38'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is `bl sprite_setAnimPtrFromId`, `mov r0, #1`, `pop {pc}`. It sets no argument registers
+    before the call. battleObject_runActionSubroutineDispatch_80A6A62 refers to it and is described as
+    jumping to its sub-action handlers through a jumptable.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is only push, bl sprite_setAnimPtrFromId, mov r0, #1 and pop. No register is set
+    up before the call, and the return value is always 1.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6D38' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer is the battle object action dispatcher, which jumps to sub-action handlers
+    through a jumptable. This supports the battleObject_action prefix.
+open_questions:
+- Which id the caller passes to sprite_setAnimPtrFromId is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80A6D38 -> battleObject_actionSetSpriteAnimPtr_80A6D38
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets the sprite animation pointer from an
+  id for a battle object sub-action and reports success.'
+previous_names:
+- sub_80A6D38

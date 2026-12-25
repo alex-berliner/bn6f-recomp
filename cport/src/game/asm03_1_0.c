@@ -5039,10 +5039,10 @@ Next start_postFadeSceneJump(void) {
 /* ── ow_checkCoordInteractionAllowed_80357AE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; bool z, n; } call_sub_809CA40_result;
-/* register form: generated wrapper: sub_809CA40 has no typed C interface yet */
+/* register form: generated wrapper: ow_testMapRecordEventFlag_809CA40 has no typed C interface yet */
 static inline call_sub_809CA40_result call_sub_809CA40(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_809CA40);
+    GUEST_CALL(ow_testMapRecordEventFlag_809CA40);
     return (call_sub_809CA40_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -5062,7 +5062,7 @@ static bool value_in_blocked_list(u8 value) {
 }
 
 /* Returns 1 if the current coordinate interaction may proceed, else 0.
- * Values 0x30..0x33 also need sub_809CA40 to match and key item 0x2C to be held. */
+ * Values 0x30..0x33 also need ow_testMapRecordEventFlag_809CA40 to match and key item 0x2C to be held. */
 u32 coord_interaction_allowed(void) {
     u8 value = eToolkit.GameStatePtr->CoordInteractionValue;
 

@@ -1,0 +1,70 @@
+name: battle_spawnThreeFrontDimmingRegions_80DF288
+address: '0x080DF288'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnThreeFrontDimmingRegions_80DF288. Takes entry r0 of the pointer table
+  off_80DF2CC and calls object_spawnFrontDimmingRegion three times, advancing that pointer by 8 bytes
+  after each call.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80DF218 calls this routine with its volley counter (0 to 2) as the argument. That counter
+    drives the three volley steps, which matches a routine that places a group of panel effects per step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF288|battleObject_spawnPanelVolleyRegions_80DF288'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a pointer from a table indexed by the argument times four, then calls object_spawnFrontDimmingRegion
+    three times, advancing the pointer by 8 bytes each time. The callee is documented as placing a region
+    on the panel in front of the owner, so the three calls place three panel regions.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'lsl r0, r0, #2, then ldr r0 from off_80DF2CC plus that offset. r4 counts from 0 to 2 around
+    bl object_spawnFrontDimmingRegion and add r0, #8. loc_80DF292 is only the loop label. The only listed
+    caller is sub_80DF218, described as a timed attack object that fires three volleys.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is shifted left by 2 and used to load a word from off_80DF2CC. A loop with r4 from 0 to 2
+    calls object_spawnFrontDimmingRegion and adds 8 to r0 each time.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF288' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller sub_80DF218 is described as calling it with steps 0, 1 and 2, which fits r0 being
+    a table index.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The contents of the table's 8-byte records are not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80DF288 -> battle_spawnThreeFrontDimmingRegions_80DF288
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns three front dimming regions for one
+  volley step, using a per-step entry from a lookup table.'
+previous_names:
+- sub_80DF288

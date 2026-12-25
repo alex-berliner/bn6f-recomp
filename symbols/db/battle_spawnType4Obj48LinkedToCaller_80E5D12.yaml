@@ -1,0 +1,87 @@
+name: battle_spawnType4Obj48LinkedToCaller_80E5D12
+address: '0x080E5D12'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnType4Obj48LinkedToCaller_80E5D12. Spawns a type 4 object with ID
+  0x48 and, if one is free, links it to the caller''s object, copies its alliance and direction flip,
+  copies the new object''s X, Y, Z into its velocity fields, stores r7 in ExtraVars, writes the object
+  to [r7] if r7 is not 0, and returns it (0 if none).'
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 4 child object tied to the
+  current object, copying its alliance, direction and position, and linking both ways.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_spawnType4 with type 0x48, which is the same state ID handled by the type 4 state
+    dispatcher, and returns early if the spawn fails.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Stores the parent object pointer in the child's RelatedObject1Ptr, copies AllianceAndDirectionFlip,
+    and copies X, Y and Z into the child's velocity fields.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80BE190 (attack wind-up) and ai_chargedAttackSpawnFollowup (charged attack) both spawn temporary
+    attack objects, which matches a helper that creates a linked attack child.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5D12|battleObject_spawnLinkedType4Child_80E5D12'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x48 then bl object_spawnType4. mov r0, r5 / pop {r5} / beq returns early with 0 when
+    no object came back. str r5,[r0,#RelatedObject1Ptr] runs after r5 is popped, so it is the caller''s
+    object. The alliance and direction halfword is read from r5 and written to r0. ldr r1,[r0,#X] then
+    str r1,[r0,#XVelocity], and the same for Y and Z. Both sides use r0, so the position is not copied
+    from the caller. str r7,[r0,#ExtraVars], then tst r7, r7 and str r0,[r7] when r7 is nonzero.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly calls object_spawnType4 with r0=0x48 and returns the new r5 in r0 after restoring
+    the caller's r5. A zero result skips all the setup.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5D12' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It stores the caller's r5 in RelatedObject1, copies AllianceAndDirectionFlip, copies the child's
+    own X, Y, Z into XVelocity, YVelocity, ZVelocity, stores r7 in ExtraVars and conditionally does str
+    r0, [r7].
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both callers are attack routines that are described as spawning a temporary attack object, which
+    is consistent with this spawn helper.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+open_questions:
+- The context does not show what the type 4 object with index 0x48 is, or what r1 to r4 passed to the
+  spawn mean.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''writes
+  the object to [r7]'' is stated as unconditional, but the code skips the write when r7 is 0 (tst r7,
+  r7; beq).'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80E5D12 -> battle_spawnType4Obj48LinkedToCaller_80E5D12
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E5D12

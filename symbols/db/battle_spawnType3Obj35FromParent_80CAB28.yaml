@@ -1,0 +1,74 @@
+name: battle_spawnType3Obj35FromParent_80CAB28
+address: '0x080CAB28'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnType3Obj35FromParent_80CAB28. Unused code: spawns a type 3 object
+  with type 0x35 (r1 to r4 passed through). If the spawn succeeds, it copies the parent''s byte +0x16
+  to the child, zeroes the child''s byte +0x0E and stores r6 at the child''s +0x2C.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_spawnType3 with type 0x35, and only copies fields into the new object when the
+    spawn returned a non-null pointer (beq skips the copy on failure).
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Copies the byte at r5+0x16 into the new object's +0x16 and stores r6 at +0x2c, so the new object
+    is linked to its creator.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller, sub_80CAB44, passes it a packed position word in r4 and spawns the child
+    at that spot, which matches a child-spawn helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAB28|battleObject_spawnOwnedChild_80CAB28'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x35; bl object_spawnType3. Then mov r0, r5 and pop {r5} leave the new object in r0
+    and the parent in r5, and beq skips the writes when r0 is 0. ldrb r1,[r5,#0x16]; strb r1,[r0,#0x16];
+    strb 0 to [r0,#0xe]; str r6,[r0,#0x2c]. The C header says the coverage list marks it unused.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is set to 0x35 before bl object_spawnType3. The new r5 is moved to r0, which sets the flags,
+    the parent's r5 is popped back, and beq skips the writes if no object was made.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAB28' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ldrb and strb copy [r5,#0x16] to [r0,#0x16]. 0 is stored at [r0,#0x0E] and r6 at [r0,#0x2C].
+    The C file marks the code as unused.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- What type 0x35 is and what the value in r6 means.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80CAB28 -> battle_spawnType3Obj35FromParent_80CAB28
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x35 child battle object,
+  copies the parent''s byte at offset 0x16 into it, clears its offset 0x0E byte, and stores a caller-supplied
+  pointer at offset 0x2C.'
+previous_names:
+- sub_80CAB28

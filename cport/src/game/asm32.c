@@ -1377,7 +1377,7 @@ Next ai_highlightAttackAreaPanels(void) {
 /* ── sub_810DF2E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; BattleObject *r5; AIAttackVars *r7; } call_sub_80D8400_result;
-/* register form: generated wrapper: sub_80D8400 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnType3Object97AtPanel_80D8400 has no typed C interface yet */
 static inline call_sub_80D8400_result call_sub_80D8400(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -1386,19 +1386,19 @@ static inline call_sub_80D8400_result call_sub_80D8400(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     R6 = r6;
-    GUEST_CALL(sub_80D8400);
+    GUEST_CALL(battle_spawnType3Object97AtPanel_80D8400);
     return (call_sub_80D8400_result){ R1, G(BattleObject, R5), G(AIAttackVars, R7) };
 }
 
 /* Registers the sweep leaves behind for sub_810DF2E's adapter. r1 comes from the
- * last sub_80D8400 call and is already in place, so it is not returned here.
+ * last battle_spawnType3Object97AtPanel_80D8400 call and is already in place, so it is not returned here.
  * r4 and r6 are passed in and handed back so the adapter can restore them. */
 
 #define SWEEP_CELL_COUNT 4
-#define SWEEP_CALL_PARAM 0x7800u /* r4 argument to sub_80D8400 */
+#define SWEEP_CALL_PARAM 0x7800u /* r4 argument to battle_spawnType3Object97AtPanel_80D8400 */
 
 /* Visits the four cells of the attack pattern. Each cell is offset by the
- * attack's boost nibbles, and sub_80D8400 is called with that cell's slot. */
+ * attack's boost nibbles, and battle_spawnType3Object97AtPanel_80D8400 is called with that cell's slot. */
 AttackSweepResult sweep_attack_cells(BattleObject *battle_obj, AIAttackVars *ai_vars,
                                             u32 saved_r4, u32 saved_r6) {
     /* Two index bytes select a row, then a pattern, from a two-level pointer table. */
@@ -12722,14 +12722,14 @@ Next battle_initRngPanelState(void) {
 /* ── object_startFlinchState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { BattleObject *r5; u32 r6, r7; } call_sub_80BCB12_result;
-/* register form: generated wrapper: sub_80BCB12 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnType1Index1DChild_80BCB12 has no typed C interface yet */
 static inline call_sub_80BCB12_result call_sub_80BCB12(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_80BCB12);
+    GUEST_CALL(battleObject_spawnType1Index1DChild_80BCB12);
     return (call_sub_80BCB12_result){ G(BattleObject, R5), R6, R7 };
 }
 

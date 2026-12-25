@@ -1,0 +1,70 @@
+name: battle_spawnThreePanelsAhead_80CD886
+address: '0x080CD886'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnThreePanelsAhead_80CD886. Calls sub_80CD830 with r0-r3 unchanged
+  and r4 = (the r5 object''s PanelXY + 3 * its front direction) << 16, which is the packed panel three
+  columns ahead of it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_getFrontDirection (a +1/-1 facing multiplier), multiplies it by 3,
+    adds the result to the object's PanelXY halfword, and passes the shifted value to sub_80CD830. The
+    offset is three panels along the facing direction.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, ai_tieredAttackStep, spawns a temporary attack at the object's attack data,
+    so this function plausibly places that attack three panels in front of the object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD886|ai_spawnAttackThreePanelsAhead_80CD886'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r0-r3 are pushed around object_getFrontDirection, and its result is multiplied by 3 into r7.
+    ldrh r4, PanelXY; add r4, r4, r7; lsl r4, #0x10; bl sub_80CD830. The known meaning of sub_80CD830
+    is that it spawns a type 3 child object.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly saves r0-r3, multiplies the result of object_getFrontDirection by 3, restores r0-r3,
+    adds the product to the PanelXY halfword, shifts left by 16 and calls sub_80CD830.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD886' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee is described as spawning a type 3 object with index 0x4A, which supports the word
+    spawn in the name. That entry is still a hypothesis.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The context does not show what the spawned object is or what r0-r3 carry.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80CD886 -> battle_spawnThreePanelsAhead_80CD886
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Computes a point three panels ahead of the
+  object in its facing direction and hands it to sub_80CD830 for placing an attack there.'
+previous_names:
+- sub_80CD886

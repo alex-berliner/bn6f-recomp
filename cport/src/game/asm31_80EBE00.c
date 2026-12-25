@@ -961,7 +961,7 @@ static inline call_object_getFrontDirection_result_ai_stepMultishotAttack call_o
 }
 
 typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_80C5176_result;
-/* register form: generated wrapper: sub_80C5176 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnType3Object1_80C5176 has no typed C interface yet */
 static inline call_sub_80C5176_result call_sub_80C5176(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -970,7 +970,7 @@ static inline call_sub_80C5176_result call_sub_80C5176(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80C5176);
+    GUEST_CALL(battle_spawnType3Object1_80C5176);
     return (call_sub_80C5176_result){ R1, R2, R3, R5, R7 };
 }
 
@@ -1279,7 +1279,7 @@ static inline u32 call_object_reservePanel_ai_dashAttackStep(u32 panel_x, u32 pa
 }
 
 typedef struct { u32 r1, r2, r3, r5; AIAttackVars *r7; } call_sub_80DB666_result;
-/* register form: generated wrapper: sub_80DB666 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnType3AFChild_80DB666 has no typed C interface yet */
 static inline call_sub_80DB666_result call_sub_80DB666(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R1 = r1;
     R2 = r2;
@@ -1288,7 +1288,7 @@ static inline call_sub_80DB666_result call_sub_80DB666(u32 r1, u32 r2, u32 r3, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80DB666);
+    GUEST_CALL(battle_spawnType3AFChild_80DB666);
     return (call_sub_80DB666_result){ R1, R2, R3, R5, G(AIAttackVars, R7) };
 }
 
@@ -1370,7 +1370,7 @@ DashStepRegs ai_dash_attack_step(u32 r1_in, u32 r3_in, BattleObject *obj, AIAtta
     return dash_attack_impact(obj, vars);
 }
 
-/* register form: the sub_80DB666 wrappers overwrite r4 and r6, but the original
+/* register form: the battle_spawnType3AFChild_80DB666 wrappers overwrite r4 and r6, but the original
  * pops both back from the stack before returning, so the entry values are
  * saved here and written back after the call. */
 Next ai_dashAttackStep(void) {
@@ -8659,7 +8659,7 @@ static inline u32 call_object_getFrontDirection_ai_chargedAttackSpawnFollowup(u3
 }
 
 typedef struct { BattleObject *r0; u32 r1, r2, r3, r5, r6; bool c, v; } call_sub_80E5D12_result;
-/* register form: generated wrapper: sub_80E5D12 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnType4Obj48LinkedToCaller_80E5D12 has no typed C interface yet */
 static inline call_sub_80E5D12_result call_sub_80E5D12(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
     R1 = r1;
     R2 = r2;
@@ -8667,7 +8667,7 @@ static inline call_sub_80E5D12_result call_sub_80E5D12(u32 r1, u32 r2, u32 r3, u
     R4 = r4;
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_80E5D12);
+    GUEST_CALL(battle_spawnType4Obj48LinkedToCaller_80E5D12);
     return (call_sub_80E5D12_result){ G(BattleObject, R0), R1, R2, R3, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -9570,7 +9570,7 @@ static inline call_object_getFrontDirection_result_sub_80EDE98 call_object_getFr
 }
 
 typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_80D398E_result;
-/* register form: generated wrapper: sub_80D398E has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnType3Object76AtPanel_80D398E has no typed C interface yet */
 static inline call_sub_80D398E_result call_sub_80D398E(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -9579,7 +9579,7 @@ static inline call_sub_80D398E_result call_sub_80D398E(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80D398E);
+    GUEST_CALL(battle_spawnType3Object76AtPanel_80D398E);
     return (call_sub_80D398E_result){ R1, R2, R3, R5, R7 };
 }
 
@@ -13100,8 +13100,8 @@ L_080EE8E2:;
     r4 = r4 + 3;
     /* 080EE8EA: ldr r6, [r7,#oAIAttackVars_Damage] */
     r6 = LD32(r7 + oAIAttackVars_Damage);
-    /* 080EE8EC: bl sub_80D981C */
-    { R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80EE8F0 | 1u; CALL_LEAF(sub_80D981C, 0x80EE8F0); SYNC_CHECK(0x80EE8F0, R5, R7); r1 = R1; r2 = R2; lr = LR; RET_ASSERT(0x80EE8F0); }
+    /* 080EE8EC: bl battleObject_spawnType3A1_80D981C */
+    { R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80EE8F0 | 1u; CALL_LEAF(battleObject_spawnType3A1_80D981C, 0x80EE8F0); SYNC_CHECK(0x80EE8F0, R5, R7); r1 = R1; r2 = R2; lr = LR; RET_ASSERT(0x80EE8F0); }
     /* 080EE8F0: mov r0, #0xc4 */
     r0 = 0xC4;
     /* 080EE8F2: bl PlaySoundEffect */
@@ -15439,8 +15439,8 @@ L_080EEF02:;
       ST32(a + 8, r2);
       ST32(a + 12, r3);
     }
-    /* 080EEF3A: bl sub_80DB970 */
-    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80EEF3E | 1u; CALL_LEAF(sub_80DB970, 0x80EEF3E); SYNC_CHECK(0x80EEF3E, R5, R7); lr = LR; RET_ASSERT(0x80EEF3E); }
+    /* 080EEF3A: bl battle_spawnType3ObjectB1AtPanel_80DB970 */
+    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80EEF3E | 1u; CALL_LEAF(battle_spawnType3ObjectB1AtPanel_80DB970, 0x80EEF3E); SYNC_CHECK(0x80EEF3E, R5, R7); lr = LR; RET_ASSERT(0x80EEF3E); }
     /* 080EEF3E: pop {r0-r3} */
     { u32 a = SP;
       r0 = LD32(a);
@@ -16803,8 +16803,8 @@ L_080EF2D2:;
     r4 = 0;
     /* 080EF2F2: ldr r6, [r7,#oAIAttackVars_Damage] */
     r6 = LD32(r7 + oAIAttackVars_Damage);
-    /* 080EF2F4: bl sub_80DDBAC */
-    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80EF2F8 | 1u; CALL_LEAF(sub_80DDBAC, 0x80EF2F8); SYNC_CHECK(0x80EF2F8, R5, R7); r1 = R1; r2 = R2; r3 = R3; lr = LR; RET_ASSERT(0x80EF2F8); }
+    /* 080EF2F4: bl battleObject_spawnType3C4AtPanel_80DDBAC */
+    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80EF2F8 | 1u; CALL_LEAF(battleObject_spawnType3C4AtPanel_80DDBAC, 0x80EF2F8); SYNC_CHECK(0x80EF2F8, R5, R7); r1 = R1; r2 = R2; r3 = R3; lr = LR; RET_ASSERT(0x80EF2F8); }
     /* 080EF2F8: mov r0, #0xc8 */
     r0 = 0xC8;
     /* 080EF2FA: add r0, #0xff */
@@ -17075,7 +17075,7 @@ static inline call_object_setAnimation_result_ai_attackPanelStrikes call_object_
 }
 
 typedef struct { u32 r1, r2, r3; Rec_spawn_panel_object_sub_80DDDCC_source *r5; u32 r7; } call_sub_80DDDCC_result;
-/* register form: generated wrapper: sub_80DDDCC has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnType3C5AtPanel_80DDDCC has no typed C interface yet */
 static inline call_sub_80DDDCC_result call_sub_80DDDCC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -17084,7 +17084,7 @@ static inline call_sub_80DDDCC_result call_sub_80DDDCC(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80DDDCC);
+    GUEST_CALL(battleObject_spawnType3C5AtPanel_80DDDCC);
     return (call_sub_80DDDCC_result){ R1, R2, R3, G(Rec_spawn_panel_object_sub_80DDDCC_source, R5), R7 };
 }
 
@@ -18879,8 +18879,8 @@ L_080EFA9E:;
     r6 = LD32(r7 + oAIAttackVars_Damage);
     /* 080EFAE4: add r7, #0x30 */
     r7 = r7 + 0x30;
-    /* 080EFAE6: bl sub_80DB666 */
-    { R2 = r2; R3 = r3; R4 = r4; R6 = r6; R7 = r7; SYNC_SNAP(R5) LR = (u32)0x80EFAEA | 1u; CALL_LEAF(sub_80DB666, 0x80EFAEA); SYNC_CHECK(0x80EFAEA, R5); r2 = R2; r3 = R3; lr = LR; c = cpu.c; v = cpu.v; RET_ASSERT(0x80EFAEA); }
+    /* 080EFAE6: bl battle_spawnType3AFChild_80DB666 */
+    { R2 = r2; R3 = r3; R4 = r4; R6 = r6; R7 = r7; SYNC_SNAP(R5) LR = (u32)0x80EFAEA | 1u; CALL_LEAF(battle_spawnType3AFChild_80DB666, 0x80EFAEA); SYNC_CHECK(0x80EFAEA, R5); r2 = R2; r3 = R3; lr = LR; c = cpu.c; v = cpu.v; RET_ASSERT(0x80EFAEA); }
     /* 080EFAEA: pop {r7} */
     { u32 a = SP;
       r7 = LD32(a);
@@ -23029,7 +23029,7 @@ static inline call_object_getPanelParameters_result call_object_getPanelParamete
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6, r7; } call_sub_80C8DE0_result_aiAttack_spawnHitsOnPanelsAhead_80F08BA;
-/* register form: generated wrapper: sub_80C8DE0 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnType3Object26OnPanel_80C8DE0 has no typed C interface yet */
 static inline call_sub_80C8DE0_result_aiAttack_spawnHitsOnPanelsAhead_80F08BA call_sub_80C8DE0_aiAttack_spawnHitsOnPanelsAhead_80F08BA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -23038,7 +23038,7 @@ static inline call_sub_80C8DE0_result_aiAttack_spawnHitsOnPanelsAhead_80F08BA ca
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80C8DE0);
+    GUEST_CALL(battle_spawnType3Object26OnPanel_80C8DE0);
     return (call_sub_80C8DE0_result_aiAttack_spawnHitsOnPanelsAhead_80F08BA){ R1, R2, R3, R5, R6, R7 };
 }
 
@@ -23821,8 +23821,8 @@ L_080F0AB6:;
     nz = r0 & r0;
     /* 080F0AF8: beq locret_80F0B0C */
     if (COND_EQ) goto L_080F0B0C;
-    /* 080F0AFA: bl sub_80E3FC4 */
-    { R0 = r0; SYNC_SNAP(R5, R7) LR = (u32)0x80F0AFE | 1u; CALL_LEAF(sub_80E3FC4, 0x80F0AFE); SYNC_CHECK(0x80F0AFE, R5, R7); r1 = R1; lr = LR; nz = cpu.nz; RET_ASSERT(0x80F0AFE); }
+    /* 080F0AFA: bl object_setDestroyState_80E3FC4 */
+    { R0 = r0; SYNC_SNAP(R5, R7) LR = (u32)0x80F0AFE | 1u; CALL_LEAF(object_setDestroyState_80E3FC4, 0x80F0AFE); SYNC_CHECK(0x80F0AFE, R5, R7); r1 = R1; lr = LR; nz = cpu.nz; RET_ASSERT(0x80F0AFE); }
     /* 080F0AFE: b locret_80F0B0C */
     goto L_080F0B0C;
 L_080F0B00:;
@@ -25180,8 +25180,8 @@ L_080F0DEC:;
     nz = r0 & r0;
     /* 080F0E24: beq locret_80F0E38 */
     if (COND_EQ) goto L_080F0E38;
-    /* 080F0E26: bl sub_80D1A00 */
-    { R0 = r0; SYNC_SNAP(R5, R7) LR = (u32)0x80F0E2A | 1u; CALL_LEAF(sub_80D1A00, 0x80F0E2A); SYNC_CHECK(0x80F0E2A, R5, R7); r1 = R1; lr = LR; nz = cpu.nz; RET_ASSERT(0x80F0E2A); }
+    /* 080F0E26: bl battle_objectSetStateWord8_80D1A00 */
+    { R0 = r0; SYNC_SNAP(R5, R7) LR = (u32)0x80F0E2A | 1u; CALL_LEAF(battle_objectSetStateWord8_80D1A00, 0x80F0E2A); SYNC_CHECK(0x80F0E2A, R5, R7); r1 = R1; lr = LR; nz = cpu.nz; RET_ASSERT(0x80F0E2A); }
     /* 080F0E2A: b locret_80F0E38 */
     goto L_080F0E38;
 L_080F0E2C:;
@@ -25282,8 +25282,8 @@ static Next L_ai_attackFrontAndVertical(void) {
     r4 = 0;
     /* 080F0E56: ldr r6, [r7,#oAIAttackVars_Damage] */
     r6 = LD32(r7 + oAIAttackVars_Damage);
-    /* 080F0E58: bl sub_80D0996 */
-    { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80F0E5C | 1u; CALL_LEAF(sub_80D0996, 0x80F0E5C); SYNC_CHECK(0x80F0E5C, R5, R7); r2 = R2; lr = LR; RET_ASSERT(0x80F0E5C); }
+    /* 080F0E58: bl battleObject_spawnType3Object62_80D0996 */
+    { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80F0E5C | 1u; CALL_LEAF(battleObject_spawnType3Object62_80D0996, 0x80F0E5C); SYNC_CHECK(0x80F0E5C, R5, R7); r2 = R2; lr = LR; RET_ASSERT(0x80F0E5C); }
 L_080F0E5C:;
     /* 080F0E5C: ldrb r0, [r5,#oBattleObject_PanelX] */
     r0 = LD8(r5 + oBattleObject_PanelX);
@@ -25314,8 +25314,8 @@ L_080F0E5C:;
     r4 = 0;
     /* 080F0E72: ldr r6, [r7,#oAIAttackVars_Damage] */
     r6 = LD32(r7 + oAIAttackVars_Damage);
-    /* 080F0E74: bl sub_80D0996 */
-    { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80F0E78 | 1u; CALL_LEAF(sub_80D0996, 0x80F0E78); SYNC_CHECK(0x80F0E78, R5, R7); r2 = R2; lr = LR; RET_ASSERT(0x80F0E78); }
+    /* 080F0E74: bl battleObject_spawnType3Object62_80D0996 */
+    { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80F0E78 | 1u; CALL_LEAF(battleObject_spawnType3Object62_80D0996, 0x80F0E78); SYNC_CHECK(0x80F0E78, R5, R7); r2 = R2; lr = LR; RET_ASSERT(0x80F0E78); }
 L_080F0E78:;
     /* 080F0E78: ldrb r0, [r5,#oBattleObject_PanelX] */
     r0 = LD8(r5 + oBattleObject_PanelX);
@@ -25346,8 +25346,8 @@ L_080F0E78:;
     r4 = 0;
     /* 080F0E8E: ldr r6, [r7,#oAIAttackVars_Damage] */
     r6 = LD32(r7 + oAIAttackVars_Damage);
-    /* 080F0E90: bl sub_80D0996 */
-    { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80F0E94 | 1u; CALL_LEAF(sub_80D0996, 0x80F0E94); SYNC_CHECK(0x80F0E94, R5, R7); r0 = R0; r1 = R1; r2 = R2; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; RET_ASSERT(0x80F0E94); }
+    /* 080F0E90: bl battleObject_spawnType3Object62_80D0996 */
+    { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x80F0E94 | 1u; CALL_LEAF(battleObject_spawnType3Object62_80D0996, 0x80F0E94); SYNC_CHECK(0x80F0E94, R5, R7); r0 = R0; r1 = R1; r2 = R2; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; RET_ASSERT(0x80F0E94); }
 L_080F0E94:;
     /* 080F0E94: pop {r4,r6,pc} */
     { u32 a = SP;
@@ -28219,8 +28219,8 @@ L_080F1504:;
     /* 080F1512: tst r0, r0 */
     if ((r0 & r0) == 0) goto L_080F151A;
     /* 080F1514: beq loc_80F151A */
-    /* 080F1516: bl sub_80DB03E */
-    { R0 = r0; R4 = r4; SYNC_SNAP(R7) LR = (u32)0x80F151A | 1u; CALL_LEAF(sub_80DB03E, 0x80F151A); SYNC_CHECK(0x80F151A, R7); lr = LR; RET_ASSERT(0x80F151A); }
+    /* 080F1516: bl battle_spawnEffect0AndSetObjectState8_80DB03E */
+    { R0 = r0; R4 = r4; SYNC_SNAP(R7) LR = (u32)0x80F151A | 1u; CALL_LEAF(battle_spawnEffect0AndSetObjectState8_80DB03E, 0x80F151A); SYNC_CHECK(0x80F151A, R7); lr = LR; RET_ASSERT(0x80F151A); }
 L_080F151A:;
     /* 080F151A: add r4, #4 */
     r4 = r4 + 4;
@@ -37115,7 +37115,7 @@ static inline call_object_getPanelParameters_result_battle_scanAdjacentPanels ca
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_80C8DE0_result;
-/* register form: generated wrapper: sub_80C8DE0 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnType3Object26OnPanel_80C8DE0 has no typed C interface yet */
 static inline call_sub_80C8DE0_result call_sub_80C8DE0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -37124,12 +37124,12 @@ static inline call_sub_80C8DE0_result call_sub_80C8DE0(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80C8DE0);
+    GUEST_CALL(battle_spawnType3Object26OnPanel_80C8DE0);
     return (call_sub_80C8DE0_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
 /* Scan the four orthogonal neighbours of an object's panel (left, right, up, down).
- * For each neighbour whose panel parameters have bit 0x10 set, call sub_80C8DE0.
+ * For each neighbour whose panel parameters have bit 0x10 set, call battle_spawnType3Object26OnPanel_80C8DE0.
  * The (dx, dy) offsets are byte pairs at byte_80F3824. The loop runs four times. */
 void scan_adjacent_panels(BattleObject *object, u32 arg2, u32 arg4, u32 arg6) {
     for (u32 dir = 0; dir < 4; dir++) {
@@ -39051,7 +39051,7 @@ static inline call_PlaySoundEffect_result_ai_woodAttackChargeTick call_PlaySound
 
 u32 set_object_destroy_state(BattleObject *object);
 typedef struct { u32 result; bool z; bool n; } call_sub_80E3FC4_result_ai_woodAttackChargeTick;
-/* generated wrapper: sub_80E3FC4 calls its typed function set_object_destroy_state directly (C values, no guest registers) */
+/* generated wrapper: object_setDestroyState_80E3FC4 calls its typed function set_object_destroy_state directly (C values, no guest registers) */
 static inline call_sub_80E3FC4_result_ai_woodAttackChargeTick call_sub_80E3FC4_ai_woodAttackChargeTick(BattleObject *object) {
     u32 result = set_object_destroy_state(object);
     return (call_sub_80E3FC4_result_ai_woodAttackChargeTick){ result, result == 0, (s32)result < 0 };
@@ -40672,7 +40672,7 @@ static inline void call_object_setFlag1_aiAttack_landOnFuturePanelAndExit_80F455
 
 u32 set_object_destroy_state(BattleObject *object);
 typedef struct { u32 result; bool z; bool n; } call_sub_80E3FC4_result;
-/* generated wrapper: sub_80E3FC4 calls its typed function set_object_destroy_state directly (C values, no guest registers) */
+/* generated wrapper: object_setDestroyState_80E3FC4 calls its typed function set_object_destroy_state directly (C values, no guest registers) */
 static inline call_sub_80E3FC4_result call_sub_80E3FC4(BattleObject *object) {
     u32 result = set_object_destroy_state(object);
     return (call_sub_80E3FC4_result){ result, result == 0, (s32)result < 0 };
@@ -40697,7 +40697,7 @@ static inline call_object_exitAttackState_result_aiAttack_landOnFuturePanelAndEx
  * Flags: the adapter sets C and V with a compare, then N and Z from flag_value.
  *   - Landing path: C = 0 (the LSL #22 shifts out a 0 and later callees leave C
  *     alone); V = the V that object_updateCollisionPanels returned; N/Z from the
- *     PanelParamFlags2 test, or from sub_80E3FC4 when it is non-zero.
+ *     PanelParamFlags2 test, or from object_setDestroyState_80E3FC4 when it is non-zero.
  *   - Countdown still running: SUBS gives C = 1, V = 0, N/Z from the new timer.
  *   - Countdown finished: the flags are those object_exitAttackState returned.
  */
@@ -40769,7 +40769,7 @@ static LandingResult_aiAttack_landOnFuturePanelAndExit_80F455C landOnFuturePanel
             /* tst of zero: Z set, N clear; r0 stays 0. */
             return landing_result_aiAttack_landOnFuturePanelAndExit_80F455C((u32)(uintptr_t)panelParamFlags2, cleared.collision_data, cleared.flags, false, collision.v, 0);
         }
-        /* sub_80E3FC4 leaves r0 alone; its N/Z come from its result. */
+        /* object_setDestroyState_80E3FC4 leaves r0 alone; its N/Z come from its result. */
         sub = call_sub_80E3FC4(panelParamFlags2);
         subFlagValue = flag_value_from_zn(sub.z, sub.n);
         return landing_result_aiAttack_landOnFuturePanelAndExit_80F455C((u32)(uintptr_t)panelParamFlags2, sub.result, cleared.flags, false, collision.v, subFlagValue);
@@ -48746,7 +48746,7 @@ Next battle_spawnEffectInFrontOfSelf(void) {
 /* ── aiAttack_dispatchAllianceParams_80F62EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r5, r7; bool c, v; } call_sub_80D16D6_result;
-/* register form: generated wrapper: sub_80D16D6 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnType3_0x67AtPanel_80D16D6 has no typed C interface yet */
 static inline call_sub_80D16D6_result call_sub_80D16D6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 *r6) {
     R0 = r0;
     R1 = r1;
@@ -48755,11 +48755,11 @@ static inline call_sub_80D16D6_result call_sub_80D16D6(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R5 = r5;
     R6 = (u32)(uintptr_t)r6;
-    GUEST_CALL(sub_80D16D6);
+    GUEST_CALL(battleObject_spawnType3_0x67AtPanel_80D16D6);
     return (call_sub_80D16D6_result){ R1, R3, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Two bytes per alliance, passed as sub_80D16D6's first two arguments.
+/* Two bytes per alliance, passed as battleObject_spawnType3_0x67AtPanel_80D16D6's first two arguments.
  * From the table 0x01060101: alliance 0 -> (1, 1), alliance 1 -> (6, 1),
  * which look like the panel column and row on each side of the field. */
 enum {
@@ -48768,7 +48768,7 @@ enum {
     SPAWN_PANEL_ENTRY_SIZE = 2
 };
 
-/* Launch sub_80D16D6 from the home position of the attacker's side, using the
+/* Launch battleObject_spawnType3_0x67AtPanel_80D16D6 from the home position of the attacker's side, using the
  * AI's current attack settings. `arg3` is passed through untouched.
  * r1, r3, C and V are left as the callee sets them. */
 void start_attack_from_side_panel(u32 arg3, BattleObject *object, AIAttackVars *attack_vars) {
@@ -51695,14 +51695,14 @@ static inline call_PlaySoundEffect_result_sub_80F6C96 call_PlaySoundEffect_sub_8
 }
 
 typedef struct { u32 r5, r6, r7; } call_sub_80E7BD8_result_sub_80F6C96;
-/* register form: generated wrapper: sub_80E7BD8 has no typed C interface yet */
+/* register form: generated wrapper: object_spawnType4Id0x64Child_80E7BD8 has no typed C interface yet */
 static inline call_sub_80E7BD8_result_sub_80F6C96 call_sub_80E7BD8_sub_80F6C96(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_80E7BD8);
+    GUEST_CALL(object_spawnType4Id0x64Child_80E7BD8);
     return (call_sub_80E7BD8_result_sub_80F6C96){ R5, R6, R7 };
 }
 
@@ -53683,18 +53683,18 @@ Next ai_spawnTierScaledAttack(void) {
 /* ── sub_80F7500 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 result, out_b, out_c, out_d; } call_sub_80E7BD8_result;
-/* register form: generated wrapper: sub_80E7BD8 has no typed C interface yet */
+/* register form: generated wrapper: object_spawnType4Id0x64Child_80E7BD8 has no typed C interface yet */
 static inline call_sub_80E7BD8_result call_sub_80E7BD8(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_80E7BD8);
+    GUEST_CALL(object_spawnType4Id0x64Child_80E7BD8);
     return (call_sub_80E7BD8_result){ R0, R5, R6, R7 };
 }
 
-/* Spawns through sub_80E7BD8 with the low halfword of `param` moved into the upper
+/* Spawns through object_spawnType4Id0x64Child_80E7BD8 with the low halfword of `param` moved into the upper
  * half of the callee's fourth argument; the lower half and the third argument are zero.
  * Returns the callee's result. Its other outputs are left as the callee set them. */
 u32 spawn_with_high_param(u32 param, u32 first_arg, u32 second_arg, u32 caller_object) {
@@ -68646,7 +68646,7 @@ Next sub_80FB81E(void) {
 /* ── battleObject_spawnChildAtPanelFromParams_80FB874 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_80D5C00_result;
-/* register form: generated wrapper: sub_80D5C00 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnType3Obj84AtPanel_80D5C00 has no typed C interface yet */
 static inline call_sub_80D5C00_result call_sub_80D5C00(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -68655,11 +68655,11 @@ static inline call_sub_80D5C00_result call_sub_80D5C00(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80D5C00);
+    GUEST_CALL(battleObject_spawnType3Obj84AtPanel_80D5C00);
     return (call_sub_80D5C00_result){ R1, R2, R3, R5, R7 };
 }
 
-/* Call sub_80D5C00 at the object's current panel, taking its other arguments
+/* Call battleObject_spawnType3Obj84AtPanel_80D5C00 at the object's current panel, taking its other arguments
  * from the parameter record (bytes 2 and 3, and the word at 8).
  * arg3 is handed through from the caller. */
 static void call_sub_80D5C00_at_object_panel(u32 arg3, BattleObject *object, AIAttackVars *params) {
@@ -68672,7 +68672,7 @@ static void call_sub_80D5C00_at_object_panel(u32 arg3, BattleObject *object, AIA
     call_sub_80D5C00(panelX, panelY, byteParam2, arg3, byteParam3, (u32)(uintptr_t)object, wordParam8);
 }
 
-/* battleObject_spawnChildAtPanelFromParams_80FB874(r3, r5 = object, r7 = parameter record) -> r1 r2 r3 r5 r7 as left by sub_80D5C00 */
+/* battleObject_spawnChildAtPanelFromParams_80FB874(r3, r5 = object, r7 = parameter record) -> r1 r2 r3 r5 r7 as left by battleObject_spawnType3Obj84AtPanel_80D5C00 */
 Next battleObject_spawnChildAtPanelFromParams_80FB874(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
@@ -98883,7 +98883,7 @@ static inline call_sub_8103B20_result call_sub_8103B20(BattleObject *cursor, Bat
 }
 
 typedef struct { u32 r0, r4; BattleObject *r5; } call_sub_80E56D0_result;
-/* register form: generated wrapper: sub_80E56D0 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnType4Object0x43OnPanel_80E56D0 has no typed C interface yet */
 static inline call_sub_80E56D0_result call_sub_80E56D0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -98893,7 +98893,7 @@ static inline call_sub_80E56D0_result call_sub_80E56D0(u32 r0, u32 r1, u32 r2, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80E56D0);
+    GUEST_CALL(battle_spawnType4Object0x43OnPanel_80E56D0);
     return (call_sub_80E56D0_result){ R0, R4, G(BattleObject, R5) };
 }
 
@@ -108083,8 +108083,8 @@ static Next L_sub_81050F2(void) {
       ST32(a + 8, r2);
       ST32(a + 12, r6);
     }
-    /* 08105110: bl sub_80DA5D2 */
-    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x8105114 | 1u; CALL_LEAF(sub_80DA5D2, 0x8105114); SYNC_CHECK(0x8105114, R5, R7); lr = LR; RET_ASSERT(0x8105114); }
+    /* 08105110: bl object_spawnType3A7AtPanel_80DA5D2 */
+    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x8105114 | 1u; CALL_LEAF(object_spawnType3A7AtPanel_80DA5D2, 0x8105114); SYNC_CHECK(0x8105114, R5, R7); lr = LR; RET_ASSERT(0x8105114); }
     /* 08105114: pop {r0-r2,r6} */
     { u32 a = SP;
       r0 = LD32(a);
@@ -108101,8 +108101,8 @@ static Next L_sub_81050F2(void) {
     r3 = (r3 << 8);
     /* 0810511C: orr r4, r3 */
     r4 = r4 | r3;
-    /* 0810511E: bl sub_80DA5D2 */
-    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x8105122 | 1u; CALL_LEAF(sub_80DA5D2, 0x8105122); SYNC_CHECK(0x8105122, R5, R7); r1 = R1; r2 = R2; r3 = R3; lr = LR; RET_ASSERT(0x8105122); }
+    /* 0810511E: bl object_spawnType3A7AtPanel_80DA5D2 */
+    { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x8105122 | 1u; CALL_LEAF(object_spawnType3A7AtPanel_80DA5D2, 0x8105122); SYNC_CHECK(0x8105122, R5, R7); r1 = R1; r2 = R2; r3 = R3; lr = LR; RET_ASSERT(0x8105122); }
     /* 08105122: pop {r4,r6,pc} */
     { u32 a = SP;
       r4 = LD32(a);
@@ -108564,8 +108564,8 @@ static Next L_ai_spawnOffsetPairAttack(void) {
     r2 = LD8(r7 + oAIAttackVars_HitElementFlags);
     /* 0810520E: ldr r6, [r7,#oAIAttackVars_Damage] */
     r6 = LD32(r7 + oAIAttackVars_Damage);
-    /* 08105210: bl sub_80DAE48 */
-    { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x8105214 | 1u; CALL_LEAF(sub_80DAE48, 0x8105214); SYNC_CHECK(0x8105214, R5, R7); r2 = R2; lr = LR; RET_ASSERT(0x8105214); }
+    /* 08105210: bl battle_spawnT3Object0xABAtPanel_80DAE48 */
+    { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x8105214 | 1u; CALL_LEAF(battle_spawnT3Object0xABAtPanel_80DAE48, 0x8105214); SYNC_CHECK(0x8105214, R5, R7); r2 = R2; lr = LR; RET_ASSERT(0x8105214); }
     /* 08105214: pop {r0} */
     { u32 a = SP;
       r0 = LD32(a);
@@ -108618,8 +108618,8 @@ static Next L_ai_spawnOffsetPairAttack(void) {
     r2 = LD8(r7 + oAIAttackVars_HitElementFlags);
     /* 08105240: ldr r6, [r7,#oAIAttackVars_Damage] */
     r6 = LD32(r7 + oAIAttackVars_Damage);
-    /* 08105242: bl sub_80DAE48 */
-    { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x8105246 | 1u; CALL_LEAF(sub_80DAE48, 0x8105246); SYNC_CHECK(0x8105246, R5, R7); r2 = R2; lr = LR; RET_ASSERT(0x8105246); }
+    /* 08105242: bl battle_spawnT3Object0xABAtPanel_80DAE48 */
+    { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; SYNC_SNAP(R5, R7) LR = (u32)0x8105246 | 1u; CALL_LEAF(battle_spawnT3Object0xABAtPanel_80DAE48, 0x8105246); SYNC_CHECK(0x8105246, R5, R7); r2 = R2; lr = LR; RET_ASSERT(0x8105246); }
     /* 08105246: pop {r4,r6,pc} */
     { u32 a = SP;
       r4 = LD32(a);
@@ -113659,7 +113659,7 @@ Next aiAttack_pickRandomTargetPanel_81064F4(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* Result fields: names from the spawn summary; the callee does not document them. */
 typedef struct { u32 spawned_object, spawn_flags, spawn_info; } call_sub_80DCC70_result;
-/* register form: generated wrapper: sub_80DCC70 has no typed C interface yet */
+/* register form: generated wrapper: object_spawnType3_0xBCAtPanel_80DCC70 has no typed C interface yet */
 static inline call_sub_80DCC70_result call_sub_80DCC70(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -113668,12 +113668,12 @@ static inline call_sub_80DCC70_result call_sub_80DCC70(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80DCC70);
+    GUEST_CALL(object_spawnType3_0xBCAtPanel_80DCC70);
     return (call_sub_80DCC70_result){ R1, R3, R5 };
 }
 
 /* Hand the current attack's target panel, damage and AI difficulty tier to
- * sub_80DCC70 on behalf of the attacking object. */
+ * object_spawnType3_0xBCAtPanel_80DCC70 on behalf of the attacking object. */
 void launch_attack_at_target(u32 attacking_object, AIAttackVars *attack_vars) {
     u32 panel_x = attack_vars->TargetPanelX;
     u32 panel_y = attack_vars->TargetPanelY;
@@ -113686,7 +113686,7 @@ void launch_attack_at_target(u32 attacking_object, AIAttackVars *attack_vars) {
     call_sub_80DCC70(panel_x, panel_y, init_flag, 0, tier, attacking_object, damage);
 }
 
-/* ai_falzarAttackHitTargetPanel_8106590(attacking object, attack vars); the output registers are left as sub_80DCC70 returns them */
+/* ai_falzarAttackHitTargetPanel_8106590(attacking object, attack vars); the output registers are left as object_spawnType3_0xBCAtPanel_80DCC70 returns them */
 Next ai_falzarAttackHitTargetPanel_8106590(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
@@ -130770,7 +130770,7 @@ static inline call_battle_installBarrier_result call_battle_installBarrier(u32 r
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_sub_80E0D98_result;
-/* register form: generated wrapper: sub_80E0D98 has no typed C interface yet */
+/* register form: generated wrapper: object_spawnType4Obj7Linked_80E0D98 has no typed C interface yet */
 static inline call_sub_80E0D98_result call_sub_80E0D98(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 *r7) {
     R1 = r1;
     R2 = r2;
@@ -130778,7 +130778,7 @@ static inline call_sub_80E0D98_result call_sub_80E0D98(u32 r1, u32 r2, u32 r3, u
     R4 = r4;
     R5 = r5;
     R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(sub_80E0D98);
+    GUEST_CALL(object_spawnType4Obj7Linked_80E0D98);
     return (call_sub_80E0D98_result){ R1, R2, R3, R4, R5, R6 };
 }
 
@@ -130811,7 +130811,7 @@ static CmpOperands_battle_applyAIVersionBarrier cmp_operands_for_flags(bool carr
 
 /* Installs the AI version's barrier (if the table has one), runs the barrier
  * setup, and plays the barrier sound. r2 is passed on unchanged to
- * sub_80E0D98's second argument. */
+ * object_spawnType4Obj7Linked_80E0D98's second argument. */
 AIBarrierResult apply_ai_version_barrier(u32 r2, u32 entry_r4, BattleObject *battle,
                                                 u32 entry_r6, u32 entry_r7) {
     AIBarrierResult res;

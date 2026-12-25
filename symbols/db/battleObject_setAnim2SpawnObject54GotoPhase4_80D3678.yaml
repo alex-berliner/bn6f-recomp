@@ -1,0 +1,108 @@
+name: battleObject_setAnim2SpawnObject54GotoPhase4_80D3678
+address: '0x080D3678'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_setAnim2SpawnObject54GotoPhase4_80D3678. Sets animation 2, loads
+  Timer2 from byte 1 of the block pointed to by ExtraVars+0, sets the word at ExtraVars+4 to 1, spawns
+  owned battle object 0x54 and stores it at ExtraVars+0xc, then goes to phase 4.'
+details: 'Earlier reading by a model, judged not quite right: Starts a timed phase for a battle object
+  by setting its animation and timer from extra data, then spawns a tethered child object 0x54 and stores
+  its handle.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code sets CurAnim 2, reads a timer value from ExtraVars byte 1 into Timer2, sets a flag
+    in ExtraVars+4, calls battle_spawnOwnedObject54, and stores the returned object pointer in ExtraVars+0xc.
+    It then moves the object to phase 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80D3654 calls this as phase 0 of its dispatcher. battle_spawnOwnedObject54 is documented
+    as spawning an auxiliary object tethered to its owner, which matches the child spawn.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3678|battleObject_spawnTetheredChild_80D3678'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: strb 2 to CurAnim; ldr r1 from ExtraVars; ldrb r0, [r1,#1]; strh to Timer2; str 1 to ExtraVars+4.
+    bl battle_spawnOwnedObject54 with r0=0, r1=0, r2=1, r3=0, r4=0x12810 and r5 as the owner. The returned
+    r0 is stored at ExtraVars+0xc. strh 4 to CurPhaseAndPhaseInitialized. r0 is still 4 on return.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The C and assembly agree: CurAnim is 2, Timer2 is byte 1 of the pointed block, ExtraVars+4
+    is 1, and the spawn result goes to ExtraVars+0xc (ExtraWord6c).'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3678' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_spawnOwnedObject54 gets arguments 0, 0, 1, 0 and r4 = 0x12810, with r5 as the owner.
+    The halfword 4 written to CurPhaseAndPhaseInitialized selects phase 4 and clears the init byte.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80D3678
+  result: 6 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1; scn_c11_4 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurAnim) == 2
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).Timer2) == u8(BattleObject(r5).ExtraWord60 + 1)
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord64) == 1
+    round: 1
+  - when: '1'
+    then: any_arg(object_spawnType1, 0, 0x54) or any_arg(object_spawnType3, 0, 0x54) or any_arg(object_spawnType4,
+      0, 0x54)
+    round: 1
+  - when: after(BattleObject(r5).ExtraWord6c) != 0
+    then: after(BattleObject(after(BattleObject(r5).ExtraWord6c)).Index) == 0x54
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 1
+open_questions:
+- The context does not show what object 0x54 does in game, or what the spawn arguments mean.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D3678 -> battleObject_setAnim2SpawnObject54GotoPhase4_80D3678
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D3678

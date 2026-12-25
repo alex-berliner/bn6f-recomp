@@ -1,0 +1,84 @@
+name: battleObject_updateHorizontalAttack_80D8172
+address: '0x080D8172'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_updateHorizontalAttack_80D8172. Per-frame attack object update.
+  In action 0 it moves by X velocity and ends after Param4 panel-centre crossings or on an invalid panel,
+  and a collision flag clears its region and starts action 1. Action 1 toggles object flag 0x02 every
+  2 frames over a 10-frame countdown, then destroys the object.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_initMoveObjectFromTable sets up a spawned attack object and switches it to its update
+    state, and t3_0x96_80D807C is the per-frame driver for that same spawned attack object. This function
+    fits the per-frame update step of that driver.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8172|battleObject_tickMovingAttackStep_80D8172'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function adds XVelocity to X each frame, then counts down the Timer and clears the flag
+    when it reaches zero. When the panel is no longer valid it clears the collision region and sets the
+    state to DESTROY. Otherwise it refreshes the collision panels and highlights them.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: If CollisionData FlagsFromCollision is nonzero it clears the collision region, sets Timer to
+    10 and CurAction to 1. In action 1, Timer counts down and Timer bit 1 decides whether header flag
+    0x02 is set; at zero it ends. Otherwise it adds XVelocity to X. The first such frame only sets ExtraVars
+    to 1. Later, when IsR2BetweenR0AndR1 finds the panel centre X between old and new X, it decrements
+    Param4 and ends when the result is not greater than 0. It also ends if object_isCurrentPanelValid
+    returns 0. Ending clears flag 0x02 and the collision region and writes CUR_STATE_DESTROY to the state
+    word. Every path then presents collision data, highlights panels if Param3 is nonzero, and updates
+    the sprite if Param1 is 0x10.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Action 0 adds only XVelocity to X. After the first frame, each time the panel centre lies between
+    the old and new X it decrements Param4 and ends when that is no longer above 0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8172' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Nonzero FlagsFromCollision clears the collision region, sets Timer to 10 and sets CurAction
+    to 1. In action 1, bit 1 of Timer decides whether flag 0x02 is set.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: An invalid current panel or an expired timer clears flag 0x02 and the region and writes the
+    destroy state. The callers describe a spawned attack or projectile object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- Which attacks use this object. The context does not show that flag 0x02 is the visibility bit.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D8172 -> battleObject_updateHorizontalAttack_80D8172
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Advances a moving attack object one frame:
+  slides it by its X velocity, re-reads its panel, and ends it when its timer runs out or its panel becomes
+  invalid.'
+previous_names:
+- sub_80D8172

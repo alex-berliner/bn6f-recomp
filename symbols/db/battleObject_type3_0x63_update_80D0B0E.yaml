@@ -1,0 +1,85 @@
+name: battleObject_type3_0x63_update_80D0B0E
+address: '0x080D0B0E'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_type3_0x63_update_80D0B0E. Per-frame update for type 3 object 0x63:
+  removes its collision data and calls object_spawnCollisionEffect. If battle_isBattleOver returns nonzero,
+  it clears the collision region, writes 0 through the ExtraVars pointer and sets CurState to destroy.
+  Otherwise it runs the CurAction handler unless time is stopped, then calls object_presentCollisionData.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If battle_isBattleOver reports the battle has ended, it clears the collision region and sets
+    CurState to CUR_STATE_DESTROY. Otherwise, while time is not stopped, it indexes a table by CurAction
+    and calls that handler. When time is stopped it only presents the collision data.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table holds battle_actTimedCollisionWait and battle_timedHazardPanelUpdate, which are per-action
+    battle object handlers, so this routine is the dispatcher for them.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: spawn_initObjectFromPanel runs the init phase of the same object type, so this is the frame-by-frame
+    phase that follows initialization.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0B0E|battleObject_tickCollisionAndActionFrame_80D0B0E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`tst r0, r0; bne loc_80D0B36` after battle_isBattleOver leads to object_clearCollisionRegion,
+    `str r0, [r1]` with r0 = 0 and r1 = ExtraVars, then `strb CUR_STATE_DESTROY`. `bne loc_80D0B30` after
+    battle_isTimeStop skips only the call through off_80D0B4C indexed by CurAction. object_presentCollisionData
+    runs on both of those paths. t3_0x63_80D0AA8 refers to this function.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly branches to loc_80D0B36 when r0 from battle_isBattleOver is nonzero. That path
+    clears the collision region, stores 0 at [ExtraVars] and writes CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0B0E' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Otherwise, if battle_isTimeStop sets the flags to not equal, the CurAction call is skipped.
+    Both cases reach object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed description of battle_isBattleOver says 0 means the battle should end. That reads
+    opposite to this branch, so that callee's polarity should be checked. The meaning here states only
+    the return value.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The description of battle_isBattleOver says 0 means the battle should end, but this code destroys the
+  object on a nonzero result. The return polarity of that callee needs checking.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D0B0E -> battleObject_type3_0x63_update_80D0B0E
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame update that refreshes collision
+  data, ends the object when the battle is over, and otherwise runs its current action handler unless
+  time is stopped.'
+previous_names:
+- sub_80D0B0E

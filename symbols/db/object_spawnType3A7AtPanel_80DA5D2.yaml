@@ -1,0 +1,80 @@
+name: object_spawnType3A7AtPanel_80DA5D2
+address: '0x080DA5D2'
+kind: function
+status: probable
+summary: 'Proposed name: object_spawnType3A7AtPanel_80DA5D2. Spawns a type 3 object with index 0xA7 and,
+  on success, sets its panel X, panel Y and element from r0, r1 and r2, its related object pointer to
+  the r5 object, its damage word from r6, its alliance and direction from the r5 object, and header flag
+  0x10.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType3 with type 0xA7, and if the spawn succeeds it copies panel X, panel
+    Y and element from the arguments, stores the current object as RelatedObject1Ptr, and copies the alliance
+    and direction flip from the current object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_81050F2, which has no description, so the caller context gives
+    little more than that it is part of a spawning path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA5D2|battleObject_spawnChildWithPanelAndLink_80DA5D2'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#0xa7 then bl object_spawnType3. mov r0,r5 sets the flags, and beq skips all writes when
+    the result is zero. The pop moves the saved r0, r1, r2 into r1, r2, r3, which are stored to PanelX,
+    PanelY and Element. str r5 to RelatedObject1Ptr, str r6 to DamageAndStaminaDamageCounterDisabler,
+    ldrh/strh AllianceAndDirectionFlip, and orr the header flags with 0x10.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is set to 0xA7 before the call to object_spawnType3. The new object pointer is taken from
+    r5, and a zero pointer skips all the writes.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA5D2' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The pop moves the saved r0, r1 and r2 into r1, r2 and r3, which are stored as PanelX, PanelY
+    and Element. The saved r5 and r6 give the link, the alliance and direction halfword, and the damage
+    word.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C comment marks this as Gregar-only dead code on Falzar. The assembly still shows the behaviour
+    directly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The context does not show what type 3 object 0xA7 is or what flag 0x10 does. The C comment says the
+  project marks this as Gregar-only code that Falzar does not run.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80DA5D2 -> object_spawnType3A7AtPanel_80DA5D2
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 child battle object at a
+  given panel and links it to the calling object'
+previous_names:
+- sub_80DA5D2

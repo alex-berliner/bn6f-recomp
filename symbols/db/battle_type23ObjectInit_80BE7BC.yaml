@@ -1,0 +1,125 @@
+name: battle_type23ObjectInit_80BE7BC
+address: '0x080BE7BC'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_type23ObjectInit_80BE7BC. Init handler for a type 0x23 battle object:
+  if Param1 is nonzero it sets up sprite, shadow, panel position, NameID (Param1+0x1AB), flip and palette
+  and calls a spawn helper. It then sets the state to update, and sets action 8 if Param1 is nonzero and
+  Param2 is 4.'
+details: 'Earlier reading by a model, judged not quite right: Initialises a type 0x23 battle object by
+  loading its sprite and palette, placing it on its panel, and setting its state to update.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: runs the current action handler.
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t1_0x23_80BE798 is the per-frame state dispatcher for a type 0x23 object and runs the handler
+    for the current state, so this function is the setup handler that runs before the update state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE7BC|battleObject_loadSpriteAndPlaceOnPanel_80BE7BC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When Param1 is nonzero it looks up a class byte, loads sprite 0x80, loads animation data, enables
+    the shadow, resets the animation index, sets the name ID, applies flip and palette from a table, and
+    calls object_setCoordinatesFromPanels to place the object. It then sets the current state to UPDATE
+    and dispatches the current action handler.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: When Param1 is nonzero it calls chip_class_lookup_800FC9E, sprite_load with r0=0x80, sprite_loadAnimationData,
+    sprite_hasShadow and object_setCoordinatesFromPanels. It also sets CurAnim=0, CurAnimCopy=0xFF and
+    Z=0. NameID = Param1 + 0x1AC - 1. The palette is naviPaletteIndexTable_80203EA[Param1]. NameID is
+    unpacked and passed, with r2=1, to battle_dispatchSpawnHelperByKind_8010DF6. At loc_80BE810 it stores
+    CUR_STATE_UPDATE to the state word, writes CurAction=8 only when Param1 is nonzero and Param2 is 4,
+    then calls battle_actionHandlerByCurAction. t1_0x23_80BE798 refers to it.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: With Param1 nonzero, the code loads the sprite and animation data, enables the shadow, sets
+    coordinates from the panel and clears Z. It stores Param1+0x1AC-1 as NameID, sets flip and a palette
+    from naviPaletteIndexTable, then calls the spawn helper with r2=1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE7BC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On both paths it stores CUR_STATE_UPDATE to the state word. It writes action 8 only when Param1
+    is nonzero and Param2 is 4, then calls battle_actionHandlerByCurAction.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The type 0x23 state dispatcher t1_0x23_80BE798 refers to this routine, which supports the init
+    handler role.
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80BE7BC
+  result: 7 predictions held on every call that met their condition (14 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 7 8; scn_c12_1 2 3 7 8; scn_w4b_r9_c121 1 2 3 7 8
+  predictions:
+  - when: BattleObject(r5).Param1 != 0
+    then: calls(sprite_load) >= 1 and calls(sprite_hasShadow) >= 1 and calls(object_setCoordinatesFromPanels)
+      >= 1 and calls(sprite_setFlip) >= 1 and calls(sprite_setPalette) >= 1
+    round: 1
+  - when: BattleObject(r5).Param1 == 0
+    then: unchanged(BattleObject(r5).NameID)
+    round: 1
+  - when: BattleObject(r5).Param1 != 0
+    then: after(BattleObject(r5).NameID) == BattleObject(r5).Param1 + 0x1AB
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: BattleObject(r5).Param1 != 0 and BattleObject(r5).Param2 == 4
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
+  - when: BattleObject(r5).Param1 != 0
+    then: calls(spawn_t1_0x0_EffectObject) + calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4)
+      + calls(object_spawnCollisionRegion) >= 1
+    round: 1
+  - when: '1'
+    then: BattleObject(r5).Index == 0x23
+    round: 1
+open_questions:
+- What the type 0x23 object is in game terms, what Param2 value 4 selects, and what chip_class_lookup_800FC9E
+  supplies to sprite_load here.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-030702)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_type23ObjectInit_80BE7BC. Init handler for a type 0x23 battle object:
+    if Param1 is nonzero it sets up sprite, shadow, panel position, NameID (Param1+0x1AB), flip and palette
+    and calls a spawn helper. It then sets the state to update, sets action 8 if Param1 is nonzero and
+    Param2 is 4, and runs the current action handler.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80BE7BC -> battle_type23ObjectInit_80BE7BC
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BE7BC

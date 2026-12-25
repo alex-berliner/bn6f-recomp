@@ -1,0 +1,130 @@
+name: battleObject_spawnType3Object62_80D0996
+address: '0x080D0996'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_spawnType3Object62_80D0996. Spawns type 3 object 0x62 and, on success,
+  gives it panel X, Y and element from r0 to r2, the caller''s object as RelatedObject1, r6 as its damage
+  word, the caller''s alliance and flip, and header flag 0x10. Returns the object.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: Returns ... 0 on failure.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_80D0996 sits at 0x080D0996 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_80D0996::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end object_flyOffFieldStep /  / thumb_local_start
+    / sub_80D0996: / push {lr} / push {r0-r2,r5}'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 12 reference lines name it, from battleObject_spawnOnMatchingPanels_80BA238, ai_attackFrontAndVertical,
+    call_object_checkPanelParameters_sub_80BA238, call_sub_80D0996, object_flyOffFieldStep, call_object_spawnType3_sub_80D0996,
+    ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0996' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x62 and bl object_spawnType3. Then mov r0, r5 and beq skips all the writes when the
+    new object is 0. pop {r1-r3,r5} restores the caller''s r0 to r2 and r5. These are stored to PanelX,
+    PanelY, Element and RelatedObject1Ptr, and r6 to DamageAndStaminaDamageCounterDisabler. ldrh and strh
+    copy AllianceAndDirectionFlip from the caller''s object, and orr #0x10 is applied to oObjectHeader_Flags.
+    ai_attackFrontAndVertical calls it.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code loads r0 with 0x62, calls object_spawnType3, moves r5 to r0 and skips all writes when
+    it is zero. The saved r0 to r2 come back as r1 to r3.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0996' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It stores PanelX, PanelY, Element, RelatedObject1Ptr and the damage word, copies AllianceAndDirectionFlip
+    from the caller's object and ORs 0x10 into the header flags. The typed C does the same.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both callers call it. Their descriptions are about acting on panels, which is consistent with
+    spawning a panel object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80D0996
+  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x62
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xff) and after(BattleObject(out(r0)).Element) == (r2 & 0xff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 1
+  - when: out(r0) != 0
+    then: after(u32(out(r0) + 0x2c)) == r6
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Flags) & 0x10 != 0
+    round: 1
+open_questions:
+- What object 0x62 does and what header flag 0x10 means are not shown.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnType3Object62_80D0996. Spawns type 3 object 0x62 and,
+    on success, gives it panel X, Y and element from r0 to r2, the caller''s object as RelatedObject1,
+    r6 as its damage word, the caller''s alliance and flip, and header flag 0x10. Returns the object or
+    0.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D0996 -> battleObject_spawnType3Object62_80D0996
+  where: bn6f 53ad835f
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D0996
