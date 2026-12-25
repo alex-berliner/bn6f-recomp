@@ -10,11 +10,10 @@
 
 /* ── sub_80385F0_clearByte2011E40AndSetMainIndexC_80385F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_sub_80385F0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_sub_80385F0(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Zero the 16-byte scratch buffer at byte_2011E40, then set the main
@@ -13735,11 +13734,10 @@ Next nullsub_803C34E(void) {
  * 0xE5E5 halfwords, write the terminator byte 0xE6 after each region, then call
  * clearWord2006740_802D150. */
 
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_by_word(void *dst, u32 num_bytes) {
-    R0 = (u32)dst;
-    R1 = num_bytes;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_zero_fill_by_word_initStateBlock_803C352(void *dst, u32 num_bytes) {
+    zero_fill_by_word((u32)dst, num_bytes);
 }
 
 u32 fill_halfwords_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_value);
@@ -13761,7 +13759,7 @@ void init_state_block(void) {
     void *region_a = block + 0x08;
     void *region_b = block + 0x28;
 
-    zero_fill_by_word(block, 0x48);
+    call_zero_fill_by_word_initStateBlock_803C352(block, 0x48);
     call_halfword_fill(region_a, 0x20, 0xE5E5);
     ST8(region_a + 0x10, 0xE6);
     call_halfword_fill(region_b, 0x20, 0xE5E5);
@@ -16184,13 +16182,10 @@ Next ow_syncJackInPairTableIfByteIs7_803CB78(void) {
 
 /* ── t1_setMainState1cWithArg ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result_t1_setMainState1cWithArg;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_t1_setMainState1cWithArg call_ZeroFillByWord_t1_setMainState1cWithArg(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_t1_setMainState1cWithArg){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_t1_setMainState1cWithArg(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Reset the state data, save the argument, and switch to main state 0x1C. */
@@ -16525,13 +16520,10 @@ Next RunTextScriptCommError_803CCB0(void) {
 
 /* ── battle_resetStateAndSetMainJump_803CCC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result_battle_resetStateAndSetMainJump_803CCC0;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_battle_resetStateAndSetMainJump_803CCC0 call_ZeroFillByWord_battle_resetStateAndSetMainJump_803CCC0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_battle_resetStateAndSetMainJump_803CCC0){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_battle_resetStateAndSetMainJump_803CCC0(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Clear the 8-byte battle state block at byte_2009790, then request the main jump
@@ -16774,11 +16766,10 @@ Next RunTextScriptCommError_803CD64(void) {
 
 /* ── keyItems_ResetInventoryAndGrantScenarioItems_803CD74 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_keyItems_ResetInventoryAndGrantScenarioItems_803CD74(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_keyItems_ResetInventoryAndGrantScenarioItems_803CD74(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 typedef struct { u32 scratch, workPtr, savedBase, workIndex, auxValue, auxPtr, toolkit, listPtr, listEnd; } call_keyItems_RemoveFromInventoryAndGive_803CDF8_result;
@@ -22297,19 +22288,10 @@ Next link_tickRfuAndRunStepVariantB_803EB60(void) {
 /* ── clearStruct200BC30_803EBAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 
-/* Results of ZeroFillByWord, as the BIOS call leaves them. */
-typedef struct {
-    u32 fill_end;      /* r1: end of the zeroed buffer */
-    u32 cpuset_mode;   /* r2: CpuSet control word left in place */
-    u32 zero_source;   /* r3: fixed-source zero word left in place */
-} call_ZeroFillByWord_result_clearStruct200BC30_803EBAC;
-
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_clearStruct200BC30_803EBAC call_ZeroFillByWord_clearStruct200BC30_803EBAC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_clearStruct200BC30_803EBAC){ R1, R2, R3 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_clearStruct200BC30_803EBAC(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Size in bytes of the eStruct200BC30 work struct. */
@@ -22370,14 +22352,10 @@ static inline void call_sub_803EF84(u32 value) {
     store_link_state_34(value);
 }
 
-/* Leftover values the fill routine leaves in its output registers; the caller does not use them. */
-typedef struct { u32 buffer_end, control_word, scratch_word; bool carry, overflow; } call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8 call_ZeroFillByWord_resetAndInitStruct200BC30_803EBC8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_resetAndInitStruct200BC30_803EBC8(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 void zero_fill_after_setup(void);
@@ -22566,7 +22544,7 @@ static inline u32 call_get_eLinkStateUnk38(void) {
     return get_link_state_unk38();
 }
 
-void read_ring_slot(u32 dest, u32 size);
+CopyWordsFlags read_ring_slot(u32 dest, u32 size);
 /* generated wrapper: link_readRingSlotAndAdvance_803F118 calls its typed function read_ring_slot directly (C values, no guest registers) */
 static inline void call_sub_803F118(u32 dest, u32 size) {
     read_ring_slot(dest, size);
@@ -23282,11 +23260,10 @@ Next linkState_setWord34_803EF84(void) {
 
 /* ── sub_803EF90_clearWord200F380_803EF90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_sub_803EF90(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_sub_803EF90(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Zero the 4-byte (one word) block at unk_200F380.
@@ -23335,13 +23312,10 @@ Next checkAnyCounterReached360(void) {
 
 /* ── battle_clearScratchBuffers_803EFCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Zero-fill the four scratch buffers (byte_200AC20 and unk_2009AC0 for 0x20 and
@@ -23595,14 +23569,10 @@ Next queue_pushRingEntry(void) {
 
 /* ── link_readRingSlotAndAdvance_803F118 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyWords_result_sub_803F118;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_sub_803F118 call_CopyWords_sub_803F118(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result_sub_803F118){ R2, R3 };
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+/* generated wrapper: CopyWords calls its typed function copy_words_CopyWords directly (C values, no guest registers) */
+static inline CopyWordsFlags call_CopyWords_sub_803F118(u32 src, u32 dest, u32 size) {
+    return copy_words_CopyWords(src, dest, size);
 }
 
 enum {
@@ -23614,22 +23584,25 @@ enum {
 
 /* Copy the current slot of the 8-entry ring at byte_200BC70 out to dest (two
  * blocks of `size` bytes each), then advance the ring's read index. */
-void read_ring_slot(u32 dest, u32 size) {
+CopyWordsFlags read_ring_slot(u32 dest, u32 size) {
     u32 index = byte_200AC21;
     call_CopyWords_sub_803F118(A_byte_200BC70 + index * RING_SLOT_SIZE, dest, size);
 
     /* The original reloads the index before the second copy. */
     index = byte_200AC21;
-    call_CopyWords_sub_803F118(A_byte_200BC70 + index * RING_SLOT_SIZE + SLOT_SECOND_PART,
+    CopyWordsFlags result = call_CopyWords_sub_803F118(A_byte_200BC70 + index * RING_SLOT_SIZE + SLOT_SECOND_PART,
                    dest + DEST_SECOND_PART, size);
 
     byte_200AC21 = (index + 1) & (RING_SLOT_COUNT_sub_803F118 - 1);
+    return result;
 }
 
 /* link_readRingSlotAndAdvance_803F118(r0 = destination, r1 = size of each block)
  * r2/r3 are left as the last CopyWords leaves them; r5/r7 are unchanged. */
 Next link_readRingSlotAndAdvance_803F118(void) {
-    read_ring_slot(R0, R1);
+    u32 size = R1, saved_r3 = R3;
+    read_ring_slot(R0, size);
+    R2 = size, R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 
@@ -25813,13 +25786,10 @@ Next save_CommitWorkBufferToGamePak_803FB04(void) {
 
 /* ── battle_resetS200F348StateAndDispatch_803FB28 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool c, v; } call_ZeroFillByWord_result_sub_803FB28;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_sub_803FB28 call_ZeroFillByWord_sub_803FB28(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_sub_803FB28){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_sub_803FB28(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 /* Clear the 8-byte state buffer at eS200F348, then set the main jumptable
@@ -26185,13 +26155,10 @@ Next copyTileData_803FC64(void) {
 
 /* ── clearChatboxAndEvent ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 end_address; u32 transfer_control; u32 leftover; bool carry, overflow; } call_ZeroFillByWord_result_clearChatboxAndEvent;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_clearChatboxAndEvent call_ZeroFillByWord_clearChatboxAndEvent(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_clearChatboxAndEvent){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_clearChatboxAndEvent(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 u32 clear_eflags_bits(u32 mask);

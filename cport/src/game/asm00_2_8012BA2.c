@@ -1737,16 +1737,15 @@ Next battle_InitNaviStatsByIndex_8013422(void) {
 }
 
 /* ── initNaviStats_WithDefaultStatsMaybe_8013438 ── */
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_by_word(u32 mem, u32 size) {
-    R0 = mem;
-    R1 = size;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_zero_fill_by_word_initNaviStats_WithDefaultStatsMaybe_8013438(u32 mem, u32 size) {
+    zero_fill_by_word(mem, size);
 }
 
 /* Initialize a 0x64-byte Navi battle-stats block with default values. */
 void init_navi_stats(u32 stats) {
-    zero_fill_by_word(stats, 0x64);
+    call_zero_fill_by_word_initNaviStats_WithDefaultStatsMaybe_8013438(stats, 0x64);
 
     /* Core battle / alliance flags */
     ST8(stats + 0x05, 1);       /* active */
@@ -1796,11 +1795,10 @@ Next initNaviStats_WithDefaultStatsMaybe_8013438(void) {
 
 /* ── initBattleNaviData_8013554 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 u32 get_navi_stats_hword(u32 record, u32 field_offset);
@@ -1862,11 +1860,10 @@ Next initBattleNaviData_8013554(void) {
 
 /* ── battle_initChipSelectState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_battle_initChipSelectState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_battle_initChipSelectState(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 u32 get_navi_stats_hword(u32 record, u32 field_offset);
@@ -9019,7 +9016,7 @@ static inline void call_object_setCoordinatesFromPanels_battleObject_commitMoveL
     set_coordinates_from_panels(battleObject);
 }
 
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 /* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
 static inline void call_object_updateCollisionPanels_battleObject_commitMoveLanding_8014B18(BattleObject *object) {
     update_collision_panels_object_updateCollisionPanels(object);
@@ -9636,7 +9633,7 @@ static inline void call_object_setCoordinatesFromPanels_ai_relocateToFuturePanel
     set_coordinates_from_panels(G(BattleObject, battleObject));
 }
 
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 /* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
 static inline void call_object_updateCollisionPanels_ai_relocateToFuturePanel(u32 object) {
     update_collision_panels_object_updateCollisionPanels(G(BattleObject, object));
@@ -10322,7 +10319,7 @@ static inline void call_object_setCoordinatesFromPanels_ai_attackStepLandAtTarge
     set_coordinates_from_panels(G(BattleObject, battleObject));
 }
 
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 /* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
 static inline void call_object_updateCollisionPanels_ai_attackStepLandAtTargetPanel(u32 object) {
     update_collision_panels_object_updateCollisionPanels(G(BattleObject, object));
@@ -10965,7 +10962,7 @@ static inline void call_object_setCoordinatesFromPanels_battleObject_landOnFutur
     set_coordinates_from_panels(G(BattleObject, battleObject));
 }
 
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 /* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
 static inline void call_object_updateCollisionPanels_battleObject_landOnFuturePanel_801516C(u32 object) {
     update_collision_panels_object_updateCollisionPanels(G(BattleObject, object));
@@ -11707,13 +11704,7 @@ static inline void call_object_setCoordinatesFromPanels_ai_finishPanelEmerge(u32
     set_coordinates_from_panels(G(BattleObject, battleObject));
 }
 
-typedef struct { u32 r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_ai_finishPanelEmerge;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_ai_finishPanelEmerge call_object_updateCollisionPanels_ai_finishPanelEmerge(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_ai_finishPanelEmerge){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 
 void clear_invulnerable_time(BattleObject *object);
 /* generated wrapper: object_clearInvulnerableTime calls its typed function clear_invulnerable_time directly (C values, no guest registers) */
@@ -11758,7 +11749,7 @@ static inline void call_battleObject_clearStatusAndTimers_80158FA_ai_finishPanel
 
 /* Finish a panel emerge: the object takes its place on the destination panel, gets its
  * collision, facing, sprite and status reset, and the attack moves on to its next step. */
-static void finish_panel_emerge(BattleObject *obj, AIAttackVars *attackVars) {
+static CollisionPanelsResult finish_panel_emerge(BattleObject *obj, AIAttackVars *attackVars) {
     u32 panelX, panelY; AIData *aiData; BattleObject *related;
 
     call_SetAIDataUnk0x48Flag_ai_finishPanelEmerge(0x80000, (uintptr_t)obj);
@@ -11771,7 +11762,7 @@ static void finish_panel_emerge(BattleObject *obj, AIAttackVars *attackVars) {
     call_object_removePanelReserve_ai_finishPanelEmerge(panelX, panelY, (uintptr_t)obj);
 
     call_object_setCoordinatesFromPanels_ai_finishPanelEmerge((uintptr_t)obj);
-    call_object_updateCollisionPanels_ai_finishPanelEmerge((uintptr_t)obj);
+    CollisionPanelsResult panels = update_collision_panels_object_updateCollisionPanels(obj);
     call_object_clearInvulnerableTime_ai_finishPanelEmerge((uintptr_t)obj);
 
     obj->DirectionFlip = call_battle_checkEmergeDirectionFlip_ai_finishPanelEmerge(obj);
@@ -11791,11 +11782,13 @@ static void finish_panel_emerge(BattleObject *obj, AIAttackVars *attackVars) {
 
     attackVars->StepTimer = 6;
     attackVars->StepAndInitFlag = 4;
+
+    return panels;
 }
 
 /* ai_finishPanelEmerge(r5 = battle object, r7 = AI attack vars) */
 Next ai_finishPanelEmerge(void) {
-    finish_panel_emerge(G(BattleObject, R5), G(AIAttackVars, R7));
+    CollisionPanelsResult panels = finish_panel_emerge(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -12373,7 +12366,7 @@ static inline void call_object_setCoordinatesFromPanels_ai_attackEmergeAtTargetP
     set_coordinates_from_panels(battleObject);
 }
 
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 /* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
 static inline void call_object_updateCollisionPanels(u32 object) {
     update_collision_panels_object_updateCollisionPanels(G(BattleObject, object));
@@ -12772,12 +12765,10 @@ static inline void call_object_setCoordinatesFromPanels_ai_attackRushForward(Bat
     set_coordinates_from_panels(battleObject);
 }
 
-typedef struct { u32 r3, r4, r6; } call_object_updateCollisionPanels_result_ai_attackRushForward;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_ai_attackRushForward call_object_updateCollisionPanels_ai_attackRushForward(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_ai_attackRushForward){ R3, R4, R6 };
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+/* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
+static inline void call_object_updateCollisionPanels_ai_attackRushForward(u32 object) {
+    update_collision_panels_object_updateCollisionPanels(G(BattleObject, object));
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011450_result;

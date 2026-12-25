@@ -789,13 +789,10 @@ Next battle_updateChipSprite_8126630(void) {
 
 /* ── battle_cycleEntryGroupIndex ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r10; } call_PlaySoundEffect_result_battle_cycleEntryGroupIndex;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_cycleEntryGroupIndex call_PlaySoundEffect_battle_cycleEntryGroupIndex(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_cycleEntryGroupIndex){ R3, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_battle_cycleEntryGroupIndex(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* Cycle the counter of one battle entry group: advance it, wrap it at the group's
@@ -4716,7 +4713,7 @@ static bool is_button_pressed(u32 button) {
 }
 
 /* register form: calls PlaySoundEffect outside this file, which has no typed C interface yet */
-static void play_sound_effect(u32 effect) {
+static void play_sound_effect_submenu_HandleInput_8127B18(u32 effect) {
     R0 = effect;
     GUEST_CALL(PlaySoundEffect);
 }
@@ -4776,7 +4773,7 @@ static void submenu_handle_input_8127B18(SubMenu *state) {
         call_sub_8128318();
         call_sub_8128008_sub_8127B18();
         call_bg_reload_background_region_5_3_81281C0();
-        play_sound_effect(SOUND_MENU_SELECT);
+        play_sound_effect_submenu_HandleInput_8127B18(SOUND_MENU_SELECT);
         return;
     }
 
@@ -4785,7 +4782,7 @@ static void submenu_handle_input_8127B18(SubMenu *state) {
 
     if (is_button_pressed(JOYPAD_START)) {
         state->JumpOffset02 = 0x0C;
-        play_sound_effect(SOUND_MENU_SELECT);
+        play_sound_effect_submenu_HandleInput_8127B18(SOUND_MENU_SELECT);
         u32 out0, out1;
         call_sub_8120CC8(0, A_dword_8127980, &out0, &out1);
         state->FrameCounter = out0;
@@ -9702,13 +9699,10 @@ static inline bool call_IsButtonPressed_sub_81296D8(u32 r0) {
     return (r0 & result) == 0;
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_81296D8;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_81296D8 call_PlaySoundEffect_sub_81296D8(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_81296D8){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_sub_81296D8(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result;
@@ -10165,13 +10159,10 @@ static inline bool call_IsButtonPressed_sub_8129870(u32 r0) {
     return (r0 & result) == 0;
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_8129870;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8129870 call_PlaySoundEffect_sub_8129870(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8129870){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_sub_8129870(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* Handle D-pad cursor movement and A/B confirm/cancel for a 3-item vertical menu.
@@ -11602,13 +11593,10 @@ static inline bool call_IsButtonPressed_sub_8129D00(u32 r0) {
     return (r0 & result) == 0;
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_8129D00;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8129D00 call_PlaySoundEffect_sub_8129D00(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8129D00){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_sub_8129D00(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 typedef struct { u32 r4, r5, r6; } call_sub_812B414_result_sub_8129D00;
@@ -12367,13 +12355,10 @@ static inline bool call_IsButtonPressed_submenu_waitCancelButton(u32 r0) {
     return (r0 & result) == 0;
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_submenu_waitCancelButton;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_submenu_waitCancelButton call_PlaySoundEffect_submenu_waitCancelButton(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_submenu_waitCancelButton){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_submenu_waitCancelButton(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 TableLookup_sub_81325F4 lookup_table_byte_sub_81325F4(u32 index);
@@ -16374,13 +16359,10 @@ static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
     music_game_state_tick(r0_in, r2_in);
 }
 
-typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_battle_startBattle;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_startBattle call_PlaySoundEffect_battle_startBattle(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_startBattle){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_battle_startBattle(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* battle_startBattle: 0812B768-0812B7C4 THUMB, bn6f asm33.s:18050.

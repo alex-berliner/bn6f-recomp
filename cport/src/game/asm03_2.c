@@ -2186,7 +2186,7 @@ static bool scrambled_counter_active(u32 counter) {
 }
 
 /* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void set_screen_fade(u32 a, u32 b) {
+static void set_screen_fade_scramblePanel_tick_8046E06(u32 a, u32 b) {
     R0 = a;
     R1 = b;
     GUEST_CALL(SetScreenFade);
@@ -2229,7 +2229,7 @@ static void animate_scramble_panel(Rec_animate_scramble_panel_state_ptr *state_p
 
             state_ptr->unk_0A = 0;
             state_ptr->unk_00 = 0x10;
-            set_screen_fade(0xC, 0xC);
+            set_screen_fade_scramblePanel_tick_8046E06(0xC, 0xC);
         }
     }
 

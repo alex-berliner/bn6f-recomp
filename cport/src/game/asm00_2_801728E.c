@@ -2047,7 +2047,7 @@ static inline void call_object_setCoordinatesFromPanels_battleObject_initMoveSte
     set_coordinates_from_panels(battleObject);
 }
 
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 /* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
 static inline void call_object_updateCollisionPanels_battleObject_initMoveStep_80178D4(BattleObject *object) {
     update_collision_panels_object_updateCollisionPanels(object);
@@ -5299,17 +5299,7 @@ Next object_presentCollisionData(void) {
 
 /* ── object_updateCollisionPanels ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n, c, v; } call_object_classifyPanelDeltaDirection_800E994_result;
-/* register form: generated wrapper: object_classifyPanelDeltaDirection_800E994 has no typed C interface yet */
-static inline call_object_classifyPanelDeltaDirection_800E994_result call_object_classifyPanelDeltaDirection_800E994(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_classifyPanelDeltaDirection_800E994);
-    return (call_object_classifyPanelDeltaDirection_800E994_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+E994Result classify_direction(u32 ax, u32 ay, u32 bx, u32 by, u32 alliance);
 
 /* object_updateCollisionPanels: 0801A04C-0801A066 THUMB, bn6f asm00_2.s:23194
  *
@@ -5317,7 +5307,7 @@ static inline call_object_classifyPanelDeltaDirection_800E994_result call_object
  * for the facing direction (passing the old and new panel and the alliance),
  * and stores the result as the collision direction.
  * Returns the direction. */
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object) {
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object) {
     CollisionData *collision = object->CollisionDataPtr;
 
     u32 old_x = collision->PanelX;
@@ -5331,23 +5321,21 @@ u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object) {
 
     u32 alliance = object->Alliance;
 
-    u32 direction = call_object_classifyPanelDeltaDirection_800E994(new_x, new_y, old_x, old_y, alliance).r0;
-    collision->Direction = direction;
-    return direction;
+    E994Result step = classify_direction(new_x, new_y, old_x, old_y, alliance);
+    collision->Direction = step.code;
+    return (CollisionPanelsResult){ .direction = step.code, .delta_y = step.dy, .old_x = old_x, .old_y = old_y,
+                                    .step_size = step.flag_src, .done_mask = 0xFFFFFFFF };
 }
 
-/* object_updateCollisionPanels(r5 = object, lr = return address) -> r0 = direction
- * The original's push/pop restores r4, r6 and lr, so they are put back here. */
+/* object_updateCollisionPanels(r5 = object, lr = return address) -> r0 = direction, r1, r2, r3 */
 Next object_updateCollisionPanels(void) {
-    u32 return_addr = LR;
-    AIData *caller_r4 = G(AIData, R4);
-    AIState *caller_r6 = G(AIState, R6);
-
-    R0 = update_collision_panels_object_updateCollisionPanels(G(BattleObject, R5));
-
-    R4 = (u32)(uintptr_t)caller_r4;
-    R6 = (u32)(uintptr_t)caller_r6;
-    LR = return_addr;
+    CollisionPanelsResult result = update_collision_panels_object_updateCollisionPanels(G(BattleObject, R5));
+    R0 = result.direction;
+    R1 = result.delta_y;
+    R2 = result.old_x;
+    R3 = result.old_y;
+    SET_FLAGS_CMP(result.step_size, 2);
+    SET_FLAGS_NZ(result.direction);
     RETURN_TO_CALLER();
 }
 

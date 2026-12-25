@@ -28577,11 +28577,10 @@ Next ow_initCreditsOverworld(void) {
 
 /* ── ow_perFrameUpdateAndRender ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 clear_state; } call_ZeroFillObjectInteractionAreas_800378C_result;
-/* register form: generated wrapper: ZeroFillObjectInteractionAreas_800378C has no typed C interface yet */
-static inline call_ZeroFillObjectInteractionAreas_800378C_result call_ZeroFillObjectInteractionAreas_800378C(void) {
-    GUEST_CALL(ZeroFillObjectInteractionAreas_800378C);
-    return (call_ZeroFillObjectInteractionAreas_800378C_result){ R2 };
+void zero_fill_object_interaction_areas(void);
+/* generated wrapper: ZeroFillObjectInteractionAreas_800378C calls its typed function zero_fill_object_interaction_areas directly (C values, no guest registers) */
+static inline void call_ZeroFillObjectInteractionAreas_800378C(void) {
+    zero_fill_object_interaction_areas();
 }
 
 typedef struct { u32 player_update_state, player_a, player_b, player_c, player_d, player_e, player_f, player_g, player_h, player_i; } call_TryUpdateEachOWPlayerObject_8003BA2_result;

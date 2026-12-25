@@ -6469,7 +6469,7 @@ u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
-u32 tick_top_right_sprite(u32 spriteState);
+SpriteUpdateResult tick_top_right_sprite(u32 spriteState);
 
 enum {
     TOP_RIGHT_GUI_SPRITE_ID = 0x3A,      /* entry of the GUI sprite table */
@@ -6481,7 +6481,7 @@ enum {
 };
 
 /* Create the fixed GUI sprite at the top right of the screen and run its first update. */
-void init_gui_top_right_sprite(u32 initArg, BattleObject *sprite) {
+SpriteUpdateResult init_gui_top_right_sprite(u32 initArg, BattleObject *sprite) {
     ObjectHeader *header = (ObjectHeader *)sprite;
 
     sprite->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
@@ -6504,11 +6504,15 @@ void init_gui_top_right_sprite(u32 initArg, BattleObject *sprite) {
 
     /* Enter the active state and run the first update. */
     sprite->CurState = CUR_STATE_UPDATE;
-    tick_top_right_sprite((uintptr_t)sprite);
+    return tick_top_right_sprite((uintptr_t)sprite);
 }
 
 Next initGuiTopRightSprite(void) {
-    init_gui_top_right_sprite(R1, G(BattleObject, R5));
+    u32 object = R5;
+    SpriteUpdateResult result = init_gui_top_right_sprite(R1, G(BattleObject, R5));
+    R2 = result.r2;
+    R3 = result.r3;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -6521,27 +6525,24 @@ static inline u32 call_sub_811E600(u32 sprite_object) {
     return sprite_object;
 }
 
-typedef struct {
-    u32 result0, result1, result2, result3, result4, spriteState;
-    bool isZero, isNegative, carry, overflow;
-} call_sprite_update_result_gui_tickTopRightSprite_811E5EC;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_gui_tickTopRightSprite_811E5EC call_sprite_update_gui_tickTopRightSprite_811E5EC(u32 spriteState) {
-    R5 = spriteState;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_gui_tickTopRightSprite_811E5EC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
+static inline SpriteUpdateResult call_sprite_update_gui_tickTopRightSprite_811E5EC(u32 header) {
+    return sprite_update_frame(G(ObjectHeader, header));
 }
 
 /* Advance the top-right GUI sprite: refresh its flag mask, then run the
  * sprite update. Returns the sprite state that sprite_update leaves behind. */
-u32 tick_top_right_sprite(u32 spriteState) {
+SpriteUpdateResult tick_top_right_sprite(u32 spriteState) {
     spriteState = call_sub_811E600(spriteState);
-    return call_sprite_update_gui_tickTopRightSprite_811E5EC(spriteState).spriteState;
+    return call_sprite_update_gui_tickTopRightSprite_811E5EC(spriteState);
 }
 
 /* gui_tickTopRightSprite_811E5EC(r5 = sprite state) -> r5 */
 Next gui_tickTopRightSprite_811E5EC(void) {
-    R5 = tick_top_right_sprite(R5);
+    SpriteUpdateResult result = tick_top_right_sprite(R5);
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -6720,10 +6721,10 @@ static inline call_sprite_setCoordinates_result_object_initSpriteType23 call_spr
     return (call_sprite_setCoordinates_result_object_initSpriteType23){ R3 };
 }
 
-u32 init_sprite_type23_tail(u32 object_addr);
+SpriteUpdateResult init_sprite_type23_tail(u32 object_addr);
 /* generated wrapper: object_initSpriteType23Tail calls its typed function init_sprite_type23_tail directly (C values, no guest registers) */
-static inline void call_object_initSpriteType23Tail(u32 object_addr) {
-    init_sprite_type23_tail(object_addr);
+static inline SpriteUpdateResult call_object_initSpriteType23Tail(u32 object_addr) {
+    return init_sprite_type23_tail(object_addr);
 }
 
 /* Object type id stored in the object's first byte. */
@@ -6741,7 +6742,7 @@ static inline void call_object_initSpriteType23Tail(u32 object_addr) {
 /* Set up a type-23 object: type id, GUI sprite, animation, palette, priority,
  * position, then hand off to the tail setup. Callees may return an updated
  * object pointer, so the local is refreshed after those calls. */
-void init_sprite_type23(u32 gui_arg, BattleObject *object) {
+SpriteUpdateResult init_sprite_type23(u32 gui_arg, BattleObject *object) {
     object->Flags = OBJECT_TYPE_SPRITE23;
 
     object = G(BattleObject, call_initGuiSprite_8002770_object_initSpriteType23(SPRITE23_GUI_ID, gui_arg, (uintptr_t)object));
@@ -6755,12 +6756,14 @@ void init_sprite_type23(u32 gui_arg, BattleObject *object) {
     call_sprite_setPriority_8002E14_object_initSpriteType23(0, (uintptr_t)object);
     call_sprite_setCoordinates_object_initSpriteType23(SPRITE23_X, SPRITE23_Y, (uintptr_t)object);
     object->CurState = 4;
-    call_object_initSpriteType23Tail((uintptr_t)object);
+    return call_object_initSpriteType23Tail((uintptr_t)object);
 }
 
 /* object_initSpriteType23(r1 = gui arg, r5 = object) */
 Next object_initSpriteType23(void) {
-    init_sprite_type23(R1, G(BattleObject, R5));
+    SpriteUpdateResult result = init_sprite_type23(R1, G(BattleObject, R5));
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -6773,21 +6776,19 @@ static inline u32 call_sprite_setMaskFromCrowLessonFlag_811E6A0(u32 object) {
     return object;
 }
 
-typedef struct { u32 out0, out1, out2, out3, out4, object_addr; bool zero, negative, carry, overflow; } call_sprite_update_result_object_initSpriteType23Tail;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_object_initSpriteType23Tail call_sprite_update_object_initSpriteType23Tail(u32 object_addr) {
-    R5 = object_addr;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_object_initSpriteType23Tail){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
+static inline SpriteUpdateResult call_sprite_update_object_initSpriteType23Tail(u32 header) {
+    return sprite_update_frame(G(ObjectHeader, header));
 }
 
 /* object_initSpriteType23Tail: 0811E68C-0811E698
  * Calls sprite_setMaskFromCrowLessonFlag_811E6A0(object), then sprite_update(object).
  * Returns the object pointer that sprite_update leaves behind. The extra results
  * from sprite_update stay in the registers from the wrapper call. */
-u32 init_sprite_type23_tail(u32 object_addr) {
+SpriteUpdateResult init_sprite_type23_tail(u32 object_addr) {
     u32 masked_object = call_sprite_setMaskFromCrowLessonFlag_811E6A0(object_addr);
-    return call_sprite_update_object_initSpriteType23Tail(masked_object).object_addr;
+    return call_sprite_update_object_initSpriteType23Tail(masked_object);
 }
 
 /* object_initSpriteType23Tail(object, link register) -> object, plus sprite_update's extra results.
@@ -6796,7 +6797,9 @@ u32 init_sprite_type23_tail(u32 object_addr) {
  * is a clobber, so writing it here is allowed. */
 Next object_initSpriteType23Tail(void) {
     u32 return_addr = LR;
-    R5 = init_sprite_type23_tail(R5);
+    SpriteUpdateResult result = init_sprite_type23_tail(R5);
+    R2 = result.r2;
+    R3 = result.r3;
     LR = return_addr;
     RETURN_TO_CALLER();
 }

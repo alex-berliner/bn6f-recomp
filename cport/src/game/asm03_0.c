@@ -1677,7 +1677,7 @@ Next custMenuMainMaybe_8026A88(void) {
 #define JUMP_OFFSET_WAIT_SEL  4
 
 /* register form: calls PlaySoundEffect outside this file, which has no typed C interface yet */
-static void play_sound_effect(u32 sound_id) {
+static void play_sound_effect_battle_custMenuAnimateCursorToOK_8026B04(u32 sound_id) {
     R0 = sound_id;
     GUEST_CALL(PlaySoundEffect);
 }
@@ -1748,7 +1748,7 @@ static void s20364c0_update(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
     R2 = entry_r2;
     /* --- Initialization (only when state flag is zero) --- */
     if (LD8((u32)(uintptr_t)self + oS20364C0_StateHandled) == 0) {
-        play_sound_effect(SOUND_SELECT_79);
+        play_sound_effect_battle_custMenuAnimateCursorToOK_8026B04(SOUND_SELECT_79);
 
         Rec_s20364c0_update_render_info *render_info = G(Rec_s20364c0_update_render_info, LD32((u32)(uintptr_t)&eToolkit + oToolkit_RenderInfoPtr));
         ST16((u32)(uintptr_t)render_info + 0x18, TILE_ANIM_TOTAL);
@@ -2548,13 +2548,10 @@ static inline u32 call_chatbox_mask_eFlags2009F38_battleObject_chipSelectTick(u3
     return chatbox_mask_eFlags(flag_mask);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battleObject_chipSelectTick;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battleObject_chipSelectTick call_PlaySoundEffect_battleObject_chipSelectTick(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battleObject_chipSelectTick){ R2, R3, R4, R5, R6, R7, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_battleObject_chipSelectTick(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(S20364C0 *obj);
@@ -4494,13 +4491,10 @@ Next battle_chipSelectClearWord40SetHalf2To4_8027574(void) {
 
 /* ── startFadeStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_startFadeStep;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_startFadeStep call_SetScreenFade_startFadeStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_startFadeStep){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_startFadeStep(u32 fade_index, u32 timer, ScreenFadeResult *fade) {
+    *fade = set_screen_fade(fade_index, timer, 0, 0, 0);
 }
 
 /* Fade object field offsets (fade object pointer is in r5). */
@@ -4514,7 +4508,7 @@ static inline call_SetScreenFade_result_startFadeStep call_SetScreenFade_startFa
 
 /* Count one frame of a screen fade. When a step's frames have elapsed, restart
  * the counter, start the screen fade, and move the fade object to its done state. */
-void advance_fade_step(Rec_advance_fade_step_fade_obj *fade_obj) {
+void advance_fade_step(Rec_advance_fade_step_fade_obj *fade_obj, ScreenFadeResult *fade) {
     u32 counter = fade_obj->unk_40 + 1;
     fade_obj->unk_40 = counter;
 
@@ -4522,13 +4516,16 @@ void advance_fade_step(Rec_advance_fade_step_fade_obj *fade_obj) {
         return;
 
     fade_obj->unk_40 = 0;
-    call_SetScreenFade_startFadeStep(FADE_TYPE_SCREEN, FADE_PARAM_SCREEN);
+    call_SetScreenFade_startFadeStep(FADE_TYPE_SCREEN, FADE_PARAM_SCREEN, fade);
     fade_obj->unk_02 = FADE_STATE_STEP_DONE;
 }
 
 /* startFadeStep(r5 = fade object) */
 Next startFadeStep(void) {
-    advance_fade_step(G(Rec_advance_fade_step_fade_obj, R5));
+    ScreenFadeResult fade = FADE_NOT_CALLED;
+    advance_fade_step(G(Rec_advance_fade_step_fade_obj, R5), &fade);
+    R2 = (R2 & ~fade.done_mask) | fade.r2;
+    R3 = (R3 & ~fade.done_mask) | fade.r3;
     RETURN_TO_CALLER();
 }
 
@@ -5077,13 +5074,11 @@ static inline u32 call_sub_80302B6(u32 shake_index, u32 shake_frames) {
     return camera_set_shake(shake_index, shake_frames);
 }
 
-typedef struct { u32 sound_out_a, sound_chain, sound_out_b, sound_out_c, sound_out_d, sound_out_e, sound_out_f, sound_out_g; bool c, v; } call_PlaySoundEffect_result_sub_802774C;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_802774C call_PlaySoundEffect_sub_802774C(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_802774C){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline u32 call_PlaySoundEffect_sub_802774C(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
+    return sound_param;
 }
 
 enum {
@@ -5105,9 +5100,9 @@ u32 start_screen_fade_transition(BattleState *state) {
     call_SetScreenFade_sub_802774C(TRANSITION_FADE_ID, FADE_SPEED);
 
     u32 chain = call_sub_80302B6(CAMERA_SHAKE_PATTERN, CAMERA_SHAKE_FRAMES);
-    chain = call_PlaySoundEffect_sub_802774C(SOUND_TRANSITION_START, chain).sound_chain;
-    chain = call_PlaySoundEffect_sub_802774C(SOUND_MENU_SELECT, chain).sound_chain;
-    chain = call_PlaySoundEffect_sub_802774C(SOUND_TRANSITION_END, chain).sound_chain;
+    chain = call_PlaySoundEffect_sub_802774C(SOUND_TRANSITION_START, chain);
+    chain = call_PlaySoundEffect_sub_802774C(SOUND_MENU_SELECT, chain);
+    chain = call_PlaySoundEffect_sub_802774C(SOUND_TRANSITION_END, chain);
 
     state->StatePhaseAndInitFlag = TRANSITION_STATE_FADING;
     return chain;
@@ -5950,13 +5945,10 @@ Next battle_objectSetField2To4_8027A84(void) {
 
 /* ── screenFadeWaitStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fadeArg; u32 fadeOut2; u32 fadeOut3; u32 objectPtr; bool c, v; } call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade(u32 fade_index, u32 timer, ScreenFadeResult *fade) {
+    *fade = set_screen_fade(fade_index, timer, 0, 0, 0);
 }
 
 enum {
@@ -5969,19 +5961,22 @@ enum {
 /* Advances the frame counter by one each call. Once it reaches 16 frames, resets
  * the counter, starts a screen fade and moves the state phase on.
  * The state pointer is untouched; the fade routine leaves it in place. */
-void screen_fade_wait_step(BattleState *state) {
+void screen_fade_wait_step(BattleState *state, ScreenFadeResult *fade) {
     state->ChipUseFrameCounter++;
     if ((s32)state->ChipUseFrameCounter < FADE_WAIT_FRAMES_screenFadeWaitStep)
         return;
 
     state->ChipUseFrameCounter = 0;
-    call_SetScreenFade(WAIT_FADE_ID, WAIT_FADE_PARAM);
+    call_SetScreenFade(WAIT_FADE_ID, WAIT_FADE_PARAM, fade);
     state->StatePhaseAndInitFlag = STATE_PHASE_AFTER_FADE;
 }
 
 /* screenFadeWaitStep(r5 = battle state); the pointer register stays as the callee left it */
 Next screenFadeWaitStep(void) {
-    screen_fade_wait_step(G(BattleState, R5));
+    ScreenFadeResult fade = FADE_NOT_CALLED;
+    screen_fade_wait_step(G(BattleState, R5), &fade);
+    R2 = (R2 & ~fade.done_mask) | fade.r2;
+    R3 = (R3 & ~fade.done_mask) | fade.r3;
     RETURN_TO_CALLER();
 }
 
@@ -9138,13 +9133,10 @@ Next sprite_pushStrip_80289E4(void) {
 
 /* ── chipSelect_handleInputTick_8028A78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_8028A78;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8028A78 call_PlaySoundEffect_sub_8028A78(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8028A78){ R2, R3, R5, R6, R7, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_sub_8028A78(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 typedef struct { u32 r0, r2, r4, r5, r6; } call_custMenu_80298F4_result_sub_8028A78;
@@ -9548,13 +9540,10 @@ static inline call_customScreen_ExitSequence_8028E32_result_customScreen_confirm
     return (call_customScreen_ExitSequence_8028E32_result_customScreen_confirmPlaceChip){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_customScreen_confirmPlaceChip;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_customScreen_confirmPlaceChip call_PlaySoundEffect_customScreen_confirmPlaceChip(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_customScreen_confirmPlaceChip){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_customScreen_confirmPlaceChip(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 u32 matches_special_id(u32 id);
@@ -9648,13 +9637,10 @@ static inline call_sub_80293B0_result call_sub_80293B0(u32 r3, u32 r5) {
     return (call_sub_80293B0_result){ R1, R2, R3, R4 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_custMenuPressOK_8028D3A;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_custMenuPressOK_8028D3A call_PlaySoundEffect_custMenuPressOK_8028D3A(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_custMenuPressOK_8028D3A){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_custMenuPressOK_8028D3A(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 /* Menu-state fields and the jump offset that triggers scrollStrip_update_8026BF4. */
@@ -9844,13 +9830,10 @@ Next custMenuConfirmMarkedEntry(void) {
 
 /* ── custMenu_tryJackInSelectedChip_8028DD6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_8028DD6;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8028DD6 call_PlaySoundEffect_sub_8028DD6(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8028DD6){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_sub_8028DD6(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 #define ENTRY_KIND_SHIFTED 5     /* an entry of this kind belongs to the record 0xC bytes before it */
@@ -9891,13 +9874,10 @@ Next custMenu_tryJackInSelectedChip_8028DD6(void) {
 
 /* ── ow_tryJackIn ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r10; bool c, v; } call_PlaySoundEffect_result_ow_tryJackIn;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_ow_tryJackIn call_PlaySoundEffect_ow_tryJackIn(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_ow_tryJackIn){ R1, R2, R3, R4, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_ow_tryJackIn(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 enum {

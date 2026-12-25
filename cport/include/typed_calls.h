@@ -60,6 +60,20 @@ typedef struct {
     u32 carry_overflow;  /* x such that x + x gives the C and V it leaves (N and Z: r1) */
 } SpriteUpdateResult;
 
+/* What a state handler called by a dispatcher leaves for the dispatcher's caller. */
+typedef struct {
+    u32 second; /* r1 */
+    u32 third;  /* r2 */
+    u32 fourth; /* r3 */
+    u32 done_mask; /* all ones once a handler has set the three */
+} HandlerLeftovers;
+
+/* ow_updateApproachObject, object_stepApproachTarget */
+typedef struct {
+    u32 step;                  /* what the object moved, in 16.16, or 1 at the target */
+    SpriteUpdateResult sprite; /* what the sprite update left */
+} ApproachStepResult;
+
 /* CheckIfThunderObjectFindsOpponentByGoingLeft */
 struct thunder_target_panel {
     u32 x;
@@ -2916,7 +2930,11 @@ typedef struct {
     u32 r5;
     u32 cmpLhs;      /* operands giving the flags the original leaves behind */
     u32 cmpRhs;
+    u32 done_mask;   /* all ones; 0 in FADE_NOT_CALLED, where r1 to r3 keep what they held */
 } ScreenFadeResult;
+
+/* What a step returns that did not call SetScreenFade. */
+#define FADE_NOT_CALLED ((ScreenFadeResult){ .done_mask = 0 })
 
 /* Sio32IDMain */
 typedef struct {
@@ -3108,11 +3126,6 @@ typedef struct {
     u32 carryLhs;
     u32 carryRhs;
 } StepTimerExit;
-
-/* aiAttack_tickTimerAndExitWhenDone_80ECA0C */
-typedef struct {
-    u32 result_a, result_c, result_d, result_e;
-} AttackTickResult_aiAttack_tickTimerAndExitWhenDone_80ECA0C;
 
 /* aiAttack_windupAndCollectTargetPanels_81023C0 */
 typedef struct {
@@ -5765,8 +5778,6 @@ typedef struct {
 typedef struct {
     u32 object;          /* spawned object, or 0 */
     u32 caller_value;    /* the caller's kept value, unchanged */
-    u32 spawn_second;
-    u32 spawn_third;
 } SpawnInitResult_battle_spawnAndInitObject0x33_80CA686;
 
 /* battle_spawnAndInitObject2F_80C9CDA */
@@ -7499,7 +7510,11 @@ typedef struct {
     u32 keep_mask;    /* all ones when r2 and r3 keep what they held (the flags stay), else 0 */
     u32 object_flags; /* the object flags for r2, or 0 */
     u32 ai_data;      /* the AI data pointer for r3, or 0 */
+    u32 goes_on;      /* all ones when a step did not leave the attack state (r1 keeps what it held), else 0 */
 } ExitAttackResult;
+
+/* What an attack step returns while its attack goes on: it did not call object_exitAttackState. */
+#define ATTACK_GOES_ON ((ExitAttackResult){ .keep_mask = 0xFFFFFFFF, .goes_on = 0xFFFFFFFF })
 
 /* object_fadeSpriteToWhiteStep */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_object_fadeSpriteToWhiteStep;
@@ -7696,11 +7711,28 @@ typedef struct {
     u32 elementOrFlip;   /* element, or the owner's alliance/flip if the spawn succeeded */
 } AttackProjectileResult;
 
+/* object_updateCollisionPanels */
+typedef struct {
+    u32 direction; /* the direction code of the step (object_classifyPanelDeltaDirection_800E994) */
+    u32 delta_y;   /* new panel Y - old panel Y (left in r1) */
+    u32 old_x;     /* the panel the object came from (left in r2 and r3) */
+    u32 old_y;
+    u32 step_size; /* what the last test of the step compared with 2 (flags) */
+    u32 done_mask; /* all ones; 0 in PANELS_NOT_UPDATED, where r1 to r3 keep what they held */
+} CollisionPanelsResult;
+
+/* What an attack step returns while its object stays on its panel: it did not call object_updateCollisionPanels. */
+#define PANELS_NOT_UPDATED ((CollisionPanelsResult){ .done_mask = 0 })
+
 /* object_spawnCollisionRegion */
 typedef struct {
     BattleObject *r0; u32 r1, r2, r3; BattleObject *r5;
     u32 flag_a, flag_b;   /* SET_FLAGS_ADD operands: sum 0, carry = C */
+    u32 done_mask;        /* all ones; 0 in REGION_NOT_SPAWNED, where r1 to r3 keep what they held */
 } CollisionRegionResult;
+
+/* What a step returns that did not call object_spawnCollisionRegion. */
+#define REGION_NOT_SPAWNED ((CollisionRegionResult){ .done_mask = 0 })
 
 /* object_spawnDimmingRegionUpToBlockedPanel */
 typedef struct {
@@ -8512,7 +8544,6 @@ typedef struct {
     u32 out_second;
     u32 out_third;
     u32 out_init_arg;
-    u32 out_spawn_extra;
 } SpawnT3Result;
 
 /* sprite_applyStateSpriteTransform */
@@ -11148,12 +11179,6 @@ typedef struct {
     u32 value;                                       /* value returned to the caller */
     AddFlagOperands_ai_attackTimedStep flags;        /* ADDS operands that reproduce N, Z, C, V */
 } AttackStepResult_ai_attackTimedStep;
-
-/* ai_attackWaitEnd */
-typedef struct {
-    u32 ValueA;
-    u32 ValueB;
-} AttackWaitResult_ai_attackWaitEnd;
 
 /* ai_attackWindupTick */
 typedef struct {

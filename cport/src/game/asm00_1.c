@@ -143,13 +143,12 @@ Next RunBattleObjectLogic(void) {
 
 /* ── SpawnBattleObjectCommon ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool c, v; } call_ZeroFillByWord_result_SpawnBattleObjectCommon;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_SpawnBattleObjectCommon call_ZeroFillByWord_SpawnBattleObjectCommon(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_SpawnBattleObjectCommon){ CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+typedef struct { bool c; bool v; } call_ZeroFillByWord_result_SpawnBattleObjectCommon;
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline call_ZeroFillByWord_result_SpawnBattleObjectCommon call_ZeroFillByWord_SpawnBattleObjectCommon(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
+    return (call_ZeroFillByWord_result_SpawnBattleObjectCommon){ false, false };
 }
 
 /* Descriptor field offsets within the 16-byte type entry at dword_80032D0 */
@@ -935,11 +934,10 @@ Next object_freeMemory(void) {
 }
 
 /* ── InitializeStructsOfObjectType ── */
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_by_word(u32 dst, u32 byte_count) {
-    R0 = dst;
-    R1 = byte_count;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_zero_fill_by_word_InitializeStructsOfObjectType(u32 dst, u32 byte_count) {
+    zero_fill_by_word(dst, byte_count);
 }
 
 /* Values the original leaves in r0..r3 on return; the adapter also derives the
@@ -954,12 +952,12 @@ InitStructsResult initialize_structs_of_object_type(u32 object_type) {
     /* Clear the active-object bitfield: one bit per object, rounded up to whole words. */
     u32 bitfield_words = ((u32)table_entry->unk_0C + 0x1F) >> 5;
     u32 bitfield_base = (u32)(uintptr_t)ActiveObjectBitfieldPointers[object_type];
-    zero_fill_by_word(bitfield_base, bitfield_words * 4);
+    call_zero_fill_by_word_InitializeStructsOfObjectType(bitfield_base, bitfield_words * 4);
 
     /* Clear the entire object array for this type. */
     u32 linked_list_base = table_entry->unk_00;
     u32 array_size = table_entry->unk_08;
-    zero_fill_by_word(linked_list_base, array_size);
+    call_zero_fill_by_word_InitializeStructsOfObjectType(linked_list_base, array_size);
 
     /* Per-object header: sprite-data byte at +2, objects are object_size apart. */
     u32 cursor = table_entry->unk_04;
@@ -3177,11 +3175,10 @@ Next dead_800459A(void) {
 }
 
 /* ── SpawnOverworldNPCObject ── */
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_by_word_SpawnOverworldNPCObject(u32 address, u32 byte_count) {
-    R0 = address;
-    R1 = byte_count;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_zero_fill_by_word_SpawnOverworldNPCObject(u32 address, u32 byte_count) {
+    zero_fill_by_word(address, byte_count);
 }
 
 /* Claim the first free slot in the overworld NPC table (one bit per object in
@@ -3206,7 +3203,7 @@ u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
 
     /* wipe everything from the movement byte to the end of the object,
      * then fill in the header and the placement fields */
-    zero_fill_by_word_SpawnOverworldNPCObject(npc + oOverworldNPCObject_MovementSpeed_MovementTimer_Undetected_06_Unk_07, 0x9C);
+    call_zero_fill_by_word_SpawnOverworldNPCObject(npc + oOverworldNPCObject_MovementSpeed_MovementTimer_Undetected_06_Unk_07, 0x9C);
     ST8(npc, OBJECT_FLAG_ACTIVE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
     G(OverworldNPCObject, npc)->Index = index;
     ST32(npc + oOverworldNPCObject_X, x);
@@ -3223,10 +3220,8 @@ Next SpawnOverworldNPCObject(void) {
     /* A full table returns with C/V left over from the original's
      * "slot vs. table end" compare (equal: C=1, V=0). Prime them here; a
      * successful spawn overwrites every flag inside ZeroFillByWord. */
-    SET_FLAGS_CMP(0, 0);
     R5 = spawn_overworld_npc(index, x, y, z, movement);
     R0 = index, R1 = x, R2 = y, R3 = z;   /* r0-r3 die in ZeroFillByWord, r4 survives it */
-    SET_FLAGS_NZ(R5);                     /* success clears Z, a full table sets it */
     RETURN_TO_CALLER();
 }
 
@@ -7027,13 +7022,10 @@ static inline call_ho_811ED1C_result call_ho_811ED1C(u32 r4, u32 r6, u32 r7) {
     return (call_ho_811ED1C_result){ G(GameState, R5), R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_pet_menuUpdateAndHandleExit_8005462;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_pet_menuUpdateAndHandleExit_8005462 call_SetScreenFade_pet_menuUpdateAndHandleExit_8005462(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_pet_menuUpdateAndHandleExit_8005462){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_pet_menuUpdateAndHandleExit_8005462(u32 fadeIndex, u32 timer) {
+    set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
 void clear_owplayer_state_bytes(void);
@@ -9412,13 +9404,10 @@ static inline void call_SetEventFlagFromImmediate(u32 high, u32 low) {
     story_flag_set_from_immediate(high, low);
 }
 
-typedef struct { u32 entry_addr, fade_table_entry, fade_slot; } call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R1, R2, R5 };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline ScreenFadeResult call_SetScreenFade(u32 fade_index, u32 timer) {
+    return set_screen_fade(fade_index, timer, 0, 0, 0);
 }
 
 typedef struct {
@@ -9669,16 +9658,10 @@ static inline void call_SetEventFlagFromImmediate_start_setEventsAndFade(u32 hig
     story_flag_set_from_immediate(high, low);
 }
 
-typedef struct {
-    u32 fadeParam, fadeData, gameState;
-} call_SetScreenFade_result_start_setEventsAndFade;
-
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_start_setEventsAndFade call_SetScreenFade_start_setEventsAndFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_start_setEventsAndFade){ R1, R2, R5 };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline ScreenFadeResult call_SetScreenFade_start_setEventsAndFade(u32 fade_index, u32 timer) {
+    return set_screen_fade(fade_index, timer, 0, 0, 0);
 }
 
 typedef struct {
@@ -9727,14 +9710,10 @@ static inline void call_SetEventFlagFromImmediate_gameState_fadeToOverworldAfter
     story_flag_set_from_immediate(high, low);
 }
 
-/* SetScreenFade returns three values the caller does not use here. */
-typedef struct { u32 fade_slot_data, fade_step_data, fade_table_ptr; } call_SetScreenFade_result_gameState_fadeToOverworldAfterEvent;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_gameState_fadeToOverworldAfterEvent call_SetScreenFade_gameState_fadeToOverworldAfterEvent(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_gameState_fadeToOverworldAfterEvent){ R1, R2, R5 };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline ScreenFadeResult call_SetScreenFade_gameState_fadeToOverworldAfterEvent(u32 fade_index, u32 timer) {
+    return set_screen_fade(fade_index, timer, 0, 0, 0);
 }
 
 /* timer_tickCountdownTable_8035738 returns the table registers and flags; this function ignores them. */
@@ -9852,7 +9831,7 @@ static void start_battle(void *settings, u32 flag) {
 }
 
 /* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void set_screen_fade(u32 kind, u32 param) {
+static void set_screen_fade_checkThenStartBattle_8005A8C(u32 kind, u32 param) {
     R0 = kind;
     R1 = param;
     GUEST_CALL(SetScreenFade);
@@ -9890,7 +9869,7 @@ static void check_then_start_battle_body(GameState *gameState) {
         return;                  /* no battle queued */
 
     start_battle(settings, 1);
-    set_screen_fade(0x2C, 0x10); /* fade out into the battle */
+    set_screen_fade_checkThenStartBattle_8005A8C(0x2C, 0x10); /* fade out into the battle */
 }
 
 static void check_then_start_battle(void) {

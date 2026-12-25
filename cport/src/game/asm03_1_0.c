@@ -2110,7 +2110,7 @@ static bool screen_fade_active_sub_80342A4(void) {
 }
 
 /* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void set_screen_fade(u32 phase, u32 intensity) {
+static void set_screen_fade_fadeTimerTick_80342A4(u32 phase, u32 intensity) {
     R0 = phase;
     R1 = intensity;
     GUEST_CALL(SetScreenFade);
@@ -2132,7 +2132,7 @@ static void fade_timer_tick(Rec_fade_timer_tick_fade_state *fade_state) {
         fade_state->unk_04 = timer;
 
         if ((s32)timer <= 0) {
-            set_screen_fade(4, 0x10);
+            set_screen_fade_fadeTimerTick_80342A4(4, 0x10);
             fade_state->unk_01 = 8;
         }
     }

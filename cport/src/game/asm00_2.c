@@ -9342,12 +9342,10 @@ Next battle_object_detachRelatedObject2_80111B8(void) {
 
 /* ── battleObject_releaseRelatedObject2_80111CA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 leftover_value; } call_battle_objectSetStateActionPhase8_result_sub_80111CA;
-/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
-static inline call_battle_objectSetStateActionPhase8_result_sub_80111CA call_battle_objectSetStateActionPhase8_sub_80111CA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_objectSetStateActionPhase8);
-    return (call_battle_objectSetStateActionPhase8_result_sub_80111CA){ R1 };
+u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
+/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
+static inline u32 call_battle_objectSetStateActionPhase8_sub_80111CA(u32 r0) {
+    return set_object_action_phase8(G(BattleObject, r0), 0);
 }
 
 /* If the object has a second related object, switch that object to action phase 8 and drop the link to
@@ -9357,9 +9355,9 @@ static void release_related_object2(BattleObject *object, u32 *leftover_value) {
     u32 related_object = (uintptr_t)object->RelatedObject2Ptr;
 
     if (related_object != 0) {
-        call_battle_objectSetStateActionPhase8_result_sub_80111CA result =
+        u32 result =
             call_battle_objectSetStateActionPhase8_sub_80111CA(related_object);
-        *leftover_value = result.leftover_value;
+        *leftover_value = result;
         object->RelatedObject2Ptr = NULL;
     }
 }
@@ -9407,11 +9405,10 @@ Next battle_releaseRelatedObject2_80111DC(void)
 /* ── battleObject_releaseRelatedObject2_80111EE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 leftover_value; } call_battle_objectSetStateActionPhase8_result_sub_80111EE;
-/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
+u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
+/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
 static inline call_battle_objectSetStateActionPhase8_result_sub_80111EE call_battle_objectSetStateActionPhase8_sub_80111EE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_objectSetStateActionPhase8);
-    return (call_battle_objectSetStateActionPhase8_result_sub_80111EE){ R1 };
+    return (call_battle_objectSetStateActionPhase8_result_sub_80111EE){ set_object_action_phase8(G(BattleObject, r0), 0) };
 }
 
 /* If this battle object has a second related object, move that object to
@@ -9437,11 +9434,10 @@ Next battleObject_releaseRelatedObject2_80111EE(void) {
 /* ── battle_releaseRelatedObject2_8011200 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_sub_80C44C8_result;
-/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
+u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
+/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
 static inline call_sub_80C44C8_result call_sub_80C44C8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_objectSetStateActionPhase8);
-    return (call_sub_80C44C8_result){ R1 };
+    return (call_sub_80C44C8_result){ set_object_action_phase8(G(BattleObject, r0), 0) };
 }
 
 /* Release the battle object's RelatedObject2 (its current linked partner).
@@ -9498,39 +9494,39 @@ Next battle_deleteRelatedObject2(void) {
 
 /* ── battleObject_dismissRelatedObject2_8011224 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_sub_8011224;
-/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
-static inline call_battle_objectSetStateActionPhase8_result_sub_8011224 call_battle_objectSetStateActionPhase8_sub_8011224(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_objectSetStateActionPhase8);
-    return (call_battle_objectSetStateActionPhase8_result_sub_8011224){ R1 };
+u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
+/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
+static inline u32 call_battle_objectSetStateActionPhase8_sub_8011224(u32 r0) {
+    return set_object_action_phase8(G(BattleObject, r0), 0);
 }
 
 /* If this battle object has a second related object, move that object to
- * state/action phase 8 and drop the link to it. */
-static void dismiss_related_object2(BattleObject *object) {
+ * state/action phase 8 and drop the link to it. Returns the state word that was written,
+ * or `unchanged` when there was no such object. */
+static u32 dismiss_related_object2(BattleObject *object, u32 unchanged) {
+    u32 state_word = unchanged;
     BattleObject *related = object->RelatedObject2Ptr;
 
     if (related != 0) {
-        call_battle_objectSetStateActionPhase8_sub_8011224((uintptr_t)related);
+        state_word = call_battle_objectSetStateActionPhase8_sub_8011224((uintptr_t)related);
         object->RelatedObject2Ptr = NULL;
     }
+    return state_word;
 }
 
-/* battleObject_dismissRelatedObject2_8011224(r5 = battle object); r1 is left as the callee (if any) leaves it */
+/* battleObject_dismissRelatedObject2_8011224(r5 = battle object) -> r1 */
 Next battleObject_dismissRelatedObject2_8011224(void) {
-    dismiss_related_object2(G(BattleObject, R5));
+    R1 = dismiss_related_object2(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
 /* ── object_freeRelatedObjectAndExtraVars ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result;
-/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
+u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
+/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
 static inline call_battle_objectSetStateActionPhase8_result call_battle_objectSetStateActionPhase8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_objectSetStateActionPhase8);
-    return (call_battle_objectSetStateActionPhase8_result){ R1 };
+    return (call_battle_objectSetStateActionPhase8_result){ set_object_action_phase8(G(BattleObject, r0), 0) };
 }
 
 /* Release the battle object's related object and its extra-vars object.
@@ -10126,11 +10122,10 @@ Next battle_dispatchDetachRelatedObject_8011384(void) {
 /* ── battle_releaseRelatedObject2_80113FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 phase_result_value; } call_battle_objectSetStateActionPhase8_result_sub_80113FC;
-/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
+u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
+/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
 static inline call_battle_objectSetStateActionPhase8_result_sub_80113FC call_battle_objectSetStateActionPhase8_sub_80113FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_objectSetStateActionPhase8);
-    return (call_battle_objectSetStateActionPhase8_result_sub_80113FC){ R1 };
+    return (call_battle_objectSetStateActionPhase8_result_sub_80113FC){ set_object_action_phase8(G(BattleObject, r0), 0) };
 }
 
 /* Tell the object's second related object (if any) to enter action phase 8,
@@ -19554,13 +19549,10 @@ Next loc_8012998(void) {
 
 /* ── battle_clearSixteenByteBlock_801299C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    return zero_fill_by_word(dest, size);
 }
 
 /* Size in bytes of the block this function clears. */
@@ -19568,12 +19560,13 @@ enum { CLEARED_BLOCK_SIZE = 0x10 };
 
 /* Zero the 16-byte block at dest. */
 void clear_16_byte_block(u32 dest) {
-    call_ZeroFillByWord(dest, CLEARED_BLOCK_SIZE);
+    return call_ZeroFillByWord(dest, CLEARED_BLOCK_SIZE);
 }
 
 /* battle_clearSixteenByteBlock_801299C(r0 = block address); r1-r3, C and V are left as ZeroFillByWord leaves them */
 Next battle_clearSixteenByteBlock_801299C(void) {
     clear_16_byte_block(R0);
+    R1 = CLEARED_BLOCK_SIZE;
     RETURN_TO_CALLER();
 }
 

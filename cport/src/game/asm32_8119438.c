@@ -9928,8 +9928,8 @@ Next sprite_callClearScaleCounter_811C084(void) {
 
 /* ── object_dispatchStateHandler ── */
 /* the handlers of off_811C0A0 (typed functions, called directly) */
-void init_centered_sprite(S2008450 *object, u32 spriteParam);
-void update_sprite_timer_state8(BattleObject *obj);
+SpriteUpdateResult init_centered_sprite(S2008450 *object, u32 spriteParam);
+SpriteUpdateResult update_sprite_timer_state8(BattleObject *obj);
 void copy_tiles_and_disable_scaling(u32 scale_counter_addr);
 /* Selectors of off_811C0A0 (a byte offset; the ROM words, in order: 0x0811c0ad, 0x0811c0f9, 0x0811c10f). */
 enum {
@@ -9940,16 +9940,20 @@ enum {
 
 /* Run the handler for the object's current state: initialise the centred sprite,
  * update the sprite timer, or sprite_call8002676ThenMakeUnscalable_811C10E. The handler finds the object in the object register. */
-static void dispatch_object_state_object_dispatchStateHandler(BattleObject *object, S2008450 *object_2, u32 scale_counter_addr) {
+static void dispatch_object_state_object_dispatchStateHandler(BattleObject *object, S2008450 *object_2, u32 scale_counter_addr,
+                                                              HandlerLeftovers *left) {
+    SpriteUpdateResult sprite;
     u32 stateOffset = object->CurState;
     /* State handler table, indexed by the state byte offset */
 
     switch (stateOffset) {
     case RUN_OBJECT_INIT_CENTERED_SPRITE:
-        init_centered_sprite(object_2, stateOffset);
+        sprite = init_centered_sprite(object_2, stateOffset);
+        left->third = sprite.r2, left->fourth = sprite.r3;
         break;
     case RUN_OBJECT_UPDATE_SPRITE_TIMER_STATE8:
-        update_sprite_timer_state8(object);
+        sprite = update_sprite_timer_state8(object);
+        left->third = sprite.r2, left->fourth = sprite.r3;
         break;
     case RUN_SUB_811C10E:
         copy_tiles_and_disable_scaling(scale_counter_addr);
@@ -9961,7 +9965,9 @@ static void dispatch_object_state_object_dispatchStateHandler(BattleObject *obje
 
 /* object_dispatchStateHandler(object in the object register); the remaining outputs are left as the handler leaves them */
 Next object_dispatchStateHandler(void) {
-    dispatch_object_state_object_dispatchStateHandler(G(BattleObject, R5), G(S2008450, R5), R5);
+    HandlerLeftovers left = { R1, R2, R3 };
+    dispatch_object_state_object_dispatchStateHandler(G(BattleObject, R5), G(S2008450, R5), R5, &left);
+    R1 = left.second, R2 = left.third, R3 = left.fourth;
     RETURN_TO_CALLER();
 }
 
@@ -9983,20 +9989,16 @@ static inline void call_sprite_setAnimation_object_initCenteredSprite(u32 animat
     set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_object_initCenteredSprite;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_initCenteredSprite call_sprite_loadAnimationData_object_initCenteredSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_initCenteredSprite){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_object_initCenteredSprite(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
-typedef struct { u32 r1; } call_sprite_noShadow_result_object_initCenteredSprite;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_object_initCenteredSprite call_sprite_noShadow_object_initCenteredSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_object_initCenteredSprite){ R1 };
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow_object_initCenteredSprite(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
 void slot_store_halfword_and_clear_field(u16 value, u32 slot);
@@ -10011,37 +10013,33 @@ static inline void call_sprite_setSubEntryPaletteBank_800304A_object_initCentere
     set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_object_initCenteredSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+/* generated wrapper: sprite_setSubRecordFieldA_8003060 calls its typed function set_sub_record_field_a_sprite_setSubRecordFieldA_8003060 directly (C values, no guest registers) */
+static inline void call_sprite_setSubRecordFieldA_8003060_object_initCenteredSprite(u32 value, u32 obj) {
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(G(ObjectHeader, obj), (u8)value);
 }
 
 typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_object_initCenteredSprite;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
 static inline call_sprite_setPriority_8002E14_result_object_initCenteredSprite call_sprite_setPriority_8002E14_object_initCenteredSprite(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_object_initCenteredSprite){ R2 };
+    SpritePriorityResult result = set_sprite_priority_sprite_setPriority_8002E14(r0, (u32)(uintptr_t)r5);
+    return (call_sprite_setPriority_8002E14_result_object_initCenteredSprite){ result.priorityMask };
 }
 
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_object_initCenteredSprite(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+/* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
+static inline void call_sprite_setCoordinates_object_initCenteredSprite(u32 x, u32 y, u32 sprite) {
+    set_sprite_coordinates(x, y, G(BattleObject, sprite));
 }
 
-void update_sprite_timer_state8(BattleObject *obj);
+SpriteUpdateResult update_sprite_timer_state8(BattleObject *obj);
 /* generated wrapper: object_updateSpriteTimerState8 calls its typed function update_sprite_timer_state8 directly (C values, no guest registers) */
-static inline void call_object_updateSpriteTimerState8(u32 obj) {
-    update_sprite_timer_state8(G(BattleObject, obj));
+static inline SpriteUpdateResult call_object_updateSpriteTimerState8(u32 obj) {
+    return update_sprite_timer_state8(G(BattleObject, obj));
 }
 
-void init_centered_sprite(S2008450 *object, u32 spriteParam) {
+SpriteUpdateResult init_centered_sprite(S2008450 *object, u32 spriteParam) {
     object->Flags = 0x23;
     call_initGuiSprite_8002770_object_initCenteredSprite(0x3D, spriteParam, object);
     call_sprite_setAnimation_object_initCenteredSprite(4, (uintptr_t)object);
@@ -10057,42 +10055,45 @@ void init_centered_sprite(S2008450 *object, u32 spriteParam) {
     call_sprite_setCoordinates_object_initCenteredSprite(120, object->Params, (uintptr_t)object);
     object->CurState = 4;
     object->Param1 = 16;
-    call_object_updateSpriteTimerState8((uintptr_t)object);
+    return call_object_updateSpriteTimerState8((uintptr_t)object);
 }
 
 Next object_initCenteredSprite(void) {
-    init_centered_sprite(G(S2008450, R5), R1);
+    SpriteUpdateResult result = init_centered_sprite(G(S2008450, R5), R1);
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── object_updateSpriteTimerState8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 SpriteStatus, SpriteFrame, SpriteTempA, SpriteStructPtr, Object; } call_sprite_update_result_object_updateSpriteTimerState8;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_object_updateSpriteTimerState8 call_sprite_update_object_updateSpriteTimerState8(BattleObject *object_addr) {
-    R5 = (u32)(uintptr_t)object_addr;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_object_updateSpriteTimerState8){ R1, R2, R3, R4, R5 };
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
+static inline SpriteUpdateResult call_sprite_update_object_updateSpriteTimerState8(BattleObject *object_addr) {
+    return sprite_update_frame(G(ObjectHeader, ((u32)(uintptr_t)object_addr)));
 }
 
 #define OBJ_STATE_TIMER_EXPIRED 8
 
 /* Advance the object's sprite animation and count down its timer;
  * when the timer runs out, move the object to state 8. */
-void update_sprite_timer_state8(BattleObject *obj) {
+SpriteUpdateResult update_sprite_timer_state8(BattleObject *obj) {
     /* the sprite routine works on the object by address; its results are not needed here */
-    call_sprite_update_object_updateSpriteTimerState8(obj);
+    SpriteUpdateResult result = call_sprite_update_object_updateSpriteTimerState8(obj);
 
     s32 remaining = obj->Param1 - 1;
     obj->Param1 = remaining;
     /* a timer that was already 0 goes negative here and also counts as expired */
     if (remaining <= 0)
         obj->CurState = OBJ_STATE_TIMER_EXPIRED;
+    return result;
 }
 
 /* object_updateSpriteTimerState8(r5 = object) */
 Next object_updateSpriteTimerState8(void) {
-    update_sprite_timer_state8(G(BattleObject, R5));
+    SpriteUpdateResult result = update_sprite_timer_state8(G(BattleObject, R5));
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -10413,12 +10414,16 @@ Next sprite_setupGuiResourceObject_811C1CC(void) {
 
 /* ── sprite_updateAnimPassthrough_811C22C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 first, second, third, fourth, fifth, sixth; bool z, n, c, v; } call_sprite_update_result_sprite_updateAnimPassthrough_811C22C;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
+typedef struct {
+    u32 third;
+    u32 fourth;
+    u32 sixth;
+} call_sprite_update_result_sprite_updateAnimPassthrough_811C22C;
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_sprite_updateAnimPassthrough_811C22C call_sprite_update_sprite_updateAnimPassthrough_811C22C(S2008450 *sprite) {
-    R5 = (u32)(uintptr_t)sprite;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_sprite_updateAnimPassthrough_811C22C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    SpriteUpdateResult result = sprite_update_frame(G(ObjectHeader, ((u32)(uintptr_t)sprite)));
+    return (call_sprite_update_result_sprite_updateAnimPassthrough_811C22C){ result.r2, result.r3, (u32)(uintptr_t)sprite };
 }
 
 /* sprite_updateAnimPassthrough_811C22C: calls sprite_update with the object's sprite and

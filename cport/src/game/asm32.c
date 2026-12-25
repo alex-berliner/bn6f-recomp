@@ -2740,17 +2740,10 @@ Next sub_810E63C(void) {
 
 /* ── ai_chargedPanelStrikeUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
+CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj, u32 damage, u32 region_colors);
+/* generated wrapper: object_spawnCollisionRegion calls its typed function spawn_collision_region_impl directly (C values, no guest registers) */
 static inline void call_object_spawnCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_spawnCollisionRegion);
+    spawn_collision_region_impl(r0, r1, r2, r3, r4, G(BattleObject, r5), r6, r7);
 }
 
 typedef struct { u32 r1, r2, r3, r8; } call_battleObject_spawnPanelEffects_801BD3C_result;
@@ -3540,18 +3533,11 @@ Next battle_tickTimerThenAdvancePhase(void) {
 /* ── battleObject_countdownPanelHitPhase_810E9D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6; } call_object_spawnCollisionRegion_result;
-/* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
+CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj, u32 damage, u32 region_colors);
+/* generated wrapper: object_spawnCollisionRegion calls its typed function spawn_collision_region_impl directly (C values, no guest registers) */
 static inline call_object_spawnCollisionRegion_result call_object_spawnCollisionRegion_sub_810E9D4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_spawnCollisionRegion);
-    return (call_object_spawnCollisionRegion_result){ R5, R6 };
+    CollisionRegionResult region = spawn_collision_region_impl(r0, r1, r2, r3, r4, G(BattleObject, r5), r6, r7);
+    return (call_object_spawnCollisionRegion_result){ (u32)(uintptr_t)region.r5, r6 };
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8; } call_battleObject_spawnPanelEffects_801BD3C_result_sub_810E9D4;
@@ -5998,7 +5984,7 @@ void swoop_move_check_panel(u32 useXVelocity, BattleObject *obj, u32 spawnArg);
 PanelSyncResult sync_panel_highlight(BattleObject *obj, AIData *ai_data, u32 attack_vars);
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 PanelListRegs highlight_panels_in_list(u32 baseCol, u32 baseRow, u32 listIndex, u32 direction);
 
 /* Swoop AI, one tick. Advances the swoop tick counter. While the swoop is still
@@ -6084,7 +6070,7 @@ Next aiSwoop_stepTickAndReversePath_810F7EC(void) {
 
 /* ── ai_swoopAttackUpdate ── */
 u32 set_panels_from_object(BattleObject *obj);
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 PanelListRegs highlight_panels_in_list(u32 baseCol, u32 baseRow, u32 listIndex, u32 direction);
 void swoop_move_check_panel(u32 useXVelocity, BattleObject *obj, u32 spawnArg);
 PanelSyncResult sync_panel_highlight(BattleObject *obj, AIData *ai_data, u32 attack_vars);
@@ -6217,7 +6203,7 @@ static inline void call_object_setCoordinatesFromPanels_ai_returnToHomePanel(Bat
     set_coordinates_from_panels(battleObject);
 }
 
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 /* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
 static inline void call_object_updateCollisionPanels_ai_returnToHomePanel(BattleObject *object) {
     update_collision_panels_object_updateCollisionPanels(object);
@@ -6504,7 +6490,7 @@ Next ai_spawnFourChildObjectsByVersion_810FAA0(void) {
  * Spawns the swoop attack's collision region. The phase index stored in the
  * attacking object (+0x7E) selects a shape entry and a hitbox entry from two
  * tables; the packed damage and element flags come from the attack-vars block. */
-CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj);
+CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj, u32 damage, u32 region_colors);
 
 enum {
     SWOOP_PHASE_VAR = 30 /* index of the swoop phase in the object's ExtraVars */
@@ -6539,19 +6525,17 @@ static SwoopHitboxSetup read_swoop_hitbox_setup(BattleObject *object, AIAttackVa
  * which its typed prototype cannot pass, and its register code changes r5; r4 to r7 are loaded for
  * the call and put back to their entry values afterwards. */
 Next ai_swoopSpawnAttackHitbox(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
     u32 savedR7 = R7;
     BattleObject *object = G(BattleObject, R5);
     SwoopHitboxSetup setup = read_swoop_hitbox_setup(object, G(AIAttackVars, R7));
-    R4 = setup.collisionShape;
-    R6 = setup.damage;
+    R4 = setup.collisionShape,
+    R6 = setup.damage,
     R7 = setup.hitboxData;
-    spawn_collision_region_impl(R0, R1, setup.element, 0, setup.collisionShape, object);
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
+    spawn_collision_region_impl(R0, R1, setup.element, 0, setup.collisionShape, object, R6, R7);
+    R4 = savedR4,
+    R5 = savedR5,
+    R6 = savedR6,
     R7 = savedR7;
     RETURN_TO_CALLER();
 }
@@ -9369,7 +9353,7 @@ Next ai_attackDashStart(void) {
 
 /* ── ai_attackDashMoveStep ── */
 ObjectPanelUpdate update_object_panels(BattleObject *obj);
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 void set_coordinates_from_panels(BattleObject *battleObject);
 u32 set_collision_panels_to_current(BattleObject *object);
@@ -9387,7 +9371,9 @@ enum {
  * cycleOrRow receives the panel row on a refresh frame, or the charge cycle count on
  * any other frame where the step is still running. On the landing frame this function
  * does not write it itself. */
-static void attack_dash_move_step(BattleObject *obj, AIAttackVars *attack, u32 *cycleOrRow) {
+static CollisionPanelsResult attack_dash_move_step(BattleObject *obj, AIAttackVars *attack, u32 *cycleOrRow) {
+    CollisionPanelsResult panels = PANELS_NOT_UPDATED;
+
     /* Integrate position by velocity. */
     obj->XCoord += obj->XVelocity;
     obj->YCoord += obj->YVelocity;
@@ -9397,14 +9383,14 @@ static void attack_dash_move_step(BattleObject *obj, AIAttackVars *attack, u32 *
     if (refreshPanels) {
         /* Refresh the occupied panels. */
         *cycleOrRow = update_object_panels(obj).panel.row;
-        update_collision_panels_object_updateCollisionPanels(obj);
+        panels = update_collision_panels_object_updateCollisionPanels(obj);
     }
 
     /* Count down the step timer. Keep going only while it was nonzero. */
     if (attack->StepTimer-- != 0) {
         if (!refreshPanels)
             *cycleOrRow = chargeCycles;
-        return;
+        return panels;
     }
 
     /* Timer expired: land on the future panel. */
@@ -9420,6 +9406,8 @@ static void attack_dash_move_step(BattleObject *obj, AIAttackVars *attack, u32 *
     attack->AttackSucceeded = 1;
     attack->StepTimer = attack->AttackDuration;
     set_attack_zero(ACTION_AFTER_DASH, (uintptr_t)obj);
+
+    return panels;
 }
 
 /* ai_attackDashMoveStep: r5 = battle object, r7 = AI attack vars.
@@ -9428,7 +9416,9 @@ Next ai_attackDashMoveStep(void) {
     u32 return_addr = LR;
     u32 caller_r4 = R4;
     u32 caller_r6 = R6;
-    attack_dash_move_step(G(BattleObject, R5), G(AIAttackVars, R7), &R1);
+    CollisionPanelsResult panels = attack_dash_move_step(G(BattleObject, R5), G(AIAttackVars, R7), &R1);
+    R3 = (R3 & ~panels.done_mask) | panels.old_y,
+    R1 = (R1 & ~panels.done_mask) | panels.delta_y,
     R4 = caller_r4;
     R6 = caller_r6;
     LR = return_addr;
@@ -9828,7 +9818,7 @@ Next ai_sweepAttackStep(void) {
 /* ── ai_updateDiveAttack ── */
 CheckNextPanelResult check_next_panel(BattleObject *obj, u32 saved_r6);
 void set_coordinates_from_panels(BattleObject *battleObject);
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 u32 set_panels_from_object(BattleObject *obj_addr);
 void spawn_effect_at_panel(u32 panelColumn, u32 panelRow, BattleObject *actor);
 void spawn_panel_effect_ai_spawnPanelEffect(u32 panelX, u32 panelY, BattleObject *obj);
@@ -13094,13 +13084,7 @@ static inline u32 call_object_setPanelsFromCoordinates_battleObject_performMovem
     return obj;
 }
 
-typedef struct { u32 collisionResult, facingScratch, collisionData, collisionPanelsScratch, panelScratch; } call_object_updateCollisionPanels_result_battleObject_performMovementStep_8111A8C;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_battleObject_performMovementStep_8111A8C call_object_updateCollisionPanels_battleObject_performMovementStep_8111A8C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_battleObject_performMovementStep_8111A8C){ R1, R2, R3, R4, R6 };
-}
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 /* generated wrapper: object_removePanelReserve calls its typed function remove_panel_reserve directly (C values, no guest registers) */
@@ -13161,7 +13145,7 @@ MovementStepResult battleObject_performMovementStep(BattleObject *object, AIAtta
     u16 chargeCycles = aiVars->ChargeCycles;
     if (stepTimer == chargeCycles) {
         out.object = call_object_setPanelsFromCoordinates_battleObject_performMovementStep_8111A8C((u32)(uintptr_t)objectAddr);
-        out.result = call_object_updateCollisionPanels_battleObject_performMovementStep_8111A8C((u32)(uintptr_t)objectAddr).collisionResult;
+        out.result = update_collision_panels_object_updateCollisionPanels(objectAddr).delta_y;
     } else {
         out.result = chargeCycles;
     }
@@ -16241,7 +16225,7 @@ static inline void call_object_setCoordinatesFromPanels_ai_teleportToPanelStep(u
     set_coordinates_from_panels(G(BattleObject, battleObject_addr));
 }
 
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 /* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
 static inline void call_object_updateCollisionPanels_ai_teleportToPanelStep(u32 object) {
     update_collision_panels_object_updateCollisionPanels(G(BattleObject, object));
@@ -20816,18 +20800,11 @@ static inline u32 call_object_getFrontDirection_sub_8113BEC(BattleObject *obj) {
 }
 
 typedef struct { u32 r2, r3; } call_object_spawnCollisionRegion_result_sub_8113BEC;
-/* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
+CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj, u32 damage, u32 region_colors);
+/* generated wrapper: object_spawnCollisionRegion calls its typed function spawn_collision_region_impl directly (C values, no guest registers) */
 static inline call_object_spawnCollisionRegion_result_sub_8113BEC call_object_spawnCollisionRegion_sub_8113BEC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_spawnCollisionRegion);
-    return (call_object_spawnCollisionRegion_result_sub_8113BEC){ R2, R3 };
+    CollisionRegionResult region = spawn_collision_region_impl(r0, r1, r2, r3, r4, G(BattleObject, r5), r6, r7);
+    return (call_object_spawnCollisionRegion_result_sub_8113BEC){ region.r2, region.r3 };
 }
 
 /* Spawn the attack's collision region in front of the object.
@@ -22528,7 +22505,7 @@ static inline void call_object_setCoordinatesFromPanels_sub_811427A(BattleObject
     set_coordinates_from_panels(battleObject);
 }
 
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 /* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
 static inline void call_object_updateCollisionPanels_sub_811427A(BattleObject *object) {
     update_collision_panels_object_updateCollisionPanels(object);
@@ -23151,7 +23128,7 @@ static inline void call_object_clearCollisionRegion_snakearmAI_attack0xa_0x8_811
 }
 
 ObjectPanelUpdate update_object_panels(BattleObject *obj);
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 
 enum {
     HEADER_VISIBLE_FLAG = 0x02,     /* cleared in the object's header flags */
@@ -23169,9 +23146,11 @@ typedef struct {
  * and place the object on its saved target panel.
  * timerOrPanelRow receives the frames left while waiting, else the row of the panel
  * the object is over. slotsRemaining is only written by the status list release.
- * Both are written before the collision update, which may change them again. */
-void snakearm_finish_attack(BattleObject *obj, AIAttackVars *ai_vars,
+ * Returns what the collision update left, or PANELS_NOT_UPDATED while waiting. */
+CollisionPanelsResult snakearm_finish_attack(BattleObject *obj, AIAttackVars *ai_vars,
                                    u32 *timerOrPanelRow, u32 *slotsRemaining) {
+    CollisionPanelsResult panels = PANELS_NOT_UPDATED;
+
     SnakeArmTimers *timers = (SnakeArmTimers *)&obj->ExtraWord84;
 
     /* First countdown: when it runs out, send the first stored arm object to action 8. */
@@ -23189,7 +23168,7 @@ void snakearm_finish_attack(BattleObject *obj, AIAttackVars *ai_vars,
     timers->attackEndTimer = endFrames;
     if (endFrames > 0) {
         *timerOrPanelRow = endFrames;
-        return;
+        return panels;
     }
 
     /* Attack finished: send the other arm object to action 8, then re-seat the object. */
@@ -23214,16 +23193,17 @@ void snakearm_finish_attack(BattleObject *obj, AIAttackVars *ai_vars,
     ai_vars->StepTimer = ATTACK_END_WAIT_FRAMES;
     ai_vars->StepAndInitFlag = STEP_AFTER_ATTACK;
 
-    ObjectPanelUpdate panels = update_object_panels(obj);
-    *timerOrPanelRow = panels.panel.row;
-    update_collision_panels_object_updateCollisionPanels(obj);
+    *timerOrPanelRow = update_object_panels(obj).panel.row;
+    return update_collision_panels_object_updateCollisionPanels(obj);
 }
 
 /* snakearmAI_attack0xa_0x8_8114612(r5 = object, r7 = AI vars) -> r1 r3 r5
  * r5 is never changed here. */
 Next snakearmAI_attack0xa_0x8_8114612(void) {
     u32 caller_r4 = R4, caller_r6 = R6;
-    snakearm_finish_attack(G(BattleObject, R5), G(AIAttackVars, R7), &R1, &R3);
+    CollisionPanelsResult panels = snakearm_finish_attack(G(BattleObject, R5), G(AIAttackVars, R7), &R1, &R3);
+    R3 = (R3 & ~panels.done_mask) | panels.old_y;
+    R1 = (R1 & ~panels.done_mask) | panels.delta_y;
     R4 = caller_r4;
     R6 = caller_r6;
     RETURN_TO_CALLER();
@@ -24639,7 +24619,7 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 set_attack_zero(u32 attack, u32 object);
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 u32 set_panels_from_object(BattleObject *obj);
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 u32 spawn_collision_region_if_panel_test(BattleObject *object, u32 r7);
 
 enum {
@@ -24984,7 +24964,7 @@ Next snakearmAI_spawnCollisionRegionIfPanelTest_8115028(void) {
 }
 
 /* ── snakearmAI_spawnCollisionRegion_811504C ── */
-CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj);
+CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj, u32 damage, u32 region_colors);
 
 /* Packed color bytes that object_spawnCollisionRegion stores in the region's extra vars. */
 static const u32 COLLISION_REGION_COLOR_BYTES = 0x0605FF01;
@@ -24999,9 +24979,9 @@ static u32 snakearm_pack_damage(const AIAttackVars *attackVars) {
 
 /* Spawn SnakeArm's collision region on the given panel, using the attack's init flag as its element. */
 static CollisionRegionResult snakearm_spawn_collision_region(u32 panelX, u32 panelY, const AIAttackVars *attackVars,
-                                                             BattleObject *templateObject) {
+                                                             BattleObject *templateObject, u32 damage, u32 region_colors) {
     return spawn_collision_region_impl(panelX, panelY, attackVars->HitElementFlags, 0, COLLISION_REGION_COLOR_BYTES,
-                                       templateObject);
+                                       templateObject, damage, region_colors);
 }
 
 Next snakearmAI_spawnCollisionRegion_811504C(void) {
@@ -25009,7 +24989,7 @@ Next snakearmAI_spawnCollisionRegion_811504C(void) {
     /* The spawn also takes the packed damage in R6 and zero in R7, outside its typed arguments. */
     R6 = snakearm_pack_damage(G(AIAttackVars, savedR7));
     R7 = 0;
-    CollisionRegionResult region = snakearm_spawn_collision_region(R0, R1, G(AIAttackVars, savedR7), G(BattleObject, R5));
+    CollisionRegionResult region = snakearm_spawn_collision_region(R0, R1, G(AIAttackVars, savedR7), G(BattleObject, R5), R6, R7);
     R1 = region.r1;
     R3 = region.r3;
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
@@ -27776,7 +27756,7 @@ Next ai_attackOnFlagFrame(void) {
 /* ── ai_spawnFrontHitRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FrontDirection front_direction_of(BattleObject *obj);
-CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj);
+CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj, u32 damage, u32 region_colors);
 
 enum {
     /* Four parameter bytes that the spawned region keeps in its extra vars. */
@@ -27795,13 +27775,13 @@ static u32 front_hit_damage(const AIAttackVars *attackVars) {
 }
 
 /* Spawn a hit region on the panel directly in front of the attacker. */
-void spawn_front_hit_region(BattleObject *attacker, AIAttackVars *attackVars) {
+void spawn_front_hit_region(BattleObject *attacker, AIAttackVars *attackVars, u32 damage, u32 region_colors) {
     u32 facingDirection = front_direction_of(attacker).facing_multiplier;
     u32 panelX = attacker->PanelX + facingDirection;
     u32 panelY = attacker->PanelY;
     u32 element = attackVars->HitElementFlags;
 
-    spawn_collision_region_impl(panelX, panelY, element, 0, COLLISION_REGION_PARAMS, attacker);
+    spawn_collision_region_impl(panelX, panelY, element, 0, COLLISION_REGION_PARAMS, attacker, damage, region_colors);
 }
 
 Next ai_spawnFrontHitRegion(void) {
@@ -27809,7 +27789,7 @@ Next ai_spawnFrontHitRegion(void) {
     /* The spawn is entered with the damage word and the region setting in place. */
     R6 = front_hit_damage(G(AIAttackVars, savedR7));
     R7 = COLLISION_REGION_SPAWN_SETTING;
-    spawn_front_hit_region(G(BattleObject, savedR5), G(AIAttackVars, savedR7));
+    spawn_front_hit_region(G(BattleObject, savedR5), G(AIAttackVars, savedR7), R6, R7);
     R4 = savedR4, R5 = savedR5;
     R6 = savedR6;
     R7 = savedR7;

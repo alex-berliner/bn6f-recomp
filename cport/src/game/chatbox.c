@@ -8572,30 +8572,32 @@ Next chatbox_80425A0(void) {
 
 /* ── chatbox_80425C0 ── */
 u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
-u32 launch_req_bbs(u32 initArg);
+ScreenFadeResult launch_req_bbs(u32 initArg);
 
 /* chatbox_80425C0: 080425C0-080425E0 THUMB, bn6f chatbox.s:5994.
  * Sets the chatbox flag mask. If the text script is not yet marked as
  * started, requests the BBS launch for the request byte at +2 and marks
- * the script as started. Returns the launch's result, or `unlaunched`
- * unchanged if the script had already started. */
-u32 chatbox_launch_once(const Rec_chatbox_launch_once_request *request,
-                               Chatbox *chatbox, u32 unlaunched) {
-    u32 result = unlaunched;
+ * the script as started. Returns what the launch's screen fade left, or
+ * FADE_NOT_CALLED if the script had already started. */
+ScreenFadeResult chatbox_launch_once(const Rec_chatbox_launch_once_request *request,
+                               Chatbox *chatbox) {
+    ScreenFadeResult fade = FADE_NOT_CALLED;
 
     chatbox_set_flags(FLAGS_3E_UNK_0001, chatbox);
 
     if (chatbox->CommandState == 0) {
-        result = launch_req_bbs(request->unk_02);
+        fade = launch_req_bbs(request->unk_02);
         chatbox->CommandState = 1;
     }
-    return result;
+    return fade;
 }
 
 /* chatbox_80425C0(r4 = request, r5 = chatbox) -> r0 = 0 */
 Next chatbox_80425C0(void) {
-    R2 = chatbox_launch_once(G(Rec_chatbox_launch_once_request, R4), G(Chatbox, R5), R2);
+    ScreenFadeResult fade = chatbox_launch_once(G(Rec_chatbox_launch_once_request, R4), G(Chatbox, R5));
     R0 = 0;
+    R2 = (R2 & ~fade.done_mask) | fade.r2;
+    R3 = (R3 & ~fade.done_mask) | fade.r3;
     RETURN_TO_CALLER();
 }
 

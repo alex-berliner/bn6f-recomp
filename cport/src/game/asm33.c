@@ -1420,7 +1420,7 @@ static void call_8123A40(u32 dialog_id, u32 r1_val, u32 r6_val, u32 r7, u32 r10,
 }
 
 /* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void set_screen_fade(u32 a0, u32 a1, u32 r4, SubMenu *r5, u32 r6, u32 r7, u32 r10) {
+static void set_screen_fade_petNaviMenuFrame_812368C(u32 a0, u32 a1, u32 r4, SubMenu *r5, u32 r6, u32 r7, u32 r10) {
     R0 = a0; R1 = a1; R4 = r4; R5 = (u32)(uintptr_t)r5; R6 = r6; R7 = r7; R10 = r10;
     GUEST_CALL(SetScreenFade);
 }
@@ -1467,7 +1467,7 @@ static void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr,
         menu_ptr->JumpOffset02 = state;
 
         if (state != MSTATE_TRANSITION) {
-            set_screen_fade(FADE_TYPE, FADE_AMOUNT, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
+            set_screen_fade_petNaviMenuFrame_812368C(FADE_TYPE, FADE_AMOUNT, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
             call_8123D70(r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
             return;
         }
@@ -1727,13 +1727,10 @@ static inline void call_toolkit_applyOverlayPalette_80015FC(u32 entry_index) {
     apply_overlay_palette(entry_index);
 }
 
-typedef struct { u32 r5; } call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade_sub_81237E0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R5 };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_sub_81237E0(u32 fadeIndex, u32 timer) {
+    set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
 /* Initialise the battle-object state at `obj`.  When `flag` is non-zero
@@ -7772,13 +7769,10 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct { u32 r3; } call_SetScreenFade_result_menu_confirmExitAndFade_812580C;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_menu_confirmExitAndFade_812580C call_SetScreenFade_menu_confirmExitAndFade_812580C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_menu_confirmExitAndFade_812580C){ R3 };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_menu_confirmExitAndFade_812580C(u32 fadeIndex, u32 timer) {
+    set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
 /* menu_confirmExitAndFade_812580C: store the exit state byte at [base+2], play the

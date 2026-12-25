@@ -234,13 +234,10 @@ static inline void call_updatePlayerGameState_800107A_subsystem_launchReqBBS(voi
     copy_overworld_player_to_game_state();
 }
 
-typedef struct { u32 fadeArg, fadeSlot, fadeParams, fadeState; bool c, v; } call_SetScreenFade_result_subsystem_launchReqBBS;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_subsystem_launchReqBBS call_SetScreenFade_subsystem_launchReqBBS(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_subsystem_launchReqBBS){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline ScreenFadeResult call_SetScreenFade_subsystem_launchReqBBS(u32 fade_index, u32 timer) {
+    return set_screen_fade(fade_index, timer, 0, 0, 0);
 }
 
 enum {
@@ -254,8 +251,8 @@ enum {
  * last one (copied as 16 bits, like the original), saves the player's position
  * into the game state, starts a screen fade, then sets the subsystem index so
  * the overworld scene step runs.
- * Returns the value the screen fade call leaves in its second result slot. */
-u32 launch_req_bbs(u32 initArg) {
+ * Returns what the screen fade call leaves. */
+ScreenFadeResult launch_req_bbs(u32 initArg) {
     call_reqBBS_init_s_2005780(initArg);
 
     GameState *state = eToolkit.GameStatePtr;
@@ -263,19 +260,21 @@ u32 launch_req_bbs(u32 initArg) {
 
     call_updatePlayerGameState_800107A_subsystem_launchReqBBS();
 
-    call_SetScreenFade_result_subsystem_launchReqBBS fade =
+    ScreenFadeResult fade =
         call_SetScreenFade_subsystem_launchReqBBS(BBS_FADE_ID, BBS_FADE_SPEED);
 
     /* Trigger gamestate_runOverworldSceneStep_80055CE via cbGameState_80050EC. */
     state->SubsystemIndex = SUBSYSTEM_OVERWORLD_SCENE_STEP;
 
-    return fade.fadeSlot;
+    return fade;
 }
 
-/* subsystem_launchReqBBS(r0) -> r2; r3 is left by the callees,
+/* subsystem_launchReqBBS(r0) -> r2, r3;
  * r4-r7 are restored from the stack by the original's pop. */
 Next subsystem_launchReqBBS(void) {
-    R2 = launch_req_bbs(R0);
+    ScreenFadeResult fade = launch_req_bbs(R0);
+    R2 = fade.r2;
+    R3 = fade.r3;
     RETURN_TO_CALLER();
 }
 
@@ -1421,7 +1420,7 @@ static inline call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade c
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2,
                                  u32 callerR5, u32 slotOffset) {
     ScreenFadeResult result = {
-        fadeIndex, timer, callerR2, slotOffset, callerR5, fadeIndex, 0xFF
+        fadeIndex, timer, callerR2, slotOffset, callerR5, fadeIndex, 0xFF, 0xFFFFFFFF
     };
 
     if (fadeIndex == 0xFF)
@@ -3091,11 +3090,10 @@ static inline u32 call_get_rng(void) {
     return advance_rng_GetRNG().result;
 }
 
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_by_word(u32 addr, u32 num_bytes) {
-    R0 = addr;
-    R1 = num_bytes;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_zero_fill_by_word_encryption_initAll_8006d00(u32 addr, u32 num_bytes) {
+    zero_fill_by_word(addr, num_bytes);
 }
 
 void update_zenny_checksum_encryption_zenny_8006f54(void);
@@ -3155,7 +3153,7 @@ void encryption_init_all(void) {
     Rec_eUnusedExtraToolkitPtrsOffset *ptrs_addr = &eUnusedExtraToolkitPtrsOffset;
 
     /* Clear the extra-block pointer table and seed the RNG slot. */
-    zero_fill_by_word((uintptr_t)ptrs_addr, 0x80);
+    call_zero_fill_by_word_encryption_initAll_8006d00((uintptr_t)ptrs_addr, 0x80);
     ptrs_addr->unk_00 = 0;
     ptrs_addr->unk_04 = call_get_rng();
 
@@ -5398,11 +5396,10 @@ Next battle_spawnNaviOnPanel_800753C(void) {
 }
 
 /* ── loadSceneGfx_80075CA ── */
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_by_word_sub_80075CA(u32 dst, u32 num_bytes) {
-    R0 = dst;
-    R1 = num_bytes;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_zero_fill_by_word_sub_80075CA(u32 dst, u32 num_bytes) {
+    zero_fill_by_word(dst, num_bytes);
 }
 
 void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list);
@@ -5422,8 +5419,8 @@ static inline void call_lz77_unpack_wide(u32 src, u32 dst) {
  * - queue the VRAM/palette transfers described by the list at off_80075F0,
  * - LZ77-decompress the tile set sceneTileSetLz77_86DDBA0 to 0x6001460. */
 static void load_scene_gfx(void) {
-    zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
-    zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
+    call_zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
+    call_zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
     call_queue_gfx_transfers_in_list(A_off_80075F0);
     call_lz77_unpack_wide(A_sceneTileSetLz77_86DDBA0, 0x6001460);
 }

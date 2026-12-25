@@ -2515,26 +2515,24 @@ Next navicust_doNothingProgramHandler_813C808(void) {
 
 /* ── navicust_NCP_SuperArmor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_SuperArmor;
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_SuperArmor call_SetCurPETNaviStatsByte_navicust_NCP_SuperArmor(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_SuperArmor){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
+/* generated wrapper: SetCurPETNaviStatsByte calls its typed function store_cur_pet_navi_stats_byte directly (C values, no guest registers) */
+static inline NaviStatsSlot call_SetCurPETNaviStatsByte_navicust_NCP_SuperArmor(u32 navi_arg, u32 offset, u32 value) {
+    return store_cur_pet_navi_stats_byte(navi_arg, offset, (u8)value);
 }
 
 /* Navi stats byte that turns on Super Armor (no flinching when hit). */
 enum { NAVI_STAT_SUPER_ARMOR = 0x23 };
 
 /* NaviCust program "SuperArmor": enable Super Armor in the current PET navi's stats. */
-void apply_super_armor_program(void) {
-    call_SetCurPETNaviStatsByte_navicust_NCP_SuperArmor(0, NAVI_STAT_SUPER_ARMOR, 1);
+NaviStatsSlot apply_super_armor_program(void) {
+    return call_SetCurPETNaviStatsByte_navicust_NCP_SuperArmor(0, NAVI_STAT_SUPER_ARMOR, 1);
 }
 
 Next navicust_NCP_SuperArmor(void) {
-    apply_super_armor_program();
+    NaviStatsSlot result = apply_super_armor_program();
+    R3 = (u32)(uintptr_t)result.entry;
+    R2 = 1;
     RETURN_TO_CALLER();
 }
 
@@ -2840,79 +2838,70 @@ Next navicust_NCP_AntiDmg(void) {
 
 /* ── navicust_NCP_FlotShoe ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* Field names are assumed from the call sites: `status` is the value the
- * game returns, and the other fields are the wrapper's remaining outputs. */
-typedef struct { u32 status, stat_offset, stat_value, scratch; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_FlotShoe;
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_FlotShoe call_SetCurPETNaviStatsByte_navicust_NCP_FlotShoe(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_FlotShoe){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
+/* generated wrapper: SetCurPETNaviStatsByte calls its typed function store_cur_pet_navi_stats_byte directly (C values, no guest registers) */
+static inline NaviStatsSlot call_SetCurPETNaviStatsByte_navicust_NCP_FlotShoe(u32 navi_arg, u32 offset, u32 value) {
+    return store_cur_pet_navi_stats_byte(navi_arg, offset, (u8)value);
 }
 
 /* NaviCust program "FlotShoe": give the current PET navi the Float Shoes ability
  * (its FloatShoes stat byte is set to 1).
  * SetCurPETNaviStatsByte takes the byte's offset inside NaviStats, so the offset
  * comes from the struct member rather than a named constant. */
-void install_float_shoes(void) {
-    call_SetCurPETNaviStatsByte_navicust_NCP_FlotShoe(0, __builtin_offsetof(struct NaviStats, FloatShoes), 1);
+NaviStatsSlot install_float_shoes(void) {
+    return call_SetCurPETNaviStatsByte_navicust_NCP_FlotShoe(0, __builtin_offsetof(struct NaviStats, FloatShoes), 1);
 }
 
 /* navicust_NCP_FlotShoe() -> r0-r3 and flags as SetCurPETNaviStatsByte leaves them */
 Next navicust_NCP_FlotShoe(void) {
-    install_float_shoes();
+    NaviStatsSlot result = install_float_shoes();
+    R3 = (u32)(uintptr_t)result.entry;
+    R2 = 1;
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_NCP_AirShoes ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* SetCurPETNaviStatsByte's results: the navi record pointer it leaves behind, the byte offset and value it wrote, and a scratch register. Callers here ignore them. */
-typedef struct { u32 navi_stats_ptr, stored_offset, stored_value, scratch; bool zero, negative, carry, overflow; } call_SetCurPETNaviStatsByte_result_navicust_NCP_AirShoes;
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_AirShoes call_SetCurPETNaviStatsByte_navicust_NCP_AirShoes(u32 navi_select, u32 field_offset, u32 value) {
-    R0 = navi_select;
-    R1 = field_offset;
-    R2 = value;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_AirShoes){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
+/* generated wrapper: SetCurPETNaviStatsByte calls its typed function store_cur_pet_navi_stats_byte directly (C values, no guest registers) */
+static inline NaviStatsSlot call_SetCurPETNaviStatsByte_navicust_NCP_AirShoes(u32 navi_arg, u32 offset, u32 value) {
+    return store_cur_pet_navi_stats_byte(navi_arg, offset, (u8)value);
 }
 
 /* NaviCust program "AirShoes": give the current PET Navi the Air Shoes ability. */
-void install_air_shoes(void) {
-    call_SetCurPETNaviStatsByte_navicust_NCP_AirShoes(0, offsetof(NaviStats, AirShoes), 1);
+NaviStatsSlot install_air_shoes(void) {
+    return call_SetCurPETNaviStatsByte_navicust_NCP_AirShoes(0, offsetof(NaviStats, AirShoes), 1);
 }
 
 /* navicust_NCP_AirShoes(); the callee's results and flags are left as SetCurPETNaviStatsByte returns them */
 Next navicust_NCP_AirShoes(void) {
-    install_air_shoes();
+    NaviStatsSlot result = install_air_shoes();
+    R3 = (u32)(uintptr_t)result.entry;
+    R2 = 1;
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_NCP_UnderSht ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, out1, out2, out3; bool zero, negative, carry, overflow; } call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht;
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht call_SetCurPETNaviStatsByte_navicust_NCP_UnderSht(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
+/* generated wrapper: SetCurPETNaviStatsByte calls its typed function store_cur_pet_navi_stats_byte directly (C values, no guest registers) */
+static inline NaviStatsSlot call_SetCurPETNaviStatsByte_navicust_NCP_UnderSht(u32 navi_arg, u32 offset, u32 value) {
+    return store_cur_pet_navi_stats_byte(navi_arg, offset, (u8)value);
 }
 
 /* set_under_shirt_navi_stat: sets the under-shirt byte in the stat record of the
  * currently selected navi to 1. The callee takes the byte offset of the field
  * within the record, so the offset comes from the struct type. The callee's
  * result registers and flags are left as they are, as in the original. */
-void set_under_shirt_navi_stat(void) {
-    call_SetCurPETNaviStatsByte_navicust_NCP_UnderSht(0, offsetof(struct NaviStats, UnderShirt), 1);
+NaviStatsSlot set_under_shirt_navi_stat(void) {
+    return call_SetCurPETNaviStatsByte_navicust_NCP_UnderSht(0, offsetof(struct NaviStats, UnderShirt), 1);
 }
 
 /* navicust_NCP_UnderSht: thin adapter, returns to the caller. */
 Next navicust_NCP_UnderSht(void) {
-    set_under_shirt_navi_stat();
+    NaviStatsSlot result = set_under_shirt_navi_stat();
+    R3 = (u32)(uintptr_t)result.entry;
+    R2 = 1;
     RETURN_TO_CALLER();
 }
 
@@ -3296,42 +3285,44 @@ Next navicust_NCP_BustPack(void) {
 
 /* ── navicust_NCP_BodyPack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void apply_super_armor_program(void);
+NaviStatsSlot apply_super_armor_program(void);
 /* generated wrapper: navicust_NCP_SuperArmor calls its typed function apply_super_armor_program directly (C values, no guest registers) */
 static inline void call_navicust_NCP_SuperArmor(void) {
     apply_super_armor_program();
 }
 
-void install_float_shoes(void);
+NaviStatsSlot install_float_shoes(void);
 /* generated wrapper: navicust_NCP_FlotShoe calls its typed function install_float_shoes directly (C values, no guest registers) */
 static inline void call_navicust_NCP_FlotShoe(void) {
     install_float_shoes();
 }
 
-void install_air_shoes(void);
+NaviStatsSlot install_air_shoes(void);
 /* generated wrapper: navicust_NCP_AirShoes calls its typed function install_air_shoes directly (C values, no guest registers) */
 static inline void call_navicust_NCP_AirShoes(void) {
     install_air_shoes();
 }
 
-void set_under_shirt_navi_stat(void);
+NaviStatsSlot set_under_shirt_navi_stat(void);
 /* generated wrapper: navicust_NCP_UnderSht calls its typed function set_under_shirt_navi_stat directly (C values, no guest registers) */
-static inline void call_navicust_NCP_UnderSht(void) {
-    set_under_shirt_navi_stat();
+static inline NaviStatsSlot call_navicust_NCP_UnderSht(void) {
+    return set_under_shirt_navi_stat();
 }
 
 /* Body Pack: a NaviCust program that grants the effects of four others,
  * applied in this order: SuperArmor, FloatShoes, AirShoes and UnderShirt. */
-static void apply_body_pack(void) {
+static NaviStatsSlot apply_body_pack(void) {
     call_navicust_NCP_SuperArmor();
     call_navicust_NCP_FlotShoe();
     call_navicust_NCP_AirShoes();
-    call_navicust_NCP_UnderSht();   /* its r0-r3 and flags are what the caller sees */
+    return call_navicust_NCP_UnderSht();
 }
 
 /* navicust_NCP_BodyPack(r10 = toolkit) */
 Next navicust_NCP_BodyPack(void) {
-    apply_body_pack();
+    NaviStatsSlot slot = apply_body_pack();
+    R2 = 1; /* the value UnderShirt stores */
+    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -4580,36 +4571,33 @@ Next pet_noOp_813CDB0(void) {
 
 /* ── pet_writeNaviStatPair6And1_813CDB4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void set_pet_navi_stat_pair(u32 stat_a, u32 stat_b);
+NaviStatsSlot set_pet_navi_stat_pair(u32 stat_a, u32 stat_b);
 /* generated wrapper: pet_writeNaviStatPair_813CDD8 calls its typed function set_pet_navi_stat_pair directly (C values, no guest registers) */
-static inline void call_pet_writeNaviStatPair_813CDD8(u32 stat_a, u32 stat_b) {
-    set_pet_navi_stat_pair(stat_a, stat_b);
+static inline NaviStatsSlot call_pet_writeNaviStatPair_813CDD8(u32 stat_a, u32 stat_b) {
+    return set_pet_navi_stat_pair(stat_a, stat_b);
 }
 
 enum { PET_BUG_STAT_SLOT = 6 };
 
 /* Select the bug stat slot in mode 1 for the current PET Navi. */
-static void pet_select_bug_stat_slot_mode1(void) {
-    call_pet_writeNaviStatPair_813CDD8(PET_BUG_STAT_SLOT, 1);
+static NaviStatsSlot pet_select_bug_stat_slot_mode1(void) {
+    return call_pet_writeNaviStatPair_813CDD8(PET_BUG_STAT_SLOT, 1);
 }
 
 Next pet_writeNaviStatPair6And1_813CDB4(void) {
-    u32 saved_r4 = R4, saved_r6 = R6;
-    pet_select_bug_stat_slot_mode1();
-    R4 = saved_r4;
-    R6 = saved_r6;
+    NaviStatsSlot slot = pet_select_bug_stat_slot_mode1();
+    R2 = 1; /* the mode it stores */
+    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
 /* ── pet_writeNaviStatPair10And2_813CDC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value_a, value_b, result, value_c; bool zero, negative, carry, overflow; } call_sub_813CDD8_result;
-/* register form: generated wrapper: pet_writeNaviStatPair_813CDD8 has no typed C interface yet */
-static inline call_sub_813CDD8_result call_sub_813CDD8(u32 r4, u32 r6) {
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(pet_writeNaviStatPair_813CDD8);
-    return (call_sub_813CDD8_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+NaviStatsSlot set_pet_navi_stat_pair(u32 stat_a, u32 stat_b);
+/* generated wrapper: pet_writeNaviStatPair_813CDD8 calls its typed function set_pet_navi_stat_pair directly (C values, no guest registers) */
+static inline u32 call_sub_813CDD8(u32 stat_a, u32 stat_b) {
+    set_pet_navi_stat_pair(stat_a, stat_b);
+    return stat_b;
 }
 
 /* Fixed stat values this front end writes into the currently selected PET navi. */
@@ -4632,10 +4620,10 @@ typedef struct {
 /* Run the stat writer with its fixed arguments and report what the caller
  * sees afterwards: the callee's result plus the saved values it popped back. */
 static Sub813CDC0Result sub_813CDC0_body(u32 caller_a, u32 caller_b) {
-    call_sub_813CDD8_result res = call_sub_813CDD8(FIXED_NAVI_STAT_A, FIXED_NAVI_STAT_B);
+    u32 res = call_sub_813CDD8(FIXED_NAVI_STAT_A, FIXED_NAVI_STAT_B);
 
     Sub813CDC0Result out;
-    out.callee_result = res.result;
+    out.callee_result = res;
     out.caller_a = caller_a;
     out.caller_b = caller_b;
     return out;
@@ -4652,10 +4640,10 @@ Next pet_writeNaviStatPair10And2_813CDC0(void) {
 
 /* ── pet_writeNaviStatPair13And3_813CDCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void set_pet_navi_stat_pair(u32 stat_a, u32 stat_b);
+NaviStatsSlot set_pet_navi_stat_pair(u32 stat_a, u32 stat_b);
 /* generated wrapper: pet_writeNaviStatPair_813CDD8 calls its typed function set_pet_navi_stat_pair directly (C values, no guest registers) */
-static inline void call_sub_813CDD8_sub_813CDCC(u32 stat_a, u32 stat_b) {
-    set_pet_navi_stat_pair(stat_a, stat_b);
+static inline NaviStatsSlot call_sub_813CDD8_sub_813CDCC(u32 stat_a, u32 stat_b) {
+    return set_pet_navi_stat_pair(stat_a, stat_b);
 }
 
 enum {
@@ -4665,30 +4653,24 @@ enum {
 
 /* Run pet_writeNaviStatPair_813CDD8 with its fixed parameters (0xD, 3).
  * Its r0-r3 and flags are left in place as this function's results. */
-static void run_sub_813CDD8_with_defaults(void) {
-    call_sub_813CDD8_sub_813CDCC(SUB_813CDD8_ARG_R4, SUB_813CDD8_ARG_R6);
+static NaviStatsSlot run_sub_813CDD8_with_defaults(void) {
+    return call_sub_813CDD8_sub_813CDCC(SUB_813CDD8_ARG_R4, SUB_813CDD8_ARG_R6);
 }
 
 /* pet_writeNaviStatPair13And3_813CDCC() -> r0-r3, nz, c, v as left by pet_writeNaviStatPair_813CDD8; r4-r7 preserved */
 Next pet_writeNaviStatPair13And3_813CDCC(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-    run_sub_813CDD8_with_defaults();
-    R4 = saved_r4;    /* the call's argument registers are callee-saved here */
-    R6 = saved_r6;
+    NaviStatsSlot slot = run_sub_813CDD8_with_defaults();
+    R2 = SUB_813CDD8_ARG_R6;
+    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
 /* ── pet_writeNaviStatPair_813CDD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_sub_813CDD8;
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_sub_813CDD8 call_SetCurPETNaviStatsByte_sub_813CDD8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result_sub_813CDD8){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
+/* generated wrapper: SetCurPETNaviStatsByte calls its typed function store_cur_pet_navi_stats_byte directly (C values, no guest registers) */
+static inline NaviStatsSlot call_SetCurPETNaviStatsByte_sub_813CDD8(u32 navi_arg, u32 offset, u32 value) {
+    return store_cur_pet_navi_stats_byte(navi_arg, offset, (u8)value);
 }
 
 /* Sets two stat bytes of the current PET navi: slot 0x14 from stat_a and
@@ -4697,14 +4679,17 @@ static inline call_SetCurPETNaviStatsByte_result_sub_813CDD8 call_SetCurPETNaviS
 #define PET_NAVI_STAT_SLOT_A 0x14
 #define PET_NAVI_STAT_SLOT_B 0x15
 
-void set_pet_navi_stat_pair(u32 stat_a, u32 stat_b) {
+NaviStatsSlot set_pet_navi_stat_pair(u32 stat_a, u32 stat_b) {
     call_SetCurPETNaviStatsByte_sub_813CDD8(0, PET_NAVI_STAT_SLOT_A, stat_a);
-    call_SetCurPETNaviStatsByte_sub_813CDD8(0, PET_NAVI_STAT_SLOT_B, stat_b);
+    NaviStatsSlot result = call_SetCurPETNaviStatsByte_sub_813CDD8(0, PET_NAVI_STAT_SLOT_B, stat_b);
+    return result;
 }
 
 /* pet_writeNaviStatPair_813CDD8(r4 = stat_a, r6 = stat_b) -> r0-r3, flags as left by the last call */
 Next pet_writeNaviStatPair_813CDD8(void) {
-    set_pet_navi_stat_pair(R4, R6);
+    NaviStatsSlot result = set_pet_navi_stat_pair(R4, R6);
+    R3 = (u32)(uintptr_t)result.entry;
+    R2 = R6;
     RETURN_TO_CALLER();
 }
 

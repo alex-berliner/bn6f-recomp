@@ -5845,13 +5845,10 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_comm_waitCrossNetRe
     return check_cross_net_battle_ready(false).status;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_comm_waitCrossNetReadyFallback;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_comm_waitCrossNetReadyFallback call_SetScreenFade_comm_waitCrossNetReadyFallback(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_comm_waitCrossNetReadyFallback){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_comm_waitCrossNetReadyFallback(u32 fade_index, u32 timer, ScreenFadeResult *fade) {
+    *fade = set_screen_fade(fade_index, timer, 0, 0, 0);
 }
 
 /* Fields of the state block that r5 points to */
@@ -5868,18 +5865,22 @@ enum {
 
 /* Check whether the CrossNet battle is ready. When the check returns 0,
  * advance to step 0x18, reset the timer and start a screen fade. */
-static void wait_crossnet_ready_fallback(Rec_wait_crossnet_ready_fallback_state *state) {
+static void wait_crossnet_ready_fallback(Rec_wait_crossnet_ready_fallback_state *state, ScreenFadeResult *fade) {
     if (call_comm_checkCrossNetBattleReady_801E754_comm_waitCrossNetReadyFallback() != 0)
         return;
 
     state->unk_01 = COMM_STEP_AFTER_FALLBACK;
     state->unk_02 = 0;
-    call_SetScreenFade_comm_waitCrossNetReadyFallback(FALLBACK_FADE_TYPE, FALLBACK_FADE_SPEED);
+    call_SetScreenFade_comm_waitCrossNetReadyFallback(FALLBACK_FADE_TYPE, FALLBACK_FADE_SPEED, fade);
 }
 
 /* comm_waitCrossNetReadyFallback(r5 = comm state block) */
 Next comm_waitCrossNetReadyFallback(void) {
-    wait_crossnet_ready_fallback(G(Rec_wait_crossnet_ready_fallback_state, R5));
+    ScreenFadeResult fade = FADE_NOT_CALLED;
+    wait_crossnet_ready_fallback(G(Rec_wait_crossnet_ready_fallback_state, R5), &fade);
+    R3 = (R3 & ~fade.done_mask) | fade.r3;
+    R1 = (R1 & ~fade.done_mask) | fade.r1;
+    R2 = (R2 & ~fade.done_mask) | fade.r2;
     RETURN_TO_CALLER();
 }
 
@@ -12162,7 +12163,7 @@ Next battle_tickTwoSlotStateMachine_802D6C4(void) {
 /* ── ai_attackLandDelayedHitStep ── */
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 void set_coordinates_from_panels(BattleObject *battleObject);
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 u32 check_emerge_direction_flip(BattleObject *battleObject);
 void refresh_sprite_and_arm(BattleObject *object);
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
@@ -12294,7 +12295,7 @@ Next aiAttack_waitThenExitAttackState_802D8F0(void) {
 /* ── aiAttack_returnToFuturePanelTick_802D950 ── */
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 void set_coordinates_from_panels(BattleObject *battleObject);
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 u32 check_emerge_direction_flip(BattleObject *battleObject);
 void refresh_sprite_and_arm(BattleObject *object);
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
