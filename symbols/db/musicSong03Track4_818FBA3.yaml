@@ -1,8 +1,12 @@
 name: musicSong03Track4_818FBA3
 address: '0x0818FBA2'
 kind: data
-status: probable
-summary: 'Proposed name: bgmSongTrack_818FBA3. Entry track of a background music song, listed in a table
+previous_names:
+- byte_818FBA3
+- bgmSongTrack_818FBA3
+status: confirmed
+summary: 'Track 4 of 6 of song 0x03: an m4a command stream (waits, notes, voice, volume, pan).'
+details: 'Earlier reading, before the runs: Entry track of a background music song, listed in a table
   of song track pointers.'
 evidence:
 - method: caller-analysis
@@ -23,10 +27,18 @@ evidence:
     0x81, 0xBF, 0x / .byte 0x81, 0xC0, 0x40, 0x88, 0xD3, 0x23, 0x64, 0xE7, 0x31,  / .byte 0x88, 0xD3,
     0x23, 0x50, 0x84, 0x23, 0x64, 0x8C, 0x32,  / .byte 0x8C, 0x2A, 0x34, 0xD3, 0x32, 0x24, 0x88, 0x32,
     0x1C, '
-open_questions:
-- The exact song name and which track slot this is.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-25'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
+    from: while song 0x3 plays, MPlayMain reads its commands here (slot 4 of the header at 0x0819034C
+    points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
+    musicSong03Track4_818FBA3
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -40,6 +52,10 @@ changes:
   what: rename bgmSongTrack_818FBA3 -> musicSong03Track4_818FBA3
   where: bn6f 6ee2bd0e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_818FBA3
-- bgmSongTrack_818FBA3
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

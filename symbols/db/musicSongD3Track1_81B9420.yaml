@@ -1,10 +1,13 @@
 name: musicSongD3Track1_81B9420
 address: '0x081B9420'
 kind: data
-status: probable
-summary: 'Proposed name: musicTrackDataD4_81B9420. Sound command stream for one track of the D4 song.
-  It is a run of control bytes (0xB0 to 0xBF range) and note or voice bytes, ending in a 0xB1 end marker
-  and padding.'
+previous_names:
+- byte_81B9420
+- musicTrackDataD4_81B9420
+status: confirmed
+summary: 'Track 1 of 1 of song 0xD3: an m4a command stream (waits, notes, voice, volume, pan).'
+details: 'Earlier reading, before the runs: Sound command stream for one track of the D4 song. It is a
+  run of control bytes (0xB0 to 0xBF range) and note or voice bytes, ending in a 0xB1 end marker and padding.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -26,11 +29,18 @@ evidence:
     0x40, 0xBE, 0x / .byte 0xC1, 0x18, 0xC0, 0x40, 0xD3, 0x3D, 0x7F, 0x81, 0xC0,  / .byte 0x81, 0x30,
     0x81, 0x28, 0x81, 0x40, 0xD0, 0x3C, 0x4, 0 / .byte 0xBD, 0x1, 0xD6, 0x3A, 0x7F, 0x87, 0x35, 0x87,
     0x35, 0'
-open_questions:
-- Exact meaning of each command byte in this sequencer format, and whether the track is played through
-  a loop.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-25'
+  detail: 'The original game, route story5 replayed with every value traced back to the ROM byte it came
+    from: while song 0xD3 plays, MPlayMain reads its commands here (slot 1 of the header at 0x081B9450
+    points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story5 && python3 tools/confirm_data.py check --route story5
+    musicSongD3Track1_81B9420
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -44,6 +54,10 @@ changes:
   what: rename musicTrackDataD4_81B9420 -> musicSongD3Track1_81B9420
   where: bn6f 6ee2bd0e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_81B9420
-- musicTrackDataD4_81B9420
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

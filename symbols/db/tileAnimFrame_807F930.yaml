@@ -1,9 +1,14 @@
 name: tileAnimFrame_807F930
 address: '0x0807F930'
 kind: data
-status: probable
-summary: 'Proposed name: battleBgAnimFrameTileMapB0_807F930. First animation frame tile map for battle
-  background set B, used as frame 1 by battleBgGfxAnimScriptSetB_807F900.'
+previous_names:
+- byte_807F930
+- battleBgAnimFrameTileMapB0_807F930
+status: confirmed
+summary: 'Tile animation frame 1 of 4 of the script battleBgGfxAnimScriptSetB_807F900: 50 halfword tile
+  numbers into battleBgAnimTileGraphicsB_8611B68, copied to unk_6000040 and shown for 20 frames.'
+details: 'Earlier reading, before the runs: First animation frame tile map for battle background set B,
+  used as frame 1 by battleBgGfxAnimScriptSetB_807F900.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -40,10 +45,18 @@ evidence:
     layout comes from the data itself, not from the function's reads.
   refs:
   - bn6f/data/dat20.s
-open_questions:
-- Whether the values are tile indices into the VRAM copy or palette/cell indices is not confirmed.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-25'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: all 50 halfwords pick tiles of battleBgAnimTileGraphicsB_8611B68, which reach VRAM; tileAnimFrame_807F994
+    follows 20 frames later (beastsp_r1, frame 38256).'
+  refs:
+  - bn6f/data/dat20.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 tileAnimFrame_807F930
+  result: 'confirmed by the rule for: tile number frame'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -66,6 +79,10 @@ changes:
   what: rename battleBgAnimFrameTileMapB0_807F930 -> tileAnimFrame_807F930
   where: bn6f 6ee2bd0e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_807F930
-- battleBgAnimFrameTileMapB0_807F930
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

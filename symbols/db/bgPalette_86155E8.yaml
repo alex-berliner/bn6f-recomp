@@ -1,9 +1,13 @@
 name: bgPalette_86155E8
 address: '0x086155E8'
 kind: data
-status: probable
-summary: 'Proposed name: battleBackgroundPalette_86155E8. Colour palette for the battle background, loaded
-  into the palette buffer.'
+previous_names:
+- dword_86155E8
+- battleBackgroundPalette_86155E8
+status: confirmed
+summary: Background palette (a 4-byte header, then colours) of the load record off_806C440, used by HomePages_LoadBGAnim.
+details: 'Earlier reading, before the runs: Colour palette for the battle background, loaded into the
+  palette buffer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,10 +28,17 @@ evidence:
   reproduce: grep -n -A8 -E '^(dword_86155E8|battleBackgroundPalette_86155E8)::' bn6f/data/dat38_60.s
   result: 'definition and first lines: dword_86155E8:: / .word 0x20 / .word 0x4AA90000 / .word 0x6A9A4ACE
     / .word 0x7F3F7E3F'
-open_questions:
-- Which palette slot or background variant this covers, given the 420 byte length.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-25'
+  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it
+    came from: loaded through the record word at 0x0806C450; 32 bytes reach palette RAM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route
+    beastsp_r9 bgPalette_86155E8
+  result: 'confirmed by the rule for: background palette'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -41,6 +52,10 @@ changes:
   what: rename battleBackgroundPalette_86155E8 -> bgPalette_86155E8
   where: bn6f 6ee2bd0e
   tool: tools/rename_symbol.py
-previous_names:
-- dword_86155E8
-- battleBackgroundPalette_86155E8
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

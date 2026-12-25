@@ -1,16 +1,20 @@
 name: bgPalette_8618F50
 address: '0x08618F50'
 kind: data
-status: probable
-summary: 'Proposed name: battleBackgroundGFXAnimationScript. GFX animation script set for the current
-  battle background, installed by battle_setupBackgroundAssets alongside the BG anim data and palette.
-  (table of u32)'
-details: Lives in ROM at 0x08618F50, 420 bytes (105 words). Referenced exactly once, as a .word entry
+previous_names:
+- byte_8618F50
+- battleBackgroundGFXAnimationScript
+status: confirmed
+summary: Background palette (a 4-byte header, then colours) of the load record off_8081178, used by battle_initBGScrollAndAnimForPuzzleField_8080DA0.
+details: 'Lives in ROM at 0x08618F50, 420 bytes (105 words). Referenced exactly once, as a .word entry
   in the installation table used by battle_setupBackgroundAssets, which installs BG scroll callbacks,
   BG anim data, the palette, and a GFX animation script set when loading a battle background. The neighboring
   entries (off_8081178 row) are a fixed pointer to IWRAM+0x20, a pointer to byte_8618E40 (the BG anim
   data for this background), a 0x800 size, then this label, then a palette pointer and a 0x20 size, so
   this table is the GFX animation script set that pairs with that background.
+
+  Earlier reading, before the runs: GFX animation script set for the current battle background, installed
+  by battle_setupBackgroundAssets alongside the BG anim data and palette. (table of u32)'
 evidence:
 - method: caller-analysis
   date: '2026-10-20'
@@ -29,13 +33,17 @@ evidence:
   reproduce: grep -n -w byte_8618F50 bn6f/data/dat38_60.s
   result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate-data investigate-data-20261020-223307'
-open_questions:
-- Is the GFX animation script set 420 bytes per battle background, or are some of those bytes padding/overlays
-  between rows?
-- Which call/loader actually executes these 105 words as a GFX animation script, and what is the entry
-  point (word 0, 0x20,0x00,0x00,0x00 looks like a small first instruction)?
-sources:
-- wf investigate-data investigate-data-20261020-223307
+- method: runtime
+  date: '2026-12-25'
+  detail: 'The original game, route scn_r4_boss1 replayed with every value traced back to the ROM byte
+    it came from: loaded through the record word at 0x08081188; 32 bytes reach palette RAM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_r4_boss1 && python3 tools/confirm_data.py check --route
+    scn_r4_boss1 bgPalette_8618F50
+  result: 'confirmed by the rule for: background palette'
 changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
@@ -49,6 +57,10 @@ changes:
   what: rename battleBackgroundGFXAnimationScript -> bgPalette_8618F50
   where: bn6f 6ee2bd0e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_8618F50
-- battleBackgroundGFXAnimationScript
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- wf investigate-data investigate-data-20261020-223307

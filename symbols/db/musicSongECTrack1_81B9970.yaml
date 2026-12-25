@@ -1,9 +1,13 @@
 name: musicSongECTrack1_81B9970
 address: '0x081B9970'
 kind: data
-status: probable
-summary: 'Proposed name: musicSongTrackEDData_81B9970. Music track command stream for song 0xED, read
-  by the sound driver through its song header.'
+previous_names:
+- byte_81B9970
+- musicSongTrackEDData_81B9970
+status: confirmed
+summary: 'Track 1 of 1 of song 0xEC: an m4a command stream (waits, notes, voice, volume, pan).'
+details: 'Earlier reading, before the runs: Music track command stream for song 0xED, read by the sound
+  driver through its song header.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,11 +29,18 @@ evidence:
     0x40, 0xBE, 0x / .byte 0xC1, 0xC, 0xC0, 0x7E, 0xFC, 0x28, 0x7F, 0x84, 0xBE, 0 / .byte 0x84, 0x40,
     0x84, 0x60, 0x84, 0x7F, 0x8C, 0xC0, 0x76,  / .byte 0x6E, 0x86, 0x67, 0x86, 0x5F, 0x86, 0x57, 0x86,
     0x4F, '
-open_questions:
-- The exact command set of this driver and the tempo or instrument meaning of each command are not confirmed
-  by the context.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-25'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: while song 0xEC plays, MPlayMain reads its commands here (slot 1 of the header at 0x081B99AC
+    points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a musicSongECTrack1_81B9970
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -43,6 +54,10 @@ changes:
   what: rename musicSongTrackEDData_81B9970 -> musicSongECTrack1_81B9970
   where: bn6f 6ee2bd0e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_81B9970
-- musicSongTrackEDData_81B9970
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

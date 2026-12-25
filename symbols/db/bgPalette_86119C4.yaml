@@ -1,9 +1,13 @@
 name: bgPalette_86119C4
 address: '0x086119C4'
 kind: data
-status: probable
-summary: 'Proposed name: battleBgPaletteB_86119C4. Colour palette for the second battle background set,
-  copied into palette RAM.'
+previous_names:
+- byte_86119C4
+- battleBgPaletteB_86119C4
+status: confirmed
+summary: Background palette (a 4-byte header, then colours) of the load record off_80810EC, used by battle_initBGScrollAndAnimForPuzzleField_8080DA0.
+details: 'Earlier reading, before the runs: Colour palette for the second battle background set, copied
+  into palette RAM.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,10 +30,17 @@ evidence:
   result: 'definition and first lines: byte_86119C4:: / .byte 0x20, 0x0, 0x0, 0x0, 0x67, 0x5C, 0x90, 0x56,
     0xE3, 0x5 / .byte 0xA8, 0x75, 0xF8, 0x5C, 0x98, 0x32, 0x68, 0x7E, 0x40,  / .byte 0x75, 0x59, 0x1D,
     0x3E, 0x1E, 0x43, 0xDF, 0x47, 0xA4,  / .byte 0x54, 0x4E, 0xAA, 0x74, 0x88, 0x64, 0x1A, 0xF0, 0x1F, '
-open_questions:
-- The trailing data beyond the 32 byte palette is not explained by the context.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-25'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: loaded through the record word at 0x080810FC; 32 bytes reach palette RAM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 bgPalette_86119C4
+  result: 'confirmed by the rule for: background palette'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -43,6 +54,10 @@ changes:
   what: rename battleBgPaletteB_86119C4 -> bgPalette_86119C4
   where: bn6f 6ee2bd0e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_86119C4
-- battleBgPaletteB_86119C4
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

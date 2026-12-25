@@ -1,9 +1,13 @@
 name: bgPalette_8615E88
 address: '0x08615E88'
 kind: data
-status: probable
-summary: 'Proposed name: battleBgPaletteSetA_8615E88. Palette source for one battle background set, loaded
-  to palette_3001960 as a 0x20 byte block.'
+previous_names:
+- byte_8615E88
+- battleBgPaletteSetA_8615E88
+status: confirmed
+summary: Background palette (a 4-byte header, then colours) of the load record off_806C478, used by HomePages_LoadBGAnim.
+details: 'Earlier reading, before the runs: Palette source for one battle background set, loaded to palette_3001960
+  as a 0x20 byte block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,11 +29,17 @@ evidence:
   result: 'definition and first lines: byte_8615E88:: / .byte 0x20, 0x0, 0x0, 0x0, 0x7F, 0x2B, 0x1F, 0x7C,
     0x1F, 0x7 / .byte 0x55, 0x37, 0x7B, 0x2F, 0x1F, 0x7C, 0x32, 0x3B, 0x15,  / .byte 0xF9, 0x36, 0x9C,
     0x36, 0x1F, 0x7C, 0x72, 0x3B, 0x95,  / .byte 0xB8, 0x3B, 0x2F, 0x3B, 0x7F, 0x2B, 0x1A, 0x44, 0x44, '
-open_questions:
-- Whether the rest of the block after the first 0x20 bytes is extra palette frames or tile graphics is
-  unknown.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-25'
+  detail: 'The original game, route scn_r3_boss1 replayed with every value traced back to the ROM byte
+    it came from: loaded through the record word at 0x0806C488; 32 bytes reach palette RAM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_r3_boss1 && python3 tools/confirm_data.py check --route
+    scn_r3_boss1 bgPalette_8615E88
+  result: 'confirmed by the rule for: background palette'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -43,6 +53,10 @@ changes:
   what: rename battleBgPaletteSetA_8615E88 -> bgPalette_8615E88
   where: bn6f 6ee2bd0e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_8615E88
-- battleBgPaletteSetA_8615E88
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

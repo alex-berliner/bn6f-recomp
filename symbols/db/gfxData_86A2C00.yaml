@@ -1,9 +1,13 @@
 name: gfxData_86A2C00
 address: '0x086A2C00'
 kind: data
-status: probable
-summary: 'Proposed name: battleBackgroundTileGfx_86A2C00. The 128-byte tile graphics for the battle background,
-  uploaded to background VRAM during setup.'
+previous_names:
+- byte_86A2C00
+- battleBackgroundTileGfx_86A2C00
+status: confirmed
+summary: 0x80 bytes that battle_setupBackgroundGfx copies to BG VRAM 0x0600CF40 with QueueEightWordAlignedGFXTransfer.
+details: 'Earlier reading, before the runs: The 128-byte tile graphics for the battle background, uploaded
+  to background VRAM during setup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,10 +30,17 @@ evidence:
     0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x40, 0x0,
     0x0, 0x0, 0x4, 0x0, 0x0, 0x40, 0x0, 0x / .byte 0x0, 0x0, 0x4, 0x0, 0x0, 0x40, 0x0, 0x0, 0x0, 0x4,
     0x0'
-open_questions:
-- Which stage or background variant these tiles belong to.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-25'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: all 0x80 bytes copied to BG VRAM 0x0600CF40.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a gfxData_86A2C00
+  result: 'confirmed by the rule for: graphics source'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -43,6 +54,10 @@ changes:
   what: rename battleBackgroundTileGfx_86A2C00 -> gfxData_86A2C00
   where: bn6f 6ee2bd0e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_86A2C00
-- battleBackgroundTileGfx_86A2C00
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
