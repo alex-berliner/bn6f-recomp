@@ -1,0 +1,88 @@
+name: palAnimFrameJudgeTreeComp_85ABA44
+address: '0x085ABA44'
+kind: data
+status: confirmed
+summary: 'Proposed name: palAnimFrameJudgeTreeComp_85ABA44. Palette animation frame 7 of 7 of the script
+  off_8068E88 in JudgeTreeComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and
+  shown for 12 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85ABA44 sits at 0x085ABA44 in bn6f/data/dat38_60.s, 36 bytes up to byte_85ABA68; 4 x .byte.
+    Neighbours: byte_85ABA24 before, byte_85ABA68 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85ABA44::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85ABA44:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
+    0x59, 0x5, / .byte 0x12, 0xBE, 0x22, 0x5F, 0x2F, 0x63, 0x2, 0xE8, 0x2, 0x / .byte 0xD0, 0xD, 0x2E,
+    0x9, 0x6F, 0x9, 0xFF, 0x7F, 0x4, 0x0, / .byte 0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85ABA44' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced only at top level in bn6f/maps/JudgeTreeComp/warps_gfx_anims.s:64 as a gfx_anim_data_ptr
+    with delay 0x0C, followed by gfx_anim_loop. This makes it a frame sequence for an animated graphic
+    in the judge tree warp.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Shares a repeated 11-byte header with its neighbours (byte_85ABA04, byte_85ABA24, byte_85ABA68,
+    byte_85ABA88). The varying bytes after that header are consistent with per-frame graphics data.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08068EC4 in off_8068E88. It is the only pointer
+    to it in the ROM. The 4 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85ABA44
+  result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: 0x20 bytes copied to 0x03001A60 and on to palette RAM; byte_85AB984 follows 12 frames
+    later (beastsp_r2a, frame 50891).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a byte_85ABA44
+  result: 'confirmed by the rule for: palette frame'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_85ABA44 -> palAnimFrameJudgeTreeComp_85ABA44
+  where: bn6f d7694f6e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_85ABA44

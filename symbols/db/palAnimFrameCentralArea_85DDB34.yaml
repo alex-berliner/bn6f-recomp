@@ -1,0 +1,88 @@
+name: palAnimFrameCentralArea_85DDB34
+address: '0x085DDB34'
+kind: data
+status: confirmed
+summary: 'Proposed name: palAnimFrameCentralArea_85DDB34. Palette animation frame 4 of 8 of the script
+  byte_8071A60 in CentralArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and
+  shown for 16 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85DDB34 sits at 0x085DDB34 in bn6f/data/dat38_60.s, 32 bytes up to byte_85DDB54; 4 x .byte.
+    Neighbours: byte_85DDB14 before, byte_85DDB54 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85DDB34::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85DDB34:: / .byte 0x80, 0x0, 0xF9, 0x7B, 0xC7, 0x77, 0x44,
+    0x63, 0xC0 / .byte 0x5A, 0x60, 0x4E, 0xC0, 0x4D, 0xE0, 0x3, 0xE0, 0x3 / .byte 0xE0, 0x3F, 0xE0, 0x43,
+    0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x41, 0x7F, 0xE0, 0x7E'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/CentralArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85DDB34' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/CentralArea/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used by gfx_anim_data_ptr in two animation sequences in warps_gfx_anims.s, with byte_85DDAF4,
+    byte_85DDB14, byte_85DDB54 and the same label repeated. The repeated use suggests it is part of a
+    looping palette cycle.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Thirty-two bytes of BGR555 colour data with the same fixed lead-in as the other frames. Its
+    middle section has the most different entries among these frames.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08071A84 in byte_8071A60. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85DDB34
+  result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_battles2_virus1 replayed with every value traced back to the ROM
+    byte it came from: 0x20 bytes copied to 0x03001AC0 and on to palette RAM; byte_85DDB54 follows 16
+    frames later (scn_battles2_virus1, frame 521).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_battles2_virus1 && python3 tools/confirm_data.py check
+    --route scn_battles2_virus1 byte_85DDB34
+  result: 'confirmed by the rule for: palette frame'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_85DDB34 -> palAnimFrameCentralArea_85DDB34
+  where: bn6f d7694f6e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_85DDB34

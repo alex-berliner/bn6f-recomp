@@ -1,0 +1,74 @@
+name: palAnimFrameHomePages_85D272C
+address: '0x085D272C'
+kind: data
+status: confirmed
+summary: 'Proposed name: palAnimFrameHomePages_85D272C. Palette animation frame 2 of 4 of the script off_806C194
+  in HomePages''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 8 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85D272C sits at 0x085D272C in bn6f/data/dat38_60.s, 32 bytes up to byte_85D274C; 4 x .byte.
+    Neighbours: byte_85D270C before, byte_85D274C after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85D272C::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85D272C:: / .byte 0xFF, 0x4B, 0x0, 0x3C, 0x61, 0x60, 0x2B,
+    0x76, 0x31 / .byte 0x7B, 0xF6, 0x7F, 0xFF, 0x7F, 0x84, 0x2C, 0x1F, 0x7C / .byte 0x1F, 0x7C, 0x1F,
+    0x7C, 0x24, 0x7C, 0x0, 0x74, 0x24 / .byte 0x7C, 0x87, 0x7C, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/HomePages/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85D272C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/HomePages/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0806C1A8 in off_806C194. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85D272C
+  result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
+    from: 0x20 bytes copied to 0x03001AC0 and on to palette RAM; byte_85D274C follows 8 frames later (story1,
+    frame 8320).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
+    byte_85D272C
+  result: 'confirmed by the rule for: palette frame'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_85D272C -> palAnimFrameHomePages_85D272C
+  where: bn6f d7694f6e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+previous_names:
+- byte_85D272C

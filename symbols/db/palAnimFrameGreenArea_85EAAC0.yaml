@@ -1,0 +1,76 @@
+name: palAnimFrameGreenArea_85EAAC0
+address: '0x085EAAC0'
+kind: data
+status: confirmed
+summary: 'Proposed name: palAnimFrameGreenArea_85EAAC0. Palette animation frame 1 of 8 of the script byte_8077B70
+  in GreenArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and shown for 16 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85EAAC0 sits at 0x085EAAC0 in bn6f/data/dat38_60.s, 32 bytes up to dword_85EAAE0; 3 x
+    .byte. Neighbours: byte_85EAA9C (Unidentified data: Byte block of about 36 bytes holding small 16-bit
+    s) before, dword_85EAAE0 (Unidentified data: Eight 32-bit words forming one frame of the GreenAr)
+    after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85EAAC0::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85EAAC0:: / .byte 0x80, 0x0, 0xFF, 0xF, 0x7E, 0x3, 0xFD, 0x2,
+    0x9B, 0x2, / .byte 0x2, 0xF5, 0x1, 0x0, 0x3, 0x0, 0x3, 0x0, 0x3, 0x0, 0x3 / .byte 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // symdb: Unidentified data: Eight 32-bit words forming one '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85EAAC0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GreenArea/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08077B7C in byte_8077B70. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85EAAC0
+  result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: 0x20 bytes copied to 0x03001A40 and on to palette RAM; dword_85EAAE0 follows 16 frames
+    later (beastsp_r8, frame 31731).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 byte_85EAAC0
+  result: 'confirmed by the rule for: palette frame'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_85EAAC0 -> palAnimFrameGreenArea_85EAAC0
+  where: bn6f d7694f6e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+previous_names:
+- byte_85EAAC0

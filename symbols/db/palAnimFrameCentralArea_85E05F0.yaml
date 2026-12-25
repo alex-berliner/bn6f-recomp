@@ -1,0 +1,55 @@
+name: palAnimFrameCentralArea_85E05F0
+address: '0x085E05F0'
+kind: data
+status: probable
+summary: 'Proposed name: palAnimFrameCentralArea_85E05F0. Palette animation frame 2 of 8 of the script
+  byte_8071B00 in CentralArea''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer
+  and shown for 14 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85E05F0 sits at 0x085E05F0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85E0610; 4 x .byte.
+    Neighbours: byte_85E05D0 before, byte_85E0610 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85E05F0::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85E05F0:: / .byte 0x0, 0x0, 0xD8, 0x7C, 0x15, 0x74, 0x15,
+    0x6C, 0x14, 0x / .byte 0x13, 0x68, 0x12, 0x5C, 0x12, 0x58, 0x10, 0x48, 0xE0,  / .byte 0xE0, 0x3, 0xE0,
+    0x3, 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3 / .byte 0xE0, 0x3'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/CentralArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85E05F0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/CentralArea/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08071B14 in byte_8071B00. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85E05F0
+  result: explained by the gfx_anims walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_85E05F0 -> palAnimFrameCentralArea_85E05F0
+  where: bn6f d7694f6e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+previous_names:
+- byte_85E05F0

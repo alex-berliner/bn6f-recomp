@@ -1,0 +1,87 @@
+name: palAnimFrameExpoSite_85878D4
+address: '0x085878D4'
+kind: data
+status: confirmed
+summary: 'Proposed name: palAnimFrameExpoSite_85878D4. Palette animation frame 4 of 4 of the script byte_80629C0
+  in ExpoSite''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 12 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_85878D4 sits at 0x085878D4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85878F4; 1 x .word.
+    Neighbours: unk_85878B4 before, byte_85878F4 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_85878D4::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_85878D4:: / .word 0x15D37C1F, 0x15D315D3, 0x7C1F0D8F, 0x7C1F7C1F,
+    0x10D8 / byte_85878F4:: / .word 0x00002A50, 0x00000018, 0x00000000, 0x00000970, 0x0000 / .word 0xF001F001,
+    0xF001F001, 0x24017001, 0x05300606, 0x0530'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_85878D4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Only referenced from a top-level gfx anim list in warps_gfx_anims.s, as the last of four gfx_anim_data_ptr
+    entries (delay 0x0C) that end in a gfx_anim_loop. It is part of the same warp animation sequence as
+    unk_85878B4.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'Same kind of content as the neighbouring block: repeated halfword values such as 0x7C1F and
+    0x15D3, with a different ordering. It is a sibling frame of the same animation set.'
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x080629E4 in byte_80629C0. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_85878D4
+  result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
+    it came from: 0x20 bytes copied to 0x03001AC0 and on to palette RAM; unk_8587874 follows 12 frames
+    later (beastsp_r2b, frame 47537).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
+    beastsp_r2b unk_85878D4
+  result: 'confirmed by the rule for: palette frame'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename unk_85878D4 -> palAnimFrameExpoSite_85878D4
+  where: bn6f d7694f6e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- unk_85878D4

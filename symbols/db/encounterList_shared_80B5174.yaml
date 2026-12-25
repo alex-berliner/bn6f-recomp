@@ -1,0 +1,50 @@
+name: encounterList_shared_80B5174
+address: '0x080B5174'
+kind: data
+status: probable
+summary: 'Proposed name: battleCentralAreaBlockB_80B5174. Second Central Area entry block with the same
+  11-byte record layout and pointer tail. Its first entry bytes run 0x00, 0x00, 0xE6, 0xE6, 0xE7, so its
+  IDs fall in a different range from block A.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced in the same two tables as byte_80B50B0 and byte_80B5238, which indicates a parallel
+    set of Central Area data lists.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5174|battleCentralAreaBlockB_80B5174'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B4AB8, off_80B4B38; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same record layout as byte_80B50B0, with a different leading ID range (0xE6 and 0xE7).
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B5174|battleCentralAreaBlockB_80B5174)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B5174:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B5897 / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check battleCentralAreaBlockB_80B5174)
+  shows it is used as encounter list. Rename to encounterList_shared_80B5174 in bn6f; until then it stays
+  probable.'
+- The meaning of the ID ranges and the sub-blocks they point to is not established by the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_80B5174 -> battleCentralAreaBlockB_80B5174
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: rename battleCentralAreaBlockB_80B5174 -> encounterList_shared_80B5174
+  where: bn6f d7694f6e
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80B5174
+- battleCentralAreaBlockB_80B5174
