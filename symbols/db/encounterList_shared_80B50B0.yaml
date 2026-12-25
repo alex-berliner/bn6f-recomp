@@ -1,10 +1,14 @@
 name: encounterList_shared_80B50B0
 address: '0x080B50B0'
 kind: data
-status: probable
-summary: 'Proposed name: battleCentralAreaBlockA_80B50B0. Block of 11-byte entries with a trailing pointer
-  to a sub-block, used as one of the Central Area setting lists. Its first entry bytes run 0x00, 0x00,
-  0x7F, 0x7F, 0x7D.'
+previous_names:
+- byte_80B50B0
+- battleCentralAreaBlockA_80B50B0
+status: confirmed
+summary: 'Random encounter list of 2 map slots (first 0x90:0x06, 0x90:0x00): 12 battle settings records
+  of 0x10 bytes, ended by 0xFF.'
+details: 'Earlier reading, before the runs: Block of 11-byte entries with a trailing pointer to a sub-block,
+  used as one of the Central Area setting lists. Its first entry bytes run 0x00, 0x00, 0x7F, 0x7F, 0x7D.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,14 +30,17 @@ evidence:
   result: 'definition and first lines: byte_80B50B0:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
     0xE2, 0x49 / .byte 0x0 / .word byte_80B57DB / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
     0x49'
-open_questions:
-- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check battleCentralAreaBlockA_80B50B0)
-  shows it is used as encounter list. Rename to encounterList_shared_80B50B0 in bn6f; until then it stays
-  probable.'
-- Exact role of the first byte and the pointed-to sub-blocks is not shown in the context. The table names
-  off_80B4AB8 and off_80B4B38 are not described.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-25'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: on map 90:00 pickBattleSettingsEntry_80AA5F4 goes through all 12 records to the 0xFF.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 encounterList_shared_80B50B0
+  result: 'confirmed by the rule for: encounter list'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -47,6 +54,10 @@ changes:
   what: rename battleCentralAreaBlockA_80B50B0 -> encounterList_shared_80B50B0
   where: bn6f d7694f6e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_80B50B0
-- battleCentralAreaBlockA_80B50B0
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261225-103524)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
