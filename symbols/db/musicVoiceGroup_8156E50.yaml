@@ -6,59 +6,57 @@ previous_names:
 - musicSoundDataRecord_8156E50
 status: confirmed
 summary: 'm4a voice group of song 0x7A: 12-byte instrument records by voice number.'
-details: 'Earlier reading, before the runs: A small 12-byte sound data record that a background music
-  song header points to as its sound data.'
+details: 'Earlier reading, before the runs: A small 12-byte sound data record that a background music song header
+  points to as its sound data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81B85F8 is a music table song header that stores byte_8156E50 as its sound data pointer,
-    with byte_81B85E0 as the track stream.
+  detail: dword_81B85F8 is a music table song header that stores byte_8156E50 as its sound data pointer, with byte_81B85E0
+    as the track stream.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E50|musicSoundDataRecord_8156E50'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B85F8; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E50|musicSoundDataRecord_8156E50' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B85F8; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D includes byte_8156E50 in its run of similar 12-byte records, next to its neighbours
-    byte_8156E44 and byte_8156E5C.
+  detail: byte_8155E8D includes byte_8156E50 in its run of similar 12-byte records, next to its neighbours byte_8156E44
+    and byte_8156E5C.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is 0x01, 0x3C, 0x00, 0x00, 0x01, then zeros and 0x0F at offset 10. It differs from
-    byte_8156E44 only in the fifth byte, which suggests a per-track or per-variant index.
+  detail: The record is 0x01, 0x3C, 0x00, 0x00, 0x01, then zeros and 0x0F at offset 10. It differs from byte_8156E44
+    only in the fifth byte, which suggests a per-track or per-variant index.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156E50|musicSoundDataRecord_8156E50)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156E50:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8156E5C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156E68::'
+  result: 'definition and first lines: byte_8156E50:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8156E5C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156E68::'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: musicSongHeader_81B85F8 stores byte_8156E50 as its second word, the slot for sound data, which
-    matches the proposed meaning.
+  detail: musicSongHeader_81B85F8 stores byte_8156E50 as its second word, the slot for sound data, which matches
+    the proposed meaning.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E50' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: This record has the same shape as byte_8156E44 but its fifth byte is 0x01 instead of 0x02. No
-    loop or copy in the context gives an element size or count.
+  detail: This record has the same shape as byte_8156E44 but its fifth byte is 0x01 instead of 0x02. No loop or
+    copy in the context gives an element size or count.
   refs:
   - bn6f/data/dat37.s
 - method: runtime
   date: '2026-12-25'
-  detail: 'The original game, route menus3 replayed with every value traced back to the ROM byte it came
-    from: song 0x7A plays: the player reads the records of voices 0 (all its tracks name) through the
-    header''s pointer, 12 bytes each.'
+  detail: 'The original game, route menus3 replayed with every value traced back to the ROM byte it came from: song
+    0x7A plays: the player reads the records of voices 0 (all its tracks name) through the header''s pointer, 12
+    bytes each.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run menus3 && python3 tools/confirm_data.py check --route menus3
-    musicVoiceGroup_8156E50
+  reproduce: python3 tools/data_flow.py run menus3 && python3 tools/confirm_data.py check --route menus3 musicVoiceGroup_8156E50
   result: 'confirmed by the rule for: voice group'
 changes:
 - date: '2026-12-09'
@@ -66,8 +64,8 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
 - date: '2026-12-10'
@@ -86,6 +84,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
   tool: tools/confirm_data.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 615a15c4
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

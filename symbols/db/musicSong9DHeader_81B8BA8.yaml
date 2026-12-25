@@ -4,18 +4,17 @@ kind: data
 previous_names:
 - SoundUnk9D_81B8BA8
 status: confirmed
-summary: 'm4a song header of song 0x9D: 3 tracks, priority 128, reverb 0, then the voice group and the
-  track pointers.'
-details: 'Earlier reading by a model, judged not quite right: Sound song header for music slot 0x9E with
-  three track pointers: a count byte of 3, flag bytes, then three track data pointers.
+summary: 'm4a song header of song 0x9D: 3 tracks, priority 128, reverb 0, then the voice group and the track pointers.'
+details: 'Earlier reading by a model, judged not quite right: Sound song header for music slot 0x9E with three track
+  pointers: a count byte of 3, flag bytes, then three track data pointers.
 
-  Earlier reading, before the runs: Song header listed in sound_MusicTable: track count 3, bytes 0x00,
-  0x80, 0x00, voice group byte_8157018, then pointers to three sound sequence tracks.'
+  Earlier reading, before the runs: Song header listed in sound_MusicTable: track count 3, bytes 0x00, 0x80, 0x00,
+  voice group byte_8157018, then pointers to three sound sequence tracks.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The first byte is 0x03, the count of tracks, followed by 0x00, 0x80, 0x00 and three track pointers.
-    This is a song header layout with three tracks.
+  detail: The first byte is 0x03, the count of tracks, followed by 0x00, 0x80, 0x00 and three track pointers. This
+    is a song header layout with three tracks.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^SoundUnk9D_81B8BA8::?' bn6f/data/dat37.s
@@ -23,45 +22,44 @@ evidence:
     / .byte 0x00, 0x80, 0x00 / .word byte_8157018 / .word soundSongTrackOne_81B8B10'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: In sound_MusicTable the entry for SoundUnk9D_81B8BA8 is followed by the comment for 0x4F0 (0x9E),
-    so it is the entry for song 0x9E. The 0x9D entry uses musicSongHeader9D_81B8B04.
+  detail: In sound_MusicTable the entry for SoundUnk9D_81B8BA8 is followed by the comment for 0x4F0 (0x9E), so it
+    is the entry for song 0x9E. The 0x9D entry uses musicSongHeader9D_81B8B04.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SoundUnk9D_81B8BA8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The definition is .byte 0x03 (NumToProcess), .byte 0x00, 0x80, 0x00, then .word byte_8157018
-    and three soundSongTrack pointers, 20 bytes in all. sound_MusicTable holds .word SoundUnk9D_81B8BA8,
-    0x00000000, and its entries are a song header pointer and a music player index.
+  detail: The definition is .byte 0x03 (NumToProcess), .byte 0x00, 0x80, 0x00, then .word byte_8157018 and three
+    soundSongTrack pointers, 20 bytes in all. sound_MusicTable holds .word SoundUnk9D_81B8BA8, 0x00000000, and its
+    entries are a song header pointer and a music player index.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sound_MusicTable holds this label in the song header pointer slot of an 8-byte entry. The second
-    word of that entry is 0.
+  detail: sound_MusicTable holds this label in the song header pointer slot of an 8-byte entry. The second word
+    of that entry is 0.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SoundUnk9D_81B8BA8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The label is 20 bytes: a count of 3, three more bytes, one voice group pointer and exactly
-    three track pointers. All four targets have probable status and are described as a voice group and
-    sequence tracks.'
+  detail: 'The label is 20 bytes: a count of 3, three more bytes, one voice group pointer and exactly three track
+    pointers. All four targets have probable status and are described as a voice group and sequence tracks.'
   refs:
   - bn6f/data/dat37.s
 - method: runtime
   date: '2026-12-25'
-  detail: 'The original game, route scn_battles1_virus2 replayed with every value traced back to the ROM
-    byte it came from: m4a_SongNumStart(0x9D) makes the player read its 20 bytes, and the player goes
-    through all 3 track pointers.'
+  detail: 'The original game, route scn_battles1_virus2 replayed with every value traced back to the ROM byte it
+    came from: m4a_SongNumStart(0x9D) makes the player read its 20 bytes, and the player goes through all 3 track
+    pointers.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_battles1_virus2 && python3 tools/confirm_data.py check
-    --route scn_battles1_virus2 musicSong9DHeader_81B8BA8
+  reproduce: python3 tools/data_flow.py run scn_battles1_virus2 && python3 tools/confirm_data.py check --route scn_battles1_virus2
+    musicSong9DHeader_81B8BA8
   result: 'confirmed by the rule for: song header'
 changes:
 - date: '2026-12-11'
@@ -73,8 +71,8 @@ changes:
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
 - date: '2026-12-22'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261222-025422)
   tool: tools/name_data.py promote-data
 - date: '2026-12-22'
@@ -93,6 +91,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
   tool: tools/confirm_data.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 615a15c4
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

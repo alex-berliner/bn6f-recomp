@@ -5,49 +5,49 @@ previous_names:
 - byte_807FA5C
 - battleBgAnimFrameTileMapB3_807FA5C
 status: confirmed
-summary: 'Tile animation frame 4 of 4 of the script battleBgGfxAnimScriptSetB_807F900: 50 halfword tile
-  numbers into battleBgAnimTileGraphicsB_8611B68, copied to unk_6000040 and shown for 20 frames.'
-details: 'Earlier reading, before the runs: Fourth and last frame tile map in battle background animation
-  set B, used just before the loop restarts.'
+summary: 'Tile animation frame 4 of 4 of the script battleBgGfxAnimScriptSetB_807F900: 50 halfword tile numbers
+  into battleBgAnimTileGraphicsB_8611B68, copied to unk_6000040 and shown for 20 frames.'
+details: 'Earlier reading, before the runs: Fourth and last frame tile map in battle background animation set B,
+  used just before the loop restarts.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_807F900 uses this label as the final gfx_anim_data_ptr frame before gfx_anim_loop, so it
-    closes the animation cycle.
+  detail: off_807F900 uses this label as the final gfx_anim_data_ptr frame before gfx_anim_loop, so it closes the
+    animation cycle.
   refs:
   - bn6f/data/dat20.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FA5C|battleBgAnimFrameTileMapB3_807FA5C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FA5C|battleBgAnimFrameTileMapB3_807FA5C' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat20.s; referenced from off_807F900; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The values are halfword tile indices running from 0x56 to 0x75 with repeats, the same format
-    as the other frame maps in this set.
+  detail: The values are halfword tile indices running from 0x56 to 0x75 with repeats, the same format as the other
+    frame maps in this set.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^(byte_807FA5C|battleBgAnimFrameTileMapB3_807FA5C)::' bn6f/data/dat20.s
-  result: 'definition and first lines: byte_807FA5C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x56, 0x0, 0x57, 0x0,
-    0x58, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2C, 0x0, 0x2B, 0x / .byte 0x5C, 0x0, 0x5D,
-    0x0, 0x5E, 0x0, 0x5F, 0x0, 0x2B, 0x0, / .byte 0x0, 0x60, 0x0, 0x61, 0x0, 0x62, 0x0, 0x63, 0x0, 0x64,'
+  result: 'definition and first lines: byte_807FA5C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x56, 0x0, 0x57, 0x0, 0x58, 0x0,
+    0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2C, 0x0, 0x2B, 0x / .byte 0x5C, 0x0, 0x5D, 0x0, 0x5E, 0x0, 0x5F,
+    0x0, 0x2B, 0x0, / .byte 0x0, 0x60, 0x0, 0x61, 0x0, 0x62, 0x0, 0x63, 0x0, 0x64,'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleBgGfxAnimScriptSetB_807F900 passes byte_807FA5C as the ptr of the fourth gfx_anim_data_ptr
-    entry, with delay 0x14, directly before gfx_anim_loop. The label is the final frame in the cycle.
+  detail: battleBgGfxAnimScriptSetB_807F900 passes byte_807FA5C as the ptr of the fourth gfx_anim_data_ptr entry,
+    with delay 0x14, directly before gfx_anim_loop. The label is the final frame in the cycle.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FA5C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat20.s'
 - method: runtime
   date: '2026-12-25'
-  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
-    came from: all 50 halfwords pick tiles of battleBgAnimTileGraphicsB_8611B68, which reach VRAM; tileAnimFrame_807F930
-    follows 20 frames later (beastsp_r1, frame 38236).'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it came from:
+    all 50 halfwords pick tiles of battleBgAnimTileGraphicsB_8611B68, which reach VRAM; tileAnimFrame_807F930 follows
+    20 frames later (beastsp_r1, frame 38236).'
   refs:
   - bn6f/data/dat20.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
-    beastsp_r1 tileAnimFrame_807FA5C
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route beastsp_r1
+    tileAnimFrame_807FA5C
   result: 'confirmed by the rule for: tile number frame'
 changes:
 - date: '2026-12-09'
@@ -55,8 +55,8 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
 - date: '2026-12-10'
@@ -75,6 +75,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
   tool: tools/confirm_data.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 615a15c4
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

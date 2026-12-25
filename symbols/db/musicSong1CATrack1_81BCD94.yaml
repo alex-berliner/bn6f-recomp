@@ -1,0 +1,65 @@
+name: musicSong1CATrack1_81BCD94
+address: '0x081BCD94'
+kind: data
+status: probable
+summary: 'Proposed name: musicSong1CATrack1_81BCD94. Track 1 of 2 of song 0x1CA: an m4a command stream
+  (waits, notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Sound driver command stream for a second music track,
+  made of sequencer opcodes that end in 0xB1. It is the track pointed to by dword_81BCDD4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BCDD4 has byte_81BCD94 as its third word, next to a header word 0x800002 and a pointer
+    to byte_81580E0, so this is track data for a music entry.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BCD94|musicTrackSequence_81BCD94' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BCDD4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 38 bytes use the same 0xB0 to 0xDF style command bytes as the other track stream, ending
+    in 0xB1, so it is sequencer data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BCD94|musicTrackSequence_81BCD94)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BCD94:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xC2, 0x / .byte 0xBE, 0x60, 0xC4, 0x20, 0xD2, 0x24, 0x60, 0x83, 0x25,  / .byte 0x83, 0x26,
+    0x7F, 0x83, 0xDE, 0x27, 0x8F, 0xD3, 0x27,  / .byte 0x84, 0x27, 0x40, 0x84, 0x27, 0x20, 0x84, 0xB1'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081BCDDC in musicSongHeader_81BCDD4. It is the only pointer to it
+    in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81BCD94
+  result: explained by the music walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 34e00bd9
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_81BCD94 -> musicSong1CATrack1_81BCD94
+  where: bn6f 2e260064
+  tool: tools/rename_symbol.py
+open_questions:
+- The opcode meanings and what byte_81580E0 holds are not confirmed from the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_81BCD94

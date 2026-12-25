@@ -6,40 +6,38 @@ previous_names:
 - musicSongTrackEDData_81B9970
 status: confirmed
 summary: 'Track 1 of 1 of song 0xEC: an m4a command stream (waits, notes, voice, volume, pan).'
-details: 'Earlier reading, before the runs: Music track command stream for song 0xED, read by the sound
-  driver through its song header.'
+details: 'Earlier reading, before the runs: Music track command stream for song 0xED, read by the sound driver through
+  its song header.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81B99AC points its track pointer at this label, and that header is the entry for music
-    id 0xED in sound_MusicTable.
+  detail: dword_81B99AC points its track pointer at this label, and that header is the entry for music id 0xED in
+    sound_MusicTable.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9970|musicSongTrackEDData_81B9970'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9970|musicSongTrackEDData_81B9970' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B99AC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are a sequence of command and parameter pairs in the 0xB0 to 0xC1 range, ending with
-    a pointer-like value and zero padding, which looks like a GBA sound driver track script.
+  detail: The bytes are a sequence of command and parameter pairs in the 0xB0 to 0xC1 range, ending with a pointer-like
+    value and zero padding, which looks like a GBA sound driver track script.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B9970|musicSongTrackEDData_81B9970)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B9970:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xC1, 0xC, 0xC0, 0x7E, 0xFC, 0x28, 0x7F, 0x84, 0xBE, 0 / .byte 0x84, 0x40,
-    0x84, 0x60, 0x84, 0x7F, 0x8C, 0xC0, 0x76,  / .byte 0x6E, 0x86, 0x67, 0x86, 0x5F, 0x86, 0x57, 0x86,
-    0x4F, '
+  result: 'definition and first lines: byte_81B9970:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xC1, 0xC, 0xC0, 0x7E, 0xFC, 0x28, 0x7F, 0x84, 0xBE, 0 / .byte 0x84, 0x40, 0x84, 0x60, 0x84, 0x7F,
+    0x8C, 0xC0, 0x76,  / .byte 0x6E, 0x86, 0x67, 0x86, 0x5F, 0x86, 0x57, 0x86, 0x4F, '
 - method: runtime
   date: '2026-12-25'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: while song 0xEC plays, MPlayMain reads its commands here (slot 1 of the header at 0x081B99AC
-    points here).'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    while song 0xEC plays, MPlayMain reads its commands here (slot 1 of the header at 0x081B99AC points here).'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a musicSongECTrack1_81B9970
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    musicSongECTrack1_81B9970
   result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-10'
@@ -58,6 +56,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
   tool: tools/confirm_data.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 615a15c4
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

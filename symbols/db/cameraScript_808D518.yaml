@@ -4,33 +4,31 @@ kind: data
 previous_names:
 - end_cutscenescript_808D518
 status: confirmed
-summary: 'Cutscene camera script, run by the cutscene cutscenescript_808D534. Commands: set_camera_pos,
-  end.'
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_808D534. Commands: set_camera_pos, end.'
 details: 'Earlier reading, before the runs: End marker the disassembly puts right after the script cutscenescript_808D50F,
   whose last command is cs_end_for_map_reload_maybe_8037c64. Nothing in the ROM points at it as a script.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_set_camera_pos followed by ccs_end, which are camera script commands, not cs_
-    cutscene commands.
+  detail: The body is ccs_set_camera_pos followed by ccs_end, which are camera script commands, not cs_ cutscene
+    commands.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_808D518::?' bn6f/data/dat24.s
-  result: 'definition and first lines: end_cutscenescript_808D518: / ccs_set_camera_pos hword1=0xFDE0
-    hword3=0xEA20 hword5=0x0200 / ccs_end /  / // symdb: Proposed name: cutsceneCameraScrollScript_808D520.'
+  result: 'definition and first lines: end_cutscenescript_808D518: / ccs_set_camera_pos hword1=0xFDE0 hword3=0xEA20
+    hword5=0x0200 / ccs_end /  / // symdb: Proposed name: cutsceneCameraScrollScript_808D520.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808D534 runs this label with cs_run_cutscene_camera_script, which is how camera
-    scripts are started, so the data is a camera script.
+  detail: cutscenescript_808D534 runs this label with cs_run_cutscene_camera_script, which is how camera scripts
+    are started, so the data is a camera script.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808D518' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808D518' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808D534'
 - method: data-inspection
   date: '2026-12-22'
-  detail: The script cutscenescript_808D50F ends with cs_end_for_map_reload_maybe_8037c64 in the line
-    before this label, and no pointer in the ROM leads here as a script of its own.
+  detail: The script cutscenescript_808D50F ends with cs_end_for_map_reload_maybe_8037c64 in the line before this
+    label, and no pointer in the ROM leads here as a script of its own.
   refs:
   - bn6f/data/dat24.s
   - tools/data_walk.py
@@ -38,15 +36,15 @@ evidence:
   result: explained by the script_ends walk
 - method: runtime
   date: '2026-12-25'
-  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
-    it came from: RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing
-    gives, and the pointer at 0x0808D546 was read to start it.'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte it came from:
+    RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing gives, and the pointer
+    at 0x0808D546 was read to start it.'
   refs:
   - bn6f/data/dat24.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
-    beastsp_r2a cameraScript_808D518
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route beastsp_r2a
+    cameraScript_808D518
   result: 'confirmed by the rule for: cutscene camera script'
 changes:
 - date: '2026-12-11'
@@ -69,6 +67,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
   tool: tools/confirm_data.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 615a15c4
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,88 @@
+name: palAnimFrameCentralTown_850CFB4
+address: '0x0850CFB4'
+kind: data
+status: confirmed
+summary: 'Proposed name: palAnimFrameCentralTown_850CFB4. Palette animation frame 3 of 3 of the script
+  off_804E450 in CentralTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and shown
+  for 10 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_850CFB4 sits at 0x0850CFB4 in bn6f/data/dat38_59.s, 32 bytes up to byte_850CFD4; 4 x .byte.
+    Neighbours: byte_850CF94 before, byte_850CFD4 after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_850CFB4::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_850CFB4:: / .byte 0xB1, 0x7E, 0xB1, 0x7E, 0xB1, 0x7E, 0x58,
+    0x6F, 0xB1 / .byte 0x7E, 0xB1, 0x7E, 0xB1, 0x7E, 0xB1, 0x7E, 0xB1, 0x7E / .byte 0xB1, 0x7E, 0xB1,
+    0x7E, 0xB1, 0x7E, 0x93, 0x19, 0x9D / .byte 0x2A, 0x79, 0x67, 0xDB, 0x5F'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CentralTown/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_850CFB4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CentralTown/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced once in bn6f/maps/CentralTown/warps_gfx_anims.s, after byte_850CF74 and byte_850CF94,
+    each read by gfx_anim_data_ptr with delay 0x0A before gfx_anim_loop. This places it as the next frame
+    in the cycle.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes reuse the same color values as byte_850CF94 and end with 0x6779 and 0x5FDB, so it
+    is a variant of the same palette set and not a separate asset.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0804E46C in off_804E450. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_850CFB4
+  result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
+    from: 0x20 bytes copied to 0x03001A60 and on to palette RAM; byte_850CF74 follows 10 frames later
+    (story1, frame 7723).'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
+    byte_850CFB4
+  result: 'confirmed by the rule for: palette frame'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_850CFB4 -> palAnimFrameCentralTown_850CFB4
+  where: bn6f 2e260064
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_850CFB4

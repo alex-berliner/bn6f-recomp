@@ -6,40 +6,39 @@ previous_names:
 - battleBgPaletteSetB_86163F4
 status: confirmed
 summary: Background palette (a 4-byte header, then colours) of the load record off_806C494, used by HomePages_LoadBGAnim.
-details: 'Earlier reading, before the runs: Palette source for the second battle background set, loaded
-  to palette_3001960 as a 0x20 byte block.'
+details: 'Earlier reading, before the runs: Palette source for the second battle background set, loaded to palette_3001960
+  as a 0x20 byte block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_setupBackgroundAssets loads byte_86163F4 into palette_3001960 with length 0x20 after
-    the set B map load. HomePages_LoadBGAnim does the same with the same palette address.
+  detail: battle_setupBackgroundAssets loads byte_86163F4 into palette_3001960 with length 0x20 after the set B
+    map load. HomePages_LoadBGAnim does the same with the same palette address.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86163F4|battleBgPaletteSetB_86163F4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86163F4|battleBgPaletteSetB_86163F4' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/HomePages/loader.s; referenced
     from HomePages_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The first bytes are 0x20 followed by 15-bit colour words (for example 0xF7 0x7F, 0x1F 0x7C),
-    a 16-colour BGR555 palette like set A.
+  detail: The first bytes are 0x20 followed by 15-bit colour words (for example 0xF7 0x7F, 0x1F 0x7C), a 16-colour
+    BGR555 palette like set A.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86163F4|battleBgPaletteSetB_86163F4)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86163F4:: / .byte 0x20, 0x0, 0x0, 0x0, 0xF7, 0x7F, 0x1F, 0x7C,
-    0x1F, 0x7 / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0xDD, 0x7F, 0xBB, 0x7F, 0x9A,  / .byte 0x78, 0x7F, 0xF7,
-    0x7E, 0x1F, 0x7C, 0xF8, 0x7F, 0xFA,  / .byte 0xFC, 0x7F, 0xFF, 0x7F, 0xF7, 0x7F, 0x1A, 0xFF, 0x0,
-    0'
+  result: 'definition and first lines: byte_86163F4:: / .byte 0x20, 0x0, 0x0, 0x0, 0xF7, 0x7F, 0x1F, 0x7C, 0x1F,
+    0x7 / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0xDD, 0x7F, 0xBB, 0x7F, 0x9A,  / .byte 0x78, 0x7F, 0xF7, 0x7E, 0x1F, 0x7C,
+    0xF8, 0x7F, 0xFA,  / .byte 0xFC, 0x7F, 0xFF, 0x7F, 0xF7, 0x7F, 0x1A, 0xFF, 0x0, 0'
 - method: runtime
   date: '2026-12-25'
-  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
-    came from: loaded through the record word at 0x0806C4A4; 32 bytes reach palette RAM.'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it came from:
+    loaded through the record word at 0x0806C4A4; 32 bytes reach palette RAM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
-    beastsp_r8 bgPalette_86163F4
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route beastsp_r8
+    bgPalette_86163F4
   result: 'confirmed by the rule for: background palette'
 changes:
 - date: '2026-12-09'
@@ -58,6 +57,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
   tool: tools/confirm_data.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 615a15c4
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

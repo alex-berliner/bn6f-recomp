@@ -5,43 +5,42 @@ previous_names:
 - byte_8161670
 - spriteFrameGfxData_8161670
 status: confirmed
-summary: 'm4a wave data (DirectSound sample) of voice 0 of musicVoiceGroup_8156F40 and 6 more voices:
-  4217 samples, 10512 Hz.'
-details: 'Earlier reading, before the runs: Tile graphics data for sprite frames, shared by several sprite
-  graphics records that pair it with a 0xFF00FF colour key.'
+summary: 'm4a wave data (DirectSound sample) of voice 0 of musicVoiceGroup_8156F40 and 6 more voices: 4217 samples,
+  10512 Hz.'
+details: 'Earlier reading, before the runs: Tile graphics data for sprite frames, shared by several sprite graphics
+  records that pair it with a 0xFF00FF colour key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Five table records in dat37.s (dword_8156F40, dword_8156F58, dword_8157A74, dword_8157DEC, dword_815814C)
-    each point at this block alongside a 0x3C00 or 0x3C08 word and a 0xFF00FF key, which is the layout
-    of sprite frame graphics entries.
+    each point at this block alongside a 0x3C00 or 0x3C08 word and a 0xFF00FF key, which is the layout of sprite
+    frame graphics entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8161670|spriteFrameGfxData_8161670' bn6f
-    | grep -v '// symdb:'
-  result: '6 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156F40, dword_8156F58, dword_8157A74,
-    dword_8157DEC, dword_815814C; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8161670|spriteFrameGfxData_8161670' bn6f | grep
+    -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156F40, dword_8156F58, dword_8157A74, dword_8157DEC,
+    dword_815814C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is about 1718 bytes of raw byte data with no palette header, consistent with packed
-    tile pixels rather than a table of values.
+  detail: The block is about 1718 bytes of raw byte data with no palette header, consistent with packed tile pixels
+    rather than a table of values.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8161670|spriteFrameGfxData_8161670)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8161670:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xF0, 0x1, 0x4, 0x0, 0x7, 0x2, 0xEF, 0x6, 0x / .byte 0xF5, 0xF9, 0xE8,
-    0x20, 0xEF, 0x1D, 0x0, 0x0, 0xEE, 0x / .byte 0xFB, 0x11, 0xFB, 0xEE, 0xC, 0x1, 0x0, 0xDF, 0x1C, 0xE'
+  result: 'definition and first lines: byte_8161670:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0xF0, 0x1, 0x4, 0x0, 0x7, 0x2, 0xEF, 0x6, 0x / .byte 0xF5, 0xF9, 0xE8, 0x20, 0xEF, 0x1D,
+    0x0, 0x0, 0xEE, 0x / .byte 0xFB, 0x11, 0xFB, 0xEE, 0xC, 0x1, 0x0, 0xDF, 0x1C, 0xE'
 - method: runtime
   date: '2026-12-25'
-  detail: 'The original game, route beastsp_r3 replayed with every value traced back to the ROM byte it
-    came from: the mixer reads the header and 4217 of its 4217 samples, reached through the pointer at
-    0x08156F44.'
+  detail: 'The original game, route beastsp_r3 replayed with every value traced back to the ROM byte it came from:
+    the mixer reads the header and 4217 of its 4217 samples, reached through the pointer at 0x08156F44.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r3 && python3 tools/confirm_data.py check --route
-    beastsp_r3 musicWave_8161670
+  reproduce: python3 tools/data_flow.py run beastsp_r3 && python3 tools/confirm_data.py check --route beastsp_r3
+    musicWave_8161670
   result: 'confirmed by the rule for: wave data'
 changes:
 - date: '2026-12-09'
@@ -60,6 +59,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
   tool: tools/confirm_data.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 615a15c4
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

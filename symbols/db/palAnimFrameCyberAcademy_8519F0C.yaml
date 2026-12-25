@@ -1,0 +1,57 @@
+name: palAnimFrameCyberAcademy_8519F0C
+address: '0x08519F0C'
+kind: data
+status: probable
+summary: 'Proposed name: palAnimFrameCyberAcademy_8519F0C. Palette animation frame 1 of 1 of the script
+  gfx_anim_script_80524A8 in CyberAcademy''s map graphics: 0x1A0 bytes of 15-bit colours copied to palette_3001960
+  and shown for 1 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8519F0C sits at 0x08519F0C in bn6f/data/dat38_59.s, 416 bytes up to cyberAcademyMapTilemap_851A0AC;
+    47 x .byte. Neighbours: byte_8519D64 (Proposed name: cyberAcademyMapPalette_8519D64. Palette data
+    for the Cy) before, cyberAcademyMapTilemap_851A0AC (Proposed name: cyberAcademyMapTilemap_851A0AC.
+    Background tilemap data) after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_8519F0C::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_8519F0C:: / .byte 0x4F, 0x46, 0xCE, 0x39, 0x10, 0x42, 0xA9,
+    0x29, 0x47 / .byte 0x21, 0xE5, 0x14, 0x16, 0x32, 0x32, 0xA, 0xF7, 0x48 / .byte 0x32, 0xA, 0x10, 0x42,
+    0xEF, 0x3D, 0x10, 0x42, 0xEF / .byte 0x3D, 0x69, 0x25, 0xE4, 0x10, 0x52, 0x4A, 0x95, 0x4A'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8519F0C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x080524B4 in gfx_anim_script_80524A8. It is
+    the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8519F0C
+  result: explained by the gfx_anims walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_8519F0C -> palAnimFrameCyberAcademy_8519F0C
+  where: bn6f 2e260064
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+previous_names:
+- byte_8519F0C

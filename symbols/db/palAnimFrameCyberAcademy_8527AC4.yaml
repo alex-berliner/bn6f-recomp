@@ -1,0 +1,87 @@
+name: palAnimFrameCyberAcademy_8527AC4
+address: '0x08527AC4'
+kind: data
+status: confirmed
+summary: 'Proposed name: palAnimFrameCyberAcademy_8527AC4. Palette animation frame 3 of 3 of the script
+  byte_8052538 in CyberAcademy''s map graphics: 0x20 bytes of 15-bit colours copied to unk_30019E0 and
+  shown for 24 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8527AC4 sits at 0x08527AC4 in bn6f/data/dat38_59.s, 32 bytes up to byte_8527AE4; 4 x .byte.
+    Neighbours: byte_8526ADC before, byte_8527AE4 after.'
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -n -A8 -E '^byte_8527AC4::' bn6f/data/dat38_59.s
+  result: 'definition and first lines: byte_8527AC4:: / .byte 0xA8, 0x4D, 0x24, 0x3D, 0x24, 0x3D, 0xE0,
+    0x34, 0x24 / .byte 0x3D, 0xE0, 0x34, 0xE0, 0x34, 0x24, 0x3D, 0xE2, 0x38 / .byte 0x71, 0x42, 0x8, 0x29,
+    0xF2, 0x4B, 0x3F, 0x2, 0x9F / .byte 0x24, 0x1F, 0x7C, 0x1F, 0x7C'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8527AC4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced from the top level of bn6f/maps/CyberAcademy/warps_gfx_anims.s as a gfx_anim_data_ptr
+    with delay 0x18, alongside the other two frame blobs and a gfx_anim_loop.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes are 16 little-endian 16-bit values, consistent with BGR555 palette colors (for
+    example 0x3D24, 0x34E0, 0x7C1F). Its neighbours have the same shape.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08052554 in byte_8052538. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8527AC4
+  result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came
+    from: 0x20 bytes copied to 0x030019E0 and on to palette RAM; byte_8527AE4 follows 24 frames later
+    (story3, frame 9167).'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3
+    byte_8527AC4
+  result: 'confirmed by the rule for: palette frame'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_8527AC4 -> palAnimFrameCyberAcademy_8527AC4
+  where: bn6f 2e260064
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_8527AC4

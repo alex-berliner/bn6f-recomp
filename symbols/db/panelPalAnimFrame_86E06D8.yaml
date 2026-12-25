@@ -5,50 +5,50 @@ previous_names:
 - byte_86E06D8
 - panelTileAnimFrame_86E06D8
 status: confirmed
-summary: 'Frame 2 of 10 of battle panel palette animation 1: 16 colours copied to BG palette 6 of the
-  palette buffer, shown for 16 ticks.'
+summary: 'Frame 2 of 10 of battle panel palette animation 1: 16 colours copied to BG palette 6 of the palette buffer,
+  shown for 16 ticks.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: stepPanelTileAnimations_800C192 copies this block with 0x10 counts in a chain with byte_86E06F8
-    and panelTileAnimationFrame, the same mechanism as the other panel animation frames.
+  detail: stepPanelTileAnimations_800C192 copies this block with 0x10 counts in a chain with byte_86E06F8 and panelTileAnimationFrame,
+    the same mechanism as the other panel animation frames.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E06D8|panelTileAnimFrame_86E06D8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E06D8|panelTileAnimFrame_86E06D8' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from stepPanelTileAnimations_800C192;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It is a 32-byte block with a different opening pattern from the 0x4D8 group, so it belongs to
-    another panel animation set.
+  detail: It is a 32-byte block with a different opening pattern from the 0x4D8 group, so it belongs to another
+    panel animation set.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86E06D8|panelTileAnimFrame_86E06D8)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86E06D8:: / .byte 0x0, 0x0, 0xC5, 0x7E, 0x23, 0x7E, 0xC1,
-    0x71, 0x40, 0x / .byte 0xE0, 0x4C, 0xC0, 0x3C, 0x5F, 0x47, 0xFC, 0x36, 0x78,  / .byte 0x14, 0x16,
-    0x6E, 0x1, 0xB6, 0x60, 0x73, 0x54, 0x2E, 0 / .byte 0x2E, 0x4C'
+  result: 'definition and first lines: byte_86E06D8:: / .byte 0x0, 0x0, 0xC5, 0x7E, 0x23, 0x7E, 0xC1, 0x71, 0x40,
+    0x / .byte 0xE0, 0x4C, 0xC0, 0x3C, 0x5F, 0x47, 0xFC, 0x36, 0x78,  / .byte 0x14, 0x16, 0x6E, 0x1, 0xB6, 0x60,
+    0x73, 0x54, 0x2E, 0 / .byte 0x2E, 0x4C'
 - method: data-inspection
   date: '2026-12-22'
   detail: 'stepPanelTileAnimations_800C192 reads it. Role: panel palette frame. The walk of the panel_animations
-    format gets here from the pointer at 0x0800C268 in dword_800C258. 2 pointers lead to it; every one
-    is followed and gives it this role. The destination is in the 0x200-byte palette buffer at 0x03001960,
-    so the 0x20 bytes are 16 colours, not a tile.'
+    format gets here from the pointer at 0x0800C268 in dword_800C258. 2 pointers lead to it; every one is followed
+    and gives it this role. The destination is in the 0x200-byte palette buffer at 0x03001960, so the 0x20 bytes
+    are 16 colours, not a tile.'
   refs:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why panelTileAnimFrame_86E06D8
   result: explained by the panel_animations walk
 - method: runtime
   date: '2026-12-25'
-  detail: 'The original game, route scn_battles2_virus1 replayed with every value traced back to the ROM
-    byte it came from: 0x20 bytes copied to BG palette 6 of the palette buffer and on to palette RAM;
-    byte_86E06F8 follows 16 frames later (scn_battles2_virus1, frame 826).'
+  detail: 'The original game, route scn_battles2_virus1 replayed with every value traced back to the ROM byte it
+    came from: 0x20 bytes copied to BG palette 6 of the palette buffer and on to palette RAM; byte_86E06F8 follows
+    16 frames later (scn_battles2_virus1, frame 826).'
   refs:
   - bn6f/data/dat38_85.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_battles2_virus1 && python3 tools/confirm_data.py check
-    --route scn_battles2_virus1 panelPalAnimFrame_86E06D8
+  reproduce: python3 tools/data_flow.py run scn_battles2_virus1 && python3 tools/confirm_data.py check --route scn_battles2_virus1
+    panelPalAnimFrame_86E06D8
   result: 'confirmed by the rule for: panel palette frame'
 changes:
 - date: '2026-12-09'
@@ -60,8 +60,8 @@ changes:
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
 - date: '2026-12-22'
-  what: 'meaning corrected: palette frame, not a tile frame (was: Proposed name: panelTileAnimFrame_86E06D8.
-    One 32-byte animation frame of a second animated battle panel tile set, copie)'
+  what: 'meaning corrected: palette frame, not a tile frame (was: Proposed name: panelTileAnimFrame_86E06D8. One
+    32-byte animation frame of a second animated battle panel tile set, copie)'
   where: recomp (this commit)
   tool: tools/data_walk.py
 - date: '2026-12-22'
@@ -76,6 +76,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
   tool: tools/confirm_data.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 615a15c4
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

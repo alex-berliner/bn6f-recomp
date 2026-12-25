@@ -5,42 +5,39 @@ previous_names:
 - byte_81782BC
 - spriteSheetGfxTiles_81782BC
 status: confirmed
-summary: 'm4a wave data (DirectSound sample) of voice 0 of musicVoiceGroup_81574EC: 1244 samples, 10512
-  Hz.'
-details: 'Earlier reading, before the runs: Sprite graphics block for an object sheet, referenced by a
-  three-word sprite graphics header entry that carries a 0x3C08 tag and a 0xFF00FF mask.'
+summary: 'm4a wave data (DirectSound sample) of voice 0 of musicVoiceGroup_81574EC: 1244 samples, 10512 Hz.'
+details: 'Earlier reading, before the runs: Sprite graphics block for an object sheet, referenced by a three-word
+  sprite graphics header entry that carries a 0x3C08 tag and a 0xFF00FF mask.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Pointed to from dword_81574EC, a three-word entry in a sprite graphics record list that also
-    holds the 0xFF00FF mask word, which is typical for colour keyed sprite graphics.
+  detail: Pointed to from dword_81574EC, a three-word entry in a sprite graphics record list that also holds the
+    0xFF00FF mask word, which is typical for colour keyed sprite graphics.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81782BC|spriteSheetGfxTiles_81782BC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81782BC|spriteSheetGfxTiles_81782BC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81574EC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is mostly zero bytes with sparse non-zero runs, which fits tile graphics where empty
-    or transparent tiles are common.
+  detail: The block is mostly zero bytes with sparse non-zero runs, which fits tile graphics where empty or transparent
+    tiles are common.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81782BC|spriteSheetGfxTiles_81782BC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81782BC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xF2, 0x27, 0xB, 0x80, 0x80, 0x5F, 0x7F, 0x5 / .byte 0x7F, 0xAC, 0x80,
-    0x82, 0x0, 0x7F, 0x0, 0x82, 0x9E, 0x / .byte 0xAC, 0x7F, 0x0, 0x35, 0xD6, 0x90, 0x19, 0x5F, 0x35,
-    0'
+  result: 'definition and first lines: byte_81782BC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0xF2, 0x27, 0xB, 0x80, 0x80, 0x5F, 0x7F, 0x5 / .byte 0x7F, 0xAC, 0x80, 0x82, 0x0, 0x7F,
+    0x0, 0x82, 0x9E, 0x / .byte 0xAC, 0x7F, 0x0, 0x35, 0xD6, 0x90, 0x19, 0x5F, 0x35, 0'
 - method: runtime
   date: '2026-12-25'
-  detail: 'The original game, route scn_co_r11_own replayed with every value traced back to the ROM byte
-    it came from: the mixer reads the header and 1244 of its 1244 samples, reached through the pointer
-    at 0x081574F0.'
+  detail: 'The original game, route scn_co_r11_own replayed with every value traced back to the ROM byte it came
+    from: the mixer reads the header and 1244 of its 1244 samples, reached through the pointer at 0x081574F0.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run scn_co_r11_own && python3 tools/confirm_data.py check --route
-    scn_co_r11_own musicWave_81782BC
+  reproduce: python3 tools/data_flow.py run scn_co_r11_own && python3 tools/confirm_data.py check --route scn_co_r11_own
+    musicWave_81782BC
   result: 'confirmed by the rule for: wave data'
 changes:
 - date: '2026-12-10'
@@ -59,6 +56,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
   tool: tools/confirm_data.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 615a15c4
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

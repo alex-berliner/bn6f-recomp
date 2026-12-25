@@ -5,24 +5,23 @@ previous_names:
 - dword_81B93CC
 - musicSongHeaderD0_81B93CC
 status: confirmed
-summary: 'm4a song header of song 0xCF: 1 tracks, priority 128, reverb 0, then the voice group and the
-  track pointers.'
-details: 'Earlier reading, before the runs: Song header record for music table entry 0xD0. It holds a
-  flags word, a pointer to a second data block at byte_81572D0, and a pointer to the track stream at byte_81B9398.'
+summary: 'm4a song header of song 0xCF: 1 tracks, priority 128, reverb 0, then the voice group and the track pointers.'
+details: 'Earlier reading, before the runs: Song header record for music table entry 0xD0. It holds a flags word,
+  a pointer to a second data block at byte_81572D0, and a pointer to the track stream at byte_81B9398.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists dword_81B93CC as the entry for index 0xD0 (0x680), with the value pair
-    0x000E000E. The next entry is NoMusic_81592C8, which marks the end of the table.
+  detail: sound_MusicTable lists dword_81B93CC as the entry for index 0xD0 (0x680), with the value pair 0x000E000E.
+    The next entry is NoMusic_81592C8, which marks the end of the table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B93CC|musicSongHeaderD0_81B93CC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B93CC|musicSongHeaderD0_81B93CC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record is a 0x800001 word followed by two pointers. The second pointer is to byte_81B9398,
-    the track stream, so this is the song header that owns that track.
+  detail: The record is a 0x800001 word followed by two pointers. The second pointer is to byte_81B9398, the track
+    stream, so this is the song header that owns that track.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81B93CC|musicSongHeaderD0_81B93CC)::' bn6f/data/dat37.s
@@ -30,15 +29,14 @@ evidence:
     / byte_81B93D8::'
 - method: runtime
   date: '2026-12-25'
-  detail: 'The original game, route beastsp_r5 replayed with every value traced back to the ROM byte it
-    came from: m4a_SongNumStart(0xCF) makes the player read its 12 bytes, and the player goes through
-    all 1 track pointers.'
+  detail: 'The original game, route beastsp_r5 replayed with every value traced back to the ROM byte it came from:
+    m4a_SongNumStart(0xCF) makes the player read its 12 bytes, and the player goes through all 1 track pointers.'
   refs:
   - bn6f/data/dat37.s
   - tools/confirm_data.py
   - tools/data_flow.c
-  reproduce: python3 tools/data_flow.py run beastsp_r5 && python3 tools/confirm_data.py check --route
-    beastsp_r5 musicSongCFHeader_81B93CC
+  reproduce: python3 tools/data_flow.py run beastsp_r5 && python3 tools/confirm_data.py check --route beastsp_r5
+    musicSongCFHeader_81B93CC
   result: 'confirmed by the rule for: song header'
 changes:
 - date: '2026-12-10'
@@ -65,6 +63,10 @@ changes:
   what: 'status probable -> confirmed: the original was seen doing what the entry says'
   where: recomp (the commit of tools/confirm_data.py promote 20261225-090418)
   tool: tools/confirm_data.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 615a15c4
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
